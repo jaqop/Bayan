@@ -2227,7 +2227,14 @@ fn bidi_plan(
     } else {
         byte_cols_of(&full, &char_cols)
     };
+    // Isolates hide their letters from the first-strong rule, so a Default
+    // paragraph keeps the direction the unisolated text had.
+    let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
+    let mut dir = dir;
     if let Some(map) = technical::isolate(&mut segs) {
+        if dir == ParagraphDir::Default {
+            dir = auto;
+        }
         for (start, end, _) in &mut byte_cols {
             map.range(start, end);
         }
@@ -3686,7 +3693,13 @@ impl Renderer {
                 cur_bytes = None;
             }
         }
+        // same rule as bidi_plan: isolation keeps a Default paragraph's direction
+        let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
+        let mut dir = dir;
         if let Some(map) = technical::isolate(&mut segs) {
+            if dir == ParagraphDir::Default {
+                dir = auto;
+            }
             for (_, start, finish) in &mut cell_bytes {
                 map.range(start, finish);
             }
