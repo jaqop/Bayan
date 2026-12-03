@@ -147,6 +147,12 @@ wgpu = { version = "30", default-features = false, features = [
 [profile.release]
 opt-level = 3
 lto = "thin"
+# One codegen unit lets LLVM optimize across the whole crate instead of per-CGU
+# inlining barriers. The 2026-12-03 A/B measured an 8.6% smaller release binary
+# (15,793,664 vs 17,288,192 bytes) and a 2.5x longer release build (61.9s vs
+# 24.8s), with reader throughput unchanged; keep it for the size. panic=abort
+# is deliberately NOT set: catch_unwind is used in the tree.
+codegen-units = 1
 
 # alacritty_terminal 0.26.0's push_keyboard_mode evicts from title_stack and
 # panics at depth 4096. This commit fixes that removal to use the keyboard

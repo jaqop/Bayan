@@ -1545,6 +1545,17 @@ enum PaletteRow {
     OpenSsh,
     /// one host from that list (the token ssh receives after `--`)
     SshHost(String),
+    /// open the SSH identity-file list (`ssh -i`)
+    OpenSshIdentity,
+    /// one identity from that list; `Default` is the agent / config default
+    SshIdentity(ssh::IdentityChoice),
+    /// `None` opens the add-host input; `Some(token)` saves that host and
+    /// connects. The empty SSH list and the add-host list both use it.
+    SshNewHost(Option<String>),
+    /// create `~/.ssh/config` if needed, then open it in the editor
+    OpenSshConfig,
+    /// open Bayan's `config.json`, where `ssh_hosts` also lives
+    OpenSshHostsConfig,
     /// detach the focused mux session
     DetachSession,
     /// list sessions the server is still running
@@ -1576,6 +1587,9 @@ fn context_menu_rows(
         add(Copy, Copy.label());
         add(CopyClean, CopyClean.label());
     }
+    // Always offered: selecting the buffer is also the way to start a copy
+    // when nothing is selected yet.
+    add(SelectAll, SelectAll.label());
     for a in [Paste, CopyLastOutput, Search, SplitH, SplitV] {
         add(a, a.label());
     }
@@ -1642,6 +1656,155 @@ fn shell_menu_rows(profiles: &[shells::Shell], default: &str) -> Vec<(PaletteRow
     rows
 }
 
+/// The label of the palette row that opens the identity picker: the chosen
+/// key's file name, or the picker's own name when the default is in force.
+fn ssh_identity_label(current: &ssh::IdentityChoice) -> String {
+    match current
+        .path()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+    {
+        Some(name) => format!("{} — {name}", tr("هوية SSH", "SSH identity")),
+        None => tr("هوية SSH…", "SSH identity…").to_string(),
+    }
+}
+
+/// Rows of the identity picker: the agent / config default (clears the
+/// selection), then every discovered key pair. The active choice is marked so
+/// reopening the list shows what the next connection will use. With no key
+/// pairs the default row explains where to put one, so the picker is never an
+/// empty menu that traps a stale choice.
+fn identity_menu_rows(
+    items: Vec<ssh::IdentityItem>,
+    current: &ssh::IdentityChoice,
+) -> Vec<(PaletteRow, String)> {
+    let mark = |selected: bool| {
+        if selected {
+            format!(" · {}", tr("الحالية", "current"))
+        } else {
+            String::new()
+        }
+    };
+    let empty_hint = if items.is_empty() {
+        format!(
+            " · {}",
+            tr("لا أزواج مفاتيح في ~/.ssh", "no key pairs in ~/.ssh")
+        )
+    } else {
+        String::new()
+    };
+    let mut rows = vec![(
+        PaletteRow::SshIdentity(ssh::IdentityChoice::Default),
+        format!(
+            "{}{}{}",
+            tr(
+                "الهوية الافتراضية (الوكيل / الإعداد)",
+                "Default identity (agent / config)",
+            ),
+            mark(*current == ssh::IdentityChoice::Default),
+            empty_hint,
+        ),
+    )];
+    rows.extend(items.into_iter().map(|item| {
+        let selected = matches!(current, ssh::IdentityChoice::File(path) if path == &item.path);
+        (
+            PaletteRow::SshIdentity(ssh::IdentityChoice::File(item.path)),
+            format!("{}{}", item.name, mark(selected)),
+        )
+    }));
+    rows
+}
+
+/// The canonical `user@host` (or `host`) for text typed into the add-host
+/// palette. `None` when ssh would refuse it, so an invalid query never offers
+/// a connect row that can only fail.
+fn typed_ssh_host(query: &str) -> Option<String> {
+    let target = ssh::target_from_token(query.trim()).ok()?;
+    Some(match target.user {
+        Some(user) => format!("{user}@{}", target.host),
+        None => target.host,
+    })
+}
+
+/// The routes that still work when no host is saved: both files a host can
+/// live in, named with the key each one needs.
+fn ssh_source_rows() -> Vec<(PaletteRow, String)> {
+    vec![
+        (
+            PaletteRow::OpenSshConfig,
+            tr(
+                "فتح ~/.ssh/config — أضف سطر Host",
+                "Open ~/.ssh/config — add a Host line",
+            )
+            .to_string(),
+        ),
+        (
+            PaletteRow::OpenSshHostsConfig,
+            tr(
+                "فتح config.json — قائمة ssh_hosts",
+                "Open config.json — the ssh_hosts list",
+            )
+            .to_string(),
+        ),
+    ]
+}
+
+/// The row that starts the add-host input. It stays in the host list even
+/// when hosts exist, so saving a new one never depends on the list being
+/// empty.
+fn add_ssh_host_row() -> (PaletteRow, String) {
+    (
+        PaletteRow::SshNewHost(None),
+        tr(
+            "إضافة مضيف الآن… — يُحفظ في config.json",
+            "Add a host now… — saved to config.json",
+        )
+        .to_string(),
+    )
+}
+
+/// The SSH list's empty state: add a host now, or open the file it belongs
+/// in. Never a dead end, and both source paths are on screen.
+fn ssh_empty_rows() -> Vec<(PaletteRow, String)> {
+    let mut rows = vec![add_ssh_host_row()];
+    rows.extend(ssh_source_rows());
+    rows
+}
+
+/// The host rows, with the same add-host entry at the end. A list with hosts
+/// is still a place to add one.
+fn ssh_host_rows(hosts: Vec<ssh::HostItem>) -> Vec<(PaletteRow, String)> {
+    let mut rows: Vec<(PaletteRow, String)> = hosts
+        .into_iter()
+        .map(|h| {
+            (
+                PaletteRow::SshHost(h.token),
+                format!("{} — {}", ssh::label_open(), h.title),
+            )
+        })
+        .collect();
+    rows.push(add_ssh_host_row());
+    rows
+}
+
+/// The add-host palette: the typed destination first (Enter connects), then
+/// the same file routes, so a typo is not the end of the menu.
+fn add_ssh_host_rows(query: &str) -> Vec<(PaletteRow, String)> {
+    let mut rows = Vec::new();
+    if let Some(token) = typed_ssh_host(query) {
+        rows.push((
+            PaletteRow::SshNewHost(Some(token.clone())),
+            if lang::rtl() {
+                format!("إضافة «{token}» وفتح الاتصال")
+            } else {
+                format!("Add “{token}” and connect")
+            },
+        ));
+    }
+    rows.extend(ssh_source_rows());
+    rows
+}
+
 /// The Arabic-font cycler's step: the ring is Auto (`None`), then each of
 /// `choices` in order, wrapping both ways. An unknown current counts as
 /// Auto.
@@ -1659,6 +1822,47 @@ fn step_arabic_font(choices: &[String], current: Option<&str>, dir: i32) -> Opti
 enum RenameTarget {
     Tab,
     Group,
+}
+
+/// Why the palette is open. This was a set of booleans, which allowed states
+/// the UI never meant to show (two lists at once, a menu with no anchor).
+/// One enum keeps the mode exclusive and makes the row source a single match.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum PaletteMode {
+    /// Ctrl+Shift+P: built-ins, groups, plugins, and child rows.
+    Search,
+    /// Ctrl+Shift+R or the group menu: the query is the new name.
+    Rename(RenameTarget),
+    /// The pane's right-click menu, anchored at this window point.
+    ContextMenu { at: (f64, f64) },
+    /// The tab bar's shell list, anchored under the pointer.
+    ShellMenu { at: (f64, f64) },
+    /// SSH hosts from config.json and `~/.ssh/config`.
+    SshHosts,
+    /// Type a `user@host`; Enter saves it to config.json and connects.
+    AddSshHost,
+    /// SSH private keys from `~/.ssh`.
+    SshIdentity,
+    /// Detached mux sessions.
+    Detached,
+    /// Saved snippets.
+    Snippets,
+}
+
+impl PaletteMode {
+    /// The popup's window anchor, when this mode is a right-click menu.
+    fn menu_anchor(self) -> Option<(f64, f64)> {
+        match self {
+            Self::ContextMenu { at } | Self::ShellMenu { at } => Some(at),
+            _ => None,
+        }
+    }
+
+    /// Rows for this mode come from live shell detection instead of `extras`,
+    /// so the reader tree stamps it.
+    fn is_shell_menu(self) -> bool {
+        matches!(self, Self::ShellMenu { .. })
+    }
 }
 
 /// The palette's rows while naming a tab or a group: the typed name first,
@@ -1981,24 +2185,19 @@ fn palette_extras(
     rows
 }
 
+/// Case-insensitive substring filter on the label the user actually sees.
+fn filter_palette_rows(rows: Vec<(PaletteRow, String)>, query: &str) -> Vec<(PaletteRow, String)> {
+    let q = query.trim().to_lowercase();
+    rows.into_iter()
+        .filter(|(_, label)| q.is_empty() || label.to_lowercase().contains(&q))
+        .collect()
+}
+
 /// Ctrl+Shift+P: type to filter, arrows to move, Enter to run.
 struct Palette {
     query: String,
-    /// naming the active tab or its group: the query is the new name, not
-    /// a filter
-    rename: Option<RenameTarget>,
-    /// the right-click menu: a popup at this window point instead of the
-    /// centred palette, listing `context_rows`
-    menu: Option<(f64, f64)>,
-    /// the menu lists the installed shells (`shell_menu_rows`) instead of
-    /// the pane actions: a right-click on the tab bar
-    shells_menu: bool,
-    /// the rows are SSH hosts
-    ssh_menu: bool,
-    /// the rows are detached mux sessions
-    detached_menu: bool,
-    /// the rows are saved snippets
-    snippet_menu: bool,
+    /// the one thing this palette is: search, rename, a menu, or a child list
+    mode: PaletteMode,
     sel: usize,
     extras: Vec<(PaletteRow, String)>,
     pressed: Option<(usize, PaletteRow)>,
@@ -2217,6 +2416,12 @@ struct App {
     /// (a still terminal stops re-rendering; laptop battery thanks you)
     last_frame: Vec<u8>,
     last_frame_size: Option<winit::dpi::PhysicalSize<u32>>,
+    /// Scratch quad/image buffers reused across frames. `redraw` takes them,
+    /// clears them, and puts them back, so a full repaint does not reallocate
+    /// the (often tens-of-thousands-of-quads) vertex buffer every frame. This
+    /// matters most on low-end CPUs where allocator churn shows up as jank.
+    frame_verts: Vec<gpu::Vertex>,
+    frame_sprites: Vec<render::ImageSprite>,
     cursor_pos: PhysicalPosition<f64>,
     /// The cursor box last given to `set_ime_cursor_area`.
     ime_spot: Option<(i32, i32, i32, i32)>,
@@ -2378,6 +2583,9 @@ struct App {
     copy_count: usize,
     /// Compiled output triggers (notify-only). Empty = feature off.
     triggers: trigger::TriggerSet,
+    /// The SSH identity (`-i`) chosen from the picker for the next
+    /// connection. `Default` uses the agent / `~/.ssh/config` keys.
+    ssh_identity: ssh::IdentityChoice,
     /// Resolved `-p` command line for that same tab. `None` keeps the
     /// configured shell. Ignored when `start_command` is set.
     start_profile_command: Option<String>,
@@ -2547,6 +2755,8 @@ impl App {
             first_output: false,
             last_frame: Vec::new(),
             last_frame_size: None,
+            frame_verts: Vec::new(),
+            frame_sprites: Vec::new(),
             cursor_pos: PhysicalPosition::new(0.0, 0.0),
             ime_spot: None,
             ime_area_reset: false,
@@ -2634,6 +2844,7 @@ impl App {
             reader_live: None,
             copy_count: 0,
             triggers: trigger::TriggerSet::compile(&[]),
+            ssh_identity: ssh::IdentityChoice::Default,
         }
     }
 
@@ -3287,27 +3498,45 @@ impl App {
         self.request_redraw();
     }
 
+    /// Ctrl+Shift+P's palette: the search list. Every other mode goes through
+    /// `open_palette_rows`, so it cannot open with two lists half-set.
     fn open_palette(&mut self, query: String) {
-        self.abandon_mouse();
+        let extras = self.default_palette_extras();
+        self.open_palette_rows(PaletteMode::Search, query, extras);
+    }
+
+    /// The extra rows the search palette appends to the built-ins.
+    fn default_palette_extras(&self) -> Vec<(PaletteRow, String)> {
         let links = self
             .session()
             .map(|session| session.palette_links())
             .unwrap_or_default();
         let mut extras = palette_extras(&self.shell_profiles, &links);
         extras.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
+        extras.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
         extras.push((PaletteRow::OpenSnippets, label_snippets().to_string()));
         if self.config.mux_enabled() {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
         }
+        extras
+    }
+
+    /// The one constructor: mode, query, and the rows that mode lists. A child
+    /// list passes its own rows; search passes `default_palette_extras`.
+    fn open_palette_rows(
+        &mut self,
+        mode: PaletteMode,
+        query: String,
+        extras: Vec<(PaletteRow, String)>,
+    ) {
+        self.abandon_mouse();
         self.palette = Some(Palette {
             query,
-            rename: None,
-            menu: None,
-            shells_menu: false,
-            ssh_menu: false,
-            detached_menu: false,
-            snippet_menu: false,
+            mode,
             sel: 0,
             extras,
             pressed: None,
@@ -3383,41 +3612,38 @@ impl App {
         self.request_redraw();
     }
 
-    /// Palette rows matching the query, built-ins first then plugin actions.
-    /// Matching is case-insensitive and substring, on the label the user
-    /// actually sees — searching a hidden id would be a guessing game.
+    /// Palette rows matching the query. The mode picks the source once: rename
+    /// rows, a menu, a child list, or the built-ins plus search extras. Matching
+    /// is case-insensitive and substring, on the label the user actually sees —
+    /// searching a hidden id would be a guessing game.
     fn palette_rows(&self, query: &str) -> Vec<(PaletteRow, String)> {
-        if let Some(target) = self.palette.as_ref().and_then(|p| p.rename) {
-            return rename_rows(target, query);
+        let Some(p) = self.palette.as_ref() else {
+            return self.search_palette_rows(query, &[]);
+        };
+        match p.mode {
+            PaletteMode::Rename(target) => rename_rows(target, query),
+            PaletteMode::ContextMenu { .. } => filter_palette_rows(self.context_rows(), query),
+            PaletteMode::ShellMenu { .. } => filter_palette_rows(
+                shell_menu_rows(&self.shell_profiles, &self.config.shell_program()),
+                query,
+            ),
+            PaletteMode::AddSshHost => add_ssh_host_rows(query),
+            PaletteMode::SshHosts
+            | PaletteMode::SshIdentity
+            | PaletteMode::Detached
+            | PaletteMode::Snippets => filter_palette_rows(p.extras.clone(), query),
+            PaletteMode::Search => self.search_palette_rows(query, &p.extras),
         }
-        if self
-            .palette
-            .as_ref()
-            .is_some_and(|p| p.ssh_menu || p.detached_menu || p.snippet_menu)
-        {
-            let q = query.trim().to_lowercase();
-            return self
-                .palette
-                .as_ref()
-                .unwrap()
-                .extras
-                .iter()
-                .filter(|(_, label)| q.is_empty() || label.to_lowercase().contains(&q))
-                .cloned()
-                .collect();
-        }
-        if self.palette.as_ref().is_some_and(|p| p.menu.is_some()) {
-            let q = query.trim().to_lowercase();
-            let rows = if self.palette.as_ref().is_some_and(|p| p.shells_menu) {
-                shell_menu_rows(&self.shell_profiles, &self.config.shell_program())
-            } else {
-                self.context_rows()
-            };
-            return rows
-                .into_iter()
-                .filter(|(_, label)| q.is_empty() || label.to_lowercase().contains(&q))
-                .collect();
-        }
+    }
+
+    /// The Ctrl+Shift+P row set: built-ins, groups, plugin actions, then the
+    /// search extras. The live BiDi row names the current mode; the static
+    /// label still matches, so a search for the shortcut's name finds it.
+    fn search_palette_rows(
+        &self,
+        query: &str,
+        extras: &[(PaletteRow, String)],
+    ) -> Vec<(PaletteRow, String)> {
         let q = query.trim().to_lowercase();
         let hit = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         let mut rows: Vec<(PaletteRow, String)> = Vec::new();
@@ -3428,8 +3654,6 @@ impl App {
             } else {
                 a.label().to_string()
             };
-            // The live row names the current mode. The static label still
-            // matches, so a search for the shortcut's name finds it.
             if hit(&label) || (a == keybinds::Action::BidiToggle && hit(a.label())) {
                 rows.push((PaletteRow::Builtin(a), label));
             }
@@ -3450,15 +3674,7 @@ impl App {
                 rows.push((PaletteRow::Plugin(i), plugin_row_label(&act.label)));
             }
         }
-        if let Some(palette) = &self.palette {
-            rows.extend(
-                palette
-                    .extras
-                    .iter()
-                    .filter(|(_, label)| hit(label))
-                    .cloned(),
-            );
-        }
+        rows.extend(extras.iter().filter(|(_, label)| hit(label)).cloned());
         rows
     }
 
@@ -3489,6 +3705,12 @@ impl App {
             PaletteRow::RenameGroup(name) => self.rename_group(name),
             PaletteRow::OpenSsh => self.open_ssh_menu(),
             PaletteRow::SshHost(token) => self.open_ssh_host(&token),
+            PaletteRow::OpenSshIdentity => self.open_ssh_identity_menu(),
+            PaletteRow::SshIdentity(identity) => self.ssh_identity = identity,
+            PaletteRow::SshNewHost(None) => self.open_add_ssh_host(),
+            PaletteRow::SshNewHost(Some(token)) => self.add_ssh_host(&token),
+            PaletteRow::OpenSshConfig => self.open_ssh_config_file(),
+            PaletteRow::OpenSshHostsConfig => self.open_bayan_config_file(),
             PaletteRow::DetachSession => self.detach_focused(el),
             PaletteRow::OpenDetached => self.open_detached_menu(),
             PaletteRow::Reattach(id) => self.reattach_session(id),
@@ -3586,6 +3808,15 @@ impl App {
             ExportHistory => self.export_scrollback(),
             Copy => {
                 self.copy_selection(false);
+            }
+            SelectAll => {
+                // The cached drag snapshot belongs to the old range; drop it
+                // so copy and highlight read the native select-all.
+                if let Some(pane) = self.focused_pane_mut() {
+                    pane.visual_selection = None;
+                    pane.session.select_all();
+                }
+                self.request_redraw();
             }
             Paste => self.paste(),
             SplitH => self.split(Orientation::Row),
@@ -4500,58 +4731,141 @@ impl App {
             });
             return;
         }
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.snippet_menu = true;
-            p.extras = self
-                .config
-                .snippets
-                .iter()
-                .map(|s| {
-                    let name = if s.name.is_empty() {
-                        s.text.clone()
-                    } else {
-                        s.name.clone()
-                    };
-                    (PaletteRow::Snippet(s.text.clone()), name)
-                })
-                .collect();
-        }
+        let rows = self
+            .config
+            .snippets
+            .iter()
+            .map(|s| {
+                let name = if s.name.is_empty() {
+                    s.text.clone()
+                } else {
+                    s.name.clone()
+                };
+                (PaletteRow::Snippet(s.text.clone()), name)
+            })
+            .collect();
+        self.open_palette_rows(PaletteMode::Snippets, String::new(), rows);
     }
 
     fn open_ssh_menu(&mut self) {
         let hosts = ssh::host_list(&self.config.ssh_hosts, &ssh::read_user_config());
         if hosts.is_empty() {
+            // Not a card: the list is empty, but the palette still opens with
+            // a way to add a host and both files that can hold one. The user
+            // is never sent away to edit a path by hand.
+            let mut rows = ssh_empty_rows();
+            rows.push((
+                PaletteRow::OpenSshIdentity,
+                ssh_identity_label(&self.ssh_identity),
+            ));
+            self.open_palette_rows(PaletteMode::SshHosts, String::new(), rows);
+            return;
+        }
+        let mut rows = ssh_host_rows(hosts);
+        rows.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
+        self.open_palette_rows(PaletteMode::SshHosts, String::new(), rows);
+    }
+
+    /// The add-host input. Typing filters to one connect row; Enter saves the
+    /// host into config.json and opens it in a tab.
+    fn open_add_ssh_host(&mut self) {
+        self.open_palette_rows(PaletteMode::AddSshHost, String::new(), Vec::new());
+    }
+
+    /// Save a host from the palette, then connect. The in-memory config takes
+    /// it even if the write fails (an elevated window), so the connection the
+    /// user just asked for still happens.
+    fn add_ssh_host(&mut self, token: &str) {
+        if !self.config.ssh_hosts.iter().any(|host| host == token) {
+            let mut hosts = self.config.ssh_hosts.clone();
+            hosts.push(token.to_string());
+            self.remember(hosts, |config, value| config.ssh_hosts = value);
+            self.save_config();
+        }
+        self.open_ssh_host(token);
+    }
+
+    /// Create `~/.ssh/config` when it is missing, then open it in the editor.
+    /// The created file is comments only: a click does not invent a Host the
+    /// user did not type.
+    fn open_ssh_config_file(&mut self) {
+        let Some(path) = ssh::ssh_dir().map(|dir| dir.join("config")) else {
+            self.report_error(
+                tr("تعذر إيجاد مجلد المستخدم", "Could not find the home folder"),
+                "",
+            );
+            return;
+        };
+        if let Err(error) = ssh::ensure_config_at(&path) {
+            self.report_error(
+                tr(
+                    "تعذر إنشاء ملف إعداد SSH",
+                    "Could not create the SSH config file",
+                ),
+                &error.to_string(),
+            );
+            return;
+        }
+        self.edit_local_file(&path);
+    }
+
+    /// Open Bayan's config.json, where `ssh_hosts` also lives. A missing file
+    /// is created from the live document first, so the editor has something
+    /// to open.
+    fn open_bayan_config_file(&mut self) {
+        let path = config::config_path();
+        if !path.exists() {
+            self.save_config();
+            if !path.exists() {
+                return; // save_config already said why it could not write
+            }
+        }
+        self.edit_local_file(&path);
+    }
+
+    /// A file Bayan itself chose: the configured editor when there is one,
+    /// else the same settle path a clicked `path:line` link takes. The
+    /// resulting refusal (a bad path, no editor) still lands on a card.
+    fn edit_local_file(&mut self, path: &std::path::Path) {
+        let shown = path.display().to_string();
+        let editor = elevate::configured_editor(self.elevated, self.config.editor.as_deref());
+        match link::edit_local(&shown, 1, editor) {
+            link::Action::Refuse { reason, shown } => self.refuse_link(reason, &shown),
+            action => self.spawn_link_open(action),
+        }
+    }
+
+    /// The identity picker: the default (agent / config) plus every private
+    /// key whose `.pub` sibling exists in `~/.ssh`. Choosing a row only records
+    /// the path; `open_ssh_host` passes it as `-i` to the next connection.
+    fn open_ssh_identity_menu(&mut self) {
+        let items = ssh::ssh_dir()
+            .map(|dir| ssh::identity_files(&dir))
+            .unwrap_or_default();
+        let rows = identity_menu_rows(items, &self.ssh_identity);
+        self.open_palette_rows(PaletteMode::SshIdentity, String::new(), rows);
+    }
+
+    fn open_ssh_host(&mut self, token: &str) {
+        if let Some(path) = ssh::missing_identity(&self.ssh_identity, |p| p.is_file()) {
             self.blocked_link = Some(BlockedLink {
-                reason: tr("لا مضيفين محفوظين", "No saved hosts").into(),
-                shown: tr(
-                    "أضف المضيف في الإعداد أو في ملف الإعداد",
-                    "Add a host in config.json or in the ssh config file",
-                )
-                .into(),
+                reason: tr("ملف الهوية غير موجود", "The identity file is missing").into(),
+                shown: link::preview(&path.display().to_string(), 240),
                 confirm: None,
                 is_app_error: false,
             });
             return;
         }
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.ssh_menu = true;
-            p.extras = hosts
-                .into_iter()
-                .map(|h| {
-                    (
-                        PaletteRow::SshHost(h.token),
-                        format!("{} — {}", ssh::label_open(), h.title),
-                    )
-                })
-                .collect();
-        }
-    }
-
-    fn open_ssh_host(&mut self, token: &str) {
         let dir = ssh::system32_dir();
-        let launch = match ssh::prepare_launch(dir.as_deref(), |p| p.is_file(), token) {
+        let launch = match ssh::prepare_launch(
+            dir.as_deref(),
+            |p| p.is_file(),
+            token,
+            self.ssh_identity.path(),
+        ) {
             Ok(launch) => launch,
             Err(ssh::SshError::NoClient) => {
                 self.blocked_link = Some(BlockedLink {
@@ -4573,6 +4887,15 @@ impl App {
             Err(ssh::SshError::BadHost) => {
                 self.blocked_link = Some(BlockedLink {
                     reason: tr("اسم المضيف مرفوض", "That host name was rejected").into(),
+                    shown: String::new(),
+                    confirm: None,
+                    is_app_error: false,
+                });
+                return;
+            }
+            Err(ssh::SshError::BadIdentity) => {
+                self.blocked_link = Some(BlockedLink {
+                    reason: tr("مسار الهوية مرفوض", "That identity path was rejected").into(),
                     shown: String::new(),
                     confirm: None,
                     is_app_error: false,
@@ -4726,30 +5049,27 @@ impl App {
             });
             return;
         }
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.detached_menu = true;
-            p.extras = sessions
-                .into_iter()
-                .flat_map(|s| {
-                    let title = if s.title.is_empty() {
-                        s.command.clone()
-                    } else {
-                        s.title.clone()
-                    };
-                    [
-                        (
-                            PaletteRow::Reattach(s.id),
-                            format!("{} — {title}", mux::label_reattach()),
-                        ),
-                        (
-                            PaletteRow::KillSession(s.id),
-                            format!("{} — {title}", mux::label_kill()),
-                        ),
-                    ]
-                })
-                .collect();
-        }
+        let rows = sessions
+            .into_iter()
+            .flat_map(|s| {
+                let title = if s.title.is_empty() {
+                    s.command.clone()
+                } else {
+                    s.title.clone()
+                };
+                [
+                    (
+                        PaletteRow::Reattach(s.id),
+                        format!("{} — {title}", mux::label_reattach()),
+                    ),
+                    (
+                        PaletteRow::KillSession(s.id),
+                        format!("{} — {title}", mux::label_kill()),
+                    ),
+                ]
+            })
+            .collect();
+        self.open_palette_rows(PaletteMode::Detached, String::new(), rows);
     }
 
     fn reattach_session(&mut self, id: u64) {
@@ -5342,10 +5662,11 @@ impl App {
             .name(self.active_group())
             .unwrap_or_default()
             .to_string();
-        self.open_palette(current);
-        if let Some(p) = self.palette.as_mut() {
-            p.rename = Some(RenameTarget::Group);
-        }
+        self.open_palette_rows(
+            PaletteMode::Rename(RenameTarget::Group),
+            current,
+            Vec::new(),
+        );
     }
 
     fn rename_group(&mut self, name: Option<String>) {
@@ -5964,8 +6285,8 @@ impl App {
             Some(p) => {
                 let mut h = screen_reader::stamp_mix(h, 1);
                 h = screen_reader::stamp_mix(h, p.sel as u64);
-                h = screen_reader::stamp_mix(h, u64::from(p.menu.is_some()));
-                h = screen_reader::stamp_mix(h, u64::from(p.shells_menu));
+                h = screen_reader::stamp_mix(h, u64::from(p.mode.menu_anchor().is_some()));
+                h = screen_reader::stamp_mix(h, u64::from(p.mode.is_shell_menu()));
                 h = screen_reader::stamp_str(h, &p.query);
                 screen_reader::stamp_mix(h, p.extras.len() as u64)
             }
@@ -6118,7 +6439,7 @@ impl App {
             self.reader_live = Some(screen_reader::live_label(on_screen, live));
         }
         let palette = self.palette.as_ref().map(|p| {
-            let menu = p.menu.is_some();
+            let menu = p.mode.menu_anchor().is_some();
             screen_reader::PaletteItem {
                 name: if menu {
                     screen_reader::menu_name()
@@ -7023,6 +7344,10 @@ impl App {
             });
         let mut rows = context_menu_rows(self.has_selection(), panes, zoomed, broadcast);
         rows.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
+        rows.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
         if self.config.mux_enabled() {
             rows.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
             if self.focused_is_mux() {
@@ -7037,10 +7362,7 @@ impl App {
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
         let at = (self.cursor_pos.x, self.cursor_pos.y);
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.menu = Some(at);
-        }
+        self.open_palette_rows(PaletteMode::ContextMenu { at }, String::new(), Vec::new());
     }
 
     /// Right-click on the tab bar, or the pane menu's «تبويب جديد بطرفية…»:
@@ -7048,11 +7370,8 @@ impl App {
     /// that shell in the group on screen, through the same `PaletteRow::Shell`
     /// path the palette's «تبويب جديد — …» rows take.
     fn open_shell_menu(&mut self) {
-        self.open_context_menu();
-        if let Some(p) = self.palette.as_mut() {
-            p.shells_menu = true;
-        }
-        self.request_redraw();
+        let at = (self.cursor_pos.x, self.cursor_pos.y);
+        self.open_palette_rows(PaletteMode::ShellMenu { at }, String::new(), Vec::new());
     }
 
     /// Ctrl+Shift+R: the palette, in naming mode. Whatever is typed becomes
@@ -7063,10 +7382,7 @@ impl App {
             .get(self.active)
             .and_then(|t| t.name.clone())
             .unwrap_or_default();
-        self.open_palette(current);
-        if let Some(p) = self.palette.as_mut() {
-            p.rename = Some(RenameTarget::Tab);
-        }
+        self.open_palette_rows(PaletteMode::Rename(RenameTarget::Tab), current, Vec::new());
     }
 
     fn rename_tab(&mut self, name: Option<String>) {
@@ -7685,18 +8001,25 @@ impl App {
         let settings_open = self.settings.is_some();
         let settings_theme = self.active_theme();
         let settings_size = self.config.font_size.unwrap_or(render::DEFAULT_FONT_SIZE) as i32;
-        // the family ACTUALLY in use (post-fallback), not the config wish
-        let settings_family = self
-            .renderer
-            .as_ref()
-            .map(|r| r.family().to_string())
-            .unwrap_or_default();
-        // likewise the Arabic font actually in use, or Auto
-        let settings_arabic = self
-            .renderer
-            .as_ref()
-            .and_then(|r| r.arabic_family().map(str::to_string))
-            .unwrap_or_else(|| tr("تلقائي", "Auto").to_string());
+        // the family ACTUALLY in use (post-fallback), not the config wish.
+        // Only the settings panel reads these, so skip the allocations every
+        // frame it is closed (the common case).
+        let (settings_family, settings_arabic) = if settings_open {
+            let family = self
+                .renderer
+                .as_ref()
+                .map(|r| r.family().to_string())
+                .unwrap_or_default();
+            // likewise the Arabic font actually in use, or Auto
+            let arabic = self
+                .renderer
+                .as_ref()
+                .and_then(|r| r.arabic_family().map(str::to_string))
+                .unwrap_or_else(|| tr("تلقائي", "Auto").to_string());
+            (family, arabic)
+        } else {
+            (String::new(), String::new())
+        };
         let cursor_style = self.config.cursor();
         let (cursor_on, _) = self.cursor_blink_state();
         self.blink_drawn_on = cursor_on;
@@ -7730,7 +8053,7 @@ impl App {
                 })
                 .collect();
             let sel = p.sel.min(rows.len().saturating_sub(1));
-            (p.query.clone(), rows, sel, p.menu)
+            (p.query.clone(), rows, sel, p.mode.menu_anchor())
         });
         let close_msg = self.pending_close.map(|target| self.close_message(target));
         let rects = self.pane_rects();
@@ -7764,8 +8087,13 @@ impl App {
         if px.width == 0 || px.height == 0 {
             return;
         }
-        let mut verts: Vec<gpu::Vertex> = Vec::new();
-        let mut sprites: Vec<render::ImageSprite> = Vec::new();
+        // Reuse last frame's buffers: keep the capacity, drop the contents.
+        // Both are put back below (every early return included) so a full
+        // repaint never reallocates the vertex/image scratch.
+        let mut verts = std::mem::take(&mut self.frame_verts);
+        let mut sprites = std::mem::take(&mut self.frame_sprites);
+        verts.clear();
+        sprites.clear();
         match (self.renderer.as_mut(), self.tabs.get_mut(self.active)) {
             (Some(renderer), Some(tab)) if !rects.is_empty() => {
                 if dev_hook("BAYAN_ATLAS_RESET").is_some() {
@@ -8129,7 +8457,11 @@ impl App {
             self.ime_spot = Some((x, y, w, h));
             self.ime_area_reset = false;
         }
-        let Some(gpu) = self.gpu.as_mut() else { return };
+        let Some(gpu) = self.gpu.as_mut() else {
+            self.frame_verts = verts;
+            self.frame_sprites = sprites;
+            return;
+        };
         // During a Windows resize, the live client size can advance ahead of
         // Resized events. Use the same size for geometry and the swapchain.
         let surface_resized = gpu.resize(px.width, px.height);
@@ -8179,6 +8511,8 @@ impl App {
             atlas_changed || heal,
         );
         if unchanged {
+            self.frame_verts = verts;
+            self.frame_sprites = sprites;
             return;
         }
         let bg = self.renderer.as_ref().map_or(render::BG, |r| r.bg);
@@ -8196,11 +8530,16 @@ impl App {
             let _span = crate::prof::span(1);
             gpu.render(&verts, &quads, bg)
         };
+        // `quads` holds references into `sprites`; end that borrow before the
+        // scratch buffers move back into `self`.
+        drop(quads);
         if !rendered {
             // Retry once after reconfiguring, without spinning on occlusion.
             // `request_redraw` no-ops while the window is not showing, so a
             // surface that comes back occluded does not schedule another entry.
             self.last_frame_size = None;
+            self.frame_verts = verts;
+            self.frame_sprites = sprites;
             if surface_resized || heal {
                 self.request_redraw();
             }
@@ -8211,6 +8550,8 @@ impl App {
         self.last_frame.clear();
         self.last_frame.extend_from_slice(frame_key);
         self.last_frame_size = Some(px);
+        self.frame_verts = verts;
+        self.frame_sprites = sprites;
         if heal {
             self.request_redraw();
         }
@@ -10610,6 +10951,10 @@ mod tests {
             keybinds::Action::Copy.label()
         );
         assert_eq!(
+            label(keybinds::Action::SelectAll),
+            keybinds::Action::SelectAll.label()
+        );
+        assert_eq!(
             label(keybinds::Action::SplitV),
             keybinds::Action::SplitV.label()
         );
@@ -11415,7 +11760,10 @@ mod m38_tests {
             .into_iter()
             .map(|(_, l)| l)
             .collect();
-        assert_eq!(&labels[..3], ["Copy selection", "Copy clean", "Paste"]);
+        assert_eq!(
+            &labels[..4],
+            ["Copy selection", "Copy clean", "Select All", "Paste"]
+        );
         assert!(labels.iter().any(|l| l == "New tab with shell…"));
         let rows = shell_menu_rows(&[], "cmd.exe");
         assert_eq!(rows[1].1, "Command Prompt · default");
@@ -11471,7 +11819,12 @@ mod m38_tests {
             "نسخ التحديد",
             "the menu and the keymap share one label"
         );
-        assert_eq!(one[0], "لصق", "paste first when nothing is selected");
+        assert_eq!(
+            one[0],
+            keybinds::Action::SelectAll.label(),
+            "select all first when nothing is selected"
+        );
+        assert_eq!(one[1], "لصق", "then paste");
         assert!(
             !one.iter().any(|l| l == keybinds::Action::Copy.label()),
             "copy stays off the menu until something is selected"
@@ -11487,10 +11840,11 @@ mod m38_tests {
         assert!(one.iter().any(|l| l == "الإعدادات"));
         let sel = labels(context_menu_rows(true, 1, false, false));
         assert_eq!(
-            &sel[..3],
+            &sel[..4],
             [
                 keybinds::Action::Copy.label(),
                 keybinds::Action::CopyClean.label(),
+                keybinds::Action::SelectAll.label(),
                 keybinds::Action::Paste.label(),
             ]
         );
@@ -11563,7 +11917,7 @@ mod m38_tests {
         let mut app = App::new(test_proxy(), cfg, None, None);
         app.open_snippets_menu();
         let p = app.palette.as_ref().expect("the snippet menu opens");
-        assert!(p.snippet_menu);
+        assert_eq!(p.mode, PaletteMode::Snippets);
         assert_eq!(p.extras.len(), 2);
         assert!(p.extras[0].0 == PaletteRow::Snippet("grep -i error log.txt".into()));
         assert_eq!(p.extras[0].1, "grep errors");
@@ -11575,6 +11929,130 @@ mod m38_tests {
         let hit = app.palette_rows("grep");
         assert_eq!(hit.len(), 1);
         assert!(hit[0].0 == PaletteRow::Snippet("grep -i error log.txt".into()));
+    }
+
+    #[test]
+    fn the_identity_menu_offers_the_default_then_each_key() {
+        let items = vec![
+            ssh::IdentityItem {
+                path: std::path::PathBuf::from(r"C:\Users\A\.ssh\id_ed25519"),
+                name: "id_ed25519".into(),
+            },
+            ssh::IdentityItem {
+                path: std::path::PathBuf::from(r"C:\Users\A\.ssh\id_rsa"),
+                name: "id_rsa".into(),
+            },
+        ];
+        let current = ssh::IdentityChoice::File(items[1].path.clone());
+        let rows = identity_menu_rows(items.clone(), &current);
+        assert_eq!(rows.len(), 3);
+        assert!(rows[0].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::Default));
+        assert!(
+            rows[1].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::File(items[0].path.clone()))
+        );
+        assert!(
+            rows[2].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::File(items[1].path.clone()))
+        );
+        assert!(rows[1].1.starts_with("id_ed25519"));
+        assert!(rows[2].1.starts_with("id_rsa"));
+        assert!(rows[2].1.contains(tr("الحالية", "current")));
+        assert!(!rows[1].1.contains(tr("الحالية", "current")));
+    }
+
+    #[test]
+    fn an_empty_identity_menu_still_offers_the_default_and_explains_why() {
+        let rows = identity_menu_rows(Vec::new(), &ssh::IdentityChoice::Default);
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::Default));
+        assert!(rows[0].1.contains(tr("الحالية", "current")));
+        assert!(rows[0]
+            .1
+            .contains(tr("لا أزواج مفاتيح في ~/.ssh", "no key pairs in ~/.ssh")));
+    }
+
+    #[test]
+    fn the_identity_label_names_the_chosen_key() {
+        assert_eq!(
+            ssh_identity_label(&ssh::IdentityChoice::Default),
+            tr("هوية SSH…", "SSH identity…")
+        );
+        let path = std::path::PathBuf::from(r"C:\Users\A\.ssh\id_ed25519");
+        assert_eq!(
+            ssh_identity_label(&ssh::IdentityChoice::File(path)),
+            format!("{} — id_ed25519", tr("هوية SSH", "SSH identity"))
+        );
+    }
+
+    #[test]
+    fn a_missing_identity_opens_a_card_before_launching_ssh() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        let missing =
+            std::env::temp_dir().join(format!("bayan-missing-key-{}", std::process::id()));
+        let _ = std::fs::remove_file(&missing);
+        app.ssh_identity = ssh::IdentityChoice::File(missing);
+        app.open_ssh_host("example.com");
+        assert!(app.palette.is_none());
+        let card = app.blocked_link.as_ref().expect("the missing-key card");
+        assert!(card.shown.contains("bayan-missing-key"));
+    }
+
+    #[test]
+    fn an_empty_ssh_menu_offers_a_host_and_both_source_files() {
+        let rows = ssh_empty_rows();
+        assert!(rows[0].0 == PaletteRow::SshNewHost(None));
+        assert!(rows[0].1.contains("config.json"));
+        assert!(rows
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::OpenSshConfig));
+        assert!(rows
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::OpenSshHostsConfig));
+        let labels: Vec<&str> = rows.iter().map(|(_, label)| label.as_str()).collect();
+        assert!(
+            labels.iter().any(|label| label.contains("~/.ssh/config")),
+            "the SSH config source must be on screen: {labels:?}"
+        );
+        assert!(
+            labels.iter().any(|label| label.contains("ssh_hosts")),
+            "the config.json source must be on screen: {labels:?}"
+        );
+    }
+
+    #[test]
+    fn a_saved_host_list_still_offers_adding_another() {
+        let hosts = ssh::host_list(&["example.com".into()], "");
+        let rows = ssh_host_rows(hosts);
+        assert!(rows
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::SshHost("example.com".into())));
+        assert!(
+            rows.iter()
+                .any(|(row, _)| *row == PaletteRow::SshNewHost(None)),
+            "the add-host row must not disappear once a host exists"
+        );
+    }
+
+    #[test]
+    fn the_add_host_palette_only_offers_a_safe_destination() {
+        let empty = add_ssh_host_rows("");
+        assert!(empty
+            .iter()
+            .all(|(row, _)| !matches!(row, PaletteRow::SshNewHost(Some(_)))));
+        let bad = add_ssh_host_rows("-oProxyCommand=calc");
+        assert!(bad
+            .iter()
+            .all(|(row, _)| !matches!(row, PaletteRow::SshNewHost(Some(_)))));
+        let typed = add_ssh_host_rows("  me@example.com ");
+        assert!(
+            typed[0].0 == PaletteRow::SshNewHost(Some("me@example.com".into())),
+            "the typed row must carry the canonical token"
+        );
+        assert!(typed[0].1.contains("me@example.com"));
+        assert_eq!(
+            typed_ssh_host("example.com").as_deref(),
+            Some("example.com")
+        );
+        assert_eq!(typed_ssh_host("Host *"), None);
     }
 
     #[test]

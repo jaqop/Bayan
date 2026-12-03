@@ -20,6 +20,7 @@ pub enum Action {
     ExportHistory,
     Settings,
     Copy,
+    SelectAll,
     Paste,
     SplitH,
     SplitV,
@@ -48,7 +49,7 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 32] = [
+    pub const ALL: [Action; 33] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
@@ -56,6 +57,7 @@ impl Action {
         Action::ExportHistory,
         Action::Settings,
         Action::Copy,
+        Action::SelectAll,
         Action::Paste,
         Action::SplitH,
         Action::SplitV,
@@ -93,6 +95,7 @@ impl Action {
             Action::ExportHistory => "export-history",
             Action::Settings => "settings",
             Action::Copy => "copy",
+            Action::SelectAll => "select-all",
             Action::Paste => "paste",
             Action::SplitH => "split-h",
             Action::SplitV => "split-v",
@@ -136,6 +139,7 @@ impl Action {
             Action::Search => crate::lang::pick(lang, "البحث", "Search"),
             Action::Settings => crate::lang::pick(lang, "الإعدادات", "Settings"),
             Action::Copy => crate::lang::pick(lang, "نسخ التحديد", "Copy selection"),
+            Action::SelectAll => crate::lang::pick(lang, "تحديد الكل", "Select All"),
             Action::Paste => crate::lang::pick(lang, "لصق", "Paste"),
             Action::SplitH => crate::lang::pick(lang, "تقسيم: جنبًا إلى جنب", "Split: side by side"),
             Action::SplitV => crate::lang::pick(lang, "لوحة أسفل", "Pane below"),
@@ -194,6 +198,11 @@ impl Action {
             Action::Search => c(true, false, Letter('f')),
             Action::Settings => c(true, false, Comma),
             Action::Copy => c(true, true, Letter('c')),
+            // Ctrl+Shift+A, not Ctrl+A: readline, PowerShell's PSReadLine,
+            // and every full-screen TUI give plain Ctrl+A to the program
+            // (beginning of line / select all). The shifted chord keeps the
+            // terminal's select-all one key away without stealing it.
+            Action::SelectAll => c(true, true, Letter('a')),
             Action::Paste => c(true, true, Letter('v')),
             Action::SplitH => c(true, true, Letter('e')),
             Action::SplitV => c(true, true, Letter('o')),
@@ -687,6 +696,25 @@ mod tests {
         assert_ne!(
             Action::BidiToggle.default_chord(),
             Action::ClaudeToggle.default_chord()
+        );
+    }
+
+    #[test]
+    fn select_all_is_ctrl_shift_a_so_ctrl_a_stays_with_the_program() {
+        let map = effective_map(&crate::config::UserConfig::default());
+        let shifted = Chord::parse("ctrl+shift+a").unwrap();
+        assert_eq!(Action::SelectAll.default_chord(), shifted);
+        assert_eq!(lookup(&map, shifted), Some(Action::SelectAll));
+        // readline, PSReadLine and full-screen TUIs own plain Ctrl+A.
+        assert_eq!(lookup(&map, Chord::parse("ctrl+a").unwrap()), None);
+        assert_eq!(Action::SelectAll.id(), "select-all");
+        assert_eq!(
+            Action::SelectAll.label_in(crate::lang::Lang::Ar),
+            "تحديد الكل"
+        );
+        assert_eq!(
+            Action::SelectAll.label_in(crate::lang::Lang::En),
+            "Select All"
         );
     }
 

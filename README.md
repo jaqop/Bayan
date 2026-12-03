@@ -52,7 +52,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       alternate screen belongs to a `claude` command (F2 = manual toggle,
       green badge); OSC 133 prompt marks injected into PowerShell power the
       command detection; OSC 52 sets the clipboard; OSC 9;9 tracks the cwd
-      into the window title — all scanned split-safe with carry. OSC 7
+      onto the tab title — all scanned split-safe with carry. OSC 7
       (`file://`) reports the same directory; see "BiDi controls and the
       current directory" below
 - [x] **M5** — tabs (Ctrl+T inherits the cwd, Ctrl+Tab cycles,
@@ -991,6 +991,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       field and moved past the text in an RTL row
       (`boxed_prompt_glyph_stays_on_its_column`). Claude mode's own prompt
       row is unchanged.
+- [x] **M40** — SSH identity picker. «هوية SSH» in the palette, the SSH host
+      menu and the right-click menu lists the key pairs in `~/.ssh`: a
+      private key whose `.pub` sibling exists, sorted by name, plus a
+      «الهوية الافتراضية» row that clears the choice; the active one is
+      marked «الحالية». The chosen path is passed as `ssh -i <path>` before
+      `-p` and `--`, stays in effect for the session until changed, and is
+      not written to `config.json` or `session.json`. The path is validated
+      (non-empty, no control characters or quote) and is the value of `-i`,
+      so it cannot become an ssh option. The displayed command line quotes a
+      spaced path, and `split_command` gained quote-aware argument splitting
+      so the line round-trips. The picker marks the active key and, with no
+      key pairs in `~/.ssh`, keeps the Default row with a hint instead of
+      opening an empty menu; a selected key that later disappears is refused
+      with a card before ssh starts. Proven by `ssh.rs` tests (discovery,
+      directory join, argv ordering, injection, spaced round trip,
+      `prepare_launch`, missing-file check) and `main.rs`'s identity-menu,
+      empty-list, label, and missing-key card tests; the 1001-test suite,
+      clippy and fmt are green. Not verified here: a live connection with a
+      selected key.
 
 ## SSH tabs and the session multiplexer
 
@@ -1011,6 +1030,18 @@ store a password; authentication stays with the ssh agent and keys.
 `Include` directives inside the ssh config are not followed. An IPv6
 literal is not a palette token; give it a `Host` alias and Bayan will pass
 that alias to `ssh.exe`.
+
+The palette's «هوية SSH» row, and the same row in the SSH and right-click
+menus, lists the key pairs in `~/.ssh` — a private key with a `.pub`
+sibling — plus a Default row that clears the choice. The selected key is
+passed as `ssh -i <path>` before `-p` and `--`; it stays in effect for the
+session until changed and is not written to `config.json` or
+`session.json`. Bayan reads no key material: only the path reaches
+`ssh.exe`. Keys without a `.pub` sibling are not listed, and a spaced path
+is quoted in the displayed command line and passed as one argv element.
+When no key pairs are found the picker still opens with the Default row and
+a «لا أزواج مفاتيح في ~/.ssh» hint; a chosen key that goes missing is
+refused with a card before `ssh.exe` starts.
 
 The multiplexer is off unless config says so:
 

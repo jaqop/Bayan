@@ -266,7 +266,10 @@ impl App {
                     self.palette_click(*state, el);
                 } else if *button == MouseButton::Right
                     && *state == ElementState::Pressed
-                    && self.palette.as_ref().is_some_and(|p| p.menu.is_some())
+                    && self
+                        .palette
+                        .as_ref()
+                        .is_some_and(|p| p.mode.menu_anchor().is_some())
                 {
                     // a second right-click moves the menu to the new spot,
                     // on whichever pane is under it now
@@ -334,7 +337,7 @@ impl App {
         let (r, w) = self.renderer.as_ref().zip(self.window.as_ref())?;
         let size = w.inner_size();
         let (fw, fh) = (size.width as usize, size.height as usize);
-        Some(match p.menu {
+        Some(match p.mode.menu_anchor() {
             Some(anchor) => r.menu_layout(fw, fh, count, anchor),
             None => r.palette_layout(fw, fh, count, sel),
         })
@@ -343,7 +346,11 @@ impl App {
     /// In the menu the row under the pointer is the selected one, like any
     /// native popup. A redraw only when it changed.
     fn menu_hover(&mut self) {
-        let Some(p) = self.palette.as_ref().filter(|p| p.menu.is_some()) else {
+        let Some(p) = self
+            .palette
+            .as_ref()
+            .filter(|p| p.mode.menu_anchor().is_some())
+        else {
             return;
         };
         let count = self.palette_rows(&p.query).len();
@@ -871,7 +878,11 @@ impl App {
         self.right_press();
         // With the menu on (the default), the click opened it: take its
         // لصق row, which is what the user would click next.
-        if self.palette.as_ref().is_some_and(|p| p.menu.is_some()) {
+        if self
+            .palette
+            .as_ref()
+            .is_some_and(|p| p.mode.menu_anchor().is_some())
+        {
             self.palette = None;
             self.paste();
         }

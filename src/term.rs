@@ -119,11 +119,40 @@ pub fn split_command(cmd: &str) -> (String, Vec<String>) {
     split_command_with(cmd, |p| std::path::Path::new(p).is_file())
 }
 
+/// Split arguments, grouping a double-quoted run into one token so a spaced
+/// path (`-i "C:\Users\First Last\.ssh\id_rsa"`) survives the round trip.
+/// Backslashes are literal (Windows paths); a quote toggles grouping. Unquoted
+/// input splits on whitespace exactly as before.
+fn split_args_quoted(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut quote = false;
+    let mut has = false;
+    for c in s.chars() {
+        if c == '"' {
+            quote = !quote;
+            has = true;
+        } else if c.is_whitespace() && !quote {
+            if has {
+                out.push(std::mem::take(&mut cur));
+                has = false;
+            }
+        } else {
+            cur.push(c);
+            has = true;
+        }
+    }
+    if has {
+        out.push(cur);
+    }
+    out
+}
+
 /// `split_command` with the existence probe injected, so the boundary rule
 /// is testable without the files.
 fn split_command_with(cmd: &str, exists: impl Fn(&str) -> bool) -> (String, Vec<String>) {
     let c = cmd.trim();
-    let split_args = |s: &str| s.split_whitespace().map(str::to_string).collect();
+    let split_args = split_args_quoted;
     // "quoted program" args…
     if let Some(rest) = c.strip_prefix('"') {
         if let Some(i) = rest.find('"') {
@@ -3007,6 +3036,27 @@ pub struct SessionArgs {
     pub io: SessionIo,
 }
 
+/// Select the whole retained buffer on `t`: the topmost scrollback cell to
+/// the bottom-right cell of the live screen. `Simple` is what
+/// `selection_to_string` reads without adding the trailing line a `Lines`
+/// selection appends. The bounds come from the grid, so scrolling or a
+/// resize cannot leave the selection short. Free so the range rule is
+/// unit-tested without a PTY.
+fn select_all_term<T: EventListener>(t: &mut Term<T>) {
+    use alacritty_terminal::index::{Point, Side};
+    use alacritty_terminal::selection::SelectionType;
+    let mut sel = Selection::new(
+        SelectionType::Simple,
+        Point::new(t.topmost_line(), Column(0)),
+        Side::Left,
+    );
+    sel.update(
+        Point::new(t.bottommost_line(), t.last_column()),
+        Side::Right,
+    );
+    t.selection = Some(sel);
+}
+
 impl Session {
     // `raw_argv` is the one extra fact a `-- command` needs, and the shared
     // image budget is its own argument: folding it into a config struct
@@ -3695,6 +3745,13 @@ impl Session {
         );
         t.selection = Some(sel);
         true
+    }
+
+    /// Select the whole retained buffer: every scrollback line plus the live
+    /// screen. The copy path then reads it exactly like any drag selection,
+    /// including `copy.clean`.
+    pub fn select_all(&self) {
+        select_all_term(&mut self.term.lock());
     }
 
     /// The whole scrollback as text, for the export file.
@@ -5166,6 +5223,28 @@ mod tests {
         assert_eq!(regex_escape("a.b*c"), r"a\.b\*c");
         assert_eq!(regex_escape("plain"), "plain");
         assert_eq!(regex_escape("x(1)[2]{3}"), r"x\(1\)\[2\]\{3\}");
+    }
+
+    #[test]
+    fn select_all_covers_the_whole_retained_buffer() {
+        use alacritty_terminal::index::Point;
+        let (mut t, mut p, _, _) = test_term();
+        p.advance(
+            &mut t,
+            b"one\r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix\r\nseven\r\neight",
+        );
+        assert!(t.grid().history_size() > 0, "the fixture must scroll");
+        select_all_term(&mut t);
+        let range = t.selection.as_ref().unwrap().to_range(&t).unwrap();
+        assert_eq!(range.start, Point::new(t.topmost_line(), Column(0)));
+        assert_eq!(range.end, Point::new(t.bottommost_line(), t.last_column()));
+        let text = t.selection_to_string().unwrap();
+        assert!(text.starts_with("one"), "history is included: {text:?}");
+        assert!(
+            text.contains("eight"),
+            "the live screen is included: {text:?}"
+        );
+        assert!(!t.selection.as_ref().unwrap().is_empty());
     }
 
     use alacritty_terminal::event::VoidListener;
