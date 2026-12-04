@@ -192,6 +192,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.cursor_blink,
             &mut overrode,
         ),
+        cursor_trail: merge_field(
+            &base.cursor_trail,
+            &live.cursor_trail,
+            &file.cursor_trail,
+            &mut overrode,
+        ),
         scrollback: merge_field(
             &base.scrollback,
             &live.scrollback,
@@ -204,6 +210,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.copy_on_select,
             &mut overrode,
         ),
+        click_to_cursor: merge_field(
+            &base.click_to_cursor,
+            &live.click_to_cursor,
+            &file.click_to_cursor,
+            &mut overrode,
+        ),
         right_click: merge_field(
             &base.right_click,
             &live.right_click,
@@ -214,6 +226,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
         bell: merge_field(&base.bell, &live.bell, &file.bell, &mut overrode),
         opacity: merge_field(&base.opacity, &live.opacity, &file.opacity, &mut overrode),
         shell: merge_field(&base.shell, &live.shell, &file.shell, &mut overrode),
+        elevated_profile: merge_field(
+            &base.elevated_profile,
+            &live.elevated_profile,
+            &file.elevated_profile,
+            &mut overrode,
+        ),
         hide_single_tab: merge_field(
             &base.hide_single_tab,
             &live.hide_single_tab,
@@ -224,6 +242,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &base.confirm_close,
             &live.confirm_close,
             &file.confirm_close,
+            &mut overrode,
+        ),
+        command_timeout: merge_field(
+            &base.command_timeout,
+            &live.command_timeout,
+            &file.command_timeout,
             &mut overrode,
         ),
         padding: merge_field(&base.padding, &live.padding, &file.padding, &mut overrode),
@@ -347,6 +371,42 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.snippets,
             &mut overrode,
         ),
+        paste_history_persist: merge_field(
+            &base.paste_history_persist,
+            &live.paste_history_persist,
+            &file.paste_history_persist,
+            &mut overrode,
+        ),
+        control_api: merge_field(
+            &base.control_api,
+            &live.control_api,
+            &file.control_api,
+            &mut overrode,
+        ),
+        ssh_auto_reconnect: merge_field(
+            &base.ssh_auto_reconnect,
+            &live.ssh_auto_reconnect,
+            &file.ssh_auto_reconnect,
+            &mut overrode,
+        ),
+        ssh_forwards: merge_field(
+            &base.ssh_forwards,
+            &live.ssh_forwards,
+            &file.ssh_forwards,
+            &mut overrode,
+        ),
+        favorite_commands: merge_field(
+            &base.favorite_commands,
+            &live.favorite_commands,
+            &file.favorite_commands,
+            &mut overrode,
+        ),
+        profiles: merge_field(
+            &base.profiles,
+            &live.profiles,
+            &file.profiles,
+            &mut overrode,
+        ),
         keyboard: merge_field(
             &base.keyboard,
             &live.keyboard,
@@ -456,7 +516,9 @@ pub fn diff(prev: &UserConfig, next: &UserConfig) -> (ApplyPlan, Vec<DeferredSet
             || prev.ligatures != next.ligatures,
         padding: prev.padding_px() != next.padding_px(),
         opacity: (prev.opacity_level() - next.opacity_level()).abs() > f32::EPSILON,
-        cursor: prev.cursor() != next.cursor() || prev.cursor_blink_on() != next.cursor_blink_on(),
+        cursor: prev.cursor() != next.cursor()
+            || prev.cursor_blink_on() != next.cursor_blink_on()
+            || prev.cursor_trail_on() != next.cursor_trail_on(),
         keybinds: prev.keybinds != next.keybinds,
         language: prev.lang() != next.lang(),
         hide_bar: prev.hide_single_tab_on() != next.hide_single_tab_on(),

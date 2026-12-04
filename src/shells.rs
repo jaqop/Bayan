@@ -9,12 +9,31 @@
 
 use std::path::Path;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Shell {
     /// Label for the settings list.
     pub name: String,
     /// Command line handed to ConPTY.
     pub command: String,
+    /// Starting folder for a custom profile. `None` inherits as usual.
+    pub cwd: Option<String>,
+    /// Environment a custom profile adds to the child, in a stable order.
+    pub env: Vec<(String, String)>,
+    /// Tab-bar colour a custom profile asks for.
+    pub color: Option<(u8, u8, u8)>,
+    /// Short badge a custom profile shows next to its name.
+    pub badge: Option<String>,
+    /// Icon (usually an emoji or Nerd Font glyph) for the picker row.
+    pub icon: Option<String>,
+    /// True for a `profiles` entry, false for a detected shell. Custom rows
+    /// are selected by name so two profiles may share one command.
+    pub custom: bool,
+    /// A custom profile the user pinned for one-click reopening in the
+    /// command palette. Detected shells are never pinned.
+    pub pinned: bool,
+    /// Automatic selection rules for a new tab: folder, SSH host, and user.
+    /// `Some` with every list empty never matches.
+    pub auto: Option<crate::config::ProfileMatch>,
 }
 
 /// PowerShell without `$PROFILE`: the one entry whose label is a word,
@@ -26,10 +45,36 @@ impl Shell {
     /// on a background thread, so a translated `name` would be frozen in
     /// whatever language was on screen then; this reads it at draw time.
     pub fn label(&self) -> String {
-        if self.command == FAST_POWERSHELL {
+        if !self.custom && self.command == FAST_POWERSHELL {
             crate::lang::tr("PowerShell سريع", "PowerShell (fast)").to_string()
         } else {
             self.name.clone()
+        }
+    }
+
+    /// The row label: the icon and badge a custom profile chose, around
+    /// [`Self::label`]. Detected shells have neither and stay unchanged.
+    pub fn display_label(&self) -> String {
+        let label = self.label();
+        let label = match self.badge.as_deref() {
+            Some(badge) => format!("{label} · {badge}"),
+            None => label,
+        };
+        match self.icon.as_deref() {
+            Some(icon) => format!("{icon} {label}"),
+            None => label,
+        }
+    }
+
+    /// What a `PaletteRow::Shell` carries. A detected shell keeps its command
+    /// line, so existing rows and `-p <command>` behave as before. A custom
+    /// profile is selected by name, which lets two profiles share one command
+    /// with different `cwd`/`env`.
+    pub fn token(&self) -> String {
+        if self.custom {
+            self.name.clone()
+        } else {
+            self.command.clone()
         }
     }
 
@@ -37,6 +82,7 @@ impl Shell {
         Self {
             name: name.to_string(),
             command: command.into(),
+            ..Self::default()
         }
     }
 }
@@ -567,6 +613,22 @@ mod tests {
             .collect();
         assert_eq!(parse_wsl_list(&raw), vec!["Ubuntu"]);
         assert_ne!(String::from_utf8_lossy(&raw).trim(), "Ubuntu");
+    }
+
+    #[test]
+    fn a_custom_profile_with_a_detected_command_keeps_its_own_name() {
+        let custom = Shell {
+            name: "Dev".into(),
+            command: FAST_POWERSHELL.into(),
+            custom: true,
+            ..Shell::default()
+        };
+        crate::lang::set(crate::lang::Lang::En);
+        assert_eq!(custom.label(), "Dev");
+        assert_eq!(custom.token(), "Dev");
+        let detected = Shell::new("PowerShell سريع", FAST_POWERSHELL);
+        assert_eq!(detected.label(), "PowerShell (fast)");
+        assert_eq!(detected.token(), FAST_POWERSHELL);
     }
 
     #[test]

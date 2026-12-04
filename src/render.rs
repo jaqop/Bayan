@@ -856,6 +856,13 @@ pub struct TabInfo {
     pub progress: Option<crate::term::Progress>,
 }
 
+/// Opacity of the optional cursor trail at `age`. `None` after 180ms.
+fn cursor_trail_alpha(age: std::time::Duration) -> Option<u8> {
+    const LIFE_MS: u128 = 180;
+    let ms = age.as_millis();
+    (ms < LIFE_MS).then(|| (100 - (ms * 100 / LIFE_MS) as u8).max(1))
+}
+
 /// Bar colour for a progress state. On a light tab bar the paused amber
 /// `#f2cc60` is 1.11:1, so that state takes [`crate::theme::bar_accent`].
 fn progress_color(p: crate::term::Progress, on_light_bar: bool) -> (u8, u8, u8) {
@@ -2304,6 +2311,16 @@ fn bidi_plan(
 }
 
 pub const DEFAULT_FONT_SIZE: f32 = 18.0;
+/// Comfortable reading sizes, before text-scale and DPI multipliers. The old
+/// 40-point ceiling made large-print use needlessly difficult; 72 leaves room
+/// for presentations and accessibility without allowing an unusable infinity.
+pub const MIN_FONT_SIZE: f32 = 8.0;
+pub const MAX_FONT_SIZE: f32 = 72.0;
+
+/// Clamp a configured size plus live zoom to the supported point range.
+pub fn clamp_font_points(points: f32) -> f32 {
+    points.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE)
+}
 // bundled so connected Arabic works from a fresh clone (same fonts EasyTer
 // ships) — bold included, so Arabic bold is a real weight, not a fake
 const AMIRI: &[u8] = include_bytes!("../fonts/Amiri-Regular.ttf");
@@ -2579,6 +2596,11 @@ pub struct Renderer {
     pub hover_caption: Option<usize>,
     /// pointer over the settings gear
     pub hover_gear: bool,
+    /// pointer over the session.json quick-access button
+    pub hover_session: bool,
+    /// Optional short cursor trail, read from config when this renderer is
+    /// built. A trail change rebuilds through the cursor plan.
+    pub cursor_trail: bool,
     /// End of the tabs in the last painted bar, shared with menu hit testing.
     shell_menu_end: i32,
     /// IME composition text, drawn at the focused cursor. winit keeps the
@@ -2660,6 +2682,9 @@ pub struct PasteCard<'a> {
     /// Replaces the "Paste N lines?" title. Lua approval uses it; a paste
     /// leaves it empty and keeps the original question.
     pub heading: Option<&'a str>,
+    /// Replaces the key hint under the preview. `None` keeps the default
+    /// "Enter confirm · Esc cancel"; edit mode and editable cards use it.
+    pub hint: Option<&'a str>,
 }
 
 /// Hint under the command palette. The number is the filtered list the
@@ -2730,7 +2755,7 @@ impl Renderer {
             .filter(|f| face_covers_arabic(font_system.db(), f));
         // Points are the size at 100% text scale, clamped before either
         // multiplier. Text scale (when followed) and DPI each multiply once.
-        let points = (cfg.font_size.unwrap_or(DEFAULT_FONT_SIZE) + extra_pts).clamp(8.0, 40.0);
+        let points = clamp_font_points(cfg.font_size.unwrap_or(DEFAULT_FONT_SIZE) + extra_pts);
         let system_text_scale = if cfg.follow_system_text_size() {
             a11y.text_scale
         } else {
@@ -2828,6 +2853,8 @@ impl Renderer {
             mapping_context: None,
             hover_caption: None,
             hover_gear: false,
+            hover_session: false,
+            cursor_trail: cfg.cursor_trail_on(),
             shell_menu_end: 0,
             preedit: None,
             ime_spot: None,
@@ -5274,6 +5301,28 @@ impl Renderer {
             }
         }
 
+        // Optional cursor trail: a faint cell where the cursor just was.
+        // It never changes the real cursor or the blink clock.
+        if self.cursor_trail {
+            if let Some((point, at)) = frame.trail_cursor {
+                if let Some(alpha) = cursor_trail_alpha(at.elapsed()) {
+                    let vrow = point.line.0 + off;
+                    if vrow >= 0 && (vrow as usize) < rows {
+                        let x0 = px + (point.column.0 as f32 * self.cell_w).round() as i32;
+                        push_rect(
+                            out,
+                            clip,
+                            x0,
+                            y_at(vrow),
+                            self.cell_w.round() as i32,
+                            self.cell_h.round() as i32,
+                            c4(self.cursor_color(), alpha),
+                        );
+                    }
+                }
+            }
+        }
+
         // cursor: only the focused pane shows it (the block is translucent,
         // so the glyph stays legible); grid rows are column-exact, Arabic
         // rows map through the shaped layout
@@ -5348,6 +5397,13 @@ impl Renderer {
             push_rect(out, clip, px, py + ph - 1, pw, 1, c);
             push_rect(out, clip, px, py, 1, ph, c);
             push_rect(out, clip, px + pw - 1, py, 1, ph, c);
+
+            // Dim inactive panes a little so focus is obvious in dense splits.
+            // The overlay is subtle and keeps text readable.
+            if !view.focused {
+                let alpha = if self.high_contrast { 72 } else { 34 };
+                push_rect(out, clip, px, py, pw, ph, c4(self.bg, alpha));
+            }
         }
 
         self.draw_bidi_badge(out, clip, view.bidi_mode);
@@ -7837,10 +7893,10 @@ impl Renderer {
             );
         }
         let keys = [Seg::plain(
-            crate::lang::tr(
+            card.hint.unwrap_or(crate::lang::tr(
                 "Enter تأكيد   ·   Esc إلغاء",
                 "Enter confirm   ·   Esc cancel",
-            ),
+            )),
             self.chrome_fg_or((0x9a, 0xa4, 0xb2)),
         )];
         self.draw_run(
@@ -8327,6 +8383,42 @@ impl Renderer {
             );
         }
 
+        // session.json quick access: the title-bar proxy icon for the file
+        // that restores this window's tabs, panes and working directories.
+        let (sx, sy, sw, sh) = self.session_button_rect(width);
+        if self.hover_session {
+            push_rect(
+                out,
+                whole,
+                sx,
+                sy,
+                sw,
+                sh,
+                c4(
+                    if self.high_contrast {
+                        self.chrome.card
+                    } else {
+                        caption_hover(self.bg, false)
+                    },
+                    255,
+                ),
+            );
+        }
+        let seg = [Seg::plain(
+            "▤",
+            self.chrome_fg_or(caption_glyph(self.fg, false)),
+        )];
+        let gw = self.measure(&seg, false);
+        self.draw_run(
+            &seg,
+            false,
+            out,
+            whole,
+            sx as f32 + (sw as f32 - gw) / 2.0,
+            sy + (sh - self.cell_h.ceil() as i32) / 2,
+            1.0,
+        );
+
         // the settings gear sits left of the window controls — discoverable
         // and layout-proof (a shortcut fights an Arabic layout)
         let (bx, by, bw, bh) = self.settings_button_rect(width);
@@ -8372,9 +8464,10 @@ impl Renderer {
 
     /// Previous tab, next tab, new tab, and shell menu; reserve before layout.
     pub fn tab_controls(&self, width: usize) -> [Rect; 4] {
-        let (gear_x, _, bw, _) = self.settings_button_rect(width);
+        // The session-file button sits between these controls and the gear.
+        let (session_x, _, bw, _) = self.session_button_rect(width);
         let h = self.tab_bar_h().round() as i32;
-        let mut controls = std::array::from_fn(|i| (gear_x - (4 - i as i32) * bw, 0, bw, h));
+        let mut controls = std::array::from_fn(|i| (session_x - (4 - i as i32) * bw, 0, bw, h));
         controls[3].0 =
             (self.shell_menu_end.max(self.tabs_x0()) + 4).min((controls[0].0 - bw).max(0));
         controls
@@ -8578,6 +8671,20 @@ impl Renderer {
             bw,
             oy - 6,
         )
+    }
+
+    /// The session-file button, immediately left of the settings gear.
+    pub fn session_button_rect(&self, width: usize) -> Rect {
+        let (gx, _, bw, _) = self.settings_button_rect(width);
+        (gx - bw - 4, 3, bw, self.tab_bar_h().round() as i32 - 6)
+    }
+
+    /// Quick access to session.json, hidden together with the tab bar.
+    pub fn session_button_hit(&self, width: usize, px: f64, py: f64) -> bool {
+        if self.bar_hidden {
+            return false;
+        }
+        rect_hit(self.session_button_rect(width), px, py)
     }
 
     /// Is (px, py) on the settings-gear button? Never while the bar is
@@ -12360,6 +12467,7 @@ mod cache_tests {
                     reason: "أكثر من سطر",
                     preview: &preview,
                     heading: None,
+                    hint: None,
                 },
             );
             frames.push(("paste", std::mem::take(&mut out)));
@@ -12656,6 +12764,31 @@ mod cache_tests {
     /// panels themselves. Ctrl+wheel used to carry the whole card with it
     /// until the ledger ran off the bottom of the window.
     #[test]
+    fn cursor_trail_fades_out_and_expires() {
+        assert_eq!(
+            cursor_trail_alpha(std::time::Duration::from_millis(0)),
+            Some(100)
+        );
+        assert!(cursor_trail_alpha(std::time::Duration::from_millis(90)).is_some());
+        assert_eq!(
+            cursor_trail_alpha(std::time::Duration::from_millis(180)),
+            None
+        );
+        assert_eq!(cursor_trail_alpha(std::time::Duration::from_secs(1)), None);
+    }
+
+    #[test]
+    fn large_font_sizes_are_allowed_and_still_bounded() {
+        assert_eq!(clamp_font_points(18.0), 18.0);
+        assert_eq!(clamp_font_points(48.0), 48.0);
+        assert_eq!(clamp_font_points(72.0), 72.0);
+        assert_eq!(clamp_font_points(96.0), MAX_FONT_SIZE);
+        assert_eq!(clamp_font_points(4.0), MIN_FONT_SIZE);
+        // Live zoom and the settings stepper use this same bound.
+        assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 54.0), 72.0);
+    }
+
+    #[test]
     fn panels_ignore_the_terminal_font_size() {
         let cfg = crate::config::UserConfig::default();
         let small = Renderer::new(1.0, &cfg, 0.0);
@@ -12803,6 +12936,26 @@ mod cache_tests {
         assert!(!r.settings_button_hit(w, 20.0, (by + bh / 2) as f64));
         // the button sits at the right edge
         assert!(bx + bw <= w as i32 && bx > w as i32 / 2);
+    }
+
+    #[test]
+    fn session_file_button_is_clickable_and_does_not_overlap_other_controls() {
+        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let w = 1000;
+        let (sx, sy, sw, sh) = r.session_button_rect(w);
+        let (gx, _, gw, _) = r.settings_button_rect(w);
+        assert!(sx + sw <= gx, "session button ends before the gear");
+        assert!(gx + gw <= w as i32);
+        assert!(r.session_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
+        assert!(!r.settings_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
+        assert!(!r.session_button_hit(w, 20.0, (sy + sh / 2) as f64));
+        for control in r.tab_controls(w) {
+            assert!(
+                control.0 + control.2 <= sx,
+                "tab control {:?} overlaps the session button",
+                control
+            );
+        }
     }
 
     /// SGR 2 on a bright foreground used to overflow `u8 * 2` (a debug
@@ -14135,6 +14288,62 @@ mod paragraph_align {
         renderer.draw_pane_with_selection(&mut shaded, &view, &frame, Some(&forward));
         let color = c4(SELECTION_RGBA.0, SELECTION_RGBA.1 as u8);
         assert_eq!(shaded.iter().filter(|v| v.color == color).count(), 6 * 6);
+    }
+
+    #[test]
+    fn unfocused_bordered_pane_gets_a_dim_overlay() {
+        use alacritty_terminal::{event::VoidListener, term::Config, vte::ansi::Processor};
+
+        let mut renderer = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut term = Term::new(
+            Config::default(),
+            &crate::term::TermSize { cols: 20, rows: 4 },
+            VoidListener,
+        );
+        let mut p: Processor = Processor::new();
+        p.advance(&mut term, b"hello");
+        let mut frame = crate::pane_frame::PaneFrame::new();
+        frame.capture_grid(&term);
+        let pane = (10, 20, 200, 80);
+        let draw = |renderer: &mut Renderer, focused: bool| {
+            let mut out = Vec::new();
+            let line_dir = [ParagraphDir::Ltr; 4];
+            renderer.draw_pane_with_selection(
+                &mut out,
+                &PaneView {
+                    rect: pane,
+                    focused,
+                    cursor: crate::config::CursorStyle::Block,
+                    cursor_on: false,
+                    bordered: true,
+                    claude: false,
+                    claude_from: None,
+                    reorder: true,
+                    bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                    line_dir: &line_dir,
+                    search_match: None,
+                    marks: &[],
+                    link_hover: None,
+                    link_tip: None,
+                    scroll_px: 0,
+                    peek_dir: ParagraphDir::Ltr,
+                },
+                &frame,
+                None,
+            );
+            out
+        };
+        let focused = draw(&mut renderer, true);
+        let unfocused = draw(&mut renderer, false);
+        let overlay = c4(renderer.bg, 34);
+        assert!(
+            !focused.iter().any(|v| v.color == overlay),
+            "focused pane should not be dimmed"
+        );
+        assert!(
+            unfocused.iter().any(|v| v.color == overlay),
+            "unfocused pane should be dimmed"
+        );
     }
 
     #[test]

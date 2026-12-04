@@ -223,6 +223,60 @@ pub fn command_line(exe: &Path, args: &[String]) -> String {
     line
 }
 
+/// Most automatic retries one dropped connection gets before the user is
+/// asked. A session that stayed up a minute resets the budget.
+pub const RECONNECT_MAX: u32 = 3;
+
+/// SSH's own farewell on a broken connection. A clean `exit` on the remote
+/// prints none of these, so a drop can be told from a logout without the
+/// child's exit code (the PTY reader does not own the child).
+///
+/// Lines are joined before matching: a narrow pane wraps the farewell
+/// mid-word. The documented cost is a rare echoed phrase (`echo "broken
+/// pipe"`) marking a drop that never happened — at worst one reconnect
+/// card on a clean exit; Esc closes it.
+pub fn drop_message(text: &str) -> bool {
+    let joined: String = text.chars().filter(|&c| c != '\n' && c != '\r').collect();
+    let lower = joined.to_ascii_lowercase();
+    [
+        "closed by remote host",
+        "connection reset by peer",
+        "broken pipe",
+        "timeout, server not responding",
+        "connection timed out",
+        "operation timed out",
+        "no route to host",
+        "network is unreachable",
+        "connection refused",
+    ]
+    .iter()
+    .any(|message| lower.contains(message))
+}
+
+/// What an exited SSH pane gets. `dropped` is [`drop_message`] on its
+/// output; `stable` means it lived at least a minute (budget reset).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SshExit {
+    /// A clean logout, or not SSH: close as usual.
+    Close,
+    /// Retry automatically; the number is this attempt (1-based).
+    Retry(u32),
+    /// Ask: Enter reconnects, Esc closes.
+    Card,
+}
+
+pub fn ssh_exit_choice(dropped: bool, auto: bool, attempt: u32, stable: bool) -> SshExit {
+    if !dropped {
+        return SshExit::Close;
+    }
+    let attempt = if stable { 0 } else { attempt };
+    if auto && attempt < RECONNECT_MAX {
+        SshExit::Retry(attempt + 1)
+    } else {
+        SshExit::Card
+    }
+}
+
 /// Resolve `ssh.exe` and build the argv for `token`. `is_file` is injected
 /// so the path rule is testable without OpenSSH installed.
 pub fn prepare_launch(
@@ -609,6 +663,46 @@ host Second
         assert!(!rendered.to_ascii_lowercase().contains("password"));
         assert!(prepare_launch(Some(sys()), |_| false, "example.com", None).is_err());
         assert!(prepare_launch(Some(sys()), |p| p == exe, "-oProxyCommand=calc", None).is_err());
+    }
+
+    #[test]
+    fn drop_messages_are_recognized_and_clean_output_is_not() {
+        for text in [
+            "Connection to example.com closed by remote host.",
+            "ssh: connect to host example.com port 22: Connection timed out",
+            "Timeout, server not responding.",
+            "client_loop: send disconnect: Broken pipe",
+            "ssh: connect to host x port 22: No route to host",
+            "Connection reset by peer",
+            // a narrow pane wraps the farewell mid-word
+            "Connection to x closed by remot\ne host.",
+        ] {
+            assert!(drop_message(text), "{text:?}");
+        }
+        for text in [
+            "",
+            "logout",
+            "Connection to example.com closed.",
+            "PS C:\\Users\\a> ",
+        ] {
+            assert!(!drop_message(text), "{text:?}");
+        }
+        // the documented false positive: an echoed phrase reads as a drop
+        assert!(drop_message("echo \"broken pipe\""));
+    }
+
+    #[test]
+    fn the_exit_choice_budgets_retries_and_resets_after_a_stable_session() {
+        // a clean logout always closes, whatever the config
+        assert_eq!(ssh_exit_choice(false, true, 0, false), SshExit::Close);
+        // auto retries are capped, then the user is asked
+        assert_eq!(ssh_exit_choice(true, true, 0, false), SshExit::Retry(1));
+        assert_eq!(ssh_exit_choice(true, true, 2, false), SshExit::Retry(3));
+        assert_eq!(ssh_exit_choice(true, true, 3, false), SshExit::Card);
+        // a minute of stable connection resets the budget
+        assert_eq!(ssh_exit_choice(true, true, 3, true), SshExit::Retry(1));
+        // manual mode asks immediately
+        assert_eq!(ssh_exit_choice(true, false, 0, false), SshExit::Card);
     }
 
     #[test]

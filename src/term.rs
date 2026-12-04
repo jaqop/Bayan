@@ -319,6 +319,9 @@ pub struct SessionMeta {
     /// Verified directory used at local spawn, retained for shells that do
     /// not report OSC cwd. This is not a shell-originated cwd report.
     pub initial_cwd: Option<String>,
+    /// Finished commands seen at a trusted OSC 133 D. Newest last, bounded;
+    /// the host is parsed from an `ssh` command line so history is per host.
+    pub commands: crate::shellintel::CommandHistory,
     /// BDSM (implicit/explicit) and SCP paragraph direction for this pane.
     /// An `Arc` so a frame can snapshot it without cloning the stamp list.
     /// The reader thread uses [`Self::bidi_mut`], which copies only when a
@@ -345,6 +348,12 @@ pub struct SessionMeta {
     pub evicted: u64,
     /// when the running command was submitted — feeds the finish notification
     pub cmd_started: Option<std::time::Instant>,
+    /// Wall-clock arrival time of absolute grid lines, for timestamped
+    /// history export. Entries older than the scrollback are pruned.
+    pub line_times: std::collections::BTreeMap<u64, std::time::SystemTime>,
+    /// Highest absolute line already timestamped, avoiding rewrites while
+    /// the cursor edits an existing row.
+    pub last_timed_abs: Option<u64>,
     /// User opted in (`keyboard.kitty_protocol`). Off: the parser is built
     /// with `kitty_keyboard: false`, so its stack is never touched, and a
     /// query is answered `CSI ?0u` by us. ConPTY may swallow the ESC of a
@@ -1253,6 +1262,14 @@ fn handle_osc133<T: EventListener>(
         if !trusted {
             return;
         }
+        // A trusted D is the only place the command line and its exit code
+        // meet. Record it before clearing: the per-host history is read from
+        // this log, and `ssh user@host` stamps the record with that host.
+        if kind == b'D' && !meta.running_cmd.is_empty() {
+            let command = meta.running_cmd.clone();
+            let cwd = meta.cwd.clone();
+            meta.commands.push(&command, cwd.as_deref(), exit);
+        }
         meta.running_cmd.clear();
         meta.clean_claude_after = None;
         meta.cmd_pending = false;
@@ -1310,6 +1327,26 @@ fn handle_osc133<T: EventListener>(
         }
         _ => {}
     }
+}
+
+/// Text of one grid line, trailing padding removed. Wide spacers are not
+/// text, so a CJK or emoji row does not acquire phantom spaces.
+fn text_of_grid_line<T: EventListener>(
+    t: &Term<T>,
+    line: alacritty_terminal::index::Line,
+) -> String {
+    let row = &t.grid()[line];
+    (0..t.columns())
+        .map(|col| &row[Column(col)])
+        .filter(|cell| {
+            !cell
+                .flags
+                .contains(alacritty_terminal::term::cell::Flags::WIDE_CHAR_SPACER)
+        })
+        .map(|cell| cell.c)
+        .collect::<String>()
+        .trim_end()
+        .to_string()
 }
 
 /// Feed one segment and count history evictions EXACTLY. The trick: Grid's
@@ -2036,7 +2073,31 @@ fn apply_image_pieces<T: EventListener>(
             }
         }
     }
+    record_line_times(t, meta);
     ev
+}
+
+/// Timestamp newly reached absolute lines. Editing an old row does not
+/// rewrite its arrival time; eviction prunes the map with the scrollback.
+fn record_line_times<T: EventListener>(t: &Term<T>, meta: &mut SessionMeta) {
+    let (current, _) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
+    let first = meta
+        .last_timed_abs
+        .map_or(current, |last| last.saturating_add(1));
+    if first <= current {
+        let now = std::time::SystemTime::now();
+        for abs in first..=current {
+            meta.line_times.insert(abs, now);
+        }
+        meta.last_timed_abs = Some(current);
+    }
+    meta.line_times.retain(|abs, _| *abs >= meta.evicted);
+    // A malformed stream must not grow this without bound when the grid's
+    // own scrollback cap is unusually large.
+    if meta.line_times.len() > 20_000 {
+        let floor = current.saturating_sub(10_000);
+        meta.line_times.retain(|abs, _| *abs >= floor);
+    }
 }
 
 fn place_at<T: EventListener>(t: &Term<T>, meta: &SessionMeta) -> crate::images::PlaceAt {
@@ -2890,6 +2951,10 @@ pub struct Session {
     /// machine that sees the pop. A fresh `Processor` would leave this one
     /// mid-CSI and the next byte would not be text.
     parser: Arc<Mutex<Processor>>,
+    /// While set, the reader does not consume the PTY. Output therefore stays
+    /// in the pipe and applies backpressure instead of being dropped or
+    /// accumulated in an unbounded Bayan-side queue.
+    output_paused: Arc<AtomicBool>,
 }
 
 /// BAYAN-015: `meta` and `parser` are shared between the reader thread and
@@ -2930,6 +2995,7 @@ fn fill_meta(
         .find(|mark| mark.exit.is_some())
         .map(|mark| (mark.abs, mark.exit));
     frame.running_cmd.clone_from(&m.running_cmd);
+    frame.cmd_started = m.cmd_started;
     frame.cwd.clone_from(&m.cwd);
     frame.bidi = m.bidi.clone();
     frame.evicted = m.evicted;
@@ -3082,6 +3148,9 @@ impl Session {
         images: Arc<crate::images::ImageBudget>,
         // `"shell_integration": false` launches the shell without prompt marks.
         shell_integration: bool,
+        // Extra environment a custom profile asks for. Empty for a detected
+        // shell or the default launch. BAYAN_* keys are filtered upstream.
+        env: &[(String, String)],
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let prompt_nonce = fresh_prompt_nonce();
         // The launch material — program, args, generated env, scripts — is
@@ -3116,6 +3185,12 @@ impl Session {
         // what programs key their terminal features on: Claude Code, ripgrep,
         // delta and the rest read these before deciding what to emit
         terminal_environment(&mut cmd);
+        // A custom profile's environment is user-authored config, not
+        // inherited bytes: it is applied after the generated integration and
+        // terminal variables so an explicit choice wins.
+        for (key, value) in env {
+            cmd.env(key, value);
+        }
         // requested dir (a restored tab, or "new tab inherits the cwd"),
         // else the launcher's directory, else home.
         // accept_local_cwd runs BEFORE any probe: a UNC path must not be
@@ -3209,6 +3284,8 @@ impl Session {
         session_meta.share_image_budget(images);
         let meta = Arc::new(Mutex::new(session_meta));
         let parser = Arc::new(Mutex::new(Processor::new()));
+        let output_paused = Arc::new(AtomicBool::new(false));
+        let reader_paused = Arc::clone(&output_paused);
         let capture_term = Arc::clone(&term);
         let capture_meta = Arc::clone(&meta);
         let error_proxy = proxy.clone();
@@ -3266,6 +3343,12 @@ impl Session {
             let mut carry: Vec<u8> = Vec::new();
             let mut buf = [0u8; PTY_READ];
             loop {
+                // Do not read while paused. The PTY keeps the bytes, and a
+                // chatty child eventually blocks on its own write rather than
+                // Bayan allocating an unbounded pending-output buffer.
+                while reader_paused.load(Ordering::Acquire) {
+                    std::thread::park_timeout(std::time::Duration::from_millis(25));
+                }
                 let read_at = std::time::Instant::now();
                 match reader.read(&mut buf) {
                     Ok(0) | Err(_) => break,
@@ -3390,6 +3473,7 @@ impl Session {
             shell,
             integration_dir: integration.disarm(),
             parser,
+            output_paused,
         })
     }
 
@@ -3437,6 +3521,7 @@ impl Session {
             shell: String::new(),
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
+            output_paused: Arc::new(AtomicBool::new(false)),
         };
         (session, HeadlessWrite(written))
     }
@@ -3505,6 +3590,54 @@ impl Session {
         self.meta.lock_or_recover().running_cmd.clone()
     }
 
+    /// The SSH destination this pane was launched for. Empty for a local
+    /// shell or a `--` command that is not `ssh`.
+    pub fn ssh_identity(&self) -> crate::shellintel::Identity {
+        crate::shellintel::Identity::from_ssh_command(&self.shell)
+    }
+
+    /// The remote identity when this is an SSH pane, otherwise this machine's
+    /// user and host. Environment values are labels only; they are never sent
+    /// back to the shell.
+    pub fn identity(&self) -> crate::shellintel::Identity {
+        let remote = self.ssh_identity();
+        if remote.is_empty() {
+            crate::shellintel::Identity::local()
+        } else {
+            remote
+        }
+    }
+
+    /// Recent finished commands, newest first, deduplicated per host.
+    /// Cloned out under the meta lock; the log itself stays bounded in the
+    /// reader thread.
+    pub fn recent_commands(&self, limit: usize) -> Vec<crate::shellintel::CommandRecord> {
+        self.meta
+            .lock_or_recover()
+            .commands
+            .unique_recent(limit)
+            .into_iter()
+            .cloned()
+            .collect()
+    }
+
+    /// Pause or resume consumption of this pane's output. Input still works;
+    /// only the reader's next PTY read is held.
+    pub fn set_output_paused(&self, paused: bool) {
+        self.output_paused.store(paused, Ordering::Release);
+    }
+
+    pub fn output_paused(&self) -> bool {
+        self.output_paused.load(Ordering::Acquire)
+    }
+
+    /// The new state after toggling [`Self::set_output_paused`].
+    pub fn toggle_output_paused(&self) -> bool {
+        let paused = !self.output_paused();
+        self.set_output_paused(paused);
+        paused
+    }
+
     /// The last OSC-reported working directory.
     pub fn cwd(&self) -> Option<String> {
         self.meta.lock_or_recover().cwd.clone()
@@ -3518,6 +3651,19 @@ impl Session {
     /// Idle at an interactive prompt (OSC 133 B seen, no command running).
     pub fn at_prompt(&self) -> bool {
         self.meta.lock_or_recover().at_prompt
+    }
+
+    /// Arrow keys for a click on this pane's prompt row, or `None` when the
+    /// click is not on that row or a command is running. The caller decides
+    /// whether the feature is enabled; this never writes to the PTY itself.
+    pub fn prompt_click_target(&self, viewport_row: i32, column: usize) -> Option<Vec<u8>> {
+        if !self.at_prompt() {
+            return None;
+        }
+        let term = self.term.lock();
+        let point = term.grid().cursor.point;
+        let row = point.line.0 + term.grid().display_offset() as i32;
+        (row == viewport_row).then(|| prompt_arrow_keys(point.column.0, column))
     }
 
     /// The native selection, cloned.
@@ -3759,6 +3905,29 @@ impl Session {
         crate::copyclean::history_text(&self.term.lock(), claude)
     }
 
+    /// The same export with a per-line Unix timestamp (`seconds.millis`).
+    /// Lines received before timestamping started, or restored by a mux, use
+    /// `-` rather than inventing a time.
+    pub fn history_text_with_times(&self, claude: bool) -> String {
+        let text = self.history_text(claude);
+        let meta = self.meta.lock_or_recover();
+        let mut out = String::with_capacity(text.len() + text.lines().count() * 16);
+        for (index, line) in text.lines().enumerate() {
+            let abs = meta.evicted.saturating_add(index as u64);
+            let stamp = meta.line_times.get(&abs).map_or_else(
+                || "-".to_string(),
+                |time| {
+                    let age = time
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap_or_default();
+                    format!("{}.{:03}", age.as_secs(), age.subsec_millis())
+                },
+            );
+            out.push_str(&format!("[{stamp}] {line}\n"));
+        }
+        out
+    }
+
     /// The current output position (`history_size + cursor.line`) — where a
     /// new pane's output-trigger cursor starts, so pre-existing output does
     /// not fire triggers. Monotonic as output advances and scrolls.
@@ -3773,6 +3942,15 @@ impl Session {
     /// history line; no new lines yields an empty string.
     pub fn output_text_since(&self, since: i32) -> (String, i32) {
         output_text_since_term(&self.term.lock(), since)
+    }
+
+    /// The cursor's own line as text. A password prompt sits here without
+    /// a trailing newline, so `output_text_since` (completed lines only)
+    /// never returns it; the password lock reads it instead.
+    pub fn cursor_line_text(&self) -> String {
+        let t = self.term.lock();
+        let last = Column(t.columns().saturating_sub(1));
+        crate::copyclean::cells_to_string(&t, t.grid().cursor.point.line, Column(0), last)
     }
 
     /// Link spans across the viewport, for the palette (capped at 500).
@@ -3858,6 +4036,35 @@ impl Session {
             dir,
             bidi_row,
         }
+    }
+
+    /// Find a hit without moving this pane's viewport. Global search uses
+    /// the returned line as its preview; choosing the row later performs the
+    /// real `search_step` on the destination pane.
+    pub fn search_peek(
+        &self,
+        query: &str,
+        regex: bool,
+    ) -> Option<(alacritty_terminal::term::search::Match, String)> {
+        let mut t = self.term.lock();
+        let m = if regex {
+            crate::find_match_mode(
+                &mut t,
+                query,
+                &None,
+                alacritty_terminal::index::Direction::Left,
+                true,
+            )
+        } else {
+            crate::find_match(
+                &mut t,
+                query,
+                &None,
+                alacritty_terminal::index::Direction::Left,
+            )
+        }?;
+        let preview = text_of_grid_line(&t, m.start().line);
+        Some((m, preview))
     }
 
     /// Find the next/previous search hit, center it, and count hits against
@@ -3988,6 +4195,9 @@ impl Session {
     /// A mux pane's hook runs once; detach disarms it first so this does
     /// not kill the server-side process.
     pub fn kill(&mut self) {
+        // A paused reader must be released or it would never observe the
+        // child's exit and finish the session thread.
+        self.output_paused.store(false, Ordering::Release);
         if let Some(child) = self.child.as_mut() {
             let _ = child.kill();
         }
@@ -4397,6 +4607,23 @@ pub fn normalize_paste(text: &str, bracketed: bool) -> String {
 /// mark (LRM, RLM, ALM) go through the confirm card. Those marks do not
 /// raise the card for a paste. In a filename they still do: quoting keeps
 /// them, and they can hide the rest of the name.
+/// Arrow keys that move a shell cursor from `current` to `target`. Empty
+/// when they are equal. The count is capped so a corrupted click column can
+/// never allocate or send an unbounded sequence.
+pub fn prompt_arrow_keys(current: usize, target: usize) -> Vec<u8> {
+    let (sequence, count) = if target < current {
+        (b"\x1b[D".as_slice(), current - target)
+    } else {
+        (b"\x1b[C".as_slice(), target - current)
+    };
+    let count = count.min(4096);
+    let mut out = Vec::with_capacity(count * sequence.len());
+    for _ in 0..count {
+        out.extend_from_slice(sequence);
+    }
+    out
+}
+
 pub fn drop_needs_confirm(alt_screen: bool, at_prompt: bool, text: &str) -> bool {
     alt_screen || !at_prompt || needs_paste_guard(text).is_some() || text.chars().any(is_bidi_mark)
 }
@@ -5247,6 +5474,91 @@ mod tests {
         assert!(!t.selection.as_ref().unwrap().is_empty());
     }
 
+    /// A wheel scroll during a held drag must not lose the selection: the
+    /// anchor stays fixed in history, and the endpoint re-maps through the
+    /// NEW display offset when the drag extends in the scrolled viewport.
+    #[test]
+    fn wheel_scroll_keeps_the_selection_anchor_and_the_endpoint_follows() {
+        use alacritty_terminal::index::{Line, Point, Side};
+        use alacritty_terminal::selection::SelectionType;
+        let (session, _) =
+            Session::headless(TermSize { cols: 20, rows: 10 }, crate::test_proxy(), 0);
+        // 30 lines into a 10-row grid: 20 lines of scrollback history.
+        {
+            let mut t = session.test_term();
+            let mut processor: Processor = Processor::new();
+            for i in 0..30 {
+                processor.advance(&mut *t, format!("line {i}\r\n").as_bytes());
+            }
+        }
+        assert_eq!(
+            session.scroll_facts().offset,
+            0,
+            "the view starts at the bottom"
+        );
+        // Press at viewport row 5, column 3: anchor Line(5). A non-zero
+        // column keeps the anchor's own line inside the range when the drag
+        // reverses above it (a Left side at column 0 would exclude the cell).
+        let anchor = session.start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        assert_eq!(anchor, Point::new(Line(5), Column(3)));
+        // a few cells of drag so the selection is a real range, not a point
+        session.extend_selection_drag(5, 6, Side::Left, None);
+        // Wheel up three lines: the selection survives, the anchor unmoved.
+        session.scroll_display_by(3);
+        assert_eq!(session.scroll_facts().offset, 3);
+        let sel = session
+            .selection()
+            .expect("the selection survives the scroll");
+        {
+            let t = session.test_term();
+            let range = sel.to_range(&t).expect("a non-empty range");
+            assert_eq!(range.start, anchor, "the anchor stays fixed in history");
+        }
+        // Drag-extend at viewport row 2 in the scrolled view: the endpoint
+        // maps through the NEW offset to absolute Line(-1), a history line.
+        session.extend_selection_drag(2, 0, Side::Left, None);
+        let sel = session.selection().expect("the selection is still live");
+        let t = session.test_term();
+        let range = sel.to_range(&t).expect("a multi-line range");
+        assert_eq!(range.start, Point::new(Line(-1), Column(0)));
+        assert_eq!(range.end.line, Line(5));
+        assert!(
+            range.start.line < Line(0),
+            "the endpoint reached into history: {range:?}"
+        );
+    }
+
+    /// Scrolling back down during the same drag keeps working: the endpoint
+    /// follows the viewport back toward the live screen.
+    #[test]
+    fn scrolling_back_to_the_bottom_keeps_the_drag_alive() {
+        use alacritty_terminal::index::{Line, Side};
+        use alacritty_terminal::selection::SelectionType;
+        let (session, _) =
+            Session::headless(TermSize { cols: 20, rows: 10 }, crate::test_proxy(), 0);
+        {
+            let mut t = session.test_term();
+            let mut processor: Processor = Processor::new();
+            for i in 0..30 {
+                processor.advance(&mut *t, format!("line {i}\r\n").as_bytes());
+            }
+        }
+        let anchor = session.start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        session.extend_selection_drag(5, 6, Side::Left, None);
+        session.scroll_display_by(3);
+        assert_eq!(session.scroll_facts().offset, 3);
+        session.extend_selection_drag(2, 0, Side::Left, None);
+        // back to the bottom, then extend at viewport row 8
+        session.scroll_display_by(-3);
+        assert_eq!(session.scroll_facts().offset, 0, "back at the bottom");
+        session.extend_selection_drag(8, 3, Side::Left, None);
+        let sel = session.selection().expect("the selection is still live");
+        let t = session.test_term();
+        let range = sel.to_range(&t).expect("a multi-line range");
+        assert_eq!(range.start, anchor);
+        assert_eq!(range.end.line, Line(8));
+    }
+
     use alacritty_terminal::event::VoidListener;
 
     #[test]
@@ -5873,6 +6185,10 @@ mod tests {
             b"\x1b]133;D;0;n0nce\x07",
         );
         assert!(meta.running_cmd.is_empty());
+        let history = meta.commands.unique_recent(1);
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].command, "claude --continue");
+        assert_eq!(history[0].exit, Some(0));
     }
 
     #[test]
@@ -6229,6 +6545,132 @@ mod tests {
     }
 
     /// BAYAN-003: UNC and device paths are not directories we will probe.
+    #[cfg(windows)]
+    #[test]
+    fn output_pause_toggles_and_kill_releases_the_reader() {
+        let (mut session, _written) =
+            Session::headless(TermSize { cols: 80, rows: 24 }, crate::test_proxy(), 991);
+        assert!(!session.output_paused());
+        assert!(session.toggle_output_paused());
+        assert!(session.output_paused());
+        assert!(!session.toggle_output_paused());
+        session.set_output_paused(true);
+        session.kill();
+        assert!(
+            !session.output_paused(),
+            "a closing pane must let its reader thread finish"
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn global_search_peek_reads_a_hit_without_scrolling() {
+        let (mut session, _written) =
+            Session::headless(TermSize { cols: 80, rows: 24 }, crate::test_proxy(), 992);
+        session.feed_local(b"alpha\r\nbeta 123\r\n");
+        let (_, preview) = session.search_peek("beta", false).unwrap();
+        assert_eq!(preview, "beta 123");
+        let (_, regex) = session.search_peek(r"b.ta\s+[0-9]+", true).unwrap();
+        assert_eq!(regex, "beta 123");
+        assert!(session.search_peek("missing", false).is_none());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn timestamped_history_export_marks_each_new_line() {
+        let (session, _written) =
+            Session::headless(TermSize { cols: 80, rows: 24 }, crate::test_proxy(), 993);
+        let mut parser = Processor::new();
+        let mut carry = Vec::new();
+        {
+            let mut term = session.test_term();
+            let mut meta = session.test_meta();
+            process_chunk(
+                &mut parser,
+                &mut term,
+                &mut meta,
+                &mut carry,
+                b"alpha\r\nbeta\r\n",
+            );
+            assert!(!meta.line_times.is_empty());
+        }
+        let plain = session.history_text(false);
+        assert!(plain.contains("alpha"));
+        assert!(!plain.starts_with('['));
+        let timed = session.history_text_with_times(false);
+        let lines: Vec<&str> = timed.lines().collect();
+        assert!(lines.iter().any(|line| line.contains("] alpha")));
+        assert!(lines.iter().any(|line| line.contains("] beta")));
+        assert!(lines.iter().any(|line| {
+            line.strip_prefix('[')
+                .and_then(|rest| rest.split(']').next())
+                .is_some_and(|stamp| stamp.contains('.'))
+        }));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn cursor_movement_leaves_one_previous_cell_for_the_trail() {
+        let (mut session, _written) =
+            Session::headless(TermSize { cols: 80, rows: 24 }, crate::test_proxy(), 994);
+        let mut frame = crate::pane_frame::PaneFrame::new();
+        session.fill_frame(&mut frame, None);
+        assert!(frame.trail_cursor.is_none(), "startup has no trail");
+        session.feed_local(b"x");
+        session.fill_frame(&mut frame, None);
+        let (point, _) = frame.trail_cursor.expect("a move leaves a trail");
+        assert_eq!(
+            point,
+            alacritty_terminal::index::Point::new(
+                alacritty_terminal::index::Line(0),
+                alacritty_terminal::index::Column(0)
+            )
+        );
+        assert_eq!(frame.grid_cursor.column.0, 1);
+    }
+
+    #[test]
+    fn prompt_arrow_keys_move_left_right_and_nowhere() {
+        assert!(prompt_arrow_keys(4, 4).is_empty());
+        assert_eq!(prompt_arrow_keys(4, 2), b"\x1b[D\x1b[D".to_vec());
+        assert_eq!(prompt_arrow_keys(2, 5), b"\x1b[C\x1b[C\x1b[C".to_vec());
+        assert_eq!(prompt_arrow_keys(0, 5000).len(), 4096 * 3);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn prompt_click_targets_only_the_live_prompt_row() {
+        let (mut session, _written) =
+            Session::headless(TermSize { cols: 80, rows: 24 }, crate::test_proxy(), 995);
+        session.feed_local(b"PS> ");
+        assert!(
+            session.prompt_click_target(0, 2).is_none(),
+            "not at a prompt"
+        );
+        session.test_meta().at_prompt = true;
+        assert_eq!(
+            session.prompt_click_target(0, 2),
+            Some(b"\x1b[D\x1b[D".to_vec())
+        );
+        assert_eq!(session.prompt_click_target(0, 4), Some(Vec::new()));
+        assert!(session.prompt_click_target(1, 2).is_none());
+    }
+
+    #[test]
+    fn the_frame_carries_the_running_commands_start_time() {
+        let started = std::time::Instant::now();
+        let mut meta = SessionMeta {
+            cmd_started: Some(started),
+            ..SessionMeta::default()
+        };
+        let mut frame = crate::pane_frame::PaneFrame::new();
+        fill_meta(&mut meta, &mut frame, None);
+        assert_eq!(frame.cmd_started, Some(started));
+        meta.cmd_started = None;
+        fill_meta(&mut meta, &mut frame, None);
+        assert_eq!(frame.cmd_started, None);
+    }
+
     #[test]
     fn local_cwd_rejects_unc_and_device_paths() {
         for bad in [

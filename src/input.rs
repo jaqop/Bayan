@@ -28,7 +28,7 @@ use crate::{
 
 /// The font zoom range, in points on top of the configured size.
 const FONT_DELTA_MIN: f32 = -7.0;
-const FONT_DELTA_MAX: f32 = 25.0;
+const FONT_DELTA_MAX: f32 = render::MAX_FONT_SIZE - render::DEFAULT_FONT_SIZE;
 
 /// The buttons a program can hear. Back, forward and the rest are not
 /// reported and do nothing locally.
@@ -427,6 +427,76 @@ impl App {
         self.request_redraw();
     }
 
+    /// A wheel scroll while a local selection drag is held. No CursorMoved
+    /// fires during a wheel scroll, so the endpoint must follow the pointer
+    /// into the newly scrolled viewport here: the anchor stays fixed in
+    /// history (the native selection is absolute), only the endpoint moves.
+    /// A repaint is requested only when the selection actually changed, so
+    /// the shaped-run cache (M9) and the idle redraw skip (M14) are intact.
+    pub(crate) fn reextend_selection_after_scroll(&mut self, id: u64) {
+        if !self.mouse.selecting || self.sel_pane != Some(id) {
+            return;
+        }
+        let Some((pi, row, col, side)) = self.pane_cell_at(self.cursor_pos) else {
+            return;
+        };
+        if self
+            .tabs
+            .get(self.active)
+            .and_then(|t| t.panes.get(pi))
+            .map(|p| p.id)
+            != Some(id)
+        {
+            return;
+        }
+        let layout = self
+            .renderer
+            .as_ref()
+            .zip(self.pane_rects().get(pi).copied());
+        let drag = layout.zip(self.drag_anchor);
+        let changed = {
+            let Some(pane) = self
+                .tabs
+                .get_mut(self.active)
+                .and_then(|t| t.panes.get_mut(pi))
+            else {
+                return;
+            };
+            let before = pane.session.selection();
+            let result = pane.session.extend_selection_drag(row, col, side, drag);
+            let after = pane.session.selection();
+            match result {
+                Some((sel, visual)) => {
+                    let next = Some((sel, visual));
+                    if pane.visual_selection != next {
+                        pane.visual_selection = next;
+                        true
+                    } else {
+                        false
+                    }
+                }
+                None => {
+                    // The renderer's frame maps may still hold the old
+                    // offset (or there is no renderer at all): the native
+                    // selection moved regardless. Drop a snapshot that no
+                    // longer matches it so the draw falls back to the
+                    // native range instead of stale visual cells.
+                    let stale = pane
+                        .visual_selection
+                        .as_ref()
+                        .is_some_and(|(snap, _)| Some(snap) != after.as_ref());
+                    if stale {
+                        pane.visual_selection = None;
+                    }
+                    before != after || stale
+                }
+            }
+        };
+        if changed {
+            self.request_redraw();
+        }
+    }
+
     /// No button held. One hit-test: the hover and the 1003 report share
     /// the logical cell `locate` mapped through column_for_click.
     fn hover(&mut self, position: PhysicalPosition<f64>) {
@@ -469,15 +539,24 @@ impl App {
                 .renderer
                 .as_ref()
                 .is_some_and(|r| r.settings_button_hit(pw, position.x, position.y));
+            let session = self
+                .renderer
+                .as_ref()
+                .is_some_and(|r| r.session_button_hit(pw, position.x, position.y));
             let tab = if edge.is_none() && !matches!(press, LeftPress::Divider(_)) {
                 self.tab_at(position)
             } else {
                 None
             };
             if let Some(r) = self.renderer.as_mut() {
-                if r.hover_caption != cap || r.hover_gear != gear || r.hover_tab != tab {
+                if r.hover_caption != cap
+                    || r.hover_gear != gear
+                    || r.hover_session != session
+                    || r.hover_tab != tab
+                {
                     r.hover_caption = cap;
                     r.hover_gear = gear;
+                    r.hover_session = session;
                     r.hover_tab = tab;
                     self.request_redraw();
                 }
@@ -583,6 +662,7 @@ impl App {
                     self.tabs[ti].panes[pi].session.scroll_display_by(lines);
                 }
                 self.link_cache.invalidate_pane(pane);
+                self.reextend_selection_after_scroll(pane);
                 self.request_redraw();
             }
             None => {}
@@ -607,6 +687,7 @@ impl App {
         if delta != 0 {
             self.link_cache.invalidate_pane(id);
         }
+        self.reextend_selection_after_scroll(id);
         self.request_redraw();
     }
 
@@ -675,6 +756,9 @@ impl App {
                 }
                 if delta != 0 || (st.subline - old_sub).abs() > f32::EPSILON {
                     moved = true;
+                    // the easing viewport moved under a held drag: keep the
+                    // endpoint on the pointer's cell in the new viewport
+                    self.reextend_selection_after_scroll(id);
                 }
             }
             if st.pending != 0.0 {
@@ -948,6 +1032,7 @@ impl App {
                 self.settings = Some(0);
                 self.request_redraw();
             }
+            LeftPress::OpenSession => self.open_session_file(),
             LeftPress::Cockpit(row) => {
                 self.cockpit = false;
                 if let Some(row) = row {
@@ -1016,6 +1101,26 @@ impl App {
                 return;
             }
             link::ClickOwner::Local => {}
+        }
+        if self.config.click_to_cursor_on() {
+            if let Some((pi, row, col, _)) = self.pane_cell_at(self.cursor_pos) {
+                let arrows = self
+                    .tabs
+                    .get(self.active)
+                    .and_then(|tab| tab.panes.get(pi))
+                    .and_then(|pane| pane.session.prompt_click_target(row, col));
+                if let Some(arrows) = arrows {
+                    if let Some(tab) = self.tabs.get_mut(self.active) {
+                        tab.focused = pi;
+                    }
+                    if let Some(pane) = self.focused_pane_mut() {
+                        pane.session.write(&arrows);
+                    }
+                    self.sync_focus(None);
+                    self.request_redraw();
+                    return;
+                }
+            }
         }
         if let Some((pi, row, col, side)) = self.pane_cell_at(self.cursor_pos) {
             self.start_selection(pi, row, col, side);
@@ -1366,7 +1471,8 @@ mod tests {
     #[test]
     fn font_zoom_stays_in_range() {
         assert_eq!(zoomed(0.0, 3.0), 3.0);
-        assert_eq!(zoomed(24.0, 3.0), 25.0);
+        assert_eq!(zoomed(24.0, 3.0), 27.0);
+        assert_eq!(zoomed(53.0, 3.0), 54.0);
         assert_eq!(zoomed(-6.0, -3.0), -7.0);
     }
 

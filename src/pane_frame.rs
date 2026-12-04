@@ -66,6 +66,11 @@ pub struct PaneFrame {
     pub cursor: RenderableCursor,
     /// The grid cursor, even while hidden — the screen-reader stamp uses it.
     pub grid_cursor: Point,
+    /// Previous grid cursor and when it moved, for the optional short trail.
+    pub trail_cursor: Option<(Point, std::time::Instant)>,
+    /// False until the first real capture, so startup draws no trail from
+    /// the zero point `PaneFrame::new` starts with.
+    cursor_seen: bool,
     /// The native selection, for visual-range validation.
     pub selection: Option<Selection>,
     /// The resolved range, for draw fallback and the stamp.
@@ -89,6 +94,9 @@ pub struct PaneFrame {
     /// finish announcement, which must survive eviction.
     pub last_finished: Option<(u64, Option<i32>)>,
     pub running_cmd: String,
+    /// When the running command was submitted. `None` at an idle prompt;
+    /// the tab's optional timeout countdown reads this.
+    pub cmd_started: Option<std::time::Instant>,
     pub cwd: Option<String>,
     /// Arc clone: the stamp list is not copied; the reader copy-on-writes.
     pub bidi: Arc<BidiState>,
@@ -121,6 +129,8 @@ impl PaneFrame {
                 shape: CursorShape::Block,
             },
             grid_cursor: Point::new(Line(0), Column(0)),
+            trail_cursor: None,
+            cursor_seen: false,
             selection: None,
             selection_range: None,
             cells: Vec::new(),
@@ -130,6 +140,7 @@ impl PaneFrame {
             marks: Vec::new(),
             last_finished: None,
             running_cmd: String::new(),
+            cmd_started: None,
             cwd: None,
             bidi: Arc::new(BidiState::default()),
             evicted: 0,
@@ -154,7 +165,12 @@ impl PaneFrame {
         self.alt_screen = term.mode().contains(TermMode::ALT_SCREEN);
         self.vi_mode = term.mode().contains(TermMode::VI);
         self.cursor = content.cursor;
-        self.grid_cursor = term.grid().cursor.point;
+        let next_cursor = term.grid().cursor.point;
+        if self.cursor_seen && self.grid_cursor != next_cursor {
+            self.trail_cursor = Some((self.grid_cursor, std::time::Instant::now()));
+        }
+        self.grid_cursor = next_cursor;
+        self.cursor_seen = true;
         self.selection = term.selection.clone();
         self.selection_range = content.selection;
 

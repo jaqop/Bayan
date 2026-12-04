@@ -78,6 +78,10 @@ pub struct UserConfig {
     /// then parks solid — so an idle window stops re-rendering (M14).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cursor_blink: Option<bool>,
+    /// A short fading rectangle at the cursor's previous cell. Off unless
+    /// enabled; independent of cursor blink.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor_trail: Option<bool>,
     /// Scrollback lines per pane (default 10000). New tabs only — the
     /// universal terminal convention; live sessions keep their buffer.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -86,6 +90,11 @@ pub struct UserConfig {
     /// EasyTer's convention). Explicit Ctrl+C copy always works.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub copy_on_select: Option<bool>,
+    /// Move the shell prompt cursor with a left click on its own row. Off by
+    /// default so ordinary mouse selection is unchanged. Only arrow keys are
+    /// sent; clicks elsewhere still select text.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub click_to_cursor: Option<bool>,
     /// Clean copy. Absent means `claude_mode`: strip the TUI margin while
     /// Claude mode is on, and copy the grid bytes otherwise. See [`CopyConfig`].
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -117,6 +126,11 @@ pub struct UserConfig {
     /// "pwsh.exe", "cmd.exe". Live sessions keep their shell.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub shell: Option<String>,
+    /// Always relaunch through UAC with this detected profile name when a
+    /// plain launch names no profile, folder, command, or window mode. Custom
+    /// profile commands are deliberately not elevated by this setting.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub elevated_profile: Option<String>,
     /// When set, startup registers (`true`) or removes (`false`) the
     /// per-user Explorer «افتح بيان هنا» entries, and skips the write when
     /// they already match. Absent: leave the menu as it is. The same work as
@@ -143,6 +157,11 @@ pub struct UserConfig {
     /// (default on).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub confirm_close: Option<bool>,
+    /// Seconds after which a running command's tab shows `timeout` instead of
+    /// the remaining countdown. Absent or 0 disables the indicator. This is a
+    /// visual deadline only: Bayan never kills the command.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command_timeout: Option<u64>,
     /// Padding in px between the window edges and the terminal content.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub padding: Option<u32>,
@@ -232,6 +251,37 @@ pub struct UserConfig {
     /// (through the paste guard). Empty means none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub snippets: Vec<SnippetConfig>,
+    /// Keep paste history across restarts (`~/.bayan/paste_history.json`).
+    /// Off unless explicitly `true`: history is memory-only by default, and
+    /// an elevated window never loads or saves it either way.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paste_history_persist: Option<bool>,
+    /// The runtime control API: a per-user named pipe carrying JSON
+    /// requests (`bayan --ctl`). Off unless explicitly `true`; an elevated
+    /// window never serves it. `send` still goes through the paste guard.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub control_api: Option<bool>,
+    /// Reconnect a dropped SSH session automatically (up to three tries,
+    /// reset after a minute of stability). Off unless explicitly `true`;
+    /// a clean logout always closes. Without it, a drop raises a card:
+    /// Enter reconnects, Esc closes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ssh_auto_reconnect: Option<bool>,
+    /// Persistent SSH port forwards, managed from the SSH palette. Each
+    /// runs as a contained `ssh -N` child that dies with the window;
+    /// `auto_start` starts it at launch (never elevated). Empty means none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ssh_forwards: Vec<crate::forwards::Spec>,
+    /// Pinned commands listed first in the command palette. Selecting one
+    /// inserts it at the focused prompt through the paste guard, so a
+    /// frequently used build, test, or deploy line is one click away.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub favorite_commands: Vec<String>,
+    /// User-defined launch profiles, merged after the detected shells. Each
+    /// may pin a command, arguments, a starting folder, environment variables,
+    /// and a colour/badge/icon for the picker and tab bar.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<ProfileConfig>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -265,6 +315,81 @@ fn default_trigger_cooldown() -> u64 {
 pub struct SnippetConfig {
     pub name: String,
     pub text: String,
+}
+
+/// One user-defined launch profile. `command` (or its alias `shell`) is the
+/// program and any arguments it already carries; `args` is appended. When
+/// `command` is absent, the first `args` entry is the program. `cwd` is the
+/// tab's starting folder, `env` is added to the child environment, and
+/// `color`/`badge`/`icon` dress the picker row and tab.
+///
+/// ```json
+/// {
+///   "profiles": [
+///     { "name": "Dev", "command": "pwsh.exe", "cwd": "C:\\src",
+///       "env": { "RUST_LOG": "debug" }, "color": "#2e7d32", "badge": "DEV" }
+///   ]
+/// }
+/// ```
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct ProfileConfig {
+    pub name: String,
+    /// Program (and any inline arguments). `shell` is accepted as an alias so
+    /// a profile reads naturally next to `config.shell`.
+    #[serde(alias = "shell", skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub env: std::collections::BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub badge: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// A pinned profile is also offered as a one-click tab in the command
+    /// palette, retaining this profile's name, folder, colour, and command.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub pinned: bool,
+    /// Automatic selection rules. A profile with any rule is considered when
+    /// a new tab is opened: a matching folder, SSH host, or user selects it
+    /// without a picker. Absent or an empty rule never switches.
+    #[serde(default, rename = "match", skip_serializing_if = "Option::is_none")]
+    pub auto: Option<ProfileMatch>,
+}
+
+/// Which folder/host/user a profile applies to automatically. Every list
+/// that is present must match, so `cwd` plus `host` is an AND. Folder entries
+/// are path prefixes on component boundaries; host and user are
+/// case-insensitive exact strings.
+///
+/// ```json
+/// { "name": "Repo", "command": "pwsh.exe",
+///   "match": { "cwd": ["C:\\src\\bayan"] } }
+/// ```
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct ProfileMatch {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cwd: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub host: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub user: Vec<String>,
+}
+
+impl ProfileMatch {
+    pub fn is_empty(&self) -> bool {
+        self.cwd.is_empty() && self.host.is_empty() && self.user.is_empty()
+    }
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// Selection copy. `clean` is `"off"`, `"on"`, or `"claude_mode"`.
@@ -586,6 +711,10 @@ impl UserConfig {
         self.copy_on_select.unwrap_or(true)
     }
 
+    pub fn click_to_cursor_on(&self) -> bool {
+        self.click_to_cursor.unwrap_or(false)
+    }
+
     /// `copy.clean`. Missing, or anything other than `off` / `on`, is
     /// `claude_mode`.
     pub fn clean_copy(&self) -> crate::copyclean::CleanCopy {
@@ -619,8 +748,28 @@ impl UserConfig {
         self.osc52_read.unwrap_or(false)
     }
 
+    /// Paste history survives restarts only for an explicit `true`; a
+    /// missing key or `false` keeps it memory-only.
+    pub fn paste_history_persistent(&self) -> bool {
+        self.paste_history_persist == Some(true)
+    }
+
+    /// The control API serves only for an explicit `true`.
+    pub fn control_api_on(&self) -> bool {
+        self.control_api == Some(true)
+    }
+
+    /// Automatic SSH reconnect only for an explicit `true`.
+    pub fn ssh_auto_reconnect_on(&self) -> bool {
+        self.ssh_auto_reconnect == Some(true)
+    }
+
     pub fn cursor_blink_on(&self) -> bool {
         self.cursor_blink.unwrap_or(true)
+    }
+
+    pub fn cursor_trail_on(&self) -> bool {
+        self.cursor_trail.unwrap_or(false)
     }
 
     /// Default on. See the `follow_system_text_size` field.
@@ -902,6 +1051,16 @@ mod tests {
     }
 
     #[test]
+    fn favorite_commands_parse_and_stay_omitted_when_empty() {
+        assert!(UserConfig::default().favorite_commands.is_empty());
+        let c: UserConfig =
+            serde_json::from_str(r#"{"favorite_commands":["cargo test","git status"]}"#).unwrap();
+        assert_eq!(c.favorite_commands, ["cargo test", "git status"]);
+        let json = serde_json::to_string(&UserConfig::default()).unwrap();
+        assert!(!json.contains("favorite_commands"));
+    }
+
+    #[test]
     fn batch_two_settings_resolve_with_defaults() {
         let d = UserConfig::default();
         assert_eq!(d.opacity_level(), 1.0);
@@ -960,6 +1119,59 @@ mod tests {
             json, "{}",
             "an untouched config serializes to nothing: {json}"
         );
+    }
+
+    #[test]
+    fn click_to_cursor_defaults_off_and_round_trips() {
+        assert!(!UserConfig::default().click_to_cursor_on());
+        let on: UserConfig = serde_json::from_str(r#"{"click_to_cursor":true}"#).unwrap();
+        assert!(on.click_to_cursor_on());
+        let off: UserConfig = serde_json::from_str(r#"{"click_to_cursor":false}"#).unwrap();
+        assert!(!off.click_to_cursor_on());
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("click_to_cursor"));
+    }
+
+    #[test]
+    fn cursor_trail_defaults_off_and_round_trips() {
+        assert!(!UserConfig::default().cursor_trail_on());
+        let on: UserConfig = serde_json::from_str(r#"{"cursor_trail":true}"#).unwrap();
+        assert!(on.cursor_trail_on());
+        let off: UserConfig = serde_json::from_str(r#"{"cursor_trail":false}"#).unwrap();
+        assert!(!off.cursor_trail_on());
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("cursor_trail"));
+    }
+
+    #[test]
+    fn elevated_profile_is_opt_in_and_omitted_when_unset() {
+        assert_eq!(UserConfig::default().elevated_profile, None);
+        let on: UserConfig = serde_json::from_str(r#"{"elevated_profile":"PowerShell"}"#).unwrap();
+        assert_eq!(on.elevated_profile.as_deref(), Some("PowerShell"));
+        let saved = serde_json::to_string(&on).unwrap();
+        assert!(
+            saved.contains("\"elevated_profile\":\"PowerShell\""),
+            "{saved}"
+        );
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("elevated_profile"));
+    }
+
+    #[test]
+    fn command_timeout_defaults_off_and_round_trips() {
+        assert_eq!(UserConfig::default().command_timeout, None);
+        let off: UserConfig = serde_json::from_str(r#"{"command_timeout":0}"#).unwrap();
+        assert_eq!(off.command_timeout, Some(0));
+        let on: UserConfig = serde_json::from_str(r#"{"command_timeout":30}"#).unwrap();
+        assert_eq!(on.command_timeout, Some(30));
+        let saved = serde_json::to_string(&on).unwrap();
+        assert!(saved.contains("\"command_timeout\":30"), "{saved}");
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("command_timeout"));
     }
 
     #[test]
@@ -1144,6 +1356,59 @@ mod tests {
     }
 
     #[test]
+    fn custom_profiles_parse_defaults_and_the_shell_alias() {
+        let cfg: UserConfig = serde_json::from_str(
+            r##"{
+                "profiles": [
+                    {
+                        "name": "Dev",
+                        "command": "pwsh.exe",
+                        "args": ["-NoLogo"],
+                        "cwd": "C:\\src",
+                        "env": {"RUST_LOG": "debug"},
+                        "color": "#2e7d32",
+                        "badge": "DEV",
+                        "icon": ">",
+                        "match": {
+                            "cwd": ["C:\\src"],
+                            "host": ["devbox"],
+                            "user": ["ana"]
+                        }
+                    },
+                    {"name": "Cmd", "shell": "cmd.exe"}
+                ]
+            }"##,
+        )
+        .unwrap();
+        assert_eq!(cfg.profiles.len(), 2);
+        let dev = &cfg.profiles[0];
+        assert_eq!(dev.name, "Dev");
+        assert_eq!(dev.command.as_deref(), Some("pwsh.exe"));
+        assert_eq!(dev.args, vec!["-NoLogo".to_string()]);
+        assert_eq!(dev.cwd.as_deref(), Some(r"C:\src"));
+        assert_eq!(dev.env.get("RUST_LOG").map(String::as_str), Some("debug"));
+        assert_eq!(dev.color.as_deref(), Some("#2e7d32"));
+        assert_eq!(dev.badge.as_deref(), Some("DEV"));
+        assert_eq!(dev.icon.as_deref(), Some(">"));
+        let rules = dev.auto.as_ref().unwrap();
+        assert_eq!(rules.cwd, [r"C:\src"]);
+        assert_eq!(rules.host, ["devbox"]);
+        assert_eq!(rules.user, ["ana"]);
+        let encoded = serde_json::to_string(dev).unwrap();
+        assert!(encoded.contains("\"match\""), "{encoded}");
+        assert_eq!(cfg.profiles[1].command.as_deref(), Some("cmd.exe"));
+
+        // An untouched config has no profiles and does not write the key.
+        assert!(UserConfig::default().profiles.is_empty());
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("profiles"));
+        // An empty object is a valid profile with every optional field absent.
+        let empty: UserConfig = serde_json::from_str(r#"{"profiles":[{}]}"#).unwrap();
+        assert_eq!(empty.profiles[0], ProfileConfig::default());
+    }
+
+    #[test]
     fn hex_colors_parse_strictly() {
         assert_eq!(parse_hex("#0d1117"), Some((0x0d, 0x11, 0x17)));
         assert_eq!(parse_hex("FFffFF"), Some((255, 255, 255)));
@@ -1204,6 +1469,47 @@ mod tests {
                 serde_json::from_str(&format!(r#"{{"osc52":"{text}"}}"#)).unwrap();
             assert!(!cfg.osc52_read_enabled(), "{text} must not enable a read");
         }
+    }
+
+    /// Paste history is memory-only unless the config explicitly persists
+    /// it, and the unset key stays out of a saved config.
+    #[test]
+    fn paste_history_persistence_is_opt_in() {
+        assert!(!UserConfig::default().paste_history_persistent());
+        let missing: UserConfig = serde_json::from_str("{}").unwrap();
+        assert!(!missing.paste_history_persistent());
+        let off: UserConfig = serde_json::from_str(r#"{"paste_history_persist":false}"#).unwrap();
+        assert!(!off.paste_history_persistent());
+        let on: UserConfig = serde_json::from_str(r#"{"paste_history_persist":true}"#).unwrap();
+        assert!(on.paste_history_persistent());
+        let saved = serde_json::to_string(&UserConfig::default()).unwrap();
+        assert!(!saved.contains("paste_history_persist"));
+    }
+
+    /// The control API serves only for an explicit `true`, and the unset
+    /// key stays out of a saved config.
+    #[test]
+    fn the_control_api_is_opt_in() {
+        assert!(!UserConfig::default().control_api_on());
+        let missing: UserConfig = serde_json::from_str("{}").unwrap();
+        assert!(!missing.control_api_on());
+        let off: UserConfig = serde_json::from_str(r#"{"control_api":false}"#).unwrap();
+        assert!(!off.control_api_on());
+        let on: UserConfig = serde_json::from_str(r#"{"control_api":true}"#).unwrap();
+        assert!(on.control_api_on());
+        let saved = serde_json::to_string(&UserConfig::default()).unwrap();
+        assert!(!saved.contains("control_api"));
+    }
+
+    #[test]
+    fn ssh_auto_reconnect_is_opt_in() {
+        assert!(!UserConfig::default().ssh_auto_reconnect_on());
+        let missing: UserConfig = serde_json::from_str("{}").unwrap();
+        assert!(!missing.ssh_auto_reconnect_on());
+        let on: UserConfig = serde_json::from_str(r#"{"ssh_auto_reconnect":true}"#).unwrap();
+        assert!(on.ssh_auto_reconnect_on());
+        let saved = serde_json::to_string(&UserConfig::default()).unwrap();
+        assert!(!saved.contains("ssh_auto_reconnect"));
     }
 
     #[test]

@@ -1,0 +1,212 @@
+//! Build issues captured from command output.
+//!
+//! Compilers and linters already speak a stable shape — `error:`/`warning:`
+//! followed by a location. This module recognises the common Rust, GCC/Clang
+//! and TypeScript forms, keeps the message and location, and bounds what one
+//! pane remembers. It never executes or types anything: a captured issue is a
+//! label that the palette can copy, not a command.
+//!
+//! Matching is deliberately conservative. A line that merely contains the
+//! word "error" is not an issue unless the diagnostic prefix is where a
+//! compiler puts it; otherwise ordinary program output would fill the list.
+
+/// Most issues one pane keeps. A compiler flood is still useful at the top;
+/// the tail is dropped so a redraw and the palette stay bounded.
+pub const CAP: usize = 64;
+
+/// Longest stored message, in chars. A diagnostic is a line, not a document.
+const MAX_MESSAGE: usize = 512;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+impl Severity {
+    pub fn marker(self) -> &'static str {
+        match self {
+            Severity::Error => "error",
+            Severity::Warning => "warning",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Issue {
+    pub severity: Severity,
+    /// `path:line[:col]` when the diagnostic carried one.
+    pub location: Option<String>,
+    pub message: String,
+}
+
+impl Issue {
+    /// Stable identity for de-duplicating a repeated compiler run. The
+    /// location and message are what a user would compare by eye.
+    pub fn key(&self) -> String {
+        format!(
+            "{}:{}:{}",
+            self.severity.marker(),
+            self.location.as_deref().unwrap_or(""),
+            self.message
+        )
+    }
+
+    /// A one-row label for the palette: `error: path:line: message`.
+    pub fn label(&self) -> String {
+        match &self.location {
+            Some(location) => format!("{}: {location}: {}", self.severity.marker(), self.message),
+            None => format!("{}: {}", self.severity.marker(), self.message),
+        }
+    }
+}
+
+/// Scan `text` for diagnostic lines, newest-last in the order they appeared.
+/// Control and bidi-control characters are removed from what is stored, so a
+/// program cannot disguise an issue with an override or a terminal escape.
+pub fn capture(text: &str) -> Vec<Issue> {
+    text.lines().filter_map(parse_line).collect()
+}
+
+fn parse_line(raw: &str) -> Option<Issue> {
+    let line = clean(raw.trim());
+    if line.is_empty() {
+        return None;
+    }
+    // Rust: `error[E0425]: cannot find value` / `warning: unused import`.
+    if let Some(rest) = line.strip_prefix("error[") {
+        if let Some((code, message)) = rest.split_once("]: ") {
+            return Some(Issue {
+                severity: Severity::Error,
+                location: None,
+                message: cap(&format!("[{code}] {message}")),
+            });
+        }
+    }
+    if let Some(message) = line.strip_prefix("error: ") {
+        return Some(Issue {
+            severity: Severity::Error,
+            location: None,
+            message: cap(message),
+        });
+    }
+    if let Some(rest) = line.strip_prefix("warning[") {
+        if let Some((code, message)) = rest.split_once("]: ") {
+            return Some(Issue {
+                severity: Severity::Warning,
+                location: None,
+                message: cap(&format!("[{code}] {message}")),
+            });
+        }
+    }
+    if let Some(message) = line.strip_prefix("warning: ") {
+        return Some(Issue {
+            severity: Severity::Warning,
+            location: None,
+            message: cap(message),
+        });
+    }
+    // GCC/Clang/tsc: `path:line[:col]: error: message`. The location is the
+    // part before the first `: error:` / `: warning:` marker.
+    for (marker, severity) in [
+        (": error: ", Severity::Error),
+        (": warning: ", Severity::Warning),
+        (": fatal error: ", Severity::Error),
+    ] {
+        if let Some((head, message)) = line.split_once(marker) {
+            let location = head.trim();
+            if location.is_empty() {
+                continue;
+            }
+            return Some(Issue {
+                severity,
+                location: Some(cap(location)),
+                message: cap(message),
+            });
+        }
+    }
+    None
+}
+
+fn clean(raw: &str) -> String {
+    raw.chars()
+        .filter(|c| {
+            !c.is_control() && !matches!(*c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+        })
+        .take(MAX_MESSAGE)
+        .collect()
+}
+
+fn cap(text: &str) -> String {
+    text.chars()
+        .take(MAX_MESSAGE)
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rust_errors_and_warnings_are_captured() {
+        let rows = capture(
+            "error[E0425]: cannot find value `x` in this scope\n\
+             warning: unused import: `std::fmt`\n",
+        );
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].severity, Severity::Error);
+        assert_eq!(
+            rows[0].message,
+            "[E0425] cannot find value `x` in this scope"
+        );
+        assert_eq!(rows[0].location, None);
+        assert_eq!(rows[1].severity, Severity::Warning);
+        assert_eq!(rows[1].message, "unused import: `std::fmt`");
+    }
+
+    #[test]
+    fn gcc_and_typescript_locations_are_kept() {
+        let rows = capture(
+            "src/main.c:10:5: error: expected ';' before '}' token\n\
+             src/app.ts:22: warning: unused variable 'x'\n",
+        );
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].location.as_deref(), Some("src/main.c:10:5"));
+        assert_eq!(rows[0].message, "expected ';' before '}' token");
+        assert_eq!(rows[1].location.as_deref(), Some("src/app.ts:22"));
+        assert_eq!(rows[1].severity, Severity::Warning);
+    }
+
+    #[test]
+    fn ordinary_output_and_embedded_words_are_not_issues() {
+        assert!(capture("server returned an error but retried\n").is_empty());
+        assert!(capture("the error: was shown by the program\n").is_empty());
+        assert!(capture("0 errors, 0 warnings\n").is_empty());
+    }
+
+    #[test]
+    fn a_fatal_error_is_an_error() {
+        let rows = capture("src/lib.rs:7: fatal error: could not open input\n");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].severity, Severity::Error);
+        assert_eq!(rows[0].location.as_deref(), Some("src/lib.rs:7"));
+    }
+
+    #[test]
+    fn controls_and_bidi_overrides_are_removed() {
+        let rows = capture("error: bad \u{202e}name\u{7}\n");
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].message.contains('\u{202e}'));
+        assert!(!rows[0].message.contains('\u{7}'));
+    }
+
+    #[test]
+    fn a_repeated_diagnostic_has_the_same_key() {
+        let a = &capture("src/a.rs:1:1: error: boom\n")[0];
+        let b = &capture("src/a.rs:1:1: error: boom\n")[0];
+        assert_eq!(a.key(), b.key());
+        assert!(a.label().contains("src/a.rs:1:1"));
+    }
+}

@@ -196,6 +196,8 @@ pub(crate) struct Hits {
     pub settings_open: bool,
     pub tab_control: Option<usize>,
     pub gear: bool,
+    /// The session.json quick-access button, left of the gear.
+    pub session: bool,
     pub cockpit_open: bool,
     pub cockpit_row: Option<usize>,
     pub divider: Option<usize>,
@@ -226,6 +228,8 @@ pub(crate) enum LeftPress {
     TabControl(usize),
     /// The gear opens settings: a click is layout-proof, unlike Ctrl+,.
     OpenSettings,
+    /// The title-bar proxy icon opens session.json in the configured editor.
+    OpenSession,
     /// The cockpit swallows the click: pick a row or dismiss.
     Cockpit(Option<usize>),
     Divider(usize),
@@ -275,6 +279,7 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
     if h.card_open
         && (h.tab_control.is_some()
             || h.gear
+            || h.session
             || h.divider.is_some()
             || h.tab.is_some()
             || h.tab_close.is_some()
@@ -284,6 +289,9 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
     }
     if let Some(control) = h.tab_control {
         return LeftPress::TabControl(control);
+    }
+    if h.session {
+        return LeftPress::OpenSession;
     }
     if h.gear {
         return LeftPress::OpenSettings;
@@ -351,7 +359,7 @@ pub(crate) fn right_press(h: &Hits, overlay: bool) -> RightPress {
         || h.group_chip
         || h.tab_control.is_some()
         || h.drag_strip;
-    let other_chrome = h.edge.is_some() || h.caption.is_some() || h.gear;
+    let other_chrome = h.edge.is_some() || h.caption.is_some() || h.gear || h.session;
     if other_chrome || (on_bar && (overlay || h.card_open)) {
         RightPress::Ignore
     } else if on_bar {
@@ -420,7 +428,9 @@ impl App {
             return false;
         }
         let pw = w.inner_size().width as usize;
-        if r.settings_button_hit(pw, pos.x, pos.y) || r.tab_control_hit(pw, pos.x, pos.y).is_some()
+        if r.settings_button_hit(pw, pos.x, pos.y)
+            || r.session_button_hit(pw, pos.x, pos.y)
+            || r.tab_control_hit(pw, pos.x, pos.y).is_some()
         {
             return false;
         }
@@ -480,21 +490,23 @@ impl App {
         crate::layout::divider_at(&self.dividers(), pos.x, pos.y, DIVIDER_GRAB)
     }
 
-    /// The tab-bar arrow or plus under the pointer, and whether the gear is.
-    fn tab_bar_controls_at(&self, pos: PhysicalPosition<f64>) -> (Option<usize>, bool) {
+    /// The tab-bar arrow or plus under the pointer, and whether the gear or
+    /// the session-file button is under it.
+    fn tab_bar_controls_at(&self, pos: PhysicalPosition<f64>) -> (Option<usize>, bool, bool) {
         let (Some(r), Some(w)) = (self.renderer.as_ref(), self.window.as_ref()) else {
-            return (None, false);
+            return (None, false, false);
         };
         let pw = w.inner_size().width as usize;
         (
             r.tab_control_hit(pw, pos.x, pos.y),
             r.settings_button_hit(pw, pos.x, pos.y),
+            r.session_button_hit(pw, pos.x, pos.y),
         )
     }
 
     /// Every chrome hit at `pos`, for `left_press`. Reads only.
     pub(crate) fn chrome_hits(&self, pos: PhysicalPosition<f64>) -> Hits {
-        let (tab_control, gear) = self.tab_bar_controls_at(pos);
+        let (tab_control, gear, session) = self.tab_bar_controls_at(pos);
         Hits {
             edge: self.resize_edge_at(pos),
             caption: self.caption_button_at(pos),
@@ -502,6 +514,7 @@ impl App {
             settings_open: self.settings.is_some(),
             tab_control,
             gear,
+            session,
             cockpit_open: self.cockpit,
             cockpit_row: self.cockpit_row_hit(pos),
             divider: self.divider_at(pos),
@@ -918,6 +931,22 @@ mod tests {
         });
         assert_eq!(press, LeftPress::Scrollbar);
         assert_eq!(cursor_for_press(press, None, false), CursorIcon::Default);
+    }
+
+    #[test]
+    fn the_session_file_button_has_its_own_press_and_right_click_is_ignored() {
+        let hits = Hits {
+            session: true,
+            ..Hits::default()
+        };
+        assert_eq!(left_press(&hits), LeftPress::OpenSession);
+        assert_eq!(right_press(&hits, false), RightPress::Ignore);
+        let card = Hits {
+            session: true,
+            card_open: true,
+            ..Hits::default()
+        };
+        assert_eq!(left_press(&card), LeftPress::Blocked);
     }
 
     #[test]

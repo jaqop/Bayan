@@ -111,6 +111,8 @@ usage: bayan [-d | --cwd <folder>] [-p | --profile <name>] [-M | --maximized] [-
        bayan --new-window | --elevated [-p <name>]
        bayan --register-context-menu | --unregister-context-menu
        bayan --register-terminal-handoff | --unregister-terminal-handoff
+       bayan --ctl <json>
+       bayan --telnet <host> [port]
        bayan --help | --version";
 
 /// What `argv` asked for, before the folder is checked on disk.
@@ -125,6 +127,14 @@ pub enum CliAction {
     UnregisterTerminalHandoff,
     /// COM launched us (`--handoff`, and the `-Embedding` it appends).
     Handoff,
+    /// One control-API request: the JSON line is sent to the running
+    /// window's pipe and its response printed. Needs `control_api` on.
+    Ctl(String),
+    /// The telnet bridge: a stdio↔TCP child a tab starts in a ConPTY.
+    Telnet {
+        host: String,
+        port: u16,
+    },
 }
 
 /// A normal startup. `directory` is still the raw text; [`gate_start_dir`]
@@ -189,6 +199,31 @@ where
         match a.as_str() {
             "-h" | "--help" => return Ok(CliAction::Help),
             "-V" | "--version" => return Ok(CliAction::Version),
+            "--ctl" => {
+                let json = text(
+                    args.next()
+                        .ok_or_else(|| format!("--ctl needs a JSON request\n{USAGE}"))?,
+                )?;
+                return Ok(CliAction::Ctl(json));
+            }
+            "--telnet" => {
+                let host = text(
+                    args.next()
+                        .ok_or_else(|| format!("--telnet needs a host\n{USAGE}"))?,
+                )?;
+                // an optional port follows; anything else is not consumed
+                let port = match args.next() {
+                    Some(p) => {
+                        let p = text(p)?;
+                        match p.parse::<u16>() {
+                            Ok(port) if port != 0 => port,
+                            _ => return Err(format!("--telnet port must be 1-65535\n{USAGE}")),
+                        }
+                    }
+                    None => 23,
+                };
+                return Ok(CliAction::Telnet { host, port });
+            }
             "--register-context-menu" => {
                 if menu.is_some() {
                     return Err(format!(
@@ -552,6 +587,28 @@ mod tests {
 
         assert_eq!(parse(["--help"]).unwrap(), CliAction::Help);
         assert_eq!(parse(["-h"]).unwrap(), CliAction::Help);
+        assert_eq!(
+            parse(["--ctl", r#"{"op":"list"}"#]).unwrap(),
+            CliAction::Ctl(r#"{"op":"list"}"#.into())
+        );
+        assert!(parse(["--ctl"]).is_err());
+        assert_eq!(
+            parse(["--telnet", "example.com"]).unwrap(),
+            CliAction::Telnet {
+                host: "example.com".into(),
+                port: 23
+            }
+        );
+        assert_eq!(
+            parse(["--telnet", "example.com", "2323"]).unwrap(),
+            CliAction::Telnet {
+                host: "example.com".into(),
+                port: 2323
+            }
+        );
+        assert!(parse(["--telnet"]).is_err());
+        assert!(parse(["--telnet", "h", "0"]).is_err());
+        assert!(parse(["--telnet", "h", "abc"]).is_err());
         assert_eq!(parse(["--version"]).unwrap(), CliAction::Version);
         assert_eq!(parse(["-V"]).unwrap(), CliAction::Version);
         assert_eq!(

@@ -23,7 +23,22 @@ impl Drop for Probe {
 /// A bounded `Command::output()`: one deadline, at most 1 MiB of stdout,
 /// and on Windows a job assigned before the first instruction executes.
 /// A probe that cannot be contained is skipped, not run without a bound.
-pub(crate) fn run_with_timeout(mut cmd: Command, limit: Duration) -> Option<Output> {
+pub(crate) fn run_with_timeout(cmd: Command, limit: Duration) -> Option<Output> {
+    run_bounded(cmd, None, limit)
+}
+
+/// The same bounds, but the child is fed `stdin_bytes` (the pipe closes
+/// after the write, so the child sees EOF) and stderr is captured too:
+/// sftp batch mode reads its commands from stdin and fails on stderr.
+pub(crate) fn run_with_stdin(
+    cmd: Command,
+    stdin_bytes: Vec<u8>,
+    limit: Duration,
+) -> Option<Output> {
+    run_bounded(cmd, Some(stdin_bytes), limit)
+}
+
+fn run_bounded(mut cmd: Command, stdin_bytes: Option<Vec<u8>>, limit: Duration) -> Option<Output> {
     let started = Instant::now();
     #[cfg(windows)]
     {
@@ -31,9 +46,13 @@ pub(crate) fn run_with_timeout(mut cmd: Command, limit: Duration) -> Option<Outp
         cmd.creation_flags(0x0000_0004 | 0x0800_0000); // suspended, no console
     }
     let child = cmd
-        .stdin(Stdio::null())
+        .stdin(if stdin_bytes.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .ok()?;
     let mut probe = Probe { child, _job: None };
@@ -44,30 +63,38 @@ pub(crate) fn run_with_timeout(mut cmd: Command, limit: Duration) -> Option<Outp
             return None;
         }
     }
+    if let Some(bytes) = stdin_bytes {
+        let mut stdin = probe.child.stdin.take()?;
+        // A separate writer: a child that never reads stdin must not be
+        // able to stall the deadline loop on a full pipe.
+        std::thread::Builder::new()
+            .name("bayan-probe-stdin".into())
+            .spawn(move || {
+                use std::io::Write;
+                let _ = stdin.write_all(&bytes);
+                // dropping stdin closes the pipe: the batch sees EOF
+            })
+            .ok()?;
+    }
     let stdout = probe.child.stdout.take()?;
-    let (tx, rx) = mpsc::channel();
-    std::thread::Builder::new()
-        .name("bayan-probe-output".into())
-        .spawn(move || {
-            let mut bytes = Vec::new();
-            let result = stdout
-                .take((MAX_PROBE_OUTPUT_BYTES + 1) as u64)
-                .read_to_end(&mut bytes)
-                .and_then(|_| {
-                    if bytes.len() > MAX_PROBE_OUTPUT_BYTES {
-                        Err(std::io::Error::other("probe output exceeded 1 MiB"))
-                    } else {
-                        Ok(bytes)
-                    }
-                });
-            let _ = tx.send(result);
-        })
-        .ok()?;
+    let stderr = probe.child.stderr.take()?;
+    let (out_tx, out_rx) = mpsc::channel();
+    let (err_tx, err_rx) = mpsc::channel();
+    spawn_reader("bayan-probe-output", stdout, out_tx)?;
+    spawn_reader("bayan-probe-error", stderr, err_tx)?;
     let mut output = None;
+    let mut errout = None;
     let status = loop {
         if output.is_none() {
-            match rx.try_recv() {
+            match out_rx.try_recv() {
                 Ok(Ok(bytes)) => output = Some(bytes),
+                Ok(Err(_)) | Err(TryRecvError::Disconnected) => return None,
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        if errout.is_none() {
+            match err_rx.try_recv() {
+                Ok(Ok(bytes)) => errout = Some(bytes),
                 Ok(Err(_)) | Err(TryRecvError::Disconnected) => return None,
                 Err(TryRecvError::Empty) => {}
             }
@@ -81,18 +108,97 @@ pub(crate) fn run_with_timeout(mut cmd: Command, limit: Duration) -> Option<Outp
             Err(_) => return None,
         }
     };
-    let stdout = match output {
-        Some(bytes) => bytes,
-        None => rx
-            .recv_timeout(limit.saturating_sub(started.elapsed()))
-            .ok()?
-            .ok()?,
-    };
+    let stdout = collect_pipe(output, out_rx, limit, started)?;
+    let stderr = collect_pipe(errout, err_rx, limit, started)?;
     Some(Output {
         status,
         stdout,
-        stderr: Vec::new(),
+        stderr,
     })
+}
+
+/// One drained pipe: at most 1 MiB, then an error the caller turns into a
+/// skipped probe. The reader owns the pipe, so a killed child's inherited
+/// handles cannot keep it open past the deadline.
+fn spawn_reader(
+    name: &str,
+    pipe: impl Read + Send + 'static,
+    tx: mpsc::Sender<Result<Vec<u8>, std::io::Error>>,
+) -> Option<()> {
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(move || {
+            let mut bytes = Vec::new();
+            let result = pipe
+                .take((MAX_PROBE_OUTPUT_BYTES + 1) as u64)
+                .read_to_end(&mut bytes)
+                .and_then(|_| {
+                    if bytes.len() > MAX_PROBE_OUTPUT_BYTES {
+                        Err(std::io::Error::other("probe output exceeded 1 MiB"))
+                    } else {
+                        Ok(bytes)
+                    }
+                });
+            let _ = tx.send(result);
+        })
+        .ok()
+        .map(|_| ())
+}
+
+fn collect_pipe(
+    done: Option<Vec<u8>>,
+    rx: mpsc::Receiver<Result<Vec<u8>, std::io::Error>>,
+    limit: Duration,
+    started: Instant,
+) -> Option<Vec<u8>> {
+    match done {
+        Some(bytes) => Some(bytes),
+        None => Some(
+            rx.recv_timeout(limit.saturating_sub(started.elapsed()))
+                .ok()?
+                .ok()?,
+        ),
+    }
+}
+
+/// A long-lived contained child: suspended, assigned to a kill-on-close
+/// job, then resumed. The caller keeps the returned guard NEXT TO the
+/// child — dropping it ends the whole tree, so a port forward never
+/// outlives the window. A child that cannot be contained is not run.
+pub(crate) fn spawn_contained(mut cmd: Command) -> Option<(Child, Option<JobGuard>)> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0000_0004 | 0x0800_0000); // suspended, no console
+    }
+    #[cfg(windows)]
+    let mut child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    #[cfg(not(windows))]
+    let child = cmd
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    #[cfg(windows)]
+    {
+        let job = tie_to_job(&child)?;
+        if !resume_process(&child) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return None;
+        }
+        Some((child, Some(job)))
+    }
+    #[cfg(not(windows))]
+    {
+        Some((child, None))
+    }
 }
 
 /// A job that kills the process and anything it spawned when the handle
@@ -215,6 +321,34 @@ mod tests {
     #[test]
     fn probe_rejects_output_larger_than_one_mebibyte() {
         assert!(output_fixture(MAX_PROBE_OUTPUT_BYTES + 1).is_none());
+    }
+
+    /// A contained child resumes and runs to its own exit; the guard is
+    /// the caller's to keep (its drop is what kills a lingering tree).
+    #[cfg(windows)]
+    #[test]
+    fn a_contained_child_runs_and_exits_normally() {
+        let mut cmd = Command::new("cmd.exe");
+        cmd.args(["/d", "/s", "/c", "exit /b 3"]);
+        let (mut child, _job) = spawn_contained(cmd).expect("the child is contained");
+        let status = child.wait().expect("the child exits");
+        assert_eq!(status.code(), Some(3));
+    }
+
+    /// findstr reads stdin until EOF and exits; a stdin pipe that never
+    /// closed would hang it into the deadline. Its match goes to stderr
+    /// here, so both new paths are exercised in one run.
+    #[cfg(windows)]
+    #[test]
+    fn probe_stdin_reaches_the_child_and_stderr_is_captured() {
+        use std::os::windows::process::CommandExt;
+        let mut cmd = Command::new("cmd.exe");
+        cmd.args(["/d", "/s", "/c"]).raw_arg("findstr hello >&2");
+        let output = run_with_stdin(cmd, b"hello\nworld\n".to_vec(), Duration::from_secs(5))
+            .expect("findstr runs bounded");
+        assert!(output.status.success());
+        assert!(output.stdout.is_empty());
+        assert_eq!(String::from_utf8_lossy(&output.stderr).trim(), "hello");
     }
 
     #[cfg(windows)]

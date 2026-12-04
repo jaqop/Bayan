@@ -62,19 +62,13 @@ impl TriggerSet {
         self.regexes.is_empty()
     }
 
-    /// Scan the new output since `since` and return the actions whose cooldown
-    /// has elapsed, plus the new cursor. The text extraction stays under the
-    /// session's lock; the matching and cooldown bookkeeping are here.
-    pub fn fire(
-        &mut self,
-        session: &crate::term::Session,
-        since: i32,
-        now: Instant,
-    ) -> (Vec<TriggerAction>, i32) {
-        let (text, cursor) = session.output_text_since(since);
-        let hits: Vec<bool> = self.regexes.iter().map(|re| re.is_match(&text)).collect();
-        let fired = self.cooldown_filter(&hits, now);
-        (fired, cursor)
+    /// Match text the caller already extracted and return the actions whose
+    /// cooldown has elapsed. The cursor advances once in the app's wakeup
+    /// path, so one read feeds both issue capture and these notify-only
+    /// triggers.
+    pub fn fire_text(&mut self, text: &str, now: Instant) -> Vec<TriggerAction> {
+        let hits: Vec<bool> = self.regexes.iter().map(|re| re.is_match(text)).collect();
+        self.cooldown_filter(&hits, now)
     }
 
     /// Pure cooldown logic, testable without a terminal. A hit fires only when
@@ -172,6 +166,14 @@ mod tests {
             set.cooldown_filter(&[true], t0 + Duration::from_millis(1)),
             vec![TriggerAction::Bell]
         );
+    }
+
+    #[test]
+    fn fire_text_matches_text_the_caller_already_extracted() {
+        let mut set = TriggerSet::compile(&[cfg("ERROR", "bell", 5000)]);
+        let t0 = Instant::now();
+        assert_eq!(set.fire_text("no problem", t0), Vec::new());
+        assert_eq!(set.fire_text("ERROR: boom", t0), vec![TriggerAction::Bell]);
     }
 
     #[test]

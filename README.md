@@ -1010,6 +1010,84 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       empty-list, label, and missing-key card tests; the 1001-test suite,
       clippy and fmt are green. Not verified here: a live connection with a
       selected key.
+- [x] **M41** — Phase 3 SSH follow-ups and the power-feature batch: ten new
+      modules, no new crates, everything opt-in or bounded.
+      **SSH/remote.** An SFTP browser (`sftp.rs`) runs System32's `sftp.exe`
+      in batch mode (`-b -`, `BatchMode=yes` — keys and agent only), one
+      bounded background run per operation (list/get/put). Remote names are
+      server-controlled: quoted for the batch parser, and only a plain
+      basename may become a local file name — separators, traversal, drive
+      colons and control characters refuse the download. Persistent port
+      forwards (`forwards.rs`, `ssh_forwards` in config.json) run as
+      contained `ssh -N` children in a kill-on-close job with
+      `ExitOnForwardFailure`, started/stopped from the palette; `auto_start`
+      never runs elevated. A dropped SSH session is told from a clean
+      logout by its farewell text (`ssh::drop_message`, lines joined so a
+      narrow pane's mid-word wrap still matches): `ssh_auto_reconnect`
+      retries up to three times, the budget reset by a minute of stability;
+      without it a card asks — Enter reconnects, Esc closes. The documented
+      cost is a rare echoed phrase ("broken pipe") reading as a drop.
+      Telnet (`bayan --telnet <host> [port]`) is a stdio↔TCP bridge started
+      in a ConPTY: `std::net` plus an IAC filter that refuses every option
+      (WONT/DONT) and strips subnegotiations — no external client, no new
+      dependency.
+      **Control API.** `control_api` (opt-in, never elevated) serves one
+      JSON request/response line over a per-user named pipe carrying the
+      mux's SID-only security descriptor; `bayan --ctl <json>` is the
+      client. Ops: list, focus, new-tab, close-pane, split, send, batch —
+      one remote command on at most 16 hosts, a tab per host, the command
+      an argv element, never typed into a local shell. `send` goes through
+      the ordinary paste guard: risky text raises the confirm card and the
+      response says `pending`. Request lines and send text cap at 64 KiB.
+      **Profiles and commands.** Custom `profiles` in config.json merge
+      after the detected shells: command/args, cwd, env, colour/badge/icon,
+      `pinned` one-click palette tabs, and `match` auto-selection rules
+      (every present list must match; folder prefixes on component
+      boundaries; host/user case-insensitive exact). `favorite_commands`
+      pins commands first in the palette, inserted through the paste guard.
+      `elevated_profile` relaunches a plain launch through UAC with a
+      detected profile only — custom profile commands are deliberately not
+      elevated by it.
+      **Pane memory.** Paste history (`paste.rs`) is memory-only unless
+      `paste_history_persist` is explicitly true, and an elevated window
+      never loads or saves it; bounded at 32 entries of 64 KiB — an
+      oversized paste bypasses history instead of truncating into it.
+      Transformations (Base64, quoting) return text to the ordinary confirm
+      card; they never write to a pane. Directory frecency (`frecency.rs`,
+      `~/.bayan/frecency.json`) scores accepted OSC 7 / OSC 9;9 visits with
+      a 7-day half-life, caps at 64, prunes deleted directories on load,
+      and offers the top directories in the palette. Shell intel
+      (`shellintel.rs`) keeps a bounded command log (256 per pane, 4096
+      chars) from nonce-trusted OSC 133 D marks only, plus the pane's
+      user/host, and offers the newest unique commands in the palette.
+      Build issues (`issues.rs`) recognise the Rust, GCC/Clang and
+      TypeScript diagnostic shapes, bounded at 64 per pane and 512 chars;
+      a captured issue is a label the palette can copy, never a command.
+      **Input and chrome.** A password-prompt lock (`passlock.rs`) arms
+      from output only — the cursor's own line ending in a colon that names
+      password/passphrase, Arabic included — showing a badge and suspending
+      broadcast while the pane answers; nothing typed is stored, and
+      command history stays safe because ssh/sudo prompts never carry
+      trusted marks. `click_to_cursor` (off) moves the prompt cursor with a
+      left click on its own row, sending only arrow keys; `cursor_trail`
+      (off) fades a rectangle at the cursor's previous cell;
+      `command_timeout` shows a countdown then `timeout` on a running
+      command's tab — a visual deadline only, Bayan never kills the
+      command. New chords: Quick Open (Ctrl+Shift+I, a cross-session
+      title/command/cwd picker), Global Search (Ctrl+Shift+M, scrollback
+      search across the session), Pause Output (Ctrl+Shift+U, a local
+      display/reader pause — not the shell's Ctrl+S XOFF), Arrange Panes
+      (F9, equalize splits), Export history with timestamps (F6).
+      Proven by the new modules' unit tests — quoting and traversal
+      refusal, batch validation, reconnect budgeting, profile merge/match,
+      frecency scoring, issue shapes, prompt detection, history bounds,
+      config round-trips, CLI parsing — inside the 1134-test suite: 1123
+      passed, 10 ignored; the single failure is the documented local
+      bash-PATH environment case, green in CI. `cargo fmt --check` and
+      `cargo clippy --all-targets -- -D warnings` are clean. Not verified
+      here: live SSH/SFTP/telnet connections, a live control-API session,
+      or GUI captures of the new overlays; the release binary was not
+      rebuilt (a running instance holds it).
 
 ## SSH tabs and the session multiplexer
 

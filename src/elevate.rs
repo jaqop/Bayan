@@ -176,6 +176,23 @@ fn refused() -> String {
     "لا تُمرَّر أوامر أو مسارات إلى النافذة المرتفعة — an elevated window accepts only --elevated and -p <profile name>".to_string()
 }
 
+/// `config.elevated_profile` applied to a plain launch. An explicit profile,
+/// folder, `--` command, maximized request, or an existing elevation request
+/// always wins; an unsafe name is ignored rather than becoming UAC input.
+pub fn automatic_elevation(launch: &Launch, configured: Option<&str>) -> Option<String> {
+    if launch.elevated
+        || launch.profile.is_some()
+        || launch.directory.is_some()
+        || launch.command.is_some()
+        || launch.maximized
+    {
+        return None;
+    }
+    configured
+        .and_then(|name| elevation_profile_name(name).ok())
+        .map(str::to_string)
+}
+
 /// Argv for the elevated process. `Err` means do not relaunch: the request
 /// included a command, a folder, or a profile name that is not a bare name.
 /// The `Ok` vector never contains those, and it is the only payload
@@ -330,6 +347,35 @@ mod tests {
     }
 
     #[test]
+    fn automatic_elevation_is_opt_in_safe_and_only_for_plain_launches() {
+        let mut plain = launch(None, None, None);
+        plain.elevated = false;
+        assert_eq!(
+            automatic_elevation(&plain, Some("PowerShell")),
+            Some("PowerShell".to_string())
+        );
+        assert_eq!(automatic_elevation(&plain, None), None);
+        assert_eq!(automatic_elevation(&plain, Some("   ")), None);
+        assert_eq!(automatic_elevation(&plain, Some(r"C:\Temp\run.exe")), None);
+        assert_eq!(automatic_elevation(&plain, Some("--help")), None);
+
+        plain.profile = Some("Command Prompt".into());
+        assert_eq!(automatic_elevation(&plain, Some("PowerShell")), None);
+        plain.profile = None;
+        plain.directory = Some(r"C:\src".into());
+        assert_eq!(automatic_elevation(&plain, Some("PowerShell")), None);
+        plain.directory = None;
+        plain.command = Some(vec!["pwsh.exe".into()]);
+        assert_eq!(automatic_elevation(&plain, Some("PowerShell")), None);
+        plain.command = None;
+        plain.maximized = true;
+        assert_eq!(automatic_elevation(&plain, Some("PowerShell")), None);
+        plain.maximized = false;
+        plain.elevated = true;
+        assert_eq!(automatic_elevation(&plain, Some("PowerShell")), None);
+    }
+
+    #[test]
     fn a_window_mode_is_not_forwarded_to_the_elevated_process() {
         let mut asked = launch(None, None, None);
         assert!(forward_args(&asked).is_ok());
@@ -407,6 +453,7 @@ mod tests {
         let installed = [crate::shells::Shell {
             name: "PowerShell".into(),
             command: "powershell.exe".into(),
+            ..crate::shells::Shell::default()
         }];
         let planted = r"C:\Users\me\payload.exe";
         assert_eq!(

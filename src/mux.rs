@@ -1519,7 +1519,7 @@ pub fn connect_or_spawn(enabled: bool) -> Result<MuxClient, String> {
 }
 
 #[cfg(windows)]
-mod os {
+pub(crate) mod os {
     use super::*;
     use std::collections::HashMap;
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
@@ -2408,7 +2408,9 @@ mod os {
         }
     }
 
-    fn production_pipe_name() -> Result<String, String> {
+    /// The current user's SID as a validated `S-1-…` string. Shared with
+    /// the control API, which names its own pipe after the same SID.
+    pub(crate) fn user_sid_string() -> Result<String, String> {
         let sid = current_user_sid()?;
         let mut wide_ptr = std::ptr::null_mut();
         // SAFETY: `sid` is a token SID we just copied. The API allocates the
@@ -2429,6 +2431,11 @@ mod os {
         if sddl_for_sid(&text).is_err() {
             return Err("token sid did not render as S-1-…".into());
         }
+        Ok(text)
+    }
+
+    fn production_pipe_name() -> Result<String, String> {
+        let text = user_sid_string()?;
         let name = format!(r"\\.\pipe\bayan-mux-{text}");
         // Tests must never dial a real user's per-account mux server.
         #[cfg(test)]
@@ -2440,25 +2447,23 @@ mod os {
         name: &str,
         first: bool,
     ) -> Result<windows_sys::Win32::Foundation::HANDLE, String> {
+        let (open_mode, pipe_mode) = server_instance_flags(first);
+        create_secured_pipe(name, open_mode, pipe_mode)
+    }
+
+    /// One pipe instance whose DACL is exactly one allow ACE for the
+    /// current user's SID, owner written out. The flags are the caller's
+    /// (the mux is overlapped; the control API is synchronous), but the
+    /// security descriptor exists in this one place.
+    pub(crate) fn create_secured_pipe(
+        name: &str,
+        open_mode: u32,
+        pipe_mode: u32,
+    ) -> Result<windows_sys::Win32::Foundation::HANDLE, String> {
         use windows_sys::Win32::Foundation::LocalFree;
         use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
         use windows_sys::Win32::System::Pipes::CreateNamedPipeW;
-        let sid = current_user_sid()?;
-        let mut wide_ptr = std::ptr::null_mut();
-        // SAFETY: `sid` is a token SID we copied. The API allocates `wide_ptr`.
-        let ok = unsafe {
-            windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW(
-                sid.as_ptr() as _,
-                &mut wide_ptr,
-            )
-        };
-        if ok == 0 || wide_ptr.is_null() {
-            return Err(format!("ConvertSidToStringSidW failed ({})", last_error()));
-        }
-        let sid_text = wide_to_string(wide_ptr);
-        // SAFETY: the SID string is copied into `sid_text`. This frees the
-        // allocation ConvertSidToStringSidW made.
-        unsafe { LocalFree(wide_ptr as _) };
+        let sid_text = user_sid_string()?;
         let sddl = sddl_for_sid(&sid_text)?;
         let sddl_w = wstr(&sddl);
         let mut sd = std::ptr::null_mut();
@@ -2483,7 +2488,6 @@ mod os {
             lpSecurityDescriptor: sd,
             bInheritHandle: 0,
         };
-        let (open_mode, pipe_mode) = server_instance_flags(first);
         let name_w = wstr(name);
         // SAFETY: both wide strings and `sa` (pointing at `sd`) live for the
         // call. The descriptor is copied onto the pipe object. The first
