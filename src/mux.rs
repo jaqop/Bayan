@@ -17,8 +17,9 @@
 //!
 //! What this is not: a ConPTY created inside the window cannot be handed
 //! across with `DuplicateHandle` yet. Sessions that can be detached are
-//! the ones the server spawned (SSH, when the mux is on). File-and-scrollback
-//! restore is a different backlog item and is not done here.
+//! the ones the server spawned (SSH, when the mux is on). A bounded disk
+//! ring (`load_saved`) restores a dead session's recent output; full grid
+//! persistence for in-window shells is still a separate item.
 
 use std::collections::BTreeMap;
 use std::io::{Read, Write};

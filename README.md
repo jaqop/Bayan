@@ -881,9 +881,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       an Arabic layout, motions and selections on a real `Term`, the snap,
       the bar) and live: real scan-code keys in a debug build copied a
       line to the clipboard, and PrintWindow captures showed the hint, the
-      selection, the RTL arrow and a clean prompt after Esc. There is no
-      vim count prefix, `gg` is a single g, and the column is not
-      remembered across short lines.
+      selection, the RTL arrow and a clean prompt after Esc. A vim count
+      prefix repeats a motion (`3w`), `gg` is a single g, and the column is
+      not remembered across short lines.
 - [x] **Follow the Windows app theme** — `"theme": "system"` (the absent
       key means the same) tracks light and dark. `"dark"` and `"light"`
       lock the pair in `theme.rs`; a named scheme, or any hand-set
@@ -1088,6 +1088,37 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       here: live SSH/SFTP/telnet connections, a live control-API session,
       or GUI captures of the new overlays; the release binary was not
       rebuilt (a running instance holds it).
+- [x] **M42** — Workspace project search, pure Rust (`project_search.rs`):
+      the palette row «بحث في ملفات المشروع» / "Search project files" opens
+      a search rooted at the focused pane's folder. The walk uses the
+      `ignore` crate (the walker ripgrep uses) plus the `regex` crate already
+      in the tree — **no external `rg` binary**. Ignore files (`.gitignore`,
+      `.ignore`, the global gitignore and parent ignore files) are honored
+      **even outside a git repository** (`require_git(false)`); hidden files
+      are skipped, symlinks are not followed, and the walk is bounded
+      (2 MiB files, depth 64, 20 matches per file, 200 hits). It runs on a
+      background thread delivering bounded batches through the event proxy;
+      a cancel flag stops it promptly and the UI thread never blocks on it,
+      so M9 (shaped-run cache) and M14 (idle redraw skip) are intact. Query
+      modes: literal substring by default, an `re:` prefix for an explicit
+      regex, and automatic Arabic loose matching for Arabic queries
+      (`arabic_loose_pattern`: tashkeel/tatweel-insensitive, alef/ya/ha
+      equivalence, ASCII/Arabic-Indic/Persian digits alike). The root passes
+      `accept_local_cwd` (no UNC/SMB NTLM leak), re-checked on the worker;
+      hit text is sanitized with `issues::clean` and drawn through
+      `chrome_text`; selecting a hit opens `path:line:col` through the
+      existing `link.rs` editor route (`walk_live` re-check, elevated
+      restrictions) — no second opener. New crate: `ignore` 0.4.35
+      (Unlicense OR MIT, MSRV 1.88 under the 1.89 floor; the CI msrv job
+      arbitrates the transitive set). Proven by 10 unit tests
+      (gitignore-outside-git, hidden skip, cap/truncation, Arabic char
+      columns, loose variants, cancel, UNC refusal, empty query) inside the
+      1152-test suite: 1142 passed, 10 ignored (serial, quiet timing; the
+      bash-PATH case is green with Git's utilities on PATH and in CI).
+      `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`
+      clean. The dependency graph was compile-checked on Rust 1.89 locally
+      (`cargo +1.89 check --all-targets`, clean), so the new crates fit the
+      MSRV floor. Not verified here: a live GUI capture of the palette mode.
 
 ## SSH tabs and the session multiplexer
 
@@ -1149,18 +1180,21 @@ name is only the user SID, and a normal process of that user must not be
 able to ask an admin server to spawn a program. Several windows can connect
 at once; each gets its own pipe instance. «فصل الجلسة» drops the tab and
 leaves the session running in the server. «إعادة الاتصال» lists those
-sessions and opens one again. The replay is capped at 256 KiB, starts on a
-UTF-8 and escape-sequence boundary, and device queries (`CSI 6n`, `CSI c`,
-OSC `?`) are removed so they are not answered into the live session.
-«إنهاء الجلسة» kills one. Closing the window kills sessions that are still
-attached and leaves the server running while any detached session remains.
-The server process exits when the last session ends, and a child exit keeps
-the process's status code.
+sessions and opens one again. The live replay is capped at 256 KiB, starts
+on a UTF-8 and escape-sequence boundary, and device queries (`CSI 6n`,
+`CSI c`, OSC `?`) are removed so they are not answered into the live
+session. A session whose shell has exited restores from a bounded 4 MiB
+disk ring (`~/.bayan/mux/<id>.log`), replayed through the same boundary and
+query strip. «إنهاء الجلسة» kills one. Closing the window kills sessions
+that are still attached and leaves the server running while any detached
+session remains. The server process exits when the last session ends, and a
+child exit keeps the process's status code.
 
 A shell Bayan started itself (PowerShell, cmd, WSL) stays in the window
 process, so the existing prompt injection is unchanged. Moving that ConPTY
-into the server with `DuplicateHandle` is not done. Scrollback saved to
-disk is a different item and is not part of this.
+into the server with `DuplicateHandle` is not done. The disk ring above
+restores a mux session's recent output; full grid persistence for in-window
+shells is still a separate item.
 
 ## Settings
 
