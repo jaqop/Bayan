@@ -69,6 +69,7 @@ mod plugins;
 mod posh;
 mod process;
 mod profiles;
+mod project_search;
 mod pty_writer;
 mod render;
 mod screen_reader;
@@ -911,6 +912,19 @@ struct SftpBrowser {
     busy: bool,
 }
 
+/// One open workspace project search: the gated root, the live query, the
+/// hits collected so far, and the cancel flag for the background walk.
+/// `project_gen` drops batches from a walk the query has already moved past.
+struct ProjectState {
+    root: std::path::PathBuf,
+    query: String,
+    hits: Vec<project_search::Hit>,
+    truncated: bool,
+    done: bool,
+    error: Option<String>,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
 pub enum UserEvent {
     ShellProfiles(Vec<shells::Shell>),
     /// New PTY output was parsed in tab `id`: repaint (and busy-dot it).
@@ -959,6 +973,12 @@ pub enum UserEvent {
     /// One bounded sftp batch finished. The generation drops replies the
     /// browser has already moved past (Esc ended it, or a newer run began).
     Sftp(SftpReply),
+    /// One bounded project-search batch from the background walk. The
+    /// generation drops batches the query has already moved past.
+    ProjectSearch {
+        gen: u64,
+        batch: project_search::Batch,
+    },
     /// One control-API request line; the response goes back on `tx`, which
     /// the pipe thread writes to the client. Handled on the UI thread.
     Ctl {
@@ -1849,6 +1869,15 @@ enum PaletteRow {
     OpenPasteTransform,
     /// apply this transform to the clipboard; the result waits on the card
     PasteTransform(paste::Transform),
+    /// open the workspace project-search mode
+    OpenProjectSearch,
+    /// a project-search hit: open this absolute `path:line:col` in the editor
+    /// through the existing link route
+    ProjectHit {
+        path: String,
+        line: u32,
+        col: u32,
+    },
 }
 
 /// Rows of the right-click menu, most used first. Each one is a keymap
@@ -2191,6 +2220,9 @@ enum PaletteMode {
     Sftp,
     /// Type a local path; Enter uploads it to the remote cwd.
     SftpUpload,
+    /// Workspace project search: the query drives a background walk of the
+    /// focused pane's folder; rows are file:line:col hits.
+    ProjectSearch,
 }
 
 impl PaletteMode {
@@ -3027,6 +3059,10 @@ struct App {
     /// from runs the browser has moved past.
     sftp: Option<SftpBrowser>,
     sftp_gen: u64,
+    /// The open workspace project search, while one is running. `project_gen`
+    /// drops batches from walks the query has moved past.
+    project: Option<ProjectState>,
+    project_gen: u64,
     /// Automatic SSH retry budget per command line; a minute of stable
     /// connection resets it (`ssh::ssh_exit_choice`).
     ssh_reconnects: std::collections::HashMap<String, u32>,
@@ -3308,6 +3344,8 @@ impl App {
             paste_history,
             sftp: None,
             sftp_gen: 0,
+            project: None,
+            project_gen: 0,
             ssh_reconnects: std::collections::HashMap::new(),
             forwards: Vec::new(),
             frecency_last: None,
@@ -4037,6 +4075,170 @@ impl App {
     }
 
     /// The extra rows the search palette appends to the built-ins.
+    /// Open workspace project search rooted at the focused pane's folder.
+    /// The root passes `accept_local_cwd` (no UNC/SMB), and the walk runs on
+    /// a background thread; the palette only renders collected hits.
+    fn open_project_search(&mut self) {
+        let root = self
+            .session()
+            .and_then(|s| s.spawn_cwd())
+            .map(std::path::PathBuf::from);
+        let root = match root {
+            Some(r) if project_search::root_ok(&r) => r,
+            _ => {
+                self.report_error(
+                    tr("لا مجلد محلي للبحث", "No local folder to search"),
+                    tr("افتح لوحة في مجلد أولًا", "Open a pane in a folder first"),
+                );
+                return;
+            }
+        };
+        self.cancel_project_search();
+        self.project = Some(ProjectState {
+            root,
+            query: String::new(),
+            hits: Vec::new(),
+            truncated: false,
+            done: true,
+            error: None,
+            cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        });
+        self.open_palette_rows(PaletteMode::ProjectSearch, String::new(), Vec::new());
+    }
+
+    /// Restart the background walk when the palette query changes. The old
+    /// walk is cancelled and a new generation begins, so stale batches drop.
+    fn sync_project_search(&mut self) {
+        let Some(p) = self.palette.as_ref() else {
+            return;
+        };
+        if p.mode != PaletteMode::ProjectSearch {
+            return;
+        }
+        let query = p.query.clone();
+        let Some(state) = self.project.as_mut() else {
+            return;
+        };
+        if state.query == query {
+            return;
+        }
+        state
+            .cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        self.project_gen += 1;
+        let gen = self.project_gen;
+        let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let root = state.root.clone();
+        state.query = query.clone();
+        state.hits.clear();
+        state.truncated = false;
+        state.error = None;
+        state.cancel = cancel.clone();
+        state.done = query.trim().is_empty();
+        if let Some(p) = self.palette.as_mut() {
+            p.sel = 0;
+        }
+        if query.trim().is_empty() {
+            self.request_redraw();
+            return;
+        }
+        let (pattern, kind) = project_search::query_mode(&query);
+        let opts = project_search::Opts {
+            root,
+            pattern,
+            kind,
+            max_hits: project_search::MAX_HITS,
+        };
+        let proxy = self.proxy.clone();
+        let spawned = project_search::run(opts, cancel, move |batch| {
+            let _ = proxy.send_event(UserEvent::ProjectSearch { gen, batch });
+        });
+        if spawned.is_none() {
+            if let Some(s) = self.project.as_mut() {
+                s.done = true;
+                s.error = Some(tr("تعذر بدء البحث", "Could not start the search").to_string());
+            }
+        }
+        self.request_redraw();
+    }
+
+    /// Rows for the project-search mode: the collected hits, each opening
+    /// `path:line:col` through the link route, plus a status line.
+    fn project_search_rows(&self) -> Vec<(PaletteRow, String)> {
+        let Some(state) = self.project.as_ref() else {
+            return Vec::new();
+        };
+        let mut rows = Vec::new();
+        if let Some(err) = &state.error {
+            rows.push((
+                PaletteRow::SftpStatus(err.clone()),
+                chrome_text(&format!("⚠ {err}")),
+            ));
+            return rows;
+        }
+        for hit in &state.hits {
+            let full = state.root.join(&hit.path);
+            let path = full.to_string_lossy().into_owned();
+            let rel = hit.path.to_string_lossy();
+            let label = format!("{}:{}:{}  {}", rel, hit.line, hit.col, hit.text);
+            rows.push((
+                PaletteRow::ProjectHit {
+                    path,
+                    line: hit.line,
+                    col: hit.col,
+                },
+                chrome_text(&label),
+            ));
+        }
+        if state.hits.is_empty() {
+            let msg = if state.done {
+                tr("لا نتائج", "No matches")
+            } else {
+                tr("يبحث…", "Searching…")
+            };
+            rows.push((PaletteRow::SftpStatus(msg.to_string()), chrome_text(msg)));
+        } else if state.truncated {
+            let msg = tr("نتائج أكثر — ضيّق البحث", "More matches — narrow the search");
+            rows.push((PaletteRow::SftpStatus(msg.to_string()), chrome_text(msg)));
+        }
+        rows
+    }
+
+    /// A background batch arrived. A stale generation (the query moved on,
+    /// or the search closed) is dropped without touching anything.
+    fn apply_project_batch(&mut self, gen: u64, batch: project_search::Batch) {
+        if gen != self.project_gen {
+            return;
+        }
+        let Some(state) = self.project.as_mut() else {
+            return;
+        };
+        if !batch.hits.is_empty() {
+            state.hits.extend(batch.hits);
+        }
+        state.truncated = batch.truncated;
+        if batch.done {
+            state.done = true;
+        }
+        if batch.error.is_some() {
+            state.error = batch.error;
+            state.done = true;
+        }
+        self.request_redraw();
+    }
+
+    /// Stop the walk and forget the search. Bumping the generation drops any
+    /// batch still in flight.
+    fn cancel_project_search(&mut self) {
+        if let Some(state) = self.project.as_ref() {
+            state
+                .cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.project = None;
+        self.project_gen += 1;
+    }
+
     fn default_palette_extras(&self) -> Vec<(PaletteRow, String)> {
         let links = self
             .session()
@@ -4060,6 +4262,10 @@ impl App {
         extras.push((
             PaletteRow::OpenPasteTransform,
             tr("تحويل اللصق", "Paste transform").to_string(),
+        ));
+        extras.push((
+            PaletteRow::OpenProjectSearch,
+            tr("بحث في ملفات المشروع", "Search project files").to_string(),
         ));
         extras.push((
             PaletteRow::OpenTelnet,
@@ -4158,6 +4364,9 @@ impl App {
         extras: Vec<(PaletteRow, String)>,
     ) {
         self.abandon_mouse();
+        if mode != PaletteMode::ProjectSearch {
+            self.cancel_project_search();
+        }
         self.palette = Some(Palette {
             query,
             mode,
@@ -4189,6 +4398,7 @@ impl App {
                     p.sel = 0;
                 }
             }
+            self.sync_project_search();
             self.request_redraw();
             return;
         }
@@ -4207,6 +4417,7 @@ impl App {
                         self.sftp = None;
                         self.sftp_gen += 1;
                     }
+                    PaletteMode::ProjectSearch => self.cancel_project_search(),
                     _ => {}
                 }
             }
@@ -4250,6 +4461,7 @@ impl App {
             }
             _ => {}
         }
+        self.sync_project_search();
         self.request_redraw();
     }
 
@@ -4272,6 +4484,7 @@ impl App {
             PaletteMode::SftpUpload => sftp_upload_rows(query),
             PaletteMode::Telnet => telnet_rows(query),
             PaletteMode::GlobalSearch => self.global_search_rows(query),
+            PaletteMode::ProjectSearch => self.project_search_rows(),
             PaletteMode::SshHosts
             | PaletteMode::SshIdentity
             | PaletteMode::Detached
@@ -4330,6 +4543,11 @@ impl App {
 
     fn palette_run(&mut self, row: PaletteRow, el: &ActiveEventLoop) {
         self.palette = None;
+        // Leaving the project-search mode (any row but a hit, which cancels
+        // itself) stops the background walk.
+        if self.project.is_some() && !matches!(row, PaletteRow::ProjectHit { .. }) {
+            self.cancel_project_search();
+        }
         match row {
             // the SAME dispatch a keybinding uses, not a parallel copy
             PaletteRow::Builtin(a) => self.perform_action(a, el),
@@ -4466,6 +4684,31 @@ impl App {
             }
             PaletteRow::OpenPasteTransform => self.open_paste_transform_menu(),
             PaletteRow::PasteTransform(transform) => self.apply_paste_transform(transform),
+            PaletteRow::OpenProjectSearch => self.open_project_search(),
+            PaletteRow::ProjectHit { path, line, col } => {
+                // The SAME route a Ctrl+click on a path:line:col link uses:
+                // plan_file gates the path, settle re-checks it off the UI
+                // thread (walk_live), and the editor template opens it. No
+                // second opener, and the search state is cancelled on close.
+                self.cancel_project_search();
+                let span = link::LinkSpan {
+                    start_col: 0,
+                    end_col: 0,
+                    kind: link::LinkKind::File {
+                        path,
+                        line,
+                        col: Some(col),
+                    },
+                };
+                let action = span.activate(
+                    None,
+                    elevate::configured_editor(self.elevated, self.config.editor.as_deref()),
+                );
+                match action {
+                    link::Action::Refuse { reason, shown } => self.refuse_link(reason, &shown),
+                    other => self.spawn_link_open(other),
+                }
+            }
             PaletteRow::InsertCommand(text) => {
                 self.paste_palette_command(text.to_string());
             }
@@ -10640,6 +10883,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.set_detected_shells(profiles);
             }
             UserEvent::Sftp(reply) => self.sftp_reply(reply),
+            UserEvent::ProjectSearch { gen, batch } => self.apply_project_batch(gen, batch),
             UserEvent::Ctl { line, tx } => {
                 let response = self.ctl_handle(&line, el);
                 let _ = tx.send(response);
@@ -14729,6 +14973,556 @@ mod scroll_app_tests {
             "the endpoint reached into history"
         );
         assert_eq!(range.end.line, Line(5), "the anchor stayed fixed");
+    }
+
+    /// Draw one frame the way `redraw` does (fill_frame -> begin_frame ->
+    /// draw_pane_with_selection) and report the selection-coloured vertex
+    /// count, whether a visual snapshot validated, and whether the frame
+    /// carried a native range. Diagnostic for the drag/wheel flicker.
+    fn selection_quads(app: &mut App) -> (usize, bool, bool) {
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let rect = app.pane_rects()[0];
+        let sub = app.smooth.get(&0).map(|s| s.subline).unwrap_or(0.0);
+        let scroll_px = scroll::offset_px(sub, ch);
+        let pane = &mut app.tabs[0].panes[0];
+        pane.session.fill_frame(
+            &mut pane.frame,
+            Some((cw.round().max(1.0) as u32, ch.round().max(1.0) as u32)),
+        );
+        let rows = pane.frame.rows;
+        let has_range = pane.frame.selection_range.is_some();
+        let line_dir = vec![bidi_ctl::ParagraphDir::Default; rows];
+        let view = render::PaneView {
+            rect,
+            focused: true,
+            cursor: config::CursorStyle::Block,
+            cursor_on: false,
+            bordered: false,
+            claude: false,
+            claude_from: None,
+            reorder: true,
+            bidi_mode: bidi_ctl::BidiReorder::Full,
+            line_dir: &line_dir,
+            search_match: None,
+            marks: &pane.frame.marks,
+            link_hover: None,
+            link_tip: None,
+            scroll_px,
+            peek_dir: bidi_ctl::ParagraphDir::Default,
+        };
+        let visual = pane.visual_selection(pane.frame.selection.as_ref());
+        let has_visual = visual.is_some();
+        let r = app.renderer.as_mut().unwrap();
+        r.begin_frame();
+        let mut out = Vec::new();
+        r.draw_pane_with_selection(&mut out, &view, &pane.frame, visual);
+        let want = [80.0 / 255.0, 140.0 / 255.0, 1.0, 90.0 / 255.0];
+        (
+            out.iter().filter(|v| v.color == want).count(),
+            has_visual,
+            has_range,
+        )
+    }
+
+    #[test]
+    fn drag_and_wheel_frames_keep_selection_quads() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..40 {
+            feed(&app, format!("line {i}\r\n").as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        // press at viewport row 5, column 3: a local Simple drag
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        let q0 = selection_quads(&mut app);
+        // plain drag, no wheel: two moves, a frame each
+        app.cursor_pos = pos(7.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        let q1 = selection_quads(&mut app);
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let q2 = selection_quads(&mut app);
+        eprintln!("plain drag (quads, visual, range): {q0:?} {q1:?} {q2:?}");
+        assert!(q1.0 > 0 && q2.0 > 0, "plain drag must draw selection");
+        // wheel up three lines while the button is held (smooth default on)
+        app.mouse_wheel(winit::event::MouseScrollDelta::LineDelta(0.0, 3.0));
+        let mut frames = vec![selection_quads(&mut app)];
+        for _ in 0..100 {
+            if app.tick_smooth_scroll().is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(9));
+            frames.push(selection_quads(&mut app));
+        }
+        eprintln!("wheel frames: {frames:?} offset={}", display_offset(&app));
+        // the pointer moves again after the scroll settled
+        app.cursor_pos = pos(4.0, 6.0);
+        app.cursor_moved(app.cursor_pos);
+        let q3 = selection_quads(&mut app);
+        eprintln!("post-wheel move: {q3:?}");
+        assert!(
+            frames.iter().all(|f| f.0 > 0),
+            "wheel frames lost the selection: {frames:?}"
+        );
+        assert_no_collapse_and_regrow(&frames);
+        assert!(q3.0 > 0, "post-wheel drag lost the selection");
+        // the anchor stayed fixed in history; the endpoint reached the
+        // pointer's content line at the settled offset
+        let sel = app.tabs[0].panes[0]
+            .session
+            .selection()
+            .expect("the selection survives the wheel");
+        let t = app.tabs[0].panes[0].session.test_term();
+        let range = sel.to_range(&t).expect("a multi-line range");
+        assert_eq!(range.end.line, alacritty_terminal::index::Line(5));
+        assert!(range.start.line < alacritty_terminal::index::Line(0));
+    }
+
+    /// The flicker signature: the highlight blinks to near-nothing mid-ease
+    /// and then grows back. Once a frame drops below 50 quads, no later frame
+    /// may exceed 100 — the selection may shrink once to its final shape,
+    /// but it must not collapse and regrow.
+    fn assert_no_collapse_and_regrow(frames: &[(usize, bool, bool)]) {
+        let mut dipped = false;
+        for &(q, _, _) in frames {
+            if q < 50 {
+                dipped = true;
+            } else if dipped {
+                assert!(
+                    q <= 100,
+                    "selection collapsed and regrew (flicker): {frames:?}"
+                );
+            }
+        }
+    }
+
+    /// One notch with the pointer below the anchor: the selection takes its
+    /// final shape in a single discrete step and stays stable through the
+    /// ease — no animated collapse through the anchor line.
+    #[test]
+    fn one_notch_below_the_anchor_does_not_animate_a_collapse() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..40 {
+            feed(&app, format!("line {i}\r\n").as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        selection_quads(&mut app);
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let before = selection_quads(&mut app);
+        assert!(before.0 > 100);
+        // one notch = three lines: the settle offset carries the pointer's
+        // content line onto the anchor's line
+        app.mouse_wheel(winit::event::MouseScrollDelta::LineDelta(0.0, 1.0));
+        let mut frames = vec![selection_quads(&mut app)];
+        for _ in 0..100 {
+            if app.tick_smooth_scroll().is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(9));
+            frames.push(selection_quads(&mut app));
+        }
+        eprintln!("one-notch frames: {frames:?}");
+        assert_no_collapse_and_regrow(&frames);
+        let sel = app.tabs[0].panes[0]
+            .session
+            .selection()
+            .expect("the selection survives");
+        let t = app.tabs[0].panes[0].session.test_term();
+        let range = sel.to_range(&t).expect("a range");
+        assert_eq!(
+            range.end.line,
+            alacritty_terminal::index::Line(5),
+            "the anchor stayed fixed"
+        );
+    }
+
+    /// Decisive experiment: wheel scroll WITHOUT reextend (the pre-M41
+    /// content-anchored behavior) vs WITH it. Draws a frame after each step.
+    #[test]
+    fn wheel_without_reextend_keeps_the_content_anchored_selection() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..40 {
+            feed(&app, format!("line {i}\r\n").as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let before = selection_quads(&mut app);
+        // scroll the session directly: no reextend hook runs
+        app.tabs[0].panes[0].session.scroll_display_by(3);
+        let after_scroll = selection_quads(&mut app);
+        // a real mouse move afterwards re-maps the endpoint through the new offset
+        app.cursor_pos = pos(6.0, 6.0);
+        app.cursor_moved(app.cursor_pos);
+        let after_move = selection_quads(&mut app);
+        eprintln!(
+            "no-reextend: before={before:?} after_scroll={after_scroll:?} after_move={after_move:?}"
+        );
+        assert!(
+            after_scroll.0 > 0,
+            "content-anchored selection must survive the wheel"
+        );
+        assert!(after_move.0 > 0, "the drag must stay alive after the wheel");
+    }
+
+    #[test]
+    fn arabic_drag_and_wheel_frames_keep_selection_quads() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for _ in 0..40 {
+            feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        let q0 = selection_quads(&mut app);
+        app.cursor_pos = pos(7.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        let q1 = selection_quads(&mut app);
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let q2 = selection_quads(&mut app);
+        eprintln!("arabic plain drag: {q0:?} {q1:?} {q2:?}");
+        app.mouse_wheel(winit::event::MouseScrollDelta::LineDelta(0.0, 1.0));
+        let mut frames = vec![selection_quads(&mut app)];
+        for _ in 0..100 {
+            if app.tick_smooth_scroll().is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(9));
+            frames.push(selection_quads(&mut app));
+        }
+        eprintln!(
+            "arabic wheel frames: {frames:?} offset={}",
+            display_offset(&app)
+        );
+        app.cursor_pos = pos(4.0, 6.0);
+        app.cursor_moved(app.cursor_pos);
+        let q3 = selection_quads(&mut app);
+        eprintln!("arabic post-wheel move: {q3:?}");
+        assert!(
+            q1.0 > 0 && q2.0 > 0,
+            "arabic plain drag must draw selection"
+        );
+        assert!(
+            frames.iter().all(|f| f.0 > 0),
+            "arabic wheel frames lost the selection: {frames:?}"
+        );
+        assert_no_collapse_and_regrow(&frames);
+        assert!(q3.0 > 0, "arabic post-wheel drag lost the selection");
+    }
+
+    /// Compare the x-extent of selection quads drawn through the visual
+    /// snapshot vs the native-range fallback on the SAME shaped frame.
+    /// On RTL rows the fallback must not land on the wrong side of the pane.
+    #[test]
+    fn arabic_fallback_quads_match_the_visual_positions() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for _ in 0..40 {
+            feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        // a frame must exist before the drag maps can resolve
+        selection_quads(&mut app);
+        app.cursor_pos = pos(7.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        // draw once so the frame maps exist, then capture the same frame twice
+        selection_quads(&mut app);
+        let rect = app.pane_rects()[0];
+        let pane = &mut app.tabs[0].panes[0];
+        pane.session
+            .fill_frame(&mut pane.frame, Some((cw as u32, ch as u32)));
+        let rows = pane.frame.rows;
+        let line_dir = vec![bidi_ctl::ParagraphDir::Default; rows];
+        let view = render::PaneView {
+            rect,
+            focused: true,
+            cursor: config::CursorStyle::Block,
+            cursor_on: false,
+            bordered: false,
+            claude: false,
+            claude_from: None,
+            reorder: true,
+            bidi_mode: bidi_ctl::BidiReorder::Full,
+            line_dir: &line_dir,
+            search_match: None,
+            marks: &pane.frame.marks,
+            link_hover: None,
+            link_tip: None,
+            scroll_px: 0,
+            peek_dir: bidi_ctl::ParagraphDir::Default,
+        };
+        let want = [80.0 / 255.0, 140.0 / 255.0, 1.0, 90.0 / 255.0];
+        let x_extent = |out: &[gpu::Vertex]| -> (f32, f32) {
+            let xs: Vec<f32> = out
+                .iter()
+                .filter(|v| v.color == want)
+                .map(|v| v.pos[0])
+                .collect();
+            (
+                xs.iter().cloned().fold(f32::INFINITY, f32::min),
+                xs.iter().cloned().fold(f32::NEG_INFINITY, f32::max),
+            )
+        };
+        let visual = pane.visual_selection(pane.frame.selection.as_ref());
+        assert!(visual.is_some(), "the shaped drag must have a visual range");
+        let r = app.renderer.as_mut().unwrap();
+        r.begin_frame();
+        let mut with_visual = Vec::new();
+        r.draw_pane_with_selection(&mut with_visual, &view, &pane.frame, visual);
+        r.begin_frame();
+        let mut fallback = Vec::new();
+        r.draw_pane_with_selection(&mut fallback, &view, &pane.frame, None);
+        let (vmin, vmax) = x_extent(&with_visual);
+        let (fmin, fmax) = x_extent(&fallback);
+        eprintln!(
+            "visual x=[{vmin},{vmax}] fallback x=[{fmin},{fmax}] pane_w={}",
+            rect.2
+        );
+        assert!(
+            (vmin - fmin).abs() < cw && (vmax - fmax).abs() < cw,
+            "fallback highlight is misplaced on the RTL row: visual=[{vmin},{vmax}] fallback=[{fmin},{fmax}]"
+        );
+    }
+
+    /// The owner's live config: Cascadia Code NF at 16pt (Arabic rides the
+    /// bundled fallback). Same sweep, their font.
+    #[test]
+    fn arabic_drag_sweep_with_the_owner_font() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        app.config.font_family = Some("Cascadia Code NF".into());
+        app.config.font_size = Some(16.0);
+        app.renderer = Some(render::Renderer::new(1.0, &app.config, 0.0));
+        for _ in 0..40 {
+            feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        selection_quads(&mut app);
+        let mut failures = Vec::new();
+        for row in 0..12 {
+            for col in [0.5, 3.0, 10.0, 20.0, 35.0, 39.5] {
+                app.cursor_pos = pos(row as f64, col);
+                app.cursor_moved(app.cursor_pos);
+                let (q, visual, range) = selection_quads(&mut app);
+                // the native-range fallback is legitimate (grid rows, or a
+                // mapping the frame cannot resolve); what must never happen
+                // is a frame with no selection at all
+                if q == 0 {
+                    failures.push((row, col, q, visual, range));
+                }
+            }
+        }
+        eprintln!("owner-font failures: {failures:?}");
+        assert!(failures.is_empty(), "selection vanished at {failures:?}");
+    }
+
+    /// Sweep the pointer over mixed Arabic/ASCII/blank content during a held
+    /// drag; report every frame where the visual path failed or no selection
+    /// quad was drawn, and the x-extent of the quads (visual vs fallback).
+    #[test]
+    fn arabic_drag_sweep_reports_visual_failures() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..12 {
+            match i % 3 {
+                0 => feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes()),
+                1 => feed(&app, "\r\n".as_bytes()),
+                _ => feed(&app, format!("ascii line {i}\r\n").as_bytes()),
+            }
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(0.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 0, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        selection_quads(&mut app);
+        let mut failures = Vec::new();
+        for row in 0..12 {
+            for col in [0.5, 3.0, 10.0, 20.0, 35.0, 39.5] {
+                app.cursor_pos = pos(row as f64, col);
+                app.cursor_moved(app.cursor_pos);
+                let (q, visual, range) = selection_quads(&mut app);
+                // endpoint == anchor is an empty selection by design; every
+                // other cell must draw, through the visual range or the
+                // native fallback
+                if q == 0 && !(row == 0 && col == 3.0) {
+                    failures.push((row, col, q, visual, range));
+                }
+            }
+        }
+        eprintln!("mixed-content failures (row, col, quads, visual, range): {failures:?}");
+        assert!(failures.is_empty(), "selection vanished at {failures:?}");
+    }
+
+    #[test]
+    fn wrapped_prose_drag_keeps_selection_quads() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        // long lines that wrap: presentation reflow owns these rows
+        for i in 0..12 {
+            feed(
+                &app,
+                format!("paragraph {i} with enough words to wrap across the forty column grid several times over\r\n").as_bytes(),
+            );
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(2.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 2, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        let q0 = selection_quads(&mut app);
+        app.cursor_pos = pos(6.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        let q1 = selection_quads(&mut app);
+        app.cursor_pos = pos(9.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let q2 = selection_quads(&mut app);
+        eprintln!("wrapped prose drag: {q0:?} {q1:?} {q2:?}");
+        assert!(
+            q1.0 > 0 && q2.0 > 0,
+            "wrapped prose drag must draw selection"
+        );
     }
 
     fn stale_fraction(app: &mut App, id: u64) {

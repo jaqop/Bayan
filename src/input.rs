@@ -431,8 +431,14 @@ impl App {
     /// fires during a wheel scroll, so the endpoint must follow the pointer
     /// into the newly scrolled viewport here: the anchor stays fixed in
     /// history (the native selection is absolute), only the endpoint moves.
-    /// A repaint is requested only when the selection actually changed, so
-    /// the shaped-run cache (M9) and the idle redraw skip (M14) are intact.
+    /// The endpoint maps through the offset the gesture will SETTLE at
+    /// (offset + subline + pending), not the intermediate easing offset: the
+    /// selection takes its final shape once per notch and rides with the
+    /// content while the view eases. Re-mapping through every intermediate
+    /// offset animated the endpoint across the anchor line and blinked the
+    /// highlight to nothing mid-scroll. A repaint is requested only when the
+    /// selection actually changed, so the shaped-run cache (M9) and the idle
+    /// redraw skip (M14) are intact.
     pub(crate) fn reextend_selection_after_scroll(&mut self, id: u64) {
         if !self.mouse.selecting || self.sel_pane != Some(id) {
             return;
@@ -454,6 +460,8 @@ impl App {
             .as_ref()
             .zip(self.pane_rects().get(pi).copied());
         let drag = layout.zip(self.drag_anchor);
+        let smooth = self.smooth.get(&id).copied().unwrap_or_default();
+        let cursor_pos = self.cursor_pos;
         let changed = {
             let Some(pane) = self
                 .tabs
@@ -462,8 +470,32 @@ impl App {
             else {
                 return;
             };
+            let facts = pane.session.scroll_facts();
+            let live_off = facts.offset as i32;
+            let target_pos = (facts.offset as f32 + smooth.subline + smooth.pending)
+                .clamp(0.0, facts.history as f32);
+            let target_off = target_pos.floor() as i32;
+            // The viewport row the pointer will sit on when the gesture
+            // settles. Column and side are scroll-invariant, so the current
+            // hit supplies them; only the row needs the settle shift.
+            let row_arg = if target_off == live_off {
+                row
+            } else if let Some((r, rect)) = layout {
+                let rows = ((rect.3 as f64 / r.cell_h as f64).floor() as usize).max(1);
+                let settle_shift =
+                    crate::scroll::offset_px(target_pos - target_off as f32, r.cell_h) as f64;
+                let settle_row = crate::scroll::selection_row(
+                    cursor_pos.y - rect.1 as f64,
+                    r.cell_h as f64,
+                    settle_shift,
+                    rows,
+                );
+                (settle_row - target_off).max(-(facts.history as i32)) + live_off
+            } else {
+                row
+            };
             let before = pane.session.selection();
-            let result = pane.session.extend_selection_drag(row, col, side, drag);
+            let result = pane.session.extend_selection_drag(row_arg, col, side, drag);
             let after = pane.session.selection();
             match result {
                 Some((sel, visual)) => {
@@ -754,20 +786,25 @@ impl App {
                 if delta != 0 {
                     self.link_cache.invalidate_pane(id);
                 }
-                if delta != 0 || (st.subline - old_sub).abs() > f32::EPSILON {
+                let moved_now = delta != 0 || (st.subline - old_sub).abs() > f32::EPSILON;
+                // Publish the eased state before reextend reads it: the
+                // gesture's target is offset + subline + pending, and mixing
+                // the new offset with the old fraction overshoots the target
+                // by exactly the step this tick consumed.
+                if st.idle() {
+                    self.smooth.remove(&id);
+                } else {
+                    self.smooth.insert(id, st);
+                }
+                if moved_now {
                     moved = true;
                     // the easing viewport moved under a held drag: keep the
-                    // endpoint on the pointer's cell in the new viewport
+                    // endpoint on the pointer's settle cell
                     self.reextend_selection_after_scroll(id);
                 }
             }
             if st.pending != 0.0 {
                 any_pending = true;
-            }
-            if st.idle() {
-                self.smooth.remove(&id);
-            } else {
-                self.smooth.insert(id, st);
             }
         }
         if moved {

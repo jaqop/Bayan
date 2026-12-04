@@ -128,7 +128,7 @@ fn parse_line(raw: &str) -> Option<Issue> {
     None
 }
 
-fn clean(raw: &str) -> String {
+pub(crate) fn clean(raw: &str) -> String {
     raw.chars()
         .filter(|c| {
             !c.is_control() && !matches!(*c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
