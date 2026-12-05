@@ -5972,11 +5972,11 @@ impl Renderer {
         // the shortcuts-editor and language buttons (header, far edge). The
         // language button is written in the language it switches TO, so a
         // reader of either one can find the way back.
-        let other = crate::lang::get().other().native_name();
+        let other = crate::lang::get().other().native_name().to_string();
         for (rect, text) in [
             (
                 lay.shortcuts_btn,
-                crate::lang::tr("الاختصارات ‹", "Shortcuts ›"),
+                crate::lang::chevron_label(crate::lang::tr("الاختصارات", "Shortcuts")),
             ),
             (lay.lang_btn, other),
         ] {
@@ -6144,8 +6144,8 @@ impl Renderer {
         // ---- font family cycler ----
         let ll = label(self, out, crate::lang::tr("الخطّ", "Font"), lay.font_label_y);
         leader(out, &[lay.font_prev, lay.font_next], ll, lay.font_label_y);
-        draw_btn(self, out, lay.font_prev, "‹");
-        draw_btn(self, out, lay.font_next, "›");
+        draw_btn(self, out, lay.font_prev, crate::lang::chevron_left());
+        draw_btn(self, out, lay.font_next, crate::lang::chevron_right());
         draw_val(
             self,
             out,
@@ -6187,8 +6187,8 @@ impl Renderer {
             ll,
             lay.arabic_label_y,
         );
-        draw_btn(self, out, lay.arabic_prev, "‹");
-        draw_btn(self, out, lay.arabic_next, "›");
+        draw_btn(self, out, lay.arabic_prev, crate::lang::chevron_left());
+        draw_btn(self, out, lay.arabic_next, crate::lang::chevron_right());
         draw_val(
             self,
             out,
@@ -8609,7 +8609,8 @@ impl Renderer {
 
     /// Pixel size of the \u{00d7}-style close control on a tab.
     fn tab_close_size(&self) -> i32 {
-        (self.ui_cell_w() * 1.6).max(16.0 * self.dpi_scale) as i32
+        // UI/UX 5c: a 24x24 logical minimum hit target, DPI-scaled.
+        (self.ui_cell_w() * 1.6).max(24.0 * self.dpi_scale) as i32
     }
 
     /// Close-button rects for each visible tab (same geometry as the draw loop).
