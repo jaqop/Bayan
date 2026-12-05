@@ -85,6 +85,7 @@ mod telnet;
 mod term;
 mod theme;
 mod toast;
+mod tooltip;
 mod trigger;
 
 #[cfg(all(test, windows))]
@@ -195,6 +196,8 @@ struct WakeInputs {
     /// Phase 2b: a pending settings write. Not a paint, so it too wakes
     /// a hidden window — the edit must reach disk either way.
     settings_save: Option<Instant>,
+    /// Phase 3: the hover tooltip's delay deadline (a paint).
+    tooltip: Option<Instant>,
 }
 
 /// Phase 2b: panel edits persist soon after they happen, not only on
@@ -250,6 +253,7 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.notice);
         push(src.countdown);
         push(src.trail);
+        push(src.tooltip);
     }
     push(src.reader);
     push(src.settings_save);
@@ -11452,6 +11456,8 @@ impl App {
                         msg,
                     );
                 }
+                // Phase 3: the hover tooltip is topmost — after every overlay.
+                renderer.draw_tip(&mut verts, px.width as usize, px.height as usize);
                 renderer.use_ui_metrics(false);
             }
             // renderer still warming up on its thread: clear-only dark frame
@@ -12272,6 +12278,21 @@ impl ApplicationHandler<UserEvent> for App {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
+        // Phase 3: a resting hover paints its tip when the delay runs out.
+        let tip_visible = self
+            .renderer
+            .as_ref()
+            .and_then(|r| r.tip.as_ref())
+            .is_some_and(|t| tooltip::visible(t, now));
+        if tip_visible {
+            self.request_redraw();
+        }
+        let tooltip = self
+            .renderer
+            .as_ref()
+            .and_then(|r| r.tip.as_ref())
+            .filter(|t| !tooltip::visible(t, now))
+            .map(|t| t.since + tooltip::DELAY);
         let plan = plan_idle(
             now,
             BUSY_PULSE,
@@ -12288,6 +12309,7 @@ impl ApplicationHandler<UserEvent> for App {
                 trail: self.cursor_trail_deadline(),
                 reader,
                 settings_save: self.settings_save.deadline,
+                tooltip,
             },
         );
         if plan.pulse_redraw {
@@ -13185,6 +13207,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 settings_save: None,
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -13209,6 +13232,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 settings_save: None,
+                tooltip: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -13233,6 +13257,7 @@ mod tests {
                 trail: None,
                 reader: Some(at),
                 settings_save: None,
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -13280,6 +13305,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 settings_save: Some(at),
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -13302,6 +13328,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 settings_save: None,
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -13349,6 +13376,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 settings_save: None,
+                tooltip: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -13368,6 +13396,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 settings_save: None,
+                tooltip: None,
             },
         );
         assert!(!hidden.pulse_redraw);

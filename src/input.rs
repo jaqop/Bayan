@@ -593,12 +593,107 @@ impl App {
                     self.request_redraw();
                 }
             }
+            // Phase 3: retarget the one hover tooltip (icon buttons, theme
+            // tiles, dropdown values). The truncated tab title retargets
+            // in the draw pass, which knows the truncation.
+            self.update_hover_tooltip(position);
         }
         // 1003: motion with no button. Shift and overlays already dropped
         // out inside the report.
         if let Some((id, row, col)) = cell {
             if let Some(row) = crate::scroll::screen_row(row) {
                 self.report_motion_at(id, row, col);
+            }
+        }
+    }
+
+    /// Phase 3: one tooltip target per hover. The tab bar's icon-only
+    /// buttons first, then the settings panel's theme tiles and dropdown
+    /// values. Same target keeps the hover clock; leaving clears it.
+    fn update_hover_tooltip(&mut self, position: PhysicalPosition<f64>) {
+        let Some(w) = self.window.as_ref() else {
+            return;
+        };
+        let size = w.inner_size();
+        let (pw, ph) = (size.width as usize, size.height as usize);
+        let (px, py) = (position.x, position.y);
+        let now = Instant::now();
+        let mut target: Option<(render::Rect, String)> = None;
+        if let Some(r) = self.renderer.as_ref() {
+            let caps = r.window_buttons(pw);
+            let cap_labels = [
+                crate::tr("تصغير", "Minimize"),
+                crate::tr("تكبير", "Maximize"),
+                crate::tr("إغلاق", "Close"),
+            ];
+            let controls = r.tab_controls(pw);
+            let ctl_labels = [
+                crate::tr("التبويب السابق", "Previous tab"),
+                crate::tr("التبويب التالي", "Next tab"),
+                crate::tr("تبويب جديد", "New tab"),
+                crate::tr("قائمة الصدفة", "Shell menu"),
+            ];
+            if let Some(i) = caps.iter().position(|&c| render::rect_hit(c, px, py)) {
+                target = Some((caps[i], cap_labels[i].to_string()));
+            } else if r.settings_button_hit(pw, px, py) {
+                target = Some((
+                    r.settings_button_rect(pw),
+                    crate::tr("الإعدادات", "Settings").to_string(),
+                ));
+            } else if r.session_button_hit(pw, px, py) {
+                target = Some((
+                    r.session_button_rect(pw),
+                    crate::tr("قائمة التبويبات", "Tab list").to_string(),
+                ));
+            } else if let Some(i) = controls.iter().position(|&c| render::rect_hit(c, px, py)) {
+                target = Some((controls[i], ctl_labels[i].to_string()));
+            }
+        }
+        if target.is_none() && self.settings.is_some() {
+            if let Some(r) = self.renderer.as_mut() {
+                let lay = r.settings_layout(pw, ph, &self.settings_query);
+                if let Some(i) = lay
+                    .theme_tiles
+                    .iter()
+                    .position(|&t| render::rect_hit(t, px, py))
+                {
+                    if let Some(t) = render::gallery().get(i) {
+                        target = Some((lay.theme_tiles[i], t.name.to_string()));
+                    }
+                } else if render::rect_hit(lay.font_prev, px, py) {
+                    target = Some((lay.font_prev, r.family().to_string()));
+                } else if render::rect_hit(lay.arabic_prev, px, py) {
+                    let name = r
+                        .arabic_family()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| crate::tr("تلقائي", "Auto").to_string());
+                    target = Some((lay.arabic_prev, name));
+                } else {
+                    // Phase 2c: the shell cycler's value truncates
+                    // ("Command Pr…"); its full label shows on hover.
+                    let vx = lay.shell_prev.0 + lay.shell_prev.2;
+                    let vw = lay.shell_next.0 - vx;
+                    let value = (vx, lay.shell_prev.1, vw.max(0), lay.shell_prev.3);
+                    if vw > 0 && render::rect_hit(value, px, py) {
+                        target = Some((
+                            value,
+                            crate::shells::label_for(
+                                &self.shell_profiles,
+                                &self.config.shell_program(),
+                            ),
+                        ));
+                    }
+                }
+            }
+        }
+        if let Some(r) = self.renderer.as_mut() {
+            let before = r.tip.clone();
+            r.tip = match target {
+                Some((rect, text)) => crate::tooltip::retarget(r.tip.take(), rect, &text, now),
+                None => None,
+            };
+            if r.tip != before {
+                self.request_redraw();
             }
         }
     }
