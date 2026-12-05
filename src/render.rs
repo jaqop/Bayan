@@ -3455,6 +3455,27 @@ impl Renderer {
         }
     }
 
+    /// Phase 5: the menu's shortcut hint, moved only as far as needed to
+    /// clear 4.5:1 on the menu surface in every theme.
+    fn menu_hint_ink(&self) -> (u8, u8, u8) {
+        crate::a11y::ensure_contrast(
+            self.muted_color((0x76, 0x82, 0x90)),
+            self.palette_fill((0x16, 0x1b, 0x22)),
+            4.5,
+        )
+    }
+
+    /// Phase 5: the OFF toggle track, moved only as far as needed to clear
+    /// 3:1 against the settings panel (non-text contrast). The ON track
+    /// already clears it; the knob still carries the state.
+    fn toggle_off_track(&self) -> (u8, u8, u8) {
+        crate::a11y::ensure_contrast(
+            self.surface((0x24, 0x2b, 0x34)),
+            self.surface((0x14, 0x19, 0x20)),
+            3.0,
+        )
+    }
+
     fn chrome_fg(&self) -> (u8, u8, u8) {
         if self.high_contrast {
             self.chrome.title_text
@@ -7132,12 +7153,14 @@ impl Renderer {
                 let tx = (rect.0 + 6).max(rect.0 + rect.2 - 6 - lw);
                 r.draw_run(&seg, true, out, whole, tx as f32, rect.1 + 3, 1.0);
             };
+        // Phase 5: the OFF track clears 3:1 against the panel in every theme.
+        let off_track = self.toggle_off_track();
         let draw_toggle = |out: &mut Vec<Vertex>, rect: Rect, on: bool| {
             if rect.2 == 0 || rect.3 == 0 {
                 return;
             }
             let (gx, gy, gw, gh) = rect;
-            let track = if on { focus_c } else { ctl_c };
+            let track = if on { focus_c } else { off_track };
             bordered(out, rect, track, if on { focus_c } else { edge_c });
             let knob = gh - 8;
             let kx = if on { gx + gw - knob - 4 } else { gx + 4 };
@@ -8463,7 +8486,7 @@ impl Renderer {
             if picked {
                 self.palette_sel_text((0xa8, 0xb8, 0xc8))
             } else {
-                self.muted_color((0x76, 0x82, 0x90))
+                self.menu_hint_ink()
             },
         )];
         self.draw_run(
@@ -15272,6 +15295,42 @@ mod cache_tests {
         let ar = r.settings_layout(1400, 900, "الجرس");
         assert!(ar.bell_label_y >= 0 && ar.font_label_y < 0);
         set(Lang::En);
+    }
+
+    /// Phase 5: WCAG legibility across the shipped themes — popup/menu/
+    /// tooltip text ≥4.5:1 on its surface, toggle track ≥3:1 on the panel
+    /// in BOTH states (the OFF track is the one that used to sit too close
+    /// to the panel). Reads the same colors the drawers use.
+    #[test]
+    fn chrome_text_and_toggle_states_clear_wcag_on_every_theme() {
+        for theme in [None, Some("dark".to_string()), Some("light".to_string())] {
+            let cfg = crate::config::UserConfig {
+                theme: theme.clone(),
+                ..Default::default()
+            };
+            let r = Renderer::new(1.0, &cfg, 0.0);
+            let ratio = crate::theme::contrast_ratio;
+            let panel = r.surface((0x14, 0x19, 0x20));
+            let popup = r.surface((0x0d, 0x11, 0x14));
+            let menu = r.palette_fill((0x16, 0x1b, 0x22));
+            let tip = r.surface((0x1c, 0x21, 0x28));
+            assert!(ratio(r.card_ink(), popup) >= 4.5, "popup text {theme:?}");
+            assert!(
+                ratio(r.chrome_fg_or((0xc9, 0xd1, 0xd9)), menu) >= 4.5,
+                "menu text {theme:?}"
+            );
+            assert!(ratio(r.card_ink(), tip) >= 4.5, "tooltip text {theme:?}");
+            assert!(
+                ratio(r.menu_hint_ink(), menu) >= 4.5,
+                "menu shortcut hint {theme:?}"
+            );
+            let on = r.focus_color((0x2e, 0xa0, 0x43));
+            assert!(ratio(on, panel) >= 3.0, "ON track {theme:?}");
+            assert!(
+                ratio(r.toggle_off_track(), panel) >= 3.0,
+                "OFF track {theme:?}"
+            );
+        }
     }
 
     #[test]
