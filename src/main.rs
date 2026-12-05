@@ -192,6 +192,35 @@ struct WakeInputs {
     trail: Option<Instant>,
     /// Screen reader. Not a paint, so it still wakes a hidden window.
     reader: Option<Instant>,
+    /// Phase 2b: a pending settings write. Not a paint, so it too wakes
+    /// a hidden window — the edit must reach disk either way.
+    settings_save: Option<Instant>,
+}
+
+/// Phase 2b: panel edits persist soon after they happen, not only on
+/// close. One deadline coalesces a burst of edits into a single atomic
+/// write through `save_config`; a crash while the panel is open loses at
+/// most this window's worth of edits.
+const SETTINGS_SAVE_DEBOUNCE: std::time::Duration = std::time::Duration::from_millis(400);
+
+#[derive(Default)]
+struct SaveDebounce {
+    deadline: Option<Instant>,
+}
+
+impl SaveDebounce {
+    /// (Re-)arm from the latest edit; earlier edits ride the same write.
+    fn arm(&mut self, now: Instant) {
+        self.deadline = Some(now + SETTINGS_SAVE_DEBOUNCE);
+    }
+
+    fn due(&self, now: Instant) -> bool {
+        self.deadline.is_some_and(|t| now >= t)
+    }
+
+    fn clear(&mut self) {
+        self.deadline = None;
+    }
 }
 
 /// The next `ControlFlow` deadline, and whether the busy-dot pulse paints
@@ -223,6 +252,7 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.trail);
     }
     push(src.reader);
+    push(src.settings_save);
     WakePlan { pulse_redraw, wake }
 }
 
@@ -1937,6 +1967,11 @@ enum PaletteRow {
     /// index into `plugins::registry().actions`
     Plugin(usize),
     Shell(String),
+    /// Phase 2d: one installed monospace family from the font picker.
+    PickFont(String),
+    /// Phase 2d: the Arabic-font picker; `None` is Auto (the terminal
+    /// font's own Arabic plus the fallback chain).
+    PickArabicFont(Option<String>),
     /// Open Quickly: `(tab, pane)` in the session, found by title, command,
     /// running host, or working directory.
     QuickTab(usize, usize),
@@ -2330,18 +2365,6 @@ fn sftp_upload_rows(query: &str) -> Vec<(PaletteRow, String)> {
     )]
 }
 
-/// The Arabic-font cycler's step: the ring is Auto (`None`), then each of
-/// `choices` in order, wrapping both ways. An unknown current counts as
-/// Auto.
-fn step_arabic_font(choices: &[String], current: Option<&str>, dir: i32) -> Option<String> {
-    let n = choices.len() as i32 + 1; // + Auto at position 0
-    let at = current
-        .and_then(|c| choices.iter().position(|x| x == c))
-        .map_or(0, |i| i as i32 + 1);
-    let next = (at + dir).rem_euclid(n);
-    (next > 0).then(|| choices[next as usize - 1].clone())
-}
-
 /// What the rename palette names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RenameTarget {
@@ -2366,6 +2389,9 @@ enum PaletteMode {
     ContextMenu { at: (f64, f64) },
     /// The tab bar's shell list, anchored under the pointer.
     ShellMenu { at: (f64, f64) },
+    /// Phase 2d: the searchable installed-font dropdown, anchored at the
+    /// settings row that opened it. `arabic` picks the Arabic-face list.
+    FontPicker { at: (f64, f64), arabic: bool },
     /// SSH hosts from config.json and `~/.ssh/config`.
     SshHosts,
     /// Type a `user@host`; Enter saves it to config.json and connects.
@@ -2403,7 +2429,9 @@ impl PaletteMode {
     /// The popup's window anchor, when this mode is a right-click menu.
     fn menu_anchor(self) -> Option<(f64, f64)> {
         match self {
-            Self::ContextMenu { at } | Self::ShellMenu { at } => Some(at),
+            Self::ContextMenu { at } | Self::ShellMenu { at } | Self::FontPicker { at, .. } => {
+                Some(at)
+            }
             _ => None,
         }
     }
@@ -2824,6 +2852,28 @@ fn palette_extras(
 /// Case-insensitive filter on the label the user actually sees: substring
 /// matches keep their category order first, then fuzzy subsequence matches
 /// ranked by score (contiguity and word starts win), ties in category order.
+/// Phase 2d: the font picker's rows — the installed candidates (the
+/// renderer's enumeration already puts the current family first), with
+/// Auto leading the Arabic list. Pure so the row model is testable
+/// without a renderer.
+fn font_picker_rows(choices: &[String], arabic: bool) -> Vec<(PaletteRow, String)> {
+    let mut rows = Vec::new();
+    if arabic {
+        rows.push((
+            PaletteRow::PickArabicFont(None),
+            tr("تلقائي", "Auto").to_string(),
+        ));
+    }
+    for f in choices {
+        rows.push(if arabic {
+            (PaletteRow::PickArabicFont(Some(f.clone())), f.clone())
+        } else {
+            (PaletteRow::PickFont(f.clone()), f.clone())
+        });
+    }
+    rows
+}
+
 fn filter_palette_rows(rows: Vec<(PaletteRow, String)>, query: &str) -> Vec<(PaletteRow, String)> {
     let q = query.trim().to_lowercase();
     if q.is_empty() {
@@ -3244,6 +3294,8 @@ struct App {
     settings: Option<usize>,
     settings_query: String,
     settings_focus: Option<usize>,
+    /// Phase 2b: pending debounced settings write (armed by remember).
+    settings_save: SaveDebounce,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -3588,6 +3640,7 @@ impl App {
             settings: None,
             settings_query: String::new(),
             settings_focus: None,
+            settings_save: SaveDebounce::default(),
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -3925,35 +3978,20 @@ impl App {
         self.request_redraw();
     }
 
-    /// Step to the previous/next installed monospace family. The renderer
-    /// rebuild applies it live (same path as the theme).
-    fn cycle_font(&mut self, dir: i32) {
-        let Some(r) = self.renderer.as_ref() else {
-            return;
-        };
-        let choices = r.font_choices();
-        if choices.len() < 2 {
-            return;
-        }
-        let cur = r.family();
-        let i = choices.iter().position(|c| c == cur).unwrap_or(0);
-        let next = choices[keyroute::cycle(i, dir, choices.len())].clone();
-        self.remember(next, |c, v| c.font_family = Some(v));
-        self.rebuild_renderer();
-        self.request_redraw();
-    }
-
-    /// Step through Auto, then every installed font that draws Arabic.
-    fn cycle_arabic_font(&mut self, dir: i32) {
-        let Some(r) = self.renderer.as_ref() else {
-            return;
-        };
-        let choices = r.arabic_font_choices();
-        let current = r.arabic_family().map(str::to_string);
-        let next = step_arabic_font(&choices, current.as_deref(), dir);
-        self.remember(next, |c, v| c.arabic_font = v);
-        self.rebuild_renderer();
-        self.request_redraw();
+    /// Phase 2d: open the searchable installed-font dropdown at the row's
+    /// button. The palette's query filters the list; each entry previews
+    /// in its own face; Enter applies through the same remember() path
+    /// the old cycler used.
+    fn open_font_picker(&mut self, arabic: bool, btn: render::Rect) {
+        let at = (
+            btn.0 as f64 + btn.2 as f64 / 2.0,
+            btn.1 as f64 + btn.3 as f64,
+        );
+        self.open_palette_rows(
+            PaletteMode::FontPicker { at, arabic },
+            String::new(),
+            Vec::new(),
+        );
     }
 
     fn set_cursor_style(&mut self, s: config::CursorStyle) {
@@ -4050,6 +4088,11 @@ impl App {
         if elevate::may_write_bayan(self.elevated) {
             save_frecency(&self.frecency);
             save_paste_history(&self.config, &self.paste_history);
+        }
+        // Phase 2b: edits still inside the debounce window land now, so a
+        // normal close loses nothing. No pending edit, no write.
+        if self.settings_save.deadline.is_some() {
+            self.save_config();
         }
         // tabs + cwds greet you tomorrow. An elevated window does not write
         // session.json: that file is the next launch's command list.
@@ -4811,6 +4854,20 @@ impl App {
                 shell_menu_rows(&self.shell_profiles, &self.config.shell_program()),
                 query,
             ),
+            PaletteMode::FontPicker { arabic, .. } => {
+                let choices = self
+                    .renderer
+                    .as_ref()
+                    .map(|r| {
+                        if arabic {
+                            r.arabic_font_choices()
+                        } else {
+                            r.font_choices()
+                        }
+                    })
+                    .unwrap_or_default();
+                filter_palette_rows(font_picker_rows(&choices, arabic), query)
+            }
             PaletteMode::AddSshHost => add_ssh_host_rows(query),
             PaletteMode::SftpUpload => sftp_upload_rows(query),
             PaletteMode::Telnet => telnet_rows(query),
@@ -4919,6 +4976,16 @@ impl App {
                 }
             }
             PaletteRow::CopyText(text) => self.set_clipboard(text),
+            PaletteRow::PickFont(f) => {
+                self.remember(f, |c, v| c.font_family = Some(v));
+                self.rebuild_renderer();
+                self.request_redraw();
+            }
+            PaletteRow::PickArabicFont(f) => {
+                self.remember(f, |c, v| c.arabic_font = v);
+                self.rebuild_renderer();
+                self.request_redraw();
+            }
             PaletteRow::QuickTab(tab, pane) => {
                 self.switch_tab(tab);
                 self.focus_pane_at(pane);
@@ -5540,10 +5607,15 @@ impl App {
     }
 
     /// A panel edit lands in the runtime config and in the JSON document.
-    /// Lua-only values stay on `config` and are not copied here.
+    /// Lua-only values stay on `config` and are not copied here. The edit
+    /// also arms the debounced disk write (Phase 2b); an elevated window
+    /// never writes, so it never arms.
     fn remember<T: Clone>(&mut self, value: T, write: impl Fn(&mut config::UserConfig, T)) {
         write(&mut self.config, value.clone());
         write(&mut self.json_config, value);
+        if elevate::may_write_bayan(self.elevated) {
+            self.settings_save.arm(Instant::now());
+        }
     }
 
     /// The Arabic admin card. A config-load error already on the card stays;
@@ -5566,6 +5638,9 @@ impl App {
     }
 
     fn save_config(&mut self) {
+        // A save attempt consumes the pending debounce, whatever its
+        // outcome: the rails below must not re-fire every 400ms.
+        self.settings_save.clear();
         if !elevate::may_write_bayan(self.elevated) {
             self.report_error(
                 tr("نافذة مسؤول", "Administrator window"),
@@ -5745,17 +5820,13 @@ impl App {
         {
             self.apply_theme(i);
         } else if render::rect_hit(lay.font_prev, px, py) {
-            self.cycle_font(-1);
-        } else if render::rect_hit(lay.font_next, px, py) {
-            self.cycle_font(1);
+            self.open_font_picker(false, lay.font_prev);
         } else if render::rect_hit(lay.size_minus, px, py) {
             self.change_font_size(-1);
         } else if render::rect_hit(lay.size_plus, px, py) {
             self.change_font_size(1);
         } else if render::rect_hit(lay.arabic_prev, px, py) {
-            self.cycle_arabic_font(-1);
-        } else if render::rect_hit(lay.arabic_next, px, py) {
-            self.cycle_arabic_font(1);
+            self.open_font_picker(true, lay.arabic_prev);
         } else if let Some(i) = lay
             .cursor_btns
             .iter()
@@ -5872,18 +5943,14 @@ impl App {
                         .map(|rend| {
                             let l = rend.settings_layout(fw, fh, &self.settings_query);
                             let minus = [
-                                l.font_prev,
                                 l.size_minus,
-                                l.arabic_prev,
                                 l.scroll_minus,
                                 l.pad_minus,
                                 l.opacity_minus,
                                 l.shell_prev,
                             ];
                             let plus = [
-                                l.font_next,
                                 l.size_plus,
-                                l.arabic_next,
                                 l.scroll_plus,
                                 l.pad_plus,
                                 l.opacity_plus,
@@ -10951,6 +11018,13 @@ impl App {
                 .into_iter()
                 .map(|(row, label)| render::MenuRow {
                     hint: row_shortcut(&self.keymap, &row),
+                    // Phase 2d: the font picker previews each entry in its
+                    // own face; every other row draws in the chrome face.
+                    face: match &row {
+                        PaletteRow::PickFont(f) => Some(f.clone()),
+                        PaletteRow::PickArabicFont(Some(f)) => Some(f.clone()),
+                        _ => None,
+                    },
                     label,
                 })
                 .collect();
@@ -12184,6 +12258,11 @@ impl ApplicationHandler<UserEvent> for App {
         // The burst is spoken once the hold elapses, and a stamp that
         // arrived inside the 10 Hz window is published when that window ends.
         let now = Instant::now();
+        // Phase 2b: a pending settings write lands ~400ms after the last
+        // edit, even if the panel is still open (or the window hidden).
+        if self.settings_save.due(now) {
+            self.save_config();
+        }
         if self.reader_deadline.is_some_and(|t| now >= t)
             || self.reader_tree_at.is_some_and(|t| now >= t)
         {
@@ -12208,6 +12287,7 @@ impl ApplicationHandler<UserEvent> for App {
                     .then(|| now + std::time::Duration::from_secs(1)),
                 trail: self.cursor_trail_deadline(),
                 reader,
+                settings_save: self.settings_save.deadline,
             },
         );
         if plan.pulse_redraw {
@@ -13104,6 +13184,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                settings_save: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -13127,6 +13208,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                settings_save: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -13150,6 +13232,54 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: Some(at),
+                settings_save: None,
+            },
+        );
+        assert!(!plan.pulse_redraw);
+        assert_eq!(plan.wake, Some(at));
+    }
+
+    /// Phase 2b: panel edits coalesce into one disk write ~400ms after the
+    /// last edit; a re-arm pushes the deadline, a flush clears it.
+    #[test]
+    fn save_debounce_coalesces_edits_and_fires_once() {
+        let t0 = Instant::now();
+        let mut d = super::SaveDebounce::default();
+        assert!(!d.due(t0), "nothing pending");
+        d.arm(t0);
+        assert!(!d.due(t0 + Duration::from_millis(399)));
+        assert!(d.due(t0 + super::SETTINGS_SAVE_DEBOUNCE));
+        // a second edit inside the window pushes the single deadline out
+        d.arm(t0 + Duration::from_millis(100));
+        assert!(!d.due(t0 + super::SETTINGS_SAVE_DEBOUNCE));
+        assert!(d.due(t0 + Duration::from_millis(100) + super::SETTINGS_SAVE_DEBOUNCE));
+        d.clear();
+        assert!(
+            !d.due(t0 + Duration::from_secs(5)),
+            "a flush leaves nothing pending"
+        );
+    }
+
+    /// A pending settings save wakes even a hidden window: the edit must
+    /// reach disk even if the user minimized right after making it.
+    #[test]
+    fn a_pending_settings_save_wakes_a_hidden_window() {
+        let now = Instant::now();
+        let at = now + Duration::from_millis(400);
+        let plan = super::plan_idle(
+            now,
+            super::BUSY_PULSE,
+            super::WakeInputs {
+                shown: false,
+                background_busy: false,
+                blink: None,
+                scroll: None,
+                scrollbar: None,
+                notice: None,
+                countdown: None,
+                trail: None,
+                reader: None,
+                settings_save: Some(at),
             },
         );
         assert!(!plan.pulse_redraw);
@@ -13171,6 +13301,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                settings_save: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -13217,6 +13348,7 @@ mod tests {
                 countdown: Some(tick),
                 trail: None,
                 reader: None,
+                settings_save: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -13235,6 +13367,7 @@ mod tests {
                 countdown: Some(tick),
                 trail: None,
                 reader: None,
+                settings_save: None,
             },
         );
         assert!(!hidden.pulse_redraw);
@@ -15493,25 +15626,23 @@ mod m38_tests {
         assert_eq!(term::last_output_range(&[]), None);
     }
 
+    /// Phase 2d: the picker lists the installed candidates, Auto leads the
+    /// Arabic list, and the query filters by family name.
     #[test]
-    fn the_arabic_font_cycler_rings_through_auto() {
-        let c = vec!["Amiri".to_string(), "Cairo".to_string()];
-        assert_eq!(step_arabic_font(&c, None, 1).as_deref(), Some("Amiri"));
-        assert_eq!(
-            step_arabic_font(&c, Some("Amiri"), 1).as_deref(),
-            Some("Cairo")
+    fn font_picker_rows_list_candidates_and_auto_leads_arabic() {
+        let c = vec!["Cascadia Code".to_string(), "Consolas".to_string()];
+        let en = font_picker_rows(&c, false);
+        assert_eq!(en.len(), 2);
+        assert!(matches!(en[0].0, PaletteRow::PickFont(ref f) if f == "Cascadia Code"));
+        let ar = font_picker_rows(&c, true);
+        assert_eq!(ar.len(), 3);
+        assert!(matches!(ar[0].0, PaletteRow::PickArabicFont(None)));
+        assert_eq!(ar[0].1, tr("تلقائي", "Auto"));
+        let filtered = filter_palette_rows(ar, "consolas");
+        assert_eq!(filtered.len(), 1);
+        assert!(
+            matches!(filtered[0].0, PaletteRow::PickArabicFont(Some(ref f)) if f == "Consolas")
         );
-        assert_eq!(
-            step_arabic_font(&c, Some("Cairo"), 1),
-            None,
-            "wraps to Auto"
-        );
-        assert_eq!(step_arabic_font(&c, None, -1).as_deref(), Some("Cairo"));
-        assert_eq!(
-            step_arabic_font(&c, Some("Gone"), 1).as_deref(),
-            Some("Amiri")
-        );
-        assert_eq!(step_arabic_font(&[], None, 1), None, "nothing but Auto");
     }
 
     #[test]

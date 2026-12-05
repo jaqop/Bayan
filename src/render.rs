@@ -2615,8 +2615,9 @@ struct RowShape {
     scale: f32,
 }
 
-/// Cache key: the exact rich-text content (text + color + style) + alignment.
-type RunKey = (Vec<Seg>, bool, bool, u32, bool);
+/// Cache key: the exact rich-text content (text + color + style) +
+/// alignment + the optional preview family (Phase 2d font picker).
+type RunKey = (Vec<Seg>, bool, bool, u32, bool, Option<String>);
 type ContrastCache = std::collections::HashMap<((u8, u8, u8), (u8, u8, u8)), (u8, u8, u8)>;
 const CONTRAST_CACHE_CAP: usize = 4096;
 type CellGeometry = Vec<(i32, i32, bool)>; // visual x, width, logical RTL
@@ -2753,6 +2754,8 @@ pub struct Renderer {
 pub struct MenuRow {
     pub label: String,
     pub hint: String,
+    /// Phase 2d: draw the label in this family (font-picker preview).
+    pub face: Option<String>,
 }
 
 pub struct PasteCard<'a> {
@@ -3695,12 +3698,30 @@ impl Renderer {
     /// `BidiInfo` gets paragraph level 0 instead of detecting it from the
     /// first strong character. Terminal rows stay on auto.
     fn ensure_shaped_dir(&mut self, segs: &[Seg], align_left: bool, force_ltr: bool) -> RunKey {
+        self.ensure_shaped_inner(segs, align_left, force_ltr, None)
+    }
+
+    /// Phase 2d: shape in a specific family — the font picker previews
+    /// each entry in its own face. The family rides the cache key, so two
+    /// families never share a shaped run.
+    fn ensure_shaped_face(&mut self, segs: &[Seg], align_left: bool, face: &str) -> RunKey {
+        self.ensure_shaped_inner(segs, align_left, false, Some(face))
+    }
+
+    fn ensure_shaped_inner(
+        &mut self,
+        segs: &[Seg],
+        align_left: bool,
+        force_ltr: bool,
+        face: Option<&str>,
+    ) -> RunKey {
         let key: RunKey = (
             segs.to_vec(),
             align_left,
             force_ltr,
             self.metrics.font_size.to_bits(),
             self.ui_text,
+            face.map(str::to_string),
         );
         if self.cache_hot.contains_key(&key) {
             return key;
@@ -3709,7 +3730,7 @@ impl Renderer {
             self.cache_hot.insert(key.clone(), run);
             return key;
         }
-        let base = Attrs::new().family(Family::Name(self.family.as_str()));
+        let base = Attrs::new().family(Family::Name(face.unwrap_or(self.family.as_str())));
         let ui_arabic = Attrs::new().family(Family::Name(UI_ARABIC_FAMILY));
         let ui_text = self.ui_text;
         // terminal rows: Arabic runs in the chosen Arabic font, if any
@@ -3736,7 +3757,10 @@ impl Renderer {
                 // The terminal font's Arabic (Cascadia Code) is monospaced,
                 // so every letter is stretched to a full cell — fine on the
                 // grid, ugly in a menu. Terminal rows never take this path.
-                let runs = if ui_text || term_arabic.is_some() {
+                // A preview face draws the whole segment unsplit in itself.
+                let runs = if face.is_some() {
+                    vec![(0..s.text.len(), false)]
+                } else if ui_text || term_arabic.is_some() {
                     ui_font_runs(&s.text)
                 } else {
                     vec![(0..s.text.len(), false)]
@@ -3808,6 +3832,35 @@ impl Renderer {
     fn measure(&mut self, segs: &[Seg], align_left: bool) -> f32 {
         let key = self.ensure_shaped(segs, align_left);
         self.cache_hot[&key].natw
+    }
+
+    /// Phase 2d: measure in an optional preview family (font picker).
+    fn measure_face(&mut self, segs: &[Seg], align_left: bool, face: Option<&str>) -> f32 {
+        let key = match face {
+            Some(f) => self.ensure_shaped_face(segs, align_left, f),
+            None => self.ensure_shaped(segs, align_left),
+        };
+        self.cache_hot[&key].natw
+    }
+
+    /// Phase 2d: draw in an optional preview family (font picker).
+    #[allow(clippy::too_many_arguments)]
+    fn draw_run_face(
+        &mut self,
+        segs: &[Seg],
+        align_left: bool,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        x: f32,
+        y: i32,
+        scale: f32,
+        face: Option<&str>,
+    ) -> f32 {
+        let key = match face {
+            Some(f) => self.ensure_shaped_face(segs, align_left, f),
+            None => self.ensure_shaped(segs, align_left),
+        };
+        self.draw_key(key, out, clip, x, y, scale)
     }
 
     /// Shape (cached) and emit a run's glyph quads at (x, y), optionally
@@ -5824,6 +5877,26 @@ impl Renderer {
         )
     }
 
+    /// Phase 2d: a dropdown row — one wide button with the same footprint
+    /// as the old [‹ value ›] pair, and a zero second rect so the row
+    /// table, the focus list and the hit tests keep their shape.
+    fn settings_dropdown(
+        &mut self,
+        ry: i32,
+        row: i32,
+        slot_w: i32,
+        card: (i32, i32, i32),
+        ctl: i32,
+        cy: impl Fn(i32) -> i32,
+    ) -> (Rect, Rect) {
+        if ry < 0 {
+            return ((0, 0, 0, 0), (0, 0, 0, 0));
+        }
+        let gw = ctl * 2 + slot_w;
+        let gx = self.settings_group_x(card, settings_row_label(row), gw);
+        ((gx, cy(ry), gw, ctl), (0, 0, 0, 0))
+    }
+
     /// A toggle-pill row beside its label.
     fn settings_pill(
         &mut self,
@@ -5977,9 +6050,9 @@ impl Renderer {
                 .collect()
         };
         let card = (x, w, pad);
-        let (font_prev, font_next) = self.settings_pair(row_y[0], 0, name_w, card, ctl, cy);
+        let (font_prev, font_next) = self.settings_dropdown(row_y[0], 0, name_w, card, ctl, cy);
         let (size_minus, size_plus) = self.settings_pair(row_y[1], 1, size_slot, card, ctl, cy);
-        let (arabic_prev, arabic_next) = self.settings_pair(row_y[2], 2, name_w, card, ctl, cy);
+        let (arabic_prev, arabic_next) = self.settings_dropdown(row_y[2], 2, name_w, card, ctl, cy);
         let cursor_btns = self.settings_segs(row_y[3], 3, ctl, card, ctl, cy);
         let blink_toggle = self.settings_pill(row_y[4], 4, card, pill_w, pill_h, pcy);
         let (scroll_minus, scroll_plus) =
@@ -6260,8 +6333,10 @@ impl Renderer {
         };
 
         // ---- theme row (same grammar: tiles ··· label) ----
-        let theme_top = lay.theme_tiles[0].1;
-        let theme_row_top = theme_top - (lay.rowh - lay.theme_tiles[0].3) / 2;
+        // A search query can hide the theme row: no tiles, nothing to draw
+        // (label() guards the -1 row top; the loops below run empty).
+        let theme_top = lay.theme_tiles.first().map_or(-1, |t| t.1);
+        let theme_row_top = theme_top - (lay.rowh - lay.theme_tiles.first().map_or(0, |t| t.3)) / 2;
         let tl = label(self, out, crate::lang::tr("المظهر", "Theme"), theme_row_top);
         leader(out, &lay.theme_tiles, tl, theme_row_top);
         let all = gallery();
@@ -6395,17 +6470,74 @@ impl Renderer {
             push_rect(out, whole, kx, gy + 4, knob, knob, c4(kc, 255));
         };
 
-        // ---- font family cycler ----
+        // Phase 2d: a dropdown button — the current value truncated with
+        // "…" and a rect-built down-chevron at the reading end. The click
+        // opens the searchable installed-font list.
+        // TODO(Phase 3): show the full value in a hover tooltip when the
+        // text is truncated ("Command Pr…"); the tooltip system lands there.
+        let draw_dropdown =
+            |r: &mut Self, out: &mut Vec<Vertex>, rect: Rect, text: String, row_top: i32| {
+                let (bx, by, bw, bh) = rect;
+                if bw == 0 || bh == 0 || row_top < 0 {
+                    return;
+                }
+                bordered(out, rect, ctl_c, edge_c);
+                let pad = 8;
+                let chev_w = (7.0 * r.dpi_scale).round() as i32;
+                let avail = (bw - pad * 2 - chev_w - 6).max(0);
+                let mut shown = text;
+                loop {
+                    let seg = [Seg::plain(shown.clone(), value_c)];
+                    let vw = r.measure(&seg, true);
+                    if vw as i32 <= avail || shown.chars().count() <= 2 {
+                        let tx = if crate::lang::rtl() {
+                            bx + bw - pad - chev_w - 6 - vw as i32
+                        } else {
+                            bx + pad
+                        };
+                        r.draw_run(
+                            &seg,
+                            true,
+                            out,
+                            whole,
+                            tx.max(bx + pad) as f32,
+                            row_top + tc,
+                            1.0,
+                        );
+                        break;
+                    }
+                    let keep = shown.chars().count().saturating_sub(2);
+                    shown = shown.chars().take(keep).collect::<String>() + "…";
+                }
+                // down-chevron, rect-built: no font dependency, mirrors in RTL
+                let cx = if crate::lang::rtl() {
+                    bx + pad
+                } else {
+                    bx + bw - pad - chev_w
+                };
+                let cy0 = by + (bh - 4) / 2;
+                for (i, wdt) in [7, 5, 3, 1].into_iter().enumerate() {
+                    let wpx = (wdt as f32 * r.dpi_scale).round() as i32;
+                    push_rect(
+                        out,
+                        whole,
+                        cx + (chev_w - wpx) / 2,
+                        cy0 + i as i32,
+                        wpx,
+                        1,
+                        c4(muted_c, 255),
+                    );
+                }
+            };
+
+        // ---- font family dropdown (Phase 2d) ----
         let ll = label(self, out, crate::lang::tr("الخطّ", "Font"), lay.font_label_y);
-        leader(out, &[lay.font_prev, lay.font_next], ll, lay.font_label_y);
-        draw_btn(self, out, lay.font_prev, crate::lang::chevron_left());
-        draw_btn(self, out, lay.font_next, crate::lang::chevron_right());
-        draw_val(
+        leader(out, &[lay.font_prev], ll, lay.font_label_y);
+        draw_dropdown(
             self,
             out,
-            v.font_family.to_string(),
             lay.font_prev,
-            lay.font_next,
+            v.font_family.to_string(),
             lay.font_label_y,
         );
 
@@ -6428,27 +6560,19 @@ impl Renderer {
             lay.size_label_y,
         );
 
-        // ---- Arabic font cycler ----
+        // ---- Arabic font dropdown (Phase 2d, same grammar as Font) ----
         let ll = label(
             self,
             out,
             crate::lang::tr("خط العربية", "Arabic font"),
             lay.arabic_label_y,
         );
-        leader(
-            out,
-            &[lay.arabic_prev, lay.arabic_next],
-            ll,
-            lay.arabic_label_y,
-        );
-        draw_btn(self, out, lay.arabic_prev, crate::lang::chevron_left());
-        draw_btn(self, out, lay.arabic_next, crate::lang::chevron_right());
-        draw_val(
+        leader(out, &[lay.arabic_prev], ll, lay.arabic_label_y);
+        draw_dropdown(
             self,
             out,
-            v.arabic_font.to_string(),
             lay.arabic_prev,
-            lay.arabic_next,
+            v.arabic_font.to_string(),
             lay.arabic_label_y,
         );
 
@@ -6644,8 +6768,8 @@ impl Renderer {
             ll,
             lay.shell_label_y,
         );
-        draw_btn(self, out, lay.shell_prev, "‹");
-        draw_btn(self, out, lay.shell_next, "›");
+        draw_btn(self, out, lay.shell_prev, crate::lang::chevron_left());
+        draw_btn(self, out, lay.shell_next, crate::lang::chevron_right());
         draw_val(
             self,
             out,
@@ -7231,8 +7355,9 @@ impl Renderer {
                 },
                 style: 0,
             }];
-            let tw = self.measure(&seg, true);
-            self.draw_run(
+            let face = rows[idx].face.as_deref();
+            let tw = self.measure_face(&seg, true, face);
+            self.draw_run_face(
                 &seg,
                 true,
                 out,
@@ -7240,6 +7365,7 @@ impl Renderer {
                 crate::lang::lead_x(rx, rw, inset, tw.ceil() as i32) as f32,
                 ry + (rh - self.cell_h as i32) / 2,
                 1.0,
+                face,
             );
         }
         if !query.is_empty() {
@@ -7386,7 +7512,7 @@ impl Renderer {
                 picked,
             );
             let text = self.guard_label(&rows[idx].label, (rw - inset * 2 - hint_w).max(0) as f32);
-            self.draw_run(
+            self.draw_run_face(
                 &[Seg {
                     text,
                     fg: if picked {
@@ -7402,6 +7528,7 @@ impl Renderer {
                 (rx + inset) as f32,
                 ry + (rh - self.cell_h as i32) / 2,
                 1.0,
+                rows[idx].face.as_deref(),
             );
         }
         let hint = if w < (500.0 * self.dpi_scale) as i32 {
@@ -10303,7 +10430,6 @@ mod tests {
         // starts after the left-hand label and in Arabic it ends before the
         // right-hand label — never at the far edge any more.
         for (a, e) in [
-            ([ar.font_prev, ar.font_next], [en.font_prev, en.font_next]),
             ([ar.size_minus, ar.size_plus], [en.size_minus, en.size_plus]),
             (
                 [ar.shell_prev, ar.shell_next],
@@ -10315,7 +10441,7 @@ mod tests {
                 a[1].0 + a[1].2 < x + w - pad - 16,
                 "AR group clears its label"
             );
-            // order kept: ‹ before ›, − before +, same gap between
+            // order kept: − before +, same gap between
             assert!(e[0].0 < e[1].0);
             assert!(a[0].0 < a[1].0);
             assert_eq!(e[1].0 - e[0].0, a[1].0 - a[0].0);
@@ -10324,6 +10450,23 @@ mod tests {
                 assert!(r.0 >= x && r.0 + r.2 <= x + w, "group inside the card");
             }
         }
+        // Phase 2d: the font rows are single dropdown buttons beside their
+        // label; the second rect stays zero so focus/hit lists skip it.
+        for (a, e) in [
+            (ar.font_prev, en.font_prev),
+            (ar.arabic_prev, en.arabic_prev),
+        ] {
+            assert!(e.0 > x + pad + 16, "EN dropdown clears its label");
+            assert!(a.0 + a.2 < x + w - pad - 16, "AR dropdown clears its label");
+            assert_eq!((e.1, e.2, e.3), (a.1, a.2, a.3), "same button both ways");
+            for r in [a, e] {
+                assert!(r.0 >= x && r.0 + r.2 <= x + w, "dropdown inside the card");
+            }
+        }
+        assert_eq!(en.font_next, (0, 0, 0, 0));
+        assert_eq!(ar.font_next, (0, 0, 0, 0));
+        assert_eq!(en.arabic_next, (0, 0, 0, 0));
+        assert_eq!(ar.arabic_next, (0, 0, 0, 0));
         assert!(en.bell_btns[0].0 < en.bell_btns[2].0);
         assert!(ar.bell_btns[0].0 < ar.bell_btns[2].0);
         // the gallery keeps the far-edge grammar in both directions
@@ -11927,7 +12070,7 @@ mod cache_tests {
 
     fn cached_text_colors(r: &Renderer, needle: &str) -> Vec<(u8, u8, u8)> {
         let mut colors = Vec::new();
-        for (segs, _, _, _, _) in r.cache_hot.keys() {
+        for (segs, _, _, _, _, _) in r.cache_hot.keys() {
             for seg in segs {
                 if seg.text.contains(needle) {
                     colors.push(seg.fg);
@@ -12744,6 +12887,7 @@ mod cache_tests {
                 &[MenuRow {
                     label: "نسخ".into(),
                     hint: "Ctrl+C".into(),
+                    face: None,
                 }],
                 0,
             );
@@ -13041,6 +13185,9 @@ mod cache_tests {
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
         controls.extend(lay.appearance_btns);
+        // Phase 2d: a dropdown row keeps a zero second rect, and hidden
+        // rows contribute nothing — exactly as in the focus list.
+        controls.retain(|r| r.2 > 0 && r.3 > 0);
         for (i, &(rx, ry, rw, rh)) in controls.iter().enumerate() {
             assert!(
                 rx >= cx && rx + rw <= cx + cw && ry >= cy && ry + rh <= cy + ch,
@@ -13126,6 +13273,38 @@ mod cache_tests {
         let ar = r.settings_layout(1400, 900, "الجرس");
         assert!(ar.bell_label_y >= 0 && ar.font_label_y < 0);
         set(Lang::En);
+    }
+
+    /// Phase 2: a query that hides the theme row must not panic the draw
+    /// (the tile list is empty then). Regression for the unconditional
+    /// theme_tiles[0] index the search feature introduced.
+    #[test]
+    fn settings_draw_survives_a_query_that_hides_the_theme_row() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let v = SettingsView {
+            theme: None,
+            appearance: Some(crate::theme::ThemeChoice::System),
+            font_family: "Cascadia Code",
+            font_size: 18,
+            arabic_font: "Auto",
+            cursor: crate::config::CursorStyle::Block,
+            cursor_blink: true,
+            scrollback: 10000,
+            copy_on_select: true,
+            ligatures: true,
+            bell: crate::config::BellMode::Attention,
+            notifications: true,
+            padding: 14,
+            opacity_pct: 100,
+            shell: "powershell.exe",
+            hide_single_tab: false,
+            confirm_close: true,
+            query: "bell",
+            focus: None,
+        };
+        let mut out = Vec::new();
+        r.draw_settings(&mut out, 1400, 900, &v);
+        assert!(!out.is_empty(), "the matching row still draws");
     }
 
     /// A layout with a distinct sentinel in every field, so a control the
