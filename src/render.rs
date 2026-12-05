@@ -27,6 +27,7 @@ use cosmic_text::{
     Align, Attrs, Buffer, Color, Direction, Family, FontSystem, Metrics, Shaping, Style,
     SwashCache, SwashContent, Weight, Wrap,
 };
+use std::time::Instant;
 
 use crate::bidi_ctl::{base_direction_mark, ParagraphDir};
 use crate::gpu::Vertex;
@@ -2996,6 +2997,9 @@ pub struct Renderer {
     pub cell_h: f32,
     /// tab under the pointer, so a truncated title can show the rest
     pub hover_tab: Option<usize>,
+    /// Phase 3: the one hover tooltip (target + hover clock). The app
+    /// retargets it on mouse move; draw_tip paints it once the delay runs.
+    pub tip: Option<crate::tooltip::Tip>,
     /// x of the insertion caret for an engaged tab reorder drag (Phase C2)
     pub drag_tab_x: Option<i32>,
     /// rect of the pane a swap drag would drop onto, outlined (Phase C3a)
@@ -3004,9 +3008,6 @@ pub struct Renderer {
     /// set while hints are armed and cleared with them. Empty on a still
     /// frame, so the overlay costs nothing when idle (M14).
     pub hint_chips: Vec<(Rect, usize, usize, String)>,
-    /// UI/UX 3d: (anchor x, full value) tooltip while hovering a choice
-    /// button whose displayed value is elided
-    pub settings_tip: Option<(i32, String)>,
     /// Pixels the settings ledger's row region is scrolled up. The theme
     /// tile, header, search and footer stay fixed; only the rows below the
     /// theme tile move. Clamped to `settings_scroll_max` by every layout pass.
@@ -3261,8 +3262,8 @@ impl Renderer {
             cell_w,
             cell_h: metrics.line_height,
             hover_tab: None,
+            tip: None,
             hint_chips: Vec::new(),
-            settings_tip: None,
             settings_scroll: 0,
             settings_scroll_max: 0,
             settings_rowh: 0,
@@ -7990,10 +7991,6 @@ impl Renderer {
             y + h - (self.cell_h as i32 + 14),
             1.0,
         );
-        // UI/UX 3d: the full shell command as a tooltip over its button
-        if let Some((tx, full)) = self.settings_tip.clone() {
-            self.draw_title_tip(out, whole, fw, tx, &full);
-        }
         // UI/UX 3c/3d: the open choice dropdown, opaque above the ledger
         if let Some(m) = &v.menu {
             let ml = self.settings_menu_layout(fw, fh, m.items.len(), m.scroll);
@@ -9613,7 +9610,7 @@ impl Renderer {
         // long path can't eat the bar and a short name stays clickable.
         let titles: Vec<_> = tabs.iter().map(|t| t.title.as_str()).collect();
         let active = tabs.iter().position(|t| t.active).unwrap_or(0);
-        let mut tip: Option<(i32, String)> = None;
+        let mut tip: Option<(Rect, String)> = None;
         for (i, x0, tw) in self.tab_rects(width, &titles, active) {
             let tab = &tabs[i];
             // The active tab takes the CONTENT background, so it reads as the
@@ -9695,7 +9692,7 @@ impl Renderer {
             let avail = title_avail(tabw, close_w, has_close, has_dot) as f32;
             let title = self.fit_title(&tab.title, fg, avail);
             if self.hover_tab == Some(i) && title != tab.title {
-                tip = Some((tx, tab.title.clone()));
+                tip = Some(((tx, TAB_TOP, tabw, oy - TAB_TOP), tab.title.clone()));
             }
             let segs = [Seg::plain(title, fg)];
             self.draw_run(
@@ -9819,8 +9816,10 @@ impl Renderer {
         // swap outline, anchored through the shaped cell geometry.
         self.draw_hint_chips(out, whole);
 
-        if let Some((tx, full)) = tip {
-            self.draw_title_tip(out, whole, width, tx, &full);
+        if let Some((anchor, full)) = tip {
+            // Phase 3: the truncated tab title feeds the one tooltip
+            // system; draw_tip paints it topmost after every overlay.
+            self.tip = crate::tooltip::retarget(self.tip.take(), anchor, &full, Instant::now());
         }
 
         // 4.6, not 4.5: the search stops on the threshold, and the light
@@ -10119,25 +10118,31 @@ impl Renderer {
         }
     }
 
-    /// Full title under a truncated tab. One line, kept inside the window.
-    fn draw_title_tip(
-        &mut self,
-        out: &mut Vec<Vertex>,
-        whole: Rect,
-        width: usize,
-        tx: i32,
-        full: &str,
-    ) {
-        let avail = (width as f32 - 24.0).max(40.0);
+    /// Phase 3: the one hover tooltip, drawn topmost after every overlay.
+    /// Opaque surface, window-clamped, reading-direction aligned; shows
+    /// only once the pure delay decision says the hover has rested.
+    pub fn draw_tip(&mut self, out: &mut Vec<Vertex>, fw: usize, fh: usize) {
+        let Some(tip) = self.tip.clone() else {
+            return;
+        };
+        if !crate::tooltip::visible(&tip, Instant::now()) {
+            return;
+        }
+        let whole: Rect = (0, 0, fw as i32, fh as i32);
         let tip_fg = self.card_ink();
-        let shown = self.fit_title(full, tip_fg, avail);
+        let avail = (fw as f32 - 24.0).max(40.0);
+        let shown = self.fit_title(&tip.text, tip_fg, avail);
         let segs = [Seg::plain(shown, tip_fg)];
         let tw = self.measure(&segs, true);
         let pad = 8;
         let w = tw.ceil() as i32 + pad * 2;
         let h = self.cell_h.ceil() as i32 + 10;
-        let x = tx.min((width as i32 - w).max(0));
-        let y = self.tab_bar_h().round() as i32 + 2;
+        let (x, y) = crate::tooltip::place(
+            tip.anchor,
+            (w, h),
+            (fw as i32, fh as i32),
+            crate::lang::rtl(),
+        );
         push_rect(
             out,
             whole,
@@ -10147,7 +10152,8 @@ impl Renderer {
             h,
             c4(self.surface((0x1c, 0x21, 0x28)), 255),
         );
-        self.draw_run(&segs, true, out, whole, (x + pad) as f32, y + 4, 1.0);
+        let tx = crate::lang::lead_x(x, w, pad, tw.ceil() as i32);
+        self.draw_run(&segs, true, out, whole, tx as f32, y + 4, 1.0);
     }
 
     /// M44: one chip per hint label at its link's first cell. The anchor comes
@@ -14167,6 +14173,13 @@ mod cache_tests {
                 false,
                 None,
             );
+            // Phase 3: the tip paints topmost via draw_tip; age the hover
+            // past the delay so the contrast frame includes it.
+            if let Some(t) = r.tip.as_mut() {
+                t.since =
+                    Instant::now() - crate::tooltip::DELAY - std::time::Duration::from_millis(1);
+            }
+            r.draw_tip(&mut out, 1400, 800);
             frames.push(("tab tip", std::mem::take(&mut out)));
             r.hover_tab = None;
             frames

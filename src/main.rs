@@ -88,6 +88,7 @@ mod telnet;
 mod term;
 mod theme;
 mod toast;
+mod tooltip;
 mod trigger;
 
 #[cfg(all(test, windows))]
@@ -195,6 +196,7 @@ struct WakeInputs {
     trail: Option<Instant>,
     /// Screen reader. Not a paint, so it still wakes a hidden window.
     reader: Option<Instant>,
+    tooltip: Option<Instant>,
 }
 
 /// The next `ControlFlow` deadline, and whether the busy-dot pulse paints
@@ -224,6 +226,7 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.notice);
         push(src.countdown);
         push(src.trail);
+        push(src.tooltip);
     }
     push(src.reader);
     WakePlan { pulse_redraw, wake }
@@ -6060,7 +6063,7 @@ impl App {
         self.settings = None;
         self.settings_menu = None;
         if let Some(r) = self.renderer.as_mut() {
-            r.settings_tip = None;
+            r.tip = None;
             r.settings_scroll = 0; // next open starts at the top
         }
         self.save_config(); // persist on close
@@ -6286,45 +6289,6 @@ impl App {
             _ => {}
         }
         let _ = fw;
-    }
-
-    /// UI/UX 3d: hovering the shell button shows the full command, since the
-    /// button itself elides long profile names.
-    pub(crate) fn update_settings_tip(&mut self, px: f64, py: f64) {
-        let tip = if self.settings.is_some() && self.settings_menu.is_none() {
-            self.window
-                .as_ref()
-                .map(|w| {
-                    let s = w.inner_size();
-                    (s.width as usize, s.height as usize)
-                })
-                .and_then(|(fw, fh)| {
-                    let lay = self
-                        .renderer
-                        .as_mut()
-                        .map(|r| r.settings_layout(fw, fh, &self.settings_query))?;
-                    if render::rect_hit(lay.shell_prev, px, py) {
-                        Some((lay.shell_prev.0, self.config.shell_program().to_string()))
-                    } else if render::rect_hit(lay.cursor_color_btn, px, py) {
-                        Some((lay.cursor_color_btn.0, self.cursor_color_label()))
-                    } else if render::rect_hit(lay.startup_dir_btn, px, py) {
-                        Some((
-                            lay.startup_dir_btn.0,
-                            self.config
-                                .startup_dir
-                                .clone()
-                                .unwrap_or_else(|| tr("افتراضي", "Default").to_string()),
-                        ))
-                    } else {
-                        None
-                    }
-                })
-        } else {
-            None
-        };
-        if let Some(r) = self.renderer.as_mut() {
-            r.settings_tip = tip;
-        }
     }
 
     /// A click at (px, py) while the settings panel is open: apply the
@@ -12255,6 +12219,8 @@ impl App {
                         msg,
                     );
                 }
+                // Phase 3: the hover tooltip is topmost — after every overlay.
+                renderer.draw_tip(&mut verts, px.width as usize, px.height as usize);
                 renderer.use_ui_metrics(false);
             }
             // renderer still warming up on its thread: clear-only dark frame
@@ -13122,6 +13088,21 @@ impl ApplicationHandler<UserEvent> for App {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
+        // Phase 3: a resting hover paints its tip when the delay runs out.
+        let tip_visible = self
+            .renderer
+            .as_ref()
+            .and_then(|r| r.tip.as_ref())
+            .is_some_and(|t| tooltip::visible(t, now));
+        if tip_visible {
+            self.request_redraw();
+        }
+        let tooltip = self
+            .renderer
+            .as_ref()
+            .and_then(|r| r.tip.as_ref())
+            .filter(|t| !tooltip::visible(t, now))
+            .map(|t| t.since + tooltip::DELAY);
         let plan = plan_idle(
             now,
             BUSY_PULSE,
@@ -13137,6 +13118,7 @@ impl ApplicationHandler<UserEvent> for App {
                     .then(|| now + std::time::Duration::from_secs(1)),
                 trail: self.cursor_trail_deadline(),
                 reader,
+                tooltip,
             },
         );
         if plan.pulse_redraw {
@@ -14060,6 +14042,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14083,6 +14066,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -14106,6 +14090,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: Some(at),
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14127,6 +14112,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14173,6 +14159,7 @@ mod tests {
                 countdown: Some(tick),
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -14191,6 +14178,7 @@ mod tests {
                 countdown: Some(tick),
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(!hidden.pulse_redraw);
