@@ -1492,6 +1492,10 @@ struct WindowGeom {
     h: u32,
     #[serde(default)]
     maximized: bool,
+    /// The monitor scale the rectangle was saved at; 0 in files from before
+    /// this field, which are restored unscaled (physical pixels as written).
+    #[serde(default)]
+    scale: f32,
 }
 
 /// A saved rectangle is worth restoring only if enough of it lands on a
@@ -1516,6 +1520,100 @@ fn geometry_on_screen(g: WindowGeom, monitors: &[(i32, i32, u32, u32)]) -> bool 
         let oy = gy1.min(my1) - gy0.max(my0);
         ox >= NEED && oy >= 32
     })
+}
+
+/// Make a saved rectangle safe on TODAY's monitors: rescale it when the DPI
+/// changed since it was saved, clamp its size to the work area that holds
+/// its title strip, and reposition onto the primary work area when no
+/// monitor holds it any more. `work` rects are physical-pixel work areas
+/// (taskbar excluded), primary first. Pure, so the rules are unit-tested.
+fn clamp_geometry(g: WindowGeom, work: &[(i32, i32, u32, u32)], scale: f32) -> WindowGeom {
+    let mut g = g;
+    if g.scale > 0.0 && scale > 0.0 && (g.scale - scale).abs() > f32::EPSILON {
+        g.w = ((g.w as f32) * scale / g.scale).round().max(200.0) as u32;
+        g.h = ((g.h as f32) * scale / g.scale).round().max(120.0) as u32;
+    }
+    g.scale = scale;
+    let Some(&(wx, wy, ww, wh)) = work
+        .iter()
+        .find(|&&(mx, my, mw, mh)| geometry_on_screen(g, &[(mx, my, mw, mh)]))
+        .or_else(|| work.first())
+    else {
+        return g;
+    };
+    let (wx, wy, ww, wh) = (wx as i64, wy as i64, ww as i64, wh as i64);
+    g.w = (g.w as i64).clamp(200, ww) as u32;
+    g.h = (g.h as i64).clamp(120, wh) as u32;
+    g.x = (g.x as i64).clamp(wx, (wx + ww - g.w as i64).max(wx)) as i32;
+    g.y = (g.y as i64).clamp(wy, (wy + wh - g.h as i64).max(wy)) as i32;
+    g
+}
+
+/// The work area (taskbar excluded) of each monitor rectangle, primary
+/// first, in the same order winit enumerated them. One documented Win32
+/// round trip per monitor; elsewhere the full monitor rect is the work area.
+fn monitor_work_areas(monitors: &[(i32, i32, u32, u32)]) -> Vec<(i32, i32, u32, u32)> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Graphics::Gdi::{
+            GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+        };
+        monitors
+            .iter()
+            .map(|&(x, y, w, h)| {
+                let center = windows_sys::Win32::Foundation::POINT {
+                    x: x + (w / 2) as i32,
+                    y: y + (h / 2) as i32,
+                };
+                // SAFETY: `center` is a value; the handle is only read by
+                // GetMonitorInfoW below and never closed (monitor handles
+                // are not owned by the caller).
+                let mon = unsafe { MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST) };
+                // SAFETY: MONITORINFO is a plain Win32 struct of integers
+                // and RECTs; all-zero is a valid initial value and cbSize is
+                // set before the only read of it.
+                let mut info: MONITORINFO = unsafe { std::mem::zeroed() };
+                info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+                // SAFETY: `info` is a zeroed MONITORINFO with cbSize set, the
+                // layout GetMonitorInfoW writes; `mon` came from the system.
+                let ok = unsafe { GetMonitorInfoW(mon, &mut info) };
+                if ok == 0 {
+                    return (x, y, w, h);
+                }
+                let r = info.rcWork;
+                (
+                    r.left,
+                    r.top,
+                    (r.right - r.left).max(0) as u32,
+                    (r.bottom - r.top).max(0) as u32,
+                )
+            })
+            .collect()
+    }
+    #[cfg(not(windows))]
+    {
+        monitors.to_vec()
+    }
+}
+
+/// A corrupt session file must not take the app down: back it up beside
+/// itself (`session.json.bad`) and start clean, with one non-blocking
+/// notice. `None` when the file is absent or parses.
+fn quarantine_corrupt_session() -> Option<String> {
+    let path = state_path()?;
+    let text = std::fs::read_to_string(&path).ok()?;
+    if parse_state(&text).is_some() {
+        return None;
+    }
+    let bad = path.with_extension("json.bad");
+    let _ = std::fs::rename(&path, &bad);
+    Some(
+        tr(
+            "ملف الجلسة تالف؛ حُفظت نسخة احتياطية وفُتحت نافذة جديدة",
+            "Session file was corrupt; backed up and started fresh",
+        )
+        .to_string(),
+    )
 }
 
 /// Read and parse ~/.bayan/session.json (None when absent or corrupt).
@@ -7865,10 +7963,13 @@ impl App {
                             .panes
                             .iter()
                             .map(|p| {
-                                // don't persist a path we would refuse to start in.
-                                // BAYAN-015: a poisoned meta lock is this pane's
-                                // state, not a reason to abort the save.
-                                p.session.cwd().as_deref().and_then(term::accept_local_cwd)
+                                // The folder the pane actually lives in: the
+                                // shell's report, else the folder it started
+                                // in. Saving only the report wrote `null` for
+                                // every shell that never sends OSC 7/9;9.
+                                // spawn_cwd already refuses paths we would
+                                // refuse to start in (BAYAN-015).
+                                p.session.spawn_cwd()
                             })
                             .collect(),
                         weights,
@@ -7931,6 +8032,7 @@ impl App {
                 w: size.width,
                 h: size.height,
                 maximized: false,
+                scale: w.scale_factor() as f32,
             });
         }
     }
@@ -8146,6 +8248,14 @@ impl App {
         if !self.config.restore_tabs.unwrap_or(false) {
             self.spawn_tab(None);
             return;
+        }
+        if let Some(notice) = quarantine_corrupt_session() {
+            #[cfg(windows)]
+            if let Some(h) = self.hwnd() {
+                toast::show(h, tr("الجلسة", "Session"), &notice);
+            }
+            #[cfg(not(windows))]
+            eprintln!("bayan: {notice}");
         }
         let saved = load_saved_state();
         match saved {
@@ -11373,8 +11483,14 @@ impl ApplicationHandler<UserEvent> for App {
                 (p.x, p.y, s.width, s.height)
             })
             .collect();
+        let work = monitor_work_areas(&monitors);
+        let scale = el
+            .primary_monitor()
+            .map(|m| m.scale_factor())
+            .unwrap_or(1.0) as f32;
         if let Some(g) = load_saved_state().and_then(|s| s.window) {
-            if geometry_on_screen(g, &monitors) {
+            let g = clamp_geometry(g, &work, scale);
+            if geometry_on_screen(g, &work) {
                 attrs = attrs
                     .with_position(winit::dpi::PhysicalPosition::new(g.x, g.y))
                     .with_inner_size(winit::dpi::PhysicalSize::new(g.w, g.h))
@@ -14395,6 +14511,62 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
     }
 
     #[test]
+    fn clamp_geometry_rescales_clamps_and_repositions() {
+        let g = |x: i32, y: i32, w: u32, h: u32, scale: f32| WindowGeom {
+            x,
+            y,
+            w,
+            h,
+            maximized: false,
+            scale,
+        };
+        let primary = (0, 0, 1920u32, 1040u32);
+        let left = (-1920, 0, 1920u32, 1080u32);
+        // off-screen (unplugged second monitor) lands on the primary work area
+        let fixed = clamp_geometry(g(-1920, 100, 1200, 800, 1.0), &[primary], 1.0);
+        assert!(fixed.x >= 0 && fixed.y >= 0);
+        assert!(fixed.x + fixed.w as i32 <= 1920);
+        assert!(geometry_on_screen(fixed, &[primary]));
+        // a live second monitor with a negative origin keeps the window there
+        let kept = clamp_geometry(g(-1800, 100, 1200, 800, 1.0), &[primary, left], 1.0);
+        assert_eq!((kept.x, kept.y), (-1800, 100));
+        // oversized on its monitor: clamped to the work area, still grabbable
+        let big = clamp_geometry(g(100, 100, 4000, 3000, 1.0), &[primary], 1.0);
+        assert!(big.w <= 1920 && big.h <= 1040);
+        assert!(big.x + big.w as i32 <= 1920 && big.y + big.h as i32 <= 1040);
+        // DPI change: same logical size, new physical pixels (150% -> 100%)
+        let dpi = clamp_geometry(g(100, 100, 1650, 1050, 1.5), &[primary], 1.0);
+        assert_eq!((dpi.w, dpi.h), (1100, 700));
+        // legacy files (scale 0) restore unscaled
+        let legacy = clamp_geometry(g(100, 100, 1100, 700, 0.0), &[primary], 1.5);
+        assert_eq!((legacy.w, legacy.h), (1100, 700));
+        // no monitors at all: nothing to clamp against, no panic
+        let none = clamp_geometry(g(-5000, -5000, 1100, 700, 1.0), &[], 1.0);
+        assert_eq!((none.x, none.y), (-5000, -5000));
+    }
+
+    #[test]
+    fn session_cwds_round_trip_and_legacy_and_corrupt() {
+        let json = r#"{"tabs":[{"cwds":["C:\\proj",null],"weights":[1.0,1.0],
+            "orientation":0,"focused":1,"shells":[null,"pwsh"]}],"active":0}"#;
+        let s = parse_state(json).expect("modern file");
+        assert_eq!(s.tabs[0].cwds, vec![Some("C:\\proj".into()), None]);
+        assert_eq!(s.tabs[0].focused, 1);
+        // the pre-M9 one-cwd-per-tab format still loads
+        let legacy = parse_state(r#"{"tabs":["C:\\old",null],"active":1}"#).expect("legacy");
+        assert_eq!(legacy.tabs.len(), 2);
+        assert_eq!(legacy.tabs[0].cwds, vec![Some("C:\\old".into())]);
+        assert_eq!(legacy.active, 1);
+        // corrupt: None, never a panic — the caller starts one default tab
+        assert!(parse_state("{ not json").is_none());
+        assert!(parse_state(r#"{"tabs":"wrong"}"#).is_none());
+        // a saved window geom without the new scale field loads as 0
+        let win = parse_state(r#"{"tabs":[],"active":0,"window":{"x":1,"y":2,"w":300,"h":200}}"#)
+            .expect("window geom");
+        assert_eq!(win.window.unwrap().scale, 0.0);
+    }
+
+    #[test]
     fn window_geometry_restores_only_onto_a_live_monitor() {
         let primary = (0, 0, 2560u32, 1440u32);
         let second = (2560, 0, 1920u32, 1080u32);
@@ -14404,6 +14576,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             w: 1100,
             h: 700,
             maximized: false,
+            scale: 1.0,
         };
         assert!(geometry_on_screen(g(100, 100), &[primary]));
         // on the second monitor: fine while it is connected, not after
@@ -14448,6 +14621,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 w: 1280,
                 h: 800,
                 maximized: true,
+                scale: 1.0,
             }),
         };
         let json = serde_json::to_string(&s).unwrap();
