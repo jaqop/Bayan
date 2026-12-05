@@ -1137,6 +1137,7 @@ impl CloseGuardLayout {
 }
 
 /// Every clickable region of the settings panel (draw + hit-test agree).
+#[derive(Clone)]
 pub struct SettingsLayout {
     pub card: Rect,
     pub head_h: i32,
@@ -1236,8 +1237,107 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
 }
 
 impl SettingsLayout {
+    /// The ledger's row count. Row indexes match `settings_row_label`;
+    /// the theme gallery is row -1 and lives in `theme_tiles`.
+    pub const ROW_COUNT: i32 = 16;
+
+    /// One row's control rects, in drawing order — the single table that
+    /// `fit_into` and `settings_focusables` derive from, so a control
+    /// cannot be missed in either. The completeness test pins this
+    /// against every rect field of the struct.
+    pub fn row_rects(&self, row: i32) -> Vec<Rect> {
+        match row {
+            0 => vec![self.font_prev, self.font_next],
+            1 => vec![self.size_minus, self.size_plus],
+            2 => vec![self.arabic_prev, self.arabic_next],
+            3 => self.cursor_btns.to_vec(),
+            4 => vec![self.blink_toggle],
+            5 => vec![self.scroll_minus, self.scroll_plus],
+            6 => vec![self.pad_minus, self.pad_plus],
+            7 => vec![self.opacity_minus, self.opacity_plus],
+            8 => vec![self.copy_toggle],
+            9 => vec![self.liga_toggle],
+            10 => self.bell_btns.to_vec(),
+            11 => vec![self.notif_toggle],
+            12 => vec![self.shell_prev, self.shell_next],
+            13 => vec![self.bar_toggle],
+            14 => vec![self.close_toggle],
+            15 => self.appearance_btns.to_vec(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Write back a transformed row. The slice always comes from
+    /// `row_rects` of the same row, so the lengths match by construction.
+    fn set_row_rects(&mut self, row: i32, rects: &[Rect]) {
+        match row {
+            0 => [self.font_prev, self.font_next] = [rects[0], rects[1]],
+            1 => [self.size_minus, self.size_plus] = [rects[0], rects[1]],
+            2 => [self.arabic_prev, self.arabic_next] = [rects[0], rects[1]],
+            3 => self.cursor_btns.copy_from_slice(rects),
+            4 => self.blink_toggle = rects[0],
+            5 => [self.scroll_minus, self.scroll_plus] = [rects[0], rects[1]],
+            6 => [self.pad_minus, self.pad_plus] = [rects[0], rects[1]],
+            7 => [self.opacity_minus, self.opacity_plus] = [rects[0], rects[1]],
+            8 => self.copy_toggle = rects[0],
+            9 => self.liga_toggle = rects[0],
+            10 => self.bell_btns.copy_from_slice(rects),
+            11 => self.notif_toggle = rects[0],
+            12 => [self.shell_prev, self.shell_next] = [rects[0], rects[1]],
+            13 => self.bar_toggle = rects[0],
+            14 => self.close_toggle = rects[0],
+            15 => self.appearance_btns.copy_from_slice(rects),
+            _ => {}
+        }
+    }
+
+    fn row_label_y(&self, row: i32) -> i32 {
+        match row {
+            0 => self.font_label_y,
+            1 => self.size_label_y,
+            2 => self.arabic_label_y,
+            3 => self.cursor_label_y,
+            4 => self.blink_label_y,
+            5 => self.scroll_label_y,
+            6 => self.pad_label_y,
+            7 => self.opacity_label_y,
+            8 => self.copy_label_y,
+            9 => self.liga_label_y,
+            10 => self.bell_label_y,
+            11 => self.notif_label_y,
+            12 => self.shell_label_y,
+            13 => self.bar_label_y,
+            14 => self.close_label_y,
+            15 => self.appearance_label_y,
+            _ => -1,
+        }
+    }
+
+    fn row_label_y_mut(&mut self, row: i32) -> &mut i32 {
+        match row {
+            0 => &mut self.font_label_y,
+            1 => &mut self.size_label_y,
+            2 => &mut self.arabic_label_y,
+            3 => &mut self.cursor_label_y,
+            4 => &mut self.blink_label_y,
+            5 => &mut self.scroll_label_y,
+            6 => &mut self.pad_label_y,
+            7 => &mut self.opacity_label_y,
+            8 => &mut self.copy_label_y,
+            9 => &mut self.liga_label_y,
+            10 => &mut self.bell_label_y,
+            11 => &mut self.notif_label_y,
+            12 => &mut self.shell_label_y,
+            13 => &mut self.bar_label_y,
+            14 => &mut self.close_label_y,
+            15 => &mut self.appearance_label_y,
+            _ => unreachable!("row index outside 0..ROW_COUNT"),
+        }
+    }
+
     /// Shrink the ledger from `top` when it would run past `frame_h`.
-    /// A card that already fits is left byte-for-byte alone.
+    /// A card that already fits is left byte-for-byte alone. The per-row
+    /// scaling derives from `row_rects`, so a new control cannot be missed.
     fn fit_into(&mut self, top: i32, frame_h: i32) {
         let (_, y, _, h) = self.card;
         let span = y.saturating_sub(top) + h;
@@ -1272,45 +1372,12 @@ impl SettingsLayout {
         self.shortcuts_btn = sr(self.shortcuts_btn);
         self.lang_btn = sr(self.lang_btn);
         self.theme_tiles = self.theme_tiles.iter().copied().map(sr).collect();
-        self.font_label_y = sy(self.font_label_y);
-        self.font_prev = sr(self.font_prev);
-        self.font_next = sr(self.font_next);
-        self.size_label_y = sy(self.size_label_y);
-        self.size_minus = sr(self.size_minus);
-        self.size_plus = sr(self.size_plus);
-        self.arabic_label_y = sy(self.arabic_label_y);
-        self.arabic_prev = sr(self.arabic_prev);
-        self.arabic_next = sr(self.arabic_next);
-        self.cursor_label_y = sy(self.cursor_label_y);
-        self.cursor_btns = self.cursor_btns.map(sr);
-        self.blink_label_y = sy(self.blink_label_y);
-        self.blink_toggle = sr(self.blink_toggle);
-        self.scroll_label_y = sy(self.scroll_label_y);
-        self.scroll_minus = sr(self.scroll_minus);
-        self.scroll_plus = sr(self.scroll_plus);
-        self.copy_label_y = sy(self.copy_label_y);
-        self.copy_toggle = sr(self.copy_toggle);
-        self.liga_label_y = sy(self.liga_label_y);
-        self.liga_toggle = sr(self.liga_toggle);
-        self.bell_label_y = sy(self.bell_label_y);
-        self.bell_btns = self.bell_btns.map(sr);
-        self.notif_label_y = sy(self.notif_label_y);
-        self.notif_toggle = sr(self.notif_toggle);
-        self.pad_label_y = sy(self.pad_label_y);
-        self.pad_minus = sr(self.pad_minus);
-        self.pad_plus = sr(self.pad_plus);
-        self.opacity_label_y = sy(self.opacity_label_y);
-        self.opacity_minus = sr(self.opacity_minus);
-        self.opacity_plus = sr(self.opacity_plus);
-        self.shell_label_y = sy(self.shell_label_y);
-        self.shell_prev = sr(self.shell_prev);
-        self.shell_next = sr(self.shell_next);
-        self.bar_label_y = sy(self.bar_label_y);
-        self.bar_toggle = sr(self.bar_toggle);
-        self.close_label_y = sy(self.close_label_y);
-        self.close_toggle = sr(self.close_toggle);
-        self.appearance_label_y = sy(self.appearance_label_y);
-        self.appearance_btns = self.appearance_btns.map(sr);
+        for row in 0..Self::ROW_COUNT {
+            let y = self.row_label_y(row);
+            *self.row_label_y_mut(row) = sy(y);
+            let rects: Vec<Rect> = self.row_rects(row).iter().copied().map(sr).collect();
+            self.set_row_rects(row, &rects);
+        }
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -5983,32 +6050,24 @@ impl Renderer {
     }
 
     /// UI/UX 3j: every focusable control in reading order, for Tab cycling
-    /// and the focus ring. Hidden rows contribute nothing.
+    /// and the focus ring. Hidden rows contribute nothing. Derived from
+    /// the same row table as fit_into, so focus and geometry cannot drift.
     pub fn settings_focusables(&mut self, fw: usize, fh: usize, query: &str) -> Vec<Rect> {
         let lay = self.settings_layout(fw, fh, query);
         let mut out = vec![lay.search];
         out.extend(lay.theme_tiles.iter().copied());
-        for rects in [
-            vec![lay.font_prev, lay.font_next],
-            vec![lay.size_minus, lay.size_plus],
-            vec![lay.arabic_prev, lay.arabic_next],
-            lay.cursor_btns.to_vec(),
-            vec![lay.blink_toggle],
-            vec![lay.scroll_minus, lay.scroll_plus],
-            vec![lay.pad_minus, lay.pad_plus],
-            vec![lay.opacity_minus, lay.opacity_plus],
-            vec![lay.copy_toggle],
-            vec![lay.liga_toggle],
-            lay.bell_btns.to_vec(),
-            vec![lay.notif_toggle],
-            vec![lay.shell_prev, lay.shell_next],
-            vec![lay.bar_toggle],
-            vec![lay.close_toggle],
-            lay.appearance_btns.to_vec(),
-            vec![lay.shortcuts_btn, lay.lang_btn],
-        ] {
-            out.extend(rects.into_iter().filter(|r| r.2 > 0 && r.3 > 0));
+        for row in 0..SettingsLayout::ROW_COUNT {
+            out.extend(
+                lay.row_rects(row)
+                    .into_iter()
+                    .filter(|r| r.2 > 0 && r.3 > 0),
+            );
         }
+        out.extend(
+            [lay.shortcuts_btn, lay.lang_btn]
+                .into_iter()
+                .filter(|r| r.2 > 0 && r.3 > 0),
+        );
         out
     }
 
@@ -13067,6 +13126,317 @@ mod cache_tests {
         let ar = r.settings_layout(1400, 900, "الجرس");
         assert!(ar.bell_label_y >= 0 && ar.font_label_y < 0);
         set(Lang::En);
+    }
+
+    /// A layout with a distinct sentinel in every field, so a control the
+    /// row table misses cannot hide behind a duplicate coordinate.
+    fn sample_settings_layout() -> SettingsLayout {
+        SettingsLayout {
+            card: (10, 20, 600, 800),
+            head_h: 40,
+            rowh: 30,
+            search: (30, 25, 540, 26),
+            headings: vec![(60, "Appearance"), (300, "Behavior")],
+            shortcuts_btn: (11, 21, 100, 22),
+            lang_btn: (112, 21, 80, 22),
+            theme_tiles: vec![(13, 23, 50, 40), (69, 23, 50, 40)],
+            font_label_y: 100,
+            font_prev: (14, 101, 24, 24),
+            font_next: (214, 101, 24, 24),
+            size_label_y: 130,
+            size_minus: (15, 131, 24, 24),
+            size_plus: (115, 131, 24, 24),
+            arabic_label_y: 160,
+            arabic_prev: (16, 161, 24, 24),
+            arabic_next: (216, 161, 24, 24),
+            cursor_label_y: 190,
+            cursor_btns: [(17, 191, 24, 24), (49, 191, 24, 24), (81, 191, 24, 24)],
+            blink_label_y: 220,
+            blink_toggle: (18, 221, 60, 20),
+            scroll_label_y: 250,
+            scroll_minus: (19, 251, 24, 24),
+            scroll_plus: (139, 251, 24, 24),
+            copy_label_y: 280,
+            copy_toggle: (20, 281, 60, 20),
+            liga_label_y: 310,
+            liga_toggle: (21, 311, 60, 20),
+            bell_label_y: 340,
+            bell_btns: [(22, 341, 60, 24), (88, 341, 60, 24), (154, 341, 60, 24)],
+            notif_label_y: 370,
+            notif_toggle: (23, 371, 60, 20),
+            pad_label_y: 400,
+            pad_minus: (24, 401, 24, 24),
+            pad_plus: (124, 401, 24, 24),
+            opacity_label_y: 430,
+            opacity_minus: (25, 431, 24, 24),
+            opacity_plus: (145, 431, 24, 24),
+            shell_label_y: 460,
+            shell_prev: (26, 461, 24, 24),
+            shell_next: (206, 461, 24, 24),
+            bar_label_y: 490,
+            bar_toggle: (27, 491, 60, 20),
+            close_label_y: 520,
+            close_toggle: (28, 521, 60, 20),
+            appearance_label_y: 550,
+            appearance_btns: [(29, 551, 70, 24), (105, 551, 70, 24), (181, 551, 70, 24)],
+            fit: 1.0,
+        }
+    }
+
+    /// Phase 1: every control rect in `SettingsLayout` is declared exactly
+    /// once in the row table (or the header/search/theme groups). A control
+    /// missed by the table — and therefore by fit_into or the focus list —
+    /// fails here.
+    #[test]
+    fn settings_row_table_covers_every_control_rect() {
+        let lay = sample_settings_layout();
+        let mut covered: Vec<Rect> = vec![lay.shortcuts_btn, lay.lang_btn, lay.search];
+        covered.extend(lay.theme_tiles.iter().copied());
+        for row in 0..SettingsLayout::ROW_COUNT {
+            covered.extend(lay.row_rects(row));
+        }
+        let mut all: Vec<Rect> = vec![
+            lay.shortcuts_btn,
+            lay.lang_btn,
+            lay.search,
+            lay.font_prev,
+            lay.font_next,
+            lay.size_minus,
+            lay.size_plus,
+            lay.arabic_prev,
+            lay.arabic_next,
+            lay.blink_toggle,
+            lay.scroll_minus,
+            lay.scroll_plus,
+            lay.copy_toggle,
+            lay.liga_toggle,
+            lay.notif_toggle,
+            lay.pad_minus,
+            lay.pad_plus,
+            lay.opacity_minus,
+            lay.opacity_plus,
+            lay.shell_prev,
+            lay.shell_next,
+            lay.bar_toggle,
+            lay.close_toggle,
+        ];
+        all.extend(lay.cursor_btns);
+        all.extend(lay.bell_btns);
+        all.extend(lay.appearance_btns);
+        all.extend(lay.theme_tiles.iter().copied());
+        covered.sort();
+        all.sort();
+        assert_eq!(
+            covered, all,
+            "row table + header + search + tiles cover every rect once"
+        );
+        // every row has a label in the single label source, and controls
+        for row in 0..SettingsLayout::ROW_COUNT {
+            assert!(!lay.row_rects(row).is_empty(), "row {row} has no controls");
+            assert!(
+                !settings_row_label(row).is_empty(),
+                "row {row} has no label"
+            );
+        }
+    }
+
+    /// The pre-table fit_into(), kept as the reference the refactor must
+    /// match pixel for pixel — including the hidden-row sentinels.
+    fn legacy_fit(l: &mut SettingsLayout, top: i32, frame_h: i32) {
+        let (_, y, _, h) = l.card;
+        let span = y.saturating_sub(top) + h;
+        let room = frame_h.saturating_sub(top).saturating_sub(8);
+        if room <= 0 || span <= room {
+            l.fit = 1.0;
+            return;
+        }
+        let fit = room as f32 / span as f32;
+        l.fit = fit;
+        let sy = |v: i32| {
+            if v < 0 {
+                v
+            } else {
+                top + ((v - top) as f32 * fit).round() as i32
+            }
+        };
+        let sh = |v: i32| ((v as f32) * fit).round().max(1.0) as i32;
+        let sr = |r: Rect| {
+            if r.2 == 0 || r.3 == 0 {
+                r
+            } else {
+                (r.0, sy(r.1), r.2, sh(r.3))
+            }
+        };
+        l.card = sr(l.card);
+        l.head_h = sh(l.head_h);
+        l.rowh = sh(l.rowh);
+        l.search = sr(l.search);
+        l.headings = l.headings.iter().map(|&(y, t)| (sy(y), t)).collect();
+        l.shortcuts_btn = sr(l.shortcuts_btn);
+        l.lang_btn = sr(l.lang_btn);
+        l.theme_tiles = l.theme_tiles.iter().copied().map(sr).collect();
+        l.font_label_y = sy(l.font_label_y);
+        l.font_prev = sr(l.font_prev);
+        l.font_next = sr(l.font_next);
+        l.size_label_y = sy(l.size_label_y);
+        l.size_minus = sr(l.size_minus);
+        l.size_plus = sr(l.size_plus);
+        l.arabic_label_y = sy(l.arabic_label_y);
+        l.arabic_prev = sr(l.arabic_prev);
+        l.arabic_next = sr(l.arabic_next);
+        l.cursor_label_y = sy(l.cursor_label_y);
+        l.cursor_btns = l.cursor_btns.map(sr);
+        l.blink_label_y = sy(l.blink_label_y);
+        l.blink_toggle = sr(l.blink_toggle);
+        l.scroll_label_y = sy(l.scroll_label_y);
+        l.scroll_minus = sr(l.scroll_minus);
+        l.scroll_plus = sr(l.scroll_plus);
+        l.copy_label_y = sy(l.copy_label_y);
+        l.copy_toggle = sr(l.copy_toggle);
+        l.liga_label_y = sy(l.liga_label_y);
+        l.liga_toggle = sr(l.liga_toggle);
+        l.bell_label_y = sy(l.bell_label_y);
+        l.bell_btns = l.bell_btns.map(sr);
+        l.notif_label_y = sy(l.notif_label_y);
+        l.notif_toggle = sr(l.notif_toggle);
+        l.pad_label_y = sy(l.pad_label_y);
+        l.pad_minus = sr(l.pad_minus);
+        l.pad_plus = sr(l.pad_plus);
+        l.opacity_label_y = sy(l.opacity_label_y);
+        l.opacity_minus = sr(l.opacity_minus);
+        l.opacity_plus = sr(l.opacity_plus);
+        l.shell_label_y = sy(l.shell_label_y);
+        l.shell_prev = sr(l.shell_prev);
+        l.shell_next = sr(l.shell_next);
+        l.bar_label_y = sy(l.bar_label_y);
+        l.bar_toggle = sr(l.bar_toggle);
+        l.close_label_y = sy(l.close_label_y);
+        l.close_toggle = sr(l.close_toggle);
+        l.appearance_label_y = sy(l.appearance_label_y);
+        l.appearance_btns = l.appearance_btns.map(sr);
+        let limit = frame_h - 8;
+        if l.card.1 + l.card.3 > limit {
+            l.card.3 = (limit - l.card.1).max(1);
+        }
+        l.close_toggle = clamp_rect_bottom(l.close_toggle, limit);
+        l.appearance_btns = l.appearance_btns.map(|r| clamp_rect_bottom(r, limit));
+    }
+
+    /// Compare every field of two layouts, naming the one that differs.
+    macro_rules! assert_layout_eq {
+        ($a:expr, $b:expr, $case:expr, $($f:ident),+ $(,)?) => {
+            $( assert_eq!($a.$f, $b.$f, concat!(stringify!($f), " case {}"), $case); )+
+        };
+    }
+
+    /// Deterministic pseudo-random layouts, some rows hidden: the
+    /// table-driven fit must equal the legacy hand list on every one,
+    /// in both the fits-as-is and the scaled/clamped branches.
+    #[test]
+    fn fit_matches_the_legacy_hand_list() {
+        fn lcg(s: &mut u64) -> i32 {
+            *s = s
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (*s >> 33) as i32
+        }
+        let mut seed = 0x5EED_u64;
+        for case in 0..200 {
+            let mut lay = sample_settings_layout();
+            let rr = |s: &mut u64| {
+                (
+                    lcg(s) % 500,
+                    lcg(s) % 800,
+                    20 + lcg(s) % 80,
+                    10 + lcg(s) % 40,
+                )
+            };
+            lay.card = (
+                lcg(&mut seed) % 400,
+                lcg(&mut seed) % 200,
+                300 + lcg(&mut seed) % 600,
+                300 + lcg(&mut seed) % 700,
+            );
+            lay.search = rr(&mut seed);
+            lay.headings = (0..4)
+                .map(|g| (lcg(&mut seed) % 800, settings_group_label(g)))
+                .collect();
+            lay.shortcuts_btn = rr(&mut seed);
+            lay.lang_btn = rr(&mut seed);
+            lay.theme_tiles = (0..3 + lcg(&mut seed) % 5).map(|_| rr(&mut seed)).collect();
+            for row in 0..SettingsLayout::ROW_COUNT {
+                let rects: Vec<Rect> = (0..lay.row_rects(row).len())
+                    .map(|_| rr(&mut seed))
+                    .collect();
+                lay.set_row_rects(row, &rects);
+                *lay.row_label_y_mut(row) = lcg(&mut seed) % 800;
+                // hide some rows: -1 label sentinel and zero hit rects
+                if lcg(&mut seed) % 3 == 0 {
+                    *lay.row_label_y_mut(row) = -1;
+                    let zeros = vec![(0, 0, 0, 0); rects.len()];
+                    lay.set_row_rects(row, &zeros);
+                }
+            }
+            let top = lcg(&mut seed) % 100;
+            let frame_h = 200 + lcg(&mut seed) % 1200;
+            let mut got = lay.clone();
+            got.fit_into(top, frame_h);
+            let mut want = lay.clone();
+            legacy_fit(&mut want, top, frame_h);
+            assert_layout_eq!(
+                got,
+                want,
+                case,
+                card,
+                head_h,
+                rowh,
+                search,
+                headings,
+                shortcuts_btn,
+                lang_btn,
+                theme_tiles,
+                font_label_y,
+                font_prev,
+                font_next,
+                size_label_y,
+                size_minus,
+                size_plus,
+                arabic_label_y,
+                arabic_prev,
+                arabic_next,
+                cursor_label_y,
+                cursor_btns,
+                blink_label_y,
+                blink_toggle,
+                scroll_label_y,
+                scroll_minus,
+                scroll_plus,
+                copy_label_y,
+                copy_toggle,
+                liga_label_y,
+                liga_toggle,
+                bell_label_y,
+                bell_btns,
+                notif_label_y,
+                notif_toggle,
+                pad_label_y,
+                pad_minus,
+                pad_plus,
+                opacity_label_y,
+                opacity_minus,
+                opacity_plus,
+                shell_label_y,
+                shell_prev,
+                shell_next,
+                bar_label_y,
+                bar_toggle,
+                close_label_y,
+                close_toggle,
+                appearance_label_y,
+                appearance_btns,
+                fit
+            );
+        }
     }
 
     #[test]
