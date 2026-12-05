@@ -444,7 +444,7 @@ pub(crate) fn count_matches<T>(
 }
 
 /// The count as it follows the query in the bar: `  2/17`, `  1000+`,
-/// no matches, or an invalid pattern. Empty before the first Enter.
+/// no matches, or an invalid pattern. Live while typing; Enter steps.
 fn search_tail(status: SearchStatus) -> String {
     match status {
         SearchStatus::Idle => String::new(),
@@ -487,6 +487,20 @@ pub(crate) fn find_match_mode<T: alacritty_terminal::event::EventListener>(
     dir: Direction,
     regex: bool,
 ) -> Option<Match> {
+    find_match_from(t, query, hl, dir, regex, None)
+}
+
+/// [`find_match_mode`] with an explicit start point. Live search passes the
+/// bottom of the CURRENT view so typing highlights what the user can see,
+/// without scrolling to it.
+pub(crate) fn find_match_from<T: alacritty_terminal::event::EventListener>(
+    t: &mut alacritty_terminal::term::Term<T>,
+    query: &str,
+    hl: &Option<Match>,
+    dir: Direction,
+    regex: bool,
+    from: Option<Point>,
+) -> Option<Match> {
     let pattern = if regex {
         query.to_string()
     } else {
@@ -498,7 +512,7 @@ pub(crate) fn find_match_mode<T: alacritty_terminal::event::EventListener>(
     let cols = t.columns();
     let top = -(t.grid().history_size() as i32);
     let bottom = t.screen_lines() as i32 - 1;
-    let origin = match hl {
+    let origin = from.unwrap_or_else(|| match hl {
         Some(m) => {
             let p = if matches!(dir, Direction::Right) {
                 *m.end()
@@ -508,7 +522,7 @@ pub(crate) fn find_match_mode<T: alacritty_terminal::event::EventListener>(
             step_point(p, cols, top, bottom, dir)
         }
         None => Point::new(Line(bottom), Column(cols.saturating_sub(1))),
-    };
+    });
     let side = if matches!(dir, Direction::Right) {
         Side::Left
     } else {
@@ -1878,6 +1892,9 @@ enum PaletteRow {
         line: u32,
         col: u32,
     },
+    /// a captured build issue with a location: open it through the same link
+    /// route, joined to the pane's folder when the location is relative
+    IssueJump(String),
 }
 
 /// Rows of the right-click menu, most used first. Each one is a keymap
@@ -2647,12 +2664,85 @@ fn palette_extras(
     rows
 }
 
-/// Case-insensitive substring filter on the label the user actually sees.
+/// Case-insensitive filter on the label the user actually sees: substring
+/// matches keep their category order first, then fuzzy subsequence matches
+/// ranked by score (contiguity and word starts win), ties in category order.
 fn filter_palette_rows(rows: Vec<(PaletteRow, String)>, query: &str) -> Vec<(PaletteRow, String)> {
     let q = query.trim().to_lowercase();
-    rows.into_iter()
-        .filter(|(_, label)| q.is_empty() || label.to_lowercase().contains(&q))
-        .collect()
+    if q.is_empty() {
+        return rows;
+    }
+    let mut out = Vec::new();
+    let mut fuzzy: Vec<(i32, usize, (PaletteRow, String))> = Vec::new();
+    for (i, row) in rows.into_iter().enumerate() {
+        let label = row.1.to_lowercase();
+        if label.contains(&q) {
+            out.push(row);
+        } else if let Some(score) = fuzzy_score(&q, &label) {
+            fuzzy.push((score, i, row));
+        }
+    }
+    fuzzy.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    out.extend(fuzzy.into_iter().map(|(_, _, row)| row));
+    out
+}
+
+/// The link span an issue row opens: the location joined to the pane folder
+/// when relative, parsed by the link scanner's own path:line:col rules —
+/// one parser, not a second copy of what a Ctrl+click recognises.
+fn issue_jump_span(cwd: Option<&str>, location: &str) -> Option<link::LinkSpan> {
+    let joined = match cwd {
+        Some(cwd) if !std::path::Path::new(location).is_absolute() => std::path::Path::new(cwd)
+            .join(location)
+            .to_string_lossy()
+            .into_owned(),
+        _ => location.to_string(),
+    };
+    let hit = link::find_files(&joined).into_iter().next()?;
+    Some(link::LinkSpan {
+        start_col: 0,
+        end_col: 0,
+        kind: link::LinkKind::File {
+            path: hit.path,
+            line: hit.line,
+            col: hit.col,
+        },
+    })
+}
+
+/// Subsequence score of `q` in `label` (both lowercased): every query char
+/// must appear in order. Consecutive hits and word-start hits score higher,
+/// so `sp` prefers "Split Pane" over "Search Project". `None` = no match.
+fn fuzzy_score(q: &str, label: &str) -> Option<i32> {
+    let mut score = 0i32;
+    let mut prev: Option<usize> = None;
+    let mut at_word_start = true;
+    let mut li = 0usize;
+    let chars: Vec<char> = label.chars().collect();
+    for qc in q.chars() {
+        let mut found = None;
+        while li < chars.len() {
+            let c = chars[li];
+            let start = at_word_start;
+            at_word_start = !c.is_alphanumeric();
+            if c == qc {
+                found = Some((li, start));
+                li += 1;
+                break;
+            }
+            li += 1;
+        }
+        let (pos, start) = found?;
+        score += 1;
+        if prev.is_some_and(|p| pos == p + 1) {
+            score += 3;
+        }
+        if start {
+            score += 2;
+        }
+        prev = Some(pos);
+    }
+    Some(score)
 }
 
 /// Ctrl+Shift+P: type to filter, arrows to move, Enter to run.
@@ -4333,8 +4423,10 @@ impl App {
         rows
     }
 
-    /// Captured compiler/linter diagnostics from the active pane. Selecting
-    /// one copies it; it is never typed. Newest first, capped.
+    /// Captured compiler/linter diagnostics from the active pane. A row with
+    /// a location jumps to it through the link route; one without copies its
+    /// label. The captured source line rides along as a preview. Never typed.
+    /// Newest first, capped.
     fn issue_rows(&self) -> Vec<(PaletteRow, String)> {
         let Some(tab) = self.tabs.get(self.active) else {
             return Vec::new();
@@ -4347,10 +4439,15 @@ impl App {
             .rev()
             .take(12)
             .map(|issue| {
-                (
-                    PaletteRow::CopyText(issue.label()),
-                    format!("⚠ {}", chrome_text(&issue.label())),
-                )
+                let mut label = format!("⚠ {}", chrome_text(&issue.label()));
+                if let Some(preview) = &issue.preview {
+                    label.push_str(&format!("  │ {}", chrome_text(preview)));
+                }
+                let row = match &issue.location {
+                    Some(location) => PaletteRow::IssueJump(location.clone()),
+                    None => PaletteRow::CopyText(issue.label()),
+                };
+                (row, label)
             })
             .collect()
     }
@@ -4709,6 +4806,22 @@ impl App {
                     other => self.spawn_link_open(other),
                 }
             }
+            PaletteRow::IssueJump(location) => {
+                // Same link route as a project hit: the scanner's own
+                // path:line:col rules, plan_file's gate, walk_live off the UI
+                // thread. A relative location joins the pane's folder first.
+                let cwd = self.session().and_then(|s| s.spawn_cwd());
+                if let Some(span) = issue_jump_span(cwd.as_deref(), &location) {
+                    let action = span.activate(
+                        None,
+                        elevate::configured_editor(self.elevated, self.config.editor.as_deref()),
+                    );
+                    match action {
+                        link::Action::Refuse { reason, shown } => self.refuse_link(reason, &shown),
+                        other => self.spawn_link_open(other),
+                    }
+                }
+            }
             PaletteRow::InsertCommand(text) => {
                 self.paste_palette_command(text.to_string());
             }
@@ -4810,6 +4923,7 @@ impl App {
                         st.selected_needle = None;
                     }
                 }
+                self.search_refresh();
                 self.request_redraw();
             }
             Settings => {
@@ -9967,6 +10081,7 @@ impl App {
                     st.selected_needle = None;
                     st.status = SearchStatus::Idle;
                 }
+                self.search_refresh();
             }
             _ => {
                 if let Some(t) = event.text.as_ref() {
@@ -9983,6 +10098,39 @@ impl App {
             return;
         };
         st.push(t);
+        self.search_refresh();
+    }
+
+    /// Live highlight and count while the bar is typed: the nearest hit at
+    /// or above the current view, without moving it. Enter then steps from
+    /// that highlight, so typing and stepping share one current hit.
+    fn search_refresh(&mut self) {
+        let Some(st) = self.search.as_ref() else {
+            return;
+        };
+        let query = st
+            .selected_needle
+            .clone()
+            .unwrap_or_else(|| st.query.clone());
+        let regex = st.regex;
+        if query.trim().is_empty() {
+            if let Some(st) = self.search.as_mut() {
+                st.hl = None;
+                st.status = SearchStatus::Idle;
+            }
+            return;
+        }
+        let Some(session) = self.session() else {
+            return;
+        };
+        let (hl, count) = session.search_live(&query, regex);
+        if let Some(st) = self.search.as_mut() {
+            st.hl = hl;
+            st.status = match count {
+                Some(c) => SearchStatus::Counted(c),
+                None => SearchStatus::BadPattern,
+            };
+        }
     }
 
     /// Paint one frame.
@@ -13946,6 +14094,97 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         // no hits -> None, and a regex-special query is treated literally
         assert!(find_match(&mut t, "absent", &None, Direction::Left).is_none());
         assert!(find_match(&mut t, "needle (", &None, Direction::Left).is_none());
+    }
+
+    /// Live search starts at the bottom of the CURRENT view and never
+    /// scrolls: typing highlights what the user can see.
+    #[test]
+    fn live_search_highlights_the_current_view_without_scrolling() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+
+        let mut t = Term::new(
+            Config::default(),
+            &TermSize { cols: 40, rows: 4 },
+            VoidListener,
+        );
+        let mut p: Processor = Processor::new();
+        for line in [
+            "needle top",
+            "plain",
+            "plain",
+            "plain",
+            "needle middle",
+            "plain",
+            "needle bottom",
+        ] {
+            p.advance(&mut t, line.as_bytes());
+            p.advance(&mut t, b"\r\n");
+        }
+        t.scroll_display(alacritty_terminal::grid::Scroll::Delta(2));
+        let off = t.grid().display_offset() as i32;
+        let view_bottom = t.screen_lines() as i32 - 1 - off;
+        let from = Point::new(Line(view_bottom), Column(39));
+        let m = find_match_from(&mut t, "needle", &None, Direction::Left, false, Some(from))
+            .expect("live hit");
+        assert!(m.start().line.0 <= view_bottom);
+        assert_eq!(m.start().line.0, 0); // "needle middle", the hit in view
+        assert_eq!(t.grid().display_offset() as i32, off);
+    }
+
+    #[test]
+    fn fuzzy_filter_ranks_substring_first_then_subsequence() {
+        let rows = vec![
+            (
+                PaletteRow::CopyText("a".into()),
+                "Search Project".to_string(),
+            ),
+            (PaletteRow::CopyText("b".into()), "Split Pane".to_string()),
+            (PaletteRow::CopyText("c".into()), "Settings".to_string()),
+        ];
+        let got = filter_palette_rows(rows, "sp");
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[0].1, "Split Pane");
+        assert_eq!(got[1].1, "Search Project");
+        // substring matches keep their category order and come first
+        let rows = vec![
+            (
+                PaletteRow::CopyText("a".into()),
+                "Settings Panel".to_string(),
+            ),
+            (PaletteRow::CopyText("b".into()), "Split Pane".to_string()),
+        ];
+        let got = filter_palette_rows(rows, "sp");
+        assert_eq!(got[0].1, "Split Pane");
+        assert_eq!(got[1].1, "Settings Panel");
+        assert!(
+            fuzzy_score("sp", "split pane").unwrap() > fuzzy_score("sp", "search project").unwrap()
+        );
+        assert!(fuzzy_score("xyz", "split pane").is_none());
+        assert!(fuzzy_score("", "anything").is_some());
+    }
+
+    #[test]
+    fn an_issue_location_joins_the_pane_folder_and_parses_like_a_link() {
+        let span = issue_jump_span(Some(r"C:\proj"), "src/main.rs:10:5").expect("span");
+        match span.kind {
+            link::LinkKind::File { path, line, col } => {
+                assert_eq!(path, r"C:\proj\src/main.rs");
+                assert_eq!(line, 10);
+                assert_eq!(col, Some(5));
+            }
+            _ => panic!("not a file span"),
+        }
+        assert!(issue_jump_span(Some(r"C:\proj"), "no location here").is_none());
+        let abs = issue_jump_span(None, r"D:\x\y.rs:3").expect("absolute span");
+        match abs.kind {
+            link::LinkKind::File { path, line, .. } => {
+                assert_eq!(path, r"D:\x\y.rs");
+                assert_eq!(line, 3);
+            }
+            _ => panic!("not a file span"),
+        }
     }
 
     #[test]

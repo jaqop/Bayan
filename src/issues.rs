@@ -38,6 +38,10 @@ pub struct Issue {
     /// `path:line[:col]` when the diagnostic carried one.
     pub location: Option<String>,
     pub message: String,
+    /// The next output line when it is source context, not another
+    /// diagnostic — the compiler's own snippet, captured with the issue so
+    /// the palette can preview it without reading any file.
+    pub preview: Option<String>,
 }
 
 impl Issue {
@@ -64,8 +68,22 @@ impl Issue {
 /// Scan `text` for diagnostic lines, newest-last in the order they appeared.
 /// Control and bidi-control characters are removed from what is stored, so a
 /// program cannot disguise an issue with an override or a terminal escape.
+/// The line after a diagnostic rides along as its preview when it is source
+/// context rather than another diagnostic.
 pub fn capture(text: &str) -> Vec<Issue> {
-    text.lines().filter_map(parse_line).collect()
+    let lines: Vec<&str> = text.lines().collect();
+    let mut out = Vec::new();
+    for (i, raw) in lines.iter().enumerate() {
+        let Some(mut issue) = parse_line(raw) else {
+            continue;
+        };
+        issue.preview = lines
+            .get(i + 1)
+            .map(|next| clean(next.trim()))
+            .filter(|next| !next.is_empty() && parse_line(next).is_none());
+        out.push(issue);
+    }
+    out
 }
 
 fn parse_line(raw: &str) -> Option<Issue> {
@@ -79,6 +97,7 @@ fn parse_line(raw: &str) -> Option<Issue> {
             return Some(Issue {
                 severity: Severity::Error,
                 location: None,
+                preview: None,
                 message: cap(&format!("[{code}] {message}")),
             });
         }
@@ -87,6 +106,7 @@ fn parse_line(raw: &str) -> Option<Issue> {
         return Some(Issue {
             severity: Severity::Error,
             location: None,
+            preview: None,
             message: cap(message),
         });
     }
@@ -95,6 +115,7 @@ fn parse_line(raw: &str) -> Option<Issue> {
             return Some(Issue {
                 severity: Severity::Warning,
                 location: None,
+                preview: None,
                 message: cap(&format!("[{code}] {message}")),
             });
         }
@@ -103,6 +124,7 @@ fn parse_line(raw: &str) -> Option<Issue> {
         return Some(Issue {
             severity: Severity::Warning,
             location: None,
+            preview: None,
             message: cap(message),
         });
     }
@@ -121,6 +143,7 @@ fn parse_line(raw: &str) -> Option<Issue> {
             return Some(Issue {
                 severity,
                 location: Some(cap(location)),
+                preview: None,
                 message: cap(message),
             });
         }
@@ -200,6 +223,20 @@ mod tests {
         assert_eq!(rows.len(), 1);
         assert!(!rows[0].message.contains('\u{202e}'));
         assert!(!rows[0].message.contains('\u{7}'));
+    }
+
+    #[test]
+    fn the_source_line_after_a_diagnostic_is_its_preview() {
+        let rows = capture("src/a.rs:1:1: error: boom\n    let x = ;\n");
+        assert_eq!(rows[0].preview.as_deref(), Some("let x = ;"));
+        // another diagnostic is not a preview, and neither is a blank line
+        let two = capture("error: one\nerror: two\n");
+        assert_eq!(two[0].preview, None);
+        assert_eq!(two[1].preview, None);
+        assert_eq!(capture("error: one\n\n").len(), 1);
+        // the preview is sanitized like everything else stored
+        let ctrl = capture("error: bad\n  \u{202e}snippet\u{7}\n");
+        assert_eq!(ctrl[0].preview.as_deref(), Some("snippet"));
     }
 
     #[test]
