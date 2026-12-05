@@ -3242,6 +3242,8 @@ struct App {
     hidden: std::cell::Cell<bool>,
     /// the settings panel (Ctrl+,) with its selected row, when open
     settings: Option<usize>,
+    settings_query: String,
+    settings_focus: Option<usize>,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -3584,6 +3586,8 @@ impl App {
             minimized: std::cell::Cell::new(false),
             hidden: std::cell::Cell::new(false),
             settings: None,
+            settings_query: String::new(),
+            settings_focus: None,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -5192,6 +5196,8 @@ impl App {
             }
             Settings => {
                 self.settings = Some(0);
+                self.settings_query = String::new();
+                self.settings_focus = None;
                 self.request_redraw();
             }
             ExportHistory => self.export_scrollback(false),
@@ -5714,7 +5720,11 @@ impl App {
         }) else {
             return;
         };
-        let Some(lay) = self.renderer.as_ref().map(|r| r.settings_layout(fw, fh)) else {
+        let Some(lay) = self
+            .renderer
+            .as_mut()
+            .map(|r| r.settings_layout(fw, fh, &self.settings_query))
+        else {
             return;
         };
         if !render::rect_hit(lay.card, px, py) {
@@ -5797,14 +5807,124 @@ impl App {
 
     /// Keyboard while the settings panel is open: Esc/Enter closes, arrows
     /// nudge the font size (a convenience; the panel is click-first).
+    /// UI/UX 3j: full keyboard navigation. Tab/Shift+Tab and Up/Down move a
+    /// visible focus ring; Enter/Space activate the focused control through
+    /// the same click path; Left/Right step a focused stepper; typing feeds
+    /// the search field (3i). Esc only closes — every change is already live.
     fn settings_input(&mut self, event: &KeyEvent) {
+        let Some((fw, fh)) = self.window.as_ref().map(|w| {
+            let s = w.inner_size();
+            (s.width as usize, s.height as usize)
+        }) else {
+            return;
+        };
+        let foc = self
+            .renderer
+            .as_mut()
+            .map(|r| r.settings_focusables(fw, fh, &self.settings_query))
+            .unwrap_or_default();
+        let n = foc.len();
+        let focused = self.settings_focus.and_then(|i| foc.get(i)).copied();
+        let click = |s: &mut Self, r: render::Rect| {
+            s.settings_click(r.0 as f64 + r.2 as f64 / 2.0, r.1 as f64 + r.3 as f64 / 2.0);
+        };
         match &event.logical_key {
-            Key::Named(NamedKey::Escape) | Key::Named(NamedKey::Enter) => self.close_settings(),
-            Key::Named(NamedKey::ArrowRight) | Key::Named(NamedKey::ArrowUp) => {
-                self.change_font_size(1)
+            Key::Named(NamedKey::Escape) => self.close_settings(),
+            Key::Named(NamedKey::Tab)
+            | Key::Named(NamedKey::ArrowDown)
+            | Key::Named(NamedKey::ArrowUp) => {
+                if n > 0 {
+                    let step = if matches!(event.logical_key, Key::Named(NamedKey::ArrowUp))
+                        || (matches!(event.logical_key, Key::Named(NamedKey::Tab))
+                            && self.modifiers.shift_key())
+                    {
+                        -1
+                    } else {
+                        1
+                    };
+                    let cur = self
+                        .settings_focus
+                        .unwrap_or(if step > 0 { n - 1 } else { 0 });
+                    self.settings_focus = Some(keyroute::cycle(cur, step, n));
+                }
+                self.request_redraw();
             }
-            Key::Named(NamedKey::ArrowLeft) | Key::Named(NamedKey::ArrowDown) => {
-                self.change_font_size(-1)
+            Key::Named(NamedKey::Enter) => {
+                if let Some(r) = focused {
+                    click(self, r);
+                }
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Space) => {
+                if let Some(r) = focused {
+                    click(self, r);
+                } else {
+                    self.settings_query.push(' ');
+                    self.request_redraw();
+                }
+            }
+            Key::Named(NamedKey::ArrowRight) | Key::Named(NamedKey::ArrowLeft) => {
+                if let Some(r) = focused {
+                    let right = matches!(event.logical_key, Key::Named(NamedKey::ArrowRight));
+                    let target = self
+                        .renderer
+                        .as_mut()
+                        .map(|rend| {
+                            let l = rend.settings_layout(fw, fh, &self.settings_query);
+                            let minus = [
+                                l.font_prev,
+                                l.size_minus,
+                                l.arabic_prev,
+                                l.scroll_minus,
+                                l.pad_minus,
+                                l.opacity_minus,
+                                l.shell_prev,
+                            ];
+                            let plus = [
+                                l.font_next,
+                                l.size_plus,
+                                l.arabic_next,
+                                l.scroll_plus,
+                                l.pad_plus,
+                                l.opacity_plus,
+                                l.shell_next,
+                            ];
+                            if let Some(i) = minus.iter().position(|&m| m == r) {
+                                if right {
+                                    plus[i]
+                                } else {
+                                    r
+                                }
+                            } else if let Some(i) = plus.iter().position(|&p| p == r) {
+                                if right {
+                                    r
+                                } else {
+                                    minus[i]
+                                }
+                            } else {
+                                r
+                            }
+                        })
+                        .unwrap_or(r);
+                    click(self, target);
+                }
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Backspace) => {
+                self.settings_query.pop();
+                self.settings_focus = None;
+                self.request_redraw();
+            }
+            Key::Character(c) => {
+                self.settings_query.push_str(c);
+                self.settings_query = self
+                    .settings_query
+                    .chars()
+                    .filter(|c| !c.is_control())
+                    .take(64)
+                    .collect();
+                self.settings_focus = None;
+                self.request_redraw();
             }
             _ => {}
         }
@@ -8154,6 +8274,8 @@ impl App {
         }
         if dev_hook("BAYAN_SETTINGS").is_some() {
             self.settings = Some(0);
+            self.settings_query = String::new();
+            self.settings_focus = None;
         }
         if dev_hook("BAYAN_SHORTCUTS").is_some() {
             self.shortcuts = Some(ShortcutsState::default());
@@ -8226,6 +8348,8 @@ impl App {
         // live effect can be verified in a screenshot without input injection
         if let Some(v) = dev_hook("BAYAN_PICK_THEME") {
             self.settings = Some(0);
+            self.settings_query = String::new();
+            self.settings_focus = None;
             if let Some(n) = v.to_str().and_then(|s| s.parse::<usize>().ok()) {
                 self.apply_theme(n);
             }
@@ -11118,6 +11242,8 @@ impl App {
                             ),
                             hide_single_tab: self.config.hide_single_tab_on(),
                             confirm_close: self.config.confirm_close_on(),
+                            query: &self.settings_query,
+                            focus: self.settings_focus,
                         },
                     );
                 }

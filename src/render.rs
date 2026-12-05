@@ -1141,6 +1141,11 @@ pub struct SettingsLayout {
     pub card: Rect,
     pub head_h: i32,
     pub rowh: i32,
+    /// UI/UX 3i: the search field at the top of the panel
+    pub search: Rect,
+    /// UI/UX 3b: (row top, heading) for each visible group, empty while a
+    /// search query is active
+    pub headings: Vec<(i32, &'static str)>,
     /// header button that opens the shortcuts editor
     pub shortcuts_btn: Rect,
     /// the interface-language switch, beside the shortcuts button; it
@@ -1193,55 +1198,44 @@ pub struct SettingsLayout {
     pub fit: f32,
 }
 
-/// Move a group of rects to the mirror-image position across the card
-/// `(x, w)`, keeping their order: "− 16 +" stays "− 16 +", it just moves
-/// to the other side. Flipping each rect alone would put "›" left of "‹".
-fn mirror_group(rects: &mut [Rect], x: i32, w: i32) {
-    let lo = rects.iter().map(|r| r.0).min().unwrap_or(x);
-    let hi = rects.iter().map(|r| r.0 + r.2).max().unwrap_or(x);
-    // [lo, hi] maps to [2x + w - hi, 2x + w - lo]
-    let dx = 2 * x + w - hi - lo;
-    for r in rects {
-        r.0 += dx;
+/// UI/UX 3b: the four group headings, in display order.
+pub(crate) fn settings_group_label(g: usize) -> &'static str {
+    match g {
+        0 => crate::lang::tr("المظهر", "Appearance"),
+        1 => crate::lang::tr("السلوك", "Behavior"),
+        2 => crate::lang::tr("الإشعارات", "Notifications"),
+        _ => crate::lang::tr("النظام", "System"),
+    }
+}
+
+/// UI/UX 3i: one label per settings row — the single source the search
+/// filter, the drawn label and the focus order all read. -1 is the theme row.
+pub(crate) fn settings_row_label(row: i32) -> &'static str {
+    match row {
+        -1 => crate::lang::tr("المظهر", "Theme"),
+        0 => crate::lang::tr("الخطّ", "Font"),
+        1 => crate::lang::tr("حجم الخطّ", "Font size"),
+        2 => crate::lang::tr("خط العربية", "Arabic font"),
+        3 => crate::lang::tr("المؤشّر", "Cursor"),
+        4 => crate::lang::tr("وميض المؤشّر", "Cursor blink"),
+        5 => crate::lang::tr("سجلّ التمرير (التبويبات الجديدة)", "Scrollback (new tabs)"),
+        6 => crate::lang::tr("الحواشي", "Padding"),
+        7 => crate::lang::tr("شفافية النافذة", "Window opacity"),
+        8 => crate::lang::tr("النسخ عند التحديد", "Copy on select"),
+        9 => crate::lang::tr("الأربطة", "Ligatures"),
+        10 => crate::lang::tr("الجرس", "Bell"),
+        11 => crate::lang::tr("إشعار عند اكتمال الأوامر", "Notify when commands finish"),
+        12 => crate::lang::tr("الصدفة (التبويبات الجديدة)", "Shell (new tabs)"),
+        13 => crate::lang::tr("إخفاء الشريط مع تبويب واحد", "Hide the bar with one tab"),
+        14 => crate::lang::tr(
+            "تأكيد الإغلاق أثناء أمر جارٍ",
+            "Confirm close while a command runs",
+        ),
+        _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
 
 impl SettingsLayout {
-    /// English: the ledger mirrored, labels left and controls right. Every
-    /// hit test reads this same layout, so clicks follow the drawing.
-    fn mirror(&mut self, x: i32, w: i32) {
-        let mut head = [self.shortcuts_btn, self.lang_btn];
-        mirror_group(&mut head, x, w);
-        [self.shortcuts_btn, self.lang_btn] = head;
-        mirror_group(&mut self.theme_tiles, x, w);
-        for pair in [
-            (&mut self.font_prev, &mut self.font_next),
-            (&mut self.size_minus, &mut self.size_plus),
-            (&mut self.arabic_prev, &mut self.arabic_next),
-            (&mut self.scroll_minus, &mut self.scroll_plus),
-            (&mut self.pad_minus, &mut self.pad_plus),
-            (&mut self.opacity_minus, &mut self.opacity_plus),
-            (&mut self.shell_prev, &mut self.shell_next),
-        ] {
-            let mut g = [*pair.0, *pair.1];
-            mirror_group(&mut g, x, w);
-            (*pair.0, *pair.1) = (g[0], g[1]);
-        }
-        mirror_group(&mut self.cursor_btns, x, w);
-        mirror_group(&mut self.bell_btns, x, w);
-        mirror_group(&mut self.appearance_btns, x, w);
-        for t in [
-            &mut self.blink_toggle,
-            &mut self.copy_toggle,
-            &mut self.liga_toggle,
-            &mut self.notif_toggle,
-            &mut self.bar_toggle,
-            &mut self.close_toggle,
-        ] {
-            mirror_group(std::slice::from_mut(t), x, w);
-        }
-    }
-
     /// Shrink the ledger from `top` when it would run past `frame_h`.
     /// A card that already fits is left byte-for-byte alone.
     fn fit_into(&mut self, top: i32, frame_h: i32) {
@@ -1254,12 +1248,27 @@ impl SettingsLayout {
         }
         let fit = room as f32 / span as f32;
         self.fit = fit;
-        let sy = |v: i32| top + ((v - top) as f32 * fit).round() as i32;
+        // hidden rows keep their -1 sentinel; zero rects stay zero
+        let sy = |v: i32| {
+            if v < 0 {
+                v
+            } else {
+                top + ((v - top) as f32 * fit).round() as i32
+            }
+        };
         let sh = |v: i32| ((v as f32) * fit).round().max(1.0) as i32;
-        let sr = |r: Rect| (r.0, sy(r.1), r.2, sh(r.3));
+        let sr = |r: Rect| {
+            if r.2 == 0 || r.3 == 0 {
+                r
+            } else {
+                (r.0, sy(r.1), r.2, sh(r.3))
+            }
+        };
         self.card = sr(self.card);
         self.head_h = sh(self.head_h);
         self.rowh = sh(self.rowh);
+        self.search = sr(self.search);
+        self.headings = self.headings.iter().map(|&(y, t)| (sy(y), t)).collect();
         self.shortcuts_btn = sr(self.shortcuts_btn);
         self.lang_btn = sr(self.lang_btn);
         self.theme_tiles = self.theme_tiles.iter().copied().map(sr).collect();
@@ -1341,6 +1350,10 @@ pub struct SettingsView<'a> {
     pub shell: &'a str,
     pub hide_single_tab: bool,
     pub confirm_close: bool,
+    /// UI/UX 3i: the live search query filtering the rows
+    pub query: &'a str,
+    /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
+    pub focus: Option<usize>,
 }
 
 /// Is (px, py) inside a rect?
@@ -5706,203 +5719,297 @@ impl Renderer {
         self.draw_run(&tag, false, out, whole, 4.0, fh as i32 - 30, 1.0);
     }
 
+    /// UI/UX 3a: a row's control group starts 8px from its label's inner
+    /// edge, clamped inside the card — no dotted leader, no far-edge gap.
+    fn settings_group_x(&mut self, card: (i32, i32, i32), label: &str, gw: i32) -> i32 {
+        let (x, w, pad) = card;
+        // A cell-count estimate, not a shaped measure: the Arabic face falls
+        // back to the terminal font, and chrome must not move with it. The
+        // estimate keeps the group beside its label in both directions.
+        let lw = label.chars().count() as i32 * self.ui_cell_w() as i32;
+        let lx = crate::lang::lead_x(x, w, pad, lw);
+        let inner = if crate::lang::rtl() { lx } else { lx + lw };
+        let gx = if crate::lang::rtl() {
+            inner - 8 - gw
+        } else {
+            inner + 8
+        };
+        gx.clamp(x + pad, (x + w - pad - gw).max(x + pad))
+    }
+
+    /// A two-button stepper row: [− value +] beside its label.
+    fn settings_pair(
+        &mut self,
+        ry: i32,
+        row: i32,
+        slot_w: i32,
+        card: (i32, i32, i32),
+        ctl: i32,
+        cy: impl Fn(i32) -> i32,
+    ) -> (Rect, Rect) {
+        if ry < 0 {
+            return ((0, 0, 0, 0), (0, 0, 0, 0));
+        }
+        let gx = self.settings_group_x(card, settings_row_label(row), ctl * 2 + slot_w);
+        (
+            (gx, cy(ry), ctl, ctl),
+            (gx + ctl + slot_w, cy(ry), ctl, ctl),
+        )
+    }
+
+    /// A toggle-pill row beside its label.
+    fn settings_pill(
+        &mut self,
+        ry: i32,
+        row: i32,
+        card: (i32, i32, i32),
+        pill_w: i32,
+        pill_h: i32,
+        pcy: impl Fn(i32) -> i32,
+    ) -> Rect {
+        if ry < 0 {
+            return (0, 0, 0, 0);
+        }
+        let gx = self.settings_group_x(card, settings_row_label(row), pill_w);
+        (gx, pcy(ry), pill_w, pill_h)
+    }
+
+    /// A three-segment row beside its label.
+    fn settings_segs(
+        &mut self,
+        ry: i32,
+        row: i32,
+        sw: i32,
+        card: (i32, i32, i32),
+        ctl: i32,
+        cy: impl Fn(i32) -> i32,
+    ) -> [Rect; 3] {
+        if ry < 0 {
+            return [(0, 0, 0, 0); 3];
+        }
+        let gx = self.settings_group_x(card, settings_row_label(row), sw * 3 + 12);
+        [0, 1, 2].map(|i| (gx + i * (sw + 6), cy(ry), sw, ctl))
+    }
+
     /// Geometry of every interactive element in the settings panel, computed
     /// once and shared by the renderer (draw) and the app (click hit-test) so
     /// they never disagree.
-    pub fn settings_layout(&self, fw: usize, fh: usize) -> SettingsLayout {
-        // The ledger grammar: every row is [control]···dotted leader···[label],
-        // controls left, labels right (RTL), one shared control height.
+    pub fn settings_layout(&mut self, fw: usize, fh: usize, query: &str) -> SettingsLayout {
+        // UI/UX 3a/3b/3i: one row per setting, its control group placed right
+        // beside its label (no dotted leader), rows grouped under headings,
+        // and a search query hides every row whose label does not match.
         let pad = 24;
         let w = span_in(
             (self.ui_cell_w() * 52.0) as i32,
             (430.0 * self.system_text_scale) as i32,
             fw as i32 - 60,
         );
-        let head_h = (self.ui_cell_h() + 18.0 * self.dpi_scale) as i32;
+        let search_h = (self.ui_cell_h() + 10.0) as i32;
+        let head_h = (self.ui_cell_h() + 18.0 * self.dpi_scale) as i32 + search_h + 6;
         let foot_h = (self.ui_cell_h() + 18.0 * self.dpi_scale) as i32;
-        // 16 rows since the system-theme row: at the roomy height the card
-        // ran past a 700px window's bottom edge, so rows tighten to fit the
-        // window, down to a floor that still holds a control around text
         let bar = self.tab_bar_h() as i32;
-        let theme_h = (self.ui_cell_h() * 1.3) as i32 + 14;
         let roomy = (self.ui_cell_h() + 12.0 * self.dpi_scale) as i32;
         let tight = (self.ui_cell_h() + 6.0 * self.dpi_scale) as i32;
+        let q = query.trim().to_lowercase();
+        let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
+        // display order, grouped (UI/UX 3b). -1 is the theme tile row.
+        const ORDER: [i32; 17] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, // Appearance
+            8, 9, 5, 13, 14, // Behavior
+            10, 11, // Notifications
+            12, 15, // System
+        ];
+        // index = row id: 0-7 Appearance (5 = scrollback is Behavior),
+        // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System
+        const GROUP_OF: [usize; 16] = [0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3];
+        let visible: Vec<i32> = ORDER
+            .iter()
+            .copied()
+            .filter(|&r| matches(settings_row_label(r)))
+            .collect();
+        let show_headings = q.is_empty();
+        let n_heads = if show_headings { 4 } else { 0 };
+        let slots = (visible.len() + n_heads).max(1) as i32;
+        let theme_h = (self.ui_cell_h() * 1.3) as i32 + 14;
         let room = fh as i32 - bar - 24 - head_h - 6 - theme_h - foot_h;
-        const SETTINGS_ROWS: i32 = 16;
-        let rowh = (room / SETTINGS_ROWS).clamp(tight, roomy);
+        let rowh = (room / slots).clamp(tight, roomy);
         let ctl = rowh - 4;
-        // the theme row obeys the same grammar: tiles left, label right,
-        // so the strip leaves room for the "المظهر" label
-        let label_reserve = (self.ui_cell_w() * 6.0) as i32;
-        // sized by the ACTUAL tile count (built-ins + plugin themes), or the
-        // strip overruns the label once a theme is added
         let n_tiles = gallery().len().max(1) as i32;
+        // the gallery keeps the old far-edge grammar with a FIXED label
+        // reserve: its tiles must not resize with the terminal's Arabic face
+        let label_reserve = (self.ui_cell_w() * 6.0) as i32;
         let tile_w = ((w - pad * 2 - label_reserve - 6 * (n_tiles - 1)) / n_tiles).max(30);
         let tile_h = (self.ui_cell_h() * 1.3) as i32;
-        let theme_rowh = tile_h + 14;
-        let h = head_h + 6 + theme_rowh + rowh * SETTINGS_ROWS + foot_h;
+        let h = head_h + 6 + rowh * slots + foot_h;
         let x = (fw as i32 - w) / 2;
-        // a third of the spare height above, but never past the bottom
         let y = (bar + (fh as i32 - h) / 3)
             .min(fh as i32 - h - 12)
             .max(bar + 12);
 
-        // the shortcuts-editor button lives in the header, left side
+        // header: the two buttons at the reading edge, then the search field
         let sb_w = (self.ui_cell_w() * 12.0) as i32;
-        let shortcuts_btn = (x + pad, y + 10, sb_w, (self.ui_cell_h() + 8.0) as i32);
         let lb_w = (self.ui_cell_w() * 9.0) as i32;
-        let lang_btn = (x + pad + sb_w + 8, y + 10, lb_w, shortcuts_btn.3);
+        let hb_h = (self.ui_cell_h() + 8.0) as i32;
+        // the header buttons sit at the edge OPPOSITE the title, so the two
+        // never collide in either direction
+        let hx = if crate::lang::rtl() {
+            x + pad
+        } else {
+            x + w - pad - (sb_w + 8 + lb_w)
+        };
+        let shortcuts_btn = (hx, y + 10, sb_w, hb_h);
+        let lang_btn = (hx + sb_w + 8, y + 10, lb_w, hb_h);
+        let search = (x + pad, y + head_h - search_h - 4, w - pad * 2, search_h);
 
-        let theme_y = y + head_h + 6 + (theme_rowh - tile_h) / 2;
-        let theme_tiles: Vec<Rect> = (0..gallery().len() as i32)
-            .map(|i| (x + pad + i * (tile_w + 6), theme_y, tile_w, tile_h))
-            .collect();
-
-        let rows_top = y + head_h + 6 + theme_rowh;
-        let row_y = |i: i32| rows_top + rowh * i;
-        let cy = |ry: i32| ry + (rowh - ctl) / 2; // control vertically centered
-
-        // font family: [‹] name [›]
-        let font_y = row_y(0);
-        let name_w = (self.ui_cell_w() * 17.0) as i32;
-        let font_prev = (x + pad, cy(font_y), ctl, ctl);
-        let font_next = (x + pad + ctl + name_w, cy(font_y), ctl, ctl);
-
-        // font size: [−  15  +]
-        let size_y = row_y(1);
-        let size_slot = (self.ui_cell_w() * 4.0) as i32;
-        let size_minus = (x + pad, cy(size_y), ctl, ctl);
-        let size_plus = (x + pad + ctl + size_slot, cy(size_y), ctl, ctl);
-
-        // Arabic font: [‹] name [›] — which installed font draws Arabic
-        // in the terminal ("Auto" keeps the terminal font's own Arabic)
-        let arabic_y = row_y(2);
-        let arabic_prev = (x + pad, cy(arabic_y), ctl, ctl);
-        let arabic_next = (x + pad + ctl + name_w, cy(arabic_y), ctl, ctl);
-
-        // cursor style: three shape swatches, then its blink toggle
-        let cursor_y = row_y(3);
-        let cursor_btns = [0, 1, 2].map(|i| (x + pad + i * (ctl + 8), cy(cursor_y), ctl, ctl));
-
-        // toggle pills (wide and shallow, so the track reads as a switch)
+        let mut headings: Vec<(i32, &'static str)> = Vec::new();
+        let mut slot = 0i32;
+        let mut last_group = usize::MAX;
+        let mut row_y = [-1i32; 16];
+        let mut theme_y = -1i32;
+        for &r in &visible {
+            let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
+            if show_headings && g != last_group {
+                headings.push((y + head_h + 6 + rowh * slot, settings_group_label(g)));
+                slot += 1;
+                last_group = g;
+            }
+            let ry = y + head_h + 6 + rowh * slot;
+            if r < 0 {
+                theme_y = ry + (rowh - tile_h) / 2;
+            } else {
+                row_y[r as usize] = ry;
+            }
+            slot += 1;
+        }
+        let cy = |ry: i32| ry + (rowh - ctl) / 2;
         let pill_w = (self.ui_cell_w() * 4.2) as i32;
         let pill_h = ctl - 8;
         let pcy = |ry: i32| ry + (rowh - pill_h) / 2;
-        let blink_y = row_y(4);
-        let blink_toggle = (x + pad, pcy(blink_y), pill_w, pill_h);
-
-        // scrollback: [−  10k  +]
-        let scroll_y = row_y(5);
+        let name_w = (self.ui_cell_w() * 17.0) as i32;
+        let size_slot = (self.ui_cell_w() * 4.0) as i32;
         let scroll_slot = (self.ui_cell_w() * 5.0) as i32;
-        let scroll_minus = (x + pad, cy(scroll_y), ctl, ctl);
-        let scroll_plus = (x + pad + ctl + scroll_slot, cy(scroll_y), ctl, ctl);
-
-        // padding / opacity: the same stepper shape
-        let pad_y = row_y(6);
         let pad_slot = (self.ui_cell_w() * 4.0) as i32;
-        let pad_minus = (x + pad, cy(pad_y), ctl, ctl);
-        let pad_plus = (x + pad + ctl + pad_slot, cy(pad_y), ctl, ctl);
-        let opacity_y = row_y(7);
         let op_slot = (self.ui_cell_w() * 5.0) as i32;
-        let opacity_minus = (x + pad, cy(opacity_y), ctl, ctl);
-        let opacity_plus = (x + pad + ctl + op_slot, cy(opacity_y), ctl, ctl);
-
-        let copy_y = row_y(8);
-        let copy_toggle = (x + pad, pcy(copy_y), pill_w, pill_h);
-        let liga_y = row_y(9);
-        let liga_toggle = (x + pad, pcy(liga_y), pill_w, pill_h);
-
-        // bell: a three-segment control (all options visible, one active)
-        let bell_y = row_y(10);
-        // «صامت / صوت / تنبيه» fit 4.6 cells; "Silent / Sound / Alert"
-        // overran each other at that width, so English gets more room
+        let shell_w = (self.ui_cell_w() * 12.0) as i32;
         let seg_cells = if crate::lang::rtl() { 4.6 } else { 7.2 };
         let seg_w = (self.ui_cell_w() * seg_cells) as i32;
-        let bell_btns = [0, 1, 2].map(|i| (x + pad + i * (seg_w + 6), cy(bell_y), seg_w, ctl));
-
-        // native-toast toggle (M19)
-        let notif_y = row_y(11);
-        let notif_toggle = (x + pad, pcy(notif_y), pill_w, pill_h);
-
-        // shell cycler (new tabs only) — same shape as the font cycler
-        let shell_y = row_y(12);
-        let shell_w = (self.ui_cell_w() * 12.0) as i32;
-        let shell_prev = (x + pad, cy(shell_y), ctl, ctl);
-        let shell_next = (x + pad + ctl + shell_w, cy(shell_y), ctl, ctl);
-
-        // hide-bar / confirm-close toggles
-        let bar_y = row_y(13);
-        let bar_toggle = (x + pad, pcy(bar_y), pill_w, pill_h);
-        let close_y = row_y(14);
-        let close_toggle = (x + pad, pcy(close_y), pill_w, pill_h);
-
-        // system / dark / light. «النظام» is wider than the bell's «صامت»;
-        // English "System" needs the same extra room the bell's "Silent" does.
-        let appearance_y = row_y(15);
         let appear_cells = if crate::lang::rtl() { 6.5 } else { 8.0 };
         let appear_w = (self.ui_cell_w() * appear_cells) as i32;
-        let appearance_btns = [0, 1, 2].map(|i| {
-            (
-                x + pad + i * (appear_w + 6),
-                cy(appearance_y),
-                appear_w,
-                ctl,
-            )
-        });
+        // hidden rows keep zero rects so no hit test can reach them
+        let theme_tiles: Vec<Rect> = if theme_y < 0 {
+            Vec::new()
+        } else {
+            let gw = n_tiles * (tile_w + 6) - 6;
+            let gx = if crate::lang::rtl() {
+                x + pad
+            } else {
+                x + w - pad - gw
+            };
+            (0..n_tiles)
+                .map(|i| (gx + i * (tile_w + 6), theme_y, tile_w, tile_h))
+                .collect()
+        };
+        let card = (x, w, pad);
+        let (font_prev, font_next) = self.settings_pair(row_y[0], 0, name_w, card, ctl, cy);
+        let (size_minus, size_plus) = self.settings_pair(row_y[1], 1, size_slot, card, ctl, cy);
+        let (arabic_prev, arabic_next) = self.settings_pair(row_y[2], 2, name_w, card, ctl, cy);
+        let cursor_btns = self.settings_segs(row_y[3], 3, ctl, card, ctl, cy);
+        let blink_toggle = self.settings_pill(row_y[4], 4, card, pill_w, pill_h, pcy);
+        let (scroll_minus, scroll_plus) =
+            self.settings_pair(row_y[5], 5, scroll_slot, card, ctl, cy);
+        let (pad_minus, pad_plus) = self.settings_pair(row_y[6], 6, pad_slot, card, ctl, cy);
+        let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], 7, op_slot, card, ctl, cy);
+        let copy_toggle = self.settings_pill(row_y[8], 8, card, pill_w, pill_h, pcy);
+        let liga_toggle = self.settings_pill(row_y[9], 9, card, pill_w, pill_h, pcy);
+        let bell_btns = self.settings_segs(row_y[10], 10, seg_w, card, ctl, cy);
+        let notif_toggle = self.settings_pill(row_y[11], 11, card, pill_w, pill_h, pcy);
+        let (shell_prev, shell_next) = self.settings_pair(row_y[12], 12, shell_w, card, ctl, cy);
+        let bar_toggle = self.settings_pill(row_y[13], 13, card, pill_w, pill_h, pcy);
+        let close_toggle = self.settings_pill(row_y[14], 14, card, pill_w, pill_h, pcy);
+        let appearance_btns = self.settings_segs(row_y[15], 15, appear_w, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
             head_h,
             rowh,
+            search,
+            headings,
             shortcuts_btn,
             lang_btn,
             theme_tiles,
-            font_label_y: font_y,
+            font_label_y: row_y[0],
             font_prev,
             font_next,
-            size_label_y: size_y,
+            size_label_y: row_y[1],
             size_minus,
             size_plus,
-            arabic_label_y: arabic_y,
+            arabic_label_y: row_y[2],
             arabic_prev,
             arabic_next,
-            cursor_label_y: cursor_y,
+            cursor_label_y: row_y[3],
             cursor_btns,
-            blink_label_y: blink_y,
+            blink_label_y: row_y[4],
             blink_toggle,
-            scroll_label_y: scroll_y,
+            scroll_label_y: row_y[5],
             scroll_minus,
             scroll_plus,
-            copy_label_y: copy_y,
+            copy_label_y: row_y[8],
             copy_toggle,
-            liga_label_y: liga_y,
+            liga_label_y: row_y[9],
             liga_toggle,
-            bell_label_y: bell_y,
+            bell_label_y: row_y[10],
             bell_btns,
-            notif_label_y: notif_y,
+            notif_label_y: row_y[11],
             notif_toggle,
-            pad_label_y: pad_y,
+            pad_label_y: row_y[6],
             pad_minus,
             pad_plus,
-            opacity_label_y: opacity_y,
+            opacity_label_y: row_y[7],
             opacity_minus,
             opacity_plus,
-            shell_label_y: shell_y,
+            shell_label_y: row_y[12],
             shell_prev,
             shell_next,
-            bar_label_y: bar_y,
+            bar_label_y: row_y[13],
             bar_toggle,
-            close_label_y: close_y,
+            close_label_y: row_y[14],
             close_toggle,
-            appearance_label_y: appearance_y,
+            appearance_label_y: row_y[15],
             appearance_btns,
             fit: 1.0,
         };
-        if !crate::lang::rtl() {
-            lay.mirror(x, w);
-        }
         lay.fit_into(bar, fh as i32);
         lay
+    }
+
+    /// UI/UX 3j: every focusable control in reading order, for Tab cycling
+    /// and the focus ring. Hidden rows contribute nothing.
+    pub fn settings_focusables(&mut self, fw: usize, fh: usize, query: &str) -> Vec<Rect> {
+        let lay = self.settings_layout(fw, fh, query);
+        let mut out = vec![lay.search];
+        out.extend(lay.theme_tiles.iter().copied());
+        for rects in [
+            vec![lay.font_prev, lay.font_next],
+            vec![lay.size_minus, lay.size_plus],
+            vec![lay.arabic_prev, lay.arabic_next],
+            lay.cursor_btns.to_vec(),
+            vec![lay.blink_toggle],
+            vec![lay.scroll_minus, lay.scroll_plus],
+            vec![lay.pad_minus, lay.pad_plus],
+            vec![lay.opacity_minus, lay.opacity_plus],
+            vec![lay.copy_toggle],
+            vec![lay.liga_toggle],
+            lay.bell_btns.to_vec(),
+            vec![lay.notif_toggle],
+            vec![lay.shell_prev, lay.shell_next],
+            vec![lay.bar_toggle],
+            vec![lay.close_toggle],
+            lay.appearance_btns.to_vec(),
+            vec![lay.shortcuts_btn, lay.lang_btn],
+        ] {
+            out.extend(rects.into_iter().filter(|r| r.2 > 0 && r.3 > 0));
+        }
+        out
     }
 
     /// The settings ledger: every row reads [control] ··· [label], leader
@@ -5931,7 +6038,7 @@ impl Renderer {
         };
 
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        let lay = self.settings_layout(fw, fh);
+        let lay = self.settings_layout(fw, fh, v.query);
         let saved_panel = self.apply_panel_fit(lay.fit);
         let (x, y, w, h) = lay.card;
         let pad = 24;
@@ -5981,8 +6088,15 @@ impl Renderer {
             (lay.lang_btn, other),
         ] {
             let (bx, by, bw, bh) = rect;
-            push_rect(out, whole, bx - 1, by - 1, bw + 2, bh + 2, c4(edge_c, 255));
-            push_rect(out, whole, bx, by, bw, bh, c4(ctl_c, 255));
+            // UI/UX 3g: the language switch reads as its own control, not a
+            // tab: lighter fill and a muted border than the shortcuts button
+            let (fill, edge) = if rect == lay.lang_btn {
+                (self.surface((0x1c, 0x21, 0x28)), muted_c)
+            } else {
+                (ctl_c, edge_c)
+            };
+            push_rect(out, whole, bx - 1, by - 1, bw + 2, bh + 2, c4(edge, 255));
+            push_rect(out, whole, bx, by, bw, bh, c4(fill, 255));
             let seg = [Seg::plain(text, muted_c)];
             let lw = self.measure(&seg, true);
             self.draw_run(
@@ -5996,9 +6110,68 @@ impl Renderer {
             );
         }
 
+        // UI/UX 3i: the search field, live while the panel is open
+        {
+            let (sx, sy, sw, sh) = lay.search;
+            push_rect(out, whole, sx - 1, sy - 1, sw + 2, sh + 2, c4(edge_c, 255));
+            push_rect(out, whole, sx, sy, sw, sh, c4(ctl_c, 255));
+            let text = if v.query.is_empty() {
+                crate::lang::tr("بحث في الإعدادات…", "Search settings…").to_string()
+            } else {
+                format!("{}_", v.query)
+            };
+            // HC gray-on-dark fails AA; the card ink is the safe fallback
+            let soft_c = if self.high_contrast { fg_c } else { muted_c };
+            let seg = [Seg::plain(
+                text,
+                if v.query.is_empty() { soft_c } else { fg_c },
+            )];
+            let lw = self.measure(&seg, true);
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                crate::lang::lead_x(sx, sw, 8, lw.ceil() as i32) as f32,
+                sy + 3,
+                1.0,
+            );
+        }
+        // UI/UX 3b: group headings above their first visible row
+        for &(hy, title) in &lay.headings {
+            let seg = [Seg {
+                text: title.into(),
+                fg: if self.high_contrast { fg_c } else { value_c },
+                style: ST_BOLD,
+            }];
+            let lw = self.measure(&seg, true);
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                crate::lang::lead_x(x, w, pad, lw.ceil() as i32) as f32,
+                hy + 2,
+                1.0,
+            );
+        }
+        // UI/UX 3j: a visible focus ring around the keyboard-focused control
+        if let Some(f) = v.focus {
+            let foc = self.settings_focusables(fw, fh, v.query);
+            if let Some(&(fx, fy, fw2, fh2)) = foc.get(f) {
+                push_rect(out, whole, fx - 2, fy - 2, fw2 + 4, 2, c4(focus_c, 255));
+                push_rect(out, whole, fx - 2, fy + fh2, fw2 + 4, 2, c4(focus_c, 255));
+                push_rect(out, whole, fx - 2, fy - 2, 2, fh2 + 4, c4(focus_c, 255));
+                push_rect(out, whole, fx + fw2, fy - 2, 2, fh2 + 4, c4(focus_c, 255));
+            }
+        }
+
         // row label at the reading edge; returns its INNER edge, where the
         // leader dots must stop (its left in Arabic, its right in English)
         let label = |r: &mut Self, out: &mut Vec<Vertex>, text: &str, row_top: i32| -> i32 {
+            if row_top < 0 {
+                return -1; // filtered out by the search query
+            }
             let seg = [Seg::plain(text, muted_c)];
             let lw = r.measure(&seg, true).ceil() as i32;
             let lx = crate::lang::lead_x(x, w, pad, lw);
@@ -6009,26 +6182,20 @@ impl Renderer {
                 lx + lw
             }
         };
-        // the ledger dots: between a row's control group and its label
+        // UI/UX 3a: the dotted leader is gone — each control group now sits
+        // beside its label, so there is no gap to tie together. Kept as a
+        // no-op so the row blocks read unchanged.
         let leader = |out: &mut Vec<Vertex>, group: &[Rect], label_edge: i32, row_top: i32| {
-            let lo = group.iter().map(|r| r.0).min().unwrap_or(x);
-            let hi = group.iter().map(|r| r.0 + r.2).max().unwrap_or(x);
-            let (from_x, to_x) = if crate::lang::rtl() {
-                (hi, label_edge)
-            } else {
-                (label_edge, lo)
-            };
-            let dy = row_top + lay.rowh / 2 - 1;
-            let mut dx = from_x + 16;
-            while dx + 2 <= to_x - 14 {
-                push_rect(out, whole, dx, dy, 2, 2, c4(dot_c, 255));
-                dx += 9;
-            }
+            let _ = (out, group, label_edge, row_top, dot_c);
         };
         let bordered = |out: &mut Vec<Vertex>,
                         (bx, by, bw, bh): Rect,
                         bg: (u8, u8, u8),
                         edge: (u8, u8, u8)| {
+            // UI/UX 3i: a filtered-out row has zero rects and draws nothing
+            if bw == 0 || bh == 0 {
+                return;
+            }
             push_rect(out, whole, bx - 1, by - 1, bw + 2, bh + 2, c4(edge, 255));
             push_rect(out, whole, bx, by, bw, bh, c4(bg, 255));
         };
@@ -6066,8 +6233,30 @@ impl Renderer {
                 );
             }
         }
+        // UI/UX 3h: the selected scheme's name under its tile
+        if let Some(i) = v.theme {
+            if let (Some(t), Some(&(tx, ty, tw2, th))) = (all.get(i), lay.theme_tiles.get(i)) {
+                let seg = [Seg::plain(
+                    t.name,
+                    if self.high_contrast { fg_c } else { muted_c },
+                )];
+                let lw = self.measure(&seg, true);
+                self.draw_run(
+                    &seg,
+                    true,
+                    out,
+                    whole,
+                    (tx + tw2 / 2) as f32 - lw / 2.0,
+                    ty + th + 2,
+                    1.0,
+                );
+            }
+        }
 
         let draw_btn = |r: &mut Self, out: &mut Vec<Vertex>, rect: Rect, glyph: &str| {
+            if rect.2 == 0 || rect.3 == 0 {
+                return;
+            }
             bordered(out, rect, ctl_c, edge_c);
             let (bx, by, bw, bh) = rect;
             let seg = [Seg {
@@ -6093,6 +6282,9 @@ impl Renderer {
                         left: Rect,
                         right: Rect,
                         row_top: i32| {
+            if left.2 == 0 || row_top < 0 {
+                return;
+            }
             // Clamp to the gap between the two arrows. Shell detection can hand
             // us "PowerShell (سريع · بلا profile)" or a WSL distro name, and an
             // uncapped centred label overflows in BOTH directions — it collided
@@ -6132,6 +6324,9 @@ impl Renderer {
             }
         };
         let draw_toggle = |out: &mut Vec<Vertex>, rect: Rect, on: bool| {
+            if rect.2 == 0 || rect.3 == 0 {
+                return;
+            }
             let (gx, gy, gw, gh) = rect;
             let track = if on { focus_c } else { ctl_c };
             bordered(out, rect, track, if on { focus_c } else { edge_c });
@@ -6469,10 +6664,7 @@ impl Renderer {
             c4(edge_c, 255),
         );
         let hint = [Seg::plain(
-            crate::lang::tr(
-                "انقر للتغيير · Esc للإغلاق والحفظ",
-                "Click to change · Esc closes and saves",
-            ),
+            crate::lang::tr("انقر للتغيير · Esc للإغلاق", "Click to change · Esc closes"),
             self.muted_color((0x9a, 0xa4, 0xb2)),
         )];
         let fw2 = self.measure(&hint, true);
@@ -8776,9 +8968,9 @@ mod tests {
             ..Default::default()
         };
         let mut small = Renderer::new(1.0, &cfg, 0.0);
-        let normal = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let layout = small.settings_layout(1100, 700);
-        assert_eq!(layout.card, normal.settings_layout(1100, 700).card);
+        let mut normal = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let layout = small.settings_layout(1100, 700, "");
+        assert_eq!(layout.card, normal.settings_layout(1100, 700, "").card);
         assert!(layout.card.1 + layout.card.3 <= 700);
         let terminal_height = small.cell_h;
         small.use_ui_metrics(true);
@@ -10039,17 +10231,18 @@ mod tests {
     #[test]
     fn english_mirrors_the_settings_ledger_and_keeps_each_groups_order() {
         use crate::lang::{set, Lang};
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         set(Lang::Ar);
-        let ar = r.settings_layout(1400, 900);
+        let ar = r.settings_layout(1400, 900, "");
         set(Lang::En);
-        let en = r.settings_layout(1400, 900);
+        let en = r.settings_layout(1400, 900, "");
         set(Lang::Ar);
         let (x, _, w, _) = en.card;
         assert_eq!(ar.card, en.card, "the card itself does not move");
         let pad = 24;
-        // Arabic: controls start at the left padding. English: they end at
-        // the right padding, the mirror image.
+        // UI/UX 3a: controls sit BESIDE their label, so in English the group
+        // starts after the left-hand label and in Arabic it ends before the
+        // right-hand label — never at the far edge any more.
         for (a, e) in [
             ([ar.font_prev, ar.font_next], [en.font_prev, en.font_next]),
             ([ar.size_minus, ar.size_plus], [en.size_minus, en.size_plus]),
@@ -10058,18 +10251,26 @@ mod tests {
                 [en.shell_prev, en.shell_next],
             ),
         ] {
-            assert_eq!(a[0].0, x + pad);
-            assert_eq!(e[1].0 + e[1].2, x + w - pad);
+            assert!(e[0].0 > x + pad + 16, "EN group clears its label");
+            assert!(
+                a[1].0 + a[1].2 < x + w - pad - 16,
+                "AR group clears its label"
+            );
             // order kept: ‹ before ›, − before +, same gap between
             assert!(e[0].0 < e[1].0);
+            assert!(a[0].0 < a[1].0);
             assert_eq!(e[1].0 - e[0].0, a[1].0 - a[0].0);
             assert_eq!((e[0].1, e[0].2, e[0].3), (a[0].1, a[0].2, a[0].3));
+            for r in a.iter().chain(e.iter()) {
+                assert!(r.0 >= x && r.0 + r.2 <= x + w, "group inside the card");
+            }
         }
-        assert_eq!(en.close_toggle.0 + en.close_toggle.2, x + w - pad);
-        assert_eq!(en.bell_btns[2].0 + en.bell_btns[2].2, x + w - pad);
         assert!(en.bell_btns[0].0 < en.bell_btns[2].0);
+        assert!(ar.bell_btns[0].0 < ar.bell_btns[2].0);
+        // the gallery keeps the far-edge grammar in both directions
         let last_tile = en.theme_tiles[en.theme_tiles.len() - 1];
         assert_eq!(last_tile.0 + last_tile.2, x + w - pad);
+        assert_eq!(ar.theme_tiles[0].0, x + pad);
         // the header buttons: left in Arabic, right in English, never on
         // top of each other
         for lay in [&ar, &en] {
@@ -11534,8 +11735,8 @@ mod cache_tests {
                 text_scale: ts,
                 ..crate::a11y::A11ySnapshot::neutral()
             };
-            let r = Renderer::with_a11y(dpi, &crate::config::UserConfig::default(), 0.0, snap);
-            let lay = r.settings_layout(fw, fh);
+            let mut r = Renderer::with_a11y(dpi, &crate::config::UserConfig::default(), 0.0, snap);
+            let lay = r.settings_layout(fw, fh, "");
             let (x, y, w, h) = lay.card;
             assert!(x >= 0 && y >= 0, "origin {ts} {dpi} {fw}x{fh}");
             assert!(x + w <= fw as i32, "width {x}+{w} > {fw}");
@@ -12425,6 +12626,8 @@ mod cache_tests {
             shell: "PowerShell",
             hide_single_tab: false,
             confirm_close: true,
+            query: "",
+            focus: None,
         }
     }
 
@@ -12732,9 +12935,9 @@ mod cache_tests {
     /// −/+ and toggle regions, all inside the card and on-screen.
     #[test]
     fn settings_layout_places_clickable_controls() {
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         let (fw, fh) = (1400usize, 900usize);
-        let lay = r.settings_layout(fw, fh);
+        let lay = r.settings_layout(fw, fh, "");
         // the gallery is built-ins PLUS plugin themes, and the tile count
         // must follow it — a tile without a theme behind it is a dead click
         assert_eq!(lay.theme_tiles.len(), gallery().len());
@@ -12782,7 +12985,12 @@ mod cache_tests {
         for (i, &(rx, ry, rw, rh)) in controls.iter().enumerate() {
             assert!(
                 rx >= cx && rx + rw <= cx + cw && ry >= cy && ry + rh <= cy + ch,
-                "control {i} escapes the card"
+                "control {i} {:?} escapes the card {:?} rowh {} heads {} apy {}",
+                (rx, ry, rw, rh),
+                (cx, cy, cw, ch),
+                lay.rowh,
+                lay.headings.len(),
+                lay.appearance_label_y
             );
             assert!(rect_hit(controls[i], (rx + 2) as f64, (ry + 2) as f64));
             for &other in &controls[i + 1..] {
@@ -12829,11 +13037,43 @@ mod cache_tests {
         assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 54.0), 72.0);
     }
 
+    /// UI/UX 3b/3i/3j: headings group the ledger, a query hides non-matching
+    /// rows (and the headings), and the focus list follows what is visible.
+    #[test]
+    fn settings_search_filters_rows_and_focus_follows() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let all = r.settings_layout(1400, 900, "");
+        assert_eq!(all.headings.len(), 4, "four group headings");
+        assert!(all.font_label_y >= 0 && all.bell_label_y >= 0);
+        let foc = r.settings_focusables(1400, 900, "");
+        assert_eq!(foc[0], all.search, "the search field is first in Tab order");
+        assert!(foc.iter().all(|f| f.2 > 0 && f.3 > 0));
+        let n_all = foc.len();
+
+        let only = r.settings_layout(1400, 900, "bell");
+        assert!(only.headings.is_empty(), "no headings while searching");
+        assert!(only.bell_label_y >= 0, "the matching row stays");
+        assert!(only.font_label_y < 0, "non-matching rows hide");
+        assert!(only.font_prev.2 == 0, "hidden rows have no hit rect");
+        let foc_q = r.settings_focusables(1400, 900, "bell");
+        assert!(foc_q.len() < n_all);
+        assert!(foc_q.contains(&only.bell_btns[0]));
+        assert!(!foc_q.contains(&all.font_prev));
+
+        // the query matches the label the user reads, in either language
+        set(Lang::Ar);
+        let ar = r.settings_layout(1400, 900, "الجرس");
+        assert!(ar.bell_label_y >= 0 && ar.font_label_y < 0);
+        set(Lang::En);
+    }
+
     #[test]
     fn panels_ignore_the_terminal_font_size() {
         let cfg = crate::config::UserConfig::default();
-        let small = Renderer::new(1.0, &cfg, 0.0);
-        let big = Renderer::new(1.0, &cfg, 14.0);
+        let mut small = Renderer::new(1.0, &cfg, 0.0);
+        let mut big = Renderer::new(1.0, &cfg, 14.0);
         assert!(big.cell_h > small.cell_h, "the terminal font did grow");
         assert_eq!(
             small.ui_cell_h(),
@@ -12842,8 +13082,8 @@ mod cache_tests {
         );
 
         let (fw, fh) = (1400usize, 900usize);
-        let a = small.settings_layout(fw, fh);
-        let b = big.settings_layout(fw, fh);
+        let a = small.settings_layout(fw, fh, "");
+        let b = big.settings_layout(fw, fh, "");
         assert_eq!(
             (a.card.2, a.card.3),
             (b.card.2, b.card.3),
@@ -12896,7 +13136,7 @@ mod cache_tests {
     /// inside the card, none overlapping, in row order top to bottom.
     #[test]
     fn shortcuts_layout_places_one_strip_per_action() {
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         let n = crate::keybinds::Action::ALL.len();
         let lay = r.shortcuts_layout(1400, 900, n);
         assert_eq!(lay.rows.len(), n);
@@ -12915,7 +13155,7 @@ mod cache_tests {
         let tall = r.shortcuts_layout(1400, 2000, n);
         assert!(tall.rows.windows(2).all(|p| p[1].1 >= p[0].1 + p[0].3));
         // the settings panel's header button exists and sits inside ITS card
-        let slay = r.settings_layout(1400, 900);
+        let slay = r.settings_layout(1400, 900, "");
         let (bx, by, bw, bh) = slay.shortcuts_btn;
         let (scx, scy, scw, sch) = slay.card;
         assert!(bx >= scx && bx + bw <= scx + scw && by >= scy && by + bh <= scy + sch);
@@ -13019,8 +13259,8 @@ mod cache_tests {
     /// built-in was the one that first ran under the label.
     #[test]
     fn theme_tiles_stay_clear_of_the_row_label() {
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let lay = r.settings_layout(1400, 900);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 900, "");
         let (cx, _, cw, _) = lay.card;
         let label_reserve = (r.ui_cell_w() * 6.0) as i32;
         let last = lay.theme_tiles[lay.theme_tiles.len() - 1];
