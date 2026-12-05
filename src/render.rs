@@ -3000,6 +3000,9 @@ pub struct Renderer {
     /// Phase 3: the one hover tooltip (target + hover clock). The app
     /// retargets it on mouse move; draw_tip paints it once the delay runs.
     pub tip: Option<crate::tooltip::Tip>,
+    /// Phase 4f: tabs on screen, stamped by draw_chrome. One tab hides
+    /// the prev/next pair and reclaims its space.
+    pub tab_count: usize,
     /// x of the insertion caret for an engaged tab reorder drag (Phase C2)
     pub drag_tab_x: Option<i32>,
     /// rect of the pane a swap drag would drop onto, outlined (Phase C3a)
@@ -3035,6 +3038,10 @@ pub struct Renderer {
 pub struct MenuRow {
     pub label: String,
     pub hint: String,
+    /// Phase 4a: a group divider — a hairline, never selectable.
+    pub separator: bool,
+    /// Phase 4b: a destructive action (Close pane), in the warning ink.
+    pub destructive: bool,
 }
 
 pub struct PasteCard<'a> {
@@ -3263,6 +3270,7 @@ impl Renderer {
             cell_h: metrics.line_height,
             hover_tab: None,
             tip: None,
+            tab_count: 0,
             hint_chips: Vec::new(),
             settings_scroll: 0,
             settings_scroll_max: 0,
@@ -8517,6 +8525,19 @@ impl Renderer {
             c4(self.palette_fill((0x16, 0x1b, 0x22)), 255),
         );
         for &(idx, rect @ (rx, ry, rw, rh)) in &layout.rows {
+            // Phase 4a: a divider is a hairline, never a selected row.
+            if rows[idx].separator {
+                push_rect(
+                    out,
+                    layout.card,
+                    rx + inset,
+                    ry + rh / 2,
+                    (rw - inset * 2).max(0),
+                    1,
+                    c4(self.edge_color((0x3d, 0x44, 0x4d)), 255),
+                );
+                continue;
+            }
             let picked = idx == sel;
             if picked {
                 push_rect(
@@ -8542,12 +8563,20 @@ impl Renderer {
             let hint_w = self.draw_row_hint(out, &rows[idx].hint, rect, hint_x, picked);
             let room = (rw - inset * 2 - hint_w).max(0) as f32;
             let label = self.guard_label(&rows[idx].label, room);
+            // Phase 4b: the destructive ink clears 4.5:1 on the menu
+            // surface in every theme (a11y::ensure_contrast moves it).
+            let ground = self.palette_fill((0x16, 0x1b, 0x22));
+            let normal = if rows[idx].destructive {
+                crate::a11y::ensure_contrast((0xf8, 0x51, 0x49), ground, 4.5)
+            } else {
+                self.chrome_fg_or((0xc9, 0xd1, 0xd9))
+            };
             let seg = [Seg {
                 text: label,
                 fg: if picked {
                     self.palette_sel_text((0xf0, 0xf6, 0xfc))
                 } else {
-                    self.chrome_fg_or((0xc9, 0xd1, 0xd9))
+                    normal
                 },
                 style: 0,
             }];
@@ -9502,6 +9531,8 @@ impl Renderer {
     ) {
         let oy = self.tab_bar_h().round() as i32;
         let whole: Rect = (0, 0, width as i32, height as i32);
+        // Phase 4f: the nav pair's visibility follows the tabs on screen.
+        self.tab_count = tabs.len();
 
         // search bar (or the copy-mode hint), top-right below the tab bar;
         // it widens past 34 cells for a longer text
@@ -9849,7 +9880,7 @@ impl Renderer {
                 )),
             )];
             let tw = self.measure(&label, false);
-            let x = self.tab_controls(width)[0].0 - tw.ceil() as i32 - 18 - elevated_w;
+            let x = self.controls_left(width) - tw.ceil() as i32 - 18 - elevated_w;
             if x >= end + 12 {
                 self.draw_run(
                     &label,
@@ -9865,7 +9896,7 @@ impl Renderer {
         if let Some(text) = elevated_label {
             let label = [Seg::plain(text, elevated_color)];
             let tw = self.measure(&label, false);
-            let x = self.tab_controls(width)[0].0 - tw.ceil() as i32 - 12;
+            let x = self.controls_left(width) - tw.ceil() as i32 - 12;
             if x >= end + 12 {
                 self.draw_run(
                     &label,
@@ -9879,13 +9910,19 @@ impl Renderer {
             }
         }
 
-        for (i, (rect, glyph)) in self
-            .tab_controls(width)
-            .iter()
-            .zip(["‹", "›", "+", ""])
-            .enumerate()
-        {
+        let nav_glyphs = [
+            crate::lang::chevron_left(),
+            crate::lang::chevron_right(),
+            "+",
+            "",
+        ];
+        for (i, (rect, glyph)) in self.tab_controls(width).iter().zip(nav_glyphs).enumerate() {
             let (bx, by, bw, bh) = *rect;
+            // Phase 4f: the hidden nav pair draws nothing; its space is
+            // reclaimed by the tab strip.
+            if bw == 0 || bh == 0 {
+                continue;
+            }
             push_rect(out, whole, bx, by, bw, bh, c4(bar_bg, 255));
             if i == 3 {
                 // A compact chevron independent of the terminal font's glyph metrics.
@@ -9905,7 +9942,15 @@ impl Renderer {
                 }
                 continue;
             }
-            let seg = [Seg::plain(glyph, self.chrome_fg())];
+            // Phase 4f: dim (not hide) at the first/last tab — the pair
+            // still reads as navigation, and chrome::tab_control no-ops.
+            let at_end = (i == 0 && active == 0) || (i == 1 && active + 1 >= tabs.len());
+            let ink = if at_end {
+                self.muted_color((0x6e, 0x76, 0x81))
+            } else {
+                self.chrome_fg()
+            };
+            let seg = [Seg::plain(glyph, ink)];
             let gw = self.measure(&seg, false);
             self.draw_run(
                 &seg,
@@ -10045,14 +10090,36 @@ impl Renderer {
     }
 
     /// Previous tab, next tab, new tab, and shell menu; reserve before layout.
+    /// Phase 4f: with one tab the prev/next pair is hidden and its space is
+    /// RECLAIMED (the new-tab button slides right); with more tabs they
+    /// show, dimmed at the first/last tab. `tab_count` is stamped by
+    /// draw_chrome each frame, so hits and drawing agree.
     pub fn tab_controls(&self, width: usize) -> [Rect; 4] {
         // The session-file button sits between these controls and the gear.
         let (session_x, _, bw, _) = self.session_button_rect(width);
         let h = self.tab_bar_h().round() as i32;
-        let mut controls = std::array::from_fn(|i| (session_x - (4 - i as i32) * bw, 0, bw, h));
-        controls[3].0 =
-            (self.shell_menu_end.max(self.tabs_x0()) + 4).min((controls[0].0 - bw).max(0));
+        let mut controls = [(0, 0, 0, 0); 4];
+        controls[2] = (session_x - 2 * bw, 0, bw, h);
+        controls[3] = (session_x - bw, 0, bw, h);
+        if self.tab_count > 1 {
+            controls[0] = (session_x - 4 * bw, 0, bw, h);
+            controls[1] = (session_x - 3 * bw, 0, bw, h);
+        }
+        let leftmost = self.controls_left(width);
+        controls[3].0 = (self.shell_menu_end.max(self.tabs_x0()) + 4).min((leftmost - bw).max(0));
         controls
+    }
+
+    /// The left edge of the visible control block: prev when the nav pair
+    /// shows, else the new-tab button. The tab strip and the bar badges
+    /// reserve up to this edge.
+    fn controls_left(&self, width: usize) -> i32 {
+        let (session_x, _, bw, _) = self.session_button_rect(width);
+        if self.tab_count > 1 {
+            session_x - 4 * bw
+        } else {
+            session_x - 2 * bw
+        }
     }
 
     pub fn tab_control_hit(&self, width: usize, px: f64, py: f64) -> Option<usize> {
@@ -10246,7 +10313,7 @@ impl Renderer {
     ) -> Vec<(usize, i32, i32)> {
         let x0 = self.tabs_x0();
         let available =
-            (self.tab_controls(width)[0].0 - self.settings_button_rect(width).2 - 8 - x0).max(0);
+            (self.controls_left(width) - self.settings_button_rect(width).2 - 8 - x0).max(0);
         if titles.is_empty() || available == 0 {
             return Vec::new();
         }
@@ -11517,7 +11584,8 @@ mod tests {
 
     #[test]
     fn tab_viewport_keeps_active_visible_and_clear_of_controls() {
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.tab_count = 20;
         let titles = vec!["a long terminal title"; 20];
         for width in [400, 800, 1600] {
             for active in 0..titles.len() {
@@ -11568,6 +11636,7 @@ mod tests {
     #[test]
     fn tab_controls_hit_the_drawn_buttons_and_hide_with_the_bar() {
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.tab_count = 3;
         for (i, (x, y, w, h)) in r.tab_controls(800).into_iter().enumerate() {
             assert_eq!(
                 r.tab_control_hit(800, (x + w / 2) as f64, (y + h / 2) as f64),
@@ -11581,6 +11650,59 @@ mod tests {
             r.tab_control_hit(800, (x + w / 2) as f64, (y + h / 2) as f64),
             None
         );
+    }
+
+    /// Phase 4f: one tab hides the prev/next pair and RECLAIMS its space
+    /// (the tab strip grows into it); more tabs show the pair, and the
+    /// click guard no-ops at the first/last tab (dimmed, not hidden).
+    #[test]
+    fn one_tab_hides_the_nav_pair_and_reclaims_its_space() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let w = 1000;
+        r.tab_count = 1;
+        let one = r.tab_controls(w);
+        assert_eq!(one[0], (0, 0, 0, 0), "prev hidden with one tab");
+        assert_eq!(one[1], (0, 0, 0, 0), "next hidden with one tab");
+        assert!(one[2].2 > 0 && one[3].2 > 0, "new-tab and shell menu stay");
+        assert_eq!(
+            r.tab_control_hit(w, (one[2].0 + one[2].2 / 2) as f64, 10.0),
+            Some(2)
+        );
+        r.tab_count = 3;
+        let many = r.tab_controls(w);
+        assert!(many[0].2 > 0 && many[1].2 > 0, "the pair shows with tabs");
+        // the reclaimed space moves the reserve edge right, so the tab
+        // strip may grow into it
+        r.tab_count = 1;
+        let left_one = r.controls_left(w);
+        r.tab_count = 3;
+        let left_many = r.controls_left(w);
+        assert!(
+            left_one > left_many,
+            "one tab reclaims the nav pair's space"
+        );
+        let titles = vec!["a long terminal title"; 20];
+        r.tab_count = 1;
+        let end_one = r
+            .tab_rects(w, &titles, 0)
+            .last()
+            .map(|t| t.1 + t.2)
+            .unwrap();
+        r.tab_count = 3;
+        let end_many = r
+            .tab_rects(w, &titles, 0)
+            .last()
+            .map(|t| t.1 + t.2)
+            .unwrap();
+        assert!(
+            end_one >= end_many,
+            "the strip reaches further with one tab"
+        );
+        // the click guard: dimmed arrows do nothing at the ends
+        assert_eq!(crate::chrome::tab_control(0, 0, 3), None);
+        assert_eq!(crate::chrome::tab_control(1, 2, 3), None);
+        assert!(crate::chrome::tab_control(0, 1, 3).is_some());
+        assert!(crate::chrome::tab_control(1, 1, 3).is_some());
     }
 
     #[test]
@@ -14122,6 +14244,8 @@ mod cache_tests {
                 &[MenuRow {
                     label: "نسخ".into(),
                     hint: "Ctrl+C".into(),
+                    separator: false,
+                    destructive: false,
                 }],
                 0,
             );

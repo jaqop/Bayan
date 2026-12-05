@@ -23,7 +23,7 @@ use crate::chrome::{self, Caption, LeftPress, TabControl};
 use crate::keyroute::CursorAreaEvent;
 use crate::{
     blur_forgets_held_keys, consume_guard_release, keybinds, link, mouse, prepare_window_close,
-    render, scrollbar, term, App, Orientation,
+    render, scrollbar, term, App, Orientation, PaletteRow,
 };
 
 /// The font zoom range, in points on top of the configured size.
@@ -313,7 +313,11 @@ impl App {
         let rows = self.palette_rows(&p.query);
         let layout = self.palette_geometry(rows.len(), p.sel);
         let (x, y) = (self.cursor_pos.x, self.cursor_pos.y);
-        let hit = layout.as_ref().and_then(|l| l.row_at(x, y));
+        let hit = layout
+            .as_ref()
+            .and_then(|l| l.row_at(x, y))
+            // Phase 4a: a divider is not a pressable row.
+            .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
         if state == ElementState::Pressed {
             if layout.is_some_and(|l| !l.contains(x, y)) {
                 self.palette = None;
@@ -355,9 +359,12 @@ impl App {
             return;
         };
         let count = self.palette_rows(&p.query).len();
+        let rows = self.palette_rows(&p.query);
         let hit = self
             .palette_geometry(count, p.sel)
-            .and_then(|l| l.row_at(self.cursor_pos.x, self.cursor_pos.y));
+            .and_then(|l| l.row_at(self.cursor_pos.x, self.cursor_pos.y))
+            // Phase 4a: hovering a divider selects nothing.
+            .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
         if let (Some(i), Some(p)) = (hit, self.palette.as_mut()) {
             if p.sel != i {
                 p.sel = i;
