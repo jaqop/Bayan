@@ -814,7 +814,9 @@ impl UserConfig {
     /// Content inset in logical pixels. Default 10. The settings stepper
     /// shows this, not the DPI-scaled size.
     pub fn padding_px(&self) -> i32 {
-        self.padding.unwrap_or(10).min(32) as i32
+        // UI/UX 5d: the prompt never touches the window edge; 14 logical px
+        // sits in the 12-16 band, still adjustable up to 32.
+        self.padding.unwrap_or(14).min(32) as i32
     }
 
     /// [`padding_px`] in physical pixels, so a 150% display does not clip
@@ -1076,8 +1078,8 @@ mod tests {
         assert!(d.confirm_close_on());
         assert_eq!(
             d.padding_px(),
-            10,
-            "a default gutter, not flush to the edge"
+            14,
+            "a default gutter in the 12-16 band, not flush to the edge"
         );
         let c: UserConfig = serde_json::from_str(
             r#"{"opacity":0.8,"shell":"pwsh.exe","hide_single_tab":true,
@@ -1093,10 +1095,10 @@ mod tests {
         let wild: UserConfig = serde_json::from_str(r#"{"opacity":0.05,"padding":500}"#).unwrap();
         assert_eq!(wild.opacity_level(), 0.5);
         assert_eq!(wild.padding_px(), 32);
-        assert_eq!(d.padding_px_at(1.0), 10);
-        assert_eq!(d.padding_px_at(1.5), 15);
-        assert_eq!(d.padding_px_at(2.0), 20);
-        assert_eq!(d.padding_px_at(0.0), 10);
+        assert_eq!(d.padding_px_at(1.0), 14);
+        assert_eq!(d.padding_px_at(1.5), 21);
+        assert_eq!(d.padding_px_at(2.0), 28);
+        assert_eq!(d.padding_px_at(0.0), 14);
         assert!(d.padding_px_at(1.5) >= d.scrollbar.width_px_at(1.5));
     }
 

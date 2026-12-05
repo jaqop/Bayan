@@ -731,13 +731,14 @@ mod tests {
 
     #[test]
     fn scale_one_and_a_half_track_is_not_a_resize() {
-        // 8×1.5 = 12, padding 10×1.5 = 15. The bar is 12px of that 15, so it
-        // is not clipped to an unscaled 10. Any pixel of the track, including
-        // one the 2px grip would claim, is a scrollbar press.
+        // 8×1.5 = 12, padding 14×1.5 = 21 (UI/UX 5d default gutter). The bar
+        // is 12px of that 21, so it is not clipped to an unscaled value. Any
+        // pixel of the track, including one the 2px grip would claim, is a
+        // scrollbar press.
         let cfg = crate::config::UserConfig::default();
         let pad = cfg.padding_px_at(1.5) as f64;
         let width = cfg.scrollbar.width_px_at(1.5) as f64;
-        assert_eq!((pad, width), (15.0, 12.0));
+        assert_eq!((pad, width), (21.0, 12.0));
         assert!(width < pad, "scaled padding has room for the scaled bar");
         let used = width.min(pad);
         let w = 1280.0;
