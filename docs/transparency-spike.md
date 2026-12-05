@@ -1,8 +1,16 @@
 # Phase 6 — content-only transparency: feasibility note
 
 Investigation only. No production code changed. Companion probe:
-`examples/transparency_spike.rs` (compiles; **not run** as part of this
-charter — running it is a manual visual check, steps below).
+`examples/transparency_spike.rs`.
+
+**Result (run 2026-12-06 at the owner's request, this machine):**
+`cargo run --example transparency_spike` printed
+`supported alpha modes: [Auto, Inherit, Opaque, PostMultiplied, PreMultiplied]`
+and `selected alpha mode: PreMultiplied`, configured the composition
+swapchain without error, and presented a translucent premultiplied clear.
+The `DxgiFromVisual` path works end-to-end from a plain winit HWND on
+wgpu 30 — the feasibility question is answered **yes** here. The risk
+list below still governs app integration (perf, capture, DPI, RenderDoc).
 
 ## Question
 
