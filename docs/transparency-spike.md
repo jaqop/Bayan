@@ -6,11 +6,18 @@ Investigation only. No production code changed. Companion probe:
 **Result (run 2026-12-06 at the owner's request, this machine):**
 `cargo run --example transparency_spike` printed
 `supported alpha modes: [Auto, Inherit, Opaque, PostMultiplied, PreMultiplied]`
-and `selected alpha mode: PreMultiplied`, configured the composition
-swapchain without error, and presented a translucent premultiplied clear.
-The `DxgiFromVisual` path works end-to-end from a plain winit HWND on
-wgpu 30 — the feasibility question is answered **yes** here. The risk
-list below still governs app integration (perf, capture, DPI, RenderDoc).
+and `selected alpha mode: PreMultiplied` — mode negotiation and composition
+swapchain creation work from a plain winit HWND on wgpu 30.
+
+**Visual blending, first run: FAILED.** The owner's screenshot showed an
+opaque rectangle, not a see-through pane. Cause: a plain HWND keeps an
+opaque redirection bitmap, so the visual's alpha blends against that
+bitmap instead of the desktop. The spike now sets
+`WS_EX_NOREDIRECTIONBITMAP` on the HWND before surface creation (the
+XAML-islands / Windows-Terminal prerequisite) and prints the chosen
+format (`Bgra8UnormSrgb` here). Second run pending the owner's eyes;
+until it is confirmed see-through, treat visual transparency as
+**unverified**, and the go/no-go below as conditional on it.
 
 ## Question
 

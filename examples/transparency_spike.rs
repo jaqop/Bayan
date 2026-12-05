@@ -48,6 +48,30 @@ mod imp {
                 .with_decorations(false)
                 .with_inner_size(winit::dpi::LogicalSize::new(640.0, 400.0));
             let window = Arc::new(el.create_window(attrs).expect("create_window"));
+            // A plain HWND keeps an opaque redirection bitmap; the
+            // composition visual's alpha would blend against THAT, not the
+            // desktop (first run showed an opaque rectangle). Removing the
+            // redirection bitmap is what XAML islands / Windows Terminal do.
+            {
+                use windows_sys::Win32::UI::WindowsAndMessaging::{
+                    GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_NOREDIRECTIONBITMAP,
+                };
+                use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+                if let Ok(handle) = window.window_handle() {
+                    if let RawWindowHandle::Win32(h) = handle.as_raw() {
+                        let hwnd = h.hwnd.get() as windows_sys::Win32::Foundation::HWND;
+                        // SAFETY: extended-style read/write on our own window.
+                        unsafe {
+                            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                            SetWindowLongPtrW(
+                                hwnd,
+                                GWL_EXSTYLE,
+                                ex | WS_EX_NOREDIRECTIONBITMAP as isize,
+                            );
+                        }
+                    }
+                }
+            }
             let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
                 backends: wgpu::Backends::DX12,
                 backend_options: wgpu::BackendOptions {
@@ -88,6 +112,7 @@ mod imp {
                 caps.alpha_modes[0]
             };
             println!("selected alpha mode: {alpha_mode:?}");
+            println!("surface format: {:?}", caps.formats[0]);
             let size = window.inner_size();
             let config = wgpu::SurfaceConfiguration {
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
