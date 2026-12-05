@@ -201,6 +201,10 @@ struct Scenario {
     settle: u64,
     ci_safe: bool,
     click: Option<(f64, f64, bool)>,
+    /// Files planted under the fresh home before launch: (relative path, body).
+    plant: Vec<(&'static str, &'static str)>,
+    /// A directory under the fresh home passed as the pane's `-d` start folder.
+    cwd: Option<&'static str>,
     assert: Box<dyn Fn(&Bmp, u32) -> Result<(), String>>,
 }
 
@@ -273,6 +277,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 10,
             ci_safe: false,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, dpi| {
                 let top = (60.0 * dpi as f64 / 96.0) as usize;
                 let gh = b.h - top;
@@ -293,6 +299,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 10,
             ci_safe: false,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, dpi| {
                 let (a, c, d, e) = band(b, dpi, 0.05, 0.62, 0.95, 0.67);
                 let n = b.ink_count(a, c, d, e);
@@ -309,6 +317,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 10,
             ci_safe: false,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, _dpi| red_border_check(b)),
         },
         Scenario {
@@ -317,6 +327,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 10,
             ci_safe: false,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, _dpi| red_border_check(b)),
         },
         Scenario {
@@ -325,6 +337,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 10,
             ci_safe: true,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, _dpi| {
                 // find an ink row-band flush right with nothing at left
                 let (br, bg, bb) = b.pixel(2, (b.h as f64 * 0.95) as usize);
@@ -370,6 +384,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 10,
             ci_safe: true,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, _dpi| {
                 let (br, bg, bb) = b.pixel(2, (b.h as f64 * 0.95) as usize);
                 let mut y = (b.h as f64 * 0.08) as usize;
@@ -414,6 +430,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 4,
             ci_safe: true,
             click: Some((0.5, 0.5, true)),
+            plant: vec![],
+            cwd: None,
             assert: Box::new(assert_ink_region(0.55, 0.30, 0.95, 0.80)),
         },
         Scenario {
@@ -422,7 +440,42 @@ fn scenarios() -> Vec<Scenario> {
             settle: 3,
             ci_safe: true,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
+        },
+        Scenario {
+            // M42: the project-search palette walks the pane's folder on a
+            // background thread and renders hits. The planted tree carries a
+            // plain Arabic line, a diacritized one, an alef variant and a
+            // match in a subfolder; the bare query must match ALL FOUR
+            // (tashkeel-insensitive loose matching, recursion) while the
+            // unrelated file stays out. Four hit rows draw far more ink than
+            // the one short status row a no-match palette shows.
+            name: "project-search",
+            env: vec![("BAYAN_PROJECT_SEARCH", "مرحبا".into())],
+            settle: 4,
+            ci_safe: true,
+            click: None,
+            plant: vec![
+                ("proj/notes.txt", "hello from the planted tree\nمرحبا بالعالم\n"),
+                ("proj/diacritics.txt", "مَرْحَبًا بِالْعَالَم\n"),
+                ("proj/alef.txt", "مرحباً بالعالم\n"),
+                ("proj/sub/deep.txt", "مرحبا من المجلد الفرعي\n"),
+                ("proj/other.txt", "unrelated content\n"),
+            ],
+            cwd: Some("proj"),
+            assert: Box::new(|b, dpi| {
+                let (a, c, d, e) = band(b, dpi, 0.06, 0.18, 0.94, 0.85);
+                let n = b.ink_count(a, c, d, e);
+                // Calibrated locally: four hit rows ink ~86k samples, the
+                // no-match status row ~54k; 68k keeps >20% margin both ways.
+                if n < 68000 {
+                    Err(format!("project-search card drew only {n} ink samples (want >= 68000): hits missing?"))
+                } else {
+                    Ok(())
+                }
+            }),
         },
         Scenario {
             name: "guard-card",
@@ -430,6 +483,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 3,
             ci_safe: true,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
         },
         Scenario {
@@ -438,6 +493,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 3,
             ci_safe: true,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(assert_ink_region(0.20, 0.15, 0.80, 0.80)),
         },
         Scenario {
@@ -446,6 +503,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 4,
             ci_safe: true,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(assert_ink_region(0.10, 0.20, 0.90, 0.80)),
         },
         Scenario {
@@ -457,6 +516,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 6,
             ci_safe: false,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, _dpi| {
                 let mut n = 0;
                 for y in 0..b.h {
@@ -483,6 +544,8 @@ fn scenarios() -> Vec<Scenario> {
             settle: 10,
             ci_safe: false,
             click: None,
+            plant: vec![],
+            cwd: None,
             assert: Box::new(|b, dpi| {
                 let top = (60.0 * dpi as f64 / 96.0) as usize;
                 let gh = b.h - top;
@@ -542,10 +605,20 @@ fn run_scenario(exe: &Path, sc: &Scenario) -> bool {
         fs::create_dir_all(home.join(".bayan")).and_then(|_| fs::create_dir_all(&temp)).map_err(|e| e.to_string())?;
         fs::write(home.join(".bayan").join("config.json"), "{\"font_family\":\"Kawkab Mono\",\"font_size\":16.0,\"padding\":0,\"opacity\":1.0,\"cursor_blink\":false,\"shell\":\"powershell.exe\",\"scroll\":{\"smooth\":false}}").map_err(|e| e.to_string())?;
         fs::write(home.join(".bayan").join("session.json"), "{\"tabs\":[],\"active\":0,\"window\":{\"x\":50,\"y\":50,\"w\":1000,\"h\":700,\"maximized\":false}}").map_err(|e| e.to_string())?;
+        for (rel, body) in &sc.plant {
+            let p = home.join(rel);
+            if let Some(parent) = p.parent() {
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            fs::write(&p, body).map_err(|e| e.to_string())?;
+        }
         let log = temp.join("bayan_profile.log");
         let stderr_path = root.join("stderr.txt");
         let stderr_file = fs::File::create(&stderr_path).map_err(|e| e.to_string())?;
         let mut cmd = Command::new(exe);
+        if let Some(dir) = sc.cwd {
+            cmd.arg("-d").arg(home.join(dir));
+        }
         cmd.env("USERPROFILE", &home)
             .env("HOME", &home)
             .env("TEMP", &temp)

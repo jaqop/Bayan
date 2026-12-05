@@ -1118,7 +1118,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`
       clean. The dependency graph was compile-checked on Rust 1.89 locally
       (`cargo +1.89 check --all-targets`, clean), so the new crates fit the
-      MSRV floor. Not verified here: a live GUI capture of the palette mode.
+      MSRV floor. Proven live: the `project-search` gui-smoke scenario
+      (dev-hooks release, new `BAYAN_PROJECT_SEARCH=<query>` hook) plants a
+      tree holding a plain Arabic line, a fully diacritized one, an alef
+      variant and a match in a subfolder, plus an unrelated file; the bare
+      query «مرحبا» returns exactly the four matching rows as
+      `path:line:col` labels (footer «نتيجة 4»), the unrelated file stays
+      out, and the card-ink threshold was calibrated against a zero-hit
+      control (~86k vs ~54k samples, gate 68k). Full local gui-smoke suite:
+      14/14 PASS.
 
 ## SSH tabs and the session multiplexer
 

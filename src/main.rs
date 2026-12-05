@@ -7803,6 +7803,20 @@ impl App {
             let q = v.to_str().unwrap_or("").to_string();
             self.open_palette(if q == "1" { String::new() } else { q });
         }
+        // BAYAN_PROJECT_SEARCH=<query>: open the project-search palette at
+        // startup with the query already walking the pane's folder, so hits
+        // can be captured without injecting keystrokes (the debug-hook rule)
+        if let Some(v) = dev_hook("BAYAN_PROJECT_SEARCH") {
+            let q = v.to_str().unwrap_or("").to_string();
+            self.open_project_search();
+            if self.project.is_some() {
+                if let Some(p) = self.palette.as_mut() {
+                    p.query = q;
+                    p.sel = 0;
+                }
+                self.sync_project_search();
+            }
+        }
         // BAYAN_TOAST=<title|1>: fire a sample toast at startup (M19
         // verification; a custom value becomes the title, so direction
         // experiments run without rebuilding)
