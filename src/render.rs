@@ -5494,7 +5494,7 @@ impl Renderer {
             y,
             pw,
             th,
-            c4(self.surface((0x0d, 0x11, 0x14)), 235),
+            c4(self.surface((0x0d, 0x11, 0x14)), 255),
         );
         let link_c = self.accent_color(LINK_UNDER);
         push_rect(out, rect, px, y, pw, 1, c4(link_c, 255));
@@ -7630,7 +7630,7 @@ impl Renderer {
         } else {
             (0x3d, 0x8f, 0xd1)
         };
-        push_rect(out, whole, x, y, w, h, c4(bg, 235));
+        push_rect(out, whole, x, y, w, h, c4(bg, 255));
         push_rect(out, whole, x, y, 3, h, c4(accent, 255));
         let seg = [Seg::plain(text, (0xe6, 0xed, 0xf3))];
         let tw = self.measure(&seg, true).ceil() as i32;
@@ -7680,7 +7680,7 @@ impl Renderer {
             y - 3,
             w + 6,
             h + 6,
-            c4(self.surface((0x0d, 0x11, 0x14)), 235),
+            c4(self.surface((0x0d, 0x11, 0x14)), 255),
         );
         push_rect(
             out,
@@ -7829,7 +7829,7 @@ impl Renderer {
             y - 3,
             w + 6,
             h + 6,
-            c4(self.surface((0x0d, 0x11, 0x14)), 235),
+            c4(self.surface((0x0d, 0x11, 0x14)), 255),
         );
         push_rect(
             out,
@@ -8571,7 +8571,7 @@ impl Renderer {
             y,
             w,
             h,
-            c4(self.surface((0x1c, 0x21, 0x28)), 245),
+            c4(self.surface((0x1c, 0x21, 0x28)), 255),
         );
         self.draw_run(&segs, true, out, whole, (x + pad) as f32, y + 4, 1.0);
     }
@@ -8601,7 +8601,7 @@ impl Renderer {
                 y,
                 w,
                 h,
-                c4(self.surface((0x1c, 0x21, 0x28)), 235),
+                c4(self.surface((0x1c, 0x21, 0x28)), 255),
             );
             self.draw_run(&segs, true, out, whole, (x + pad) as f32, y, 1.0);
         }
@@ -13651,6 +13651,21 @@ mod cache_tests {
         assert_eq!(strips(&mut r).len(), 4, "four border strips");
         r.pane_swap_rect = None;
         assert!(strips(&mut r).is_empty(), "outline cleared on release");
+    }
+
+    /// UI/UX 2e: popup ink clears WCAG AA (4.5:1) on the popup surface for
+    /// the shipped themes — computed from the palette, not eyeballed.
+    #[test]
+    fn popup_ink_clears_wcag_aa_on_the_shipped_themes() {
+        for theme in [None, Some("dark".to_string()), Some("light".to_string())] {
+            let cfg = crate::config::UserConfig {
+                theme: theme.clone(),
+                ..Default::default()
+            };
+            let r = Renderer::new(1.0, &cfg, 0.0);
+            let ratio = crate::theme::contrast_ratio(r.card_ink(), r.surface((0x0d, 0x11, 0x14)));
+            assert!(ratio >= 4.5, "theme {theme:?}: contrast {ratio}");
+        }
     }
 
     /// M44: a hint chip draws at its column on a grid row, and clearing the
