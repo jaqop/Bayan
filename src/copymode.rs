@@ -208,6 +208,67 @@ pub(crate) fn hint() -> &'static str {
     )
 }
 
+/// M45: most (command, count) pairs one macro register keeps. A replay holds
+/// the pane lock per command, so a flood must end.
+pub(crate) const MACRO_CAP: usize = 256;
+
+/// What the letter after `q` / `@` means.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MacroAwait {
+    Record,
+    Replay,
+}
+
+/// M45: vim-style macros over copy-mode commands. Registers a-z hold pure
+/// (command, count) data, replayed through the same `copy_mode_apply` path a
+/// typed key uses — nothing is typed into the PTY or sent anywhere.
+#[derive(Default)]
+pub(crate) struct Macros {
+    registers: std::collections::HashMap<char, Vec<(Cmd, usize)>>,
+    recording: Option<char>,
+    last: Option<char>,
+}
+
+impl Macros {
+    pub(crate) fn recording(&self) -> Option<char> {
+        self.recording
+    }
+
+    pub(crate) fn start(&mut self, reg: char) {
+        if !reg.is_ascii_lowercase() {
+            return;
+        }
+        self.registers.insert(reg, Vec::new());
+        self.recording = Some(reg);
+    }
+
+    pub(crate) fn stop(&mut self) {
+        self.recording = None;
+    }
+
+    pub(crate) fn push(&mut self, cmd: Cmd, count: usize) {
+        if let Some(log) = self.recording.and_then(|r| self.registers.get_mut(&r)) {
+            if log.len() < MACRO_CAP {
+                log.push((cmd, count));
+            }
+        }
+    }
+
+    /// The log to replay; `@` means the last replayed register.
+    pub(crate) fn replay(&mut self, reg: char) -> Option<Vec<(Cmd, usize)>> {
+        let reg = if reg == '@' {
+            self.last?
+        } else if reg.is_ascii_lowercase() {
+            reg
+        } else {
+            return None;
+        };
+        let log = self.registers.get(&reg)?.clone();
+        self.last = Some(reg);
+        Some(log)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -443,6 +504,38 @@ mod tests {
         );
         assert_eq!(named(NamedKey::Tab, false), None);
         assert_eq!(letter(KeyCode::KeyZ, false, false), None);
+    }
+
+    #[test]
+    fn macros_record_stop_replay_and_bound() {
+        let mut m = Macros::default();
+        assert_eq!(m.recording(), None);
+        m.start('a');
+        assert_eq!(m.recording(), Some('a'));
+        m.push(Cmd::Motion(ViMotion::Down), 3);
+        m.push(Cmd::Select(SelectionType::Simple), 1);
+        m.stop();
+        m.push(Cmd::Top, 1); // after stop: not recorded
+        let log = m.replay('a').expect("register a");
+        assert_eq!(log.len(), 2);
+        assert_eq!(log[0], (Cmd::Motion(ViMotion::Down), 3));
+        // '@' replays the last register
+        assert_eq!(m.replay('@').expect("last"), log);
+        // unknown / invalid registers replay nothing
+        assert!(m.replay('b').is_none());
+        assert!(m.replay('A').is_none());
+        assert!(m.replay('1').is_none());
+        // a register is bounded
+        m.start('z');
+        for _ in 0..(MACRO_CAP + 10) {
+            m.push(Cmd::Top, 1);
+        }
+        m.stop();
+        assert_eq!(m.replay('z').expect("z").len(), MACRO_CAP);
+        // starting again clears the register
+        m.start('a');
+        m.stop();
+        assert!(m.replay('a').expect("a").is_empty());
     }
 
     #[test]

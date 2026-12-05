@@ -1319,10 +1319,16 @@ fn tab_label(base: &str, broadcast: bool, locked: bool, hidden: usize) -> String
 
 /// The top-right bar: the search query while searching (search owns the
 /// keys then, even in copy mode), else the copy-mode hint, else nothing.
-fn bar_text(search: Option<&str>, copy_mode: bool) -> Option<String> {
+fn bar_text(search: Option<&str>, copy_mode: bool, recording: Option<char>) -> Option<String> {
     match search {
         Some(q) => Some(format!("{}: {q}_", tr("بحث", "Search"))),
-        None => copy_mode.then(|| copymode::hint().to_string()),
+        None => copy_mode.then(|| {
+            let mut t = copymode::hint().to_string();
+            if let Some(reg) = recording {
+                t.push_str(&format!("  ● rec {reg}"));
+            }
+            t
+        }),
     }
 }
 
@@ -3075,6 +3081,8 @@ struct App {
     alt_seen: std::collections::HashMap<u64, bool>,
     search: Option<SearchState>,
     hints: Option<HintState>,
+    macros: copymode::Macros,
+    macro_await: Option<copymode::MacroAwait>,
     clipboard: Option<arboard::Clipboard>,
     /// Claude mode follows (alt screen + claude command) automatically;
     /// F2 switches to manual and back (EasyTer's toggle semantics).
@@ -3408,6 +3416,8 @@ impl App {
             alt_seen: std::collections::HashMap::new(),
             search: None,
             hints: None,
+            macros: copymode::Macros::default(),
+            macro_await: None,
             clipboard: None,
             auto_follow: true,
             claude_manual: false,
@@ -10296,6 +10306,52 @@ impl App {
         }
     }
 
+    /// M45: replay a recorded macro through the same apply path a typed key
+    /// uses, with one redraw at the end (M14). An exit command ends the
+    /// replay, as it ends the mode.
+    fn replay_macro(&mut self, log: Vec<(copymode::Cmd, usize)>) {
+        let mut exit = None;
+        {
+            let Some(s) = self.session() else {
+                return;
+            };
+            let layout = self.renderer.as_ref().zip(
+                self.tabs
+                    .get(self.active)
+                    .and_then(|tab| self.pane_rects().get(tab.focused).copied()),
+            );
+            for (cmd, times) in log {
+                let times = if matches!(cmd, copymode::Cmd::Motion(_)) {
+                    times.max(1)
+                } else {
+                    1
+                };
+                for _ in 0..times {
+                    s.copy_mode_apply(cmd, layout);
+                }
+                match cmd {
+                    copymode::Cmd::CopyAndExit => {
+                        exit = Some(true);
+                        break;
+                    }
+                    copymode::Cmd::Exit => {
+                        exit = Some(false);
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if let Some(copy) = exit {
+            if copy {
+                self.copy_selection(false);
+            }
+            self.exit_copy_mode();
+        }
+        self.invalidate_focused_links();
+        self.request_redraw();
+    }
+
     /// Paint one frame.
     ///
     /// Callers enter this only while the window is showing. The minimized
@@ -10639,21 +10695,25 @@ impl App {
                     px.width as usize,
                     px.height as usize,
                     &tab_infos,
-                    bar_text(self.search.as_ref().map(|s| s.query.as_str()), focused_copy)
-                        .map(|text| {
-                            // the count follows the query: `بحث: x_  2/17`
-                            let tail = self
-                                .search
-                                .as_ref()
-                                .map(|s| search_tail(s.status))
-                                .unwrap_or_default();
-                            if self.search.as_ref().is_some_and(|s| s.regex) {
-                                format!("[.*] {text}{tail}")
-                            } else {
-                                format!("{text}{tail}")
-                            }
-                        })
-                        .as_deref(),
+                    bar_text(
+                        self.search.as_ref().map(|s| s.query.as_str()),
+                        focused_copy,
+                        self.macros.recording(),
+                    )
+                    .map(|text| {
+                        // the count follows the query: `بحث: x_  2/17`
+                        let tail = self
+                            .search
+                            .as_ref()
+                            .map(|s| search_tail(s.status))
+                            .unwrap_or_default();
+                        if self.search.as_ref().is_some_and(|s| s.regex) {
+                            format!("[.*] {text}{tail}")
+                        } else {
+                            format!("{text}{tail}")
+                        }
+                    })
+                    .as_deref(),
                     focused_claude,
                     elevate::title_badge(self.elevated),
                 );
