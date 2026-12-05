@@ -1630,6 +1630,106 @@ fn monitor_work_areas(monitors: &[(i32, i32, u32, u32)]) -> Vec<(i32, i32, u32, 
     }
 }
 
+/// Phase 4d: the live monitor rectangles (screen coords), for clamping a
+/// popup to the work area it opens on. One EnumDisplayMonitors walk.
+fn live_monitor_rects() -> Vec<(i32, i32, u32, u32)> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::RECT;
+        use windows_sys::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC, HMONITOR};
+        unsafe extern "system" fn collect(
+            mon: HMONITOR,
+            _hdc: HDC,
+            _rect: *mut RECT,
+            data: isize,
+        ) -> windows_sys::core::BOOL {
+            use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO};
+            // SAFETY: `data` points at the Vec below, alive for the whole
+            // walk; `mon` is a system handle only read by GetMonitorInfoW;
+            // MONITORINFO is a plain integer/RECT struct, zeroed with
+            // cbSize set before the only read.
+            unsafe {
+                let out = &mut *(data as *mut Vec<(i32, i32, u32, u32)>);
+                let mut info: MONITORINFO = std::mem::zeroed();
+                info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+                if GetMonitorInfoW(mon, &mut info) != 0 {
+                    let r = info.rcMonitor;
+                    out.push((
+                        r.left,
+                        r.top,
+                        (r.right - r.left).max(0) as u32,
+                        (r.bottom - r.top).max(0) as u32,
+                    ));
+                }
+            }
+            1
+        }
+        let mut out: Vec<(i32, i32, u32, u32)> = Vec::new();
+        // SAFETY: a null hdc/clip enumerates every display monitor; `out`
+        // lives until the call returns and is only touched by `collect`.
+        unsafe {
+            EnumDisplayMonitors(
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                Some(collect),
+                &mut out as *mut _ as isize,
+            );
+        }
+        out
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
+/// Phase 4d: keep the whole menu card inside the monitor WORK area that
+/// holds the window, in window-local coordinates. `work` rects are screen
+/// coords. Falls back to the window edge when no work area intersects it.
+/// Pure, so a negative-origin monitor is unit-tested.
+fn clamp_menu_to_work(
+    at: (f64, f64),
+    menu: (i32, i32),
+    win_pos: (i32, i32),
+    win_size: (u32, u32),
+    work: &[(i32, i32, u32, u32)],
+) -> (f64, f64) {
+    let (mw, mh) = (menu.0 as i64, menu.1 as i64);
+    let (wx, wy) = (win_pos.0 as i64, win_pos.1 as i64);
+    let (ww, wh) = (win_size.0 as i64, win_size.1 as i64);
+    let cx = wx + ww / 2;
+    let cy = wy + wh / 2;
+    let holder = work
+        .iter()
+        .find(|&&(x, y, w, h)| {
+            cx >= x as i64 && cx < x as i64 + w as i64 && cy >= y as i64 && cy < y as i64 + h as i64
+        })
+        .or_else(|| {
+            work.iter().find(|&&(x, y, w, h)| {
+                (x as i64) < wx + ww
+                    && wx < x as i64 + w as i64
+                    && (y as i64) < wy + wh
+                    && wy < y as i64 + h as i64
+            })
+        });
+    let (lx, ly, lw, lh) = match holder {
+        Some(&(x, y, w, h)) => {
+            let x0 = (x as i64).max(wx);
+            let y0 = (y as i64).max(wy);
+            let x1 = (x as i64 + w as i64).min(wx + ww);
+            let y1 = (y as i64 + h as i64).min(wy + wh);
+            (x0 - wx, y0 - wy, (x1 - x0).max(0), (y1 - y0).max(0))
+        }
+        None => (0, 0, ww, wh),
+    };
+    let max_x = (lw - mw).max(0);
+    let max_y = (lh - mh).max(0);
+    (
+        (at.0 as i64).clamp(lx, lx + max_x) as f64,
+        (at.1 as i64).clamp(ly, ly + max_y) as f64,
+    )
+}
+
 /// A corrupt session file must not take the app down: back it up beside
 /// itself (`session.json.bad`) and start clean, with one non-blocking
 /// notice. `None` when the file is absent or parses.
@@ -2087,6 +2187,9 @@ enum PaletteRow {
     LayoutSaveAs(String),
     /// open the save-layout input
     OpenSaveLayout,
+    /// Phase 4a: a group divider. Never selectable, never run; arrow
+    /// navigation and hit-testing skip it, and a query drops it.
+    Separator,
 }
 
 /// Rows of the right-click menu, most used first. Each one is a keymap
@@ -2096,24 +2199,39 @@ fn context_menu_rows(
     panes: usize,
     zoomed: bool,
     broadcast: bool,
+    clipboard_has_text: bool,
 ) -> Vec<(PaletteRow, String)> {
     use keybinds::Action::*;
     let mut rows = Vec::new();
-    let mut add = |a: keybinds::Action, label: &str| {
+    let add = |rows: &mut Vec<(PaletteRow, String)>, a: keybinds::Action, label: &str| {
         rows.push((PaletteRow::Builtin(a), label.to_string()));
     };
+    let sep = |rows: &mut Vec<(PaletteRow, String)>| {
+        if !rows.is_empty() && !matches!(rows.last(), Some((PaletteRow::Separator, _))) {
+            rows.push((PaletteRow::Separator, String::new()));
+        }
+    };
+    // Clipboard: copy only with a selection (then it leads), select-all
+    // always, paste only when the clipboard actually holds text.
     if has_selection {
-        add(Copy, Copy.label());
-        add(CopyClean, CopyClean.label());
+        add(&mut rows, Copy, Copy.label());
+        add(&mut rows, CopyClean, CopyClean.label());
     }
-    // Always offered: selecting the buffer is also the way to start a copy
-    // when nothing is selected yet.
-    add(SelectAll, SelectAll.label());
-    for a in [Paste, CopyLastOutput, Search, SplitH, SplitV] {
-        add(a, a.label());
+    add(&mut rows, SelectAll, SelectAll.label());
+    if clipboard_has_text {
+        add(&mut rows, Paste, Paste.label());
     }
+    add(&mut rows, CopyLastOutput, CopyLastOutput.label());
+    // Search
+    sep(&mut rows);
+    add(&mut rows, Search, Search.label());
+    // Panes / split
+    sep(&mut rows);
+    add(&mut rows, SplitH, SplitH.label());
+    add(&mut rows, SplitV, SplitV.label());
     if panes > 1 {
         add(
+            &mut rows,
             ZoomPane,
             if zoomed {
                 tr("إلغاء تكبير اللوحة", "Unzoom pane")
@@ -2122,6 +2240,7 @@ fn context_menu_rows(
             },
         );
         add(
+            &mut rows,
             Broadcast,
             if broadcast {
                 tr("إيقاف الكتابة في كل اللوحات", "Stop typing to all panes")
@@ -2130,15 +2249,22 @@ fn context_menu_rows(
             },
         );
     }
+    // Tabs
+    sep(&mut rows);
     for action in [NewTab, DuplicateTab] {
-        add(action, action.label());
+        add(&mut rows, action, action.label());
     }
     rows.push((
         PaletteRow::OpenShellMenu,
         tr("تبويب جديد بطرفية…", "New tab with shell…").to_string(),
     ));
-    for a in [NewGroup, RenameTab, ClosePane, Settings, BidiToggle] {
-        rows.push((PaletteRow::Builtin(a), a.label().to_string()));
+    for a in [NewGroup, RenameTab] {
+        add(&mut rows, a, a.label());
+    }
+    // Settings
+    sep(&mut rows);
+    for a in [Settings, BidiToggle] {
+        add(&mut rows, a, a.label());
     }
     rows
 }
@@ -2886,6 +3012,10 @@ fn filter_palette_rows(rows: Vec<(PaletteRow, String)>, query: &str) -> Vec<(Pal
     let mut out = Vec::new();
     let mut fuzzy: Vec<(i32, usize, (PaletteRow, String))> = Vec::new();
     for (i, row) in rows.into_iter().enumerate() {
+        // Phase 4a: a divider never matches a query.
+        if matches!(row.0, PaletteRow::Separator) {
+            continue;
+        }
         let label = row.1.to_lowercase();
         if label.contains(&q) {
             out.push(row);
@@ -2989,14 +3119,28 @@ fn menu_view_sel(sel: usize, n: usize) -> usize {
 }
 
 /// Arrow movement from the no-selection state enters at the near end.
-fn menu_arrow_sel(sel: usize, step: i32, n: usize) -> usize {
-    if n == 0 {
+/// Phase 4a: dividers are skipped — `selectable[i]` is false for them.
+fn menu_arrow_sel(sel: usize, step: i32, selectable: &[bool]) -> usize {
+    let n = selectable.len();
+    if n == 0 || !selectable.iter().any(|&s| s) {
         return MENU_NO_SEL;
     }
-    if sel == MENU_NO_SEL {
-        return if step > 0 { 0 } else { n - 1 };
+    let mut at = if sel == MENU_NO_SEL {
+        let near = if step > 0 { 0 } else { n - 1 };
+        if selectable[near] {
+            return near;
+        }
+        near
+    } else {
+        sel.min(n - 1)
+    };
+    for _ in 0..n {
+        at = keyroute::cycle(at, step, n);
+        if selectable[at] {
+            return at;
+        }
     }
-    keyroute::cycle(sel, step, n)
+    MENU_NO_SEL
 }
 
 /// Unique prefix-free lowercase labels: a..z for a small viewport, otherwise
@@ -3300,6 +3444,9 @@ struct App {
     settings_focus: Option<usize>,
     /// Phase 2b: pending debounced settings write (armed by remember).
     settings_save: SaveDebounce,
+    /// Phase 4c: does the clipboard hold text? Sampled when the context
+    /// menu opens, so Paste hides when there is nothing to paste.
+    menu_clipboard_text: bool,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -3645,6 +3792,7 @@ impl App {
             settings_query: String::new(),
             settings_focus: None,
             settings_save: SaveDebounce::default(),
+            menu_clipboard_text: false,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -4800,12 +4948,14 @@ impl App {
             }
             Key::Named(k @ (NamedKey::ArrowDown | NamedKey::ArrowUp)) => {
                 let step = if *k == NamedKey::ArrowUp { -1 } else { 1 };
-                let n = self
-                    .palette_rows(&self.palette.as_ref().unwrap().query.clone())
-                    .len();
-                if n > 0 {
+                let rows = self.palette_rows(&self.palette.as_ref().unwrap().query.clone());
+                let selectable: Vec<bool> = rows
+                    .iter()
+                    .map(|(r, _)| !matches!(r, PaletteRow::Separator))
+                    .collect();
+                if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
-                    p.sel = menu_arrow_sel(p.sel, step, n);
+                    p.sel = menu_arrow_sel(p.sel, step, &selectable);
                 }
             }
             Key::Named(NamedKey::Enter) => {
@@ -4953,6 +5103,8 @@ impl App {
             self.cancel_project_search();
         }
         match row {
+            // Phase 4a: a divider does nothing, ever.
+            PaletteRow::Separator => {}
             // the SAME dispatch a keybinding uses, not a parallel copy
             PaletteRow::Builtin(a) => self.perform_action(a, el),
             PaletteRow::Shell(command) => {
@@ -9875,7 +10027,15 @@ impl App {
             self.tabs.get(self.active).map_or((1, false, false), |t| {
                 (t.panes.len(), t.zoomed, t.broadcast)
             });
-        let mut rows = context_menu_rows(self.has_selection(), panes, zoomed, broadcast);
+        let mut rows = context_menu_rows(
+            self.has_selection(),
+            panes,
+            zoomed,
+            broadcast,
+            self.menu_clipboard_text,
+        );
+        // SSH / sessions group
+        rows.push((PaletteRow::Separator, String::new()));
         rows.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
         rows.push((
             PaletteRow::OpenSshIdentity,
@@ -9887,6 +10047,13 @@ impl App {
                 rows.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             }
         }
+        // Phase 4b: Close pane sits alone at the bottom, in the destructive
+        // ink; the confirm-close guard itself is unchanged.
+        rows.push((PaletteRow::Separator, String::new()));
+        rows.push((
+            PaletteRow::Builtin(keybinds::Action::ClosePane),
+            keybinds::Action::ClosePane.label().to_string(),
+        ));
         rows
     }
 
@@ -9894,9 +10061,14 @@ impl App {
     /// clicked. It is the palette in menu mode, so the keyboard, the wheel
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
+        // Phase 4c: sample the clipboard once, at open time.
+        self.menu_clipboard_text = self
+            .clipboard()
+            .and_then(|c| c.get_text().ok())
+            .is_some_and(|t| !t.is_empty());
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
-        // UI/UX 4g: the menu never opens past the window edge (the window
-        // itself is clamped to a monitor work area at restore).
+        // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
+        // and never past the monitor WORK area (taskbar included) either.
         if let Some(w) = &self.window {
             let size = w.inner_size();
             let scale = w.scale_factor();
@@ -9905,6 +10077,15 @@ impl App {
             let mh = (n * 30.0 + 16.0) * scale;
             at.0 = at.0.clamp(0.0, (size.width as f64 - mw).max(0.0));
             at.1 = at.1.clamp(0.0, (size.height as f64 - mh).max(0.0));
+            let pos = w.outer_position().unwrap_or_default();
+            let work = monitor_work_areas(&live_monitor_rects());
+            at = clamp_menu_to_work(
+                at,
+                (mw.ceil() as i32, mh.ceil() as i32),
+                (pos.x, pos.y),
+                (size.width, size.height),
+                &work,
+            );
         }
         self.open_palette_rows(PaletteMode::ContextMenu { at }, String::new(), Vec::new());
         // UI/UX 4d: nothing is pre-highlighted; hover or the first arrow
@@ -11029,6 +11210,8 @@ impl App {
                         PaletteRow::PickArabicFont(Some(f)) => Some(f.clone()),
                         _ => None,
                     },
+                    separator: matches!(row, PaletteRow::Separator),
+                    destructive: matches!(row, PaletteRow::Builtin(keybinds::Action::ClosePane)),
                     label,
                 })
                 .collect();
@@ -14650,7 +14833,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
 
     #[test]
     fn the_context_menu_uses_the_action_labels() {
-        let rows = context_menu_rows(true, 2, false, false);
+        let rows = context_menu_rows(true, 2, false, false, true);
         let label = |a: keybinds::Action| {
             rows.iter()
                 .find(|(r, _)| r == &PaletteRow::Builtin(a))
@@ -14683,7 +14866,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             keybinds::Action::DuplicateTab.label(),
             "duplicating a tab is one click, not shortcut-only"
         );
-        let zoomed = context_menu_rows(false, 2, true, true);
+        let zoomed = context_menu_rows(false, 2, true, true, true);
         let zoom = zoomed
             .iter()
             .find(|(r, _)| r == &PaletteRow::Builtin(keybinds::Action::ZoomPane))
@@ -15108,13 +15291,119 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
 
     #[test]
     fn a_menu_opens_unselected_and_arrows_enter_at_the_near_end() {
+        let all = [true; 5];
         assert_eq!(menu_view_sel(MENU_NO_SEL, 5), 5, "no row highlighted");
         assert_eq!(menu_view_sel(2, 5), 2);
         assert_eq!(menu_view_sel(9, 5), 4, "clamped");
-        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 5), 0);
-        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, 5), 4);
-        assert_eq!(menu_arrow_sel(0, -1, 5), 4, "wraps");
-        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 0), MENU_NO_SEL);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &all), 0);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, &all), 4);
+        assert_eq!(menu_arrow_sel(0, -1, &all), 4, "wraps");
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &[]), MENU_NO_SEL);
+    }
+
+    /// Phase 4a: arrows step over dividers in both directions, from the
+    /// no-selection state and from a row, wrapping across the ends.
+    #[test]
+    fn menu_arrows_skip_separators() {
+        // rows: 0 item, 1 divider, 2 item, 3 divider, 4 item
+        let sel = [true, false, true, false, true];
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &sel), 0);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, &sel), 4);
+        assert_eq!(menu_arrow_sel(0, 1, &sel), 2, "steps over the divider");
+        assert_eq!(menu_arrow_sel(2, -1, &sel), 0);
+        assert_eq!(menu_arrow_sel(4, 1, &sel), 0, "wraps over the end");
+        assert_eq!(menu_arrow_sel(0, -1, &sel), 4);
+        // a leading divider: enter lands on the first real row
+        let lead = [false, true, true];
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &lead), 1);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, &lead), 2);
+        // nothing selectable at all
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &[false, false]), MENU_NO_SEL);
+    }
+
+    /// Phase 4a/4b/4c: the menu is grouped with dividers, Close pane sits
+    /// alone at the bottom (via context_rows), Copy leads only with a
+    /// selection, and Paste hides without clipboard text.
+    #[test]
+    fn context_menu_groups_and_gates() {
+        let rows = context_menu_rows(true, 2, false, false, true);
+        let seps: Vec<usize> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, (r, _))| matches!(r, PaletteRow::Separator))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(seps.len(), 4, "five base groups, four dividers");
+        assert!(matches!(
+            rows[0].0,
+            PaletteRow::Builtin(keybinds::Action::Copy)
+        ));
+        assert!(
+            !matches!(rows[0].0, PaletteRow::Separator),
+            "no leading divider"
+        );
+        assert!(
+            !matches!(rows.last().unwrap().0, PaletteRow::Separator),
+            "no trailing divider"
+        );
+        for w in seps.windows(2) {
+            assert!(w[1] > w[0] + 1, "no double divider");
+        }
+        // Paste present with clipboard text, absent without
+        let has_paste = |rows: &[(PaletteRow, String)]| {
+            rows.iter()
+                .any(|(r, _)| matches!(r, PaletteRow::Builtin(keybinds::Action::Paste)))
+        };
+        assert!(has_paste(&rows));
+        let empty = context_menu_rows(true, 2, false, false, false);
+        assert!(!has_paste(&empty));
+        // no selection: no Copy/CopyClean, SelectAll still offered
+        let nosel = context_menu_rows(false, 1, false, false, true);
+        assert!(!nosel
+            .iter()
+            .any(|(r, _)| matches!(r, PaletteRow::Builtin(keybinds::Action::Copy))));
+        assert!(nosel
+            .iter()
+            .any(|(r, _)| matches!(r, PaletteRow::Builtin(keybinds::Action::SelectAll))));
+        // a query drops the dividers
+        let filtered = filter_palette_rows(rows, "split");
+        assert!(!filtered
+            .iter()
+            .any(|(r, _)| matches!(r, PaletteRow::Separator)));
+    }
+
+    /// Phase 4d: the menu card stays inside a negative-origin monitor's
+    /// work area (taskbar excluded), in window-local coordinates.
+    #[test]
+    fn menu_clamps_to_a_negative_origin_work_area() {
+        let work = [(-1920, 0, 1920, 1040)];
+        let at = clamp_menu_to_work(
+            (1800.0, 1000.0),
+            (340, 300),
+            (-1920, 0),
+            (1920, 1080),
+            &work,
+        );
+        assert_eq!(at, (1580.0, 740.0));
+        let at = clamp_menu_to_work((100.0, 100.0), (340, 300), (-1920, 0), (1920, 1080), &work);
+        assert_eq!(at, (100.0, 100.0), "inside already: unchanged");
+        let at = clamp_menu_to_work((1800.0, 1000.0), (340, 300), (0, 0), (1920, 1080), &[]);
+        assert_eq!(at, (1580.0, 780.0), "no work area: window edge fallback");
+    }
+
+    /// Phase 4e: every Builtin menu row resolves to a chord in the default
+    /// map — a future unbound action in the menu fails here.
+    #[test]
+    fn every_builtin_menu_row_has_a_default_chord() {
+        let map = keybinds::effective_map(&crate::config::UserConfig::default());
+        for (row, _) in context_menu_rows(true, 2, true, true, true) {
+            if let PaletteRow::Builtin(a) = row {
+                assert!(
+                    map.iter().any(|(act, _)| *act == a),
+                    "{a:?} in the menu but unbound"
+                );
+            }
+        }
     }
 
     #[test]
@@ -15677,7 +15966,7 @@ mod m38_tests {
     #[test]
     fn english_menus_and_cards_read_in_english() {
         lang::set(lang::Lang::En);
-        let labels: Vec<String> = context_menu_rows(true, 2, false, false)
+        let labels: Vec<String> = context_menu_rows(true, 2, false, false, true)
             .into_iter()
             .map(|(_, l)| l)
             .collect();
@@ -15734,7 +16023,7 @@ mod m38_tests {
         let labels = |rows: Vec<(PaletteRow, String)>| -> Vec<String> {
             rows.into_iter().map(|(_, l)| l).collect()
         };
-        let one = labels(context_menu_rows(false, 1, false, false));
+        let one = labels(context_menu_rows(false, 1, false, false, true));
         assert_eq!(
             keybinds::Action::Copy.label(),
             "نسخ التحديد",
@@ -15759,7 +16048,7 @@ mod m38_tests {
             "no zoom with one pane"
         );
         assert!(one.iter().any(|l| l == "الإعدادات"));
-        let sel = labels(context_menu_rows(true, 1, false, false));
+        let sel = labels(context_menu_rows(true, 1, false, false, true));
         assert_eq!(
             &sel[..4],
             [
@@ -15769,16 +16058,17 @@ mod m38_tests {
                 keybinds::Action::Paste.label(),
             ]
         );
-        let split = labels(context_menu_rows(false, 2, true, true));
+        let split = labels(context_menu_rows(false, 2, true, true, true));
         assert!(split.iter().any(|l| l == "إلغاء تكبير اللوحة"));
         assert!(split.iter().any(|l| l == "إيقاف الكتابة في كل اللوحات"));
         // every row is a keymap action, so the menu cannot drift from the
         // keys — except the one row that opens the shell menu, a list of
         // shells rather than an action
-        let rows = context_menu_rows(true, 3, false, false);
-        assert!(rows
-            .iter()
-            .all(|(r, _)| matches!(r, PaletteRow::Builtin(_) | PaletteRow::OpenShellMenu)));
+        let rows = context_menu_rows(true, 3, false, false, true);
+        assert!(rows.iter().all(|(r, _)| matches!(
+            r,
+            PaletteRow::Builtin(_) | PaletteRow::OpenShellMenu | PaletteRow::Separator
+        )));
         assert_eq!(
             rows.iter()
                 .filter(|(r, _)| *r == PaletteRow::OpenShellMenu)
