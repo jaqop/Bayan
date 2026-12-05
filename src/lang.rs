@@ -15,8 +15,8 @@
 //! logical LTR cell order (bidi shaping happens per row inside the pane);
 //! every piece of app chrome — window buttons, tab strip order, scrollbar
 //! side, panels, menus — follows `rtl()`. Directional glyphs come from
-//! [`chevron_left`]/[`chevron_right`]/[`chevron_label`], never from a
-//! per-widget literal, so RTL mirrors them in one place.
+//! [`chevron_right`]/[`chevron_label`], never from a per-widget literal,
+//! so RTL mirrors them in one place.
 
 /// An interface language.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,15 +120,6 @@ pub fn chevron_right() -> &'static str {
     }
 }
 
-/// The glyph pointing to the reading edge's PREVIOUS page.
-pub fn chevron_left() -> &'static str {
-    if rtl() {
-        "›"
-    } else {
-        "‹"
-    }
-}
-
 /// A label with a forward chevron at its reading end («Shortcuts ›» in
 /// English, «الاختصارات ‹» in Arabic), mirrored in one place.
 pub fn chevron_label(label: &str) -> String {
@@ -151,11 +142,9 @@ mod chevron_tests {
     fn chevrons_mirror_with_the_ui_direction() {
         set(Lang::En);
         assert_eq!(chevron_right(), "›");
-        assert_eq!(chevron_left(), "‹");
         assert_eq!(chevron_label("Shortcuts"), "Shortcuts ›");
         set(Lang::Ar);
         assert_eq!(chevron_right(), "‹");
-        assert_eq!(chevron_left(), "›");
         assert_eq!(chevron_label("الاختصارات"), "الاختصارات ‹");
         set(Lang::En);
     }

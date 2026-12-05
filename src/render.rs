@@ -1354,7 +1354,33 @@ pub struct SettingsView<'a> {
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
     pub focus: Option<usize>,
+    /// UI/UX 3c/3d: an open choice dropdown (font / Arabic font / shell)
+    pub menu: Option<SettingsMenuView<'a>>,
 }
+
+/// UI/UX 3c/3d: the open dropdown's filtered items and cursor. `kind` is
+/// 0 = terminal font, 1 = Arabic font, 2 = shell profile.
+pub struct SettingsMenuView<'a> {
+    pub kind: u8,
+    pub query: &'a str,
+    pub sel: usize,
+    pub scroll: usize,
+    pub items: &'a [String],
+}
+
+/// Geometry of the choice dropdown, shared by draw and hit-test.
+pub struct SettingsMenuLayout {
+    pub card: Rect,
+    pub search: Rect,
+    pub rows: Vec<Rect>,
+    pub up: Rect,
+    pub down: Rect,
+    /// index of `rows[0]` within the filtered items
+    pub first: usize,
+}
+
+/// Most dropdown rows on screen at once; the rest scroll.
+pub const MENU_ROWS: usize = 8;
 
 /// Is (px, py) inside a rect?
 pub fn rect_hit((rx, ry, rw, rh): Rect, px: f64, py: f64) -> bool {
@@ -2674,6 +2700,9 @@ pub struct Renderer {
     /// set while hints are armed and cleared with them. Empty on a still
     /// frame, so the overlay costs nothing when idle (M14).
     pub hint_chips: Vec<(Rect, usize, usize, String)>,
+    /// UI/UX 3d: (anchor x, full value) tooltip while hovering a choice
+    /// button whose displayed value is elided
+    pub settings_tip: Option<(i32, String)>,
     /// fitted tab titles, keyed by (title, avail bits). A still frame must
     /// not re-measure prefixes into the shaped-run cache.
     title_fit: std::collections::HashMap<(String, u32), String>,
@@ -2902,6 +2931,7 @@ impl Renderer {
             cell_h: metrics.line_height,
             hover_tab: None,
             hint_chips: Vec::new(),
+            settings_tip: None,
             drag_tab_x: None,
             pane_swap_rect: None,
             title_fit: std::collections::HashMap::new(),
@@ -5719,6 +5749,63 @@ impl Renderer {
         self.draw_run(&tag, false, out, whole, 4.0, fh as i32 - 30, 1.0);
     }
 
+    /// UI/UX 3c/3d: the choice dropdown — a bounded opaque list with its own
+    /// search field and scroll arrows that appear only on overflow.
+    pub fn settings_menu_layout(
+        &self,
+        fw: usize,
+        fh: usize,
+        n_items: usize,
+        scroll: usize,
+    ) -> SettingsMenuLayout {
+        let pad = 10;
+        let row_h = (self.ui_cell_h() + 8.0) as i32;
+        let search_h = (self.ui_cell_h() + 10.0) as i32;
+        let w = span_in(
+            (self.ui_cell_w() * 40.0) as i32,
+            (360.0 * self.system_text_scale) as i32,
+            fw as i32 - 80,
+        );
+        let first = scroll.min(n_items.saturating_sub(1));
+        let visible = (n_items - first).min(MENU_ROWS);
+        let h = pad * 2 + search_h + 6 + row_h * visible.max(1) as i32;
+        let x = (fw as i32 - w) / 2;
+        let y = ((fh as i32 - h) / 2).max(self.tab_bar_h() as i32 + 8);
+        let arrow = if n_items > MENU_ROWS {
+            (self.ui_cell_h() + 4.0) as i32
+        } else {
+            0
+        };
+        let search = (
+            x + pad,
+            y + pad,
+            w - pad * 2 - if arrow > 0 { arrow * 2 + 8 } else { 0 },
+            search_h,
+        );
+        let up = if arrow > 0 {
+            (x + w - pad - arrow * 2 - 4, y + pad, arrow, arrow)
+        } else {
+            (0, 0, 0, 0)
+        };
+        let down = if arrow > 0 {
+            (x + w - pad - arrow, y + pad, arrow, arrow)
+        } else {
+            (0, 0, 0, 0)
+        };
+        let rows_top = y + pad + search_h + 6;
+        let rows = (0..visible)
+            .map(|i| (x + pad, rows_top + row_h * i as i32, w - pad * 2, row_h))
+            .collect();
+        SettingsMenuLayout {
+            card: (x, y, w, h),
+            search,
+            rows,
+            up,
+            down,
+            first,
+        }
+    }
+
     /// UI/UX 3a: a row's control group starts 8px from its label's inner
     /// edge, clamped inside the card — no dotted leader, no far-edge gap.
     fn settings_group_x(&mut self, card: (i32, i32, i32), label: &str, gw: i32) -> i32 {
@@ -5910,9 +5997,12 @@ impl Renderer {
                 .collect()
         };
         let card = (x, w, pad);
-        let (font_prev, font_next) = self.settings_pair(row_y[0], 0, name_w, card, ctl, cy);
+        // UI/UX 3c: one dropdown button per choice row, not ‹ › cyclers
+        let font_prev = self.settings_pill(row_y[0], 0, card, name_w + ctl * 2, ctl, pcy);
+        let font_next = (0, 0, 0, 0);
         let (size_minus, size_plus) = self.settings_pair(row_y[1], 1, size_slot, card, ctl, cy);
-        let (arabic_prev, arabic_next) = self.settings_pair(row_y[2], 2, name_w, card, ctl, cy);
+        let arabic_prev = self.settings_pill(row_y[2], 2, card, name_w + ctl * 2, ctl, pcy);
+        let arabic_next = (0, 0, 0, 0);
         let cursor_btns = self.settings_segs(row_y[3], 3, ctl, card, ctl, cy);
         let blink_toggle = self.settings_pill(row_y[4], 4, card, pill_w, pill_h, pcy);
         let (scroll_minus, scroll_plus) =
@@ -5923,7 +6013,8 @@ impl Renderer {
         let liga_toggle = self.settings_pill(row_y[9], 9, card, pill_w, pill_h, pcy);
         let bell_btns = self.settings_segs(row_y[10], 10, seg_w, card, ctl, cy);
         let notif_toggle = self.settings_pill(row_y[11], 11, card, pill_w, pill_h, pcy);
-        let (shell_prev, shell_next) = self.settings_pair(row_y[12], 12, shell_w, card, ctl, cy);
+        let shell_prev = self.settings_pill(row_y[12], 12, card, shell_w + ctl * 2, ctl, pcy);
+        let shell_next = (0, 0, 0, 0);
         let bar_toggle = self.settings_pill(row_y[13], 13, card, pill_w, pill_h, pcy);
         let close_toggle = self.settings_pill(row_y[14], 14, card, pill_w, pill_h, pcy);
         let appearance_btns = self.settings_segs(row_y[15], 15, appear_w, card, ctl, cy);
@@ -6323,6 +6414,22 @@ impl Renderer {
                 text = text.chars().take(keep).collect::<String>() + "…";
             }
         };
+        // UI/UX 3c/3d: a choice row is one button showing the current value
+        // and a forward chevron; clicking it opens the searchable dropdown
+        let draw_choice =
+            |r: &mut Self, out: &mut Vec<Vertex>, rect: Rect, text: String, row_top: i32| {
+                if rect.2 == 0 || row_top < 0 {
+                    return;
+                }
+                bordered(out, rect, ctl_c, edge_c);
+                let seg = [Seg::plain(
+                    format!("{text} {}", crate::lang::chevron_right()),
+                    fg_c,
+                )];
+                let lw = r.measure(&seg, true).ceil() as i32;
+                let tx = (rect.0 + 6).max(rect.0 + rect.2 - 6 - lw);
+                r.draw_run(&seg, true, out, whole, tx as f32, rect.1 + 3, 1.0);
+            };
         let draw_toggle = |out: &mut Vec<Vertex>, rect: Rect, on: bool| {
             if rect.2 == 0 || rect.3 == 0 {
                 return;
@@ -6336,17 +6443,14 @@ impl Renderer {
             push_rect(out, whole, kx, gy + 4, knob, knob, c4(kc, 255));
         };
 
-        // ---- font family cycler ----
+        // ---- font family dropdown ----
         let ll = label(self, out, crate::lang::tr("الخطّ", "Font"), lay.font_label_y);
-        leader(out, &[lay.font_prev, lay.font_next], ll, lay.font_label_y);
-        draw_btn(self, out, lay.font_prev, crate::lang::chevron_left());
-        draw_btn(self, out, lay.font_next, crate::lang::chevron_right());
-        draw_val(
+        leader(out, &[lay.font_prev], ll, lay.font_label_y);
+        draw_choice(
             self,
             out,
-            v.font_family.to_string(),
             lay.font_prev,
-            lay.font_next,
+            v.font_family.to_string(),
             lay.font_label_y,
         );
 
@@ -6376,20 +6480,12 @@ impl Renderer {
             crate::lang::tr("خط العربية", "Arabic font"),
             lay.arabic_label_y,
         );
-        leader(
-            out,
-            &[lay.arabic_prev, lay.arabic_next],
-            ll,
-            lay.arabic_label_y,
-        );
-        draw_btn(self, out, lay.arabic_prev, crate::lang::chevron_left());
-        draw_btn(self, out, lay.arabic_next, crate::lang::chevron_right());
-        draw_val(
+        leader(out, &[lay.arabic_prev], ll, lay.arabic_label_y);
+        draw_choice(
             self,
             out,
-            v.arabic_font.to_string(),
             lay.arabic_prev,
-            lay.arabic_next,
+            v.arabic_font.to_string(),
             lay.arabic_label_y,
         );
 
@@ -6579,20 +6675,12 @@ impl Renderer {
             crate::lang::tr("الصدفة (التبويبات الجديدة)", "Shell (new tabs)"),
             lay.shell_label_y,
         );
-        leader(
-            out,
-            &[lay.shell_prev, lay.shell_next],
-            ll,
-            lay.shell_label_y,
-        );
-        draw_btn(self, out, lay.shell_prev, "‹");
-        draw_btn(self, out, lay.shell_next, "›");
-        draw_val(
+        leader(out, &[lay.shell_prev], ll, lay.shell_label_y);
+        draw_choice(
             self,
             out,
-            v.shell.to_string(),
             lay.shell_prev,
-            lay.shell_next,
+            v.shell.to_string(),
             lay.shell_label_y,
         );
 
@@ -6677,6 +6765,75 @@ impl Renderer {
             y + h - (self.cell_h as i32 + 14),
             1.0,
         );
+        // UI/UX 3d: the full shell command as a tooltip over its button
+        if let Some((tx, full)) = self.settings_tip.clone() {
+            self.draw_title_tip(out, whole, fw, tx, &full);
+        }
+        // UI/UX 3c/3d: the open choice dropdown, opaque above the ledger
+        if let Some(m) = &v.menu {
+            let ml = self.settings_menu_layout(fw, fh, m.items.len(), m.scroll);
+            let (mx, my, mw, mh) = ml.card;
+            push_rect(out, whole, mx - 1, my - 1, mw + 2, mh + 2, c4(edge_c, 255));
+            push_rect(
+                out,
+                whole,
+                mx,
+                my,
+                mw,
+                mh,
+                c4(self.surface((0x0d, 0x11, 0x14)), 255),
+            );
+            let (sx, sy, sw, sh) = ml.search;
+            push_rect(out, whole, sx, sy, sw, sh, c4(ctl_c, 255));
+            let qtext = if m.query.is_empty() {
+                crate::lang::tr("بحث…", "Search…").to_string()
+            } else {
+                format!("{}_", m.query)
+            };
+            let qseg = [Seg::plain(
+                qtext,
+                if m.query.is_empty() {
+                    self.muted_color((0x9a, 0xa4, 0xb2))
+                } else {
+                    fg_c
+                },
+            )];
+            let qw = self.measure(&qseg, true);
+            self.draw_run(
+                &qseg,
+                true,
+                out,
+                whole,
+                crate::lang::lead_x(sx, sw, 6, qw.ceil() as i32) as f32,
+                sy + 3,
+                1.0,
+            );
+            if ml.up.2 > 0 {
+                draw_btn(self, out, ml.up, "▲");
+                draw_btn(self, out, ml.down, "▼");
+            }
+            for (i, &rect) in ml.rows.iter().enumerate() {
+                let idx = ml.first + i;
+                let Some(name) = m.items.get(idx) else {
+                    continue;
+                };
+                if idx == m.sel {
+                    push_rect(out, whole, rect.0, rect.1, rect.2, rect.3, c4(ctl_c, 255));
+                    push_rect(out, whole, rect.0, rect.1, 3, rect.3, c4(focus_c, 255));
+                }
+                let seg = [Seg::plain(name.clone(), fg_c)];
+                let nw = self.measure(&seg, true);
+                self.draw_run(
+                    &seg,
+                    true,
+                    out,
+                    whole,
+                    crate::lang::lead_x(rect.0, rect.2, 6, nw.ceil() as i32) as f32,
+                    rect.1 + 3,
+                    1.0,
+                );
+            }
+        }
         self.restore_panel(saved_panel);
     }
 
@@ -10244,11 +10401,10 @@ mod tests {
         // starts after the left-hand label and in Arabic it ends before the
         // right-hand label — never at the far edge any more.
         for (a, e) in [
-            ([ar.font_prev, ar.font_next], [en.font_prev, en.font_next]),
             ([ar.size_minus, ar.size_plus], [en.size_minus, en.size_plus]),
             (
-                [ar.shell_prev, ar.shell_next],
-                [en.shell_prev, en.shell_next],
+                [ar.scroll_minus, ar.scroll_plus],
+                [en.scroll_minus, en.scroll_plus],
             ),
         ] {
             assert!(e[0].0 > x + pad + 16, "EN group clears its label");
@@ -10264,6 +10420,18 @@ mod tests {
             for r in a.iter().chain(e.iter()) {
                 assert!(r.0 >= x && r.0 + r.2 <= x + w, "group inside the card");
             }
+        }
+        // UI/UX 3c/3d: the choice rows are single dropdown buttons beside
+        // their label, in both directions
+        for (a, e) in [
+            (ar.font_prev, en.font_prev),
+            (ar.arabic_prev, en.arabic_prev),
+            (ar.shell_prev, en.shell_prev),
+        ] {
+            assert!(e.0 > x + pad + 16, "EN button clears its label");
+            assert!(a.0 + a.2 < x + w - pad - 16, "AR button clears its label");
+            assert_eq!((e.1, e.2, e.3), (a.1, a.2, a.3));
+            assert!(e.0 >= x && e.0 + e.2 <= x + w);
         }
         assert!(en.bell_btns[0].0 < en.bell_btns[2].0);
         assert!(ar.bell_btns[0].0 < ar.bell_btns[2].0);
@@ -12628,6 +12796,7 @@ mod cache_tests {
             confirm_close: true,
             query: "",
             focus: None,
+            menu: None,
         }
     }
 
@@ -12982,6 +13151,11 @@ mod cache_tests {
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
         controls.extend(lay.appearance_btns);
+        // removed/hidden controls (zero rects) are not hit-testable at all
+        let controls: Vec<Rect> = controls
+            .into_iter()
+            .filter(|r| r.2 > 0 && r.3 > 0)
+            .collect();
         for (i, &(rx, ry, rw, rh)) in controls.iter().enumerate() {
             assert!(
                 rx >= cx && rx + rw <= cx + cw && ry >= cy && ry + rh <= cy + ch,
@@ -13035,6 +13209,28 @@ mod cache_tests {
         assert_eq!(clamp_font_points(4.0), MIN_FONT_SIZE);
         // Live zoom and the settings stepper use this same bound.
         assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 54.0), 72.0);
+    }
+
+    /// UI/UX 3c/3d: the dropdown list is bounded, stays inside its card, and
+    /// shows scroll arrows only when the items overflow.
+    #[test]
+    fn settings_menu_layout_bounds_and_overflow_arrows() {
+        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let few = r.settings_menu_layout(1400, 900, 3, 0);
+        assert_eq!(few.rows.len(), 3);
+        assert_eq!(few.up.2, 0, "no arrows without overflow");
+        assert_eq!(few.down.2, 0);
+        let many = r.settings_menu_layout(1400, 900, 40, 5);
+        assert_eq!(many.rows.len(), MENU_ROWS);
+        assert!(many.up.2 > 0 && many.down.2 > 0);
+        assert_eq!(many.first, 5);
+        for rect in many.rows.iter().chain([&many.search, &many.up, &many.down]) {
+            assert!(rect.0 >= many.card.0 && rect.0 + rect.2 <= many.card.0 + many.card.2);
+            assert!(rect.1 >= many.card.1 && rect.1 + rect.3 <= many.card.1 + many.card.3);
+        }
+        let end = r.settings_menu_layout(1400, 900, 40, 99);
+        assert_eq!(end.first, 39);
+        assert_eq!(end.rows.len(), 1);
     }
 
     /// UI/UX 3b/3i/3j: headings group the ledger, a query hides non-matching

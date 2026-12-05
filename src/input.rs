@@ -368,6 +368,7 @@ impl App {
     /// `WindowEvent::CursorMoved`, after the modals.
     pub(crate) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
         self.cursor_pos = position;
+        self.update_settings_tip(position.x, position.y);
         // A tab reorder drag owns the pointer from the press on the bar.
         if self.tab_drag.is_some() {
             self.drag_tab_motion(position);

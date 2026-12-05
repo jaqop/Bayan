@@ -2333,6 +2333,7 @@ fn sftp_upload_rows(query: &str) -> Vec<(PaletteRow, String)> {
 /// The Arabic-font cycler's step: the ring is Auto (`None`), then each of
 /// `choices` in order, wrapping both ways. An unknown current counts as
 /// Auto.
+#[cfg(test)]
 fn step_arabic_font(choices: &[String], current: Option<&str>, dir: i32) -> Option<String> {
     let n = choices.len() as i32 + 1; // + Auto at position 0
     let at = current
@@ -3244,6 +3245,8 @@ struct App {
     settings: Option<usize>,
     settings_query: String,
     settings_focus: Option<usize>,
+    /// UI/UX 3c/3d: (kind, query, sel, scroll) of the open choice dropdown
+    settings_menu: Option<(u8, String, usize, usize)>,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -3588,6 +3591,7 @@ impl App {
             settings: None,
             settings_query: String::new(),
             settings_focus: None,
+            settings_menu: None,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -3925,37 +3929,6 @@ impl App {
         self.request_redraw();
     }
 
-    /// Step to the previous/next installed monospace family. The renderer
-    /// rebuild applies it live (same path as the theme).
-    fn cycle_font(&mut self, dir: i32) {
-        let Some(r) = self.renderer.as_ref() else {
-            return;
-        };
-        let choices = r.font_choices();
-        if choices.len() < 2 {
-            return;
-        }
-        let cur = r.family();
-        let i = choices.iter().position(|c| c == cur).unwrap_or(0);
-        let next = choices[keyroute::cycle(i, dir, choices.len())].clone();
-        self.remember(next, |c, v| c.font_family = Some(v));
-        self.rebuild_renderer();
-        self.request_redraw();
-    }
-
-    /// Step through Auto, then every installed font that draws Arabic.
-    fn cycle_arabic_font(&mut self, dir: i32) {
-        let Some(r) = self.renderer.as_ref() else {
-            return;
-        };
-        let choices = r.arabic_font_choices();
-        let current = r.arabic_family().map(str::to_string);
-        let next = step_arabic_font(&choices, current.as_deref(), dir);
-        self.remember(next, |c, v| c.arabic_font = v);
-        self.rebuild_renderer();
-        self.request_redraw();
-    }
-
     fn set_cursor_style(&mut self, s: config::CursorStyle) {
         self.remember(s.as_str().to_string(), |c, v| c.cursor_style = Some(v));
         self.request_redraw(); // read per-frame; no rebuild needed
@@ -3988,24 +3961,6 @@ impl App {
         if mode == config::BellMode::Sound {
             beep(); // preview the mode you just picked
         }
-        self.request_redraw();
-    }
-
-    /// Step to the previous/next installed shell. New tabs only.
-    fn cycle_shell(&mut self, dir: i32) {
-        // The settings cycler changes `config.shell`, which is a command
-        // line, not a full profile. Custom profiles stay in the picker and
-        // palette, where their cwd/env can travel with the selection.
-        let choices = &self.detected_shells;
-        if choices.len() < 2 {
-            return;
-        }
-        let cur = self.config.shell_program();
-        let i = shells::index_of(choices, &cur).unwrap_or(0);
-        let command = choices[keyroute::cycle(i, dir, choices.len())]
-            .command
-            .clone();
-        self.remember(command, |c, v| c.shell = Some(v));
         self.request_redraw();
     }
 
@@ -5707,8 +5662,218 @@ impl App {
 
     fn close_settings(&mut self) {
         self.settings = None;
+        self.settings_menu = None;
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_tip = None;
+        }
         self.save_config(); // persist on close
         self.request_redraw();
+    }
+
+    /// UI/UX 3c/3d: installed monospace fonts, Arabic-capable families (with
+    /// Auto), or shell profile names — filtered by the dropdown's query. Free
+    /// so the draw path can call it while holding the renderer borrow.
+    fn menu_choices(
+        r: Option<&render::Renderer>,
+        profiles: &[shells::Shell],
+        kind: u8,
+        query: &str,
+    ) -> Vec<String> {
+        let all: Vec<String> = match kind {
+            0 => r.map(|r| r.font_choices()).unwrap_or_default(),
+            1 => {
+                let mut v = vec!["Auto".to_string()];
+                v.extend(r.map(|r| r.arabic_font_choices()).unwrap_or_default());
+                v
+            }
+            _ => profiles.iter().map(|s| s.name.clone()).collect(),
+        };
+        let q = query.trim().to_lowercase();
+        if q.is_empty() {
+            return all;
+        }
+        all.into_iter()
+            .filter(|n| n.to_lowercase().contains(&q))
+            .collect()
+    }
+
+    /// UI/UX 3c/3d: the filtered choice list for a dropdown kind.
+    fn settings_menu_items(&self, kind: u8, query: &str) -> Vec<String> {
+        Self::menu_choices(self.renderer.as_ref(), &self.shell_profiles, kind, query)
+    }
+
+    fn open_settings_menu(&mut self, kind: u8) {
+        let items = self.settings_menu_items(kind, "");
+        let current = match kind {
+            0 => self.config.font_family.clone().unwrap_or_default(),
+            1 => self
+                .config
+                .arabic_font
+                .clone()
+                .unwrap_or_else(|| "Auto".into()),
+            _ => self
+                .shell_profiles
+                .iter()
+                .find(|s| s.command == self.config.shell_program())
+                .map(|s| s.name.clone())
+                .unwrap_or_default(),
+        };
+        let sel = items.iter().position(|n| *n == current).unwrap_or(0);
+        self.settings_menu = Some((
+            kind,
+            String::new(),
+            sel,
+            sel.saturating_sub(render::MENU_ROWS - 1),
+        ));
+        self.request_redraw();
+    }
+
+    fn apply_menu_choice(&mut self, name: &str) {
+        let Some((kind, ..)) = self.settings_menu.clone() else {
+            return;
+        };
+        match kind {
+            0 => self.remember(name.to_string(), |c, v| c.font_family = Some(v)),
+            1 => self.remember(name.to_string(), |c, v| {
+                c.arabic_font = if v == "Auto" { None } else { Some(v) }
+            }),
+            _ => {
+                if let Some(p) = self.shell_profiles.iter().find(|s| s.name == name).cloned() {
+                    self.remember(p.command.clone(), |c, v| c.shell = Some(v));
+                }
+            }
+        }
+        self.settings_menu = None;
+        self.request_redraw();
+    }
+
+    fn settings_menu_click(&mut self, px: f64, py: f64, fw: usize, fh: usize) {
+        let Some((kind, query, _sel, scroll)) = self.settings_menu.clone() else {
+            return;
+        };
+        let items = self.settings_menu_items(kind, &query);
+        let Some(ml) = self
+            .renderer
+            .as_ref()
+            .map(|r| r.settings_menu_layout(fw, fh, items.len(), scroll))
+        else {
+            return;
+        };
+        if render::rect_hit(ml.up, px, py) {
+            if let Some(m) = self.settings_menu.as_mut() {
+                m.3 = m.3.saturating_sub(1);
+            }
+            self.request_redraw();
+            return;
+        }
+        if render::rect_hit(ml.down, px, py) {
+            if let Some(m) = self.settings_menu.as_mut() {
+                m.3 = (m.3 + 1).min(items.len().saturating_sub(render::MENU_ROWS));
+            }
+            self.request_redraw();
+            return;
+        }
+        if let Some(i) = ml.rows.iter().position(|&r| render::rect_hit(r, px, py)) {
+            if let Some(name) = items.get(ml.first + i).cloned() {
+                self.apply_menu_choice(&name);
+            }
+            return;
+        }
+        if !render::rect_hit(ml.card, px, py) {
+            self.settings_menu = None;
+            self.request_redraw();
+        }
+    }
+
+    fn settings_menu_input(&mut self, event: &KeyEvent, fw: usize, fh: usize) {
+        let Some((kind, query, sel, scroll)) = self.settings_menu.clone() else {
+            return;
+        };
+        let items = self.settings_menu_items(kind, &query);
+        let n = items.len();
+        match &event.logical_key {
+            Key::Named(NamedKey::Escape) => {
+                self.settings_menu = None;
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Enter) => {
+                if let Some(name) = items.get(sel).cloned() {
+                    self.apply_menu_choice(&name);
+                }
+            }
+            Key::Named(NamedKey::ArrowDown) | Key::Named(NamedKey::ArrowUp) => {
+                if n == 0 {
+                    return;
+                }
+                let down = matches!(event.logical_key, Key::Named(NamedKey::ArrowDown));
+                let sel = if down {
+                    (sel + 1).min(n - 1)
+                } else {
+                    sel.saturating_sub(1)
+                };
+                let scroll = if sel < scroll {
+                    sel
+                } else if sel >= scroll + render::MENU_ROWS {
+                    sel + 1 - render::MENU_ROWS
+                } else {
+                    scroll
+                };
+                if let Some(m) = self.settings_menu.as_mut() {
+                    m.2 = sel;
+                    m.3 = scroll.min(n.saturating_sub(render::MENU_ROWS));
+                }
+                let _ = fh;
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Backspace) => {
+                if let Some(m) = self.settings_menu.as_mut() {
+                    m.1.pop();
+                    m.2 = 0;
+                    m.3 = 0;
+                }
+                self.request_redraw();
+            }
+            Key::Character(c) => {
+                if let Some(m) = self.settings_menu.as_mut() {
+                    m.1.push_str(c);
+                    m.1 = m.1.chars().filter(|c| !c.is_control()).take(64).collect();
+                    m.2 = 0;
+                    m.3 = 0;
+                }
+                self.request_redraw();
+            }
+            _ => {}
+        }
+        let _ = fw;
+    }
+
+    /// UI/UX 3d: hovering the shell button shows the full command, since the
+    /// button itself elides long profile names.
+    pub(crate) fn update_settings_tip(&mut self, px: f64, py: f64) {
+        let tip = if self.settings.is_some() && self.settings_menu.is_none() {
+            self.window
+                .as_ref()
+                .map(|w| {
+                    let s = w.inner_size();
+                    (s.width as usize, s.height as usize)
+                })
+                .and_then(|(fw, fh)| {
+                    let lay = self
+                        .renderer
+                        .as_mut()
+                        .map(|r| r.settings_layout(fw, fh, &self.settings_query))?;
+                    if render::rect_hit(lay.shell_prev, px, py) {
+                        Some((lay.shell_prev.0, self.config.shell_program().to_string()))
+                    } else {
+                        None
+                    }
+                })
+        } else {
+            None
+        };
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_tip = tip;
+        }
     }
 
     /// A click at (px, py) while the settings panel is open: apply the
@@ -5720,6 +5885,10 @@ impl App {
         }) else {
             return;
         };
+        if self.settings_menu.is_some() {
+            self.settings_menu_click(px, py, fw, fh);
+            return;
+        }
         let Some(lay) = self
             .renderer
             .as_mut()
@@ -5745,17 +5914,13 @@ impl App {
         {
             self.apply_theme(i);
         } else if render::rect_hit(lay.font_prev, px, py) {
-            self.cycle_font(-1);
-        } else if render::rect_hit(lay.font_next, px, py) {
-            self.cycle_font(1);
+            self.open_settings_menu(0);
         } else if render::rect_hit(lay.size_minus, px, py) {
             self.change_font_size(-1);
         } else if render::rect_hit(lay.size_plus, px, py) {
             self.change_font_size(1);
         } else if render::rect_hit(lay.arabic_prev, px, py) {
-            self.cycle_arabic_font(-1);
-        } else if render::rect_hit(lay.arabic_next, px, py) {
-            self.cycle_arabic_font(1);
+            self.open_settings_menu(1);
         } else if let Some(i) = lay
             .cursor_btns
             .iter()
@@ -5789,9 +5954,7 @@ impl App {
         } else if render::rect_hit(lay.opacity_plus, px, py) {
             self.change_opacity(1);
         } else if render::rect_hit(lay.shell_prev, px, py) {
-            self.cycle_shell(-1);
-        } else if render::rect_hit(lay.shell_next, px, py) {
-            self.cycle_shell(1);
+            self.open_settings_menu(2);
         } else if render::rect_hit(lay.bar_toggle, px, py) {
             self.toggle_hide_bar();
         } else if render::rect_hit(lay.close_toggle, px, py) {
@@ -5818,6 +5981,10 @@ impl App {
         }) else {
             return;
         };
+        if self.settings_menu.is_some() {
+            self.settings_menu_input(event, fw, fh);
+            return;
+        }
         let foc = self
             .renderer
             .as_mut()
@@ -8276,6 +8443,7 @@ impl App {
             self.settings = Some(0);
             self.settings_query = String::new();
             self.settings_focus = None;
+            self.settings_menu = None;
         }
         if dev_hook("BAYAN_SHORTCUTS").is_some() {
             self.shortcuts = Some(ShortcutsState::default());
@@ -8350,6 +8518,7 @@ impl App {
             self.settings = Some(0);
             self.settings_query = String::new();
             self.settings_focus = None;
+            self.settings_menu = None;
             if let Some(n) = v.to_str().and_then(|s| s.parse::<usize>().ok()) {
                 self.apply_theme(n);
             }
@@ -11216,6 +11385,22 @@ impl App {
                         self.cockpit_sel,
                     );
                 }
+                let menu_items: Vec<String> = match &self.settings_menu {
+                    Some((k, q, _, _)) => {
+                        Self::menu_choices(Some(renderer), &self.shell_profiles, *k, q)
+                    }
+                    None => Vec::new(),
+                };
+                let menu_view =
+                    self.settings_menu
+                        .as_ref()
+                        .map(|(k, q, s, sc)| render::SettingsMenuView {
+                            kind: *k,
+                            query: q,
+                            sel: *s,
+                            scroll: *sc,
+                            items: &menu_items,
+                        });
                 if settings_open {
                     renderer.draw_settings(
                         &mut verts,
@@ -11244,6 +11429,7 @@ impl App {
                             confirm_close: self.config.confirm_close_on(),
                             query: &self.settings_query,
                             focus: self.settings_focus,
+                            menu: menu_view,
                         },
                     );
                 }
