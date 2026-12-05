@@ -648,6 +648,54 @@ fn dev_hook(_name: &str) -> Option<std::ffi::OsString> {
     None
 }
 
+/// Phase B: BAYAN_LOG=<spec> installs a minimal stderr logger. wgpu and
+/// Bayan both log through the `log` facade, which otherwise has NO sink —
+/// RUST_LOG alone prints nothing. Read straight from the environment, not
+/// a dev-hook: diagnosis matters most in release builds. The loudest
+/// target wins; unknown words mean info; "off" silences.
+fn log_level_filter(spec: &str) -> log::LevelFilter {
+    let mut max = log::LevelFilter::Off;
+    for part in spec.split(',') {
+        let word = part.rsplit('=').next().unwrap_or("").trim();
+        let level = match word.to_ascii_lowercase().as_str() {
+            "off" => log::LevelFilter::Off,
+            "error" => log::LevelFilter::Error,
+            "warn" => log::LevelFilter::Warn,
+            "info" => log::LevelFilter::Info,
+            "debug" => log::LevelFilter::Debug,
+            "trace" => log::LevelFilter::Trace,
+            _ => log::LevelFilter::Info,
+        };
+        if level > max {
+            max = level;
+        }
+    }
+    max
+}
+
+struct StderrLogger;
+
+impl log::Log for StderrLogger {
+    fn enabled(&self, _metadata: &log::Metadata) -> bool {
+        true
+    }
+    fn log(&self, record: &log::Record) {
+        eprintln!("{} {}: {}", record.level(), record.target(), record.args());
+    }
+    fn flush(&self) {}
+}
+
+static STDERR_LOGGER: StderrLogger = StderrLogger;
+
+fn install_logger_from_env() {
+    if let Some(spec) = std::env::var_os("BAYAN_LOG") {
+        let level = log_level_filter(&spec.to_string_lossy());
+        if log::set_logger(&STDERR_LOGGER).is_ok() {
+            log::set_max_level(level);
+        }
+    }
+}
+
 /// Startup timeline profiling (EasyTer's `EASYTER_PROFILE` pattern): set
 /// BAYAN_PROFILE=1 and marks land in %TEMP%\bayan_profile.log. Zero cost
 /// when unset; a file because release builds have no console.
@@ -12667,6 +12715,7 @@ fn main() -> std::process::ExitCode {
     // Before dispatch, and before any other LoadLibrary this process does.
     // Delay-loaded graphics imports have not been resolved yet.
     harden_dll_search();
+    install_logger_from_env();
     match dispatch() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
@@ -15942,6 +15991,20 @@ mod m38_tests {
         assert_eq!(term::last_output_range(&[m(3, None), m(9, None)]), None);
         assert_eq!(term::last_output_range(&[m(3, Some(4))]), None);
         assert_eq!(term::last_output_range(&[]), None);
+    }
+
+    /// Phase B: BAYAN_LOG spec parsing — the loudest target wins, unknown
+    /// words fall back to info, "off" silences.
+    #[test]
+    fn log_spec_parses_targets_and_levels() {
+        assert_eq!(log_level_filter("debug"), log::LevelFilter::Debug);
+        assert_eq!(
+            log_level_filter("wgpu=debug,bayan=trace"),
+            log::LevelFilter::Trace
+        );
+        assert_eq!(log_level_filter("wgpu=warn"), log::LevelFilter::Warn);
+        assert_eq!(log_level_filter("off"), log::LevelFilter::Off);
+        assert_eq!(log_level_filter("nonsense"), log::LevelFilter::Info);
     }
 
     /// Phase 2d: the picker lists the installed candidates, Auto leads the

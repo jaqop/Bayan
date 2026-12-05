@@ -582,6 +582,26 @@ fn push_rect(out: &mut Vec<Vertex>, clip: Rect, x: i32, y: i32, w: i32, h: i32, 
     );
 }
 
+/// Phase B: does the draw list contain a solid full-width fill inside the
+/// band [y0, y1)? Frame 1's tab bar is exactly such a quad; a chrome-less
+/// frame fails the invariant without needing a GPU.
+#[cfg(test)]
+pub(crate) fn has_solid_fill(verts: &[Vertex], width: i32, y0: i32, y1: i32) -> bool {
+    verts.chunks(3).any(|tri| {
+        let mut minx = f32::MAX;
+        let mut maxx = f32::MIN;
+        let mut miny = f32::MAX;
+        let mut maxy = f32::MIN;
+        for v in tri {
+            minx = minx.min(v.pos[0]);
+            maxx = maxx.max(v.pos[0]);
+            miny = miny.min(v.pos[1]);
+            maxy = maxy.max(v.pos[1]);
+        }
+        maxy > miny && minx <= 0.0 && maxx >= width as f32 && miny >= y0 as f32 && maxy <= y1 as f32
+    })
+}
+
 /// Per-row inset for a rounded top corner, radius 4. A true rounded rect would
 /// need an alpha mask in the atlas or a shader branch; at this radius a
 /// stair-step of four 1px rows is indistinguishable and stays inside the
@@ -13440,6 +13460,55 @@ mod cache_tests {
         let ar = r.settings_layout(1400, 900, "الجرس");
         assert!(ar.bell_label_y >= 0 && ar.font_label_y < 0);
         set(Lang::En);
+    }
+
+    /// Phase B regression guard: frame 1's chrome draw list must contain
+    /// the full-width tab-bar fill and real glyph quads — a frame that
+    /// lost its chrome (the "solid fill" regression class) fails here
+    /// without a GPU.
+    #[test]
+    fn frame_one_chrome_draw_list_contains_the_tab_bar_fill_and_glyphs() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut out = Vec::new();
+        r.draw_chrome(
+            &mut out,
+            1200,
+            800,
+            &[TabInfo {
+                title: "بيان".into(),
+                color: None,
+                busy: false,
+                attention: false,
+                active: true,
+                progress: None,
+            }],
+            None,
+            false,
+            None,
+        );
+        let bar_h = r.tab_bar_h().round() as i32;
+        assert!(
+            has_solid_fill(&out, 1200, 0, bar_h),
+            "frame 1 must paint the full-width tab bar fill"
+        );
+        assert!(
+            out.iter()
+                .any(|v| v.uv[0] != WHITE_UV || v.uv[1] != WHITE_UV),
+            "frame 1 must contain glyph quads (tab title / caption buttons)"
+        );
+        // the guard itself: an empty or chrome-less list fails
+        assert!(!has_solid_fill(&[], 1200, 0, bar_h));
+        let mut only_content = Vec::new();
+        push_rect(
+            &mut only_content,
+            (0, 0, 1200, 800),
+            0,
+            bar_h,
+            1200,
+            800 - bar_h,
+            [0.0, 0.0, 0.0, 1.0],
+        );
+        assert!(!has_solid_fill(&only_content, 1200, 0, bar_h));
     }
 
     /// Phase 5: WCAG legibility across the shipped themes — popup/menu/

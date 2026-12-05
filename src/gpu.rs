@@ -531,12 +531,7 @@ impl Gpu {
                     // 2D surface texture: no 3D/array slice to select
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: bg.0 as f64 / 255.0,
-                            g: bg.1 as f64 / 255.0,
-                            b: bg.2 as f64 / 255.0,
-                            a: 1.0,
-                        }),
+                        load: wgpu::LoadOp::Clear(clear_color(bg)),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -567,6 +562,18 @@ impl Gpu {
     }
 }
 
+/// The first-frame clear: the theme background, fully opaque. The default
+/// swapchain is Opaque; an alpha < 1 here would composite against whatever
+/// is behind the window (the "solid light fill" regression class).
+pub fn clear_color(bg: (u8, u8, u8)) -> wgpu::Color {
+    wgpu::Color {
+        r: bg.0 as f64 / 255.0,
+        g: bg.1 as f64 / 255.0,
+        b: bg.2 as f64 / 255.0,
+        a: 1.0,
+    }
+}
+
 fn pad_rows(rgba: &[u8], width: u32, height: u32, bpr: u32) -> Vec<u8> {
     let tight = width as usize * 4;
     let mut buf = vec![0u8; bpr as usize * height as usize];
@@ -576,4 +583,20 @@ fn pad_rows(rgba: &[u8], width: u32, height: u32, bpr: u32) -> Vec<u8> {
         buf[dst..dst + tight].copy_from_slice(&rgba[src..src + tight]);
     }
     buf
+}
+
+#[cfg(test)]
+mod tests {
+    /// Phase B regression guard: the first-frame clear is OPAQUE. A clear
+    /// with alpha < 1 on the default (Opaque) swapchain would composite
+    /// against whatever is behind the window — the "solid light fill"
+    /// regression class. Pure, so it holds without a GPU.
+    #[test]
+    fn first_frame_clear_is_opaque_for_every_theme_background() {
+        for bg in [(0x0d, 0x11, 0x14), (0xf0, 0xf0, 0xf0), (0x14, 0x19, 0x20)] {
+            let c = super::clear_color(bg);
+            assert_eq!(c.a, 1.0, "clear alpha must stay 1.0 for {bg:?}");
+            assert!(c.r <= 1.0 && c.g <= 1.0 && c.b <= 1.0);
+        }
+    }
 }

@@ -23,6 +23,9 @@ winit = "0.30"
 # vulkan-1.dll into the Windows exe.
 pollster = "1"
 bytemuck = { version = "1", features = ["derive"] }
+# Already in the build via wgpu; declared directly so BAYAN_LOG can install
+# a stderr sink for the log facade (diagnosis in release builds).
+log = "0.4"
 cosmic-text = "0.19"
 # system clipboard (copy on select / paste)
 arboard = "3"
