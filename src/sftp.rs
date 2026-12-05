@@ -88,6 +88,38 @@ pub fn safe_local_name(name: &str) -> Option<&str> {
     {
         return None;
     }
+    // Windows device names are devices even with an extension ("nul.txt"),
+    // so a server must not aim a download at one.
+    let base = name.split('.').next().unwrap_or(name);
+    if matches!(
+        base.to_ascii_uppercase().as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "CONIN$"
+            | "CONOUT$"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    ) {
+        return None;
+    }
     Some(name)
 }
 
@@ -248,9 +280,17 @@ mod tests {
             "a\\b",
             "a:b",
             "a\nb",
+            "con",
+            "NUL.txt",
+            "aux.log",
+            "com1",
+            "lpt9.dat",
+            "CONIN$",
         ] {
             assert!(safe_local_name(bad).is_none(), "{bad:?}");
         }
+        assert_eq!(safe_local_name("console.txt"), Some("console.txt"));
+        assert_eq!(safe_local_name("null"), Some("null"));
     }
 
     #[test]

@@ -208,11 +208,14 @@ fn walk(o: &Opts, cancel: &AtomicBool, sink: &mut impl FnMut(Batch)) {
         sink(Batch::error("the search root is not a local folder"));
         return;
     };
-    let root = PathBuf::from(norm);
-    if !root.is_dir() {
-        sink(Batch::error("the search root is not a folder"));
+    // Re-check the live path, not just the string: a cwd swapped to a link
+    // after the palette opened must not reach the walker — the root link
+    // would be followed, and a UNC target would connect (NTLM leak).
+    if !crate::term::usable_spawn_dir(&norm) {
+        sink(Batch::error("the search root is not a usable local folder"));
         return;
     }
+    let root = PathBuf::from(norm);
     let query: String = o.pattern.chars().take(MAX_QUERY_CHARS).collect();
     if query.trim().is_empty() {
         sink(Batch {
@@ -319,7 +322,7 @@ fn walk(o: &Opts, cancel: &AtomicBool, sink: &mut impl FnMut(Batch)) {
 pub fn root_ok(root: &Path) -> bool {
     root.to_str()
         .and_then(crate::term::accept_local_cwd)
-        .map(|s| PathBuf::from(s).is_dir())
+        .map(|s| crate::term::usable_spawn_dir(&s))
         .unwrap_or(false)
 }
 
@@ -356,6 +359,107 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    /// Plant a junction (mount-point reparse) at `link` aimed at `target`.
+    /// Junctions need no privilege, and the target is stored, never opened —
+    /// a UNC target plants safely without touching the share.
+    #[cfg(windows)]
+    fn plant_junction(link: &Path, target: &str) {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_WRITE, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::Storage::FileSystem::{
+            CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+        };
+        use windows_sys::Win32::System::IO::DeviceIoControl;
+        const FSCTL_SET_REPARSE_POINT: u32 = 0x0009_00A4;
+        const IO_REPARSE_TAG_MOUNT_POINT: u32 = 0xA000_0003;
+        fn wide(s: &str) -> Vec<u16> {
+            std::ffi::OsStr::new(s)
+                .encode_wide()
+                .chain(std::iter::once(0))
+                .collect()
+        }
+        let sub = wide(&if let Some(rest) = target.strip_prefix(r"\\") {
+            format!(r"\??\UNC\{rest}")
+        } else {
+            format!(r"\??\{target}")
+        });
+        let print = wide(target);
+        let sub_bytes = (sub.len() - 1) * 2;
+        let print_bytes = (print.len() - 1) * 2;
+        // REPARSE_DATA_BUFFER: tag, data length, reserved, then the
+        // substitute/print offset+length pairs, then the two names.
+        let mut buf: Vec<u8> = Vec::new();
+        buf.extend_from_slice(&IO_REPARSE_TAG_MOUNT_POINT.to_le_bytes());
+        buf.extend_from_slice(&((8 + sub_bytes + 2 + print_bytes + 2) as u16).to_le_bytes());
+        buf.extend_from_slice(&0u16.to_le_bytes());
+        buf.extend_from_slice(&0u16.to_le_bytes());
+        buf.extend_from_slice(&(sub_bytes as u16).to_le_bytes());
+        buf.extend_from_slice(&((sub_bytes + 2) as u16).to_le_bytes());
+        buf.extend_from_slice(&(print_bytes as u16).to_le_bytes());
+        for w in &sub[..sub.len() - 1] {
+            buf.extend_from_slice(&w.to_le_bytes());
+        }
+        buf.extend_from_slice(&0u16.to_le_bytes());
+        for w in &print[..print.len() - 1] {
+            buf.extend_from_slice(&w.to_le_bytes());
+        }
+        buf.extend_from_slice(&0u16.to_le_bytes());
+        std::fs::create_dir_all(link).unwrap();
+        let w = wide(&link.to_string_lossy());
+        // SAFETY: `w` is NUL-terminated; the handle is closed exactly once.
+        let h = unsafe {
+            CreateFileW(
+                w.as_ptr(),
+                GENERIC_WRITE,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                std::ptr::null(),
+                OPEN_EXISTING,
+                FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS,
+                std::ptr::null_mut(),
+            )
+        };
+        assert_ne!(h, INVALID_HANDLE_VALUE, "open the junction directory");
+        let mut got = 0u32;
+        // SAFETY: `h` is live until CloseHandle; `buf` carries its own length.
+        let ok = unsafe {
+            DeviceIoControl(
+                h,
+                FSCTL_SET_REPARSE_POINT,
+                buf.as_ptr().cast(),
+                buf.len() as u32,
+                std::ptr::null_mut(),
+                0,
+                &mut got,
+                std::ptr::null_mut(),
+            )
+        };
+        // SAFETY: `h` came from CreateFileW and is closed exactly once.
+        unsafe { CloseHandle(h) };
+        assert_ne!(ok, 0, "plant the junction");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_root_junction_off_the_machine_is_refused_on_the_worker() {
+        let root = temp_root("junction");
+        let link = root.join("proj");
+        plant_junction(&link, r"\\server\share");
+        assert!(!root_ok(&link));
+        let o = Opts {
+            root: link.clone(),
+            pattern: "hello".into(),
+            kind: Kind::Literal,
+            max_hits: MAX_HITS,
+        };
+        let batches = collect(o, Arc::new(AtomicBool::new(false)));
+        assert!(hits(&batches).is_empty());
+        assert!(batches.last().unwrap().error.is_some());
+        // remove the link itself, never the (nonexistent) target
+        std::fs::remove_dir(&link).unwrap();
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
