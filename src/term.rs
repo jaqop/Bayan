@@ -4067,6 +4067,36 @@ impl Session {
         Some((m, preview))
     }
 
+    /// Live highlight while the search bar is typed: the nearest hit at or
+    /// above the CURRENT view, without moving it, plus the count — one lock,
+    /// so the bar's count matches the highlight the frame will draw.
+    pub fn search_live(
+        &self,
+        query: &str,
+        regex: bool,
+    ) -> (
+        Option<alacritty_terminal::term::search::Match>,
+        Option<crate::SearchCount>,
+    ) {
+        let mut t = self.term.lock();
+        let cols = t.columns();
+        let bottom = t.screen_lines() as i32 - 1 - t.grid().display_offset() as i32;
+        let from = alacritty_terminal::index::Point::new(
+            alacritty_terminal::index::Line(bottom),
+            alacritty_terminal::index::Column(cols.saturating_sub(1)),
+        );
+        let m = crate::find_match_from(
+            &mut t,
+            query,
+            &None,
+            alacritty_terminal::index::Direction::Left,
+            regex,
+            Some(from),
+        );
+        let count = crate::count_matches(&t, query, &m, regex);
+        (m, count)
+    }
+
     /// Find the next/previous search hit, center it, and count hits against
     /// it — one lock for the whole step, so the bar's count matches the hit
     /// just found. The search core lives GUI-free at the crate root.

@@ -2655,12 +2655,12 @@ fn find_urls(text: &str) -> Vec<(usize, usize, String)> {
     out
 }
 
-struct FileHit {
+pub(crate) struct FileHit {
     start_byte: usize,
     end_byte: usize,
-    path: String,
-    line: u32,
-    col: Option<u32>,
+    pub(crate) path: String,
+    pub(crate) line: u32,
+    pub(crate) col: Option<u32>,
 }
 
 fn is_path_char(c: char) -> bool {
@@ -2784,7 +2784,7 @@ fn parse_u32(chars: &[(usize, char)], i: usize) -> Option<(u32, usize)> {
     }
 }
 
-fn find_files(text: &str) -> Vec<FileHit> {
+pub(crate) fn find_files(text: &str) -> Vec<FileHit> {
     let chars: Vec<(usize, char)> = text.char_indices().collect();
     let mut out = Vec::new();
     let mut i = 0;
