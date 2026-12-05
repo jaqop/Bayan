@@ -54,6 +54,7 @@ mod kitty;
 mod lang;
 mod latency;
 mod layout;
+mod layouts;
 mod link;
 mod localpath;
 mod lua_host;
@@ -1604,6 +1605,44 @@ fn frecency_path() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(not(test))]
+fn layouts_path() -> Option<std::path::PathBuf> {
+    let home = std::env::var("USERPROFILE").ok()?;
+    Some(
+        std::path::Path::new(&home)
+            .join(".bayan")
+            .join("layouts.json"),
+    )
+}
+
+#[cfg(not(test))]
+fn load_layouts() -> Vec<layouts::Layout> {
+    layouts_path()
+        .map(|p| layouts::load(&p))
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+fn load_layouts() -> Vec<layouts::Layout> {
+    Vec::new()
+}
+
+#[cfg(not(test))]
+fn save_layouts(list: &[layouts::Layout]) {
+    let Some(path) = layouts_path() else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+    }
+    let _ = layouts::save(&path, list);
+}
+
+#[cfg(test)]
+fn save_layouts(_list: &[layouts::Layout]) {}
+
+#[cfg(not(test))]
 fn load_frecency() -> frecency::Frecency {
     let Some(path) = frecency_path() else {
         return frecency::Frecency::default();
@@ -1901,6 +1940,16 @@ enum PaletteRow {
     /// a captured build issue with a location: open it through the same link
     /// route, joined to the pane's folder when the location is relative
     IssueJump(String),
+    /// open the named-layout list
+    OpenLayouts,
+    /// spawn a new tab with this saved arrangement
+    LayoutApply(String),
+    /// forget this saved arrangement
+    LayoutDelete(String),
+    /// name the current tab's arrangement (the query is the name)
+    LayoutSaveAs(String),
+    /// open the save-layout input
+    OpenSaveLayout,
 }
 
 /// Rows of the right-click menu, most used first. Each one is a keymap
@@ -2246,6 +2295,10 @@ enum PaletteMode {
     /// Workspace project search: the query drives a background walk of the
     /// focused pane's folder; rows are file:line:col hits.
     ProjectSearch,
+    /// M46: named layouts — apply, delete, or save the current arrangement.
+    Layouts,
+    /// M46: the query is the name for the current tab's layout.
+    SaveLayout,
 }
 
 impl PaletteMode {
@@ -3083,6 +3136,7 @@ struct App {
     hints: Option<HintState>,
     macros: copymode::Macros,
     macro_await: Option<copymode::MacroAwait>,
+    layouts: Vec<layouts::Layout>,
     clipboard: Option<arboard::Clipboard>,
     /// Claude mode follows (alt screen + claude command) automatically;
     /// F2 switches to manual and back (EasyTer's toggle semantics).
@@ -3418,6 +3472,7 @@ impl App {
             hints: None,
             macros: copymode::Macros::default(),
             macro_await: None,
+            layouts: load_layouts(),
             clipboard: None,
             auto_follow: true,
             claude_manual: false,
@@ -4402,6 +4457,10 @@ impl App {
             tr("بحث في ملفات المشروع", "Search project files").to_string(),
         ));
         extras.push((
+            PaletteRow::OpenLayouts,
+            tr("التخطيطات المحفوظة", "Saved layouts").to_string(),
+        ));
+        extras.push((
             PaletteRow::OpenTelnet,
             tr("اتصال Telnet…", "Telnet connect…").to_string(),
         ));
@@ -4626,6 +4685,18 @@ impl App {
             PaletteMode::Telnet => telnet_rows(query),
             PaletteMode::GlobalSearch => self.global_search_rows(query),
             PaletteMode::ProjectSearch => self.project_search_rows(),
+            PaletteMode::Layouts => filter_palette_rows(self.layout_rows(), query),
+            PaletteMode::SaveLayout => {
+                let q = query.trim();
+                if q.is_empty() {
+                    Vec::new()
+                } else {
+                    vec![(
+                        PaletteRow::LayoutSaveAs(q.to_string()),
+                        format!("{}: {}", tr("حفظ باسم", "Save as"), chrome_text(q)),
+                    )]
+                }
+            }
             PaletteMode::SshHosts
             | PaletteMode::SshIdentity
             | PaletteMode::Detached
@@ -4826,6 +4897,27 @@ impl App {
             PaletteRow::OpenPasteTransform => self.open_paste_transform_menu(),
             PaletteRow::PasteTransform(transform) => self.apply_paste_transform(transform),
             PaletteRow::OpenProjectSearch => self.open_project_search(),
+            PaletteRow::OpenLayouts => {
+                let rows = self.layout_rows();
+                self.open_palette_rows(PaletteMode::Layouts, String::new(), rows);
+            }
+            PaletteRow::LayoutApply(name) => self.apply_layout(&name),
+            PaletteRow::LayoutDelete(name) => {
+                layouts::remove(&mut self.layouts, &name);
+                self.persist_layouts();
+                let rows = self.layout_rows();
+                self.open_palette_rows(PaletteMode::Layouts, String::new(), rows);
+            }
+            PaletteRow::LayoutSaveAs(name) => {
+                if let Some(layout) = self.capture_layout(&name) {
+                    layouts::upsert(&mut self.layouts, layout);
+                    self.persist_layouts();
+                }
+                self.palette = None;
+            }
+            PaletteRow::OpenSaveLayout => {
+                self.open_palette_rows(PaletteMode::SaveLayout, String::new(), Vec::new());
+            }
             PaletteRow::ProjectHit { path, line, col } => {
                 // The SAME route a Ctrl+click on a path:line:col link uses:
                 // plan_file gates the path, settle re-checks it off the UI
@@ -10350,6 +10442,125 @@ impl App {
         }
         self.invalidate_focused_links();
         self.request_redraw();
+    }
+
+    /// M46: the saved-layout list, plus the save-current entry.
+    fn layout_rows(&self) -> Vec<(PaletteRow, String)> {
+        let mut rows: Vec<(PaletteRow, String)> = self
+            .layouts
+            .iter()
+            .flat_map(|l| {
+                [
+                    (
+                        PaletteRow::LayoutApply(l.name.clone()),
+                        format!("{}  ({})", chrome_text(&l.name), l.panes.len()),
+                    ),
+                    (
+                        PaletteRow::LayoutDelete(l.name.clone()),
+                        format!("{}: {}", tr("حذف", "Delete"), chrome_text(&l.name)),
+                    ),
+                ]
+            })
+            .collect();
+        rows.push((
+            PaletteRow::OpenSaveLayout,
+            tr("حفظ التخطيط الحالي…", "Save current layout…").to_string(),
+        ));
+        rows
+    }
+
+    /// M46: snapshot the active tab's tree, commands and gated folders.
+    fn capture_layout(&self, name: &str) -> Option<layouts::Layout> {
+        let tab = self.tabs.get(self.active)?;
+        let panes: Vec<layouts::SavedPane> = tab
+            .panes
+            .iter()
+            .map(|p| layouts::SavedPane {
+                command: p.command.clone(),
+                cwd: p.session.spawn_cwd(),
+            })
+            .collect();
+        layouts::capture(name, &tab.layout, panes)
+    }
+
+    fn persist_layouts(&self) {
+        if elevate::may_write_bayan(self.elevated) {
+            save_layouts(&self.layouts);
+        }
+    }
+
+    /// M46: a new tab with the saved arrangement: pane 0 spawns with the
+    /// tab, the remaining leaves spawn in tree order through the same pane
+    /// spawn path a split uses, then the saved tree (and its weights) is
+    /// installed. A failed spawn keeps what was built, never a wrong tree.
+    fn apply_layout(&mut self, name: &str) {
+        let Some(layout) = self.layouts.iter().find(|l| l.name == name).cloned() else {
+            return;
+        };
+        let Some(first) = layout.panes.first().cloned() else {
+            return;
+        };
+        let cwd = first.cwd.as_deref().and_then(term::accept_local_cwd);
+        self.spawn_tab_named(cwd, &first.command, None, Some(layout.name.clone()));
+        let mut next = 1usize;
+        self.build_layout_node(&layout.tree.clone(), 0, &layout.panes, &mut next);
+        let built = self
+            .tabs
+            .get(self.active)
+            .map(|t| t.panes.len())
+            .unwrap_or(0);
+        if built == layout.panes.len() {
+            if let Some(t) = self.tabs.get_mut(self.active) {
+                t.layout = layout.tree.clone();
+            }
+        }
+        self.relayout_active();
+        self.sync_focus(None);
+        self.save_state();
+        self.request_redraw();
+    }
+
+    /// Depth-first leaf order matches the stored leaf indices: child 0 keeps
+    /// the current pane, each later child spawns one and splits it off.
+    fn build_layout_node(
+        &mut self,
+        node: &layout::Node,
+        at: usize,
+        panes: &[layouts::SavedPane],
+        next: &mut usize,
+    ) {
+        let layout::Node::Split { axis, children, .. } = node else {
+            return;
+        };
+        for (i, child) in children.iter().enumerate() {
+            let idx = if i == 0 {
+                at
+            } else {
+                let Some(sp) = panes.get(*next).cloned() else {
+                    return;
+                };
+                *next += 1;
+                if self
+                    .tabs
+                    .get(self.active)
+                    .is_none_or(|t| t.panes.len() >= MAX_PANES_PER_TAB)
+                {
+                    return;
+                }
+                let cwd = sp.cwd.as_deref().and_then(term::accept_local_cwd);
+                let Some(pane) = self.spawn_pane_command(cwd.as_deref(), &sp.command, None) else {
+                    return;
+                };
+                let Some(t) = self.tabs.get_mut(self.active) else {
+                    return;
+                };
+                let new = t.panes.len();
+                t.layout.split(at, *axis, new);
+                t.panes.push(pane);
+                new
+            };
+            self.build_layout_node(child, idx, panes, next);
+        }
     }
 
     /// Paint one frame.
