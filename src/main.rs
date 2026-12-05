@@ -2921,6 +2921,30 @@ struct HintChip {
 /// What the renderer draws: pane rect, viewport row, logical col, label.
 type HintChipView = (render::Rect, usize, usize, String);
 
+/// UI/UX 4d: a menu opens with no highlighted row. The sentinel is out of
+/// range, so no row draws selected and Enter cannot run an item by accident.
+const MENU_NO_SEL: usize = usize::MAX;
+
+/// The row index the frame highlights: the sentinel highlights none.
+fn menu_view_sel(sel: usize, n: usize) -> usize {
+    if sel == MENU_NO_SEL {
+        n
+    } else {
+        sel.min(n.saturating_sub(1))
+    }
+}
+
+/// Arrow movement from the no-selection state enters at the near end.
+fn menu_arrow_sel(sel: usize, step: i32, n: usize) -> usize {
+    if n == 0 {
+        return MENU_NO_SEL;
+    }
+    if sel == MENU_NO_SEL {
+        return if step > 0 { 0 } else { n - 1 };
+    }
+    keyroute::cycle(sel, step, n)
+}
+
 /// Unique prefix-free lowercase labels: a..z for a small viewport, otherwise
 /// two letters throughout, so a typed prefix always narrows to one chip.
 fn hint_labels(n: usize) -> Vec<String> {
@@ -4730,13 +4754,18 @@ impl App {
                     .len();
                 if n > 0 {
                     let p = self.palette.as_mut().unwrap();
-                    p.sel = keyroute::cycle(p.sel, step, n);
+                    p.sel = menu_arrow_sel(p.sel, step, n);
                 }
             }
             Key::Named(NamedKey::Enter) => {
                 let q = p.query.clone();
                 let sel = p.sel;
                 let mode = p.mode;
+                if sel == MENU_NO_SEL {
+                    // nothing chosen yet: Enter must not run a row
+                    self.request_redraw();
+                    return;
+                }
                 if let Some((row, _)) = self.palette_rows(&q).into_iter().nth(sel) {
                     self.palette_run(row, el);
                     return;
@@ -9670,8 +9699,24 @@ impl App {
     /// clicked. It is the palette in menu mode, so the keyboard, the wheel
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
-        let at = (self.cursor_pos.x, self.cursor_pos.y);
+        let mut at = (self.cursor_pos.x, self.cursor_pos.y);
+        // UI/UX 4g: the menu never opens past the window edge (the window
+        // itself is clamped to a monitor work area at restore).
+        if let Some(w) = &self.window {
+            let size = w.inner_size();
+            let scale = w.scale_factor();
+            let n = self.context_rows().len().max(1) as f64;
+            let mw = 340.0 * scale;
+            let mh = (n * 30.0 + 16.0) * scale;
+            at.0 = at.0.clamp(0.0, (size.width as f64 - mw).max(0.0));
+            at.1 = at.1.clamp(0.0, (size.height as f64 - mh).max(0.0));
+        }
         self.open_palette_rows(PaletteMode::ContextMenu { at }, String::new(), Vec::new());
+        // UI/UX 4d: nothing is pre-highlighted; hover or the first arrow
+        // chooses, so Enter cannot run an item the user never picked.
+        if let Some(p) = self.palette.as_mut() {
+            p.sel = MENU_NO_SEL;
+        }
     }
 
     /// Right-click on the tab bar, or the pane menu's «تبويب جديد بطرفية…»:
@@ -10785,7 +10830,7 @@ impl App {
                     label,
                 })
                 .collect();
-            let sel = p.sel.min(rows.len().saturating_sub(1));
+            let sel = menu_view_sel(p.sel, rows.len());
             (p.query.clone(), rows, sel, p.mode.menu_anchor())
         });
         let close_msg = self.pending_close.map(|target| self.close_message(target));
@@ -14771,6 +14816,17 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         );
         assert!(fuzzy_score("xyz", "split pane").is_none());
         assert!(fuzzy_score("", "anything").is_some());
+    }
+
+    #[test]
+    fn a_menu_opens_unselected_and_arrows_enter_at_the_near_end() {
+        assert_eq!(menu_view_sel(MENU_NO_SEL, 5), 5, "no row highlighted");
+        assert_eq!(menu_view_sel(2, 5), 2);
+        assert_eq!(menu_view_sel(9, 5), 4, "clamped");
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 5), 0);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, 5), 4);
+        assert_eq!(menu_arrow_sel(0, -1, 5), 4, "wraps");
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 0), MENU_NO_SEL);
     }
 
     #[test]
