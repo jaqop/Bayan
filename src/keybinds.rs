@@ -18,8 +18,10 @@ pub enum Action {
     Search,
     SearchRegex,
     ExportHistory,
+    ExportHistoryTimed,
     Settings,
     Copy,
+    SelectAll,
     Paste,
     SplitH,
     SplitV,
@@ -32,7 +34,11 @@ pub enum Action {
     RenameTab,
     Broadcast,
     ZoomPane,
+    ArrangePanes,
     CopyLastOutput,
+    PauseOutput,
+    QuickOpen,
+    GlobalSearch,
     NewGroup,
     NextGroup,
     PrevGroup,
@@ -48,14 +54,16 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 32] = [
+    pub const ALL: [Action; 38] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
         Action::SearchRegex,
         Action::ExportHistory,
+        Action::ExportHistoryTimed,
         Action::Settings,
         Action::Copy,
+        Action::SelectAll,
         Action::Paste,
         Action::SplitH,
         Action::SplitV,
@@ -68,7 +76,11 @@ impl Action {
         Action::RenameTab,
         Action::Broadcast,
         Action::ZoomPane,
+        Action::ArrangePanes,
         Action::CopyLastOutput,
+        Action::PauseOutput,
+        Action::QuickOpen,
+        Action::GlobalSearch,
         Action::NewGroup,
         Action::NextGroup,
         Action::PrevGroup,
@@ -91,8 +103,10 @@ impl Action {
             Action::Search => "search",
             Action::SearchRegex => "search-regex",
             Action::ExportHistory => "export-history",
+            Action::ExportHistoryTimed => "export-history-timed",
             Action::Settings => "settings",
             Action::Copy => "copy",
+            Action::SelectAll => "select-all",
             Action::Paste => "paste",
             Action::SplitH => "split-h",
             Action::SplitV => "split-v",
@@ -105,7 +119,11 @@ impl Action {
             Action::RenameTab => "rename-tab",
             Action::Broadcast => "broadcast",
             Action::ZoomPane => "zoom-pane",
+            Action::ArrangePanes => "arrange-panes",
             Action::CopyLastOutput => "copy-last-output",
+            Action::PauseOutput => "pause-output",
+            Action::QuickOpen => "quick-open",
+            Action::GlobalSearch => "global-search",
             Action::NewGroup => "new-group",
             Action::NextGroup => "next-group",
             Action::PrevGroup => "prev-group",
@@ -136,6 +154,7 @@ impl Action {
             Action::Search => crate::lang::pick(lang, "البحث", "Search"),
             Action::Settings => crate::lang::pick(lang, "الإعدادات", "Settings"),
             Action::Copy => crate::lang::pick(lang, "نسخ التحديد", "Copy selection"),
+            Action::SelectAll => crate::lang::pick(lang, "تحديد الكل", "Select All"),
             Action::Paste => crate::lang::pick(lang, "لصق", "Paste"),
             Action::SplitH => crate::lang::pick(lang, "تقسيم: جنبًا إلى جنب", "Split: side by side"),
             Action::SplitV => crate::lang::pick(lang, "لوحة أسفل", "Pane below"),
@@ -152,8 +171,16 @@ impl Action {
                 crate::lang::pick(lang, "الكتابة في كل اللوحات", "Type to all panes")
             }
             Action::ZoomPane => crate::lang::pick(lang, "تكبير اللوحة", "Zoom pane"),
+            Action::ArrangePanes => {
+                crate::lang::pick(lang, "موازنة أحجام اللوحات", "Equalize pane sizes")
+            }
             Action::CopyLastOutput => {
                 crate::lang::pick(lang, "نسخ ناتج آخر أمر", "Copy last output")
+            }
+            Action::PauseOutput => crate::lang::pick(lang, "إيقاف الناتج مؤقتًا", "Pause output"),
+            Action::QuickOpen => crate::lang::pick(lang, "فتح سريع", "Open Quickly"),
+            Action::GlobalSearch => {
+                crate::lang::pick(lang, "بحث في كل التبويبات", "Search all tabs")
             }
             Action::NewGroup => crate::lang::pick(lang, "مجموعة جديدة", "New group"),
             Action::NextGroup => crate::lang::pick(lang, "المجموعة التالية", "Next group"),
@@ -165,6 +192,9 @@ impl Action {
             Action::CopyClean => crate::lang::pick(lang, "نسخ نظيف", "Copy clean"),
             Action::ExportHistory => {
                 crate::lang::pick(lang, "تصدير سجل اللوحة", "Export pane history")
+            }
+            Action::ExportHistoryTimed => {
+                crate::lang::pick(lang, "تصدير السجل بالوقت", "Export history with timestamps")
             }
             Action::Fullscreen => crate::lang::pick(lang, "ملء الشاشة", "Full screen"),
             Action::ClearScrollback => crate::lang::pick(lang, "مسح السجل", "Clear scrollback"),
@@ -194,6 +224,11 @@ impl Action {
             Action::Search => c(true, false, Letter('f')),
             Action::Settings => c(true, false, Comma),
             Action::Copy => c(true, true, Letter('c')),
+            // Ctrl+Shift+A, not Ctrl+A: readline, PowerShell's PSReadLine,
+            // and every full-screen TUI give plain Ctrl+A to the program
+            // (beginning of line / select all). The shifted chord keeps the
+            // terminal's select-all one key away without stealing it.
+            Action::SelectAll => c(true, true, Letter('a')),
             Action::Paste => c(true, true, Letter('v')),
             Action::SplitH => c(true, true, Letter('e')),
             Action::SplitV => c(true, true, Letter('o')),
@@ -214,7 +249,16 @@ impl Action {
             Action::RenameTab => c(true, true, Letter('r')),
             Action::Broadcast => c(true, true, Letter('b')),
             Action::ZoomPane => c(true, true, Letter('z')),
+            // F9: rebalance all splits after divider drags.
+            Action::ArrangePanes => c(false, false, F(9)),
             Action::CopyLastOutput => c(true, true, Letter('l')),
+            // U for output. This is a local display/reader pause, not the
+            // shell's Ctrl+S XOFF, so the shortcut stays rebindable.
+            Action::PauseOutput => c(true, true, Letter('u')),
+            // I for "jump to it": a cross-session title/command/cwd picker.
+            Action::QuickOpen => c(true, true, Letter('i')),
+            // M for "match anywhere": scrollback search across the session.
+            Action::GlobalSearch => c(true, true, Letter('m')),
             // G for group. Groups step on PageDown/PageUp, the browsers'
             // tab-strip keys: Alt+arrows already move pane focus and
             // Ctrl+Shift+arrows are the shell's word selection. The group
@@ -226,6 +270,8 @@ impl Action {
             Action::CopyMode => c(true, true, Letter('x')),
             Action::SearchRegex => c(true, true, Letter('f')),
             Action::ExportHistory => c(true, true, Letter('s')),
+            // F6: a discoverable second export, leaving Ctrl+Shift+S plain.
+            Action::ExportHistoryTimed => c(false, false, F(6)),
             // Y for yank, cleaned. X is copy mode.
             Action::CopyClean => c(true, true, Letter('y')),
             // Bare F11, the key every terminal and browser uses. A program
@@ -687,6 +733,25 @@ mod tests {
         assert_ne!(
             Action::BidiToggle.default_chord(),
             Action::ClaudeToggle.default_chord()
+        );
+    }
+
+    #[test]
+    fn select_all_is_ctrl_shift_a_so_ctrl_a_stays_with_the_program() {
+        let map = effective_map(&crate::config::UserConfig::default());
+        let shifted = Chord::parse("ctrl+shift+a").unwrap();
+        assert_eq!(Action::SelectAll.default_chord(), shifted);
+        assert_eq!(lookup(&map, shifted), Some(Action::SelectAll));
+        // readline, PSReadLine and full-screen TUIs own plain Ctrl+A.
+        assert_eq!(lookup(&map, Chord::parse("ctrl+a").unwrap()), None);
+        assert_eq!(Action::SelectAll.id(), "select-all");
+        assert_eq!(
+            Action::SelectAll.label_in(crate::lang::Lang::Ar),
+            "تحديد الكل"
+        );
+        assert_eq!(
+            Action::SelectAll.label_in(crate::lang::Lang::En),
+            "Select All"
         );
     }
 

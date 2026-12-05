@@ -1,0 +1,354 @@
+//! SFTP file browser: System32's `sftp.exe` in batch mode, one bounded
+//! background run per operation.
+//!
+//! The trust rule is the SSH tab's: `GetSystemDirectoryW()\OpenSSH\sftp.exe`
+//! only — never PATH, the app dir, or an environment variable. BatchMode
+//! refuses every password prompt, so keys and the agent are the only
+//! credentials, the same no-password stance as `ssh.rs`. Remote names are
+//! server-controlled input: they are quoted for the batch parser and
+//! sanitized before any local file is named after them.
+
+use std::path::{Path, PathBuf};
+
+use crate::ssh::{self, SshError};
+
+/// One entry of a remote directory listing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub name: String,
+    pub dir: bool,
+    pub size: u64,
+}
+
+/// What one batch run was asked to do, so the reply lands on the right
+/// state even if the user navigated while it ran.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Op {
+    /// `pwd` + `ls -la`: the listing and the remote cwd.
+    List,
+    /// Download one remote name into a local directory.
+    Get(String),
+    /// Upload one local path under its basename.
+    Put(String),
+}
+
+/// `system_dir\OpenSSH\sftp.exe`, by the `resolve_openssh` rule: an
+/// absolute system directory and a real file, nothing else.
+pub fn resolve_sftp(system_dir: Option<&Path>, is_file: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let dir = system_dir.filter(|d| d.is_absolute())?;
+    let exe = dir.join("OpenSSH").join("sftp.exe");
+    is_file(&exe).then_some(exe)
+}
+
+/// Argv for one batch run, program not included. `-b -` reads the commands
+/// from stdin (no temp file, no DACL to get wrong); `BatchMode=yes` turns
+/// every password prompt into a failure. Host and identity validation is
+/// `build_ssh_args`' — one rule, not a second copy.
+pub fn build_sftp_args(token: &str, identity: Option<&Path>) -> Result<Vec<String>, SshError> {
+    let mut target = ssh::target_from_token(token)?;
+    target.identity = identity.map(Path::to_path_buf);
+    let mut args = vec![
+        "-b".to_string(),
+        "-".to_string(),
+        "-o".to_string(),
+        "BatchMode=yes".to_string(),
+    ];
+    args.extend(ssh::build_ssh_args(&target)?);
+    Ok(args)
+}
+
+/// Quote one name for an sftp batch command: double quotes with backslash
+/// escapes. A name carrying control characters cannot be quoted safely
+/// and is refused, not stripped into a different name.
+pub fn quote_path(name: &str) -> Option<String> {
+    if name.is_empty() || name.chars().any(|c| c.is_control()) {
+        return None;
+    }
+    let mut out = String::from("\"");
+    for c in name.chars() {
+        if c == '"' || c == '\\' {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('"');
+    Some(out)
+}
+
+/// A remote name is server-controlled: only a plain basename may become a
+/// local file name. Separators, traversal, drive colons, and control
+/// characters refuse the download instead of writing outside the target.
+pub fn safe_local_name(name: &str) -> Option<&str> {
+    if name.is_empty() || name == "." || name == ".." {
+        return None;
+    }
+    if name
+        .chars()
+        .any(|c| c.is_control() || matches!(c, '/' | '\\' | ':'))
+    {
+        return None;
+    }
+    // Windows device names are devices even with an extension ("nul.txt"),
+    // so a server must not aim a download at one.
+    let base = name.split('.').next().unwrap_or(name);
+    if matches!(
+        base.to_ascii_uppercase().as_str(),
+        "CON"
+            | "PRN"
+            | "AUX"
+            | "NUL"
+            | "CONIN$"
+            | "CONOUT$"
+            | "COM1"
+            | "COM2"
+            | "COM3"
+            | "COM4"
+            | "COM5"
+            | "COM6"
+            | "COM7"
+            | "COM8"
+            | "COM9"
+            | "LPT1"
+            | "LPT2"
+            | "LPT3"
+            | "LPT4"
+            | "LPT5"
+            | "LPT6"
+            | "LPT7"
+            | "LPT8"
+            | "LPT9"
+    ) {
+        return None;
+    }
+    Some(name)
+}
+
+/// The batch that lists a directory: optional `cd`, then `pwd` + `ls -la`.
+/// `None` lists the login directory.
+pub fn list_batch(dir: Option<&str>) -> Option<String> {
+    let mut batch = String::new();
+    if let Some(dir) = dir {
+        batch.push_str(&format!("cd {}\n", quote_path(dir)?));
+    }
+    batch.push_str("pwd\nls -la\n");
+    Some(batch)
+}
+
+/// The batch that downloads `remote` to `local_dir\name`. The local name
+/// is the sanitized basename, never the server's path.
+pub fn get_batch(remote: &str, local_dir: &Path) -> Option<String> {
+    let name = safe_local_name(remote)?;
+    let local = local_dir.join(name);
+    Some(format!(
+        "get {} {}\n",
+        quote_path(remote)?,
+        quote_path(&local.to_string_lossy())?
+    ))
+}
+
+/// The batch that uploads `local` under its own basename.
+pub fn put_batch(local: &Path) -> Option<String> {
+    let name = local.file_name()?.to_str()?;
+    let name = safe_local_name(name)?;
+    Some(format!(
+        "put {} {}\n",
+        quote_path(&local.to_string_lossy())?,
+        quote_path(name)?
+    ))
+}
+
+/// The remote cwd from `pwd` batch output.
+pub fn parse_pwd(text: &str) -> Option<String> {
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("Remote working directory: ") {
+            let rest = rest.trim();
+            if !rest.is_empty() {
+                return Some(rest.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// Parse `ls -la` batch output. Eight whitespace fields (perms, links,
+/// owner, group, size, and the three date fields) precede the name; the
+/// name is the rest of the line, spaces included. `sftp>` command echoes
+/// are skipped, `.`/`..` are skipped, and so are symlinks and devices —
+/// a browser entry is a plain file or directory.
+pub fn parse_listing(text: &str) -> Vec<Entry> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let line = line.trim_end();
+        if line.is_empty() || line.starts_with("sftp>") {
+            continue;
+        }
+        let toks: Vec<&str> = line.split_whitespace().take(8).collect();
+        if toks.len() < 8 {
+            continue;
+        }
+        let perms = toks[0];
+        let kind = perms.chars().next().unwrap_or(' ');
+        if perms.chars().count() < 10 || !matches!(kind, 'd' | '-') {
+            continue;
+        }
+        // the name starts after the eighth field
+        let mut rest = line;
+        for _ in 0..8 {
+            rest = rest.trim_start();
+            match rest.find(char::is_whitespace) {
+                Some(i) => rest = &rest[i..],
+                None => {
+                    rest = "";
+                    break;
+                }
+            }
+        }
+        let name = rest.trim();
+        if name.is_empty() || name == "." || name == ".." {
+            continue;
+        }
+        if name.chars().any(|c| c.is_control()) {
+            continue;
+        }
+        out.push(Entry {
+            name: name.to_string(),
+            dir: kind == 'd',
+            size: toks[4].parse().unwrap_or(0),
+        });
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_client_comes_from_the_system_directory_only() {
+        let dir = Path::new(r"C:\Windows\System32");
+        let found = resolve_sftp(Some(dir), |p| p.ends_with("sftp.exe"));
+        assert_eq!(found, Some(dir.join("OpenSSH").join("sftp.exe")));
+        assert!(resolve_sftp(Some(Path::new("System32")), |_| true).is_none());
+        assert!(resolve_sftp(None, |_| true).is_none());
+        assert!(resolve_sftp(Some(dir), |_| false).is_none());
+    }
+
+    #[test]
+    fn argv_is_batch_and_key_only_with_the_host_after_a_double_dash() {
+        let args = build_sftp_args("example.com", None).unwrap();
+        assert_eq!(
+            args,
+            vec!["-b", "-", "-o", "BatchMode=yes", "--", "example.com"]
+        );
+        let key = Path::new(r"C:\Users\a\.ssh\id_ed25519");
+        let args = build_sftp_args("user@example.com", Some(key)).unwrap();
+        assert!(args
+            .windows(2)
+            .any(|w| w == ["-i", &key.display().to_string()]));
+        assert_eq!(args.last().unwrap(), "user@example.com");
+        assert_eq!(args[args.len() - 2], "--");
+        // the SSH host rule is the SFTP host rule
+        assert!(build_sftp_args("-oProxyCommand=evil", None).is_err());
+        assert!(build_sftp_args("a b", None).is_err());
+        assert!(build_sftp_args("", None).is_err());
+    }
+
+    #[test]
+    fn batch_quoting_escapes_and_refuses_control_characters() {
+        assert_eq!(quote_path("plain.txt").unwrap(), "\"plain.txt\"");
+        assert_eq!(quote_path("two words.txt").unwrap(), "\"two words.txt\"");
+        assert_eq!(quote_path("a\"b").unwrap(), "\"a\\\"b\"");
+        assert_eq!(quote_path("a\\b").unwrap(), "\"a\\\\b\"");
+        assert!(quote_path("").is_none());
+        assert!(quote_path("a\nb").is_none());
+        assert!(quote_path("a\u{1b}b").is_none());
+    }
+
+    #[test]
+    fn a_server_name_cannot_escape_the_download_directory() {
+        assert_eq!(safe_local_name("report.pdf"), Some("report.pdf"));
+        assert_eq!(safe_local_name("تقرير.pdf"), Some("تقرير.pdf"));
+        for bad in [
+            "",
+            ".",
+            "..",
+            "../evil",
+            "..\\evil",
+            "/etc/passwd",
+            "C:\\evil",
+            "a/b",
+            "a\\b",
+            "a:b",
+            "a\nb",
+            "con",
+            "NUL.txt",
+            "aux.log",
+            "com1",
+            "lpt9.dat",
+            "CONIN$",
+        ] {
+            assert!(safe_local_name(bad).is_none(), "{bad:?}");
+        }
+        assert_eq!(safe_local_name("console.txt"), Some("console.txt"));
+        assert_eq!(safe_local_name("null"), Some("null"));
+    }
+
+    #[test]
+    fn batches_quote_every_path_they_carry() {
+        assert_eq!(list_batch(None).unwrap(), "pwd\nls -la\n");
+        assert_eq!(
+            list_batch(Some("my dir")).unwrap(),
+            "cd \"my dir\"\npwd\nls -la\n"
+        );
+        assert!(list_batch(Some("bad\nname")).is_none());
+        // sftp's batch parser unescapes backslashes, so a Windows local
+        // path is written with each one doubled
+        let get = get_batch("report.pdf", Path::new(r"C:\Users\a")).unwrap();
+        assert_eq!(
+            get,
+            "get \"report.pdf\" \"C:\\\\Users\\\\a\\\\report.pdf\"\n"
+        );
+        assert!(get_batch("../evil", Path::new(r"C:\Users\a")).is_none());
+        let put = put_batch(Path::new(r"C:\Users\a\notes.txt")).unwrap();
+        assert_eq!(put, "put \"C:\\\\Users\\\\a\\\\notes.txt\" \"notes.txt\"\n");
+    }
+
+    #[test]
+    fn the_listing_parser_keeps_names_with_spaces_and_skips_the_rest() {
+        let text = "sftp> ls -la\n\
+drwxr-xr-x    2 user group        4096 Jan  1 12:00 my dir\n\
+-rw-r--r--    1 user group         123 Jan  1 12:00 report.pdf\n\
+lrwxrwxrwx    1 user group           7 Jan  1 12:00 link -> target\n\
+drwxr-xr-x    2 user group        4096 Jan  1 12:00 .\n\
+drwxr-xr-x    2 user group        4096 Jan  1 12:00 ..\n\
+total 12\n";
+        let entries = parse_listing(text);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(
+            entries[0],
+            Entry {
+                name: "my dir".into(),
+                dir: true,
+                size: 4096
+            }
+        );
+        assert_eq!(
+            entries[1],
+            Entry {
+                name: "report.pdf".into(),
+                dir: false,
+                size: 123
+            }
+        );
+        assert!(parse_listing("").is_empty());
+        assert!(parse_listing("Permission denied").is_empty());
+    }
+
+    #[test]
+    fn the_pwd_line_gives_the_remote_cwd() {
+        let text = "sftp> pwd\nRemote working directory: /home/user\n";
+        assert_eq!(parse_pwd(text).unwrap(), "/home/user");
+        assert!(parse_pwd("sftp> pwd\n").is_none());
+        assert!(parse_pwd("Remote working directory: \n").is_none());
+    }
+}

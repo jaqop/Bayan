@@ -20,6 +20,7 @@ mod config_watch;
 mod context_menu;
 mod copyclean;
 mod copymode;
+mod ctl;
 #[cfg(windows)]
 mod dll_search;
 #[cfg(not(windows))]
@@ -37,11 +38,14 @@ mod dll_search {
     pub(crate) fn harden_dll_search() {}
 }
 mod elevate;
+mod forwards;
+mod frecency;
 mod gpu;
 mod groups;
 mod handoff;
 mod images;
 mod input;
+mod issues;
 mod jumplist;
 mod keybinds;
 mod keyroute;
@@ -58,18 +62,25 @@ mod mru;
 mod mux;
 mod osc7;
 mod pane_frame;
+mod passlock;
+mod paste;
 mod persist;
 mod plugins;
 mod posh;
 mod process;
+mod profiles;
+mod project_search;
 mod pty_writer;
 mod render;
 mod screen_reader;
 mod scroll;
 mod scrollbar;
+mod sftp;
 mod shellint;
+mod shellintel;
 mod shells;
 mod ssh;
+mod telnet;
 mod term;
 mod theme;
 mod toast;
@@ -174,6 +185,10 @@ struct WakeInputs {
     scroll: Option<Instant>,
     scrollbar: Option<Instant>,
     notice: Option<Instant>,
+    /// A running command's timeout countdown needs a one-second tick.
+    countdown: Option<Instant>,
+    /// The optional cursor trail's final fade deadline.
+    trail: Option<Instant>,
     /// Screen reader. Not a paint, so it still wakes a hidden window.
     reader: Option<Instant>,
 }
@@ -193,7 +208,8 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
             wake = Some(wake.map_or(at, |earliest| earliest.min(at)));
         }
     };
-    let pulse_redraw = src.shown && src.background_busy;
+    let pulse_redraw =
+        src.shown && (src.background_busy || src.countdown.is_some() || src.trail.is_some());
     if src.shown {
         if src.background_busy {
             push(Some(now + pulse));
@@ -202,6 +218,8 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.scroll);
         push(src.scrollbar);
         push(src.notice);
+        push(src.countdown);
+        push(src.trail);
     }
     push(src.reader);
     WakePlan { pulse_redraw, wake }
@@ -864,6 +882,49 @@ use winit::window::{Window, WindowId};
 
 use term::{Session, TermSize};
 
+/// One bounded sftp batch run, as the background thread reports it.
+/// `ok` is the child's exit status: sftp batch mode aborts on the first
+/// failing command, so a success means every command in the batch ran.
+pub struct SftpReply {
+    gen: u64,
+    op: sftp::Op,
+    ok: bool,
+    stdout: String,
+    stderr: String,
+}
+
+/// One running port forward: the spec it runs, the contained child, and
+/// the job guard whose drop kills the tree. A forward never outlives the
+/// window.
+struct ForwardRun {
+    spec: forwards::Spec,
+    child: std::sync::Arc<std::sync::Mutex<std::process::Child>>,
+    _job: Option<process::JobGuard>,
+}
+
+/// The SFTP browser: one host, one remote cwd, one listing. Operations
+/// run as bounded background sftp batches; `busy` gates new ones.
+struct SftpBrowser {
+    token: String,
+    identity: ssh::IdentityChoice,
+    cwd: String,
+    entries: Vec<sftp::Entry>,
+    busy: bool,
+}
+
+/// One open workspace project search: the gated root, the live query, the
+/// hits collected so far, and the cancel flag for the background walk.
+/// `project_gen` drops batches from a walk the query has already moved past.
+struct ProjectState {
+    root: std::path::PathBuf,
+    query: String,
+    hits: Vec<project_search::Hit>,
+    truncated: bool,
+    done: bool,
+    error: Option<String>,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
 pub enum UserEvent {
     ShellProfiles(Vec<shells::Shell>),
     /// New PTY output was parsed in tab `id`: repaint (and busy-dot it).
@@ -909,6 +970,25 @@ pub enum UserEvent {
     LinkConfirm {
         path: String,
     },
+    /// One bounded sftp batch finished. The generation drops replies the
+    /// browser has already moved past (Esc ended it, or a newer run began).
+    Sftp(SftpReply),
+    /// One bounded project-search batch from the background walk. The
+    /// generation drops batches the query has already moved past.
+    ProjectSearch {
+        gen: u64,
+        batch: project_search::Batch,
+    },
+    /// One control-API request line; the response goes back on `tx`, which
+    /// the pipe thread writes to the client. Handled on the UI thread.
+    Ctl {
+        line: String,
+        tx: std::sync::mpsc::Sender<String>,
+    },
+    /// A port forward's `ssh -N` child exited on its own (a refused bind
+    /// exits too: ExitOnForwardFailure). A manual stop removes the run
+    /// first, so this only fires for an unexpected end.
+    ForwardExit(forwards::Spec),
     /// `config.json` changed on disk (or failed to parse). Never a panel save.
     ConfigReloaded(config_watch::ReloadMsg),
     /// AccessKit: a reader connected, asked for an action, or disconnected.
@@ -972,6 +1052,9 @@ enum PendingKind {
     ApproveLua,
     /// One explicit clipboard read, never pasted or broadcast.
     ReadClipboard,
+    /// A dropped SSH session: Enter respawns the same command, Esc closes
+    /// the dead pane. `text` holds the command line, never typed.
+    Reconnect,
 }
 
 /// Text held for the confirm card: the bytes to send, and why the card is up.
@@ -991,6 +1074,41 @@ struct PendingPaste {
     scroll: usize,
     /// The last row of that card has been inside the window.
     saw_end: bool,
+    /// Pre-send editing (Ctrl+E): the card owns every key and the text is
+    /// editable until Enter sends it. Nothing reaches a pane without Enter.
+    editing: bool,
+}
+
+impl PendingPaste {
+    /// Only text the card will type is editable. A Lua approval or a
+    /// clipboard-read consent is a decision, not a payload.
+    fn editable(&self) -> bool {
+        matches!(
+            self.kind,
+            PendingKind::Paste | PendingKind::Drop | PendingKind::Command
+        )
+    }
+
+    /// Append typed or IME-committed text. Control characters are dropped
+    /// (the search field's rule) so an edit cannot smuggle an escape
+    /// sequence past the card's preview; newlines and tabs stay.
+    fn edit_push(&mut self, text: &str) {
+        self.text.extend(
+            text.chars()
+                .filter(|c| !c.is_control() || *c == '\n' || *c == '\t'),
+        );
+        self.refresh_counts();
+    }
+
+    fn edit_backspace(&mut self) {
+        self.text.pop();
+        self.refresh_counts();
+    }
+
+    fn refresh_counts(&mut self) {
+        self.lines = self.text.lines().count().max(1);
+        self.chars = self.text.chars().count();
+    }
 }
 
 /// One terminal pane (a tab holds one or more).
@@ -1030,6 +1148,17 @@ struct Pane {
     trigger_cursor: i32,
     /// the program's OSC 9;4 progress report, until it clears it
     progress: Option<term::Progress>,
+    /// captured compiler/linter diagnostics from new output, newest last
+    issues: Vec<issues::Issue>,
+    /// The cursor line is asking for a password (`passlock.rs`): the tab
+    /// wears a lock badge and broadcast is suspended while this pane is
+    /// focused, so a secret typed here never reaches another pane.
+    pass_lock: bool,
+    /// SSH printed a connection-drop farewell in this pane's output. On
+    /// exit it decides reconnect vs. ordinary close (`ssh::ssh_exit_choice`).
+    ssh_dropped: bool,
+    /// When the pane spawned: a minute of life resets the reconnect budget.
+    born: Instant,
     /// Set when the ConPTY lives in the mux server. `armed` is cleared to
     /// detach: the session's kill hook then leaves the remote process running.
     mux: Option<MuxBind>,
@@ -1074,6 +1203,10 @@ struct Tab {
     /// the group this tab belongs to (`groups.rs`); the tab bar shows
     /// only the active tab's group
     group: u32,
+    /// The custom profile this tab was launched with, if any. Splits inherit
+    /// its environment, and its colour/badge/icon dress the tab. `None` for a
+    /// detected shell or a `--` command.
+    profile: Option<shells::Shell>,
 }
 
 impl Tab {
@@ -1081,14 +1214,19 @@ impl Tab {
     /// name when there is one, else the focused pane's folder. Broadcast
     /// is marked in the label so it can't be left on by accident.
     fn label(&self) -> String {
-        tab_label(
+        let label = tab_label(
             self.name.as_deref().unwrap_or(&self.title),
             self.broadcast,
+            self.panes.iter().any(|p| p.pass_lock),
             if self.zoomed {
                 self.panes.len().saturating_sub(1)
             } else {
                 0
             },
+        );
+        tab_pause_label(
+            label,
+            self.panes.iter().any(|pane| pane.session.output_paused()),
         )
     }
 
@@ -1132,11 +1270,29 @@ fn rect_visible(rect: &render::Rect) -> bool {
     rect.2 > 0 && rect.3 > 0
 }
 
-/// A tab's label: `» ` while broadcasting, and ` +N` while zoomed, N being
-/// the panes the zoom hides. Both states change where keys go or what is
-/// on screen, so neither may be invisible.
-fn tab_label(base: &str, broadcast: bool, hidden: usize) -> String {
+fn tab_pause_label(label: String, paused: bool) -> String {
+    if paused {
+        format!("⏸ {label}")
+    } else {
+        label
+    }
+}
+
+/// Seconds left before a running command reaches its configured visual
+/// timeout. Zero means the deadline has passed; the process is never killed.
+fn command_timeout_remaining(started: Instant, now: Instant, timeout_secs: u64) -> u64 {
+    timeout_secs.saturating_sub(now.saturating_duration_since(started).as_secs())
+}
+
+/// A tab's label: `🔒 ` while a pane is at a password prompt, `» ` while
+/// broadcasting, and ` +N` while zoomed, N being the panes the zoom hides.
+/// Each state changes where keys go or what is on screen, so none may be
+/// invisible.
+fn tab_label(base: &str, broadcast: bool, locked: bool, hidden: usize) -> String {
     let mut label = String::new();
+    if locked {
+        label.push_str("🔒 ");
+    }
     if broadcast {
         label.push_str("» ");
     }
@@ -1157,9 +1313,10 @@ fn bar_text(search: Option<&str>, copy_mode: bool) -> Option<String> {
 }
 
 /// Which panes besides the focused one hear typed input. Broadcast with a
-/// single pane is nothing extra.
-fn broadcast_targets(on: bool, panes: usize, focused: usize) -> Vec<usize> {
-    if !on {
+/// single pane is nothing extra. A password lock on the focused pane
+/// suspends broadcast entirely: a secret typed here goes nowhere else.
+fn broadcast_targets(on: bool, locked: bool, panes: usize, focused: usize) -> Vec<usize> {
+    if !on || locked {
         return Vec::new();
     }
     (0..panes).filter(|&i| i != focused).collect()
@@ -1416,6 +1573,102 @@ fn state_path() -> Option<std::path::PathBuf> {
     )
 }
 
+#[cfg(not(test))]
+fn frecency_path() -> Option<std::path::PathBuf> {
+    let home = std::env::var("USERPROFILE").ok()?;
+    Some(
+        std::path::Path::new(&home)
+            .join(".bayan")
+            .join("frecency.json"),
+    )
+}
+
+#[cfg(not(test))]
+fn load_frecency() -> frecency::Frecency {
+    let Some(path) = frecency_path() else {
+        return frecency::Frecency::default();
+    };
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return frecency::Frecency::default();
+    };
+    let mut table: frecency::Frecency = serde_json::from_str(&text).unwrap_or_default();
+    // A deleted project should not sit at the top forever. The check is
+    // local: the table only stores directories this machine reported.
+    table.retain_existing(|path| std::path::Path::new(path).is_dir());
+    table
+}
+
+#[cfg(not(test))]
+fn save_frecency(table: &frecency::Frecency) {
+    let Some(path) = frecency_path() else {
+        return;
+    };
+    let Ok(bytes) = serde_json::to_vec_pretty(table) else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+    }
+    let _ = persist::write(&path, &bytes);
+}
+
+#[cfg(not(test))]
+fn paste_history_path() -> Option<std::path::PathBuf> {
+    let home = std::env::var("USERPROFILE").ok()?;
+    Some(
+        std::path::Path::new(&home)
+            .join(".bayan")
+            .join("paste_history.json"),
+    )
+}
+
+/// Memory-only unless the config explicitly persists it. An elevated
+/// window never loads the file: its pastes must not leak into the next
+/// normal launch's history.
+#[cfg(not(test))]
+fn load_paste_history(config: &config::UserConfig, elevated: bool) -> paste::History {
+    if elevated || !config.paste_history_persistent() {
+        return paste::History::default();
+    }
+    let Some(path) = paste_history_path() else {
+        return paste::History::default();
+    };
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return paste::History::default();
+    };
+    let entries: Vec<String> = serde_json::from_str(&text).unwrap_or_default();
+    paste::History::from_entries(entries)
+}
+
+#[cfg(not(test))]
+fn save_paste_history(config: &config::UserConfig, history: &paste::History) {
+    if !config.paste_history_persistent() {
+        return;
+    }
+    let Some(path) = paste_history_path() else {
+        return;
+    };
+    let Ok(bytes) = serde_json::to_vec_pretty(&history.clone().into_entries()) else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+    }
+    let _ = persist::write(&path, &bytes);
+}
+
+/// Seconds since the Unix epoch, saturating at zero. Frecency only needs a
+/// monotonic wall clock; a pre-1970 clock is not worth a panic.
+fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
 #[cfg(test)]
 std::thread_local! {
     static SESSION_FILE: std::cell::RefCell<Option<std::path::PathBuf>> =
@@ -1527,8 +1780,22 @@ enum PaletteRow {
     /// index into `plugins::registry().actions`
     Plugin(usize),
     Shell(String),
+    /// Open Quickly: `(tab, pane)` in the session, found by title, command,
+    /// running host, or working directory.
+    QuickTab(usize, usize),
+    /// Global scrollback hit: `(tab, pane, query, regex)`. Selecting it jumps
+    /// to the pane and centers the match.
+    GlobalHit(usize, usize, String, bool),
     CopyText(String),
     InsertCommand(&'static str),
+    /// one pinned command from config, inserted through the paste guard
+    FavoriteCommand(String),
+    /// a finished command from shell integration; inserted through the guard
+    HistoryCommand(String),
+    /// a frecency directory: open a fresh tab there
+    OpenPath(String),
+    /// a pinned profile token: opens a fresh tab with its name and colour
+    PinnedTab(String),
     /// name the active tab; `None` gives it back its folder name
     RenameTab(Option<String>),
     /// show this group (at the tab it was last on)
@@ -1545,6 +1812,17 @@ enum PaletteRow {
     OpenSsh,
     /// one host from that list (the token ssh receives after `--`)
     SshHost(String),
+    /// open the SSH identity-file list (`ssh -i`)
+    OpenSshIdentity,
+    /// one identity from that list; `Default` is the agent / config default
+    SshIdentity(ssh::IdentityChoice),
+    /// `None` opens the add-host input; `Some(token)` saves that host and
+    /// connects. The empty SSH list and the add-host list both use it.
+    SshNewHost(Option<String>),
+    /// create `~/.ssh/config` if needed, then open it in the editor
+    OpenSshConfig,
+    /// open Bayan's `config.json`, where `ssh_hosts` also lives
+    OpenSshHostsConfig,
     /// detach the focused mux session
     DetachSession,
     /// list sessions the server is still running
@@ -1557,6 +1835,49 @@ enum PaletteRow {
     OpenSnippets,
     /// insert this snippet's text into the focused pane (via the paste guard)
     Snippet(String),
+    /// open the telnet input (`host` or `host:port`)
+    OpenTelnet,
+    /// connect the telnet bridge to this `host:port` token
+    TelnetConnect(String),
+    /// open the port-forward manager
+    OpenForwards,
+    /// start or stop the forward at this config index
+    ForwardToggle(usize),
+    /// open the SFTP host picker (from the SSH menu)
+    OpenSftp,
+    /// browse this host's files over SFTP
+    SftpHost(String),
+    /// enter this remote directory
+    SftpDir(String),
+    /// download this remote file into the focused pane's folder
+    SftpFile(String),
+    /// the parent directory
+    SftpUp,
+    /// re-list the current remote directory
+    SftpRefresh,
+    /// open the upload input (the query is a local path)
+    SftpUpload,
+    /// upload this local path under its basename
+    SftpUploadPath(String),
+    /// a status line while a batch runs; selecting it does nothing
+    SftpStatus(String),
+    /// open this window's paste history
+    OpenPasteHistory,
+    /// re-insert a remembered clipboard entry (via the paste guard)
+    PasteHistoryEntry(String),
+    /// open the paste-transform list (Base64, shell quoting, JSON)
+    OpenPasteTransform,
+    /// apply this transform to the clipboard; the result waits on the card
+    PasteTransform(paste::Transform),
+    /// open the workspace project-search mode
+    OpenProjectSearch,
+    /// a project-search hit: open this absolute `path:line:col` in the editor
+    /// through the existing link route
+    ProjectHit {
+        path: String,
+        line: u32,
+        col: u32,
+    },
 }
 
 /// Rows of the right-click menu, most used first. Each one is a keymap
@@ -1576,6 +1897,9 @@ fn context_menu_rows(
         add(Copy, Copy.label());
         add(CopyClean, CopyClean.label());
     }
+    // Always offered: selecting the buffer is also the way to start a copy
+    // when nothing is selected yet.
+    add(SelectAll, SelectAll.label());
     for a in [Paste, CopyLastOutput, Search, SplitH, SplitV] {
         add(a, a.label());
     }
@@ -1597,7 +1921,9 @@ fn context_menu_rows(
             },
         );
     }
-    add(NewTab, NewTab.label());
+    for action in [NewTab, DuplicateTab] {
+        add(action, action.label());
+    }
     rows.push((
         PaletteRow::OpenShellMenu,
         tr("تبويب جديد بطرفية…", "New tab with shell…").to_string(),
@@ -1613,24 +1939,33 @@ fn context_menu_rows(
 /// for new tabs marked. Detection runs on a background thread at startup;
 /// until it reports, the two shells every Windows has stand in.
 fn shell_menu_rows(profiles: &[shells::Shell], default: &str) -> Vec<(PaletteRow, String)> {
-    let listed: Vec<(String, String)> = if profiles.is_empty() {
+    // `(label, token, is_default)`. A custom profile's token is its name, so
+    // two profiles with the same command stay distinct rows; its `cwd`/`env`
+    // ride along when the row is resolved again on selection.
+    let listed: Vec<(String, String, bool)> = if profiles.is_empty() {
         [
             ("PowerShell", "powershell.exe"),
             ("Command Prompt", "cmd.exe"),
         ]
         .iter()
-        .map(|(name, cmd)| (name.to_string(), cmd.to_string()))
+        .map(|(name, cmd)| (name.to_string(), cmd.to_string(), *cmd == default))
         .collect()
     } else {
         profiles
             .iter()
-            .map(|s| (s.label(), s.command.clone()))
+            .map(|s| {
+                (
+                    s.display_label(),
+                    s.token(),
+                    !s.custom && s.command == default,
+                )
+            })
             .collect()
     };
     let mut rows: Vec<_> = listed
         .into_iter()
-        .map(|(name, command)| {
-            let label = if command == default {
+        .map(|(name, command, is_default)| {
+            let label = if is_default {
                 format!("{name} · {}", tr("الافتراضية", "default"))
             } else {
                 name
@@ -1640,6 +1975,189 @@ fn shell_menu_rows(profiles: &[shells::Shell], default: &str) -> Vec<(PaletteRow
         .collect();
     rows.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
     rows
+}
+
+/// The label of the palette row that opens the identity picker: the chosen
+/// key's file name, or the picker's own name when the default is in force.
+fn ssh_identity_label(current: &ssh::IdentityChoice) -> String {
+    match current
+        .path()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+    {
+        Some(name) => format!("{} — {name}", tr("هوية SSH", "SSH identity")),
+        None => tr("هوية SSH…", "SSH identity…").to_string(),
+    }
+}
+
+/// Rows of the identity picker: the agent / config default (clears the
+/// selection), then every discovered key pair. The active choice is marked so
+/// reopening the list shows what the next connection will use. With no key
+/// pairs the default row explains where to put one, so the picker is never an
+/// empty menu that traps a stale choice.
+fn identity_menu_rows(
+    items: Vec<ssh::IdentityItem>,
+    current: &ssh::IdentityChoice,
+) -> Vec<(PaletteRow, String)> {
+    let mark = |selected: bool| {
+        if selected {
+            format!(" · {}", tr("الحالية", "current"))
+        } else {
+            String::new()
+        }
+    };
+    let empty_hint = if items.is_empty() {
+        format!(
+            " · {}",
+            tr("لا أزواج مفاتيح في ~/.ssh", "no key pairs in ~/.ssh")
+        )
+    } else {
+        String::new()
+    };
+    let mut rows = vec![(
+        PaletteRow::SshIdentity(ssh::IdentityChoice::Default),
+        format!(
+            "{}{}{}",
+            tr(
+                "الهوية الافتراضية (الوكيل / الإعداد)",
+                "Default identity (agent / config)",
+            ),
+            mark(*current == ssh::IdentityChoice::Default),
+            empty_hint,
+        ),
+    )];
+    rows.extend(items.into_iter().map(|item| {
+        let selected = matches!(current, ssh::IdentityChoice::File(path) if path == &item.path);
+        (
+            PaletteRow::SshIdentity(ssh::IdentityChoice::File(item.path)),
+            format!("{}{}", item.name, mark(selected)),
+        )
+    }));
+    rows
+}
+
+/// The canonical `user@host` (or `host`) for text typed into the add-host
+/// palette. `None` when ssh would refuse it, so an invalid query never offers
+/// a connect row that can only fail.
+fn typed_ssh_host(query: &str) -> Option<String> {
+    let target = ssh::target_from_token(query.trim()).ok()?;
+    Some(match target.user {
+        Some(user) => format!("{user}@{}", target.host),
+        None => target.host,
+    })
+}
+
+/// The routes that still work when no host is saved: both files a host can
+/// live in, named with the key each one needs.
+fn ssh_source_rows() -> Vec<(PaletteRow, String)> {
+    vec![
+        (
+            PaletteRow::OpenSshConfig,
+            tr(
+                "فتح ~/.ssh/config — أضف سطر Host",
+                "Open ~/.ssh/config — add a Host line",
+            )
+            .to_string(),
+        ),
+        (
+            PaletteRow::OpenSshHostsConfig,
+            tr(
+                "فتح config.json — قائمة ssh_hosts",
+                "Open config.json — the ssh_hosts list",
+            )
+            .to_string(),
+        ),
+    ]
+}
+
+/// The row that starts the add-host input. It stays in the host list even
+/// when hosts exist, so saving a new one never depends on the list being
+/// empty.
+fn add_ssh_host_row() -> (PaletteRow, String) {
+    (
+        PaletteRow::SshNewHost(None),
+        tr(
+            "إضافة مضيف الآن… — يُحفظ في config.json",
+            "Add a host now… — saved to config.json",
+        )
+        .to_string(),
+    )
+}
+
+/// The SSH list's empty state: add a host now, or open the file it belongs
+/// in. Never a dead end, and both source paths are on screen.
+fn ssh_empty_rows() -> Vec<(PaletteRow, String)> {
+    let mut rows = vec![add_ssh_host_row()];
+    rows.extend(ssh_source_rows());
+    rows
+}
+
+/// The host rows, with the same add-host entry at the end. A list with hosts
+/// is still a place to add one.
+fn ssh_host_rows(hosts: Vec<ssh::HostItem>) -> Vec<(PaletteRow, String)> {
+    let mut rows: Vec<(PaletteRow, String)> = hosts
+        .into_iter()
+        .map(|h| {
+            (
+                PaletteRow::SshHost(h.token),
+                format!("{} — {}", ssh::label_open(), h.title),
+            )
+        })
+        .collect();
+    rows.push(add_ssh_host_row());
+    rows
+}
+
+/// The add-host palette: the typed destination first (Enter connects), then
+/// the same file routes, so a typo is not the end of the menu.
+fn add_ssh_host_rows(query: &str) -> Vec<(PaletteRow, String)> {
+    let mut rows = Vec::new();
+    if let Some(token) = typed_ssh_host(query) {
+        rows.push((
+            PaletteRow::SshNewHost(Some(token.clone())),
+            if lang::rtl() {
+                format!("إضافة «{token}» وفتح الاتصال")
+            } else {
+                format!("Add “{token}” and connect")
+            },
+        ));
+    }
+    rows.extend(ssh_source_rows());
+    rows
+}
+
+/// The telnet input's one row: a parsed `host:port`, offered once the
+/// target is safe. A half-typed or unsafe target offers nothing.
+fn telnet_rows(query: &str) -> Vec<(PaletteRow, String)> {
+    let Some((host, port)) = telnet::target(query) else {
+        return Vec::new();
+    };
+    let token = format!("{host}:{port}");
+    vec![(
+        PaletteRow::TelnetConnect(token.clone()),
+        if lang::rtl() {
+            format!("اتصال Telnet بـ {token}")
+        } else {
+            format!("Telnet to {token}")
+        },
+    )]
+}
+
+/// The upload input's one row: the typed local path, offered verbatim.
+/// Existence is checked when it runs, not while it is being typed.
+fn sftp_upload_rows(query: &str) -> Vec<(PaletteRow, String)> {
+    let path = query.trim();
+    if path.is_empty() {
+        return Vec::new();
+    }
+    vec![(
+        PaletteRow::SftpUploadPath(path.to_string()),
+        if lang::rtl() {
+            format!("رفع «{path}»")
+        } else {
+            format!("Upload “{path}”")
+        },
+    )]
 }
 
 /// The Arabic-font cycler's step: the ring is Auto (`None`), then each of
@@ -1659,6 +2177,68 @@ fn step_arabic_font(choices: &[String], current: Option<&str>, dir: i32) -> Opti
 enum RenameTarget {
     Tab,
     Group,
+}
+
+/// Why the palette is open. This was a set of booleans, which allowed states
+/// the UI never meant to show (two lists at once, a menu with no anchor).
+/// One enum keeps the mode exclusive and makes the row source a single match.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum PaletteMode {
+    /// Ctrl+Shift+P: built-ins, groups, plugins, and child rows.
+    Search,
+    /// Open Quickly: every tab/pane, matched by title, command, host or cwd.
+    QuickOpen,
+    /// Search the actual scrollback of every tab and pane.
+    GlobalSearch,
+    /// Ctrl+Shift+R or the group menu: the query is the new name.
+    Rename(RenameTarget),
+    /// The pane's right-click menu, anchored at this window point.
+    ContextMenu { at: (f64, f64) },
+    /// The tab bar's shell list, anchored under the pointer.
+    ShellMenu { at: (f64, f64) },
+    /// SSH hosts from config.json and `~/.ssh/config`.
+    SshHosts,
+    /// Type a `user@host`; Enter saves it to config.json and connects.
+    AddSshHost,
+    /// SSH private keys from `~/.ssh`.
+    SshIdentity,
+    /// Detached mux sessions.
+    Detached,
+    /// Saved snippets.
+    Snippets,
+    /// This window's clipboard paste history, newest first.
+    PasteHistory,
+    /// Explicit paste transformations applied to the clipboard.
+    PasteTransform,
+    /// The port-forward manager.
+    Forwards,
+    /// Type a telnet `host` or `host:port`; Enter connects.
+    Telnet,
+    /// The SFTP host picker.
+    SftpHosts,
+    /// One remote directory: navigate, download, upload.
+    Sftp,
+    /// Type a local path; Enter uploads it to the remote cwd.
+    SftpUpload,
+    /// Workspace project search: the query drives a background walk of the
+    /// focused pane's folder; rows are file:line:col hits.
+    ProjectSearch,
+}
+
+impl PaletteMode {
+    /// The popup's window anchor, when this mode is a right-click menu.
+    fn menu_anchor(self) -> Option<(f64, f64)> {
+        match self {
+            Self::ContextMenu { at } | Self::ShellMenu { at } => Some(at),
+            _ => None,
+        }
+    }
+
+    /// Rows for this mode come from live shell detection instead of `extras`,
+    /// so the reader tree stamps it.
+    fn is_shell_menu(self) -> bool {
+        matches!(self, Self::ShellMenu { .. })
+    }
 }
 
 /// The palette's rows while naming a tab or a group: the typed name first,
@@ -1912,6 +2492,16 @@ fn label_snippets() -> &'static str {
     tr("قصاصات", "Snippets")
 }
 
+/// The SSH-menu row that opens the SFTP host picker.
+fn sftp_label_open() -> &'static str {
+    tr("تصفح الملفات (SFTP)", "Browse files (SFTP)")
+}
+
+/// The SSH-menu row that opens the port-forward manager.
+fn forwards_label_open() -> &'static str {
+    tr("تحويلات المنافذ", "Port forwards")
+}
+
 /// What a plugin action holds for the confirm card: its text is never typed
 /// without one (BAYAN-007).
 fn plugin_pending(label: &str, send: &str, pane: Option<u64>) -> PendingPaste {
@@ -1932,22 +2522,98 @@ fn plugin_pending(label: &str, send: &str, pane: Option<u64>) -> PendingPaste {
         lua: None,
         scroll: 0,
         saw_end: true,
+        editing: false,
     }
+}
+
+/// A transform's input is one explicit clipboard read. Empty or missing
+/// clipboard text is an error, not an empty payload silently sent.
+fn transformed_clipboard(
+    transform: paste::Transform,
+    clipboard: Option<String>,
+) -> Result<String, String> {
+    let text = clipboard.filter(|t| !t.is_empty()).ok_or_else(|| {
+        tr(
+            "الحافظة فارغة — انسخ نصًا أولًا",
+            "Clipboard is empty — copy some text first",
+        )
+        .to_string()
+    })?;
+    transform.apply(&text)
+}
+
+fn global_query_mode(query: &str) -> (&str, bool) {
+    let query = query.trim();
+    query
+        .strip_prefix("re:")
+        .map_or((query, false), |pattern| (pattern, true))
+}
+
+fn quick_open_label(title: &str, pane: usize, command: &str, running: &str, cwd: &str) -> String {
+    let mut parts = vec![title.to_string(), format!("#{pane}")];
+    for detail in [command, running, cwd] {
+        let detail = detail.trim();
+        if !detail.is_empty() && !parts.iter().any(|part| part == detail) {
+            parts.push(detail.to_string());
+        }
+    }
+    parts.join(" · ")
+}
+
+/// Extra session badges shown by the cockpit: the tracked user/host and the
+/// number of captured build issues. Empty when there is nothing to add.
+fn session_status_badges(identity: &shellintel::Identity, issue_count: usize) -> String {
+    let mut badges = String::new();
+    if !identity.is_empty() {
+        badges.push_str(" · ");
+        badges.push_str(&chrome_text(&identity.label()));
+    }
+    if issue_count > 0 {
+        badges.push_str(&format!(" · ⚠{issue_count}"));
+    }
+    badges
 }
 
 fn palette_extras(
     profiles: &[shells::Shell],
     links: &[link::LinkSpan],
+    favorites: &[String],
 ) -> Vec<(PaletteRow, String)> {
     let mut rows: Vec<_> = profiles
         .iter()
+        .filter(|shell| shell.pinned)
         .map(|shell| {
             (
-                PaletteRow::Shell(shell.command.clone()),
-                format!("{} — {}", tr("تبويب جديد", "New tab"), shell.label()),
+                PaletteRow::PinnedTab(shell.token()),
+                format!(
+                    "★ {} — {}",
+                    tr("تبويب مثبت", "Pinned tab"),
+                    shell.display_label()
+                ),
             )
         })
         .collect();
+    rows.extend(
+        favorites
+            .iter()
+            .filter(|command| !command.trim().is_empty())
+            .map(|command| {
+                (
+                    PaletteRow::FavoriteCommand(command.clone()),
+                    format!("★ {} — {command}", tr("أمر مثبت", "Pinned command")),
+                )
+            }),
+    );
+    rows.extend(profiles.iter().filter(|shell| !shell.pinned).map(|shell| {
+        (
+            PaletteRow::Shell(shell.token()),
+            format!(
+                "{} — {}",
+                tr("تبويب جديد", "New tab"),
+                shell.display_label()
+            ),
+        )
+    }));
     rows.push((
         PaletteRow::InsertCommand("claude"),
         tr("إدراج أمر كلاود — claude", "Insert Claude command — claude").into(),
@@ -1981,24 +2647,19 @@ fn palette_extras(
     rows
 }
 
+/// Case-insensitive substring filter on the label the user actually sees.
+fn filter_palette_rows(rows: Vec<(PaletteRow, String)>, query: &str) -> Vec<(PaletteRow, String)> {
+    let q = query.trim().to_lowercase();
+    rows.into_iter()
+        .filter(|(_, label)| q.is_empty() || label.to_lowercase().contains(&q))
+        .collect()
+}
+
 /// Ctrl+Shift+P: type to filter, arrows to move, Enter to run.
 struct Palette {
     query: String,
-    /// naming the active tab or its group: the query is the new name, not
-    /// a filter
-    rename: Option<RenameTarget>,
-    /// the right-click menu: a popup at this window point instead of the
-    /// centred palette, listing `context_rows`
-    menu: Option<(f64, f64)>,
-    /// the menu lists the installed shells (`shell_menu_rows`) instead of
-    /// the pane actions: a right-click on the tab bar
-    shells_menu: bool,
-    /// the rows are SSH hosts
-    ssh_menu: bool,
-    /// the rows are detached mux sessions
-    detached_menu: bool,
-    /// the rows are saved snippets
-    snippet_menu: bool,
+    /// the one thing this palette is: search, rename, a menu, or a child list
+    mode: PaletteMode,
     sel: usize,
     extras: Vec<(PaletteRow, String)>,
     pressed: Option<(usize, PaletteRow)>,
@@ -2197,6 +2858,10 @@ struct App {
     /// and a mux action has already needed it. Closing the window does not
     /// kill this process when a session was detached.
     mux_client: Option<mux::MuxClient>,
+    /// The background inventory only. `shell_profiles` is this merged with
+    /// `config.profiles`; keeping the two apart means a config reload can
+    /// rebuild the merged list without detecting again.
+    detected_shells: Vec<shells::Shell>,
     shell_profiles: Vec<shells::Shell>,
     shell_profiles_ready: bool,
     startup_pending: bool,
@@ -2217,6 +2882,12 @@ struct App {
     /// (a still terminal stops re-rendering; laptop battery thanks you)
     last_frame: Vec<u8>,
     last_frame_size: Option<winit::dpi::PhysicalSize<u32>>,
+    /// Scratch quad/image buffers reused across frames. `redraw` takes them,
+    /// clears them, and puts them back, so a full repaint does not reallocate
+    /// the (often tens-of-thousands-of-quads) vertex buffer every frame. This
+    /// matters most on low-end CPUs where allocator churn shows up as jank.
+    frame_verts: Vec<gpu::Vertex>,
+    frame_sprites: Vec<render::ImageSprite>,
     cursor_pos: PhysicalPosition<f64>,
     /// The cursor box last given to `set_ime_cursor_area`.
     ime_spot: Option<(i32, i32, i32, i32)>,
@@ -2378,9 +3049,35 @@ struct App {
     copy_count: usize,
     /// Compiled output triggers (notify-only). Empty = feature off.
     triggers: trigger::TriggerSet,
-    /// Resolved `-p` command line for that same tab. `None` keeps the
+    /// Directory visits for the palette's frecency rows. Loaded at startup
+    /// and written at quit; tests never touch the user's home directory.
+    frecency: frecency::Frecency,
+    /// This window's clipboard paste history. Persisted only when the
+    /// config says so; an elevated window neither loads nor saves it.
+    paste_history: paste::History,
+    /// The SFTP file browser, while one is open. `sftp_gen` drops replies
+    /// from runs the browser has moved past.
+    sftp: Option<SftpBrowser>,
+    sftp_gen: u64,
+    /// The open workspace project search, while one is running. `project_gen`
+    /// drops batches from walks the query has moved past.
+    project: Option<ProjectState>,
+    project_gen: u64,
+    /// Automatic SSH retry budget per command line; a minute of stable
+    /// connection resets it (`ssh::ssh_exit_choice`).
+    ssh_reconnects: std::collections::HashMap<String, u32>,
+    /// Running port forwards, each a contained `ssh -N` child.
+    forwards: Vec<ForwardRun>,
+    /// Last directory folded in, so a prompt that re-reports the same cwd is
+    /// not counted as another visit.
+    frecency_last: Option<String>,
+    /// The SSH identity (`-i`) chosen from the picker for the next
+    /// connection. `Default` uses the agent / `~/.ssh/config` keys.
+    ssh_identity: ssh::IdentityChoice,
+    /// Resolved `-p` profile for the first tab (and the tabs opened after
+    /// it, matching the previous command-line behavior). `None` keeps the
     /// configured shell. Ignored when `start_command` is set.
-    start_profile_command: Option<String>,
+    start_profile: Option<shells::Shell>,
     /// `--maximized`: the first window opens maximized over any saved size.
     start_maximized: bool,
     /// argv after `--`. When set, that program is the tab's process.
@@ -2520,6 +3217,12 @@ impl App {
         // test never watches `~/.bayan`
         let config_watch = config_watch::ConfigWatcher::idle(config.clone());
         let config_build = config_watch::RendererSlot::new(config.clone());
+        #[cfg(not(test))]
+        let frecency = load_frecency();
+        #[cfg(test)]
+        let frecency = frecency::Frecency::default();
+        // `run` loads the persisted history once elevation is known.
+        let paste_history = paste::History::default();
         Self {
             posh: None,
             last_toast: None,
@@ -2527,6 +3230,7 @@ impl App {
             groups: groups::Groups::new(),
             spawn_group: None,
             palette: None,
+            detected_shells: Vec::new(),
             shell_profiles: Vec::new(),
             shell_profiles_ready: false,
             startup_pending: true,
@@ -2547,6 +3251,8 @@ impl App {
             first_output: false,
             last_frame: Vec::new(),
             last_frame_size: None,
+            frame_verts: Vec::new(),
+            frame_sprites: Vec::new(),
             cursor_pos: PhysicalPosition::new(0.0, 0.0),
             ime_spot: None,
             ime_area_reset: false,
@@ -2606,7 +3312,7 @@ impl App {
             idle_busy: false,
             busy_at: None,
             start_dir,
-            start_profile_command: None,
+            start_profile: None,
             start_maximized: false,
             start_command: None,
             elevated: false,
@@ -2634,6 +3340,16 @@ impl App {
             reader_live: None,
             copy_count: 0,
             triggers: trigger::TriggerSet::compile(&[]),
+            frecency,
+            paste_history,
+            sftp: None,
+            sftp_gen: 0,
+            project: None,
+            project_gen: 0,
+            ssh_reconnects: std::collections::HashMap::new(),
+            forwards: Vec::new(),
+            frecency_last: None,
+            ssh_identity: ssh::IdentityChoice::Default,
         }
     }
 
@@ -2879,8 +3595,9 @@ impl App {
     }
 
     fn change_font_size(&mut self, delta: i32) {
-        let s = (self.config.font_size.unwrap_or(render::DEFAULT_FONT_SIZE) + delta as f32)
-            .clamp(8.0, 40.0);
+        let s = render::clamp_font_points(
+            self.config.font_size.unwrap_or(render::DEFAULT_FONT_SIZE) + delta as f32,
+        );
         self.remember(s, |c, v| c.font_size = Some(v));
         self.rebuild_renderer();
         self.request_redraw();
@@ -2961,7 +3678,10 @@ impl App {
 
     /// Step to the previous/next installed shell. New tabs only.
     fn cycle_shell(&mut self, dir: i32) {
-        let choices = &self.shell_profiles;
+        // The settings cycler changes `config.shell`, which is a command
+        // line, not a full profile. Custom profiles stay in the picker and
+        // palette, where their cwd/env can travel with the selection.
+        let choices = &self.detected_shells;
         if choices.len() < 2 {
             return;
         }
@@ -3010,6 +3730,11 @@ impl App {
         #[cfg(windows)]
         if let Some(h) = self.hwnd() {
             toast::remove(h);
+        }
+        #[cfg(not(test))]
+        if elevate::may_write_bayan(self.elevated) {
+            save_frecency(&self.frecency);
+            save_paste_history(&self.config, &self.paste_history);
         }
         // tabs + cwds greet you tomorrow. An elevated window does not write
         // session.json: that file is the next launch's command list.
@@ -3287,27 +4012,364 @@ impl App {
         self.request_redraw();
     }
 
+    /// Ctrl+Shift+P's palette: the search list. Every other mode goes through
+    /// `open_palette_rows`, so it cannot open with two lists half-set.
     fn open_palette(&mut self, query: String) {
-        self.abandon_mouse();
+        let extras = self.default_palette_extras();
+        self.open_palette_rows(PaletteMode::Search, query, extras);
+    }
+
+    /// Ctrl+Shift+I: jump across the whole session. Every row carries the
+    /// tab title, pane command, running command (often the SSH host), and
+    /// directory, so the ordinary palette filter can find any of them.
+    fn open_quick_open(&mut self) {
+        let mut rows = Vec::new();
+        for (ti, tab) in self.tabs.iter().enumerate() {
+            for (pi, pane) in tab.panes.iter().enumerate() {
+                let command = if pane.command.is_empty() {
+                    pane.session.shell()
+                } else {
+                    &pane.command
+                };
+                let running = pane.session.running_cmd();
+                let cwd = pane.session.cwd().unwrap_or_default();
+                let label = quick_open_label(&tab.label(), pi + 1, command, &running, &cwd);
+                rows.push((PaletteRow::QuickTab(ti, pi), label));
+            }
+        }
+        self.open_palette_rows(PaletteMode::QuickOpen, String::new(), rows);
+    }
+
+    /// Ctrl+Shift+M: scrollback search across every tab and pane. Prefix the
+    /// query with `re:` for a regular expression (`re:ERROR|FAIL`).
+    fn open_global_search(&mut self) {
+        self.open_palette_rows(PaletteMode::GlobalSearch, String::new(), Vec::new());
+    }
+
+    fn global_search_rows(&self, query: &str) -> Vec<(PaletteRow, String)> {
+        let (needle, regex) = global_query_mode(query);
+        if needle.is_empty() {
+            return Vec::new();
+        }
+        let mut rows = Vec::new();
+        for (ti, tab) in self.tabs.iter().enumerate() {
+            for (pi, pane) in tab.panes.iter().enumerate() {
+                let Some((_, preview)) = pane.session.search_peek(needle, regex) else {
+                    continue;
+                };
+                rows.push((
+                    PaletteRow::GlobalHit(ti, pi, needle.to_string(), regex),
+                    format!(
+                        "{} #{} — {}",
+                        tab.label(),
+                        pi + 1,
+                        link::preview(&preview, 160)
+                    ),
+                ));
+                if rows.len() >= 50 {
+                    return rows;
+                }
+            }
+        }
+        rows
+    }
+
+    /// The extra rows the search palette appends to the built-ins.
+    /// Open workspace project search rooted at the focused pane's folder.
+    /// The root passes `accept_local_cwd` (no UNC/SMB), and the walk runs on
+    /// a background thread; the palette only renders collected hits.
+    fn open_project_search(&mut self) {
+        let root = self
+            .session()
+            .and_then(|s| s.spawn_cwd())
+            .map(std::path::PathBuf::from);
+        let root = match root {
+            Some(r) if project_search::root_ok(&r) => r,
+            _ => {
+                self.report_error(
+                    tr("لا مجلد محلي للبحث", "No local folder to search"),
+                    tr("افتح لوحة في مجلد أولًا", "Open a pane in a folder first"),
+                );
+                return;
+            }
+        };
+        self.cancel_project_search();
+        self.project = Some(ProjectState {
+            root,
+            query: String::new(),
+            hits: Vec::new(),
+            truncated: false,
+            done: true,
+            error: None,
+            cancel: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        });
+        self.open_palette_rows(PaletteMode::ProjectSearch, String::new(), Vec::new());
+    }
+
+    /// Restart the background walk when the palette query changes. The old
+    /// walk is cancelled and a new generation begins, so stale batches drop.
+    fn sync_project_search(&mut self) {
+        let Some(p) = self.palette.as_ref() else {
+            return;
+        };
+        if p.mode != PaletteMode::ProjectSearch {
+            return;
+        }
+        let query = p.query.clone();
+        let Some(state) = self.project.as_mut() else {
+            return;
+        };
+        if state.query == query {
+            return;
+        }
+        state
+            .cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        self.project_gen += 1;
+        let gen = self.project_gen;
+        let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let root = state.root.clone();
+        state.query = query.clone();
+        state.hits.clear();
+        state.truncated = false;
+        state.error = None;
+        state.cancel = cancel.clone();
+        state.done = query.trim().is_empty();
+        if let Some(p) = self.palette.as_mut() {
+            p.sel = 0;
+        }
+        if query.trim().is_empty() {
+            self.request_redraw();
+            return;
+        }
+        let (pattern, kind) = project_search::query_mode(&query);
+        let opts = project_search::Opts {
+            root,
+            pattern,
+            kind,
+            max_hits: project_search::MAX_HITS,
+        };
+        let proxy = self.proxy.clone();
+        let spawned = project_search::run(opts, cancel, move |batch| {
+            let _ = proxy.send_event(UserEvent::ProjectSearch { gen, batch });
+        });
+        if spawned.is_none() {
+            if let Some(s) = self.project.as_mut() {
+                s.done = true;
+                s.error = Some(tr("تعذر بدء البحث", "Could not start the search").to_string());
+            }
+        }
+        self.request_redraw();
+    }
+
+    /// Rows for the project-search mode: the collected hits, each opening
+    /// `path:line:col` through the link route, plus a status line.
+    fn project_search_rows(&self) -> Vec<(PaletteRow, String)> {
+        let Some(state) = self.project.as_ref() else {
+            return Vec::new();
+        };
+        let mut rows = Vec::new();
+        if let Some(err) = &state.error {
+            rows.push((
+                PaletteRow::SftpStatus(err.clone()),
+                chrome_text(&format!("⚠ {err}")),
+            ));
+            return rows;
+        }
+        for hit in &state.hits {
+            let full = state.root.join(&hit.path);
+            let path = full.to_string_lossy().into_owned();
+            let rel = hit.path.to_string_lossy();
+            let label = format!("{}:{}:{}  {}", rel, hit.line, hit.col, hit.text);
+            rows.push((
+                PaletteRow::ProjectHit {
+                    path,
+                    line: hit.line,
+                    col: hit.col,
+                },
+                chrome_text(&label),
+            ));
+        }
+        if state.hits.is_empty() {
+            let msg = if state.done {
+                tr("لا نتائج", "No matches")
+            } else {
+                tr("يبحث…", "Searching…")
+            };
+            rows.push((PaletteRow::SftpStatus(msg.to_string()), chrome_text(msg)));
+        } else if state.truncated {
+            let msg = tr("نتائج أكثر — ضيّق البحث", "More matches — narrow the search");
+            rows.push((PaletteRow::SftpStatus(msg.to_string()), chrome_text(msg)));
+        }
+        rows
+    }
+
+    /// A background batch arrived. A stale generation (the query moved on,
+    /// or the search closed) is dropped without touching anything.
+    fn apply_project_batch(&mut self, gen: u64, batch: project_search::Batch) {
+        if gen != self.project_gen {
+            return;
+        }
+        let Some(state) = self.project.as_mut() else {
+            return;
+        };
+        if !batch.hits.is_empty() {
+            state.hits.extend(batch.hits);
+        }
+        state.truncated = batch.truncated;
+        if batch.done {
+            state.done = true;
+        }
+        if batch.error.is_some() {
+            state.error = batch.error;
+            state.done = true;
+        }
+        self.request_redraw();
+    }
+
+    /// Stop the walk and forget the search. Bumping the generation drops any
+    /// batch still in flight.
+    fn cancel_project_search(&mut self) {
+        if let Some(state) = self.project.as_ref() {
+            state
+                .cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.project = None;
+        self.project_gen += 1;
+    }
+
+    fn default_palette_extras(&self) -> Vec<(PaletteRow, String)> {
         let links = self
             .session()
             .map(|session| session.palette_links())
             .unwrap_or_default();
-        let mut extras = palette_extras(&self.shell_profiles, &links);
+        let mut extras =
+            palette_extras(&self.shell_profiles, &links, &self.config.favorite_commands);
+        extras.extend(self.frecency_rows());
+        extras.extend(self.history_rows());
+        extras.extend(self.issue_rows());
         extras.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
+        extras.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
         extras.push((PaletteRow::OpenSnippets, label_snippets().to_string()));
+        extras.push((
+            PaletteRow::OpenPasteHistory,
+            tr("سجل اللصق", "Paste history").to_string(),
+        ));
+        extras.push((
+            PaletteRow::OpenPasteTransform,
+            tr("تحويل اللصق", "Paste transform").to_string(),
+        ));
+        extras.push((
+            PaletteRow::OpenProjectSearch,
+            tr("بحث في ملفات المشروع", "Search project files").to_string(),
+        ));
+        extras.push((
+            PaletteRow::OpenTelnet,
+            tr("اتصال Telnet…", "Telnet connect…").to_string(),
+        ));
         if self.config.mux_enabled() {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
         }
+        extras
+    }
+
+    /// Directories used often and recently, newest score first. Selecting
+    /// one opens a tab there, the same as "new tab in the same directory"
+    /// without remembering the path.
+    fn frecency_rows(&self) -> Vec<(PaletteRow, String)> {
+        self.frecency
+            .top(unix_now(), 8)
+            .into_iter()
+            .map(|path| {
+                let shown = chrome_text(&path);
+                (
+                    PaletteRow::OpenPath(path),
+                    format!("{} — {shown}", tr("فتح مجلد", "Open folder")),
+                )
+            })
+            .collect()
+    }
+
+    /// Finished commands from shell integration, deduplicated per host.
+    /// A remote command is labelled with its host, which is what makes the
+    /// list per host rather than one global history.
+    fn history_rows(&self) -> Vec<(PaletteRow, String)> {
+        let mut seen = std::collections::HashSet::new();
+        let mut rows = Vec::new();
+        for tab in &self.tabs {
+            for pane in &tab.panes {
+                let pane_identity = pane.session.identity();
+                for record in pane.session.recent_commands(8) {
+                    let identity = if record.identity.is_empty() {
+                        &pane_identity
+                    } else {
+                        &record.identity
+                    };
+                    let host = identity.label();
+                    let key = format!("{host}\u{0}{}", record.command);
+                    if !seen.insert(key) {
+                        continue;
+                    }
+                    let label = if host.is_empty() {
+                        tr("سجل", "History").to_string()
+                    } else {
+                        format!("{} · {host}", tr("سجل", "History"))
+                    };
+                    rows.push((
+                        PaletteRow::HistoryCommand(record.command.clone()),
+                        format!("{label} — {}", chrome_text(&record.command)),
+                    ));
+                    if rows.len() >= 20 {
+                        return rows;
+                    }
+                }
+            }
+        }
+        rows
+    }
+
+    /// Captured compiler/linter diagnostics from the active pane. Selecting
+    /// one copies it; it is never typed. Newest first, capped.
+    fn issue_rows(&self) -> Vec<(PaletteRow, String)> {
+        let Some(tab) = self.tabs.get(self.active) else {
+            return Vec::new();
+        };
+        let Some(pane) = tab.panes.get(tab.focused) else {
+            return Vec::new();
+        };
+        pane.issues
+            .iter()
+            .rev()
+            .take(12)
+            .map(|issue| {
+                (
+                    PaletteRow::CopyText(issue.label()),
+                    format!("⚠ {}", chrome_text(&issue.label())),
+                )
+            })
+            .collect()
+    }
+
+    /// The one constructor: mode, query, and the rows that mode lists. A child
+    /// list passes its own rows; search passes `default_palette_extras`.
+    fn open_palette_rows(
+        &mut self,
+        mode: PaletteMode,
+        query: String,
+        extras: Vec<(PaletteRow, String)>,
+    ) {
+        self.abandon_mouse();
+        if mode != PaletteMode::ProjectSearch {
+            self.cancel_project_search();
+        }
         self.palette = Some(Palette {
             query,
-            rename: None,
-            menu: None,
-            shells_menu: false,
-            ssh_menu: false,
-            detached_menu: false,
-            snippet_menu: false,
+            mode,
             sel: 0,
             extras,
             pressed: None,
@@ -3336,6 +4398,7 @@ impl App {
                     p.sel = 0;
                 }
             }
+            self.sync_project_search();
             self.request_redraw();
             return;
         }
@@ -3343,7 +4406,21 @@ impl App {
             return;
         };
         match &event.logical_key {
-            Key::Named(NamedKey::Escape) => self.palette = None,
+            Key::Named(NamedKey::Escape) => {
+                let mode = p.mode;
+                self.palette = None;
+                match mode {
+                    // the upload input backs out to the listing, not out
+                    // of the browser
+                    PaletteMode::SftpUpload => self.reopen_sftp_palette(),
+                    PaletteMode::Sftp | PaletteMode::SftpHosts => {
+                        self.sftp = None;
+                        self.sftp_gen += 1;
+                    }
+                    PaletteMode::ProjectSearch => self.cancel_project_search(),
+                    _ => {}
+                }
+            }
             Key::Named(NamedKey::Backspace) => {
                 p.query.pop();
                 p.sel = 0;
@@ -3361,11 +4438,15 @@ impl App {
             Key::Named(NamedKey::Enter) => {
                 let q = p.query.clone();
                 let sel = p.sel;
+                let mode = p.mode;
                 if let Some((row, _)) = self.palette_rows(&q).into_iter().nth(sel) {
                     self.palette_run(row, el);
                     return;
                 }
                 self.palette = None;
+                if mode == PaletteMode::SftpUpload {
+                    self.reopen_sftp_palette();
+                }
             }
             Key::Character(c) => {
                 p.query.push_str(c);
@@ -3380,44 +4461,52 @@ impl App {
             }
             _ => {}
         }
+        self.sync_project_search();
         self.request_redraw();
     }
 
-    /// Palette rows matching the query, built-ins first then plugin actions.
-    /// Matching is case-insensitive and substring, on the label the user
-    /// actually sees — searching a hidden id would be a guessing game.
+    /// Palette rows matching the query. The mode picks the source once: rename
+    /// rows, a menu, a child list, or the built-ins plus search extras. Matching
+    /// is case-insensitive and substring, on the label the user actually sees —
+    /// searching a hidden id would be a guessing game.
     fn palette_rows(&self, query: &str) -> Vec<(PaletteRow, String)> {
-        if let Some(target) = self.palette.as_ref().and_then(|p| p.rename) {
-            return rename_rows(target, query);
+        let Some(p) = self.palette.as_ref() else {
+            return self.search_palette_rows(query, &[]);
+        };
+        match p.mode {
+            PaletteMode::Rename(target) => rename_rows(target, query),
+            PaletteMode::ContextMenu { .. } => filter_palette_rows(self.context_rows(), query),
+            PaletteMode::ShellMenu { .. } => filter_palette_rows(
+                shell_menu_rows(&self.shell_profiles, &self.config.shell_program()),
+                query,
+            ),
+            PaletteMode::AddSshHost => add_ssh_host_rows(query),
+            PaletteMode::SftpUpload => sftp_upload_rows(query),
+            PaletteMode::Telnet => telnet_rows(query),
+            PaletteMode::GlobalSearch => self.global_search_rows(query),
+            PaletteMode::ProjectSearch => self.project_search_rows(),
+            PaletteMode::SshHosts
+            | PaletteMode::SshIdentity
+            | PaletteMode::Detached
+            | PaletteMode::QuickOpen
+            | PaletteMode::Snippets
+            | PaletteMode::PasteHistory
+            | PaletteMode::PasteTransform
+            | PaletteMode::SftpHosts
+            | PaletteMode::Sftp
+            | PaletteMode::Forwards => filter_palette_rows(p.extras.clone(), query),
+            PaletteMode::Search => self.search_palette_rows(query, &p.extras),
         }
-        if self
-            .palette
-            .as_ref()
-            .is_some_and(|p| p.ssh_menu || p.detached_menu || p.snippet_menu)
-        {
-            let q = query.trim().to_lowercase();
-            return self
-                .palette
-                .as_ref()
-                .unwrap()
-                .extras
-                .iter()
-                .filter(|(_, label)| q.is_empty() || label.to_lowercase().contains(&q))
-                .cloned()
-                .collect();
-        }
-        if self.palette.as_ref().is_some_and(|p| p.menu.is_some()) {
-            let q = query.trim().to_lowercase();
-            let rows = if self.palette.as_ref().is_some_and(|p| p.shells_menu) {
-                shell_menu_rows(&self.shell_profiles, &self.config.shell_program())
-            } else {
-                self.context_rows()
-            };
-            return rows
-                .into_iter()
-                .filter(|(_, label)| q.is_empty() || label.to_lowercase().contains(&q))
-                .collect();
-        }
+    }
+
+    /// The Ctrl+Shift+P row set: built-ins, groups, plugin actions, then the
+    /// search extras. The live BiDi row names the current mode; the static
+    /// label still matches, so a search for the shortcut's name finds it.
+    fn search_palette_rows(
+        &self,
+        query: &str,
+        extras: &[(PaletteRow, String)],
+    ) -> Vec<(PaletteRow, String)> {
         let q = query.trim().to_lowercase();
         let hit = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         let mut rows: Vec<(PaletteRow, String)> = Vec::new();
@@ -3428,8 +4517,6 @@ impl App {
             } else {
                 a.label().to_string()
             };
-            // The live row names the current mode. The static label still
-            // matches, so a search for the shortcut's name finds it.
             if hit(&label) || (a == keybinds::Action::BidiToggle && hit(a.label())) {
                 rows.push((PaletteRow::Builtin(a), label));
             }
@@ -3450,27 +4537,35 @@ impl App {
                 rows.push((PaletteRow::Plugin(i), plugin_row_label(&act.label)));
             }
         }
-        if let Some(palette) = &self.palette {
-            rows.extend(
-                palette
-                    .extras
-                    .iter()
-                    .filter(|(_, label)| hit(label))
-                    .cloned(),
-            );
-        }
+        rows.extend(extras.iter().filter(|(_, label)| hit(label)).cloned());
         rows
     }
 
     fn palette_run(&mut self, row: PaletteRow, el: &ActiveEventLoop) {
         self.palette = None;
+        // Leaving the project-search mode (any row but a hit, which cancels
+        // itself) stops the background walk.
+        if self.project.is_some() && !matches!(row, PaletteRow::ProjectHit { .. }) {
+            self.cancel_project_search();
+        }
         match row {
             // the SAME dispatch a keybinding uses, not a parallel copy
             PaletteRow::Builtin(a) => self.perform_action(a, el),
             PaletteRow::Shell(command) => {
                 let cwd = self.session().and_then(|s| s.spawn_cwd());
+                // A custom row's token is its name; a detected row's is its
+                // command. Both resolve through the same `find_profile`, so
+                // the profile's cwd/env travel with the spawn.
+                let profile = shells::find_profile(&self.shell_profiles, &command).cloned();
                 let before = self.tabs.len();
-                self.spawn_tab_command(cwd, &command, None);
+                match profile {
+                    Some(profile) => {
+                        let cwd = profile.cwd.clone().or(cwd);
+                        let spawn = profile.command.clone();
+                        self.spawn_tab_profile(cwd, &spawn, None, None, Some(profile));
+                    }
+                    None => self.spawn_tab_command(cwd, &command, None),
+                }
                 if self.tabs.len() == before && self.blocked_link.is_none() {
                     self.blocked_link = Some(BlockedLink {
                         reason: tr("تعذر تشغيل الطرفية", "Could not start the shell").into(),
@@ -3481,6 +4576,31 @@ impl App {
                 }
             }
             PaletteRow::CopyText(text) => self.set_clipboard(text),
+            PaletteRow::QuickTab(tab, pane) => {
+                self.switch_tab(tab);
+                self.focus_pane_at(pane);
+                self.sync_focus(None);
+            }
+            PaletteRow::GlobalHit(tab, pane, query, regex) => {
+                self.switch_tab(tab);
+                self.focus_pane_at(pane);
+                if let Some(session) = self.session() {
+                    let (hl, status) = session.search_step(
+                        &query,
+                        &None,
+                        alacritty_terminal::index::Direction::Left,
+                        regex,
+                    );
+                    self.search = Some(SearchState {
+                        query,
+                        regex,
+                        hl,
+                        selected_needle: None,
+                        status: status.map_or(SearchStatus::Idle, SearchStatus::Counted),
+                    });
+                }
+                self.sync_focus(None);
+            }
             PaletteRow::RenameTab(name) => self.rename_tab(name),
             PaletteRow::ShowGroup(g) => self.show_group(g),
             PaletteRow::MoveToGroup(g) => self.move_tab_to_group(g),
@@ -3489,6 +4609,12 @@ impl App {
             PaletteRow::RenameGroup(name) => self.rename_group(name),
             PaletteRow::OpenSsh => self.open_ssh_menu(),
             PaletteRow::SshHost(token) => self.open_ssh_host(&token),
+            PaletteRow::OpenSshIdentity => self.open_ssh_identity_menu(),
+            PaletteRow::SshIdentity(identity) => self.ssh_identity = identity,
+            PaletteRow::SshNewHost(None) => self.open_add_ssh_host(),
+            PaletteRow::SshNewHost(Some(token)) => self.add_ssh_host(&token),
+            PaletteRow::OpenSshConfig => self.open_ssh_config_file(),
+            PaletteRow::OpenSshHostsConfig => self.open_bayan_config_file(),
             PaletteRow::DetachSession => self.detach_focused(el),
             PaletteRow::OpenDetached => self.open_detached_menu(),
             PaletteRow::Reattach(id) => self.reattach_session(id),
@@ -3497,34 +4623,112 @@ impl App {
             PaletteRow::Snippet(text) => {
                 // User-authored text, but it still waits on the paste-guard
                 // card like a palette command (Enter sends, Esc drops).
-                self.pending_paste = Some(PendingPaste {
-                    kind: PendingKind::Paste,
-                    pane: self.focused_pane_id(),
-                    lines: text.lines().count().max(1),
-                    chars: text.chars().count(),
+                self.insert_pending(
                     text,
-                    reason: tr("إدراج قصاصة من اللوحة", "Insert a snippet from the palette").into(),
-                    lua: None,
-                    scroll: 0,
-                    saw_end: true,
-                });
+                    tr("إدراج قصاصة من اللوحة", "Insert a snippet from the palette").into(),
+                );
+            }
+            PaletteRow::OpenTelnet => {
+                self.open_palette_rows(PaletteMode::Telnet, String::new(), Vec::new());
+            }
+            PaletteRow::TelnetConnect(token) => {
+                if let Some((host, port)) = telnet::target(&token) {
+                    self.spawn_telnet(&host, port);
+                }
+            }
+            PaletteRow::OpenForwards => self.open_forwards_menu(),
+            PaletteRow::ForwardToggle(i) => {
+                if let Some(spec) = self.config.ssh_forwards.get(i).cloned() {
+                    if self.forward_running(&spec) {
+                        self.stop_forward(&spec);
+                    } else {
+                        self.start_forward(&spec);
+                    }
+                }
+            }
+            PaletteRow::OpenSftp => self.open_sftp_hosts(),
+            PaletteRow::SftpHost(token) => self.start_sftp_browser(&token),
+            PaletteRow::SftpDir(name) => {
+                if let Some(batch) = sftp::list_batch(Some(&name)) {
+                    self.sftp_run(sftp::Op::List, batch);
+                }
+            }
+            PaletteRow::SftpUp => {
+                if let Some(batch) = sftp::list_batch(Some("..")) {
+                    self.sftp_run(sftp::Op::List, batch);
+                }
+            }
+            PaletteRow::SftpRefresh => {
+                let cwd = self
+                    .sftp
+                    .as_ref()
+                    .map(|b| b.cwd.clone())
+                    .unwrap_or_default();
+                let dir = (!cwd.is_empty()).then_some(cwd);
+                if let Some(batch) = sftp::list_batch(dir.as_deref()) {
+                    self.sftp_run(sftp::Op::List, batch);
+                }
+            }
+            PaletteRow::SftpFile(name) => self.sftp_download(&name),
+            PaletteRow::SftpUpload => {
+                self.open_palette_rows(PaletteMode::SftpUpload, String::new(), Vec::new());
+            }
+            PaletteRow::SftpUploadPath(path) => self.sftp_upload(&path),
+            PaletteRow::SftpStatus(_) => {}
+            PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
+            PaletteRow::PasteHistoryEntry(text) => {
+                self.insert_pending(
+                    text,
+                    tr("إدراج من سجل اللصق", "Insert from paste history").into(),
+                );
+            }
+            PaletteRow::OpenPasteTransform => self.open_paste_transform_menu(),
+            PaletteRow::PasteTransform(transform) => self.apply_paste_transform(transform),
+            PaletteRow::OpenProjectSearch => self.open_project_search(),
+            PaletteRow::ProjectHit { path, line, col } => {
+                // The SAME route a Ctrl+click on a path:line:col link uses:
+                // plan_file gates the path, settle re-checks it off the UI
+                // thread (walk_live), and the editor template opens it. No
+                // second opener, and the search state is cancelled on close.
+                self.cancel_project_search();
+                let span = link::LinkSpan {
+                    start_col: 0,
+                    end_col: 0,
+                    kind: link::LinkKind::File {
+                        path,
+                        line,
+                        col: Some(col),
+                    },
+                };
+                let action = span.activate(
+                    None,
+                    elevate::configured_editor(self.elevated, self.config.editor.as_deref()),
+                );
+                match action {
+                    link::Action::Refuse { reason, shown } => self.refuse_link(reason, &shown),
+                    other => self.spawn_link_open(other),
+                }
             }
             PaletteRow::InsertCommand(text) => {
-                self.pending_paste = Some(PendingPaste {
-                    kind: PendingKind::Paste,
-                    pane: self.focused_pane_id(),
-                    text: text.into(),
-                    lines: 1,
-                    chars: text.chars().count(),
-                    reason: tr(
-                        "إدراج أمر من لوحة الأوامر",
-                        "Insert a command from the palette",
-                    )
-                    .into(),
-                    lua: None,
-                    scroll: 0,
-                    saw_end: true,
-                });
+                self.paste_palette_command(text.to_string());
+            }
+            PaletteRow::FavoriteCommand(text) | PaletteRow::HistoryCommand(text) => {
+                self.paste_palette_command(text);
+            }
+            PaletteRow::OpenPath(path) => {
+                self.spawn_tab(Some(path));
+            }
+            PaletteRow::PinnedTab(token) => {
+                let profile = shells::find_profile(&self.shell_profiles, &token).cloned();
+                if let Some(profile) = profile {
+                    let cwd = profile
+                        .cwd
+                        .clone()
+                        .or_else(|| self.session().and_then(|s| s.spawn_cwd()));
+                    let name = Some(profile.name.clone());
+                    let command = profile.command.clone();
+                    self.spawn_tab_profile(cwd, &command, None, name, Some(profile));
+                }
             }
             PaletteRow::Plugin(i) => {
                 // BAYAN-007: never a raw PTY write. Like InsertCommand, the
@@ -3538,6 +4742,35 @@ impl App {
             }
         }
         self.request_redraw();
+    }
+
+    /// Insert a palette command at the focused prompt through the paste guard.
+    fn paste_palette_command(&mut self, text: String) {
+        self.insert_pending(
+            text,
+            tr(
+                "إدراج أمر من لوحة الأوامر",
+                "Insert a command from the palette",
+            )
+            .into(),
+        );
+    }
+
+    /// Hold user-chosen text (a snippet, a history entry, a transform
+    /// result) on the confirm card. It is never typed without Enter.
+    fn insert_pending(&mut self, text: String, reason: String) {
+        self.pending_paste = Some(PendingPaste {
+            kind: PendingKind::Paste,
+            pane: self.focused_pane_id(),
+            lines: text.lines().count().max(1),
+            chars: text.chars().count(),
+            text,
+            reason,
+            lua: None,
+            scroll: 0,
+            saw_end: true,
+            editing: false,
+        });
     }
 
     /// Run one rebindable action (the keymap's dispatch target).
@@ -3583,9 +4816,19 @@ impl App {
                 self.settings = Some(0);
                 self.request_redraw();
             }
-            ExportHistory => self.export_scrollback(),
+            ExportHistory => self.export_scrollback(false),
+            ExportHistoryTimed => self.export_scrollback(true),
             Copy => {
                 self.copy_selection(false);
+            }
+            SelectAll => {
+                // The cached drag snapshot belongs to the old range; drop it
+                // so copy and highlight read the native select-all.
+                if let Some(pane) = self.focused_pane_mut() {
+                    pane.visual_selection = None;
+                    pane.session.select_all();
+                }
+                self.request_redraw();
             }
             Paste => self.paste(),
             SplitH => self.split(Orientation::Row),
@@ -3616,7 +4859,16 @@ impl App {
             RenameTab => self.open_rename_tab(),
             Broadcast => self.toggle_broadcast(),
             ZoomPane => self.toggle_zoom(),
+            ArrangePanes => self.equalize_panes(),
             CopyLastOutput => self.copy_last_output(),
+            PauseOutput => {
+                if let Some(session) = self.session_mut() {
+                    session.toggle_output_paused();
+                }
+                self.request_redraw();
+            }
+            QuickOpen => self.open_quick_open(),
+            GlobalSearch => self.open_global_search(),
             NewGroup => self.new_group(),
             NextGroup => self.step_group(false),
             MoveTabBack => self.move_active_tab(true),
@@ -4003,8 +5255,22 @@ impl App {
         // the bar's side and width decide the gutter, so the grid moves
         let bar_moved = runtime.scrollbar != self.config.scrollbar;
         self.config = runtime;
+        // `profiles` is live: the picker, the palette and the next `-p`
+        // lookup all read the rebuilt merged list. An elevated window never
+        // merges custom profiles — their commands come from config.json.
+        self.refresh_shell_profiles();
         self.reapply_image_limits();
         self.triggers = trigger::TriggerSet::compile(&self.config.triggers);
+        // a forward whose spec left the config stops with it
+        let gone: Vec<forwards::Spec> = self
+            .forwards
+            .iter()
+            .map(|r| r.spec.clone())
+            .filter(|spec| !self.config.ssh_forwards.contains(spec))
+            .collect();
+        for spec in gone {
+            self.stop_forward(&spec);
+        }
         if language {
             lang::set(self.config.lang());
         }
@@ -4186,22 +5452,25 @@ impl App {
             .iter()
             .enumerate()
             .map(|(i, t)| {
-                let status = t
+                let (status, badges) = t
                     .panes
                     .get(t.focused)
                     .map(|p| {
                         let f = &p.frame;
                         // BAYAN-012: running_cmd is screen text and the cwd
                         // a program report; both go through chrome_text
-                        if !f.running_cmd.is_empty() {
+                        let status = if !f.running_cmd.is_empty() {
                             format!("▶ {}", chrome_text(&f.running_cmd))
                         } else if let Some(cwd) = &f.cwd {
                             format!("{} · {}", tr("خامل", "idle"), chrome_text(cwd))
                         } else {
                             tr("خامل", "idle").to_string()
-                        }
+                        };
+                        let badges = session_status_badges(&p.session.identity(), p.issues.len());
+                        (status, badges)
                     })
                     .unwrap_or_default();
+                let status = format!("{status}{badges}");
                 let n = t.panes.len();
                 let status = if n > 1 {
                     format!("{status}   ({n} {})", tr("لوحات", "panes"))
@@ -4295,9 +5564,75 @@ impl App {
         None
     }
 
+    /// Rebuild the picker's list from the detected inventory and the current
+    /// `config.profiles`. Custom profiles never merge into an elevated window:
+    /// their command lines are read from a file a standard user can write.
+    fn refresh_shell_profiles(&mut self) {
+        let custom: &[config::ProfileConfig] = if self.elevated {
+            &[]
+        } else {
+            &self.config.profiles
+        };
+        self.shell_profiles = profiles::merge(&self.detected_shells, custom);
+        // An already-open palette must not keep offering a profile that was
+        // just removed from the file, or a command that has since changed.
+        let rows: Vec<_> = self
+            .shell_profiles
+            .iter()
+            .map(|shell| {
+                (
+                    PaletteRow::Shell(shell.token()),
+                    format!(
+                        "{} — {}",
+                        tr("تبويب جديد", "New tab"),
+                        shell.display_label()
+                    ),
+                )
+            })
+            .collect();
+        if let Some(palette) = self.palette.as_mut() {
+            palette.pressed = None;
+            palette
+                .extras
+                .retain(|(row, _)| !matches!(row, PaletteRow::Shell(_)));
+            palette.extras.extend(rows);
+        }
+    }
+
+    fn set_detected_shells(&mut self, detected: Vec<shells::Shell>) {
+        self.detected_shells = detected;
+        self.refresh_shell_profiles();
+        if let Err(error) = jumplist::refresh(
+            &self.shell_profiles,
+            elevate::may_write_bayan(self.elevated),
+        ) {
+            eprintln!("bayan: jump list: {error}");
+        }
+        self.shell_profiles_ready = true;
+        self.bump_reader();
+        self.start_sessions();
+        self.request_redraw();
+    }
+
     fn spawn_pane(&mut self, cwd: Option<&str>) -> Option<Pane> {
-        let shell = self.spawn_shell();
-        self.spawn_pane_command(cwd, &shell, None)
+        // A split inherits the active tab's profile: same shell, same extra
+        // environment. Its `cwd` still follows the pane being split, so a
+        // profile's starting folder does not keep pulling the split back.
+        let profile = self
+            .tabs
+            .get(self.active)
+            .and_then(|tab| tab.profile.clone())
+            .or_else(|| self.start_profile.clone());
+        match profile {
+            Some(profile) => {
+                let command = profile.command.clone();
+                self.spawn_pane_launch(cwd, &command, None, Some(&profile))
+            }
+            None => {
+                let shell = self.spawn_shell();
+                self.spawn_pane_command(cwd, &shell, None)
+            }
+        }
     }
 
     /// The shell a new tab starts. Elevated windows use the profile this
@@ -4305,7 +5640,7 @@ impl App {
     fn spawn_shell(&self) -> String {
         elevate::spawn_shell_command(
             self.elevated,
-            self.start_profile_command.as_deref(),
+            self.start_profile.as_ref().map(|p| p.command.as_str()),
             &self.shell_profiles,
             &self.config.shell_program(),
         )
@@ -4317,8 +5652,19 @@ impl App {
         command: &str,
         raw: Option<&[String]>,
     ) -> Option<Pane> {
+        self.spawn_pane_launch(cwd, command, raw, None)
+    }
+
+    fn spawn_pane_launch(
+        &mut self,
+        cwd: Option<&str>,
+        command: &str,
+        raw: Option<&[String]>,
+        profile: Option<&shells::Shell>,
+    ) -> Option<Pane> {
         let id = self.next_id;
         self.next_id += 1;
+        let env = profile.map(|p| p.env.as_slice()).unwrap_or(&[]);
         match Session::spawn(
             self.size,
             self.proxy.clone(),
@@ -4331,6 +5677,7 @@ impl App {
             self.elevated,
             Arc::clone(&self.image_budget),
             self.config.shell_integration_on(),
+            env,
         ) {
             Ok(session) => {
                 let trigger_cursor = session.trigger_output_pos();
@@ -4343,6 +5690,10 @@ impl App {
                     last_output: None,
                     trigger_cursor,
                     progress: None,
+                    issues: Vec::new(),
+                    pass_lock: false,
+                    ssh_dropped: false,
+                    born: Instant::now(),
                     mux: None,
                 })
             }
@@ -4354,8 +5705,41 @@ impl App {
     }
 
     fn spawn_tab(&mut self, cwd: Option<String>) {
+        if let Some(profile) = self.start_profile.clone() {
+            let cwd = profile.cwd.clone().or(cwd);
+            let command = profile.command.clone();
+            self.spawn_tab_profile(cwd, &command, None, None, Some(profile));
+            return;
+        }
+        // A configured `match` can choose the profile for this folder or the
+        // SSH host the active pane is on. No rule, no switch: the ordinary
+        // configured shell stays the default.
+        let effective = cwd
+            .clone()
+            .or_else(|| self.session().and_then(|s| s.spawn_cwd()));
+        if let Some(profile) = self.auto_profile_for(effective.as_deref()) {
+            let cwd = profile.cwd.clone().or(effective);
+            let command = profile.command.clone();
+            let name = Some(profile.name.clone());
+            self.spawn_tab_profile(cwd, &command, None, name, Some(profile));
+            return;
+        }
         let shell = self.spawn_shell();
         self.spawn_tab_command(cwd, &shell, None);
+    }
+
+    /// The first custom profile whose automatic rules match this new tab.
+    /// The active pane supplies its SSH host/user, or the local user and
+    /// machine name for an ordinary shell.
+    fn auto_profile_for(&self, cwd: Option<&str>) -> Option<shells::Shell> {
+        let identity = self.session().map(|s| s.identity()).unwrap_or_default();
+        profiles::auto_profile(
+            &self.shell_profiles,
+            cwd,
+            identity.host.as_deref(),
+            identity.user.as_deref(),
+        )
+        .cloned()
     }
 
     /// Second tab, then back to the first so the new one is background.
@@ -4428,9 +5812,23 @@ impl App {
         raw: Option<&[String]>,
         name: Option<String>,
     ) {
+        self.spawn_tab_profile(cwd, command, raw, name, None);
+    }
+
+    /// The spawn every tab shares, plus the profile it came from. `cwd` has
+    /// already been decided by the caller (an explicit `-d` beats a profile's
+    /// folder; a profile's folder beats the inherited one).
+    fn spawn_tab_profile(
+        &mut self,
+        cwd: Option<String>,
+        command: &str,
+        raw: Option<&[String]>,
+        name: Option<String>,
+        profile: Option<shells::Shell>,
+    ) {
         let cwd_for_spawn = cwd.as_deref().and_then(term::accept_local_cwd);
-        match self.spawn_pane_command(cwd_for_spawn.as_deref(), command, raw) {
-            Some(pane) => self.adopt_tab(cwd, pane, name),
+        match self.spawn_pane_launch(cwd_for_spawn.as_deref(), command, raw, profile.as_ref()) {
+            Some(pane) => self.adopt_tab_profile(cwd, pane, name, profile),
             // The group this tab was being made for is not kept for the
             // next one: no tab opened in it.
             None => self.spawn_group = None,
@@ -4440,6 +5838,16 @@ impl App {
     /// Put `pane` in a new tab in the group on screen. `name` wins over the
     /// folder title (an SSH tab is named for the host).
     fn adopt_tab(&mut self, cwd: Option<String>, pane: Pane, name: Option<String>) {
+        self.adopt_tab_profile(cwd, pane, name, None);
+    }
+
+    fn adopt_tab_profile(
+        &mut self,
+        cwd: Option<String>,
+        pane: Pane,
+        name: Option<String>,
+        profile: Option<shells::Shell>,
+    ) {
         // Same gate as spawn: a restored UNC path must not become the tab
         // title either. accept_local_cwd does not touch the filesystem.
         let cwd = cwd.and_then(|c| term::accept_local_cwd(&c));
@@ -4465,6 +5873,7 @@ impl App {
             attention: false,
             broadcast: false,
             zoomed: false,
+            profile,
         });
         self.active = self.tabs.len() - 1;
         self.mru.touch(self.active);
@@ -4500,33 +5909,31 @@ impl App {
             });
             return;
         }
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.snippet_menu = true;
-            p.extras = self
-                .config
-                .snippets
-                .iter()
-                .map(|s| {
-                    let name = if s.name.is_empty() {
-                        s.text.clone()
-                    } else {
-                        s.name.clone()
-                    };
-                    (PaletteRow::Snippet(s.text.clone()), name)
-                })
-                .collect();
-        }
+        let rows = self
+            .config
+            .snippets
+            .iter()
+            .map(|s| {
+                let name = if s.name.is_empty() {
+                    s.text.clone()
+                } else {
+                    s.name.clone()
+                };
+                (PaletteRow::Snippet(s.text.clone()), name)
+            })
+            .collect();
+        self.open_palette_rows(PaletteMode::Snippets, String::new(), rows);
     }
 
-    fn open_ssh_menu(&mut self) {
-        let hosts = ssh::host_list(&self.config.ssh_hosts, &ssh::read_user_config());
-        if hosts.is_empty() {
+    /// This window's clipboard history, newest first. Selecting an entry
+    /// raises the same confirm card a snippet does — never a direct write.
+    fn open_paste_history_menu(&mut self) {
+        if self.paste_history.is_empty() {
             self.blocked_link = Some(BlockedLink {
-                reason: tr("لا مضيفين محفوظين", "No saved hosts").into(),
+                reason: tr("لا سجل لصق بعد", "No paste history yet").into(),
                 shown: tr(
-                    "أضف المضيف في الإعداد أو في ملف الإعداد",
-                    "Add a host in config.json or in the ssh config file",
+                    "الصق نصًا أولًا ليُحفظ هنا",
+                    "Paste some text first and it is remembered here",
                 )
                 .into(),
                 confirm: None,
@@ -4534,24 +5941,777 @@ impl App {
             });
             return;
         }
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.ssh_menu = true;
-            p.extras = hosts
-                .into_iter()
-                .map(|h| {
-                    (
-                        PaletteRow::SshHost(h.token),
-                        format!("{} — {}", ssh::label_open(), h.title),
-                    )
-                })
-                .collect();
+        let rows = self
+            .paste_history
+            .iter()
+            .map(|text| {
+                (
+                    PaletteRow::PasteHistoryEntry(text.clone()),
+                    term::paste_preview(text, 48),
+                )
+            })
+            .collect();
+        self.open_palette_rows(PaletteMode::PasteHistory, String::new(), rows);
+    }
+
+    fn open_paste_transform_menu(&mut self) {
+        let rows = paste::Transform::ALL
+            .into_iter()
+            .map(|t| (PaletteRow::PasteTransform(t), t.label().to_string()))
+            .collect();
+        self.open_palette_rows(PaletteMode::PasteTransform, String::new(), rows);
+    }
+
+    /// Apply a transform to the clipboard. The result always waits on the
+    /// confirm card, so the encoded or quoted text is visible before Enter
+    /// sends it; a failure is an error card, never a partial write.
+    fn apply_paste_transform(&mut self, transform: paste::Transform) {
+        let text = self.clipboard().and_then(|c| c.get_text().ok());
+        match transformed_clipboard(transform, text) {
+            Ok(result) => self.insert_pending(result, transform.label().to_string()),
+            Err(message) => {
+                self.blocked_link = Some(BlockedLink {
+                    reason: tr("تعذّر تحويل اللصق", "Paste transform failed").into(),
+                    shown: message,
+                    confirm: None,
+                    is_app_error: true,
+                });
+            }
         }
     }
 
+    /// The SFTP host picker: the same hosts the SSH menu lists, but a
+    /// selection browses files instead of opening a tab.
+    fn open_sftp_hosts(&mut self) {
+        let hosts = ssh::host_list(&self.config.ssh_hosts, &ssh::read_user_config());
+        if hosts.is_empty() {
+            self.blocked_link = Some(BlockedLink {
+                reason: tr("لا مضيفين محفوظين", "No saved hosts").into(),
+                shown: tr(
+                    "أضف مضيفًا من قائمة SSH أولًا",
+                    "Add a host in the SSH menu first",
+                )
+                .into(),
+                confirm: None,
+                is_app_error: false,
+            });
+            return;
+        }
+        let rows = ssh_host_rows(hosts)
+            .into_iter()
+            .map(|(row, label)| match row {
+                PaletteRow::SshHost(token) => (PaletteRow::SftpHost(token), label),
+                other => (other, label),
+            })
+            .collect();
+        self.open_palette_rows(PaletteMode::SftpHosts, String::new(), rows);
+    }
+
+    /// Start browsing one host. The identity is the SSH menu's choice;
+    /// BatchMode means a key or the agent, never a password prompt.
+    fn start_sftp_browser(&mut self, token: &str) {
+        if ssh::target_from_token(token).is_err() {
+            self.report_error(tr("اسم المضيف مرفوض", "That host name was rejected"), "");
+            return;
+        }
+        if let Some(path) = ssh::missing_identity(&self.ssh_identity, |p| p.is_file()) {
+            self.report_error(
+                tr("ملف الهوية غير موجود", "The identity file is missing"),
+                &link::preview(&path.display().to_string(), 240),
+            );
+            return;
+        }
+        self.sftp = Some(SftpBrowser {
+            token: token.to_string(),
+            identity: self.ssh_identity.clone(),
+            cwd: String::new(),
+            entries: Vec::new(),
+            busy: false,
+        });
+        self.sftp_run(sftp::Op::List, sftp::list_batch(None).unwrap_or_default());
+        if self.blocked_link.is_none() {
+            let rows = self.sftp_rows();
+            self.open_palette_rows(PaletteMode::Sftp, String::new(), rows);
+        }
+    }
+
+    /// The browser's rows: navigation first, then directories, then files.
+    /// While a batch runs there is one status line and nothing to select.
+    fn sftp_rows(&self) -> Vec<(PaletteRow, String)> {
+        let Some(b) = &self.sftp else {
+            return Vec::new();
+        };
+        if b.busy {
+            return vec![(
+                PaletteRow::SftpStatus(tr("…جارٍ التنفيذ", "…working").to_string()),
+                format!("SFTP — {}", b.token),
+            )];
+        }
+        let mut rows = vec![
+            (PaletteRow::SftpUp, tr(".. (الأعلى)", ".. (up)").to_string()),
+            (PaletteRow::SftpRefresh, tr("تحديث", "Refresh").to_string()),
+            (
+                PaletteRow::SftpUpload,
+                tr("رفع ملف…", "Upload file…").to_string(),
+            ),
+        ];
+        for e in &b.entries {
+            if e.dir {
+                rows.push((
+                    PaletteRow::SftpDir(e.name.clone()),
+                    format!("📁 {}", e.name),
+                ));
+            } else {
+                rows.push((
+                    PaletteRow::SftpFile(e.name.clone()),
+                    format!("{} — {} B", e.name, e.size),
+                ));
+            }
+        }
+        rows
+    }
+
+    /// Reopen the listing after a batch, unless the user moved on to
+    /// another palette or ended the browser while it ran.
+    fn reopen_sftp_palette(&mut self) {
+        if self.palette.is_some() || self.sftp.is_none() {
+            return;
+        }
+        let rows = self.sftp_rows();
+        self.open_palette_rows(PaletteMode::Sftp, String::new(), rows);
+    }
+
+    /// Where a download lands: the focused pane's folder, else the launch
+    /// folder, else the profile root. Never a server-chosen path.
+    fn sftp_local_dir(&self) -> Option<std::path::PathBuf> {
+        self.session()
+            .and_then(|s| s.spawn_cwd())
+            .or_else(|| self.start_dir.clone())
+            .or_else(|| std::env::var("USERPROFILE").ok())
+            .map(std::path::PathBuf::from)
+    }
+
+    fn sftp_download(&mut self, name: &str) {
+        let Some(dir) = self.sftp_local_dir() else {
+            self.report_error(
+                tr("لا مجلد محلي معروف", "No local folder known"),
+                tr(
+                    "افتح مجلدًا في اللوحة أولًا",
+                    "Open a folder in the pane first",
+                ),
+            );
+            return;
+        };
+        let Some(batch) = sftp::get_batch(name, &dir) else {
+            self.report_error(
+                tr("اسم الملف مرفوض", "That file name was rejected"),
+                &link::preview(name, 240),
+            );
+            return;
+        };
+        self.sftp_run(sftp::Op::Get(name.to_string()), batch);
+    }
+
+    fn sftp_upload(&mut self, raw: &str) {
+        let path = std::path::PathBuf::from(raw.trim());
+        if !path.is_file() {
+            self.report_error(
+                tr("الملف غير موجود", "That file does not exist"),
+                &link::preview(raw, 240),
+            );
+            self.reopen_sftp_palette();
+            return;
+        }
+        let Some(batch) = sftp::put_batch(&path) else {
+            self.report_error(
+                tr("اسم الملف مرفوض", "That file name was rejected"),
+                &link::preview(raw, 240),
+            );
+            self.reopen_sftp_palette();
+            return;
+        };
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        self.sftp_run(sftp::Op::Put(name), batch);
+    }
+
+    /// One bounded background batch. The UI thread never waits on the
+    /// network; the reply arrives as a UserEvent with this generation.
+    fn sftp_run(&mut self, op: sftp::Op, batch: String) {
+        let Some(browser) = self.sftp.as_ref() else {
+            return;
+        };
+        if browser.busy {
+            return;
+        }
+        let token = browser.token.clone();
+        let identity = browser.identity.clone();
+        let Some(exe) = sftp::resolve_sftp(ssh::system32_dir().as_deref(), |p| p.is_file()) else {
+            self.report_error(
+                tr(
+                    "تعذر العثور على عميل SFTP",
+                    "Could not find the SFTP client",
+                ),
+                tr(
+                    "العميل يأتي من مجلد النظام",
+                    "The client comes from the system directory",
+                ),
+            );
+            return;
+        };
+        let args = match sftp::build_sftp_args(&token, identity.path()) {
+            Ok(args) => args,
+            Err(_) => {
+                self.report_error(tr("اسم المضيف مرفوض", "That host name was rejected"), "");
+                return;
+            }
+        };
+        self.sftp_gen += 1;
+        let gen = self.sftp_gen;
+        if let Some(b) = self.sftp.as_mut() {
+            b.busy = true;
+        }
+        let proxy = self.proxy.clone();
+        let spawned = std::thread::Builder::new()
+            .name("bayan-sftp".into())
+            .spawn(move || {
+                let mut cmd = std::process::Command::new(&exe);
+                cmd.args(&args);
+                let reply = match process::run_with_stdin(
+                    cmd,
+                    batch.into_bytes(),
+                    std::time::Duration::from_secs(30),
+                ) {
+                    Some(out) => SftpReply {
+                        gen,
+                        op,
+                        ok: out.status.success(),
+                        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+                        stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+                    },
+                    None => SftpReply {
+                        gen,
+                        op,
+                        ok: false,
+                        stdout: String::new(),
+                        stderr: tr("انتهت المهلة (30 ثانية)", "Timed out (30 s)").to_string(),
+                    },
+                };
+                let _ = proxy.send_event(UserEvent::Sftp(reply));
+            });
+        if spawned.is_err() {
+            if let Some(b) = self.sftp.as_mut() {
+                b.busy = false;
+            }
+            self.report_error(
+                tr("تعذر بدء عملية SFTP", "Could not start the SFTP run"),
+                "",
+            );
+        }
+    }
+
+    /// A batch finished: update the listing, toast a transfer, or raise
+    /// the failure. A stale generation (browser ended, newer run began)
+    /// is dropped without touching anything.
+    fn sftp_reply(&mut self, reply: SftpReply) {
+        if reply.gen != self.sftp_gen || self.sftp.is_none() {
+            return;
+        }
+        if let Some(b) = self.sftp.as_mut() {
+            b.busy = false;
+        }
+        if !reply.ok {
+            let shown = reply
+                .stderr
+                .lines()
+                .find(|l| !l.trim().is_empty())
+                .or_else(|| {
+                    reply
+                        .stdout
+                        .lines()
+                        .find(|l| !l.trim().is_empty() && !l.starts_with("sftp>"))
+                })
+                .unwrap_or(tr("فشل الاتصال", "The connection failed"));
+            self.report_error(tr("تعذّر SFTP", "SFTP failed"), shown);
+            self.reopen_sftp_palette();
+            return;
+        }
+        match reply.op {
+            sftp::Op::List => {
+                let cwd = sftp::parse_pwd(&reply.stdout);
+                let entries = sftp::parse_listing(&reply.stdout);
+                if let Some(b) = self.sftp.as_mut() {
+                    if let Some(cwd) = cwd {
+                        b.cwd = cwd;
+                    }
+                    b.entries = entries;
+                }
+                self.reopen_sftp_palette();
+            }
+            sftp::Op::Get(name) => {
+                let dir = self
+                    .sftp_local_dir()
+                    .map(|d| d.display().to_string())
+                    .unwrap_or_default();
+                self.toast_from_pty(
+                    tr("بيان — SFTP", "Bayan — SFTP"),
+                    &format!("{}: {name} → {dir}", tr("نُزل", "Downloaded")),
+                );
+                self.reopen_sftp_palette();
+            }
+            sftp::Op::Put(name) => {
+                self.toast_from_pty(
+                    tr("بيان — SFTP", "Bayan — SFTP"),
+                    &format!("{}: {name}", tr("رُفع", "Uploaded")),
+                );
+                // show the uploaded file in the listing
+                let cwd = self
+                    .sftp
+                    .as_ref()
+                    .map(|b| b.cwd.clone())
+                    .unwrap_or_default();
+                let dir = (!cwd.is_empty()).then_some(cwd);
+                if let Some(batch) = sftp::list_batch(dir.as_deref()) {
+                    self.sftp_run(sftp::Op::List, batch);
+                }
+            }
+        }
+    }
+
+    /// One control-API request: parse, apply, serialize. Every failure is
+    /// an error response, never a partial action followed by silence.
+    fn ctl_handle(&mut self, line: &str, el: &ActiveEventLoop) -> String {
+        let request = match ctl::parse_request(line) {
+            Ok(request) => request,
+            Err(message) => return ctl::error_response(&message),
+        };
+        match self.ctl_apply(request, el) {
+            Ok(mut value) => {
+                value["ok"] = serde_json::json!(true);
+                value.to_string()
+            }
+            Err(message) => ctl::error_response(&message),
+        }
+    }
+
+    fn ctl_apply(
+        &mut self,
+        request: ctl::Request,
+        el: &ActiveEventLoop,
+    ) -> Result<serde_json::Value, String> {
+        use serde_json::json;
+        match request {
+            ctl::Request::List => Ok(self.ctl_list()),
+            ctl::Request::Focus { tab, pane } => {
+                self.ctl_target(tab, pane)?;
+                self.switch_tab(tab);
+                if let Some(pi) = pane {
+                    self.focus_pane_at(pi);
+                }
+                self.sync_focus(None);
+                Ok(json!({}))
+            }
+            ctl::Request::NewTab { cwd } => {
+                // the same folder gate a launch gets: no arbitrary path
+                let dir = match cwd {
+                    Some(raw) => Some(cli::gate_start_dir(&raw)?),
+                    None => None,
+                };
+                let before = self.tabs.len();
+                self.spawn_tab(dir);
+                if self.tabs.len() == before {
+                    return Err("the tab did not start".into());
+                }
+                Ok(json!({"tab": self.tabs.len() - 1}))
+            }
+            ctl::Request::ClosePane { tab, pane } => {
+                self.ctl_target(tab, Some(pane))?;
+                self.remove_pane(tab, pane, el);
+                Ok(json!({}))
+            }
+            ctl::Request::Split {
+                tab,
+                pane,
+                vertical,
+            } => {
+                self.ctl_target(tab, Some(pane))?;
+                self.switch_tab(tab);
+                self.focus_pane_at(pane);
+                self.perform_action(
+                    if vertical {
+                        keybinds::Action::SplitV
+                    } else {
+                        keybinds::Action::SplitH
+                    },
+                    el,
+                );
+                Ok(json!({}))
+            }
+            ctl::Request::Send { tab, pane, text } => {
+                self.ctl_target(tab, Some(pane))?;
+                self.switch_tab(tab);
+                self.focus_pane_at(pane);
+                self.sync_focus(None);
+                // the ordinary paste guard: risky text waits on the card,
+                // and the response says so instead of pretending it ran
+                self.arm_pending_paste(text, None);
+                Ok(json!({"pending": self.pending_paste.is_some()}))
+            }
+            ctl::Request::Batch { hosts, command } => {
+                let dir = ssh::system32_dir();
+                let mut opened = 0usize;
+                let mut failed: Vec<String> = Vec::new();
+                for token in &hosts {
+                    match ssh::prepare_launch(
+                        dir.as_deref(),
+                        |p| p.is_file(),
+                        token,
+                        self.ssh_identity.path(),
+                    ) {
+                        Ok(launch) => {
+                            // the remote command is one argv element after
+                            // the destination — never typed into a local shell
+                            let mut args = launch.args.clone();
+                            args.push(command.clone());
+                            let line = ssh::command_line(&launch.program, &args);
+                            let mut argv = vec![launch.program.to_string_lossy().into_owned()];
+                            argv.extend(args);
+                            let before = self.tabs.len();
+                            self.spawn_tab_named(
+                                None,
+                                &line,
+                                Some(&argv),
+                                Some(launch.title.clone()),
+                            );
+                            if self.tabs.len() > before {
+                                opened += 1;
+                            } else {
+                                failed.push(token.clone());
+                            }
+                        }
+                        Err(_) => failed.push(token.clone()),
+                    }
+                }
+                Ok(json!({"opened": opened, "failed": failed}))
+            }
+        }
+    }
+
+    /// Index validation before any state changes: an out-of-range target
+    /// is an error, not a clamp onto a different pane.
+    fn ctl_target(&self, tab: usize, pane: Option<usize>) -> Result<(), String> {
+        let t = self.tabs.get(tab).ok_or("tab index out of range")?;
+        if let Some(pi) = pane {
+            if pi >= t.panes.len() {
+                return Err("pane index out of range".into());
+            }
+        }
+        Ok(())
+    }
+
+    /// The session snapshot `list` returns: tabs, panes, focus, commands.
+    fn ctl_list(&self) -> serde_json::Value {
+        use serde_json::json;
+        let tabs: Vec<serde_json::Value> = self
+            .tabs
+            .iter()
+            .enumerate()
+            .map(|(ti, t)| {
+                json!({
+                    "index": ti,
+                    "title": t.label(),
+                    "focused": ti == self.active,
+                    "panes": t.panes.iter().enumerate().map(|(pi, p)| json!({
+                        "index": pi,
+                        "id": p.id,
+                        "focused": pi == t.focused,
+                        "command": p.command,
+                    })).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        json!({ "tabs": tabs })
+    }
+
+    fn forward_running(&self, spec: &forwards::Spec) -> bool {
+        self.forwards.iter().any(|r| &r.spec == spec)
+    }
+
+    /// Start one forward as a contained `ssh -N` child. A watcher thread
+    /// polls its exit (the child is shared behind a mutex so a manual stop
+    /// can kill it without racing the watcher) and reports an unexpected
+    /// end as a UserEvent.
+    fn start_forward(&mut self, spec: &forwards::Spec) {
+        if self.forward_running(spec) {
+            return;
+        }
+        if forwards::validate(spec).is_err() {
+            self.report_error(
+                tr("مواصفات التحويل مرفوضة", "That forward was rejected"),
+                &forwards::label(spec),
+            );
+            return;
+        }
+        let Some(exe) = ssh::resolve_openssh(ssh::system32_dir().as_deref(), |p| p.is_file())
+        else {
+            self.report_error(
+                tr(
+                    "تعذر العثور على عميل الاتصال",
+                    "Could not find the OpenSSH client",
+                ),
+                tr(
+                    "العميل يأتي من مجلد النظام",
+                    "The client comes from the system directory",
+                ),
+            );
+            return;
+        };
+        let args = match forwards::forward_args(spec, self.ssh_identity.path()) {
+            Ok(args) => args,
+            Err(_) => {
+                self.report_error(
+                    tr("مواصفات التحويل مرفوضة", "That forward was rejected"),
+                    &forwards::label(spec),
+                );
+                return;
+            }
+        };
+        let mut cmd = std::process::Command::new(&exe);
+        cmd.args(&args);
+        let Some((child, job)) = process::spawn_contained(cmd) else {
+            self.report_error(
+                tr("تعذر بدء التحويل", "Could not start the forward"),
+                &forwards::label(spec),
+            );
+            return;
+        };
+        let child = std::sync::Arc::new(std::sync::Mutex::new(child));
+        let watcher = std::sync::Arc::clone(&child);
+        let proxy = self.proxy.clone();
+        let gone = spec.clone();
+        let spawned = std::thread::Builder::new()
+            .name("bayan-forward".into())
+            .spawn(move || loop {
+                let status = watcher
+                    .lock()
+                    .ok()
+                    .and_then(|mut c| c.try_wait().ok().flatten());
+                if status.is_some() {
+                    let _ = proxy.send_event(UserEvent::ForwardExit(gone));
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            });
+        if spawned.is_err() {
+            if let Ok(mut c) = child.lock() {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+            self.report_error(
+                tr("تعذر بدء التحويل", "Could not start the forward"),
+                &forwards::label(spec),
+            );
+            return;
+        }
+        self.forwards.push(ForwardRun {
+            spec: spec.clone(),
+            child,
+            _job: job,
+        });
+        self.request_redraw();
+    }
+
+    fn stop_forward(&mut self, spec: &forwards::Spec) {
+        if let Some(pos) = self.forwards.iter().position(|r| &r.spec == spec) {
+            let run = self.forwards.remove(pos);
+            if let Ok(mut child) = run.child.lock() {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+            // run._job drops here: the job closes and the tree dies
+            self.request_redraw();
+        }
+    }
+
+    /// The forward manager: one toggle row per valid spec, then the way to
+    /// the config file that defines them. Structured lists live in
+    /// config.json, the same as snippets and triggers.
+    fn open_forwards_menu(&mut self) {
+        let mut rows: Vec<(PaletteRow, String)> = Vec::new();
+        for (i, spec) in self.config.ssh_forwards.iter().enumerate() {
+            if forwards::validate(spec).is_err() {
+                continue;
+            }
+            let glyph = if self.forward_running(spec) {
+                "⏹"
+            } else {
+                "▶"
+            };
+            rows.push((
+                PaletteRow::ForwardToggle(i),
+                format!("{glyph} {}", forwards::label(spec)),
+            ));
+        }
+        rows.push((
+            PaletteRow::OpenSshHostsConfig,
+            tr(
+                "تحرير التحويلات في ملف الإعداد",
+                "Edit forwards in config.json",
+            )
+            .to_string(),
+        ));
+        self.open_palette_rows(PaletteMode::Forwards, String::new(), rows);
+    }
+
+    fn open_ssh_menu(&mut self) {
+        let hosts = ssh::host_list(&self.config.ssh_hosts, &ssh::read_user_config());
+        if hosts.is_empty() {
+            // Not a card: the list is empty, but the palette still opens with
+            // a way to add a host and both files that can hold one. The user
+            // is never sent away to edit a path by hand.
+            let mut rows = ssh_empty_rows();
+            rows.push((
+                PaletteRow::OpenSshIdentity,
+                ssh_identity_label(&self.ssh_identity),
+            ));
+            rows.push((PaletteRow::OpenSftp, sftp_label_open().to_string()));
+            rows.push((PaletteRow::OpenForwards, forwards_label_open().to_string()));
+            self.open_palette_rows(PaletteMode::SshHosts, String::new(), rows);
+            return;
+        }
+        let mut rows = ssh_host_rows(hosts);
+        rows.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
+        rows.push((PaletteRow::OpenSftp, sftp_label_open().to_string()));
+        rows.push((PaletteRow::OpenForwards, forwards_label_open().to_string()));
+        self.open_palette_rows(PaletteMode::SshHosts, String::new(), rows);
+    }
+
+    /// The add-host input. Typing filters to one connect row; Enter saves the
+    /// host into config.json and opens it in a tab.
+    fn open_add_ssh_host(&mut self) {
+        self.open_palette_rows(PaletteMode::AddSshHost, String::new(), Vec::new());
+    }
+
+    /// Save a host from the palette, then connect. The in-memory config takes
+    /// it even if the write fails (an elevated window), so the connection the
+    /// user just asked for still happens.
+    fn add_ssh_host(&mut self, token: &str) {
+        if !self.config.ssh_hosts.iter().any(|host| host == token) {
+            let mut hosts = self.config.ssh_hosts.clone();
+            hosts.push(token.to_string());
+            self.remember(hosts, |config, value| config.ssh_hosts = value);
+            self.save_config();
+        }
+        self.open_ssh_host(token);
+    }
+
+    /// Create `~/.ssh/config` when it is missing, then open it in the editor.
+    /// The created file is comments only: a click does not invent a Host the
+    /// user did not type.
+    fn open_ssh_config_file(&mut self) {
+        let Some(path) = ssh::ssh_dir().map(|dir| dir.join("config")) else {
+            self.report_error(
+                tr("تعذر إيجاد مجلد المستخدم", "Could not find the home folder"),
+                "",
+            );
+            return;
+        };
+        if let Err(error) = ssh::ensure_config_at(&path) {
+            self.report_error(
+                tr(
+                    "تعذر إنشاء ملف إعداد SSH",
+                    "Could not create the SSH config file",
+                ),
+                &error.to_string(),
+            );
+            return;
+        }
+        self.edit_local_file(&path);
+    }
+
+    /// Open Bayan's config.json, where `ssh_hosts` also lives. A missing file
+    /// is created from the live document first, so the editor has something
+    /// to open.
+    fn open_bayan_config_file(&mut self) {
+        let path = config::config_path();
+        if !path.exists() {
+            self.save_config();
+            if !path.exists() {
+                return; // save_config already said why it could not write
+            }
+        }
+        self.edit_local_file(&path);
+    }
+
+    /// The title-bar session-file button. A missing session.json is first
+    /// written from the live tabs, so the proxy icon always opens something
+    /// useful; an elevated window still cannot create that file.
+    fn open_session_file(&mut self) {
+        let Some(path) = state_path() else {
+            self.report_error(
+                tr("تعذر تحديد ملف الجلسة", "Could not locate the session file"),
+                "USERPROFILE",
+            );
+            return;
+        };
+        if !path.exists() {
+            self.save_state();
+        }
+        if path.exists() {
+            self.edit_local_file(&path);
+        } else {
+            self.report_error(
+                tr("تعذر فتح ملف الجلسة", "Could not open the session file"),
+                &path.display().to_string(),
+            );
+        }
+    }
+
+    /// A file Bayan itself chose: the configured editor when there is one,
+    /// else the same settle path a clicked `path:line` link takes. The
+    /// resulting refusal (a bad path, no editor) still lands on a card.
+    fn edit_local_file(&mut self, path: &std::path::Path) {
+        let shown = path.display().to_string();
+        let editor = elevate::configured_editor(self.elevated, self.config.editor.as_deref());
+        match link::edit_local(&shown, 1, editor) {
+            link::Action::Refuse { reason, shown } => self.refuse_link(reason, &shown),
+            action => self.spawn_link_open(action),
+        }
+    }
+
+    /// The identity picker: the default (agent / config) plus every private
+    /// key whose `.pub` sibling exists in `~/.ssh`. Choosing a row only records
+    /// the path; `open_ssh_host` passes it as `-i` to the next connection.
+    fn open_ssh_identity_menu(&mut self) {
+        let items = ssh::ssh_dir()
+            .map(|dir| ssh::identity_files(&dir))
+            .unwrap_or_default();
+        let rows = identity_menu_rows(items, &self.ssh_identity);
+        self.open_palette_rows(PaletteMode::SshIdentity, String::new(), rows);
+    }
+
     fn open_ssh_host(&mut self, token: &str) {
+        if let Some(path) = ssh::missing_identity(&self.ssh_identity, |p| p.is_file()) {
+            self.blocked_link = Some(BlockedLink {
+                reason: tr("ملف الهوية غير موجود", "The identity file is missing").into(),
+                shown: link::preview(&path.display().to_string(), 240),
+                confirm: None,
+                is_app_error: false,
+            });
+            return;
+        }
         let dir = ssh::system32_dir();
-        let launch = match ssh::prepare_launch(dir.as_deref(), |p| p.is_file(), token) {
+        let launch = match ssh::prepare_launch(
+            dir.as_deref(),
+            |p| p.is_file(),
+            token,
+            self.ssh_identity.path(),
+        ) {
             Ok(launch) => launch,
             Err(ssh::SshError::NoClient) => {
                 self.blocked_link = Some(BlockedLink {
@@ -4573,6 +6733,15 @@ impl App {
             Err(ssh::SshError::BadHost) => {
                 self.blocked_link = Some(BlockedLink {
                     reason: tr("اسم المضيف مرفوض", "That host name was rejected").into(),
+                    shown: String::new(),
+                    confirm: None,
+                    is_app_error: false,
+                });
+                return;
+            }
+            Err(ssh::SshError::BadIdentity) => {
+                self.blocked_link = Some(BlockedLink {
+                    reason: tr("مسار الهوية مرفوض", "That identity path was rejected").into(),
                     shown: String::new(),
                     confirm: None,
                     is_app_error: false,
@@ -4674,6 +6843,10 @@ impl App {
             last_output: None,
             trigger_cursor,
             progress: None,
+            issues: Vec::new(),
+            pass_lock: false,
+            ssh_dropped: false,
+            born: Instant::now(),
             mux: Some(MuxBind { id: remote, armed }),
         })
     }
@@ -4726,30 +6899,27 @@ impl App {
             });
             return;
         }
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.detached_menu = true;
-            p.extras = sessions
-                .into_iter()
-                .flat_map(|s| {
-                    let title = if s.title.is_empty() {
-                        s.command.clone()
-                    } else {
-                        s.title.clone()
-                    };
-                    [
-                        (
-                            PaletteRow::Reattach(s.id),
-                            format!("{} — {title}", mux::label_reattach()),
-                        ),
-                        (
-                            PaletteRow::KillSession(s.id),
-                            format!("{} — {title}", mux::label_kill()),
-                        ),
-                    ]
-                })
-                .collect();
-        }
+        let rows = sessions
+            .into_iter()
+            .flat_map(|s| {
+                let title = if s.title.is_empty() {
+                    s.command.clone()
+                } else {
+                    s.title.clone()
+                };
+                [
+                    (
+                        PaletteRow::Reattach(s.id),
+                        format!("{} — {title}", mux::label_reattach()),
+                    ),
+                    (
+                        PaletteRow::KillSession(s.id),
+                        format!("{} — {title}", mux::label_kill()),
+                    ),
+                ]
+            })
+            .collect();
+        self.open_palette_rows(PaletteMode::Detached, String::new(), rows);
     }
 
     fn reattach_session(&mut self, id: u64) {
@@ -5095,6 +7265,49 @@ impl App {
         (vis.iter().map(|&i| self.tabs[i].label()).collect(), pos)
     }
 
+    /// The optional countdown drawn beside a tab's title. `command_timeout`
+    /// is a visual deadline, not a kill timer: after zero the tab says
+    /// `timeout` and the command keeps running.
+    fn command_timeout_text(&self, tab: &Tab, now: Instant) -> Option<String> {
+        let timeout = self.config.command_timeout.filter(|secs| *secs > 0)?;
+        let started = tab.panes.get(tab.focused)?.frame.cmd_started?;
+        let left = command_timeout_remaining(started, now, timeout);
+        Some(if left == 0 {
+            tr("انتهت المهلة", "timeout").to_string()
+        } else {
+            format!("{left}s")
+        })
+    }
+
+    /// A quiet command still needs one paint per second while its countdown
+    /// is moving. Once it says `timeout`, there is nothing left to tick.
+    fn command_timeout_ticking(&self, now: Instant) -> bool {
+        let Some(tab) = self.tabs.get(self.active) else {
+            return false;
+        };
+        let Some(timeout) = self.config.command_timeout.filter(|secs| *secs > 0) else {
+            return false;
+        };
+        tab.panes
+            .get(tab.focused)
+            .and_then(|pane| pane.frame.cmd_started)
+            .is_some_and(|started| command_timeout_remaining(started, now, timeout) > 0)
+    }
+
+    /// When the current cursor trail needs its final fade paint.
+    fn cursor_trail_deadline(&self) -> Option<Instant> {
+        if !self.config.cursor_trail_on() {
+            return None;
+        }
+        let (_, at) = self
+            .tabs
+            .get(self.active)
+            .and_then(|tab| tab.panes.get(tab.focused))
+            .and_then(|pane| pane.frame.trail_cursor)?;
+        (at.elapsed() < std::time::Duration::from_millis(180))
+            .then(|| at + std::time::Duration::from_millis(180))
+    }
+
     /// The group chip's text and its amber dot, while there is more than
     /// one group: one group is the plain tab bar, unchanged.
     fn group_chip(&self) -> Option<(String, bool)> {
@@ -5342,10 +7555,11 @@ impl App {
             .name(self.active_group())
             .unwrap_or_default()
             .to_string();
-        self.open_palette(current);
-        if let Some(p) = self.palette.as_mut() {
-            p.rename = Some(RenameTarget::Group);
-        }
+        self.open_palette_rows(
+            PaletteMode::Rename(RenameTarget::Group),
+            current,
+            Vec::new(),
+        );
     }
 
     fn rename_group(&mut self, name: Option<String>) {
@@ -5487,7 +7701,7 @@ impl App {
         // profile or a `--` command rides on that same tab; with neither, and
         // no folder, startup is unchanged.
         let explicit = self.start_dir.is_some()
-            || self.start_profile_command.is_some()
+            || self.start_profile.is_some()
             || self.start_command.is_some();
         if explicit {
             // Elevated: do not replay session.json. Its commands and folders
@@ -5501,14 +7715,28 @@ impl App {
             }
             let default = self.spawn_shell();
             let process = cli::launch_process(
-                self.start_profile_command.as_deref(),
+                self.start_profile.as_ref().map(|p| p.command.as_str()),
                 self.start_command.as_deref(),
                 &default,
             );
-            self.spawn_tab_command(
-                self.start_dir.clone(),
+            // `--` replaces the shell, so it also replaces the profile. An
+            // explicit `-d` wins over the profile's folder; the folder wins
+            // over the cwd a split would inherit.
+            let profile = if self.start_command.is_some() {
+                None
+            } else {
+                self.start_profile.clone()
+            };
+            let cwd = self
+                .start_dir
+                .clone()
+                .or_else(|| profile.as_ref().and_then(|p| p.cwd.clone()));
+            self.spawn_tab_profile(
+                cwd,
                 &process.command_line,
                 process.raw_argv.as_deref(),
+                None,
+                profile,
             );
         } else if self.elevated {
             let shell = self.spawn_shell();
@@ -5574,6 +7802,20 @@ impl App {
         if let Some(v) = dev_hook("BAYAN_PALETTE") {
             let q = v.to_str().unwrap_or("").to_string();
             self.open_palette(if q == "1" { String::new() } else { q });
+        }
+        // BAYAN_PROJECT_SEARCH=<query>: open the project-search palette at
+        // startup with the query already walking the pane's folder, so hits
+        // can be captured without injecting keystrokes (the debug-hook rule)
+        if let Some(v) = dev_hook("BAYAN_PROJECT_SEARCH") {
+            let q = v.to_str().unwrap_or("").to_string();
+            self.open_project_search();
+            if self.project.is_some() {
+                if let Some(p) = self.palette.as_mut() {
+                    p.query = q;
+                    p.sel = 0;
+                }
+                self.sync_project_search();
+            }
         }
         // BAYAN_TOAST=<title|1>: fire a sample toast at startup (M19
         // verification; a custom value becomes the title, so direction
@@ -5964,8 +8206,8 @@ impl App {
             Some(p) => {
                 let mut h = screen_reader::stamp_mix(h, 1);
                 h = screen_reader::stamp_mix(h, p.sel as u64);
-                h = screen_reader::stamp_mix(h, u64::from(p.menu.is_some()));
-                h = screen_reader::stamp_mix(h, u64::from(p.shells_menu));
+                h = screen_reader::stamp_mix(h, u64::from(p.mode.menu_anchor().is_some()));
+                h = screen_reader::stamp_mix(h, u64::from(p.mode.is_shell_menu()));
                 h = screen_reader::stamp_str(h, &p.query);
                 screen_reader::stamp_mix(h, p.extras.len() as u64)
             }
@@ -6118,7 +8360,7 @@ impl App {
             self.reader_live = Some(screen_reader::live_label(on_screen, live));
         }
         let palette = self.palette.as_ref().map(|p| {
-            let menu = p.menu.is_some();
+            let menu = p.mode.menu_anchor().is_some();
             screen_reader::PaletteItem {
                 name: if menu {
                     screen_reader::menu_name()
@@ -6972,7 +9214,14 @@ impl App {
     fn broadcast_targets(&self) -> Vec<usize> {
         self.tabs
             .get(self.active)
-            .map(|t| broadcast_targets(t.broadcast, t.panes.len(), t.focused))
+            .map(|t| {
+                broadcast_targets(
+                    t.broadcast,
+                    t.panes.get(t.focused).is_some_and(|p| p.pass_lock),
+                    t.panes.len(),
+                    t.focused,
+                )
+            })
             .unwrap_or_default()
     }
 
@@ -7013,6 +9262,23 @@ impl App {
         self.request_redraw();
     }
 
+    /// Rebalance every split in the active tab so panes share space evenly.
+    fn equalize_panes(&mut self) {
+        let changed = self.tabs.get_mut(self.active).is_some_and(|t| {
+            let many = t.panes.len() > 1;
+            if many {
+                t.layout.equalize();
+            }
+            many
+        });
+        if changed {
+            self.abandon_mouse();
+            self.drag_divider = None;
+            self.relayout_active();
+            self.request_redraw();
+        }
+    }
+
     /// The right-click menu's rows, for the active tab as it is now: copy
     /// only with a selection, the pane rows only with a split, and the
     /// zoom and broadcast rows saying which way they will flip.
@@ -7023,6 +9289,10 @@ impl App {
             });
         let mut rows = context_menu_rows(self.has_selection(), panes, zoomed, broadcast);
         rows.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
+        rows.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
         if self.config.mux_enabled() {
             rows.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
             if self.focused_is_mux() {
@@ -7037,10 +9307,7 @@ impl App {
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
         let at = (self.cursor_pos.x, self.cursor_pos.y);
-        self.open_palette(String::new());
-        if let Some(p) = self.palette.as_mut() {
-            p.menu = Some(at);
-        }
+        self.open_palette_rows(PaletteMode::ContextMenu { at }, String::new(), Vec::new());
     }
 
     /// Right-click on the tab bar, or the pane menu's «تبويب جديد بطرفية…»:
@@ -7048,11 +9315,8 @@ impl App {
     /// that shell in the group on screen, through the same `PaletteRow::Shell`
     /// path the palette's «تبويب جديد — …» rows take.
     fn open_shell_menu(&mut self) {
-        self.open_context_menu();
-        if let Some(p) = self.palette.as_mut() {
-            p.shells_menu = true;
-        }
-        self.request_redraw();
+        let at = (self.cursor_pos.x, self.cursor_pos.y);
+        self.open_palette_rows(PaletteMode::ShellMenu { at }, String::new(), Vec::new());
     }
 
     /// Ctrl+Shift+R: the palette, in naming mode. Whatever is typed becomes
@@ -7063,10 +9327,7 @@ impl App {
             .get(self.active)
             .and_then(|t| t.name.clone())
             .unwrap_or_default();
-        self.open_palette(current);
-        if let Some(p) = self.palette.as_mut() {
-            p.rename = Some(RenameTarget::Tab);
-        }
+        self.open_palette_rows(PaletteMode::Rename(RenameTarget::Tab), current, Vec::new());
     }
 
     fn rename_tab(&mut self, name: Option<String>) {
@@ -7094,13 +9355,17 @@ impl App {
         self.request_redraw();
     }
 
-    fn export_scrollback(&mut self) {
+    fn export_scrollback(&mut self, with_times: bool) {
         use std::io::Write;
         let claude = self.claude_active();
         let Some(session) = self.session() else {
             return;
         };
-        let text = session.history_text(claude);
+        let text = if with_times {
+            session.history_text_with_times(claude)
+        } else {
+            session.history_text(claude)
+        };
         let result = (|| -> std::io::Result<std::path::PathBuf> {
             let dir = config::bayan_dir().join("exports");
             std::fs::create_dir_all(&dir)?;
@@ -7139,6 +9404,7 @@ impl App {
         if txt.is_empty() {
             return;
         }
+        self.paste_history.remember(&txt);
         // EasyTer's paste guard: confirm before a multi-line/huge paste.
         // `None` means the text is safe to type.
         self.arm_pending_paste(txt, None);
@@ -7167,7 +9433,7 @@ impl App {
             match kind {
                 PendingKind::Paste => self.send_paste(&txt),
                 PendingKind::Drop | PendingKind::Command => self.send_focused(kind, &txt),
-                PendingKind::ApproveLua | PendingKind::ReadClipboard => {}
+                PendingKind::ApproveLua | PendingKind::ReadClipboard | PendingKind::Reconnect => {}
             }
             return;
         };
@@ -7187,13 +9453,14 @@ impl App {
             lua: None,
             scroll: 0,
             saw_end: true,
+            editing: false,
         });
         self.request_redraw();
     }
 
     /// Enter on the confirm card (R-02): send it where its kind says, but
     /// only if the pane it was raised for is still the focused one.
-    pub(crate) fn confirm_pending(&mut self) {
+    pub(crate) fn confirm_pending(&mut self, el: &ActiveEventLoop) {
         let Some(p) = self.pending_paste.take() else {
             return;
         };
@@ -7221,14 +9488,16 @@ impl App {
             PendingKind::Drop | PendingKind::Command => self.send_focused(p.kind, &p.text),
             PendingKind::ApproveLua => {}
             PendingKind::ReadClipboard => self.approve_clipboard_read(p.pane),
+            PendingKind::Reconnect => self.confirm_ssh_reconnect(&p, el),
         }
         self.after_confirm_card();
         self.request_redraw();
     }
 
     /// Esc on the confirm card. A Lua file that was refused stays unapproved
-    /// for this session; the next waiting file is raised.
-    pub(crate) fn dismiss_paste_card(&mut self) {
+    /// for this session; the next waiting file is raised. Esc on a reconnect
+    /// card closes the dead pane the card was keeping open.
+    pub(crate) fn dismiss_paste_card(&mut self, el: &ActiveEventLoop) {
         if let Some(hash) = self
             .pending_paste
             .as_ref()
@@ -7237,8 +9506,18 @@ impl App {
         {
             self.lua_skipped.push(hash);
         }
+        let dead = self
+            .pending_paste
+            .as_ref()
+            .filter(|p| p.kind == PendingKind::Reconnect)
+            .and_then(|p| p.pane);
         self.pending_paste = None;
         self.approve_not_before = None;
+        if let Some(id) = dead {
+            if let Some((ti, pi)) = self.find_pane(id) {
+                self.remove_pane(ti, pi, el);
+            }
+        }
         self.after_confirm_card();
         self.request_redraw();
     }
@@ -7272,6 +9551,7 @@ impl App {
             lua: None,
             scroll: 0,
             saw_end: true,
+            editing: false,
         });
         self.request_redraw();
     }
@@ -7356,6 +9636,7 @@ impl App {
             lua: Some(script),
             scroll: 0,
             saw_end,
+            editing: false,
         });
     }
 
@@ -7516,6 +9797,7 @@ impl App {
         if let Some(s) = self.session_mut() {
             s.write(body.as_bytes());
         }
+        self.note_submit(body.as_bytes());
     }
 
     fn send_paste(&mut self, txt: &str) {
@@ -7529,8 +9811,87 @@ impl App {
             let bracketed = session.mode_flags().contains(TermMode::BRACKETED_PASTE);
             session.write(term::normalize_paste(txt, bracketed).as_bytes());
         }
+        // after the broadcast walk: a submitting Enter stays focused-only
+        self.note_submit(body.as_bytes());
         if let Some(s) = self.session_mut() {
             s.write(body.as_bytes());
+        }
+    }
+
+    /// The card a dropped SSH pane gets when the automatic budget is spent
+    /// or off. The dead pane stays open under it: Enter respawns, Esc closes.
+    fn raise_ssh_reconnect_card(&mut self, id: u64, command: String) {
+        let host = shellintel::ssh_destination(&command)
+            .map(|(_, host)| host)
+            .unwrap_or_default();
+        self.pending_paste = Some(PendingPaste {
+            kind: PendingKind::Reconnect,
+            pane: Some(id),
+            lines: 1,
+            chars: command.chars().count(),
+            text: command,
+            reason: format!("{} — {host}", tr("انقطع الاتصال", "The connection dropped")),
+            lua: None,
+            scroll: 0,
+            saw_end: true,
+            editing: false,
+        });
+        self.request_redraw();
+    }
+
+    /// The telnet bridge as a tab: this same executable with `--telnet`,
+    /// started in a ConPTY like any other command. The argv carries the
+    /// host and port as elements — no shell, no injection surface.
+    fn spawn_telnet(&mut self, host: &str, port: u16) {
+        let Ok(exe) = std::env::current_exe() else {
+            return;
+        };
+        let args = vec!["--telnet".to_string(), host.to_string(), port.to_string()];
+        let line = ssh::command_line(&exe, &args);
+        let mut argv = vec![exe.to_string_lossy().into_owned()];
+        argv.extend(args);
+        let cwd = self.session().and_then(|s| s.spawn_cwd());
+        self.spawn_tab_named(cwd, &line, Some(&argv), Some(format!("telnet {host}")));
+    }
+
+    /// Respawn a dropped SSH command line in a fresh tab. The argv is
+    /// re-split from the stored line — the same quoting it was built with.
+    fn respawn_ssh(&mut self, command: &str, cwd: Option<String>, name: Option<String>) {
+        let (program, args) = term::split_command(command);
+        let mut argv = vec![program];
+        argv.extend(args);
+        self.spawn_tab_named(cwd, command, Some(&argv), name);
+    }
+
+    /// Enter on the reconnect card: respawn the same command, then close
+    /// the dead pane. A manual retry starts a fresh automatic budget.
+    fn confirm_ssh_reconnect(&mut self, p: &PendingPaste, el: &ActiveEventLoop) {
+        let command = p.text.clone();
+        let cwd = p
+            .pane
+            .and_then(|id| self.find_pane(id))
+            .and_then(|(ti, pi)| self.tabs[ti].panes[pi].session.spawn_cwd());
+        let name = shellintel::ssh_destination(&command).map(|(_, host)| host);
+        self.ssh_reconnects.remove(&command);
+        self.respawn_ssh(&command, cwd, name);
+        if let Some(id) = p.pane {
+            if let Some((ti, pi)) = self.find_pane(id) {
+                self.remove_pane(ti, pi, el);
+            }
+        }
+    }
+
+    /// A CR/LF written to the focused pane submits whatever it was typing.
+    /// At a password prompt the secret is on its way: drop the lock now;
+    /// the next output re-arms it if the prompt comes back.
+    fn note_submit(&mut self, bytes: &[u8]) {
+        if !bytes.contains(&b'\r') && !bytes.contains(&b'\n') {
+            return;
+        }
+        if let Some(t) = self.tabs.get_mut(self.active) {
+            if let Some(p) = t.panes.get_mut(t.focused) {
+                p.pass_lock = false;
+            }
         }
     }
 
@@ -7685,18 +10046,25 @@ impl App {
         let settings_open = self.settings.is_some();
         let settings_theme = self.active_theme();
         let settings_size = self.config.font_size.unwrap_or(render::DEFAULT_FONT_SIZE) as i32;
-        // the family ACTUALLY in use (post-fallback), not the config wish
-        let settings_family = self
-            .renderer
-            .as_ref()
-            .map(|r| r.family().to_string())
-            .unwrap_or_default();
-        // likewise the Arabic font actually in use, or Auto
-        let settings_arabic = self
-            .renderer
-            .as_ref()
-            .and_then(|r| r.arabic_family().map(str::to_string))
-            .unwrap_or_else(|| tr("تلقائي", "Auto").to_string());
+        // the family ACTUALLY in use (post-fallback), not the config wish.
+        // Only the settings panel reads these, so skip the allocations every
+        // frame it is closed (the common case).
+        let (settings_family, settings_arabic) = if settings_open {
+            let family = self
+                .renderer
+                .as_ref()
+                .map(|r| r.family().to_string())
+                .unwrap_or_default();
+            // likewise the Arabic font actually in use, or Auto
+            let arabic = self
+                .renderer
+                .as_ref()
+                .and_then(|r| r.arabic_family().map(str::to_string))
+                .unwrap_or_else(|| tr("تلقائي", "Auto").to_string());
+            (family, arabic)
+        } else {
+            (String::new(), String::new())
+        };
         let cursor_style = self.config.cursor();
         let (cursor_on, _) = self.cursor_blink_state();
         self.blink_drawn_on = cursor_on;
@@ -7730,7 +10098,7 @@ impl App {
                 })
                 .collect();
             let sel = p.sel.min(rows.len().saturating_sub(1));
-            (p.query.clone(), rows, sel, p.menu)
+            (p.query.clone(), rows, sel, p.mode.menu_anchor())
         });
         let close_msg = self.pending_close.map(|target| self.close_message(target));
         let rects = self.pane_rects();
@@ -7738,20 +10106,30 @@ impl App {
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
         // the bar shows the active group's tabs only
+        let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
             .visible_tabs()
             .0
             .into_iter()
             .map(|i| (i, &self.tabs[i]))
-            .map(|(i, t)| render::TabInfo {
-                title: t.label(),
-                busy: t.busy(i == self.active),
-                attention: t.attention,
-                active: i == self.active,
-                progress: t.progress(),
-                color: self
-                    .config
-                    .session_color(t.name.as_deref().unwrap_or(&t.title)),
+            .map(|(i, t)| {
+                let title = match self.command_timeout_text(t, timeout_now) {
+                    Some(left) => format!("{} · {left}", t.label()),
+                    None => t.label(),
+                };
+                render::TabInfo {
+                    title,
+                    busy: t.busy(i == self.active),
+                    attention: t.attention,
+                    active: i == self.active,
+                    progress: t.progress(),
+                    // A profile's colour is the tab's own choice; `session_colors`
+                    // still colors any tab that has no profile colour.
+                    color: t.profile.as_ref().and_then(|p| p.color).or_else(|| {
+                        self.config
+                            .session_color(t.name.as_deref().unwrap_or(&t.title))
+                    }),
+                }
             })
             .collect();
         let config_notice = self.config_notice.clone();
@@ -7764,8 +10142,13 @@ impl App {
         if px.width == 0 || px.height == 0 {
             return;
         }
-        let mut verts: Vec<gpu::Vertex> = Vec::new();
-        let mut sprites: Vec<render::ImageSprite> = Vec::new();
+        // Reuse last frame's buffers: keep the capacity, drop the contents.
+        // Both are put back below (every early return included) so a full
+        // repaint never reallocates the vertex/image scratch.
+        let mut verts = std::mem::take(&mut self.frame_verts);
+        let mut sprites = std::mem::take(&mut self.frame_sprites);
+        verts.clear();
+        sprites.clear();
         match (self.renderer.as_mut(), self.tabs.get_mut(self.active)) {
             (Some(renderer), Some(tab)) if !rects.is_empty() => {
                 if dev_hook("BAYAN_ATLAS_RESET").is_some() {
@@ -8002,20 +10385,50 @@ impl App {
                     );
                 }
                 if let Some(p) = &self.pending_paste {
-                    let all = card_preview(p.kind, &p.text);
-                    let preview = if p.kind == PendingKind::ApproveLua {
-                        lua_card_window(&all, p.scroll).0
+                    let (preview, heading, hint) = if p.editing {
+                        // The edit cursor sits at the end: show the tail of
+                        // the wrapped text so the change stays visible.
+                        let mut rows = card_preview(PendingKind::Command, &p.text);
+                        if rows.len() > LUA_CARD_ROWS {
+                            rows = rows.split_off(rows.len() - LUA_CARD_ROWS);
+                        }
+                        if let Some(last) = rows.last_mut() {
+                            last.push('▌');
+                        }
+                        (
+                            rows,
+                            Some(tr("تحرير قبل الإرسال", "Edit before sending")),
+                            Some(tr(
+                                "Enter إرسال · Esc رجوع · Shift+Enter سطر جديد",
+                                "Enter send · Esc back · Shift+Enter new line",
+                            )),
+                        )
                     } else {
-                        all
-                    };
-                    let heading = match p.kind {
-                        PendingKind::ApproveLua => {
-                            Some(tr("تشغيل سكربت لوا؟", "Run this Lua script?"))
-                        }
-                        PendingKind::ReadClipboard => {
-                            Some(tr("السماح بقراءة الحافظة؟", "Allow clipboard read?"))
-                        }
-                        _ => None,
+                        let all = card_preview(p.kind, &p.text);
+                        let preview = if p.kind == PendingKind::ApproveLua {
+                            lua_card_window(&all, p.scroll).0
+                        } else {
+                            all
+                        };
+                        let heading = match p.kind {
+                            PendingKind::ApproveLua => {
+                                Some(tr("تشغيل سكربت لوا؟", "Run this Lua script?"))
+                            }
+                            PendingKind::ReadClipboard => {
+                                Some(tr("السماح بقراءة الحافظة؟", "Allow clipboard read?"))
+                            }
+                            PendingKind::Reconnect => {
+                                Some(tr("إعادة الاتصال بـ SSH؟", "Reconnect SSH?"))
+                            }
+                            _ => None,
+                        };
+                        let hint = p.editable().then(|| {
+                            tr(
+                                "Enter تأكيد · Esc إلغاء · Ctrl+E تحرير",
+                                "Enter confirm · Esc cancel · Ctrl+E edit",
+                            )
+                        });
+                        (preview, heading, hint)
                     };
                     renderer.draw_paste_guard(
                         &mut verts,
@@ -8027,6 +10440,7 @@ impl App {
                             reason: &p.reason,
                             preview: &preview,
                             heading,
+                            hint,
                         },
                     );
                 }
@@ -8129,7 +10543,11 @@ impl App {
             self.ime_spot = Some((x, y, w, h));
             self.ime_area_reset = false;
         }
-        let Some(gpu) = self.gpu.as_mut() else { return };
+        let Some(gpu) = self.gpu.as_mut() else {
+            self.frame_verts = verts;
+            self.frame_sprites = sprites;
+            return;
+        };
         // During a Windows resize, the live client size can advance ahead of
         // Resized events. Use the same size for geometry and the swapchain.
         let surface_resized = gpu.resize(px.width, px.height);
@@ -8179,6 +10597,8 @@ impl App {
             atlas_changed || heal,
         );
         if unchanged {
+            self.frame_verts = verts;
+            self.frame_sprites = sprites;
             return;
         }
         let bg = self.renderer.as_ref().map_or(render::BG, |r| r.bg);
@@ -8196,11 +10616,16 @@ impl App {
             let _span = crate::prof::span(1);
             gpu.render(&verts, &quads, bg)
         };
+        // `quads` holds references into `sprites`; end that borrow before the
+        // scratch buffers move back into `self`.
+        drop(quads);
         if !rendered {
             // Retry once after reconfiguring, without spinning on occlusion.
             // `request_redraw` no-ops while the window is not showing, so a
             // surface that comes back occluded does not schedule another entry.
             self.last_frame_size = None;
+            self.frame_verts = verts;
+            self.frame_sprites = sprites;
             if surface_resized || heal {
                 self.request_redraw();
             }
@@ -8211,6 +10636,8 @@ impl App {
         self.last_frame.clear();
         self.last_frame.extend_from_slice(frame_key);
         self.last_frame_size = Some(px);
+        self.frame_verts = verts;
+        self.frame_sprites = sprites;
         if heal {
             self.request_redraw();
         }
@@ -8244,16 +10671,34 @@ impl App {
             let now = Instant::now();
             self.tabs[ti].panes[pi].last_output = Some(now);
             self.last_pty = Some(now);
-            // Output triggers: scan only the new lines, fire notify-only
-            // actions. Empty set skips entirely (the feature is opt-in).
+            // One read of the new lines feeds both captured build issues and
+            // the notify-only triggers. The cursor advances even with no
+            // triggers, so a later config reload starts at today's output.
+            let (new_text, captured) = {
+                let pane = &mut self.tabs[ti].panes[pi];
+                let since = pane.trigger_cursor;
+                let (text, cursor) = pane.session.output_text_since(since);
+                pane.trigger_cursor = cursor;
+                let captured = issues::capture(&text);
+                for issue in &captured {
+                    if !pane.issues.iter().any(|seen| seen.key() == issue.key()) {
+                        pane.issues.push(issue.clone());
+                    }
+                }
+                if pane.issues.len() > issues::CAP {
+                    let drop = pane.issues.len() - issues::CAP;
+                    pane.issues.drain(..drop);
+                }
+                if !pane.ssh_dropped && ssh::drop_message(&text) {
+                    pane.ssh_dropped = true;
+                }
+                (text, captured)
+            };
+            if !captured.is_empty() {
+                self.request_redraw();
+            }
             if !self.triggers.is_empty() {
-                let since = self.tabs[ti].panes[pi].trigger_cursor;
-                let (fired, cursor) = {
-                    let pane = &self.tabs[ti].panes[pi];
-                    self.triggers.fire(&pane.session, since, now)
-                };
-                self.tabs[ti].panes[pi].trigger_cursor = cursor;
-                for action in fired {
+                for action in self.triggers.fire_text(&new_text, now) {
                     match action {
                         trigger::TriggerAction::Toast => {
                             self.toast_from_pty(tr("بيان — مُشغِّل", "Bayan — trigger"), "");
@@ -8266,6 +10711,15 @@ impl App {
             }
             let f = self.tabs[ti].panes[pi].session.scroll_facts();
             let (alt, following) = (f.alt, f.offset == 0);
+            // The password prompt sits on the cursor's own line, which the
+            // completed-lines scan above never returns. Alt-screen TUIs are
+            // exempt: an editor showing "password:" is not a prompt.
+            let locked = !alt
+                && passlock::asks_password(&self.tabs[ti].panes[pi].session.cursor_line_text());
+            if self.tabs[ti].panes[pi].pass_lock != locked {
+                self.tabs[ti].panes[pi].pass_lock = locked;
+                self.request_redraw();
+            }
             let was_alt = self.alt_seen.insert(id, alt).unwrap_or(false);
             scroll::apply_alt_screen(&mut self.smooth, id, was_alt, alt);
             scroll::apply_output(&mut self.smooth, id, following, now);
@@ -8440,28 +10894,33 @@ impl ApplicationHandler<UserEvent> for App {
     fn user_event(&mut self, el: &ActiveEventLoop, event: UserEvent) {
         match event {
             UserEvent::ShellProfiles(profiles) => {
-                if let Some(palette) = self.palette.as_mut() {
-                    palette.pressed = None;
-                    palette
-                        .extras
-                        .retain(|(row, _)| !matches!(row, PaletteRow::Shell(_)));
-                    palette.extras.extend(profiles.iter().map(|shell| {
-                        (
-                            PaletteRow::Shell(shell.command.clone()),
-                            format!("{} — {}", tr("تبويب جديد", "New tab"), shell.label()),
-                        )
-                    }));
+                self.set_detected_shells(profiles);
+            }
+            UserEvent::Sftp(reply) => self.sftp_reply(reply),
+            UserEvent::ProjectSearch { gen, batch } => self.apply_project_batch(gen, batch),
+            UserEvent::Ctl { line, tx } => {
+                let response = self.ctl_handle(&line, el);
+                let _ = tx.send(response);
+            }
+            UserEvent::ForwardExit(spec) => {
+                // a manual stop removed the run already: this is an
+                // unexpected end (a refused bind exits too)
+                if let Some(pos) = self.forwards.iter().position(|r| r.spec == spec) {
+                    let run = self.forwards.remove(pos);
+                    if let Ok(mut c) = run.child.lock() {
+                        let _ = c.kill();
+                        let _ = c.wait();
+                    }
+                    self.toast_from_pty(
+                        tr("بيان — SSH", "Bayan — SSH"),
+                        &format!(
+                            "{}: {}",
+                            tr("انتهى التحويل", "Forward ended"),
+                            forwards::label(&spec)
+                        ),
+                    );
+                    self.request_redraw();
                 }
-                if let Err(error) =
-                    jumplist::refresh(&profiles, elevate::may_write_bayan(self.elevated))
-                {
-                    eprintln!("bayan: jump list: {error}");
-                }
-                self.shell_profiles = profiles;
-                self.shell_profiles_ready = true;
-                self.bump_reader();
-                self.start_sessions();
-                self.request_redraw();
             }
             UserEvent::Wakeup(id) => {
                 self.bump_reader();
@@ -8599,6 +11058,13 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Cwd(id, cwd) => {
+                // A directory change is one visit. A prompt that re-reports
+                // the same folder is not: otherwise every Enter would rank
+                // the current folder higher by typing alone.
+                if !self.elevated && self.frecency_last.as_deref() != Some(cwd.as_str()) {
+                    self.frecency.visit(&cwd, unix_now());
+                    self.frecency_last = Some(cwd.clone());
+                }
                 let _ = lua_host::plugin_sends_from_pty(
                     &self.lua_plugins,
                     &lua_host::PtyFacts {
@@ -8643,9 +11109,42 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Exit(id) => {
                 // that pane's shell ended: close it; the last pane of the
-                // last tab closes Bayan
+                // last tab closes Bayan. A dropped SSH session reconnects
+                // instead of vanishing (`ssh::ssh_exit_choice`).
                 if let Some((ti, pi)) = self.find_pane(id) {
-                    self.remove_pane(ti, pi, el);
+                    let pane = &self.tabs[ti].panes[pi];
+                    let is_ssh = shellintel::ssh_destination(&pane.command).is_some();
+                    let choice = if is_ssh {
+                        ssh::ssh_exit_choice(
+                            pane.ssh_dropped,
+                            self.config.ssh_auto_reconnect_on(),
+                            self.ssh_reconnects.get(&pane.command).copied().unwrap_or(0),
+                            pane.born.elapsed() >= std::time::Duration::from_secs(60),
+                        )
+                    } else {
+                        ssh::SshExit::Close
+                    };
+                    match choice {
+                        ssh::SshExit::Retry(attempt) => {
+                            let command = pane.command.clone();
+                            let cwd = pane.session.spawn_cwd();
+                            let name = shellintel::ssh_destination(&command).map(|(_, host)| host);
+                            self.ssh_reconnects.insert(command.clone(), attempt);
+                            self.respawn_ssh(&command, cwd, name);
+                            self.toast_from_pty(
+                                tr("بيان — SSH", "Bayan — SSH"),
+                                &format!("{} ({attempt})", tr("إعادة الاتصال", "Reconnecting")),
+                            );
+                            self.remove_pane(ti, pi, el);
+                        }
+                        ssh::SshExit::Card => {
+                            // the dead pane stays under the card until
+                            // Enter respawns it or Esc closes it
+                            let command = pane.command.clone();
+                            self.raise_ssh_reconnect_card(id, command);
+                        }
+                        ssh::SshExit::Close => self.remove_pane(ti, pi, el),
+                    }
                 }
             }
             UserEvent::PoshPreview(generation, i, preview) => {
@@ -8835,6 +11334,10 @@ impl ApplicationHandler<UserEvent> for App {
                 scroll,
                 scrollbar,
                 notice,
+                countdown: self
+                    .command_timeout_ticking(now)
+                    .then(|| now + std::time::Duration::from_secs(1)),
+                trail: self.cursor_trail_deadline(),
                 reader,
             },
         );
@@ -8992,6 +11495,11 @@ fn present(text: &str) {
 /// What a normal launch carries into the window. The folder is already gated.
 struct Startup {
     directory: Option<String>,
+    /// Non-elevated `-p`: the name as typed. It is resolved in `run`, after
+    /// config.json is loaded, so a custom profile is a valid answer.
+    profile_name: Option<String>,
+    /// Elevated `-p`: the command the elevated process already resolved from
+    /// its own detection. Custom profiles never take part in that path.
     profile_command: Option<String>,
     command: Option<Vec<String>>,
     /// `Some` when `-p` already ran shell detection, so the window does not
@@ -9054,7 +11562,31 @@ fn dispatch() -> Result<(), String> {
             Ok(())
         }
         cli::CliAction::Handoff => handoff::serve(),
+        cli::CliAction::Ctl(line) => {
+            let response = ctl::round_trip(&line)?;
+            present(&response);
+            Ok(())
+        }
+        cli::CliAction::Telnet { host, port } => telnet::run(&host, port),
         cli::CliAction::Launch(launch) => {
+            // A configured always-elevated profile applies only to a plain
+            // launch. The ordinary UAC path below still validates the name
+            // against detected shells before any prompt is shown.
+            let automatic = elevate::automatic_elevation(
+                &launch,
+                config::load()
+                    .ok()
+                    .and_then(|cfg| cfg.elevated_profile)
+                    .as_deref(),
+            );
+            let launch = match automatic {
+                Some(profile) => cli::Launch {
+                    elevated: true,
+                    profile: Some(profile),
+                    ..launch
+                },
+                None => launch,
+            };
             let requested = launch.elevated;
             // The badge follows the token, including a window Explorer
             // started with "Run as administrator" and no `--elevated`.
@@ -9095,7 +11627,7 @@ fn dispatch() -> Result<(), String> {
                 Some(raw) if !elevated => Some(cli::gate_start_dir(&raw)?),
                 Some(_) | None => None,
             };
-            let (profile_command, shells) = if elevated {
+            let (profile_command, profile_name, shells) = if elevated {
                 let found = shells::detect();
                 let command = match launch.profile.as_deref() {
                     Some(name) => shells::require_profile_by_name(&found, name)?
@@ -9103,19 +11635,16 @@ fn dispatch() -> Result<(), String> {
                         .clone(),
                     None => shells::elevated_default_command(&found),
                 };
-                (Some(command), Some(found))
+                (Some(command), None, Some(found))
             } else {
-                match launch.profile {
-                    Some(name) => {
-                        let found = shells::detect();
-                        let shell = shells::require_profile(&found, &name)?;
-                        (Some(shell.command.clone()), Some(found))
-                    }
-                    None => (None, None),
-                }
+                // Detection moves into `run`: a custom profile can only be
+                // resolved once config.json has been read, and detecting here
+                // too would run the WSL probe twice.
+                (None, launch.profile, None)
             };
             run(Startup {
                 directory,
+                profile_name,
                 profile_command,
                 command: if elevated { None } else { launch.command },
                 shells,
@@ -9386,13 +11915,6 @@ fn run(startup: Startup) -> Result<(), String> {
     event_loop.set_control_flow(ControlFlow::Wait);
     prof::mark("event loop built");
     let proxy = event_loop.create_proxy();
-    let shells_ready = startup.shells.is_some();
-    if !shells_ready {
-        let profiles_proxy = proxy.clone();
-        std::thread::spawn(move || {
-            let _ = profiles_proxy.send_event(UserEvent::ShellProfiles(shells::detect()));
-        });
-    }
     let (mut cfg, config_load_error) = match config::load() {
         Ok(cfg) => (cfg, None),
         Err(error) => (config::UserConfig::default(), Some(error.to_string())),
@@ -9421,6 +11943,49 @@ fn run(startup: Startup) -> Result<(), String> {
     if let Some(v) = dev_hook("BAYAN_ARABIC_FONT") {
         cfg.arabic_font = v.to_str().map(str::to_string);
     }
+    // `-p` is resolved here, not in `dispatch`: only now are the custom
+    // profiles known. A name that matches nothing is still a startup error,
+    // exactly as it was when only detected shells existed.
+    let shells_ready = startup.profile_name.is_some() || startup.shells.is_some();
+    let (detected_shells, start_profile) = match startup.profile_name.as_deref() {
+        Some(name) => {
+            let detected = shells::detect();
+            let merged = profiles::merge(&detected, &cfg.profiles);
+            let profile = shells::require_profile(&merged, name)?.clone();
+            (detected, Some(profile))
+        }
+        None => {
+            let detected = startup.shells.unwrap_or_default();
+            // Elevated: the command was resolved before the UAC prompt, from
+            // detected shells only. A missing match is not a fallback to
+            // config.shell; it is the command the caller already validated.
+            let profile = startup.profile_command.as_ref().map(|command| {
+                detected
+                    .iter()
+                    .find(|shell| shell.command == *command)
+                    .cloned()
+                    .unwrap_or_else(|| shells::Shell {
+                        name: command.clone(),
+                        command: command.clone(),
+                        ..shells::Shell::default()
+                    })
+            });
+            (detected, profile)
+        }
+    };
+    if !shells_ready {
+        let profiles_proxy = proxy.clone();
+        std::thread::spawn(move || {
+            let _ = profiles_proxy.send_event(UserEvent::ShellProfiles(shells::detect()));
+        });
+    }
+    // Custom profiles are a standard-user feature. An elevated token keeps
+    // the detected list alone, so config.json cannot name its program.
+    let shell_profiles = if startup.elevated {
+        detected_shells.clone()
+    } else {
+        profiles::merge(&detected_shells, &cfg.profiles)
+    };
     // plugins load once, before the first renderer, so a plugin theme named in
     // the config resolves on the very first frame. An elevated token loads
     // none: ~/.bayan/plugins is writable before UAC, and a send would reach
@@ -9447,8 +12012,13 @@ fn run(startup: Startup) -> Result<(), String> {
         }
     }
     lang::set(cfg.lang());
-    if let Some(shells) = &startup.shells {
-        if let Err(error) = jumplist::refresh(shells, elevate::may_write_bayan(startup.elevated)) {
+    if shells_ready {
+        // A `-p` launch detected synchronously, so its jump list is written
+        // here; the background inventory writes it when it reports. Custom
+        // profiles are included as `-p <name>`, which this process resolves.
+        if let Err(error) =
+            jumplist::refresh(&shell_profiles, elevate::may_write_bayan(startup.elevated))
+        {
             eprintln!("bayan: jump list: {error}");
         }
     }
@@ -9471,12 +12041,49 @@ fn run(startup: Startup) -> Result<(), String> {
     );
     let mut app = App::new(proxy, cfg, config_load_error, startup.directory);
     app.config_watch = config_watch;
-    app.shell_profiles = startup.shells.unwrap_or_default();
+    app.detected_shells = detected_shells;
+    app.shell_profiles = shell_profiles;
     app.shell_profiles_ready = shells_ready;
-    app.start_profile_command = startup.profile_command;
+    app.start_profile = start_profile;
     app.start_maximized = startup.maximized;
     app.start_command = startup.command;
     app.elevated = startup.elevated;
+    if startup.elevated {
+        // A standard user's directory history is not launch input for an
+        // elevated terminal, and an elevated exit must not rewrite it.
+        app.frecency = frecency::Frecency::default();
+    }
+    #[cfg(not(test))]
+    {
+        app.paste_history = load_paste_history(&app.config, app.elevated);
+    }
+    // The control API is opt-in and never served by an elevated window:
+    // its pipe would let a medium-IL client drive a high-IL shell.
+    #[cfg(windows)]
+    if app.config.control_api_on() && !app.elevated {
+        if let Err(error) = ctl::serve(app.proxy.clone()) {
+            app.config_notice = Some(ConfigNotice {
+                text: format!("{}: {error}", tr("واجهة التحكم", "Control API")),
+                until: Some(Instant::now() + std::time::Duration::from_secs(8)),
+            });
+        }
+    }
+    // Persistent forwards start with the window. An elevated window never
+    // auto-starts a network listener; a refused spec is skipped, not a
+    // startup error card.
+    #[cfg(windows)]
+    if !app.elevated {
+        let auto: Vec<forwards::Spec> = app
+            .config
+            .ssh_forwards
+            .iter()
+            .filter(|s| s.auto_start && forwards::validate(s).is_ok())
+            .cloned()
+            .collect();
+        for spec in auto {
+            app.start_forward(&spec);
+        }
+    }
     // App::new starts neutral so a test never reads the machine's High
     // Contrast theme; the running window reads it here.
     app.a11y = a11y::read_snapshot();
@@ -9625,6 +12232,8 @@ mod tests {
                 scroll: Some(now + Duration::from_millis(8)),
                 scrollbar: Some(now + Duration::from_millis(100)),
                 notice: Some(now + Duration::from_secs(8)),
+                countdown: None,
+                trail: None,
                 reader: None,
             },
         );
@@ -9646,6 +12255,8 @@ mod tests {
                 scroll: None,
                 scrollbar: None,
                 notice: None,
+                countdown: None,
+                trail: None,
                 reader: None,
             },
         );
@@ -9667,6 +12278,8 @@ mod tests {
                 scroll: None,
                 scrollbar: None,
                 notice: None,
+                countdown: None,
+                trail: None,
                 reader: Some(at),
             },
         );
@@ -9686,11 +12299,77 @@ mod tests {
                 scroll: None,
                 scrollbar: None,
                 notice: None,
+                countdown: None,
+                trail: None,
                 reader: None,
             },
         );
         assert!(!plan.pulse_redraw);
         assert_eq!(plan.wake, None);
+    }
+
+    #[test]
+    fn command_timeout_counts_down_and_expires_without_killing() {
+        let started = Instant::now();
+        assert_eq!(command_timeout_remaining(started, started, 10), 10);
+        assert_eq!(
+            command_timeout_remaining(started, started + Duration::from_secs(4), 10),
+            6
+        );
+        assert_eq!(
+            command_timeout_remaining(started, started + Duration::from_secs(10), 10),
+            0
+        );
+        assert_eq!(
+            command_timeout_remaining(started, started + Duration::from_secs(99), 10),
+            0
+        );
+        // A clock read from before the start cannot underflow the countdown.
+        assert_eq!(
+            command_timeout_remaining(started + Duration::from_secs(1), started, 10),
+            10
+        );
+    }
+
+    #[test]
+    fn a_timeout_countdown_ticks_once_a_second_only_while_visible() {
+        let now = Instant::now();
+        let tick = now + Duration::from_secs(1);
+        let plan = super::plan_idle(
+            now,
+            super::BUSY_PULSE,
+            super::WakeInputs {
+                shown: true,
+                background_busy: false,
+                blink: None,
+                scroll: None,
+                scrollbar: None,
+                notice: None,
+                countdown: Some(tick),
+                trail: None,
+                reader: None,
+            },
+        );
+        assert!(plan.pulse_redraw);
+        assert_eq!(plan.wake, Some(tick));
+
+        let hidden = super::plan_idle(
+            now,
+            super::BUSY_PULSE,
+            super::WakeInputs {
+                shown: false,
+                background_busy: false,
+                blink: None,
+                scroll: None,
+                scrollbar: None,
+                notice: None,
+                countdown: Some(tick),
+                trail: None,
+                reader: None,
+            },
+        );
+        assert!(!hidden.pulse_redraw);
+        assert_eq!(hidden.wake, None);
     }
 
     use super::*;
@@ -10165,6 +12844,7 @@ mod tests {
                 lua: None,
                 scroll: 0,
                 saw_end: true,
+                editing: false,
             })
         };
         let mut pending = card(Some(7));
@@ -10184,6 +12864,302 @@ mod tests {
         pending.as_mut().unwrap().kind = PendingKind::Paste;
         dismiss_paste_for(&mut pending, &[3]);
         assert!(pending.is_none());
+    }
+
+    #[test]
+    fn paste_history_menu_lists_entries_newest_first_and_empty_is_a_card() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        app.open_paste_history_menu();
+        assert!(app.palette.is_none());
+        assert!(app.blocked_link.is_some(), "empty history explains itself");
+        app.blocked_link = None;
+        app.paste_history.remember("first");
+        app.paste_history.remember("second");
+        app.open_paste_history_menu();
+        let p = app.palette.as_ref().expect("the history menu opens");
+        assert_eq!(p.mode, PaletteMode::PasteHistory);
+        assert_eq!(p.extras.len(), 2);
+        assert!(p.extras[0].0 == PaletteRow::PasteHistoryEntry("second".into()));
+        assert_eq!(p.extras[0].1, "second");
+        let hit = app.palette_rows("fir");
+        assert_eq!(hit.len(), 1);
+        assert!(hit[0].0 == PaletteRow::PasteHistoryEntry("first".into()));
+    }
+
+    #[test]
+    fn the_transform_menu_lists_every_transform() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        app.open_paste_transform_menu();
+        let p = app.palette.as_ref().expect("the transform menu opens");
+        assert_eq!(p.mode, PaletteMode::PasteTransform);
+        assert_eq!(p.extras.len(), paste::Transform::ALL.len());
+        assert!(p.extras[0].0 == PaletteRow::PasteTransform(paste::Transform::Base64Encode));
+    }
+
+    #[test]
+    fn the_sftp_host_picker_maps_hosts_to_browser_rows() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        app.open_sftp_hosts();
+        assert!(app.palette.is_none());
+        assert!(app.blocked_link.is_some(), "no hosts explains itself");
+        app.blocked_link = None;
+        let cfg = config::UserConfig {
+            ssh_hosts: vec!["example.com".into()],
+            ..Default::default()
+        };
+        let mut app = App::new(test_proxy(), cfg, None, None);
+        app.open_sftp_hosts();
+        let p = app.palette.as_ref().expect("the host picker opens");
+        assert_eq!(p.mode, PaletteMode::SftpHosts);
+        assert!(p
+            .extras
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::SftpHost("example.com".into())));
+    }
+
+    #[test]
+    fn a_listing_reply_updates_the_browser_and_reopens_the_palette() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        app.sftp = Some(SftpBrowser {
+            token: "example.com".into(),
+            identity: ssh::IdentityChoice::Default,
+            cwd: String::new(),
+            entries: Vec::new(),
+            busy: true,
+        });
+        app.sftp_gen = 1;
+        app.sftp_reply(SftpReply {
+            gen: 1,
+            op: sftp::Op::List,
+            ok: true,
+            stdout: "sftp> pwd\nRemote working directory: /home/u\n\
+sftp> ls -la\n\
+drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
+-rw-r--r--    1 u g           5 Jan  1 12:00 a.txt\n"
+                .into(),
+            stderr: String::new(),
+        });
+        let b = app.sftp.as_ref().expect("the browser stays");
+        assert!(!b.busy);
+        assert_eq!(b.cwd, "/home/u");
+        assert_eq!(b.entries.len(), 2);
+        let p = app.palette.as_ref().expect("the listing reopens");
+        assert_eq!(p.mode, PaletteMode::Sftp);
+        assert!(p
+            .extras
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::SftpDir("docs".into())));
+        assert!(p
+            .extras
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::SftpFile("a.txt".into())));
+        // a stale generation touches nothing
+        app.palette = None;
+        app.sftp_reply(SftpReply {
+            gen: 0,
+            op: sftp::Op::List,
+            ok: true,
+            stdout: "Remote working directory: /elsewhere\n".into(),
+            stderr: String::new(),
+        });
+        assert_eq!(app.sftp.as_ref().unwrap().cwd, "/home/u");
+        assert!(app.palette.is_none());
+    }
+
+    #[test]
+    fn a_failed_batch_is_an_error_card_and_the_browser_survives() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        app.sftp = Some(SftpBrowser {
+            token: "example.com".into(),
+            identity: ssh::IdentityChoice::Default,
+            cwd: "/home/u".into(),
+            entries: Vec::new(),
+            busy: true,
+        });
+        app.sftp_gen = 1;
+        app.sftp_reply(SftpReply {
+            gen: 1,
+            op: sftp::Op::List,
+            ok: false,
+            stdout: String::new(),
+            stderr: "Permission denied (publickey).\n".into(),
+        });
+        assert!(!app.sftp.as_ref().unwrap().busy);
+        let card = app.blocked_link.as_ref().expect("the failure is a card");
+        assert!(card.is_app_error);
+        assert!(card.shown.contains("Permission denied"));
+    }
+
+    #[test]
+    fn the_telnet_input_offers_only_safe_targets() {
+        assert!(telnet_rows("").is_empty());
+        assert!(telnet_rows("bad host").is_empty());
+        assert!(telnet_rows("-evil").is_empty());
+        let rows = telnet_rows("example.com:2323");
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].0 == PaletteRow::TelnetConnect("example.com:2323".into()));
+        let rows = telnet_rows("example.com");
+        assert!(rows[0].0 == PaletteRow::TelnetConnect("example.com:23".into()));
+    }
+
+    #[test]
+    fn the_forwards_menu_lists_valid_specs_and_the_config_row() {
+        let cfg = config::UserConfig {
+            ssh_forwards: vec![
+                forwards::Spec {
+                    host: "db.example.com".into(),
+                    listen_port: 5432,
+                    target_port: 5432,
+                    ..Default::default()
+                },
+                // invalid: no listen port — skipped, not a broken toggle
+                forwards::Spec {
+                    host: "db.example.com".into(),
+                    target_port: 5432,
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        let mut app = App::new(test_proxy(), cfg, None, None);
+        app.open_forwards_menu();
+        let p = app.palette.as_ref().expect("the forwards menu opens");
+        assert_eq!(p.mode, PaletteMode::Forwards);
+        assert_eq!(p.extras.len(), 2);
+        assert!(p.extras[0].0 == PaletteRow::ForwardToggle(0));
+        assert!(p.extras[0].1.contains("5432"));
+        assert!(p.extras[0].1.starts_with("▶ "));
+        assert!(p.extras[1].0 == PaletteRow::OpenSshHostsConfig);
+        let spec = app.config.ssh_forwards[0].clone();
+        assert!(!app.forward_running(&spec));
+        // stopping a forward that is not running is a quiet no-op
+        app.stop_forward(&spec);
+        assert!(app.forwards.is_empty());
+    }
+
+    #[test]
+    fn a_dropped_ssh_pane_raises_a_reconnect_card_that_holds_the_command() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        app.raise_ssh_reconnect_card(
+            7,
+            r#""C:\Windows\System32\OpenSSH\ssh.exe" -- example.com"#.into(),
+        );
+        let p = app.pending_paste.as_ref().expect("the card is up");
+        assert_eq!(p.kind, PendingKind::Reconnect);
+        assert_eq!(p.pane, Some(7));
+        assert!(p.text.contains("example.com"));
+        assert!(p.reason.contains("example.com"));
+        // a reconnect decision is not an editable payload
+        assert!(!p.editable());
+    }
+
+    #[test]
+    fn the_control_list_describes_tabs_and_panes_and_targets_are_validated() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        let (session, _) =
+            term::Session::headless(TermSize { cols: 40, rows: 12 }, app.proxy.clone(), 0);
+        app.tabs.push(Tab {
+            panes: vec![Pane {
+                id: 0,
+                session,
+                frame: pane_frame::PaneFrame::new(),
+                visual_selection: None,
+                command: "pwsh".into(),
+                last_output: None,
+                trigger_cursor: 0,
+                progress: None,
+                issues: Vec::new(),
+                pass_lock: false,
+                ssh_dropped: false,
+                born: Instant::now(),
+                mux: None,
+            }],
+            layout: layout::Node::single(),
+            focused: 0,
+            title: "t".into(),
+            name: None,
+            attention: false,
+            broadcast: false,
+            zoomed: false,
+            group: 0,
+            profile: None,
+        });
+        let v = app.ctl_list();
+        assert_eq!(v["tabs"][0]["index"], serde_json::json!(0));
+        assert_eq!(v["tabs"][0]["focused"], true);
+        assert_eq!(v["tabs"][0]["panes"][0]["command"], "pwsh");
+        assert_eq!(v["tabs"][0]["panes"][0]["id"], serde_json::json!(0));
+        assert_eq!(v["tabs"][0]["panes"][0]["focused"], true);
+        // an out-of-range target is an error, not a clamp
+        assert!(app.ctl_target(0, Some(0)).is_ok());
+        assert!(app.ctl_target(0, None).is_ok());
+        assert!(app.ctl_target(1, None).is_err());
+        assert!(app.ctl_target(0, Some(1)).is_err());
+    }
+
+    #[test]
+    fn the_upload_input_offers_the_typed_path_verbatim() {
+        assert!(sftp_upload_rows("   ").is_empty());
+        let rows = sftp_upload_rows(r"  C:\x\a.txt  ");
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].0 == PaletteRow::SftpUploadPath(r"C:\x\a.txt".into()));
+    }
+
+    #[test]
+    fn a_transform_needs_clipboard_text_and_never_writes_directly() {
+        assert!(transformed_clipboard(paste::Transform::Base64Encode, None).is_err());
+        assert!(
+            transformed_clipboard(paste::Transform::Base64Encode, Some(String::new())).is_err()
+        );
+        let encoded =
+            transformed_clipboard(paste::Transform::Base64Encode, Some("hi".into())).unwrap();
+        assert_eq!(encoded, "aGk=");
+        assert!(
+            transformed_clipboard(paste::Transform::Base64Decode, Some("not base64!".into()))
+                .is_err()
+        );
+        // the result waits on the confirm card like any other insert
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        app.insert_pending(encoded, paste::Transform::Base64Encode.label().to_string());
+        let p = app
+            .pending_paste
+            .as_ref()
+            .expect("the card holds the result");
+        assert_eq!(p.kind, PendingKind::Paste);
+        assert_eq!(p.text, "aGk=");
+        assert!(!p.editing);
+    }
+
+    #[test]
+    fn pre_send_edits_change_the_payload_and_keep_control_chars_out() {
+        let mut card = PendingPaste {
+            kind: PendingKind::Paste,
+            pane: Some(1),
+            text: "echo hi".into(),
+            lines: 1,
+            chars: 7,
+            reason: "test".into(),
+            lua: None,
+            scroll: 0,
+            saw_end: true,
+            editing: true,
+        };
+        assert!(card.editable());
+        // an escape sequence cannot ride an edit past the card preview
+        card.edit_push("\u{1b}[31m");
+        assert_eq!(card.text, "echo hi[31m");
+        card.edit_push("\nnext\tline");
+        assert_eq!(card.text, "echo hi[31m\nnext\tline");
+        assert_eq!(card.lines, 2);
+        assert_eq!(card.chars, card.text.chars().count());
+        card.edit_backspace();
+        assert!(card.text.ends_with("lin"));
+        assert_eq!(card.chars, card.text.chars().count());
+        // a Lua approval or a clipboard-read consent is a decision, not text
+        card.kind = PendingKind::ApproveLua;
+        assert!(!card.editable());
+        card.kind = PendingKind::ReadClipboard;
+        assert!(!card.editable());
     }
 
     #[test]
@@ -10412,6 +13388,7 @@ mod tests {
         let shells = vec![shells::Shell {
             name: "طرفية تجريبية".into(),
             command: "cmd.exe".into(),
+            ..shells::Shell::default()
         }];
         let spans = vec![link::LinkSpan {
             start_col: 2,
@@ -10420,7 +13397,7 @@ mod tests {
                 uri: "https://example.org/ملف".into(),
             },
         }];
-        let rows = palette_extras(&shells, &spans);
+        let rows = palette_extras(&shells, &spans, &[]);
         assert!(rows.iter().any(
             |(r, label)| matches!(r, PaletteRow::Shell(cmd) if cmd == "cmd.exe")
                 && label.contains("طرفية تجريبية")
@@ -10428,6 +13405,54 @@ mod tests {
         assert!(rows.iter().any(
             |(r, _)| matches!(r, PaletteRow::CopyText(text) if text == "https://example.org/ملف")
         ));
+    }
+
+    #[test]
+    fn pinned_favorite_commands_come_first_and_skip_blank_rows() {
+        let favorites = vec!["cargo test".to_string(), "   ".to_string()];
+        let rows = palette_extras(&[], &[], &favorites);
+        assert!(rows[0].0 == PaletteRow::FavoriteCommand("cargo test".into()));
+        assert!(rows[0].1.contains("cargo test"));
+        assert!(rows[0].1.contains("★"));
+        assert!(
+            rows.iter()
+                .filter(|(r, _)| matches!(r, PaletteRow::FavoriteCommand(_)))
+                .count()
+                == 1
+        );
+    }
+
+    #[test]
+    fn pinned_profiles_come_first_and_are_not_repeated_as_plain_shell_rows() {
+        let pinned = shells::Shell {
+            name: "Repo".into(),
+            command: "pwsh.exe".into(),
+            custom: true,
+            pinned: true,
+            color: Some((0x12, 0x34, 0x56)),
+            ..shells::Shell::default()
+        };
+        let other = shells::Shell {
+            name: "Dev".into(),
+            command: "cmd.exe".into(),
+            custom: true,
+            ..shells::Shell::default()
+        };
+        let rows = palette_extras(&[pinned, other], &[], &[]);
+        assert!(rows[0].0 == PaletteRow::PinnedTab("Repo".into()));
+        assert!(rows[0].1.contains("Repo"));
+        assert!(
+            rows.iter()
+                .filter(|(r, _)| matches!(r, PaletteRow::PinnedTab(_)))
+                .count()
+                == 1
+        );
+        assert!(rows
+            .iter()
+            .all(|(r, _)| *r != PaletteRow::Shell("Repo".into())));
+        assert!(rows
+            .iter()
+            .any(|(r, _)| *r == PaletteRow::Shell("Dev".into())));
     }
 
     #[test]
@@ -10440,7 +13465,7 @@ mod tests {
                 shown: "x".into(),
             },
         };
-        let rows = palette_extras(&[], &vec![span; 200]);
+        let rows = palette_extras(&[], &vec![span; 200], &[]);
         let copies: Vec<_> = rows
             .iter()
             .filter(|(r, _)| matches!(r, PaletteRow::CopyText(_)))
@@ -10458,7 +13483,7 @@ mod tests {
                 },
             })
             .collect();
-        let rows = palette_extras(&[], &spans);
+        let rows = palette_extras(&[], &spans, &[]);
         assert_eq!(
             rows.iter()
                 .filter(|(r, _)| matches!(r, PaletteRow::CopyText(_)))
@@ -10610,6 +13635,10 @@ mod tests {
             keybinds::Action::Copy.label()
         );
         assert_eq!(
+            label(keybinds::Action::SelectAll),
+            keybinds::Action::SelectAll.label()
+        );
+        assert_eq!(
             label(keybinds::Action::SplitV),
             keybinds::Action::SplitV.label()
         );
@@ -10617,6 +13646,11 @@ mod tests {
         assert_eq!(
             label(keybinds::Action::ZoomPane),
             keybinds::Action::ZoomPane.label()
+        );
+        assert_eq!(
+            label(keybinds::Action::DuplicateTab),
+            keybinds::Action::DuplicateTab.label(),
+            "duplicating a tab is one click, not shortcut-only"
         );
         let zoomed = context_menu_rows(false, 2, true, true);
         let zoom = zoomed
@@ -10631,6 +13665,24 @@ mod tests {
             .map(|(_, s)| s.as_str())
             .unwrap();
         assert!(cast.starts_with("إيقاف "), "{cast}");
+    }
+
+    #[test]
+    fn cockpit_badges_track_identity_and_captured_issues() {
+        let identity = shellintel::Identity {
+            user: Some("ana".into()),
+            host: Some("devbox".into()),
+        };
+        assert_eq!(session_status_badges(&identity, 0), " · ana@devbox");
+        assert_eq!(session_status_badges(&identity, 2), " · ana@devbox · ⚠2");
+        assert_eq!(
+            session_status_badges(&shellintel::Identity::default(), 0),
+            ""
+        );
+        assert_eq!(
+            session_status_badges(&shellintel::Identity::default(), 1),
+            " · ⚠1"
+        );
     }
 
     #[test]
@@ -11174,10 +14226,15 @@ mod m38_tests {
 
     #[test]
     fn the_label_marks_broadcast_and_zoom() {
-        assert_eq!(tab_label("Bayan", false, 0), "Bayan");
-        assert_eq!(tab_label("Bayan", true, 0), "» Bayan");
-        assert_eq!(tab_label("Bayan", false, 2), "Bayan +2");
-        assert_eq!(tab_label("Bayan", true, 1), "» Bayan +1");
+        assert_eq!(tab_label("Bayan", false, false, 0), "Bayan");
+        assert_eq!(tab_label("Bayan", true, false, 0), "» Bayan");
+        assert_eq!(tab_label("Bayan", false, false, 2), "Bayan +2");
+        assert_eq!(tab_label("Bayan", true, false, 1), "» Bayan +1");
+        // the password lock leads: it changes where a secret may go
+        assert_eq!(tab_label("Bayan", false, true, 0), "🔒 Bayan");
+        assert_eq!(tab_label("Bayan", true, true, 0), "🔒 » Bayan");
+        assert_eq!(tab_pause_label("Bayan".into(), false), "Bayan");
+        assert_eq!(tab_pause_label("Bayan".into(), true), "⏸ Bayan");
     }
 
     #[test]
@@ -11226,6 +14283,7 @@ mod m38_tests {
         let installed = vec![shells::Shell {
             name: "PowerShell 7".into(),
             command: "pwsh.exe -NoLogo".into(),
+            ..shells::Shell::default()
         }];
         let def = "C:\\PROGRA~1\\Git\\bin\\bash.exe --login -i";
         // all default: the field stays out of the file
@@ -11338,9 +14396,11 @@ mod m38_tests {
 
     #[test]
     fn broadcast_reaches_every_other_pane_only_when_on() {
-        assert!(broadcast_targets(false, 3, 0).is_empty());
-        assert_eq!(broadcast_targets(true, 3, 1), vec![0, 2]);
-        assert!(broadcast_targets(true, 1, 0).is_empty());
+        assert!(broadcast_targets(false, false, 3, 0).is_empty());
+        assert_eq!(broadcast_targets(true, false, 3, 1), vec![0, 2]);
+        assert!(broadcast_targets(true, false, 1, 0).is_empty());
+        // a password lock on the focused pane suspends broadcast entirely
+        assert!(broadcast_targets(true, true, 3, 1).is_empty());
     }
 
     #[test]
@@ -11415,7 +14475,10 @@ mod m38_tests {
             .into_iter()
             .map(|(_, l)| l)
             .collect();
-        assert_eq!(&labels[..3], ["Copy selection", "Copy clean", "Paste"]);
+        assert_eq!(
+            &labels[..4],
+            ["Copy selection", "Copy clean", "Select All", "Paste"]
+        );
         assert!(labels.iter().any(|l| l == "New tab with shell…"));
         let rows = shell_menu_rows(&[], "cmd.exe");
         assert_eq!(rows[1].1, "Command Prompt · default");
@@ -11471,7 +14534,12 @@ mod m38_tests {
             "نسخ التحديد",
             "the menu and the keymap share one label"
         );
-        assert_eq!(one[0], "لصق", "paste first when nothing is selected");
+        assert_eq!(
+            one[0],
+            keybinds::Action::SelectAll.label(),
+            "select all first when nothing is selected"
+        );
+        assert_eq!(one[1], "لصق", "then paste");
         assert!(
             !one.iter().any(|l| l == keybinds::Action::Copy.label()),
             "copy stays off the menu until something is selected"
@@ -11487,10 +14555,11 @@ mod m38_tests {
         assert!(one.iter().any(|l| l == "الإعدادات"));
         let sel = labels(context_menu_rows(true, 1, false, false));
         assert_eq!(
-            &sel[..3],
+            &sel[..4],
             [
                 keybinds::Action::Copy.label(),
                 keybinds::Action::CopyClean.label(),
+                keybinds::Action::SelectAll.label(),
                 keybinds::Action::Paste.label(),
             ]
         );
@@ -11518,18 +14587,22 @@ mod m38_tests {
             shells::Shell {
                 name: "PowerShell".into(),
                 command: "powershell.exe".into(),
+                ..shells::Shell::default()
             },
             shells::Shell {
                 name: "Command Prompt".into(),
                 command: "cmd.exe".into(),
+                ..shells::Shell::default()
             },
             shells::Shell {
                 name: "Git Bash".into(),
                 command: r"C:\PROGRA~1\Git\bin\bash.exe --login -i".into(),
+                ..shells::Shell::default()
             },
             shells::Shell {
                 name: "WSL · Ubuntu".into(),
                 command: "wsl.exe -d Ubuntu".into(),
+                ..shells::Shell::default()
             },
         ];
         let rows = shell_menu_rows(&detected, "cmd.exe");
@@ -11563,7 +14636,7 @@ mod m38_tests {
         let mut app = App::new(test_proxy(), cfg, None, None);
         app.open_snippets_menu();
         let p = app.palette.as_ref().expect("the snippet menu opens");
-        assert!(p.snippet_menu);
+        assert_eq!(p.mode, PaletteMode::Snippets);
         assert_eq!(p.extras.len(), 2);
         assert!(p.extras[0].0 == PaletteRow::Snippet("grep -i error log.txt".into()));
         assert_eq!(p.extras[0].1, "grep errors");
@@ -11575,6 +14648,130 @@ mod m38_tests {
         let hit = app.palette_rows("grep");
         assert_eq!(hit.len(), 1);
         assert!(hit[0].0 == PaletteRow::Snippet("grep -i error log.txt".into()));
+    }
+
+    #[test]
+    fn the_identity_menu_offers_the_default_then_each_key() {
+        let items = vec![
+            ssh::IdentityItem {
+                path: std::path::PathBuf::from(r"C:\Users\A\.ssh\id_ed25519"),
+                name: "id_ed25519".into(),
+            },
+            ssh::IdentityItem {
+                path: std::path::PathBuf::from(r"C:\Users\A\.ssh\id_rsa"),
+                name: "id_rsa".into(),
+            },
+        ];
+        let current = ssh::IdentityChoice::File(items[1].path.clone());
+        let rows = identity_menu_rows(items.clone(), &current);
+        assert_eq!(rows.len(), 3);
+        assert!(rows[0].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::Default));
+        assert!(
+            rows[1].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::File(items[0].path.clone()))
+        );
+        assert!(
+            rows[2].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::File(items[1].path.clone()))
+        );
+        assert!(rows[1].1.starts_with("id_ed25519"));
+        assert!(rows[2].1.starts_with("id_rsa"));
+        assert!(rows[2].1.contains(tr("الحالية", "current")));
+        assert!(!rows[1].1.contains(tr("الحالية", "current")));
+    }
+
+    #[test]
+    fn an_empty_identity_menu_still_offers_the_default_and_explains_why() {
+        let rows = identity_menu_rows(Vec::new(), &ssh::IdentityChoice::Default);
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].0 == PaletteRow::SshIdentity(ssh::IdentityChoice::Default));
+        assert!(rows[0].1.contains(tr("الحالية", "current")));
+        assert!(rows[0]
+            .1
+            .contains(tr("لا أزواج مفاتيح في ~/.ssh", "no key pairs in ~/.ssh")));
+    }
+
+    #[test]
+    fn the_identity_label_names_the_chosen_key() {
+        assert_eq!(
+            ssh_identity_label(&ssh::IdentityChoice::Default),
+            tr("هوية SSH…", "SSH identity…")
+        );
+        let path = std::path::PathBuf::from(r"C:\Users\A\.ssh\id_ed25519");
+        assert_eq!(
+            ssh_identity_label(&ssh::IdentityChoice::File(path)),
+            format!("{} — id_ed25519", tr("هوية SSH", "SSH identity"))
+        );
+    }
+
+    #[test]
+    fn a_missing_identity_opens_a_card_before_launching_ssh() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        let missing =
+            std::env::temp_dir().join(format!("bayan-missing-key-{}", std::process::id()));
+        let _ = std::fs::remove_file(&missing);
+        app.ssh_identity = ssh::IdentityChoice::File(missing);
+        app.open_ssh_host("example.com");
+        assert!(app.palette.is_none());
+        let card = app.blocked_link.as_ref().expect("the missing-key card");
+        assert!(card.shown.contains("bayan-missing-key"));
+    }
+
+    #[test]
+    fn an_empty_ssh_menu_offers_a_host_and_both_source_files() {
+        let rows = ssh_empty_rows();
+        assert!(rows[0].0 == PaletteRow::SshNewHost(None));
+        assert!(rows[0].1.contains("config.json"));
+        assert!(rows
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::OpenSshConfig));
+        assert!(rows
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::OpenSshHostsConfig));
+        let labels: Vec<&str> = rows.iter().map(|(_, label)| label.as_str()).collect();
+        assert!(
+            labels.iter().any(|label| label.contains("~/.ssh/config")),
+            "the SSH config source must be on screen: {labels:?}"
+        );
+        assert!(
+            labels.iter().any(|label| label.contains("ssh_hosts")),
+            "the config.json source must be on screen: {labels:?}"
+        );
+    }
+
+    #[test]
+    fn a_saved_host_list_still_offers_adding_another() {
+        let hosts = ssh::host_list(&["example.com".into()], "");
+        let rows = ssh_host_rows(hosts);
+        assert!(rows
+            .iter()
+            .any(|(row, _)| *row == PaletteRow::SshHost("example.com".into())));
+        assert!(
+            rows.iter()
+                .any(|(row, _)| *row == PaletteRow::SshNewHost(None)),
+            "the add-host row must not disappear once a host exists"
+        );
+    }
+
+    #[test]
+    fn the_add_host_palette_only_offers_a_safe_destination() {
+        let empty = add_ssh_host_rows("");
+        assert!(empty
+            .iter()
+            .all(|(row, _)| !matches!(row, PaletteRow::SshNewHost(Some(_)))));
+        let bad = add_ssh_host_rows("-oProxyCommand=calc");
+        assert!(bad
+            .iter()
+            .all(|(row, _)| !matches!(row, PaletteRow::SshNewHost(Some(_)))));
+        let typed = add_ssh_host_rows("  me@example.com ");
+        assert!(
+            typed[0].0 == PaletteRow::SshNewHost(Some("me@example.com".into())),
+            "the typed row must carry the canonical token"
+        );
+        assert!(typed[0].1.contains("me@example.com"));
+        assert_eq!(
+            typed_ssh_host("example.com").as_deref(),
+            Some("example.com")
+        );
+        assert_eq!(typed_ssh_host("Host *"), None);
     }
 
     #[test]
@@ -11661,6 +14858,7 @@ fn session_app(proxy: EventLoopProxy<UserEvent>, elevated: bool) -> App {
         broadcast: false,
         zoomed: false,
         group: 0,
+        profile: None,
     }];
     app.next_id = 1;
     app.size = TermSize { cols: 80, rows: 24 };
@@ -11714,6 +14912,10 @@ mod scroll_app_tests {
                 last_output: None,
                 trigger_cursor: 0,
                 progress: None,
+                issues: Vec::new(),
+                pass_lock: false,
+                ssh_dropped: false,
+                born: Instant::now(),
                 mux: None,
             }],
             layout: layout::Node::single(),
@@ -11724,6 +14926,7 @@ mod scroll_app_tests {
             broadcast: false,
             zoomed: false,
             group: 0,
+            profile: None,
         });
         (app, 0, written)
     }
@@ -11736,6 +14939,604 @@ mod scroll_app_tests {
 
     fn display_offset(app: &App) -> usize {
         app.tabs[0].panes[0].session.scroll_facts().offset as usize
+    }
+
+    /// The real wheel-during-drag path: a held local selection, a wheel
+    /// scroll, and `reextend_selection_after_scroll` must keep the anchor
+    /// fixed and move the endpoint onto the pointer's cell in the NEW
+    /// viewport (here, a history line). Drives the actual App hook with a
+    /// renderer and pane geometry, not just the session primitives.
+    #[test]
+    fn wheel_scroll_during_a_held_drag_extends_the_selection_into_history() {
+        use alacritty_terminal::index::{Line, Side};
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..40 {
+            feed(&app, format!("line {i}\r\n").as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        // press at viewport row 5, column 3: a local Simple drag
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        app.tabs[0].panes[0]
+            .session
+            .extend_selection_drag(5, 6, Side::Left, None);
+        // wheel up three lines while the button is held
+        app.tabs[0].panes[0].session.scroll_display_by(3);
+        assert_eq!(display_offset(&app), 3);
+        // the pointer now rests on viewport row 2 of the scrolled view
+        app.cursor_pos = PhysicalPosition::new((cw / 2.0) as f64, (2.0 * ch + ch / 2.0) as f64);
+        app.reextend_selection_after_scroll(id);
+        let sel = app.tabs[0].panes[0]
+            .session
+            .selection()
+            .expect("the selection survives the wheel scroll");
+        let t = app.tabs[0].panes[0].session.test_term();
+        let range = sel.to_range(&t).expect("a multi-line range");
+        assert_eq!(
+            range.start.line,
+            Line(-1),
+            "the endpoint reached into history"
+        );
+        assert_eq!(range.end.line, Line(5), "the anchor stayed fixed");
+    }
+
+    /// Draw one frame the way `redraw` does (fill_frame -> begin_frame ->
+    /// draw_pane_with_selection) and report the selection-coloured vertex
+    /// count, whether a visual snapshot validated, and whether the frame
+    /// carried a native range. Diagnostic for the drag/wheel flicker.
+    fn selection_quads(app: &mut App) -> (usize, bool, bool) {
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let rect = app.pane_rects()[0];
+        let sub = app.smooth.get(&0).map(|s| s.subline).unwrap_or(0.0);
+        let scroll_px = scroll::offset_px(sub, ch);
+        let pane = &mut app.tabs[0].panes[0];
+        pane.session.fill_frame(
+            &mut pane.frame,
+            Some((cw.round().max(1.0) as u32, ch.round().max(1.0) as u32)),
+        );
+        let rows = pane.frame.rows;
+        let has_range = pane.frame.selection_range.is_some();
+        let line_dir = vec![bidi_ctl::ParagraphDir::Default; rows];
+        let view = render::PaneView {
+            rect,
+            focused: true,
+            cursor: config::CursorStyle::Block,
+            cursor_on: false,
+            bordered: false,
+            claude: false,
+            claude_from: None,
+            reorder: true,
+            bidi_mode: bidi_ctl::BidiReorder::Full,
+            line_dir: &line_dir,
+            search_match: None,
+            marks: &pane.frame.marks,
+            link_hover: None,
+            link_tip: None,
+            scroll_px,
+            peek_dir: bidi_ctl::ParagraphDir::Default,
+        };
+        let visual = pane.visual_selection(pane.frame.selection.as_ref());
+        let has_visual = visual.is_some();
+        let r = app.renderer.as_mut().unwrap();
+        r.begin_frame();
+        let mut out = Vec::new();
+        r.draw_pane_with_selection(&mut out, &view, &pane.frame, visual);
+        let want = [80.0 / 255.0, 140.0 / 255.0, 1.0, 90.0 / 255.0];
+        (
+            out.iter().filter(|v| v.color == want).count(),
+            has_visual,
+            has_range,
+        )
+    }
+
+    #[test]
+    fn drag_and_wheel_frames_keep_selection_quads() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..40 {
+            feed(&app, format!("line {i}\r\n").as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        // press at viewport row 5, column 3: a local Simple drag
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        let q0 = selection_quads(&mut app);
+        // plain drag, no wheel: two moves, a frame each
+        app.cursor_pos = pos(7.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        let q1 = selection_quads(&mut app);
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let q2 = selection_quads(&mut app);
+        eprintln!("plain drag (quads, visual, range): {q0:?} {q1:?} {q2:?}");
+        assert!(q1.0 > 0 && q2.0 > 0, "plain drag must draw selection");
+        // wheel up three lines while the button is held (smooth default on)
+        app.mouse_wheel(winit::event::MouseScrollDelta::LineDelta(0.0, 3.0));
+        let mut frames = vec![selection_quads(&mut app)];
+        for _ in 0..100 {
+            if app.tick_smooth_scroll().is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(9));
+            frames.push(selection_quads(&mut app));
+        }
+        eprintln!("wheel frames: {frames:?} offset={}", display_offset(&app));
+        // the pointer moves again after the scroll settled
+        app.cursor_pos = pos(4.0, 6.0);
+        app.cursor_moved(app.cursor_pos);
+        let q3 = selection_quads(&mut app);
+        eprintln!("post-wheel move: {q3:?}");
+        assert!(
+            frames.iter().all(|f| f.0 > 0),
+            "wheel frames lost the selection: {frames:?}"
+        );
+        assert_no_collapse_and_regrow(&frames);
+        assert!(q3.0 > 0, "post-wheel drag lost the selection");
+        // the anchor stayed fixed in history; the endpoint reached the
+        // pointer's content line at the settled offset
+        let sel = app.tabs[0].panes[0]
+            .session
+            .selection()
+            .expect("the selection survives the wheel");
+        let t = app.tabs[0].panes[0].session.test_term();
+        let range = sel.to_range(&t).expect("a multi-line range");
+        assert_eq!(range.end.line, alacritty_terminal::index::Line(5));
+        assert!(range.start.line < alacritty_terminal::index::Line(0));
+    }
+
+    /// The flicker signature: the highlight blinks to near-nothing mid-ease
+    /// and then grows back. Once a frame drops below 50 quads, no later frame
+    /// may exceed 100 — the selection may shrink once to its final shape,
+    /// but it must not collapse and regrow.
+    fn assert_no_collapse_and_regrow(frames: &[(usize, bool, bool)]) {
+        let mut dipped = false;
+        for &(q, _, _) in frames {
+            if q < 50 {
+                dipped = true;
+            } else if dipped {
+                assert!(
+                    q <= 100,
+                    "selection collapsed and regrew (flicker): {frames:?}"
+                );
+            }
+        }
+    }
+
+    /// One notch with the pointer below the anchor: the selection takes its
+    /// final shape in a single discrete step and stays stable through the
+    /// ease — no animated collapse through the anchor line.
+    #[test]
+    fn one_notch_below_the_anchor_does_not_animate_a_collapse() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..40 {
+            feed(&app, format!("line {i}\r\n").as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        selection_quads(&mut app);
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let before = selection_quads(&mut app);
+        assert!(before.0 > 100);
+        // one notch = three lines: the settle offset carries the pointer's
+        // content line onto the anchor's line
+        app.mouse_wheel(winit::event::MouseScrollDelta::LineDelta(0.0, 1.0));
+        let mut frames = vec![selection_quads(&mut app)];
+        for _ in 0..100 {
+            if app.tick_smooth_scroll().is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(9));
+            frames.push(selection_quads(&mut app));
+        }
+        eprintln!("one-notch frames: {frames:?}");
+        assert_no_collapse_and_regrow(&frames);
+        let sel = app.tabs[0].panes[0]
+            .session
+            .selection()
+            .expect("the selection survives");
+        let t = app.tabs[0].panes[0].session.test_term();
+        let range = sel.to_range(&t).expect("a range");
+        assert_eq!(
+            range.end.line,
+            alacritty_terminal::index::Line(5),
+            "the anchor stayed fixed"
+        );
+    }
+
+    /// Decisive experiment: wheel scroll WITHOUT reextend (the pre-M41
+    /// content-anchored behavior) vs WITH it. Draws a frame after each step.
+    #[test]
+    fn wheel_without_reextend_keeps_the_content_anchored_selection() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..40 {
+            feed(&app, format!("line {i}\r\n").as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let before = selection_quads(&mut app);
+        // scroll the session directly: no reextend hook runs
+        app.tabs[0].panes[0].session.scroll_display_by(3);
+        let after_scroll = selection_quads(&mut app);
+        // a real mouse move afterwards re-maps the endpoint through the new offset
+        app.cursor_pos = pos(6.0, 6.0);
+        app.cursor_moved(app.cursor_pos);
+        let after_move = selection_quads(&mut app);
+        eprintln!(
+            "no-reextend: before={before:?} after_scroll={after_scroll:?} after_move={after_move:?}"
+        );
+        assert!(
+            after_scroll.0 > 0,
+            "content-anchored selection must survive the wheel"
+        );
+        assert!(after_move.0 > 0, "the drag must stay alive after the wheel");
+    }
+
+    #[test]
+    fn arabic_drag_and_wheel_frames_keep_selection_quads() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for _ in 0..40 {
+            feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        let q0 = selection_quads(&mut app);
+        app.cursor_pos = pos(7.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        let q1 = selection_quads(&mut app);
+        app.cursor_pos = pos(8.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let q2 = selection_quads(&mut app);
+        eprintln!("arabic plain drag: {q0:?} {q1:?} {q2:?}");
+        app.mouse_wheel(winit::event::MouseScrollDelta::LineDelta(0.0, 1.0));
+        let mut frames = vec![selection_quads(&mut app)];
+        for _ in 0..100 {
+            if app.tick_smooth_scroll().is_none() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(9));
+            frames.push(selection_quads(&mut app));
+        }
+        eprintln!(
+            "arabic wheel frames: {frames:?} offset={}",
+            display_offset(&app)
+        );
+        app.cursor_pos = pos(4.0, 6.0);
+        app.cursor_moved(app.cursor_pos);
+        let q3 = selection_quads(&mut app);
+        eprintln!("arabic post-wheel move: {q3:?}");
+        assert!(
+            q1.0 > 0 && q2.0 > 0,
+            "arabic plain drag must draw selection"
+        );
+        assert!(
+            frames.iter().all(|f| f.0 > 0),
+            "arabic wheel frames lost the selection: {frames:?}"
+        );
+        assert_no_collapse_and_regrow(&frames);
+        assert!(q3.0 > 0, "arabic post-wheel drag lost the selection");
+    }
+
+    /// Compare the x-extent of selection quads drawn through the visual
+    /// snapshot vs the native-range fallback on the SAME shaped frame.
+    /// On RTL rows the fallback must not land on the wrong side of the pane.
+    #[test]
+    fn arabic_fallback_quads_match_the_visual_positions() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for _ in 0..40 {
+            feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        // a frame must exist before the drag maps can resolve
+        selection_quads(&mut app);
+        app.cursor_pos = pos(7.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        // draw once so the frame maps exist, then capture the same frame twice
+        selection_quads(&mut app);
+        let rect = app.pane_rects()[0];
+        let pane = &mut app.tabs[0].panes[0];
+        pane.session
+            .fill_frame(&mut pane.frame, Some((cw as u32, ch as u32)));
+        let rows = pane.frame.rows;
+        let line_dir = vec![bidi_ctl::ParagraphDir::Default; rows];
+        let view = render::PaneView {
+            rect,
+            focused: true,
+            cursor: config::CursorStyle::Block,
+            cursor_on: false,
+            bordered: false,
+            claude: false,
+            claude_from: None,
+            reorder: true,
+            bidi_mode: bidi_ctl::BidiReorder::Full,
+            line_dir: &line_dir,
+            search_match: None,
+            marks: &pane.frame.marks,
+            link_hover: None,
+            link_tip: None,
+            scroll_px: 0,
+            peek_dir: bidi_ctl::ParagraphDir::Default,
+        };
+        let want = [80.0 / 255.0, 140.0 / 255.0, 1.0, 90.0 / 255.0];
+        let x_extent = |out: &[gpu::Vertex]| -> (f32, f32) {
+            let xs: Vec<f32> = out
+                .iter()
+                .filter(|v| v.color == want)
+                .map(|v| v.pos[0])
+                .collect();
+            (
+                xs.iter().cloned().fold(f32::INFINITY, f32::min),
+                xs.iter().cloned().fold(f32::NEG_INFINITY, f32::max),
+            )
+        };
+        let visual = pane.visual_selection(pane.frame.selection.as_ref());
+        assert!(visual.is_some(), "the shaped drag must have a visual range");
+        let r = app.renderer.as_mut().unwrap();
+        r.begin_frame();
+        let mut with_visual = Vec::new();
+        r.draw_pane_with_selection(&mut with_visual, &view, &pane.frame, visual);
+        r.begin_frame();
+        let mut fallback = Vec::new();
+        r.draw_pane_with_selection(&mut fallback, &view, &pane.frame, None);
+        let (vmin, vmax) = x_extent(&with_visual);
+        let (fmin, fmax) = x_extent(&fallback);
+        eprintln!(
+            "visual x=[{vmin},{vmax}] fallback x=[{fmin},{fmax}] pane_w={}",
+            rect.2
+        );
+        assert!(
+            (vmin - fmin).abs() < cw && (vmax - fmax).abs() < cw,
+            "fallback highlight is misplaced on the RTL row: visual=[{vmin},{vmax}] fallback=[{fmin},{fmax}]"
+        );
+    }
+
+    /// The owner's live config: Cascadia Code NF at 16pt (Arabic rides the
+    /// bundled fallback). Same sweep, their font.
+    #[test]
+    fn arabic_drag_sweep_with_the_owner_font() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        app.config.font_family = Some("Cascadia Code NF".into());
+        app.config.font_size = Some(16.0);
+        app.renderer = Some(render::Renderer::new(1.0, &app.config, 0.0));
+        for _ in 0..40 {
+            feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes());
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(5.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 5, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        selection_quads(&mut app);
+        let mut failures = Vec::new();
+        for row in 0..12 {
+            for col in [0.5, 3.0, 10.0, 20.0, 35.0, 39.5] {
+                app.cursor_pos = pos(row as f64, col);
+                app.cursor_moved(app.cursor_pos);
+                let (q, visual, range) = selection_quads(&mut app);
+                // the native-range fallback is legitimate (grid rows, or a
+                // mapping the frame cannot resolve); what must never happen
+                // is a frame with no selection at all
+                if q == 0 {
+                    failures.push((row, col, q, visual, range));
+                }
+            }
+        }
+        eprintln!("owner-font failures: {failures:?}");
+        assert!(failures.is_empty(), "selection vanished at {failures:?}");
+    }
+
+    /// Sweep the pointer over mixed Arabic/ASCII/blank content during a held
+    /// drag; report every frame where the visual path failed or no selection
+    /// quad was drawn, and the x-extent of the quads (visual vs fallback).
+    #[test]
+    fn arabic_drag_sweep_reports_visual_failures() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        for i in 0..12 {
+            match i % 3 {
+                0 => feed(&app, "مرحبا بالعالم هذا نص عربي\r\n".as_bytes()),
+                1 => feed(&app, "\r\n".as_bytes()),
+                _ => feed(&app, format!("ascii line {i}\r\n").as_bytes()),
+            }
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(0.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 0, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        selection_quads(&mut app);
+        let mut failures = Vec::new();
+        for row in 0..12 {
+            for col in [0.5, 3.0, 10.0, 20.0, 35.0, 39.5] {
+                app.cursor_pos = pos(row as f64, col);
+                app.cursor_moved(app.cursor_pos);
+                let (q, visual, range) = selection_quads(&mut app);
+                // endpoint == anchor is an empty selection by design; every
+                // other cell must draw, through the visual range or the
+                // native fallback
+                if q == 0 && !(row == 0 && col == 3.0) {
+                    failures.push((row, col, q, visual, range));
+                }
+            }
+        }
+        eprintln!("mixed-content failures (row, col, quads, visual, range): {failures:?}");
+        assert!(failures.is_empty(), "selection vanished at {failures:?}");
+    }
+
+    #[test]
+    fn wrapped_prose_drag_keeps_selection_quads() {
+        use alacritty_terminal::index::Side;
+        use alacritty_terminal::selection::SelectionType;
+        let (mut app, id, _) = host(true);
+        // long lines that wrap: presentation reflow owns these rows
+        for i in 0..12 {
+            feed(
+                &app,
+                format!("paragraph {i} with enough words to wrap across the forty column grid several times over\r\n").as_bytes(),
+            );
+        }
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w, r.cell_h)
+        };
+        let pos = |row: f64, col: f64| {
+            PhysicalPosition::new(
+                col * cw as f64 + cw as f64 / 2.0,
+                row * ch as f64 + ch as f64 / 2.0,
+            )
+        };
+        app.cursor_pos = pos(2.0, 3.0);
+        let anchor =
+            app.tabs[0].panes[0]
+                .session
+                .start_selection(SelectionType::Simple, 2, 3, Side::Left);
+        app.mouse.selecting = true;
+        app.sel_pane = Some(id);
+        app.drag_anchor = Some((anchor, Side::Left));
+        let q0 = selection_quads(&mut app);
+        app.cursor_pos = pos(6.0, 10.0);
+        app.cursor_moved(app.cursor_pos);
+        let q1 = selection_quads(&mut app);
+        app.cursor_pos = pos(9.0, 2.0);
+        app.cursor_moved(app.cursor_pos);
+        let q2 = selection_quads(&mut app);
+        eprintln!("wrapped prose drag: {q0:?} {q1:?} {q2:?}");
+        assert!(
+            q1.0 > 0 && q2.0 > 0,
+            "wrapped prose drag must draw selection"
+        );
     }
 
     fn stale_fraction(app: &mut App, id: u64) {
@@ -11772,6 +15573,89 @@ mod scroll_app_tests {
         app.wakeup(id);
         let sub = app.smooth.get(&id).map(|s| s.subline).unwrap_or(0.0);
         assert!((sub - 0.4).abs() < 0.001, "scrolled-up offset was {sub}");
+    }
+
+    #[test]
+    fn a_password_prompt_locks_the_tab_and_suspends_broadcast() {
+        let (mut app, id, _) = host(false);
+        // a second pane so broadcast has somewhere to leak
+        let (session2, _) =
+            term::Session::headless(TermSize { cols: 40, rows: 12 }, app.proxy.clone(), 1);
+        app.tabs[0].panes.push(Pane {
+            id: 1,
+            session: session2,
+            frame: pane_frame::PaneFrame::new(),
+            visual_selection: None,
+            command: String::new(),
+            last_output: None,
+            trigger_cursor: 0,
+            progress: None,
+            issues: Vec::new(),
+            pass_lock: false,
+            ssh_dropped: false,
+            born: Instant::now(),
+            mux: None,
+        });
+        app.tabs[0].broadcast = true;
+        assert_eq!(app.broadcast_targets(), vec![1]);
+
+        feed(&app, b"user@host's password: ");
+        app.wakeup(id);
+        assert!(app.tabs[0].panes[0].pass_lock);
+        assert!(app.tabs[0].label().starts_with("🔒 "));
+        assert!(
+            app.broadcast_targets().is_empty(),
+            "a secret must not broadcast"
+        );
+
+        // Enter through the real key path submits and unlocks at once
+        let enter = Key::Named(NamedKey::Enter);
+        app.type_key(
+            keyroute::RoutedKey {
+                logical: &enter,
+                unmod: &enter,
+                physical: winit::keyboard::PhysicalKey::Code(winit::keyboard::KeyCode::Enter),
+                location: winit::keyboard::KeyLocation::Standard,
+                text: None,
+                repeat: false,
+            },
+            Instant::now(),
+        );
+        assert!(!app.tabs[0].panes[0].pass_lock);
+
+        // a refused password re-prompts and re-arms
+        feed(&app, b"\r\nSorry, try again.\r\nuser@host's password: ");
+        app.wakeup(id);
+        assert!(app.tabs[0].panes[0].pass_lock);
+        // ordinary output clears it and broadcast resumes
+        feed(&app, b"\r\nPS C:\\> ");
+        app.wakeup(id);
+        assert!(!app.tabs[0].panes[0].pass_lock);
+        assert_eq!(app.broadcast_targets(), vec![1]);
+    }
+
+    #[test]
+    fn an_alt_screen_line_is_not_a_password_prompt() {
+        let (mut app, id, _) = host(false);
+        feed(&app, b"\x1b[?1049hpassword: ");
+        app.wakeup(id);
+        assert!(!app.tabs[0].panes[0].pass_lock);
+    }
+
+    #[test]
+    fn ssh_drop_output_marks_the_pane_for_reconnect() {
+        let (mut app, id, _) = host(false);
+        feed(
+            &app,
+            b"Connection to example.com closed by remote host.\r\n",
+        );
+        app.wakeup(id);
+        assert!(app.tabs[0].panes[0].ssh_dropped);
+        // ordinary output never marks it
+        let (mut app2, id2, _) = host(false);
+        feed(&app2, b"PS C:\\Users\\a> echo hi\r\nhi\r\n");
+        app2.wakeup(id2);
+        assert!(!app2.tabs[0].panes[0].ssh_dropped);
     }
 
     #[test]
@@ -11995,5 +15879,127 @@ mod tap_plan_tests {
             other => panic!("expected the last key, got {other:?}"),
         }
         assert!(plan.poll(third + TAP_GAP, true, Some(go)).is_none());
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+
+    fn dev_profile() -> config::ProfileConfig {
+        config::ProfileConfig {
+            name: "Dev".into(),
+            command: Some("pwsh.exe".into()),
+            cwd: Some(r"C:\src".into()),
+            env: [("RUST_LOG".to_string(), "debug".to_string())]
+                .into_iter()
+                .collect(),
+            color: Some("#2e7d32".into()),
+            badge: Some("DEV".into()),
+            ..config::ProfileConfig::default()
+        }
+    }
+
+    fn detected(name: &str, command: &str) -> shells::Shell {
+        shells::Shell {
+            name: name.into(),
+            command: command.into(),
+            ..shells::Shell::default()
+        }
+    }
+
+    #[test]
+    fn custom_profile_rows_use_the_name_and_carry_the_badge() {
+        let merged = profiles::merge(
+            &[detected("PowerShell", "powershell.exe")],
+            &[dev_profile()],
+        );
+        let rows = shell_menu_rows(&merged, "powershell.exe");
+        // Detected rows keep their command token and their default marker.
+        assert!(rows[0].0 == PaletteRow::Shell("powershell.exe".into()));
+        // The custom row is selected by name, so its cwd/env can be found
+        // again when Enter is pressed, even beside a profile with the same
+        // command.
+        assert!(rows[1].0 == PaletteRow::Shell("Dev".into()));
+        assert!(rows[1].1.contains("Dev"));
+        assert!(rows[1].1.contains("DEV"));
+        let profile = shells::find_profile(&merged, "Dev").unwrap();
+        assert_eq!(profile.cwd.as_deref(), Some(r"C:\src"));
+        assert_eq!(profile.color, Some((0x2e, 0x7d, 0x32)));
+        assert_eq!(profile.env.len(), 1);
+
+        let palette = palette_extras(&merged, &[], &[]);
+        assert!(palette.iter().any(|(row, label)| {
+            *row == PaletteRow::Shell("Dev".into()) && label.contains("Dev")
+        }));
+    }
+
+    #[test]
+    fn config_profiles_merge_into_the_picker_and_reload_replaces_them() {
+        let cfg = config::UserConfig {
+            profiles: vec![dev_profile()],
+            ..config::UserConfig::default()
+        };
+        let mut app = App::new(test_proxy(), cfg, None, None);
+        app.detected_shells = vec![detected("PowerShell", "powershell.exe")];
+        app.refresh_shell_profiles();
+        assert_eq!(app.shell_profiles.len(), 2);
+        assert!(app
+            .shell_profiles
+            .iter()
+            .any(|s| s.custom && s.name == "Dev"));
+
+        // A config reload that drops the profile drops the row too; the
+        // detected inventory is not re-probed to do it.
+        app.config.profiles.clear();
+        app.refresh_shell_profiles();
+        assert_eq!(app.shell_profiles.len(), 1);
+        assert!(!app.shell_profiles.iter().any(|s| s.custom));
+
+        // An elevated window never merges config-defined commands.
+        app.config.profiles.push(dev_profile());
+        app.elevated = true;
+        app.refresh_shell_profiles();
+        assert_eq!(app.shell_profiles.len(), 1);
+        assert!(app.shell_profiles.iter().all(|s| !s.custom));
+    }
+}
+
+#[cfg(test)]
+mod quick_open_tests {
+    use super::*;
+
+    #[test]
+    fn quick_open_rows_match_title_command_host_and_directory() {
+        let row = (
+            PaletteRow::QuickTab(2, 1),
+            quick_open_label(
+                "prod",
+                2,
+                "ssh.exe root@example.test",
+                "cargo test",
+                r"C:\src\bayan",
+            ),
+        );
+        assert!(row.1.contains("prod"));
+        assert!(row.1.contains("root@example.test"));
+        assert!(row.1.contains("cargo test"));
+        assert!(row.1.contains(r"C:\src\bayan"));
+        for query in ["prod", "example.test", "cargo", "bayan"] {
+            assert_eq!(filter_palette_rows(vec![row.clone()], query).len(), 1);
+        }
+        assert!(filter_palette_rows(vec![row], "no-such-session").is_empty());
+
+        // Empty and duplicate details do not make a noisy row.
+        assert_eq!(quick_open_label("tab", 1, "", "", ""), "tab · #1");
+        assert_eq!(quick_open_label("tab", 1, "tab", "", ""), "tab · #1");
+    }
+
+    #[test]
+    fn global_search_uses_literal_queries_and_an_explicit_regex_prefix() {
+        assert_eq!(global_query_mode("ERROR"), ("ERROR", false));
+        assert_eq!(global_query_mode("  ERROR|FAIL  "), ("ERROR|FAIL", false));
+        assert_eq!(global_query_mode("re:ERROR|FAIL"), ("ERROR|FAIL", true));
+        assert_eq!(global_query_mode("re:"), ("", true));
     }
 }

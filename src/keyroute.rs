@@ -171,6 +171,45 @@ pub(crate) fn enter_or_escape(key: &Key) -> Option<bool> {
     }
 }
 
+/// What a key press does while the paste card is in pre-send edit mode.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum PasteEdit {
+    /// Append this text to the payload.
+    Type(String),
+    /// Append clipboard text; the caller reads it explicitly.
+    Clipboard,
+    Backspace,
+    Newline,
+    /// Enter: send the edited text through the usual confirm path.
+    Send,
+    /// Esc or Ctrl+E: back to the plain card, edits kept.
+    Exit,
+    /// Consumed, nothing changes.
+    Ignore,
+}
+
+/// `letter` is the physical-first resolution (`key_letter`), so Ctrl+E and
+/// Ctrl+V keep working on an Arabic layout, where the logical key is a
+/// C0 control char or an Arabic letter.
+pub(crate) fn paste_edit_decision(
+    key: &Key,
+    letter: Option<char>,
+    ctrl: bool,
+    alt: bool,
+    shift: bool,
+) -> PasteEdit {
+    match key {
+        Key::Named(NamedKey::Escape) => PasteEdit::Exit,
+        Key::Named(NamedKey::Enter) if shift => PasteEdit::Newline,
+        Key::Named(NamedKey::Enter) => PasteEdit::Send,
+        Key::Named(NamedKey::Backspace) => PasteEdit::Backspace,
+        _ if ctrl && !alt && letter == Some('v') => PasteEdit::Clipboard,
+        _ if ctrl && !alt && letter == Some('e') => PasteEdit::Exit,
+        Key::Character(c) if !ctrl && !alt => PasteEdit::Type(c.to_string()),
+        _ => PasteEdit::Ignore,
+    }
+}
+
 /// An overlay a fixed chord opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Opens {
@@ -305,10 +344,18 @@ impl App {
             Ime::Enabled => {}
             Ime::Commit(text) => {
                 self.set_preedit(None);
-                match commit_target(key_owner(&self.open_overlays())) {
-                    CommitTo::Pane => self.send_text(text.as_bytes()),
-                    CommitTo::Search => self.search_push(&text),
-                    CommitTo::Drop => {}
+                if self.pending_paste.as_ref().is_some_and(|p| p.editing) {
+                    // Arabic and CJK input reach the edit field as commits,
+                    // not as Key::Character presses.
+                    if let Some(p) = self.pending_paste.as_mut() {
+                        p.edit_push(&text);
+                    }
+                } else {
+                    match commit_target(key_owner(&self.open_overlays())) {
+                        CommitTo::Pane => self.send_text(text.as_bytes()),
+                        CommitTo::Search => self.search_push(&text),
+                        CommitTo::Drop => {}
+                    }
                 }
             }
         }
@@ -350,6 +397,7 @@ impl App {
             pane.session.snap_to_bottom();
             pane.session.write(bytes);
         }
+        self.note_submit(bytes);
         self.invalidate_focused_links();
     }
 
@@ -432,10 +480,11 @@ impl App {
                 self.request_redraw();
             }
             KeyOwner::PasteGuard => {
-                if !self.scroll_lua_card_key(&event.logical_key) {
+                if !self.paste_edit_key(event, el) && !self.scroll_lua_card_key(&event.logical_key)
+                {
                     match enter_or_escape(&event.logical_key) {
-                        Some(true) => self.confirm_pending(),
-                        Some(false) => self.dismiss_paste_card(),
+                        Some(true) => self.confirm_pending(el),
+                        Some(false) => self.dismiss_paste_card(el),
                         None => {}
                     }
                 }
@@ -450,6 +499,62 @@ impl App {
             KeyOwner::Search => self.search_input(event, shift),
             KeyOwner::CopyMode => self.copy_mode_key(event, shift),
         }
+    }
+
+    /// Ctrl+E enters pre-send editing on an editable card; while editing,
+    /// the card owns every key. Returns whether the press was consumed.
+    fn paste_edit_key(&mut self, event: &KeyEvent, el: &ActiveEventLoop) -> bool {
+        let ctrl = self.modifiers.control_key();
+        let alt = self.modifiers.alt_key();
+        let shift = self.modifiers.shift_key();
+        let Some(editing) = self
+            .pending_paste
+            .as_ref()
+            .filter(|p| p.editable())
+            .map(|p| p.editing)
+        else {
+            return false;
+        };
+        if !editing {
+            if ctrl && !alt && !shift && key_letter(event) == Some('e') {
+                if let Some(p) = self.pending_paste.as_mut() {
+                    p.editing = true;
+                }
+                return true;
+            }
+            return false;
+        }
+        match paste_edit_decision(&event.logical_key, key_letter(event), ctrl, alt, shift) {
+            PasteEdit::Type(text) => {
+                if let Some(p) = self.pending_paste.as_mut() {
+                    p.edit_push(&text);
+                }
+            }
+            PasteEdit::Clipboard => {
+                let text = self.clipboard().and_then(|c| c.get_text().ok());
+                if let (Some(text), Some(p)) = (text, self.pending_paste.as_mut()) {
+                    p.edit_push(&text);
+                }
+            }
+            PasteEdit::Backspace => {
+                if let Some(p) = self.pending_paste.as_mut() {
+                    p.edit_backspace();
+                }
+            }
+            PasteEdit::Newline => {
+                if let Some(p) = self.pending_paste.as_mut() {
+                    p.edit_push("\n");
+                }
+            }
+            PasteEdit::Send => self.confirm_pending(el),
+            PasteEdit::Exit => {
+                if let Some(p) = self.pending_paste.as_mut() {
+                    p.editing = false;
+                }
+            }
+            PasteEdit::Ignore => {}
+        }
+        true
     }
 
     /// Ctrl+Shift+X: the focused pane enters copy mode with the cursor where
@@ -711,6 +816,8 @@ impl App {
             session.snap_to_bottom();
             session.write(&other);
         }
+        // after the broadcast walk: a submitting Enter stays focused-only
+        self.note_submit(&bytes);
         if let Some(id) = self.focused_pane_id() {
             self.drop_smooth(id);
         }
@@ -818,6 +925,74 @@ mod tests {
             ..Open::default()
         };
         assert_eq!(commit_target(key_owner(&both)), CommitTo::Drop);
+    }
+
+    #[test]
+    fn paste_edit_keys_route_by_meaning_not_layout() {
+        let enter = Key::Named(NamedKey::Enter);
+        assert_eq!(
+            paste_edit_decision(&enter, None, false, false, false),
+            PasteEdit::Send
+        );
+        assert_eq!(
+            paste_edit_decision(&enter, None, false, false, true),
+            PasteEdit::Newline
+        );
+        assert_eq!(
+            paste_edit_decision(&Key::Named(NamedKey::Escape), None, false, false, false),
+            PasteEdit::Exit
+        );
+        assert_eq!(
+            paste_edit_decision(&Key::Named(NamedKey::Backspace), None, false, false, false),
+            PasteEdit::Backspace
+        );
+        // Arabic layout: Ctrl+V / Ctrl+E arrive as C0 control chars, but
+        // the physical letter still resolves the chord.
+        assert_eq!(
+            paste_edit_decision(
+                &Key::Character(SmolStr::new("\u{16}")),
+                Some('v'),
+                true,
+                false,
+                false
+            ),
+            PasteEdit::Clipboard
+        );
+        assert_eq!(
+            paste_edit_decision(
+                &Key::Character(SmolStr::new("\u{5}")),
+                Some('e'),
+                true,
+                false,
+                false
+            ),
+            PasteEdit::Exit
+        );
+        assert_eq!(
+            paste_edit_decision(
+                &Key::Character(SmolStr::new("ب")),
+                None,
+                false,
+                false,
+                false
+            ),
+            PasteEdit::Type("ب".into())
+        );
+        // other chords and navigation are consumed without changing text
+        assert_eq!(
+            paste_edit_decision(
+                &Key::Character(SmolStr::new("a")),
+                Some('a'),
+                true,
+                false,
+                false
+            ),
+            PasteEdit::Ignore
+        );
+        assert_eq!(
+            paste_edit_decision(&Key::Named(NamedKey::ArrowLeft), None, false, false, false),
+            PasteEdit::Ignore
+        );
     }
 
     #[test]

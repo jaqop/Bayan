@@ -28,7 +28,7 @@ use crate::{
 
 /// The font zoom range, in points on top of the configured size.
 const FONT_DELTA_MIN: f32 = -7.0;
-const FONT_DELTA_MAX: f32 = 25.0;
+const FONT_DELTA_MAX: f32 = render::MAX_FONT_SIZE - render::DEFAULT_FONT_SIZE;
 
 /// The buttons a program can hear. Back, forward and the rest are not
 /// reported and do nothing locally.
@@ -266,7 +266,10 @@ impl App {
                     self.palette_click(*state, el);
                 } else if *button == MouseButton::Right
                     && *state == ElementState::Pressed
-                    && self.palette.as_ref().is_some_and(|p| p.menu.is_some())
+                    && self
+                        .palette
+                        .as_ref()
+                        .is_some_and(|p| p.mode.menu_anchor().is_some())
                 {
                     // a second right-click moves the menu to the new spot,
                     // on whichever pane is under it now
@@ -334,7 +337,7 @@ impl App {
         let (r, w) = self.renderer.as_ref().zip(self.window.as_ref())?;
         let size = w.inner_size();
         let (fw, fh) = (size.width as usize, size.height as usize);
-        Some(match p.menu {
+        Some(match p.mode.menu_anchor() {
             Some(anchor) => r.menu_layout(fw, fh, count, anchor),
             None => r.palette_layout(fw, fh, count, sel),
         })
@@ -343,7 +346,11 @@ impl App {
     /// In the menu the row under the pointer is the selected one, like any
     /// native popup. A redraw only when it changed.
     fn menu_hover(&mut self) {
-        let Some(p) = self.palette.as_ref().filter(|p| p.menu.is_some()) else {
+        let Some(p) = self
+            .palette
+            .as_ref()
+            .filter(|p| p.mode.menu_anchor().is_some())
+        else {
             return;
         };
         let count = self.palette_rows(&p.query).len();
@@ -420,6 +427,108 @@ impl App {
         self.request_redraw();
     }
 
+    /// A wheel scroll while a local selection drag is held. No CursorMoved
+    /// fires during a wheel scroll, so the endpoint must follow the pointer
+    /// into the newly scrolled viewport here: the anchor stays fixed in
+    /// history (the native selection is absolute), only the endpoint moves.
+    /// The endpoint maps through the offset the gesture will SETTLE at
+    /// (offset + subline + pending), not the intermediate easing offset: the
+    /// selection takes its final shape once per notch and rides with the
+    /// content while the view eases. Re-mapping through every intermediate
+    /// offset animated the endpoint across the anchor line and blinked the
+    /// highlight to nothing mid-scroll. A repaint is requested only when the
+    /// selection actually changed, so the shaped-run cache (M9) and the idle
+    /// redraw skip (M14) are intact.
+    pub(crate) fn reextend_selection_after_scroll(&mut self, id: u64) {
+        if !self.mouse.selecting || self.sel_pane != Some(id) {
+            return;
+        }
+        let Some((pi, row, col, side)) = self.pane_cell_at(self.cursor_pos) else {
+            return;
+        };
+        if self
+            .tabs
+            .get(self.active)
+            .and_then(|t| t.panes.get(pi))
+            .map(|p| p.id)
+            != Some(id)
+        {
+            return;
+        }
+        let layout = self
+            .renderer
+            .as_ref()
+            .zip(self.pane_rects().get(pi).copied());
+        let drag = layout.zip(self.drag_anchor);
+        let smooth = self.smooth.get(&id).copied().unwrap_or_default();
+        let cursor_pos = self.cursor_pos;
+        let changed = {
+            let Some(pane) = self
+                .tabs
+                .get_mut(self.active)
+                .and_then(|t| t.panes.get_mut(pi))
+            else {
+                return;
+            };
+            let facts = pane.session.scroll_facts();
+            let live_off = facts.offset as i32;
+            let target_pos = (facts.offset as f32 + smooth.subline + smooth.pending)
+                .clamp(0.0, facts.history as f32);
+            let target_off = target_pos.floor() as i32;
+            // The viewport row the pointer will sit on when the gesture
+            // settles. Column and side are scroll-invariant, so the current
+            // hit supplies them; only the row needs the settle shift.
+            let row_arg = if target_off == live_off {
+                row
+            } else if let Some((r, rect)) = layout {
+                let rows = ((rect.3 as f64 / r.cell_h as f64).floor() as usize).max(1);
+                let settle_shift =
+                    crate::scroll::offset_px(target_pos - target_off as f32, r.cell_h) as f64;
+                let settle_row = crate::scroll::selection_row(
+                    cursor_pos.y - rect.1 as f64,
+                    r.cell_h as f64,
+                    settle_shift,
+                    rows,
+                );
+                (settle_row - target_off).max(-(facts.history as i32)) + live_off
+            } else {
+                row
+            };
+            let before = pane.session.selection();
+            let result = pane.session.extend_selection_drag(row_arg, col, side, drag);
+            let after = pane.session.selection();
+            match result {
+                Some((sel, visual)) => {
+                    let next = Some((sel, visual));
+                    if pane.visual_selection != next {
+                        pane.visual_selection = next;
+                        true
+                    } else {
+                        false
+                    }
+                }
+                None => {
+                    // The renderer's frame maps may still hold the old
+                    // offset (or there is no renderer at all): the native
+                    // selection moved regardless. Drop a snapshot that no
+                    // longer matches it so the draw falls back to the
+                    // native range instead of stale visual cells.
+                    let stale = pane
+                        .visual_selection
+                        .as_ref()
+                        .is_some_and(|(snap, _)| Some(snap) != after.as_ref());
+                    if stale {
+                        pane.visual_selection = None;
+                    }
+                    before != after || stale
+                }
+            }
+        };
+        if changed {
+            self.request_redraw();
+        }
+    }
+
     /// No button held. One hit-test: the hover and the 1003 report share
     /// the logical cell `locate` mapped through column_for_click.
     fn hover(&mut self, position: PhysicalPosition<f64>) {
@@ -462,15 +571,24 @@ impl App {
                 .renderer
                 .as_ref()
                 .is_some_and(|r| r.settings_button_hit(pw, position.x, position.y));
+            let session = self
+                .renderer
+                .as_ref()
+                .is_some_and(|r| r.session_button_hit(pw, position.x, position.y));
             let tab = if edge.is_none() && !matches!(press, LeftPress::Divider(_)) {
                 self.tab_at(position)
             } else {
                 None
             };
             if let Some(r) = self.renderer.as_mut() {
-                if r.hover_caption != cap || r.hover_gear != gear || r.hover_tab != tab {
+                if r.hover_caption != cap
+                    || r.hover_gear != gear
+                    || r.hover_session != session
+                    || r.hover_tab != tab
+                {
                     r.hover_caption = cap;
                     r.hover_gear = gear;
+                    r.hover_session = session;
                     r.hover_tab = tab;
                     self.request_redraw();
                 }
@@ -576,6 +694,7 @@ impl App {
                     self.tabs[ti].panes[pi].session.scroll_display_by(lines);
                 }
                 self.link_cache.invalidate_pane(pane);
+                self.reextend_selection_after_scroll(pane);
                 self.request_redraw();
             }
             None => {}
@@ -600,6 +719,7 @@ impl App {
         if delta != 0 {
             self.link_cache.invalidate_pane(id);
         }
+        self.reextend_selection_after_scroll(id);
         self.request_redraw();
     }
 
@@ -666,17 +786,25 @@ impl App {
                 if delta != 0 {
                     self.link_cache.invalidate_pane(id);
                 }
-                if delta != 0 || (st.subline - old_sub).abs() > f32::EPSILON {
+                let moved_now = delta != 0 || (st.subline - old_sub).abs() > f32::EPSILON;
+                // Publish the eased state before reextend reads it: the
+                // gesture's target is offset + subline + pending, and mixing
+                // the new offset with the old fraction overshoots the target
+                // by exactly the step this tick consumed.
+                if st.idle() {
+                    self.smooth.remove(&id);
+                } else {
+                    self.smooth.insert(id, st);
+                }
+                if moved_now {
                     moved = true;
+                    // the easing viewport moved under a held drag: keep the
+                    // endpoint on the pointer's settle cell
+                    self.reextend_selection_after_scroll(id);
                 }
             }
             if st.pending != 0.0 {
                 any_pending = true;
-            }
-            if st.idle() {
-                self.smooth.remove(&id);
-            } else {
-                self.smooth.insert(id, st);
             }
         }
         if moved {
@@ -871,7 +999,11 @@ impl App {
         self.right_press();
         // With the menu on (the default), the click opened it: take its
         // لصق row, which is what the user would click next.
-        if self.palette.as_ref().is_some_and(|p| p.menu.is_some()) {
+        if self
+            .palette
+            .as_ref()
+            .is_some_and(|p| p.mode.menu_anchor().is_some())
+        {
             self.palette = None;
             self.paste();
         }
@@ -937,6 +1069,7 @@ impl App {
                 self.settings = Some(0);
                 self.request_redraw();
             }
+            LeftPress::OpenSession => self.open_session_file(),
             LeftPress::Cockpit(row) => {
                 self.cockpit = false;
                 if let Some(row) = row {
@@ -1005,6 +1138,26 @@ impl App {
                 return;
             }
             link::ClickOwner::Local => {}
+        }
+        if self.config.click_to_cursor_on() {
+            if let Some((pi, row, col, _)) = self.pane_cell_at(self.cursor_pos) {
+                let arrows = self
+                    .tabs
+                    .get(self.active)
+                    .and_then(|tab| tab.panes.get(pi))
+                    .and_then(|pane| pane.session.prompt_click_target(row, col));
+                if let Some(arrows) = arrows {
+                    if let Some(tab) = self.tabs.get_mut(self.active) {
+                        tab.focused = pi;
+                    }
+                    if let Some(pane) = self.focused_pane_mut() {
+                        pane.session.write(&arrows);
+                    }
+                    self.sync_focus(None);
+                    self.request_redraw();
+                    return;
+                }
+            }
         }
         if let Some((pi, row, col, side)) = self.pane_cell_at(self.cursor_pos) {
             self.start_selection(pi, row, col, side);
@@ -1355,7 +1508,8 @@ mod tests {
     #[test]
     fn font_zoom_stays_in_range() {
         assert_eq!(zoomed(0.0, 3.0), 3.0);
-        assert_eq!(zoomed(24.0, 3.0), 25.0);
+        assert_eq!(zoomed(24.0, 3.0), 27.0);
+        assert_eq!(zoomed(53.0, 3.0), 54.0);
         assert_eq!(zoomed(-6.0, -3.0), -7.0);
     }
 

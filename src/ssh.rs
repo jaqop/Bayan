@@ -25,6 +25,9 @@ pub enum SshError {
     /// Empty, a wildcard, a leading `-`, or a character that would split
     /// or quote-break the command line.
     BadHost,
+    /// The identity path is empty or would break the argv or the displayed
+    /// command line.
+    BadIdentity,
     /// System32 `\OpenSSH\ssh.exe` is not there. PATH is not a fallback.
     NoClient,
 }
@@ -92,6 +95,10 @@ pub struct SshTarget {
     pub host: String,
     pub user: Option<String>,
     pub port: Option<u16>,
+    /// Identity file (`-i`). The path is the value of `-i`, so ssh reads it as
+    /// a filename and it cannot become an option. Spaces are fine: the spawn
+    /// paths use the argv directly.
+    pub identity: Option<PathBuf>,
 }
 
 impl SshTarget {
@@ -100,6 +107,7 @@ impl SshTarget {
             host: host.into(),
             user: None,
             port: None,
+            identity: None,
         }
     }
 }
@@ -116,6 +124,11 @@ pub fn build_ssh_args(target: &SshTarget) -> Result<Vec<String>, SshError> {
         }
     }
     let mut args = Vec::new();
+    if let Some(identity) = &target.identity {
+        validate_identity(identity)?;
+        args.push("-i".to_string());
+        args.push(identity.display().to_string());
+    }
     if let Some(port) = target.port {
         if port == 0 {
             return Err(SshError::BadHost);
@@ -145,6 +158,7 @@ pub fn target_from_token(token: &str) -> Result<SshTarget, SshError> {
             host: host.to_string(),
             user: Some(user.to_string()),
             port: None,
+            identity: None,
         })
     } else {
         validate_piece(token)?;
@@ -168,6 +182,20 @@ fn validate_piece(s: &str) -> Result<(), SshError> {
     }
 }
 
+/// An identity path is the value of `-i`, so a leading `-` is a filename, not
+/// an option. It must be non-empty and free of control characters (such a
+/// character breaks the argv or the displayed line). Spaces are allowed: the
+/// spawn paths use the argv directly.
+fn validate_identity(path: &Path) -> Result<(), SshError> {
+    let shown = path.to_string_lossy();
+    // A quote would break the command_line quoting; Windows paths cannot hold
+    // one anyway. Control characters would break the argv or the display.
+    if shown.is_empty() || shown.chars().any(|c| c.is_control() || c == '"') {
+        return Err(SshError::BadIdentity);
+    }
+    Ok(())
+}
+
 /// Command line whose program is `exe` and whose arguments are `args`.
 /// Arguments are already single safe tokens; a program path with a space
 /// is quoted the way `split_command` unquotes it.
@@ -180,9 +208,73 @@ pub fn command_line(exe: &Path, args: &[String]) -> String {
     };
     for arg in args {
         line.push(' ');
-        line.push_str(arg);
+        // A spaced argument (an identity path under "C:\Users\First Last")
+        // is quoted so the line round-trips through split_command. Arguments
+        // never contain a quote (validate_identity rejects them; the rest are
+        // option tokens), so no inner escaping is needed.
+        if arg.contains([' ', '\t']) {
+            line.push('"');
+            line.push_str(arg);
+            line.push('"');
+        } else {
+            line.push_str(arg);
+        }
     }
     line
+}
+
+/// Most automatic retries one dropped connection gets before the user is
+/// asked. A session that stayed up a minute resets the budget.
+pub const RECONNECT_MAX: u32 = 3;
+
+/// SSH's own farewell on a broken connection. A clean `exit` on the remote
+/// prints none of these, so a drop can be told from a logout without the
+/// child's exit code (the PTY reader does not own the child).
+///
+/// Lines are joined before matching: a narrow pane wraps the farewell
+/// mid-word. The documented cost is a rare echoed phrase (`echo "broken
+/// pipe"`) marking a drop that never happened — at worst one reconnect
+/// card on a clean exit; Esc closes it.
+pub fn drop_message(text: &str) -> bool {
+    let joined: String = text.chars().filter(|&c| c != '\n' && c != '\r').collect();
+    let lower = joined.to_ascii_lowercase();
+    [
+        "closed by remote host",
+        "connection reset by peer",
+        "broken pipe",
+        "timeout, server not responding",
+        "connection timed out",
+        "operation timed out",
+        "no route to host",
+        "network is unreachable",
+        "connection refused",
+    ]
+    .iter()
+    .any(|message| lower.contains(message))
+}
+
+/// What an exited SSH pane gets. `dropped` is [`drop_message`] on its
+/// output; `stable` means it lived at least a minute (budget reset).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SshExit {
+    /// A clean logout, or not SSH: close as usual.
+    Close,
+    /// Retry automatically; the number is this attempt (1-based).
+    Retry(u32),
+    /// Ask: Enter reconnects, Esc closes.
+    Card,
+}
+
+pub fn ssh_exit_choice(dropped: bool, auto: bool, attempt: u32, stable: bool) -> SshExit {
+    if !dropped {
+        return SshExit::Close;
+    }
+    let attempt = if stable { 0 } else { attempt };
+    if auto && attempt < RECONNECT_MAX {
+        SshExit::Retry(attempt + 1)
+    } else {
+        SshExit::Card
+    }
 }
 
 /// Resolve `ssh.exe` and build the argv for `token`. `is_file` is injected
@@ -191,9 +283,11 @@ pub fn prepare_launch(
     system_dir: Option<&Path>,
     is_file: impl Fn(&Path) -> bool,
     token: &str,
+    identity: Option<&Path>,
 ) -> Result<SshLaunch, SshError> {
     let program = resolve_openssh(system_dir, is_file).ok_or(SshError::NoClient)?;
-    let target = target_from_token(token)?;
+    let mut target = target_from_token(token)?;
+    target.identity = identity.map(Path::to_path_buf);
     let args = build_ssh_args(&target)?;
     let command_line = command_line(&program, &args);
     Ok(SshLaunch {
@@ -306,6 +400,111 @@ pub fn read_user_config() -> String {
     std::fs::read_to_string(path).unwrap_or_default()
 }
 
+/// What a brand-new `~/.ssh/config` contains: commented examples only. A
+/// click must not create an active Host the user did not type.
+pub const CONFIG_TEMPLATE: &str = "\
+# ~/.ssh/config — Bayan reads Host lines from here.
+# Host example
+#     HostName example.com
+#     User you
+#     IdentityFile ~/.ssh/id_ed25519
+";
+
+/// Create `path` (and its folder) when missing, leaving an existing file
+/// untouched. Pure filesystem, so tests can point it at a temp directory.
+pub fn ensure_config_at(path: &Path) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    if !path.exists() {
+        std::fs::write(path, CONFIG_TEMPLATE)?;
+    }
+    Ok(())
+}
+
+/// The identity chosen for the next SSH connection. `Default` leaves the
+/// choice to the agent and `~/.ssh/config`; `File` becomes `-i <path>`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum IdentityChoice {
+    /// The agent, or whatever `~/.ssh/config` names.
+    #[default]
+    Default,
+    /// A key pair's private half, discovered in `~/.ssh`.
+    File(PathBuf),
+}
+
+impl IdentityChoice {
+    /// The `-i` path, when the choice is a file.
+    pub fn path(&self) -> Option<&Path> {
+        match self {
+            Self::Default => None,
+            Self::File(path) => Some(path),
+        }
+    }
+}
+
+/// The chosen key file when it is no longer there, so the caller can refuse
+/// before ssh starts. `is_file` is injected to keep the rule testable.
+pub fn missing_identity(choice: &IdentityChoice, is_file: impl Fn(&Path) -> bool) -> Option<&Path> {
+    match choice {
+        IdentityChoice::Default => None,
+        IdentityChoice::File(path) if is_file(path) => None,
+        IdentityChoice::File(path) => Some(path),
+    }
+}
+
+/// One identity file the picker offers: the private key path and its file name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IdentityItem {
+    pub path: PathBuf,
+    pub name: String,
+}
+
+/// Private keys from a list of file names: a file whose `<name>.pub` sibling is
+/// present (a key pair). `.pub` files themselves and unpaired files are skipped.
+/// Sorted by name. Pure so it is testable without a real `~/.ssh`. `path` is the
+/// bare name here; `identity_files` joins it to the directory.
+pub fn identity_files_from(names: &[String]) -> Vec<IdentityItem> {
+    let mut out = Vec::new();
+    for name in names {
+        if name.ends_with(".pub") {
+            continue;
+        }
+        let pub_name = format!("{name}.pub");
+        if names.iter().any(|n| n == &pub_name) {
+            out.push(IdentityItem {
+                path: PathBuf::from(name),
+                name: name.clone(),
+            });
+        }
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
+/// Identity files in `dir` — the private keys of the key pairs found there.
+pub fn identity_files(dir: &Path) -> Vec<IdentityItem> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let names: Vec<String> = entries
+        .flatten()
+        .filter(|e| e.path().is_file())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .collect();
+    let mut items = identity_files_from(&names);
+    for item in &mut items {
+        item.path = dir.join(&item.name);
+    }
+    items
+}
+
+/// `~/.ssh`, or `None` when the home directory is unknown.
+pub fn ssh_dir() -> Option<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
+    Some(Path::new(&home).join(".ssh"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -320,6 +519,7 @@ mod tests {
             host: "example.com".into(),
             user: Some("a".into()),
             port: Some(2222),
+            identity: None,
         })
         .unwrap();
         assert_eq!(
@@ -436,7 +636,7 @@ host Second
     #[test]
     fn ssh_command_line_round_trips_through_split_command() {
         let exe = openssh_exe(sys());
-        let launch = prepare_launch(Some(sys()), |p| p == exe, "me@example.com").unwrap();
+        let launch = prepare_launch(Some(sys()), |p| p == exe, "me@example.com", None).unwrap();
         assert_eq!(launch.title, "example.com");
         assert_eq!(launch.program, exe);
         assert!(launch.args.iter().any(|a| a == "--"));
@@ -458,11 +658,51 @@ host Second
     #[test]
     fn ssh_launch_never_has_a_password_argument() {
         let exe = openssh_exe(sys());
-        let launch = prepare_launch(Some(sys()), |p| p == exe, "example.com").unwrap();
+        let launch = prepare_launch(Some(sys()), |p| p == exe, "example.com", None).unwrap();
         let rendered = format!("{launch:?}");
         assert!(!rendered.to_ascii_lowercase().contains("password"));
-        assert!(prepare_launch(Some(sys()), |_| false, "example.com").is_err());
-        assert!(prepare_launch(Some(sys()), |p| p == exe, "-oProxyCommand=calc").is_err());
+        assert!(prepare_launch(Some(sys()), |_| false, "example.com", None).is_err());
+        assert!(prepare_launch(Some(sys()), |p| p == exe, "-oProxyCommand=calc", None).is_err());
+    }
+
+    #[test]
+    fn drop_messages_are_recognized_and_clean_output_is_not() {
+        for text in [
+            "Connection to example.com closed by remote host.",
+            "ssh: connect to host example.com port 22: Connection timed out",
+            "Timeout, server not responding.",
+            "client_loop: send disconnect: Broken pipe",
+            "ssh: connect to host x port 22: No route to host",
+            "Connection reset by peer",
+            // a narrow pane wraps the farewell mid-word
+            "Connection to x closed by remot\ne host.",
+        ] {
+            assert!(drop_message(text), "{text:?}");
+        }
+        for text in [
+            "",
+            "logout",
+            "Connection to example.com closed.",
+            "PS C:\\Users\\a> ",
+        ] {
+            assert!(!drop_message(text), "{text:?}");
+        }
+        // the documented false positive: an echoed phrase reads as a drop
+        assert!(drop_message("echo \"broken pipe\""));
+    }
+
+    #[test]
+    fn the_exit_choice_budgets_retries_and_resets_after_a_stable_session() {
+        // a clean logout always closes, whatever the config
+        assert_eq!(ssh_exit_choice(false, true, 0, false), SshExit::Close);
+        // auto retries are capped, then the user is asked
+        assert_eq!(ssh_exit_choice(true, true, 0, false), SshExit::Retry(1));
+        assert_eq!(ssh_exit_choice(true, true, 2, false), SshExit::Retry(3));
+        assert_eq!(ssh_exit_choice(true, true, 3, false), SshExit::Card);
+        // a minute of stable connection resets the budget
+        assert_eq!(ssh_exit_choice(true, true, 3, true), SshExit::Retry(1));
+        // manual mode asks immediately
+        assert_eq!(ssh_exit_choice(true, false, 0, false), SshExit::Card);
     }
 
     #[test]
@@ -485,5 +725,136 @@ host Second
         assert_eq!(label_open(), "فتح SSH");
         crate::lang::set(crate::lang::Lang::En);
         assert_eq!(label_open(), "Open SSH");
+    }
+
+    #[test]
+    fn identity_discovery_picks_key_pairs_only() {
+        let names: Vec<String> = [
+            "id_ed25519",
+            "id_ed25519.pub",
+            "id_rsa",
+            "id_rsa.pub",
+            "known_hosts",
+            "config",
+            "lonely_key",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let items = identity_files_from(&names);
+        let names: Vec<&str> = items.iter().map(|i| i.name.as_str()).collect();
+        assert_eq!(
+            names,
+            vec!["id_ed25519", "id_rsa"],
+            "paired private keys, sorted"
+        );
+        let paths: Vec<&Path> = items.iter().map(|i| i.path.as_path()).collect();
+        assert_eq!(paths, vec![Path::new("id_ed25519"), Path::new("id_rsa")]);
+    }
+
+    #[test]
+    fn identity_files_join_the_directory_and_skip_unpaired_keys() {
+        let dir = std::env::temp_dir().join(format!("bayan-ssh-keys-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("id_ed25519"), b"key").unwrap();
+        std::fs::write(dir.join("id_ed25519.pub"), b"pub").unwrap();
+        std::fs::write(dir.join("lonely"), b"key").unwrap();
+        let items = identity_files(&dir);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].name, "id_ed25519");
+        assert_eq!(items[0].path, dir.join("id_ed25519"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_missing_ssh_config_is_created_with_comments_and_never_overwritten() {
+        let dir = std::env::temp_dir().join(format!("bayan-ssh-config-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join(".ssh").join("config");
+        ensure_config_at(&path).unwrap();
+        let first = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(first, CONFIG_TEMPLATE);
+        assert!(
+            first
+                .lines()
+                .all(|line| line.is_empty() || line.starts_with('#')),
+            "a created file must not invent an active Host: {first:?}"
+        );
+        std::fs::write(&path, "Host mine\n").unwrap();
+        ensure_config_at(&path).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "Host mine\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_identity_choice_carries_its_path_only_when_it_names_a_file() {
+        assert_eq!(IdentityChoice::default(), IdentityChoice::Default);
+        assert_eq!(IdentityChoice::Default.path(), None);
+        let path = PathBuf::from(r"C:\Users\A\.ssh\id_ed25519");
+        let choice = IdentityChoice::File(path.clone());
+        assert_eq!(choice.path(), Some(path.as_path()));
+    }
+
+    #[test]
+    fn a_missing_identity_is_reported_before_launch() {
+        let key = Path::new(r"C:\Users\A\.ssh\id_ed25519");
+        let present = IdentityChoice::File(key.to_path_buf());
+        assert_eq!(missing_identity(&present, |p| p == key), None);
+        let absent = IdentityChoice::File(key.to_path_buf());
+        assert_eq!(missing_identity(&absent, |_| false), Some(key));
+        assert_eq!(missing_identity(&IdentityChoice::Default, |_| false), None);
+    }
+
+    #[test]
+    fn identity_arg_precedes_the_destination_and_cannot_inject_an_option() {
+        let mut t = SshTarget::host("example.com");
+        t.identity = Some(r"C:\Users\First Last\.ssh\id_rsa".into());
+        let args = build_ssh_args(&t).unwrap();
+        assert_eq!(
+            args,
+            vec![
+                "-i".to_string(),
+                r"C:\Users\First Last\.ssh\id_rsa".to_string(),
+                "--".to_string(),
+                "example.com".to_string(),
+            ]
+        );
+        // a leading `-` path is still the value of -i, not an option
+        let mut t = SshTarget::host("example.com");
+        t.identity = Some("- weird".into());
+        let args = build_ssh_args(&t).unwrap();
+        assert_eq!(args[0], "-i");
+        assert_eq!(args[1], "- weird");
+        assert_eq!(args[2], "--");
+        // empty / control / quote identities are rejected as identities,
+        // not as host names
+        for bad in ["", "a\nb", "a\"b"] {
+            let mut t = SshTarget::host("example.com");
+            t.identity = Some(PathBuf::from(bad));
+            assert_eq!(
+                build_ssh_args(&t),
+                Err(SshError::BadIdentity),
+                "accepted an unsafe identity: {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_spaced_identity_round_trips_through_split_command() {
+        let exe = openssh_exe(sys());
+        let launch = prepare_launch(
+            Some(sys()),
+            |p| p == exe,
+            "example.com",
+            Some(Path::new(r"C:\Users\First Last\.ssh\id_rsa")),
+        )
+        .unwrap();
+        assert!(launch.command_line.contains('"'));
+        let (prog, args) = crate::term::split_command(&launch.command_line);
+        assert_eq!(prog, exe.display().to_string());
+        assert_eq!(args, launch.args);
+        let i = args.iter().position(|a| a == "-i").unwrap();
+        assert_eq!(args[i + 1], r"C:\Users\First Last\.ssh\id_rsa");
     }
 }

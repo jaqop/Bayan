@@ -269,6 +269,22 @@ impl Node {
         }
     }
 
+    /// Give every sibling equal weight, recursively. One action restores a
+    /// balanced layout after a series of manual divider drags.
+    pub fn equalize(&mut self) {
+        match self {
+            Node::Leaf(_) => {}
+            Node::Split {
+                children, weights, ..
+            } => {
+                for (child, weight) in children.iter_mut().zip(weights.iter_mut()) {
+                    *weight = 1.0;
+                    child.equalize();
+                }
+            }
+        }
+    }
+
     /// Exchange the positions of panes `a` and `b` in the tree (Phase C3):
     /// each takes the other's slot and size. The pane set is unchanged, so
     /// `valid_for` still holds. A no-op when `a == b` or either is absent.
@@ -705,6 +721,31 @@ mod tests {
         // 6px into a pane is past the 4px slop
         assert_eq!(divider_at(&ds, x as f64 - 6.0, 40.0, 4.0), None);
         assert_eq!(divider_at(&ds, (x + w) as f64 + 6.0, 40.0, 4.0), None);
+    }
+
+    #[test]
+    fn equalize_balances_every_nested_split() {
+        let mut t = Node::single();
+        t.split(0, Row, 1);
+        t.split(1, Column, 2);
+        if let Node::Split { weights, .. } = &mut t {
+            weights[0] = 4.0;
+            weights[1] = 1.0;
+        }
+        t.equalize();
+        fn assert_equal(node: &Node) {
+            if let Node::Split {
+                children, weights, ..
+            } = node
+            {
+                assert!(weights.iter().all(|w| *w == 1.0), "{weights:?}");
+                for child in children {
+                    assert_equal(child);
+                }
+            }
+        }
+        assert_equal(&t);
+        assert!(t.valid_for(3));
     }
 
     #[test]

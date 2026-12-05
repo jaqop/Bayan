@@ -1523,6 +1523,14 @@ fn plan_file(
     }
 }
 
+/// The editor action for a local file Bayan itself chose (the SSH config and
+/// config.json the empty states offer). No pane cwd and no link scheme: the
+/// path is already absolute. A configured editor is used; otherwise `settle`
+/// looks for one and falls back to revealing the file.
+pub fn edit_local(path: &str, line: u32, editor: Option<&str>) -> Action {
+    plan_file(path, line, None, None, editor)
+}
+
 fn is_shell_program(prog: &str) -> bool {
     let base = prog.rsplit(['\\', '/']).next().unwrap_or(prog);
     let base = base.to_ascii_lowercase();

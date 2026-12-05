@@ -38,6 +38,12 @@ serde_json = "1"
 # Output triggers: user regex patterns matched against new pane output.
 # regex-automata/syntax are already in the tree via alacritty_terminal.
 regex = "1"
+# Workspace project search: the gitignore-respecting walker ripgrep uses,
+# paired with the regex crate above (no external rg binary — pure Rust).
+# 0.4.35 declares rust-version 1.88, under this crate's 1.89 floor; the CI
+# msrv job arbitrates the whole transitive set. require_git(false) honors
+# ignore files even outside a git repository (the documented search policy).
+ignore = "0.4.35"
 # config.lua and executable plugins. 0.12.2's rust-version is 1.88, so the
 # 1.89 MSRV job can compile it. lua54+vendored builds Lua 5.4 with the
 # platform C compiler (MSVC on Windows); LuaJIT is not used because its
@@ -147,6 +153,12 @@ wgpu = { version = "30", default-features = false, features = [
 [profile.release]
 opt-level = 3
 lto = "thin"
+# One codegen unit lets LLVM optimize across the whole crate instead of per-CGU
+# inlining barriers. The 2026-12-03 A/B measured an 8.6% smaller release binary
+# (15,793,664 vs 17,288,192 bytes) and a 2.5x longer release build (61.9s vs
+# 24.8s), with reader throughput unchanged; keep it for the size. panic=abort
+# is deliberately NOT set: catch_unwind is used in the tree.
+codegen-units = 1
 
 # alacritty_terminal 0.26.0's push_keyboard_mode evicts from title_stack and
 # panics at depth 4096. This commit fixes that removal to use the keyboard

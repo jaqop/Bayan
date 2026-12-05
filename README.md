@@ -52,7 +52,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       alternate screen belongs to a `claude` command (F2 = manual toggle,
       green badge); OSC 133 prompt marks injected into PowerShell power the
       command detection; OSC 52 sets the clipboard; OSC 9;9 tracks the cwd
-      into the window title — all scanned split-safe with carry. OSC 7
+      onto the tab title — all scanned split-safe with carry. OSC 7
       (`file://`) reports the same directory; see "BiDi controls and the
       current directory" below
 - [x] **M5** — tabs (Ctrl+T inherits the cwd, Ctrl+Tab cycles,
@@ -881,9 +881,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       an Arabic layout, motions and selections on a real `Term`, the snap,
       the bar) and live: real scan-code keys in a debug build copied a
       line to the clipboard, and PrintWindow captures showed the hint, the
-      selection, the RTL arrow and a clean prompt after Esc. There is no
-      vim count prefix, `gg` is a single g, and the column is not
-      remembered across short lines.
+      selection, the RTL arrow and a clean prompt after Esc. A vim count
+      prefix repeats a motion (`3w`), `gg` is a single g, and the column is
+      not remembered across short lines.
 - [x] **Follow the Windows app theme** — `"theme": "system"` (the absent
       key means the same) tracks light and dark. `"dark"` and `"light"`
       lock the pair in `theme.rs`; a named scheme, or any hand-set
@@ -991,6 +991,142 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       field and moved past the text in an RTL row
       (`boxed_prompt_glyph_stays_on_its_column`). Claude mode's own prompt
       row is unchanged.
+- [x] **M40** — SSH identity picker. «هوية SSH» in the palette, the SSH host
+      menu and the right-click menu lists the key pairs in `~/.ssh`: a
+      private key whose `.pub` sibling exists, sorted by name, plus a
+      «الهوية الافتراضية» row that clears the choice; the active one is
+      marked «الحالية». The chosen path is passed as `ssh -i <path>` before
+      `-p` and `--`, stays in effect for the session until changed, and is
+      not written to `config.json` or `session.json`. The path is validated
+      (non-empty, no control characters or quote) and is the value of `-i`,
+      so it cannot become an ssh option. The displayed command line quotes a
+      spaced path, and `split_command` gained quote-aware argument splitting
+      so the line round-trips. The picker marks the active key and, with no
+      key pairs in `~/.ssh`, keeps the Default row with a hint instead of
+      opening an empty menu; a selected key that later disappears is refused
+      with a card before ssh starts. Proven by `ssh.rs` tests (discovery,
+      directory join, argv ordering, injection, spaced round trip,
+      `prepare_launch`, missing-file check) and `main.rs`'s identity-menu,
+      empty-list, label, and missing-key card tests; the 1001-test suite,
+      clippy and fmt are green. Not verified here: a live connection with a
+      selected key.
+- [x] **M41** — Phase 3 SSH follow-ups and the power-feature batch: ten new
+      modules, no new crates, everything opt-in or bounded.
+      **SSH/remote.** An SFTP browser (`sftp.rs`) runs System32's `sftp.exe`
+      in batch mode (`-b -`, `BatchMode=yes` — keys and agent only), one
+      bounded background run per operation (list/get/put). Remote names are
+      server-controlled: quoted for the batch parser, and only a plain
+      basename may become a local file name — separators, traversal, drive
+      colons and control characters refuse the download. Persistent port
+      forwards (`forwards.rs`, `ssh_forwards` in config.json) run as
+      contained `ssh -N` children in a kill-on-close job with
+      `ExitOnForwardFailure`, started/stopped from the palette; `auto_start`
+      never runs elevated. A dropped SSH session is told from a clean
+      logout by its farewell text (`ssh::drop_message`, lines joined so a
+      narrow pane's mid-word wrap still matches): `ssh_auto_reconnect`
+      retries up to three times, the budget reset by a minute of stability;
+      without it a card asks — Enter reconnects, Esc closes. The documented
+      cost is a rare echoed phrase ("broken pipe") reading as a drop.
+      Telnet (`bayan --telnet <host> [port]`) is a stdio↔TCP bridge started
+      in a ConPTY: `std::net` plus an IAC filter that refuses every option
+      (WONT/DONT) and strips subnegotiations — no external client, no new
+      dependency.
+      **Control API.** `control_api` (opt-in, never elevated) serves one
+      JSON request/response line over a per-user named pipe carrying the
+      mux's SID-only security descriptor; `bayan --ctl <json>` is the
+      client. Ops: list, focus, new-tab, close-pane, split, send, batch —
+      one remote command on at most 16 hosts, a tab per host, the command
+      an argv element, never typed into a local shell. `send` goes through
+      the ordinary paste guard: risky text raises the confirm card and the
+      response says `pending`. Request lines and send text cap at 64 KiB.
+      **Profiles and commands.** Custom `profiles` in config.json merge
+      after the detected shells: command/args, cwd, env, colour/badge/icon,
+      `pinned` one-click palette tabs, and `match` auto-selection rules
+      (every present list must match; folder prefixes on component
+      boundaries; host/user case-insensitive exact). `favorite_commands`
+      pins commands first in the palette, inserted through the paste guard.
+      `elevated_profile` relaunches a plain launch through UAC with a
+      detected profile only — custom profile commands are deliberately not
+      elevated by it.
+      **Pane memory.** Paste history (`paste.rs`) is memory-only unless
+      `paste_history_persist` is explicitly true, and an elevated window
+      never loads or saves it; bounded at 32 entries of 64 KiB — an
+      oversized paste bypasses history instead of truncating into it.
+      Transformations (Base64, quoting) return text to the ordinary confirm
+      card; they never write to a pane. Directory frecency (`frecency.rs`,
+      `~/.bayan/frecency.json`) scores accepted OSC 7 / OSC 9;9 visits with
+      a 7-day half-life, caps at 64, prunes deleted directories on load,
+      and offers the top directories in the palette. Shell intel
+      (`shellintel.rs`) keeps a bounded command log (256 per pane, 4096
+      chars) from nonce-trusted OSC 133 D marks only, plus the pane's
+      user/host, and offers the newest unique commands in the palette.
+      Build issues (`issues.rs`) recognise the Rust, GCC/Clang and
+      TypeScript diagnostic shapes, bounded at 64 per pane and 512 chars;
+      a captured issue is a label the palette can copy, never a command.
+      **Input and chrome.** A password-prompt lock (`passlock.rs`) arms
+      from output only — the cursor's own line ending in a colon that names
+      password/passphrase, Arabic included — showing a badge and suspending
+      broadcast while the pane answers; nothing typed is stored, and
+      command history stays safe because ssh/sudo prompts never carry
+      trusted marks. `click_to_cursor` (off) moves the prompt cursor with a
+      left click on its own row, sending only arrow keys; `cursor_trail`
+      (off) fades a rectangle at the cursor's previous cell;
+      `command_timeout` shows a countdown then `timeout` on a running
+      command's tab — a visual deadline only, Bayan never kills the
+      command. New chords: Quick Open (Ctrl+Shift+I, a cross-session
+      title/command/cwd picker), Global Search (Ctrl+Shift+M, scrollback
+      search across the session), Pause Output (Ctrl+Shift+U, a local
+      display/reader pause — not the shell's Ctrl+S XOFF), Arrange Panes
+      (F9, equalize splits), Export history with timestamps (F6).
+      Proven by the new modules' unit tests — quoting and traversal
+      refusal, batch validation, reconnect budgeting, profile merge/match,
+      frecency scoring, issue shapes, prompt detection, history bounds,
+      config round-trips, CLI parsing — inside the 1134-test suite: 1123
+      passed, 10 ignored; the single failure is the documented local
+      bash-PATH environment case, green in CI. `cargo fmt --check` and
+      `cargo clippy --all-targets -- -D warnings` are clean. Not verified
+      here: live SSH/SFTP/telnet connections, a live control-API session,
+      or GUI captures of the new overlays; the release binary was not
+      rebuilt (a running instance holds it).
+- [x] **M42** — Workspace project search, pure Rust (`project_search.rs`):
+      the palette row «بحث في ملفات المشروع» / "Search project files" opens
+      a search rooted at the focused pane's folder. The walk uses the
+      `ignore` crate (the walker ripgrep uses) plus the `regex` crate already
+      in the tree — **no external `rg` binary**. Ignore files (`.gitignore`,
+      `.ignore`, the global gitignore and parent ignore files) are honored
+      **even outside a git repository** (`require_git(false)`); hidden files
+      are skipped, symlinks are not followed, and the walk is bounded
+      (2 MiB files, depth 64, 20 matches per file, 200 hits). It runs on a
+      background thread delivering bounded batches through the event proxy;
+      a cancel flag stops it promptly and the UI thread never blocks on it,
+      so M9 (shaped-run cache) and M14 (idle redraw skip) are intact. Query
+      modes: literal substring by default, an `re:` prefix for an explicit
+      regex, and automatic Arabic loose matching for Arabic queries
+      (`arabic_loose_pattern`: tashkeel/tatweel-insensitive, alef/ya/ha
+      equivalence, ASCII/Arabic-Indic/Persian digits alike). The root passes
+      `accept_local_cwd` (no UNC/SMB NTLM leak), re-checked on the worker;
+      hit text is sanitized with `issues::clean` and drawn through
+      `chrome_text`; selecting a hit opens `path:line:col` through the
+      existing `link.rs` editor route (`walk_live` re-check, elevated
+      restrictions) — no second opener. New crate: `ignore` 0.4.35
+      (Unlicense OR MIT, MSRV 1.88 under the 1.89 floor; the CI msrv job
+      arbitrates the transitive set). Proven by 10 unit tests
+      (gitignore-outside-git, hidden skip, cap/truncation, Arabic char
+      columns, loose variants, cancel, UNC refusal, empty query) inside the
+      1152-test suite: 1142 passed, 10 ignored (serial, quiet timing; the
+      bash-PATH case is green with Git's utilities on PATH and in CI).
+      `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`
+      clean. The dependency graph was compile-checked on Rust 1.89 locally
+      (`cargo +1.89 check --all-targets`, clean), so the new crates fit the
+      MSRV floor. Proven live: the `project-search` gui-smoke scenario
+      (dev-hooks release, new `BAYAN_PROJECT_SEARCH=<query>` hook) plants a
+      tree holding a plain Arabic line, a fully diacritized one, an alef
+      variant and a match in a subfolder, plus an unrelated file; the bare
+      query «مرحبا» returns exactly the four matching rows as
+      `path:line:col` labels (footer «نتيجة 4»), the unrelated file stays
+      out, and the card-ink threshold was calibrated against a zero-hit
+      control (~86k vs ~54k samples, gate 68k). Full local gui-smoke suite:
+      14/14 PASS.
 
 ## SSH tabs and the session multiplexer
 
@@ -1011,6 +1147,18 @@ store a password; authentication stays with the ssh agent and keys.
 `Include` directives inside the ssh config are not followed. An IPv6
 literal is not a palette token; give it a `Host` alias and Bayan will pass
 that alias to `ssh.exe`.
+
+The palette's «هوية SSH» row, and the same row in the SSH and right-click
+menus, lists the key pairs in `~/.ssh` — a private key with a `.pub`
+sibling — plus a Default row that clears the choice. The selected key is
+passed as `ssh -i <path>` before `-p` and `--`; it stays in effect for the
+session until changed and is not written to `config.json` or
+`session.json`. Bayan reads no key material: only the path reaches
+`ssh.exe`. Keys without a `.pub` sibling are not listed, and a spaced path
+is quoted in the displayed command line and passed as one argv element.
+When no key pairs are found the picker still opens with the Default row and
+a «لا أزواج مفاتيح في ~/.ssh» hint; a chosen key that goes missing is
+refused with a card before `ssh.exe` starts.
 
 The multiplexer is off unless config says so:
 
@@ -1040,18 +1188,21 @@ name is only the user SID, and a normal process of that user must not be
 able to ask an admin server to spawn a program. Several windows can connect
 at once; each gets its own pipe instance. «فصل الجلسة» drops the tab and
 leaves the session running in the server. «إعادة الاتصال» lists those
-sessions and opens one again. The replay is capped at 256 KiB, starts on a
-UTF-8 and escape-sequence boundary, and device queries (`CSI 6n`, `CSI c`,
-OSC `?`) are removed so they are not answered into the live session.
-«إنهاء الجلسة» kills one. Closing the window kills sessions that are still
-attached and leaves the server running while any detached session remains.
-The server process exits when the last session ends, and a child exit keeps
-the process's status code.
+sessions and opens one again. The live replay is capped at 256 KiB, starts
+on a UTF-8 and escape-sequence boundary, and device queries (`CSI 6n`,
+`CSI c`, OSC `?`) are removed so they are not answered into the live
+session. A session whose shell has exited restores from a bounded 4 MiB
+disk ring (`~/.bayan/mux/<id>.log`), replayed through the same boundary and
+query strip. «إنهاء الجلسة» kills one. Closing the window kills sessions
+that are still attached and leaves the server running while any detached
+session remains. The server process exits when the last session ends, and a
+child exit keeps the process's status code.
 
 A shell Bayan started itself (PowerShell, cmd, WSL) stays in the window
 process, so the existing prompt injection is unchanged. Moving that ConPTY
-into the server with `DuplicateHandle` is not done. Scrollback saved to
-disk is a different item and is not part of this.
+into the server with `DuplicateHandle` is not done. The disk ring above
+restores a mux session's recent output; full grid persistence for in-window
+shells is still a separate item.
 
 ## Settings
 

@@ -236,7 +236,7 @@ The shortcuts UI refuses a chord unless `is_bindable` (`src/keybinds.rs:131`): a
 
 ### BAYAN-012 — Low — chrome text follows the PTY
 
-The OS window title is hardcoded (`src/main.rs:1462`, `w.set_title("Bayan — بيان")`). `Event::Title` is ignored (`src/term.rs:530`). OSC 0 / OSC 2 cannot rename the window. That part is in good shape. The README still says OSC 9;9 tracks the cwd into the window title; the code puts the basename on the tab instead.
+The OS window title is hardcoded (`src/main.rs:1462`, `w.set_title("Bayan — بيان")`). `Event::Title` is ignored (`src/term.rs:530`). OSC 0 / OSC 2 cannot rename the window. That part is in good shape. The README said OSC 9;9 tracks the cwd into the window title; the code puts the basename on the tab instead. (README corrected 2026-12-03.)
 
 What the PTY does control:
 
@@ -339,7 +339,7 @@ These were looked at because they are the usual terminal bugs. They are not find
 - `GetShortPathNameW` falling back to a long path reintroduces the ConPTY-breaks-on-spaces bug the short path exists to avoid (`src/shells.rs:69`). Surface the failure instead of spawning a shell that cannot take input.
 - `Session::resize` casts `rows`/`cols` to `u16` (`src/term.rs:678`). Realistic windows fit. A pathological size truncates.
 - The shell-label unit test asserts every detected name is ≤ 20 characters (`src/shells.rs:180`). A legitimate long WSL distro name fails the suite on that machine. Truncate for display, and stop failing CI-shaped tests on host inventory.
-- `README.md` M4 says OSC 9;9 updates the window title. `update_title` does not. The README is the project log; that entry is now wrong and it hides BAYAN-012.
+- `README.md` M4 said OSC 9;9 updates the window title. `update_title` does not. The README is the project log, so that entry hid BAYAN-012 until it was corrected on 2026-12-03.
 
 **Structure**
 
