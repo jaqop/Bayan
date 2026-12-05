@@ -586,7 +586,7 @@ impl App {
 
     /// Leave copy mode: the selection goes and the view returns to the
     /// prompt, where typing would have taken it anyway.
-    fn exit_copy_mode(&mut self) {
+    pub(crate) fn exit_copy_mode(&mut self) {
         self.copy_count = 0;
         if let Some(id) = self.focused_pane_id() {
             self.drop_smooth(id);
@@ -613,6 +613,37 @@ impl App {
                 self.copy_selection_clean();
                 self.exit_copy_mode();
                 return;
+            }
+        }
+        // M45: `q` records into the register letter that follows, `@` replays
+        // it (`@@` the last). Recorded commands are pure copy-mode data.
+        if !ctrl && !alt {
+            if let Some(c) = event.text.as_ref().and_then(|t| t.chars().next()) {
+                match self.macro_await.take() {
+                    Some(copymode::MacroAwait::Record) => {
+                        self.macros.start(c);
+                        return;
+                    }
+                    Some(copymode::MacroAwait::Replay) => {
+                        if let Some(log) = self.macros.replay(c) {
+                            self.replay_macro(log);
+                        }
+                        return;
+                    }
+                    None => {}
+                }
+                if c == 'q' {
+                    if self.macros.recording().is_some() {
+                        self.macros.stop();
+                    } else {
+                        self.macro_await = Some(copymode::MacroAwait::Record);
+                    }
+                    return;
+                }
+                if c == '@' {
+                    self.macro_await = Some(copymode::MacroAwait::Replay);
+                    return;
+                }
             }
         }
         // Vim count prefix: an unshifted digit accumulates (`5j`, `3w`). A
@@ -664,6 +695,7 @@ impl App {
             for _ in 0..times {
                 s.copy_mode_apply(cmd, layout);
             }
+            self.macros.push(cmd, times);
         }
         self.invalidate_focused_links();
         self.request_redraw();
