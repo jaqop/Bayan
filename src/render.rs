@@ -2703,6 +2703,10 @@ pub struct Renderer {
     /// UI/UX 3d: (anchor x, full value) tooltip while hovering a choice
     /// button whose displayed value is elided
     pub settings_tip: Option<(i32, String)>,
+    /// UI/UX 2a: alpha of terminal CONTENT backgrounds on a composition
+    /// (no-redirection-bitmap) window. 255 = opaque, the historical look.
+    /// Chrome, margins and popups never read this.
+    pub content_alpha: u8,
     /// fitted tab titles, keyed by (title, avail bits). A still frame must
     /// not re-measure prefixes into the shaped-run cache.
     title_fit: std::collections::HashMap<(String, u32), String>,
@@ -2932,6 +2936,7 @@ impl Renderer {
             hover_tab: None,
             hint_chips: Vec::new(),
             settings_tip: None,
+            content_alpha: 255,
             drag_tab_x: None,
             pane_swap_rect: None,
             title_fit: std::collections::HashMap::new(),
@@ -4413,7 +4418,7 @@ impl Renderer {
                 y,
                 width,
                 self.cell_h.ceil() as i32,
-                c4(bg, 255),
+                self.content_bg(bg),
             );
         }
         self.draw_run(&segs, true, out, clip, text_x0 as f32, y, scale);
@@ -4565,7 +4570,7 @@ impl Renderer {
                 y,
                 right - left,
                 self.cell_h.ceil() as i32,
-                c4(ci.bg, 255),
+                self.content_bg(ci.bg),
             );
         }
         let n = cells.len();
@@ -5038,6 +5043,72 @@ impl Renderer {
     /// Draw one pane's terminal into its rect. Test adapter: production
     /// draws from the pane's frame photograph; a bare `Term` is captured
     /// into a fresh frame here so the render tests keep their seam.
+    /// UI/UX 2a: a content background at the user's opacity, PREMULTIPLIED
+    /// because the composition surface blends src-over with premultiplied
+    /// alpha. At 255 this is exactly `c4(bg, 255)`.
+    fn content_bg(&self, bg: (u8, u8, u8)) -> [f32; 4] {
+        let a = self.content_alpha as f32 / 255.0;
+        [
+            bg.0 as f32 / 255.0 * a,
+            bg.1 as f32 / 255.0 * a,
+            bg.2 as f32 / 255.0 * a,
+            a,
+        ]
+    }
+
+    /// UI/UX 2a: the exact complement of the pane rectangles inside the
+    /// window — chrome, margins, divider gaps — as an edge-grid sweep. Pure
+    /// so the coverage is unit-tested; a handful of panes means a tiny grid.
+    pub fn opaque_complement(w: i32, h: i32, panes: &[Rect]) -> Vec<Rect> {
+        let mut xs = vec![0, w];
+        let mut ys = vec![0, h];
+        for &(x, y, pw, ph) in panes {
+            xs.push(x);
+            xs.push(x + pw);
+            ys.push(y);
+            ys.push(y + ph);
+        }
+        xs.sort_unstable();
+        xs.dedup();
+        ys.sort_unstable();
+        ys.dedup();
+        let mut out = Vec::new();
+        for j in 0..ys.len() - 1 {
+            for i in 0..xs.len() - 1 {
+                let (x0, x1, y0, y1) = (xs[i], xs[i + 1], ys[j], ys[j + 1]);
+                if x1 <= x0 || y1 <= y0 {
+                    continue;
+                }
+                let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
+                let covered = panes
+                    .iter()
+                    .any(|&(px, py, pw, ph)| cx >= px && cx < px + pw && cy >= py && cy < py + ph);
+                if !covered {
+                    out.push((x0, y0, x1 - x0, y1 - y0));
+                }
+            }
+        }
+        out
+    }
+
+    /// UI/UX 2a: paint everything that is not terminal content opaque, so
+    /// only pane interiors show the opacity setting / DWM backdrop.
+    pub fn draw_opaque_backdrop(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        whole: Rect,
+        w: i32,
+        h: i32,
+        panes: &[Rect],
+    ) {
+        if self.content_alpha == 255 {
+            return;
+        }
+        for r in Self::opaque_complement(w, h, panes) {
+            push_rect(out, whole, r.0, r.1, r.2, r.3, c4(self.bg, 255));
+        }
+    }
+
     #[cfg(test)]
     pub fn draw_pane<T: alacritty_terminal::event::EventListener>(
         &mut self,
@@ -5063,6 +5134,8 @@ impl Renderer {
         self.flow_cells.retain(|(pane, _, _), _| *pane != view.rect);
         let (px, py, pw, ph) = view.rect;
         let clip = view.rect;
+        // UI/UX 2a: the pane's base tint is the frame CLEAR (below inline
+        // images, which the GPU draws first); a quad here would cover them.
         let rows = frame.rows;
         let history = frame.history as usize;
         let cursor = frame.cursor;
@@ -5341,7 +5414,7 @@ impl Renderer {
             if let Some(text) = self.preedit.clone().filter(|t| !t.is_empty()) {
                 let segs = [Seg::plain(text, self.fg)];
                 let w = self.measure(&segs, true).ceil() as i32;
-                push_rect(out, clip, x0, y0, w, hpx, c4(self.bg, 255));
+                push_rect(out, clip, x0, y0, w, hpx, self.content_bg(self.bg));
                 self.draw_run(&segs, true, out, clip, x0 as f32, y0, 1.0);
                 let uh = ((self.cell_h * 0.08).round() as i32).max(1);
                 push_rect(out, clip, x0, y0 + hpx - uh, w, uh, c4(self.fg, 230));
@@ -13209,6 +13282,42 @@ mod cache_tests {
         assert_eq!(clamp_font_points(4.0), MIN_FONT_SIZE);
         // Live zoom and the settings stepper use this same bound.
         assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 54.0), 72.0);
+    }
+
+    /// UI/UX 2a: the opaque complement tiles exactly the window minus the
+    /// panes — no hole, no overlap — so chrome never shows the backdrop.
+    #[test]
+    fn opaque_complement_covers_everything_but_the_panes() {
+        let panes = [(10, 40, 100, 200), (114, 40, 100, 200)];
+        let comp = Renderer::opaque_complement(224, 260, &panes);
+        let area: i32 = comp.iter().map(|r| r.2 * r.3).sum();
+        let pane_area: i32 = panes.iter().map(|r| r.2 * r.3).sum();
+        assert_eq!(area + pane_area, 224 * 260);
+        for c in &comp {
+            for p in &panes {
+                assert!(
+                    c.0 + c.2 <= p.0 || p.0 + p.2 <= c.0 || c.1 + c.3 <= p.1 || p.1 + p.3 <= c.1,
+                    "complement overlaps a pane"
+                );
+            }
+        }
+        assert_eq!(
+            Renderer::opaque_complement(100, 50, &[]),
+            vec![(0, 0, 100, 50)]
+        );
+    }
+
+    /// UI/UX 2a: content alpha is premultiplied for the composition surface
+    /// and exactly the historical opaque color at 255.
+    #[test]
+    fn content_bg_is_premultiplied_and_opaque_at_255() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        assert_eq!(r.content_bg((10, 20, 30)), c4((10, 20, 30), 255));
+        r.content_alpha = 128;
+        let got = r.content_bg((10, 20, 30));
+        let a = 128.0 / 255.0;
+        assert!((got[0] - 10.0 / 255.0 * a).abs() < 1e-6);
+        assert!((got[3] - a).abs() < 1e-6);
     }
 
     /// UI/UX 3c/3d: the dropdown list is bounded, stays inside its card, and

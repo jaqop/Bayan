@@ -3247,6 +3247,10 @@ struct App {
     settings_focus: Option<usize>,
     /// UI/UX 3c/3d: (kind, query, sel, scroll) of the open choice dropdown
     settings_menu: Option<(u8, String, usize, usize)>,
+    /// UI/UX 2a/2b: the HWND was created without a redirection bitmap, so
+    /// opacity is per-pixel content alpha, not a whole-window layered fade
+    composition_transparent: bool,
+    opacity_restart_noticed: bool,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -3592,6 +3596,8 @@ impl App {
             settings_query: String::new(),
             settings_focus: None,
             settings_menu: None,
+            composition_transparent: false,
+            opacity_restart_noticed: false,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -3744,7 +3750,7 @@ impl App {
     }
 
     /// Quake summon and the toast click: the window is being put on screen.
-    fn reveal_window(&self) {
+    fn reveal_window(&mut self) {
         self.hidden.set(false);
         self.minimized.set(false);
         self.occluded.set(false);
@@ -4042,7 +4048,50 @@ impl App {
     }
 
     #[cfg(windows)]
-    fn apply_opacity(&self) {
+    fn apply_opacity(&mut self) {
+        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let Some(w) = &self.window else { return };
+        let Ok(handle) = w.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::Win32(h) = handle.as_raw() else {
+            return;
+        };
+        let _ = h;
+        let level = self.config.opacity_level();
+        if self.composition_transparent {
+            // UI/UX 2a: only terminal content carries the alpha; chrome,
+            // margins and popups stay opaque (draw_opaque_backdrop).
+            let alpha = (level * 255.0).round() as u8;
+            if let Some(r) = self.renderer.as_mut() {
+                r.content_alpha = alpha;
+            }
+            self.apply_backdrop();
+            self.request_redraw();
+            return;
+        }
+        // An opaque-created window cannot fade per-pixel: a layered fade
+        // would ghost the chrome (the bug UI/UX 2a fixes). Transparency is
+        // a creation-time decision, so say so once instead of fading.
+        if level < 1.0 && !self.opacity_restart_noticed {
+            self.opacity_restart_noticed = true;
+            if let Some(h) = self.hwnd() {
+                toast::show(
+                    h,
+                    tr("الشفافية", "Transparency"),
+                    tr(
+                        "تُطبَّق الشفافية بعد إعادة التشغيل",
+                        "Transparency applies after restart",
+                    ),
+                );
+            }
+        }
+    }
+
+    /// UI/UX 2b: Mica behind the content on Win11; unsupported builds keep
+    /// the plain per-pixel see-through (clean fallback, no blur).
+    #[cfg(windows)]
+    fn apply_backdrop(&self) {
         use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
         let Some(w) = &self.window else { return };
         let Ok(handle) = w.window_handle() else {
@@ -4052,28 +4101,26 @@ impl App {
             return;
         };
         let hwnd = h.hwnd.get() as windows_sys::Win32::Foundation::HWND;
-        let alpha = (self.config.opacity_level() * 255.0).round() as u8;
-        // SAFETY: hwnd comes from winit's handle for self.window, which stays
-        // borrowed for this whole call, so it names our live top-level window.
-        // The GWL_EXSTYLE get/set and SetLayeredWindowAttributes take no pointers.
+        // DWMWA_SYSTEMBACKDROP_TYPE = 38; 0 = none, 2 = mica, 3 = acrylic
+        let value: u32 = if self.config.opacity_level() < 1.0 {
+            2
+        } else {
+            0
+        };
+        // SAFETY: hwnd names our live top-level window for this whole call;
+        // `value` is a readable u32, the size DWM expects for this attribute.
         unsafe {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{
-                GetWindowLongPtrW, SetLayeredWindowAttributes, SetWindowLongPtrW, GWL_EXSTYLE,
-                LWA_ALPHA, WS_EX_LAYERED,
-            };
-            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-            if alpha == 255 {
-                // fully opaque: drop the layered style (no compositing tax)
-                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & !(WS_EX_LAYERED as isize));
-            } else {
-                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
-                SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
-            }
+            windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+                hwnd,
+                38,
+                &value as *const u32 as *const core::ffi::c_void,
+                4,
+            );
         }
     }
 
     #[cfg(not(windows))]
-    fn apply_opacity(&self) {}
+    fn apply_opacity(&mut self) {}
 
     fn apply_window_frame(&self) {
         #[cfg(windows)]
@@ -11181,6 +11228,26 @@ impl App {
                     renderer.stress_reset_atlas();
                 }
                 renderer.begin_frame();
+                // UI/UX 2a: chrome, margins and divider gaps stay opaque;
+                // only pane interiors carry the opacity / DWM backdrop
+                let content_rects: Vec<render::Rect> = if tab.zoomed {
+                    rects
+                        .iter()
+                        .copied()
+                        .enumerate()
+                        .filter(|(i, _)| *i == tab.focused)
+                        .map(|(_, r)| r)
+                        .collect()
+                } else {
+                    rects.clone()
+                };
+                renderer.draw_opaque_backdrop(
+                    &mut verts,
+                    (0, 0, px.width as i32, px.height as i32),
+                    px.width as i32,
+                    px.height as i32,
+                    &content_rects,
+                );
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
@@ -11663,7 +11730,12 @@ impl App {
             .collect();
         let rendered = {
             let _span = crate::prof::span(1);
-            gpu.render(&verts, &quads, bg)
+            gpu.render(
+                &verts,
+                &quads,
+                bg,
+                self.renderer.as_ref().map_or(255, |r| r.content_alpha),
+            )
         };
         // `quads` holds references into `sprites`; end that borrow before the
         // scratch buffers move back into `self`.
@@ -11822,10 +11894,21 @@ impl ApplicationHandler<UserEvent> for App {
         // window carries one row of chrome instead of two. We draw the
         // caption buttons and handle drag/resize ourselves below.
         let mut attrs = Window::default_attributes().with_decorations(false);
+        // UI/UX 2a/2b: per-pixel transparency is a CREATION-time decision.
+        // With a redirection bitmap the composition visual blends against
+        // an opaque surface, and flipping WS_EX_NOREDIRECTIONBITMAP after
+        // the first show yields an invisible window (verified spike). So a
+        // config that starts below 100% opacity creates the HWND without
+        // one; 100% keeps the historical opaque path (and PrintWindow).
+        let transparent = self.config.opacity_level() < 1.0;
+        self.composition_transparent = transparent;
         #[cfg(windows)]
         {
             use winit::platform::windows::WindowAttributesExtWindows;
             attrs = attrs.with_undecorated_shadow(true);
+            if transparent {
+                attrs = attrs.with_no_redirection_bitmap(true);
+            }
         }
         attrs = attrs
             .with_title(elevate::window_title(self.elevated))
@@ -11879,14 +11962,14 @@ impl ApplicationHandler<UserEvent> for App {
             &window,
             self.proxy.clone(),
         ));
-        if show_now {
+        if show_now && !transparent {
             window.set_visible(true);
         }
         // winit turns the IME off on every new window: CJK input, the
         // emoji panel (Win+.) and dictation (Win+H) need it on
         window.set_ime_allowed(true);
         let px = window.inner_size();
-        let gpu = match gpu::Gpu::new(window.clone(), px.width, px.height) {
+        let gpu = match gpu::Gpu::new(window.clone(), px.width, px.height, transparent) {
             Ok(gpu) => gpu,
             Err(error) => {
                 self.startup_error = Some(format!("Could not initialize graphics: {error}"));
@@ -11894,6 +11977,11 @@ impl ApplicationHandler<UserEvent> for App {
                 return;
             }
         };
+        // the composition surface is configured: only now may a transparent
+        // window show, or DWM binds no visual and the window stays invisible
+        if show_now && transparent {
+            window.set_visible(true);
+        }
         crate::prof::mark("gpu ready");
         self.gpu = Some(gpu);
         self.window = Some(window.clone());
@@ -12144,6 +12232,12 @@ impl ApplicationHandler<UserEvent> for App {
                 let mut r = *r;
                 let colors = render::resolved_colors(&self.config);
                 r.set_colors(colors.bg, colors.fg, colors.palette);
+                // UI/UX 2a: a rebuilt renderer must keep the content alpha
+                r.content_alpha = if self.composition_transparent {
+                    (self.config.opacity_level() * 255.0).round() as u8
+                } else {
+                    255
+                };
                 term::set_query_colors(r.query_colors());
                 self.renderer = Some(r);
                 self.renderer_building = false;

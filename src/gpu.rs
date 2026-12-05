@@ -72,6 +72,11 @@ pub struct Gpu {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
+    /// UI/UX 2a/2b: the window was created without a redirection bitmap, so
+    /// the surface composites per-pixel alpha against the desktop / DWM
+    /// backdrop. The clear is transparent and only pane content carries the
+    /// user's opacity; chrome stays opaque.
+    transparent: bool,
     pipeline: wgpu::RenderPipeline,
     bind_group: wgpu::BindGroup,
     bgl: wgpu::BindGroupLayout,
@@ -100,7 +105,12 @@ pub struct ImageQuad<'a> {
 }
 
 impl Gpu {
-    pub fn new(window: Arc<Window>, width: u32, height: u32) -> Result<Self, String> {
+    pub fn new(
+        window: Arc<Window>,
+        width: u32,
+        height: u32,
+        transparent: bool,
+    ) -> Result<Self, String> {
         // DX12 first (native on Windows, fastest to initialize), GL as the
         // fallback when DX12 cannot make a device. This Windows build does
         // not enable wgpu's vulkan feature, so vulkan-1.dll is not opened.
@@ -166,7 +176,18 @@ impl Gpu {
             width: width.max(1),
             height: height.max(1),
             present_mode: wgpu::PresentMode::AutoVsync,
-            alpha_mode: caps.alpha_modes[0],
+            // UI/UX 2a/2b: premultiplied per-pixel alpha only when the HWND
+            // was created without a redirection bitmap; otherwise the
+            // historical opaque mode (M10 pixel-identical look).
+            alpha_mode: if transparent
+                && caps
+                    .alpha_modes
+                    .contains(&wgpu::CompositeAlphaMode::PreMultiplied)
+            {
+                wgpu::CompositeAlphaMode::PreMultiplied
+            } else {
+                caps.alpha_modes[0]
+            },
             view_formats: vec![],
             desired_maximum_frame_latency: 2,
         };
@@ -267,6 +288,7 @@ impl Gpu {
             device,
             queue,
             config,
+            transparent,
             pipeline,
             bind_group,
             bgl,
@@ -474,7 +496,13 @@ impl Gpu {
     /// Render one frame of quads (painter's order). Images are drawn first,
     /// with the same pipeline, so cell text and the cursor stay on top.
     /// BG is the clear color.
-    pub fn render(&mut self, verts: &[Vertex], images: &[ImageQuad<'_>], bg: (u8, u8, u8)) -> bool {
+    pub fn render(
+        &mut self,
+        verts: &[Vertex],
+        images: &[ImageQuad<'_>],
+        bg: (u8, u8, u8),
+        content_alpha: u8,
+    ) -> bool {
         use wgpu::util::DeviceExt;
         // wgpu 30 replaced Result<SurfaceTexture, SurfaceError> with an enum.
         // Suboptimal still carries a usable texture — render it rather than
@@ -531,11 +559,24 @@ impl Gpu {
                     // 2D surface texture: no 3D/array slice to select
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: bg.0 as f64 / 255.0,
-                            g: bg.1 as f64 / 255.0,
-                            b: bg.2 as f64 / 255.0,
-                            a: 1.0,
+                        // UI/UX 2a: on a composition window the clear IS the
+                        // content tint (premultiplied), below inline images;
+                        // the opaque complement verts cover chrome/margins.
+                        load: wgpu::LoadOp::Clear(if self.transparent {
+                            let a = content_alpha as f64 / 255.0;
+                            wgpu::Color {
+                                r: bg.0 as f64 / 255.0 * a,
+                                g: bg.1 as f64 / 255.0 * a,
+                                b: bg.2 as f64 / 255.0 * a,
+                                a,
+                            }
+                        } else {
+                            wgpu::Color {
+                                r: bg.0 as f64 / 255.0,
+                                g: bg.1 as f64 / 255.0,
+                                b: bg.2 as f64 / 255.0,
+                                a: 1.0,
+                            }
                         }),
                         store: wgpu::StoreOp::Store,
                     },
