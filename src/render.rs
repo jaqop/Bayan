@@ -2657,6 +2657,10 @@ pub struct Renderer {
     pub drag_tab_x: Option<i32>,
     /// rect of the pane a swap drag would drop onto, outlined (Phase C3a)
     pub pane_swap_rect: Option<Rect>,
+    /// M44: hint-jump chips `(pane rect, viewport row, logical col, label)`,
+    /// set while hints are armed and cleared with them. Empty on a still
+    /// frame, so the overlay costs nothing when idle (M14).
+    pub hint_chips: Vec<(Rect, usize, usize, String)>,
     /// fitted tab titles, keyed by (title, avail bits). A still frame must
     /// not re-measure prefixes into the shaped-run cache.
     title_fit: std::collections::HashMap<(String, u32), String>,
@@ -2884,6 +2888,7 @@ impl Renderer {
             cell_w,
             cell_h: metrics.line_height,
             hover_tab: None,
+            hint_chips: Vec::new(),
             drag_tab_x: None,
             pane_swap_rect: None,
             title_fit: std::collections::HashMap::new(),
@@ -8236,6 +8241,10 @@ impl Renderer {
             push_rect(out, whole, x + w - t, y, t, h, c);
         }
 
+        // M44: hint-jump chips over link starts, after the grid like the
+        // swap outline, anchored through the shaped cell geometry.
+        self.draw_hint_chips(out, whole);
+
         if let Some((tx, full)) = tip {
             self.draw_title_tip(out, whole, width, tx, &full);
         }
@@ -8565,6 +8574,37 @@ impl Renderer {
             c4(self.surface((0x1c, 0x21, 0x28)), 245),
         );
         self.draw_run(&segs, true, out, whole, (x + pad) as f32, y + 4, 1.0);
+    }
+
+    /// M44: one chip per hint label at its link's first cell. The anchor comes
+    /// from the shaped cell geometry the hit-test uses, so an RTL row lands on
+    /// the glyph; a grid row falls back to column-exact math. Nothing is drawn
+    /// while `hint_chips` is empty, so an idle frame pays nothing (M14).
+    fn draw_hint_chips(&mut self, out: &mut Vec<Vertex>, whole: Rect) {
+        let chips = self.hint_chips.clone();
+        for (pane, row, col, label) in chips {
+            let x = self
+                .cell_geometry
+                .get(&(pane, row, col))
+                .and_then(|g| g.first().map(|b| b.0))
+                .unwrap_or(pane.0 + (col as f32 * self.cell_w).round() as i32);
+            let y = pane.1 + (row as f32 * self.cell_h).round() as i32;
+            let segs = [Seg::plain(label, self.card_ink())];
+            let tw = self.measure(&segs, true);
+            let pad = 3;
+            let w = tw.ceil() as i32 + pad * 2;
+            let h = self.cell_h.ceil() as i32;
+            push_rect(
+                out,
+                whole,
+                x,
+                y,
+                w,
+                h,
+                c4(self.surface((0x1c, 0x21, 0x28)), 235),
+            );
+            self.draw_run(&segs, true, out, whole, (x + pad) as f32, y, 1.0);
+        }
     }
 
     /// Pixel size of the \u{00d7}-style close control on a tab.
@@ -13611,6 +13651,31 @@ mod cache_tests {
         assert_eq!(strips(&mut r).len(), 4, "four border strips");
         r.pane_swap_rect = None;
         assert!(strips(&mut r).is_empty(), "outline cleared on release");
+    }
+
+    /// M44: a hint chip draws at its column on a grid row, and clearing the
+    /// chips removes it — the overlay costs nothing on a still frame.
+    #[test]
+    fn hint_chips_draw_at_their_cell_and_clear() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let verts = |r: &mut Renderer| -> usize {
+            let tab = TabInfo {
+                title: "x".into(),
+                color: None,
+                busy: false,
+                attention: false,
+                active: true,
+                progress: None,
+            };
+            let mut out = Vec::new();
+            r.draw_chrome(&mut out, 800, 400, &[tab], None, false, None);
+            out.len()
+        };
+        let base = verts(&mut r);
+        r.hint_chips = vec![((10, 40, 200, 100), 0, 2, "a".into())];
+        assert!(verts(&mut r) > base, "chip drawn while armed");
+        r.hint_chips = Vec::new();
+        assert_eq!(verts(&mut r), base, "chip cleared with the hints");
     }
 
     /// Solid rects always reference page 0 (the white texel lives there).

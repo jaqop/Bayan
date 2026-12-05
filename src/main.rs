@@ -2745,6 +2745,38 @@ fn fuzzy_score(q: &str, label: &str) -> Option<i32> {
     Some(score)
 }
 
+/// M44: hint-jump labels over the focused pane's visible links. Chips hold
+/// owned spans captured at arm time; `invalidate_focused_links` drops the
+/// whole state whenever the link cache goes stale (damage, scroll, relayout),
+/// so a chip can never point at a row that moved under it.
+struct HintState {
+    chips: Vec<HintChip>,
+    prefix: String,
+}
+
+struct HintChip {
+    row: usize,
+    col: usize,
+    label: String,
+    span: link::LinkSpan,
+}
+
+/// What the renderer draws: pane rect, viewport row, logical col, label.
+type HintChipView = (render::Rect, usize, usize, String);
+
+/// Unique prefix-free lowercase labels: a..z for a small viewport, otherwise
+/// two letters throughout, so a typed prefix always narrows to one chip.
+fn hint_labels(n: usize) -> Vec<String> {
+    let letter = |i: usize| char::from(b'a' + (i % 26) as u8);
+    if n <= 26 {
+        (0..n).map(|i| letter(i).to_string()).collect()
+    } else {
+        (0..n)
+            .map(|i| format!("{}{}", letter(i / 26), letter(i)))
+            .collect()
+    }
+}
+
 /// Ctrl+Shift+P: type to filter, arrows to move, Enter to run.
 struct Palette {
     query: String,
@@ -3042,6 +3074,7 @@ struct App {
     /// even when no wheel notch is still easing.
     alt_seen: std::collections::HashMap<u64, bool>,
     search: Option<SearchState>,
+    hints: Option<HintState>,
     clipboard: Option<arboard::Clipboard>,
     /// Claude mode follows (alt screen + claude command) automatically;
     /// F2 switches to manual and back (EasyTer's toggle semantics).
@@ -3374,6 +3407,7 @@ impl App {
             smooth_at: None,
             alt_seen: std::collections::HashMap::new(),
             search: None,
+            hints: None,
             clipboard: None,
             auto_follow: true,
             claude_manual: false,
@@ -4909,6 +4943,7 @@ impl App {
                 }
                 self.remove_pane(ti, pi, el);
             }
+            HintJump => self.arm_hints(),
             Search | SearchRegex => {
                 let (selected, restore) = self.focused_pane().map_or((None, false), |pane| {
                     pane.session.selection_seed(pane.visual_selection.as_ref())
@@ -8894,6 +8929,7 @@ impl App {
             // same kind of overlay: a Ctrl+click under either must not open.
             || self.pending_paste.is_some()
             || self.blocked_link.is_some()
+            || self.hints.is_some()
     }
 
     fn clear_link_hover(&mut self) {
@@ -8931,6 +8967,8 @@ impl App {
         if let Some(id) = self.focused_pane_id() {
             self.link_cache.invalidate_pane(id);
         }
+        // M44: the chips' spans are only valid while the link cache is.
+        self.cancel_hints();
     }
 
     fn focused_pane_id(&self) -> Option<u64> {
@@ -10130,6 +10168,131 @@ impl App {
                 Some(c) => SearchStatus::Counted(c),
                 None => SearchStatus::BadPattern,
             };
+        }
+    }
+
+    /// M44: label every visible link of the focused pane and own the keys
+    /// until a label completes, Esc cancels, or the links go stale.
+    fn arm_hints(&mut self) {
+        let Some(id) = self.focused_pane_id() else {
+            return;
+        };
+        let Some(rect) = self
+            .tabs
+            .get(self.active)
+            .and_then(|t| self.pane_rects().get(t.focused).copied())
+        else {
+            return;
+        };
+        let cell_h = self.renderer.as_ref().map(|r| r.cell_h).unwrap_or(0.0);
+        if cell_h <= 0.0 {
+            return;
+        }
+        let rows = (rect.3 as f32 / cell_h).floor() as usize;
+        let mut chips: Vec<HintChip> = Vec::new();
+        for row in 0..rows {
+            for span in self.links_on(id, row as i32) {
+                chips.push(HintChip {
+                    row,
+                    col: span.start_col,
+                    label: String::new(),
+                    span,
+                });
+            }
+        }
+        chips.truncate(26 * 26);
+        if chips.is_empty() {
+            return;
+        }
+        let labels = hint_labels(chips.len());
+        for (chip, label) in chips.iter_mut().zip(labels) {
+            chip.label = label;
+        }
+        self.hints = Some(HintState {
+            chips,
+            prefix: String::new(),
+        });
+        self.sync_hint_chips();
+        self.request_redraw();
+    }
+
+    /// The chips still matching the typed prefix, handed to the renderer.
+    fn sync_hint_chips(&mut self) {
+        let rect = self
+            .tabs
+            .get(self.active)
+            .and_then(|t| self.pane_rects().get(t.focused).copied());
+        let chips: Vec<HintChipView> = match (&self.hints, rect) {
+            (Some(h), Some(rect)) => h
+                .chips
+                .iter()
+                .filter(|c| c.label.starts_with(&h.prefix))
+                .map(|c| (rect, c.row, c.col, c.label.clone()))
+                .collect(),
+            _ => Vec::new(),
+        };
+        if let Some(r) = self.renderer.as_mut() {
+            r.hint_chips = chips;
+        }
+    }
+
+    /// M44: a letter narrows the labels; one match opens its link through the
+    /// same route a Ctrl+click uses, none cancels, Esc always cancels.
+    pub(crate) fn hint_input(&mut self, event: &KeyEvent) {
+        if matches!(event.logical_key, Key::Named(NamedKey::Escape)) {
+            self.cancel_hints();
+            return;
+        }
+        let Some(c) = event.text.as_ref().and_then(|t| t.chars().next()) else {
+            return;
+        };
+        let c = c.to_ascii_lowercase();
+        if !c.is_ascii_alphabetic() {
+            return;
+        }
+        enum Next {
+            Cancel,
+            Narrow,
+            Open(link::LinkSpan),
+        }
+        let next = {
+            let Some(h) = self.hints.as_mut() else {
+                return;
+            };
+            h.prefix.push(c);
+            let mut matching = h.chips.iter().filter(|ch| ch.label.starts_with(&h.prefix));
+            match (matching.next(), matching.next()) {
+                (None, _) => Next::Cancel,
+                (Some(one), None) => Next::Open(one.span.clone()),
+                _ => Next::Narrow,
+            }
+        };
+        match next {
+            Next::Cancel => self.cancel_hints(),
+            Next::Narrow => {
+                self.sync_hint_chips();
+                self.request_redraw();
+            }
+            Next::Open(span) => {
+                self.cancel_hints();
+                let action = span.activate(
+                    None,
+                    elevate::configured_editor(self.elevated, self.config.editor.as_deref()),
+                );
+                match action {
+                    link::Action::Refuse { reason, shown } => self.refuse_link(reason, &shown),
+                    other => self.spawn_link_open(other),
+                }
+            }
+        }
+    }
+
+    fn cancel_hints(&mut self) {
+        if self.hints.take().is_some() {
+            if let Some(r) = self.renderer.as_mut() {
+                r.hint_chips = Vec::new();
+            }
+            self.request_redraw();
         }
     }
 
@@ -14163,6 +14326,23 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         );
         assert!(fuzzy_score("xyz", "split pane").is_none());
         assert!(fuzzy_score("", "anything").is_some());
+    }
+
+    #[test]
+    fn hint_labels_are_unique_and_prefix_free() {
+        assert_eq!(hint_labels(3), vec!["a", "b", "c"]);
+        let big = hint_labels(30);
+        assert_eq!(big.len(), 30);
+        let mut set = std::collections::HashSet::new();
+        for l in &big {
+            assert!(set.insert(l.clone()), "duplicate label");
+            assert_eq!(l.len(), 2);
+        }
+        for a in &big {
+            for b in &big {
+                assert!(a == b || !b.starts_with(a.as_str()), "{a} prefixes {b}");
+            }
+        }
     }
 
     #[test]

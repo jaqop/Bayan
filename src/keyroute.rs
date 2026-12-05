@@ -32,6 +32,8 @@ pub(crate) enum KeyOwner {
     Shortcuts,
     Settings,
     Cockpit,
+    /// Hint-jump labels over the focused pane's links (`main.rs`).
+    Hints,
     Search,
     /// The focused pane is in copy mode (`copymode.rs`).
     CopyMode,
@@ -48,6 +50,7 @@ pub(crate) struct Open {
     pub shortcuts: bool,
     pub settings: bool,
     pub cockpit: bool,
+    pub hints: bool,
     pub search: bool,
     pub copy_mode: bool,
 }
@@ -64,6 +67,7 @@ pub(crate) fn key_owner(open: &Open) -> Option<KeyOwner> {
         (open.shortcuts, KeyOwner::Shortcuts),
         (open.settings, KeyOwner::Settings),
         (open.cockpit, KeyOwner::Cockpit),
+        (open.hints, KeyOwner::Hints),
         (open.search, KeyOwner::Search),
         (open.copy_mode, KeyOwner::CopyMode),
     ]
@@ -94,6 +98,8 @@ pub(crate) fn commit_target(owner: Option<KeyOwner>) -> CommitTo {
             | KeyOwner::Shortcuts
             | KeyOwner::Settings
             | KeyOwner::Cockpit
+            // hint labels are consumed by the jump, never typed
+            | KeyOwner::Hints
             // copy mode moves a cursor over the scrollback; nothing is typed
             | KeyOwner::CopyMode,
         ) => CommitTo::Drop,
@@ -322,6 +328,7 @@ impl App {
             shortcuts: self.shortcuts.is_some(),
             settings: self.settings.is_some(),
             cockpit: self.cockpit,
+            hints: self.hints.is_some(),
             search: self.search.is_some(),
             copy_mode: self.term_mode().contains(TermMode::VI),
         }
@@ -496,6 +503,7 @@ impl App {
             KeyOwner::Shortcuts => self.shortcuts_input(event, el),
             KeyOwner::Settings => self.settings_input(event),
             KeyOwner::Cockpit => self.cockpit_input(event),
+            KeyOwner::Hints => self.hint_input(event),
             KeyOwner::Search => self.search_input(event, shift),
             KeyOwner::CopyMode => self.copy_mode_key(event, shift),
         }
@@ -1076,6 +1084,7 @@ mod tests {
             shortcuts: true,
             settings: true,
             cockpit: true,
+            hints: true,
             search: true,
             copy_mode: true,
         };
@@ -1088,6 +1097,7 @@ mod tests {
             KeyOwner::Shortcuts,
             KeyOwner::Settings,
             KeyOwner::Cockpit,
+            KeyOwner::Hints,
             KeyOwner::Search,
             KeyOwner::CopyMode,
         ];
@@ -1104,6 +1114,7 @@ mod tests {
                 KeyOwner::Shortcuts => open.shortcuts = false,
                 KeyOwner::Settings => open.settings = false,
                 KeyOwner::Cockpit => open.cockpit = false,
+                KeyOwner::Hints => open.hints = false,
                 KeyOwner::Search => open.search = false,
                 KeyOwner::CopyMode => open.copy_mode = false,
             }

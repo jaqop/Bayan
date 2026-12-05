@@ -51,10 +51,11 @@ pub enum Action {
     DuplicateTab,
     MoveTabBack,
     MoveTabForward,
+    HintJump,
 }
 
 impl Action {
-    pub const ALL: [Action; 38] = [
+    pub const ALL: [Action; 39] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
@@ -93,6 +94,7 @@ impl Action {
         Action::DuplicateTab,
         Action::MoveTabBack,
         Action::MoveTabForward,
+        Action::HintJump,
     ];
 
     /// The config.json key.
@@ -136,6 +138,7 @@ impl Action {
             Action::DuplicateTab => "duplicate-tab",
             Action::MoveTabBack => "move-tab-back",
             Action::MoveTabForward => "move-tab-forward",
+            Action::HintJump => "hint-jump",
         }
     }
 
@@ -207,6 +210,7 @@ impl Action {
             Action::MoveTabForward => {
                 crate::lang::pick(lang, "نقل التبويب لليمين", "Move tab right")
             }
+            Action::HintJump => crate::lang::pick(lang, "قفز إلى رابط", "Hint jump"),
         }
     }
 
@@ -299,6 +303,9 @@ impl Action {
                 alt: true,
                 key: Right,
             },
+            // Q for quick-jump: H is clear-scrollback, and Ctrl+Alt would
+            // collide with AltGr on Arabic layouts.
+            Action::HintJump => c(true, true, Letter('q')),
         }
     }
 }
