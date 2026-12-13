@@ -3986,6 +3986,108 @@ impl App {
         self.request_redraw();
     }
 
+    /// Wheel speed presets (percent of the historical three lines a notch).
+    /// Read per wheel event, so no rebuild — the next notch already uses it.
+    fn change_wheel_speed(&mut self, dir: i32) {
+        let cur = (self.config.wheel_multiplier() * 100.0).round() as u32;
+        let n = step_preset(&config::WHEEL_SPEED_STEPS, cur, dir);
+        self.remember(n as f32 / 100.0, |c, v| c.scroll.wheel_multiplier = Some(v));
+        self.request_redraw();
+    }
+
+    /// Trim trailing whitespace on copy, independent of `copy.clean`.
+    fn toggle_copy_trim_trailing(&mut self) {
+        let on = !self.config.copy_trim_trailing_on();
+        self.remember(on, |c, v| c.copy_trim_trailing = Some(v));
+        self.request_redraw();
+    }
+
+    /// The paste confirm-card character limit. Read per paste, so no rebuild.
+    fn change_paste_warn(&mut self, dir: i32) {
+        let cur = self.config.paste_warn_chars() as u32;
+        let n = step_preset(&config::PASTE_WARN_STEPS, cur, dir);
+        self.remember(n, |c, v| c.paste_warn_chars = Some(v));
+        self.request_redraw();
+    }
+
+    /// Inactive-pane dim strength. The renderer stores it, so a change
+    /// rebuilds (the same path ligatures and the cursor trail use).
+    fn change_inactive_dim(&mut self, dir: i32) {
+        let cur = self.config.inactive_dim_alpha();
+        let n = step_preset(&config::INACTIVE_DIM_STEPS, cur, dir);
+        self.remember(n, |c, v| c.inactive_dim = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Where a new tab lands: after the current tab, or appended at the end.
+    fn set_new_tab_position(&mut self, after_current: bool) {
+        let v = if after_current {
+            "after_current"
+        } else {
+            "end"
+        };
+        self.remember(v.to_string(), |c, v| c.new_tab_position = Some(v));
+        self.request_redraw();
+    }
+
+    /// Keep the window topmost. Applied live through SetWindowPos; never
+    /// touches opacity or the layered window.
+    fn toggle_always_on_top(&mut self) {
+        let on = !self.config.always_on_top_on();
+        self.remember(on, |c, v| c.always_on_top = Some(v));
+        self.apply_always_on_top();
+        self.request_redraw();
+    }
+
+    /// How the first window opens. Read once at creation, so this saves the
+    /// choice for the next launch (F11 still toggles fullscreen live).
+    fn set_startup_mode(&mut self, mode: config::StartupMode) {
+        self.remember(mode.as_str().to_string(), |c, v| c.startup_mode = Some(v));
+        self.request_redraw();
+    }
+
+    /// Bar/underline cursor thickness percent. Renderer-stored, so rebuild.
+    fn change_cursor_thickness(&mut self, dir: i32) {
+        let cur = self.config.cursor_thickness_pct();
+        let n = step_preset(&config::CURSOR_THICK_STEPS, cur, dir);
+        self.remember(n, |c, v| c.cursor_thickness = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// HWND_TOPMOST / HWND_NOTOPMOST from `always_on_top`. Size, position and
+    /// activation are left alone (SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE).
+    #[cfg(windows)]
+    fn apply_always_on_top(&self) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        };
+        let Some(hwnd) = self.hwnd() else { return };
+        let insert_after = if self.config.always_on_top_on() {
+            HWND_TOPMOST
+        } else {
+            HWND_NOTOPMOST
+        };
+        // SAFETY: hwnd is this window's live handle from self.hwnd(); the
+        // SWP flags leave the rectangle and activation untouched, and the
+        // zero x/y/cx/cy are ignored under SWP_NOMOVE | SWP_NOSIZE.
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                insert_after,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn apply_always_on_top(&self) {}
+
     /// Window opacity via the layered-window alpha (whole window, text
     /// included — per-pixel background alpha needs a transparent swapchain,
     /// which DX12 flip-model doesn't offer wgpu today).
@@ -5640,6 +5742,10 @@ impl App {
         let language = decision.plan.language && runtime.lang() != self.config.lang();
         // the bar's side and width decide the gutter, so the grid moves
         let bar_moved = runtime.scrollbar != self.config.scrollbar;
+        // renderer-stored appearance: a file edit rebuilds like a panel edit
+        let appearance_changed = self.config.inactive_dim_alpha() != runtime.inactive_dim_alpha()
+            || self.config.cursor_thickness_pct() != runtime.cursor_thickness_pct();
+        let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         self.config = runtime;
         // `profiles` is live: the picker, the palette and the next `-p`
         // lookup all read the rebuilt merged list. An elevated window never
@@ -5666,7 +5772,10 @@ impl App {
         if decision.plan.opacity {
             self.apply_opacity();
         }
-        let rebuild = decision.plan.font || decision.plan.colors;
+        if topmost_changed {
+            self.apply_always_on_top();
+        }
+        let rebuild = decision.plan.font || decision.plan.colors || appearance_changed;
         if rebuild {
             self.rebuild_renderer();
         } else if decision.plan.padding || decision.plan.hide_bar || bar_moved {
@@ -6006,6 +6115,39 @@ impl App {
             self.toggle_hide_bar();
         } else if render::rect_hit(lay.close_toggle, px, py) {
             self.toggle_confirm_close();
+        } else if render::rect_hit(lay.wheel_speed_minus, px, py) {
+            self.change_wheel_speed(-1);
+        } else if render::rect_hit(lay.wheel_speed_plus, px, py) {
+            self.change_wheel_speed(1);
+        } else if render::rect_hit(lay.trim_toggle, px, py) {
+            self.toggle_copy_trim_trailing();
+        } else if render::rect_hit(lay.paste_minus, px, py) {
+            self.change_paste_warn(-1);
+        } else if render::rect_hit(lay.paste_plus, px, py) {
+            self.change_paste_warn(1);
+        } else if let Some(i) = lay
+            .newtab_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            // segment 0 = end, segment 1 = after the current tab
+            self.set_new_tab_position(i == 1);
+        } else if let Some(i) = lay
+            .startup_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            self.set_startup_mode(config::StartupMode::ALL[i]);
+        } else if render::rect_hit(lay.topmost_toggle, px, py) {
+            self.toggle_always_on_top();
+        } else if render::rect_hit(lay.dim_minus, px, py) {
+            self.change_inactive_dim(-1);
+        } else if render::rect_hit(lay.dim_plus, px, py) {
+            self.change_inactive_dim(1);
+        } else if render::rect_hit(lay.thick_minus, px, py) {
+            self.change_cursor_thickness(-1);
+        } else if render::rect_hit(lay.thick_plus, px, py) {
+            self.change_cursor_thickness(1);
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -6093,6 +6235,10 @@ impl App {
                                 l.pad_minus,
                                 l.opacity_minus,
                                 l.shell_prev,
+                                l.wheel_speed_minus,
+                                l.paste_minus,
+                                l.dim_minus,
+                                l.thick_minus,
                             ];
                             let plus = [
                                 l.font_next,
@@ -6102,6 +6248,10 @@ impl App {
                                 l.pad_plus,
                                 l.opacity_plus,
                                 l.shell_next,
+                                l.wheel_speed_plus,
+                                l.paste_plus,
+                                l.dim_plus,
+                                l.thick_plus,
                             ];
                             if let Some(i) = minus.iter().position(|&m| m == r) {
                                 if right {
@@ -6575,19 +6725,29 @@ impl App {
         // this becomes the active tab without switch_tab, so a button
         // held on the previous tab has to go up first
         self.abandon_mouse();
-        self.tabs.push(Tab {
-            group,
-            panes: vec![pane],
-            layout: layout::Node::single(),
-            focused: 0,
-            title,
-            name: name.and_then(|n| clean_tab_name(&n)),
-            attention: false,
-            broadcast: false,
-            zoomed: false,
-            profile,
-        });
-        self.active = self.tabs.len() - 1;
+        // `new_tab_position` lands it after the tab on screen, or appends
+        // at the end (the historical behavior).
+        let at = groups::insert_index(
+            self.config.new_tab_after_current(),
+            self.active,
+            self.tabs.len(),
+        );
+        self.tabs.insert(
+            at,
+            Tab {
+                group,
+                panes: vec![pane],
+                layout: layout::Node::single(),
+                focused: 0,
+                title,
+                name: name.and_then(|n| clean_tab_name(&n)),
+                attention: false,
+                broadcast: false,
+                zoomed: false,
+                profile,
+            },
+        );
+        self.active = at;
         self.mru.touch(self.active);
         self.enter_tab();
         self.relayout_active();
@@ -9919,6 +10079,15 @@ impl App {
                 pane.visual_selection = None;
             }
         }
+        // `copy.trim_trailing` is independent of `copy.clean`: it strips the
+        // trailing blanks of every line on the final clipboard text.
+        let text = text.map(|t| {
+            if self.config.copy_trim_trailing_on() {
+                copyclean::trim_trailing_whitespace(&t)
+            } else {
+                t
+            }
+        });
         if let Some(text) = text.filter(|text| !text.is_empty()) {
             self.set_clipboard(text);
             true
@@ -10174,7 +10343,9 @@ impl App {
     }
 
     fn arm_pending(&mut self, kind: PendingKind, txt: String, fallback: Option<term::PasteRisk>) {
-        let (lines, chars, mut reason) = if let Some(g) = term::needs_paste_guard(&txt) {
+        let (lines, chars, mut reason) = if let Some(g) =
+            term::needs_paste_guard_with_limit(&txt, self.config.paste_warn_chars())
+        {
             (g.lines, g.chars, g.risk.label().to_string())
         } else if let Some(risk) = fallback {
             (1, txt.chars().count(), risk.label().to_string())
@@ -11494,6 +11665,15 @@ impl App {
                             ),
                             hide_single_tab: self.config.hide_single_tab_on(),
                             confirm_close: self.config.confirm_close_on(),
+                            wheel_speed_pct: (self.config.wheel_multiplier() * 100.0).round()
+                                as i32,
+                            copy_trim_trailing: self.config.copy_trim_trailing_on(),
+                            paste_warn_chars: self.config.paste_warn_chars(),
+                            new_tab_after_current: self.config.new_tab_after_current(),
+                            startup_mode: self.config.startup_mode(),
+                            always_on_top: self.config.always_on_top_on(),
+                            inactive_dim: self.config.inactive_dim_alpha(),
+                            cursor_thickness_pct: self.config.cursor_thickness_pct(),
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,
@@ -11943,9 +12123,13 @@ impl ApplicationHandler<UserEvent> for App {
         }
         // `--maximized` wins over the saved state. `normal_geom` above is
         // untouched, so "restore down" still lands on yesterday's rectangle.
-        if self.start_maximized {
+        // Absent the CLI flag, `startup_mode` supplies the default.
+        let startup = self.config.startup_mode();
+        if self.start_maximized || startup == config::StartupMode::Maximized {
             attrs = attrs.with_maximized(true);
         }
+        let startup_fullscreen =
+            !self.start_maximized && startup == config::StartupMode::Fullscreen;
         let window = match el.create_window(attrs) {
             Ok(window) => Arc::new(window),
             Err(error) => {
@@ -11991,6 +12175,12 @@ impl ApplicationHandler<UserEvent> for App {
         self.show_next_lua_card();
         self.apply_opacity(); // the configured window alpha, from frame one
         self.apply_window_frame();
+        // `startup_mode = fullscreen` opens borderless on this monitor; F11
+        // toggles it back. `always_on_top` is live from the first frame.
+        if startup_fullscreen {
+            window.set_fullscreen(Some(winit::window::Fullscreen::Borderless(None)));
+        }
+        self.apply_always_on_top();
         #[cfg(windows)]
         if let Some(h) = self.hwnd() {
             // the tray icon: toast anchor + summon target

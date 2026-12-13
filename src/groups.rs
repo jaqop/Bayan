@@ -133,6 +133,18 @@ impl Groups {
     }
 }
 
+/// Where a new tab lands in the flat list. `after_current` inserts it right
+/// after the tab on screen (`active`); otherwise it appends at `len`, the
+/// historical behavior. The index is clamped so an empty or stale `active`
+/// still yields a valid insertion point.
+pub fn insert_index(after_current: bool, active: usize, len: usize) -> usize {
+    if after_current {
+        active.saturating_add(1).min(len)
+    } else {
+        len
+    }
+}
+
 /// Indices (into the flat tab list) of group `gid`'s tabs, in list order.
 pub fn members(tab_groups: &[u32], gid: u32) -> Vec<usize> {
     tab_groups
@@ -226,6 +238,21 @@ mod tests {
         let mut g = g;
         assert_eq!(g.add(), 2, "new ids continue after the saved ones");
         assert_eq!(Groups::restored(Vec::new()).len(), 1);
+    }
+
+    #[test]
+    fn new_tab_insert_index_appends_or_follows_the_active_tab() {
+        // default: append at the end, whatever the active tab is
+        assert_eq!(insert_index(false, 0, 3), 3);
+        assert_eq!(insert_index(false, 2, 3), 3);
+        // after_current: right after the tab on screen
+        assert_eq!(insert_index(true, 0, 3), 1);
+        assert_eq!(insert_index(true, 2, 3), 3);
+        // the first tab of an empty list lands at 0 either way
+        assert_eq!(insert_index(true, 0, 0), 0);
+        assert_eq!(insert_index(false, 0, 0), 0);
+        // a stale active index past the end clamps to a valid append
+        assert_eq!(insert_index(true, 9, 3), 3);
     }
 
     #[test]

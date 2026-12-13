@@ -413,6 +413,48 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.keyboard,
             &mut overrode,
         ),
+        startup_mode: merge_field(
+            &base.startup_mode,
+            &live.startup_mode,
+            &file.startup_mode,
+            &mut overrode,
+        ),
+        copy_trim_trailing: merge_field(
+            &base.copy_trim_trailing,
+            &live.copy_trim_trailing,
+            &file.copy_trim_trailing,
+            &mut overrode,
+        ),
+        paste_warn_chars: merge_field(
+            &base.paste_warn_chars,
+            &live.paste_warn_chars,
+            &file.paste_warn_chars,
+            &mut overrode,
+        ),
+        inactive_dim: merge_field(
+            &base.inactive_dim,
+            &live.inactive_dim,
+            &file.inactive_dim,
+            &mut overrode,
+        ),
+        new_tab_position: merge_field(
+            &base.new_tab_position,
+            &live.new_tab_position,
+            &file.new_tab_position,
+            &mut overrode,
+        ),
+        always_on_top: merge_field(
+            &base.always_on_top,
+            &live.always_on_top,
+            &file.always_on_top,
+            &mut overrode,
+        ),
+        cursor_thickness: merge_field(
+            &base.cursor_thickness,
+            &live.cursor_thickness,
+            &file.cursor_thickness,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }

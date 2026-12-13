@@ -1193,6 +1193,34 @@ pub struct SettingsLayout {
     pub appearance_label_y: i32,
     /// segmented control, left→right: النظام، داكن، فاتح
     pub appearance_btns: [Rect; 3],
+    /// wheel speed stepper (Behavior)
+    pub wheel_speed_label_y: i32,
+    pub wheel_speed_minus: Rect,
+    pub wheel_speed_plus: Rect,
+    /// trim trailing whitespace on copy (Behavior)
+    pub trim_label_y: i32,
+    pub trim_toggle: Rect,
+    /// large-paste warn limit stepper (Behavior)
+    pub paste_label_y: i32,
+    pub paste_minus: Rect,
+    pub paste_plus: Rect,
+    /// new-tab position, left→right: [end, after current] (Behavior)
+    pub newtab_label_y: i32,
+    pub newtab_btns: [Rect; 2],
+    /// startup mode, left→right: [normal, maximized, fullscreen] (System)
+    pub startup_label_y: i32,
+    pub startup_btns: [Rect; 3],
+    /// always on top (System)
+    pub topmost_label_y: i32,
+    pub topmost_toggle: Rect,
+    /// inactive-pane dim stepper (Appearance)
+    pub dim_label_y: i32,
+    pub dim_minus: Rect,
+    pub dim_plus: Rect,
+    /// cursor thickness stepper (Appearance)
+    pub thick_label_y: i32,
+    pub thick_minus: Rect,
+    pub thick_plus: Rect,
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1231,6 +1259,14 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
             "تأكيد الإغلاق أثناء أمر جارٍ",
             "Confirm close while a command runs",
         ),
+        16 => crate::lang::tr("سرعة التمرير", "Scroll speed"),
+        17 => crate::lang::tr("تشذيب المسافات عند النسخ", "Trim trailing space on copy"),
+        18 => crate::lang::tr("حدّ تحذير اللصق الكبير", "Large-paste warn limit"),
+        19 => crate::lang::tr("موضع التبويب الجديد", "New tab position"),
+        20 => crate::lang::tr("وضع بدء التشغيل", "Startup mode"),
+        21 => crate::lang::tr("دائمًا في المقدّمة", "Always on top"),
+        22 => crate::lang::tr("تعتيم اللوحات غير النشطة", "Dim inactive panes"),
+        23 => crate::lang::tr("سماكة المؤشّر", "Cursor thickness"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1311,12 +1347,37 @@ impl SettingsLayout {
         self.close_toggle = sr(self.close_toggle);
         self.appearance_label_y = sy(self.appearance_label_y);
         self.appearance_btns = self.appearance_btns.map(sr);
+        self.wheel_speed_label_y = sy(self.wheel_speed_label_y);
+        self.wheel_speed_minus = sr(self.wheel_speed_minus);
+        self.wheel_speed_plus = sr(self.wheel_speed_plus);
+        self.trim_label_y = sy(self.trim_label_y);
+        self.trim_toggle = sr(self.trim_toggle);
+        self.paste_label_y = sy(self.paste_label_y);
+        self.paste_minus = sr(self.paste_minus);
+        self.paste_plus = sr(self.paste_plus);
+        self.newtab_label_y = sy(self.newtab_label_y);
+        self.newtab_btns = self.newtab_btns.map(sr);
+        self.startup_label_y = sy(self.startup_label_y);
+        self.startup_btns = self.startup_btns.map(sr);
+        self.topmost_label_y = sy(self.topmost_label_y);
+        self.topmost_toggle = sr(self.topmost_toggle);
+        self.dim_label_y = sy(self.dim_label_y);
+        self.dim_minus = sr(self.dim_minus);
+        self.dim_plus = sr(self.dim_plus);
+        self.thick_label_y = sy(self.thick_label_y);
+        self.thick_minus = sr(self.thick_minus);
+        self.thick_plus = sr(self.thick_plus);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
         }
         self.close_toggle = clamp_rect_bottom(self.close_toggle, limit);
         self.appearance_btns = self.appearance_btns.map(|r| clamp_rect_bottom(r, limit));
+        self.startup_btns = self.startup_btns.map(|r| clamp_rect_bottom(r, limit));
+        self.newtab_btns = self.newtab_btns.map(|r| clamp_rect_bottom(r, limit));
+        self.topmost_toggle = clamp_rect_bottom(self.topmost_toggle, limit);
+        self.thick_plus = clamp_rect_bottom(self.thick_plus, limit);
+        self.thick_minus = clamp_rect_bottom(self.thick_minus, limit);
     }
 }
 
@@ -1350,6 +1411,15 @@ pub struct SettingsView<'a> {
     pub shell: &'a str,
     pub hide_single_tab: bool,
     pub confirm_close: bool,
+    /// wheel speed, percent (100 = three lines a notch)
+    pub wheel_speed_pct: i32,
+    pub copy_trim_trailing: bool,
+    pub paste_warn_chars: usize,
+    pub new_tab_after_current: bool,
+    pub startup_mode: crate::config::StartupMode,
+    pub always_on_top: bool,
+    pub inactive_dim: u32,
+    pub cursor_thickness_pct: u32,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -2640,6 +2710,12 @@ pub struct Renderer {
     /// Optional short cursor trail, read from config when this renderer is
     /// built. A trail change rebuilds through the cursor plan.
     pub cursor_trail: bool,
+    /// Inactive-pane overlay alpha (0..=120), read from config at build.
+    /// High Contrast scales it to its own stronger dim. A change rebuilds.
+    inactive_dim: u32,
+    /// Bar/underline cursor thickness percent (100 = historical), read from
+    /// config at build. A change rebuilds.
+    cursor_thickness: u32,
     /// End of the tabs in the last painted bar, shared with menu hit testing.
     shell_menu_end: i32,
     /// IME composition text, drawn at the focused cursor. winit keeps the
@@ -2905,6 +2981,8 @@ impl Renderer {
             hover_gear: false,
             hover_session: false,
             cursor_trail: cfg.cursor_trail_on(),
+            inactive_dim: cfg.inactive_dim_alpha(),
+            cursor_thickness: cfg.cursor_thickness_pct(),
             shell_menu_end: 0,
             preedit: None,
             ime_spot: None,
@@ -5463,13 +5541,16 @@ impl Renderer {
             use crate::config::CursorStyle::*;
             match view.cursor {
                 Block => push_rect(out, clip, x0, y0, wpx, hpx, c4(self.cursor_color(), 170)),
-                // thin shapes don't cover the glyph, so they draw opaque
+                // thin shapes don't cover the glyph, so they draw opaque.
+                // `cursor_thickness` scales the historical width (100 = as-is).
                 Bar => {
-                    let bw = ((self.cell_w * 0.15).round() as i32).max(2);
+                    let factor = self.cursor_thickness as f32 / 100.0;
+                    let bw = ((self.cell_w * 0.15 * factor).round() as i32).max(2);
                     push_rect(out, clip, x0, y0, bw, hpx, c4(self.cursor_color(), 230));
                 }
                 Underline => {
-                    let bh = ((self.cell_h * 0.1).round() as i32).max(2);
+                    let factor = self.cursor_thickness as f32 / 100.0;
+                    let bh = ((self.cell_h * 0.1 * factor).round() as i32).max(2);
                     push_rect(
                         out,
                         clip,
@@ -5520,9 +5601,15 @@ impl Renderer {
             push_rect(out, clip, px + pw - 1, py, 1, ph, c);
 
             // Dim inactive panes a little so focus is obvious in dense splits.
-            // The overlay is subtle and keeps text readable.
+            // The overlay is subtle and keeps text readable. `inactive_dim`
+            // is the normal alpha (default 34); High Contrast keeps its
+            // stronger 72 at the default and scales proportionally with it.
             if !view.focused {
-                let alpha = if self.high_contrast { 72 } else { 34 };
+                let alpha = if self.high_contrast {
+                    (self.inactive_dim * 72 / 34).min(255)
+                } else {
+                    self.inactive_dim
+                } as u8;
                 push_rect(out, clip, px, py, pw, ph, c4(self.bg, alpha));
             }
         }
@@ -5934,8 +6021,9 @@ impl Renderer {
         (gx, pcy(ry), pill_w, pill_h)
     }
 
-    /// A three-segment row beside its label.
-    fn settings_segs(
+    /// An N-segment row beside its label (3 for bell/cursor/appearance/
+    /// startup, 2 for the new-tab position). Same segment grammar throughout.
+    fn settings_segs<const N: usize>(
         &mut self,
         ry: i32,
         row: i32,
@@ -5943,12 +6031,13 @@ impl Renderer {
         card: (i32, i32, i32),
         ctl: i32,
         cy: impl Fn(i32) -> i32,
-    ) -> [Rect; 3] {
+    ) -> [Rect; N] {
         if ry < 0 {
-            return [(0, 0, 0, 0); 3];
+            return [(0, 0, 0, 0); N];
         }
-        let gx = self.settings_group_x(card, settings_row_label(row), sw * 3 + 12);
-        [0, 1, 2].map(|i| (gx + i * (sw + 6), cy(ry), sw, ctl))
+        let gw = sw * N as i32 + 6 * (N as i32 - 1);
+        let gx = self.settings_group_x(card, settings_row_label(row), gw);
+        std::array::from_fn(|i| (gx + i as i32 * (sw + 6), cy(ry), sw, ctl))
     }
 
     /// Geometry of every interactive element in the settings panel, computed
@@ -5973,15 +6062,18 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 17] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, // Appearance
-            8, 9, 5, 13, 14, // Behavior
+        const ORDER: [i32; 25] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, // Appearance
+            8, 9, 5, 13, 14, 16, 17, 18, 19, // Behavior
             10, 11, // Notifications
-            12, 15, // System
+            12, 15, 20, 21, // System
         ];
         // index = row id: 0-7 Appearance (5 = scrollback is Behavior),
-        // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System
-        const GROUP_OF: [usize; 16] = [0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3];
+        // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
+        // 16-19 Behavior, 20,21 System, 22,23 Appearance
+        const GROUP_OF: [usize; 24] = [
+            0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0,
+        ];
         let visible: Vec<i32> = ORDER
             .iter()
             .copied()
@@ -6024,7 +6116,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 16];
+        let mut row_y = [-1i32; 24];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6070,11 +6162,15 @@ impl Renderer {
                 .collect()
         };
         let card = (x, w, pad);
-        // UI/UX 3c: one dropdown button per choice row, not ‹ › cyclers
-        let font_prev = self.settings_pill(row_y[0], 0, card, name_w + ctl * 2, ctl, pcy);
+        // UI/UX 3c: one dropdown button per choice row, not ‹ › cyclers.
+        // The dropdown pill is `ctl` tall (not the shorter toggle `pill_h`),
+        // so it centers with `cy`: centering it with `pcy` left it 4px low
+        // and closed the gap to the next row, which fit-scaling then rounded
+        // into an overlap once the ledger grew to 24 rows.
+        let font_prev = self.settings_pill(row_y[0], 0, card, name_w + ctl * 2, ctl, cy);
         let font_next = (0, 0, 0, 0);
         let (size_minus, size_plus) = self.settings_pair(row_y[1], 1, size_slot, card, ctl, cy);
-        let arabic_prev = self.settings_pill(row_y[2], 2, card, name_w + ctl * 2, ctl, pcy);
+        let arabic_prev = self.settings_pill(row_y[2], 2, card, name_w + ctl * 2, ctl, cy);
         let arabic_next = (0, 0, 0, 0);
         let cursor_btns = self.settings_segs(row_y[3], 3, ctl, card, ctl, cy);
         let blink_toggle = self.settings_pill(row_y[4], 4, card, pill_w, pill_h, pcy);
@@ -6086,11 +6182,55 @@ impl Renderer {
         let liga_toggle = self.settings_pill(row_y[9], 9, card, pill_w, pill_h, pcy);
         let bell_btns = self.settings_segs(row_y[10], 10, seg_w, card, ctl, cy);
         let notif_toggle = self.settings_pill(row_y[11], 11, card, pill_w, pill_h, pcy);
-        let shell_prev = self.settings_pill(row_y[12], 12, card, shell_w + ctl * 2, ctl, pcy);
+        let shell_prev = self.settings_pill(row_y[12], 12, card, shell_w + ctl * 2, ctl, cy);
         let shell_next = (0, 0, 0, 0);
         let bar_toggle = self.settings_pill(row_y[13], 13, card, pill_w, pill_h, pcy);
         let close_toggle = self.settings_pill(row_y[14], 14, card, pill_w, pill_h, pcy);
         let appearance_btns = self.settings_segs(row_y[15], 15, appear_w, card, ctl, cy);
+        // Tier-1 rows: steppers reuse the size/scroll slots, the new-tab and
+        // startup rows reuse the segment grammar (2 and 3 wide).
+        let (wheel_speed_minus, wheel_speed_plus) =
+            self.settings_pair(row_y[16], 16, size_slot, card, ctl, cy);
+        let trim_toggle = self.settings_pill(row_y[17], 17, card, pill_w, pill_h, pcy);
+        let (paste_minus, paste_plus) =
+            self.settings_pair(row_y[18], 18, scroll_slot, card, ctl, cy);
+        // Size the new-tab and startup segments to their widest label (bold,
+        // as the active segment draws) plus padding, so the text never spills
+        // onto the 1px border — which High Contrast paints pure black, where
+        // a muted label would drop under 4.5:1. Measuring the real strings
+        // covers both languages without guessed cell counts.
+        let newtab_names = [
+            crate::lang::tr("النهاية", "End"),
+            crate::lang::tr("بعد الحالي", "After current"),
+        ];
+        let mut newtab_w = 0i32;
+        for t in newtab_names {
+            let seg = [Seg {
+                text: t.into(),
+                fg: (0, 0, 0),
+                style: ST_BOLD,
+            }];
+            newtab_w = newtab_w.max(self.measure(&seg, true).ceil() as i32);
+        }
+        let newtab_btns = self.settings_segs(row_y[19], 19, newtab_w + 16, card, ctl, cy);
+        let startup_names = [
+            crate::lang::tr("عادي", "Normal"),
+            crate::lang::tr("مكبّر", "Maximized"),
+            crate::lang::tr("ملء الشاشة", "Fullscreen"),
+        ];
+        let mut startup_w = 0i32;
+        for t in startup_names {
+            let seg = [Seg {
+                text: t.into(),
+                fg: (0, 0, 0),
+                style: ST_BOLD,
+            }];
+            startup_w = startup_w.max(self.measure(&seg, true).ceil() as i32);
+        }
+        let startup_btns = self.settings_segs(row_y[20], 20, startup_w + 16, card, ctl, cy);
+        let topmost_toggle = self.settings_pill(row_y[21], 21, card, pill_w, pill_h, pcy);
+        let (dim_minus, dim_plus) = self.settings_pair(row_y[22], 22, size_slot, card, ctl, cy);
+        let (thick_minus, thick_plus) = self.settings_pair(row_y[23], 23, size_slot, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6140,6 +6280,26 @@ impl Renderer {
             close_toggle,
             appearance_label_y: row_y[15],
             appearance_btns,
+            wheel_speed_label_y: row_y[16],
+            wheel_speed_minus,
+            wheel_speed_plus,
+            trim_label_y: row_y[17],
+            trim_toggle,
+            paste_label_y: row_y[18],
+            paste_minus,
+            paste_plus,
+            newtab_label_y: row_y[19],
+            newtab_btns,
+            startup_label_y: row_y[20],
+            startup_btns,
+            topmost_label_y: row_y[21],
+            topmost_toggle,
+            dim_label_y: row_y[22],
+            dim_minus,
+            dim_plus,
+            thick_label_y: row_y[23],
+            thick_minus,
+            thick_plus,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6161,6 +6321,8 @@ impl Renderer {
             vec![lay.scroll_minus, lay.scroll_plus],
             vec![lay.pad_minus, lay.pad_plus],
             vec![lay.opacity_minus, lay.opacity_plus],
+            vec![lay.dim_minus, lay.dim_plus],
+            vec![lay.thick_minus, lay.thick_plus],
             vec![lay.copy_toggle],
             vec![lay.liga_toggle],
             lay.bell_btns.to_vec(),
@@ -6168,7 +6330,13 @@ impl Renderer {
             vec![lay.shell_prev, lay.shell_next],
             vec![lay.bar_toggle],
             vec![lay.close_toggle],
+            vec![lay.wheel_speed_minus, lay.wheel_speed_plus],
+            vec![lay.trim_toggle],
+            vec![lay.paste_minus, lay.paste_plus],
+            lay.newtab_btns.to_vec(),
             lay.appearance_btns.to_vec(),
+            lay.startup_btns.to_vec(),
+            vec![lay.topmost_toggle],
             vec![lay.shortcuts_btn, lay.lang_btn],
         ] {
             out.extend(rects.into_iter().filter(|r| r.2 > 0 && r.3 > 0));
@@ -6813,6 +6981,195 @@ impl Renderer {
                 1.0,
             );
         }
+
+        // ---- wheel speed stepper (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("سرعة التمرير", "Scroll speed"),
+            lay.wheel_speed_label_y,
+        );
+        leader(
+            out,
+            &[lay.wheel_speed_minus, lay.wheel_speed_plus],
+            ll,
+            lay.wheel_speed_label_y,
+        );
+        draw_btn(self, out, lay.wheel_speed_minus, "−");
+        draw_btn(self, out, lay.wheel_speed_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}%", v.wheel_speed_pct),
+            lay.wheel_speed_minus,
+            lay.wheel_speed_plus,
+            lay.wheel_speed_label_y,
+        );
+
+        // ---- trim trailing whitespace on copy (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("تشذيب المسافات عند النسخ", "Trim trailing space on copy"),
+            lay.trim_label_y,
+        );
+        leader(out, &[lay.trim_toggle], ll, lay.trim_label_y);
+        draw_toggle(out, lay.trim_toggle, v.copy_trim_trailing);
+
+        // ---- large-paste warn limit stepper (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("حدّ تحذير اللصق الكبير", "Large-paste warn limit"),
+            lay.paste_label_y,
+        );
+        leader(
+            out,
+            &[lay.paste_minus, lay.paste_plus],
+            ll,
+            lay.paste_label_y,
+        );
+        draw_btn(self, out, lay.paste_minus, "−");
+        draw_btn(self, out, lay.paste_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}", v.paste_warn_chars),
+            lay.paste_minus,
+            lay.paste_plus,
+            lay.paste_label_y,
+        );
+
+        // ---- new-tab position: end / after current (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("موضع التبويب الجديد", "New tab position"),
+            lay.newtab_label_y,
+        );
+        leader(out, &lay.newtab_btns, ll, lay.newtab_label_y);
+        let newtab_names = [
+            crate::lang::tr("النهاية", "End"),
+            crate::lang::tr("بعد الحالي", "After current"),
+        ];
+        let newtab_active = usize::from(v.new_tab_after_current);
+        for (i, &(bx, by, bw, bh)) in lay.newtab_btns.iter().enumerate() {
+            let active = i == newtab_active;
+            bordered(
+                out,
+                (bx, by, bw, bh),
+                if active { focus_dim } else { ctl_c },
+                if active { focus_c } else { edge_c },
+            );
+            let seg = [Seg {
+                text: newtab_names[i].into(),
+                fg: if active { on_text } else { muted_c },
+                style: if active { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let gy = by + ((bh as f32 - self.cell_h) / 2.0) as i32;
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                bx as f32 + (bw as f32 - lw) / 2.0,
+                gy,
+                1.0,
+            );
+        }
+
+        // ---- startup mode: normal / maximized / fullscreen (System) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("وضع بدء التشغيل", "Startup mode"),
+            lay.startup_label_y,
+        );
+        leader(out, &lay.startup_btns, ll, lay.startup_label_y);
+        let startup_names = [
+            crate::lang::tr("عادي", "Normal"),
+            crate::lang::tr("مكبّر", "Maximized"),
+            crate::lang::tr("ملء الشاشة", "Fullscreen"),
+        ];
+        for (i, &(bx, by, bw, bh)) in lay.startup_btns.iter().enumerate() {
+            let active = crate::config::StartupMode::ALL[i] == v.startup_mode;
+            bordered(
+                out,
+                (bx, by, bw, bh),
+                if active { focus_dim } else { ctl_c },
+                if active { focus_c } else { edge_c },
+            );
+            let seg = [Seg {
+                text: startup_names[i].into(),
+                fg: if active { on_text } else { muted_c },
+                style: if active { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let gy = by + ((bh as f32 - self.cell_h) / 2.0) as i32;
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                bx as f32 + (bw as f32 - lw) / 2.0,
+                gy,
+                1.0,
+            );
+        }
+
+        // ---- always on top (System) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("دائمًا في المقدّمة", "Always on top"),
+            lay.topmost_label_y,
+        );
+        leader(out, &[lay.topmost_toggle], ll, lay.topmost_label_y);
+        draw_toggle(out, lay.topmost_toggle, v.always_on_top);
+
+        // ---- inactive-pane dim stepper (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("تعتيم اللوحات غير النشطة", "Dim inactive panes"),
+            lay.dim_label_y,
+        );
+        leader(out, &[lay.dim_minus, lay.dim_plus], ll, lay.dim_label_y);
+        draw_btn(self, out, lay.dim_minus, "−");
+        draw_btn(self, out, lay.dim_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}", v.inactive_dim),
+            lay.dim_minus,
+            lay.dim_plus,
+            lay.dim_label_y,
+        );
+
+        // ---- cursor thickness stepper (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("سماكة المؤشّر", "Cursor thickness"),
+            lay.thick_label_y,
+        );
+        leader(
+            out,
+            &[lay.thick_minus, lay.thick_plus],
+            ll,
+            lay.thick_label_y,
+        );
+        draw_btn(self, out, lay.thick_minus, "−");
+        draw_btn(self, out, lay.thick_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}%", v.cursor_thickness_pct),
+            lay.thick_minus,
+            lay.thick_plus,
+            lay.thick_label_y,
+        );
 
         // footer: hairline + hint
         push_rect(
@@ -12867,6 +13224,14 @@ mod cache_tests {
             shell: "PowerShell",
             hide_single_tab: false,
             confirm_close: true,
+            wheel_speed_pct: 100,
+            copy_trim_trailing: false,
+            paste_warn_chars: 2000,
+            new_tab_after_current: false,
+            startup_mode: crate::config::StartupMode::Normal,
+            always_on_top: false,
+            inactive_dim: 34,
+            cursor_thickness_pct: 100,
             query: "",
             focus: None,
             menu: None,
@@ -13220,10 +13585,22 @@ mod cache_tests {
             lay.close_toggle,
             lay.blink_toggle,
             lay.notif_toggle,
+            lay.wheel_speed_minus,
+            lay.wheel_speed_plus,
+            lay.trim_toggle,
+            lay.paste_minus,
+            lay.paste_plus,
+            lay.topmost_toggle,
+            lay.dim_minus,
+            lay.dim_plus,
+            lay.thick_minus,
+            lay.thick_plus,
         ];
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
         controls.extend(lay.appearance_btns);
+        controls.extend(lay.newtab_btns);
+        controls.extend(lay.startup_btns);
         // removed/hidden controls (zero rects) are not hit-testable at all
         let controls: Vec<Rect> = controls
             .into_iter()
@@ -13253,6 +13630,86 @@ mod cache_tests {
         // a point in the first tile does NOT hit the +/− or toggle
         let (t0x, t0y, _, _) = lay.theme_tiles[0];
         assert!(!rect_hit(lay.size_plus, (t0x + 2) as f64, (t0y + 2) as f64));
+    }
+
+    /// Every Tier-1 row id has a label and a live control rect, and the
+    /// focus list reaches it — the table-driven completeness the search,
+    /// RTL and keyboard navigation all rely on.
+    #[test]
+    fn tier_one_rows_have_labels_rects_and_focus() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        // a tall window so no row is scaled away
+        let lay = r.settings_layout(1400, 1600, "");
+        // each new row id resolves to a non-empty label in both languages
+        for row in 16..=23 {
+            assert!(
+                !settings_row_label(row).is_empty(),
+                "row {row} has no label"
+            );
+        }
+        set(Lang::Ar);
+        for row in 16..=23 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} Arabic");
+        }
+        set(Lang::En);
+        // the steppers, toggles and segments all produced live rects
+        let rects = [
+            lay.wheel_speed_minus,
+            lay.wheel_speed_plus,
+            lay.trim_toggle,
+            lay.paste_minus,
+            lay.paste_plus,
+            lay.topmost_toggle,
+            lay.dim_minus,
+            lay.dim_plus,
+            lay.thick_minus,
+            lay.thick_plus,
+            lay.newtab_btns[0],
+            lay.newtab_btns[1],
+            lay.startup_btns[0],
+            lay.startup_btns[1],
+            lay.startup_btns[2],
+        ];
+        for (i, rc) in rects.iter().enumerate() {
+            assert!(rc.2 > 0 && rc.3 > 0, "Tier-1 rect {i} is empty: {rc:?}");
+        }
+        assert!(lay.wheel_speed_label_y >= 0 && lay.trim_label_y >= 0);
+        assert!(lay.paste_label_y >= 0 && lay.newtab_label_y >= 0);
+        assert!(lay.startup_label_y >= 0 && lay.topmost_label_y >= 0);
+        assert!(lay.dim_label_y >= 0 && lay.thick_label_y >= 0);
+        // the focus list reaches every new control
+        let foc = r.settings_focusables(1400, 1600, "");
+        for rc in rects {
+            assert!(foc.contains(&rc), "focus missing {rc:?}");
+        }
+        // search filters the new rows by their label like every other row
+        let only = r.settings_layout(1400, 1600, "scroll speed");
+        assert!(only.wheel_speed_label_y >= 0, "the matching row stays");
+        assert!(only.trim_label_y < 0, "a non-matching row hides");
+        assert!(only.trim_toggle.2 == 0, "hidden rows have no hit rect");
+    }
+
+    /// The inactive-pane dim and cursor thickness come from config and
+    /// default to the historical look (34 alpha; 100% thickness).
+    #[test]
+    fn dim_and_cursor_thickness_read_config_with_historical_defaults() {
+        let d = crate::config::UserConfig::default();
+        let r = Renderer::new(1.0, &d, 0.0);
+        assert_eq!(r.inactive_dim, 34);
+        assert_eq!(r.cursor_thickness, 100);
+        let cfg: crate::config::UserConfig =
+            serde_json::from_str(r#"{"inactive_dim":80,"cursor_thickness":200}"#).unwrap();
+        let r2 = Renderer::new(1.0, &cfg, 0.0);
+        assert_eq!(r2.inactive_dim, 80);
+        assert_eq!(r2.cursor_thickness, 200);
+        // High Contrast scales the dim proportionally: default 34 -> 72,
+        // 0 -> 0, and the ceiling stays inside a u8.
+        for (dim, want) in [(34u32, 72u32), (0, 0), (120, 254)] {
+            let hc = (dim * 72 / 34).min(255);
+            assert_eq!(hc, want, "dim {dim}");
+        }
     }
 
     /// The settings and shortcuts panels are chrome, not content: zooming

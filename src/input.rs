@@ -113,11 +113,12 @@ pub(crate) fn selection_type(clicks: u8) -> SelectionType {
 }
 
 /// A wheel delta in terminal lines: three per notch, or the touchpad's
-/// pixels over the cell height.
-pub(crate) fn wheel_lines(delta: MouseScrollDelta, cell_h: f32) -> f32 {
+/// pixels over the cell height, scaled by the configured speed multiplier
+/// (`scroll.wheel_multiplier`, 1.0 = the historical speed).
+pub(crate) fn wheel_lines(delta: MouseScrollDelta, cell_h: f32, mult: f32) -> f32 {
     match delta {
-        MouseScrollDelta::LineDelta(_, y) => y * 3.0,
-        MouseScrollDelta::PixelDelta(p) => p.y as f32 / cell_h,
+        MouseScrollDelta::LineDelta(_, y) => y * 3.0 * mult,
+        MouseScrollDelta::PixelDelta(p) => p.y as f32 / cell_h * mult,
     }
 }
 
@@ -607,7 +608,7 @@ impl App {
     /// `WindowEvent::MouseWheel`, after the modals.
     pub(crate) fn mouse_wheel(&mut self, delta: MouseScrollDelta) {
         let cell_h = self.renderer.as_ref().map_or(20.0, |r| r.cell_h);
-        let lines = wheel_lines(delta, cell_h);
+        let lines = wheel_lines(delta, cell_h, self.config.wheel_multiplier());
         // The approval card scrolls instead of the pane behind it. Whole
         // lines, like the zoom below.
         if self
@@ -839,7 +840,7 @@ impl App {
             (arg, mode, at_prompt)
         };
         let alt = mode.contains(TermMode::ALT_SCREEN);
-        if term::drop_needs_confirm(alt, at_prompt, &arg) {
+        if term::drop_needs_confirm(alt, at_prompt, &arg, self.config.paste_warn_chars()) {
             let why = if alt {
                 term::PasteRisk::AltScreen
             } else {
@@ -1483,15 +1484,36 @@ mod tests {
     #[test]
     fn wheel_notches_are_three_lines_and_pixels_divide_by_the_cell() {
         assert_eq!(
-            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0),
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0, 1.0),
             3.0
         );
         assert_eq!(
-            wheel_lines(MouseScrollDelta::LineDelta(0.0, -2.0), 20.0),
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, -2.0), 20.0, 1.0),
             -6.0
         );
         let px = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 30.0));
-        assert_eq!(wheel_lines(px, 20.0), 1.5);
+        assert_eq!(wheel_lines(px, 20.0, 1.0), 1.5);
+    }
+
+    /// The speed multiplier scales both notches and touchpad pixels; 1.0 is
+    /// the historical speed and the sign is preserved.
+    #[test]
+    fn wheel_speed_multiplier_scales_notches_and_pixels() {
+        assert_eq!(
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0, 2.0),
+            6.0
+        );
+        assert_eq!(
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, -1.0), 20.0, 0.5),
+            -1.5
+        );
+        let px = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 30.0));
+        assert_eq!(wheel_lines(px, 20.0, 2.0), 3.0);
+        // 1.0 leaves the historical values byte for byte
+        assert_eq!(
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0, 1.0),
+            3.0
+        );
     }
 
     #[test]
