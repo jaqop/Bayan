@@ -609,6 +609,23 @@ impl App {
     pub(crate) fn mouse_wheel(&mut self, delta: MouseScrollDelta) {
         let cell_h = self.renderer.as_ref().map_or(20.0, |r| r.cell_h);
         let lines = wheel_lines(delta, cell_h, self.config.wheel_multiplier());
+        // The settings ledger scrolls its row region instead of the pane
+        // behind it: whole rows, theme tile / header / search fixed. Uses the
+        // base wheel speed, not the terminal multiplier.
+        if self.settings.is_some() && self.settings_menu.is_none() {
+            let step = wheel_lines(delta, cell_h, 1.0);
+            let (n, rest) = take_whole_lines(self.wheel_accum, step);
+            self.wheel_accum = rest;
+            if n != 0 {
+                if let Some(r) = self.renderer.as_mut() {
+                    let rowh = r.settings_rowh.max(1);
+                    r.settings_scroll =
+                        (r.settings_scroll - n * rowh).clamp(0, r.settings_scroll_max);
+                }
+                self.request_redraw();
+            }
+            return;
+        }
         // The approval card scrolls instead of the pane behind it. Whole
         // lines, like the zoom below.
         if self

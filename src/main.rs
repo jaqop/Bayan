@@ -4074,6 +4074,25 @@ impl App {
         self.request_redraw();
     }
 
+    /// Scroll the settings row region by a page (dir = +1 down, -1 up).
+    /// The theme tile, header, search and footer stay fixed.
+    fn scroll_settings_page(&mut self, dir: i32) {
+        if let Some(r) = self.renderer.as_mut() {
+            let page = r.settings_page.max(r.settings_rowh);
+            r.settings_scroll = (r.settings_scroll + dir * page).clamp(0, r.settings_scroll_max);
+        }
+        self.request_redraw();
+    }
+
+    /// Jump the settings row region to an absolute offset (clamped). Home
+    /// passes 0; End passes i32::MAX to land on the last row.
+    fn scroll_settings_to(&mut self, offset: i32) {
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_scroll = offset.clamp(0, r.settings_scroll_max);
+        }
+        self.request_redraw();
+    }
+
     /// The cursor colour's display name: a preset's localized name, the
     /// theme default, or the raw hex for a hand-set colour.
     fn cursor_color_label(&self) -> String {
@@ -5890,6 +5909,7 @@ impl App {
         self.settings_menu = None;
         if let Some(r) = self.renderer.as_mut() {
             r.settings_tip = None;
+            r.settings_scroll = 0; // next open starts at the top
         }
         self.save_config(); // persist on close
         self.request_redraw();
@@ -6324,6 +6344,10 @@ impl App {
         };
         match &event.logical_key {
             Key::Named(NamedKey::Escape) => self.close_settings(),
+            Key::Named(NamedKey::PageDown) => self.scroll_settings_page(1),
+            Key::Named(NamedKey::PageUp) => self.scroll_settings_page(-1),
+            Key::Named(NamedKey::Home) => self.scroll_settings_to(0),
+            Key::Named(NamedKey::End) => self.scroll_settings_to(i32::MAX),
             Key::Named(NamedKey::Tab)
             | Key::Named(NamedKey::ArrowDown)
             | Key::Named(NamedKey::ArrowUp) => {
@@ -6417,6 +6441,9 @@ impl App {
             Key::Named(NamedKey::Backspace) => {
                 self.settings_query.pop();
                 self.settings_focus = None;
+                if let Some(r) = self.renderer.as_mut() {
+                    r.settings_scroll = 0; // a new query starts at the top
+                }
                 self.request_redraw();
             }
             Key::Character(c) => {
@@ -6428,6 +6455,9 @@ impl App {
                     .take(64)
                     .collect();
                 self.settings_focus = None;
+                if let Some(r) = self.renderer.as_mut() {
+                    r.settings_scroll = 0; // a new query starts at the top
+                }
                 self.request_redraw();
             }
             _ => {}

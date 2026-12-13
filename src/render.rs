@@ -2825,6 +2825,17 @@ pub struct Renderer {
     /// UI/UX 3d: (anchor x, full value) tooltip while hovering a choice
     /// button whose displayed value is elided
     pub settings_tip: Option<(i32, String)>,
+    /// Pixels the settings ledger's row region is scrolled up. The theme
+    /// tile, header, search and footer stay fixed; only the rows below the
+    /// theme tile move. Clamped to `settings_scroll_max` by every layout pass.
+    pub settings_scroll: i32,
+    /// The largest valid `settings_scroll` for the last layout (0 when the
+    /// whole ledger fits). The wheel and page keys clamp against it.
+    pub settings_scroll_max: i32,
+    /// Row height and viewport height of the last settings layout, so the
+    /// wheel and page keys scroll by whole rows / a page without re-laying out.
+    pub settings_rowh: i32,
+    pub settings_page: i32,
     /// UI/UX 2a: alpha of terminal CONTENT backgrounds on a composition
     /// (no-redirection-bitmap) window. 255 = opaque, the historical look.
     /// Chrome, margins and popups never read this.
@@ -3063,6 +3074,10 @@ impl Renderer {
             hover_tab: None,
             hint_chips: Vec::new(),
             settings_tip: None,
+            settings_scroll: 0,
+            settings_scroll_max: 0,
+            settings_rowh: 0,
+            settings_page: 0,
             content_alpha: 255,
             drag_tab_x: None,
             pane_swap_rect: None,
@@ -6170,11 +6185,32 @@ impl Renderer {
         let label_reserve = (self.ui_cell_w() * 6.0) as i32;
         let tile_w = ((w - pad * 2 - label_reserve - 6 * (n_tiles - 1)) / n_tiles).max(30);
         let tile_h = (self.ui_cell_h() * 1.3) as i32;
-        let h = head_h + 6 + rowh * slots + foot_h;
+        // The ledger scrolls instead of shrinking: the card is capped to the
+        // window and the whole row region (theme tile and headings included)
+        // moves within a fixed viewport between the search field and the
+        // footer. `fit` stays 1, so text is never scaled down.
+        let h_full = head_h + 6 + rowh * slots + foot_h;
+        let max_h = fh as i32 - bar - 20;
+        let overflow = h_full > max_h;
+        let h = h_full.min(max_h);
         let x = (fw as i32 - w) / 2;
-        let y = (bar + (fh as i32 - h) / 3)
-            .min(fh as i32 - h - 12)
-            .max(bar + 12);
+        let y = if overflow {
+            bar + 12
+        } else {
+            (bar + (fh as i32 - h) / 3)
+                .min(fh as i32 - h - 12)
+                .max(bar + 12)
+        };
+        let viewport_top = y + head_h + 6;
+        let viewport_bottom = y + h - foot_h;
+        let viewport_h = (viewport_bottom - viewport_top).max(0);
+        let content_h = rowh * slots;
+        let scroll_max = (content_h - viewport_h).max(0);
+        self.settings_scroll_max = scroll_max;
+        self.settings_scroll = self.settings_scroll.clamp(0, scroll_max);
+        self.settings_rowh = rowh;
+        self.settings_page = viewport_h;
+        let scroll = self.settings_scroll;
 
         // header: the two buttons at the reading edge, then the search field
         let sb_w = (self.ui_cell_w() * 12.0) as i32;
@@ -6199,15 +6235,23 @@ impl Renderer {
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
             if show_headings && g != last_group {
-                headings.push((y + head_h + 6 + rowh * slot, settings_group_label(g)));
+                let hy = y + head_h + 6 + rowh * slot - scroll;
+                // a heading scrolls with its rows and hides once it leaves the
+                // viewport, so it never overdraws the search field or footer
+                if hy >= viewport_top && hy + rowh <= viewport_bottom {
+                    headings.push((hy, settings_group_label(g)));
+                }
                 slot += 1;
                 last_group = g;
             }
-            let ry = y + head_h + 6 + rowh * slot;
+            let ry = y + head_h + 6 + rowh * slot - scroll;
+            // whole-row visibility: a row outside the viewport keeps the -1
+            // sentinel and zero rects, exactly like a search-hidden row
+            let shown = ry >= viewport_top && ry + rowh <= viewport_bottom;
             if r < 0 {
-                theme_y = ry + (rowh - tile_h) / 2;
+                theme_y = if shown { ry + (rowh - tile_h) / 2 } else { -1 };
             } else {
-                row_y[r as usize] = ry;
+                row_y[r as usize] = if shown { ry } else { -1 };
             }
             slot += 1;
         }
@@ -6645,8 +6689,11 @@ impl Renderer {
         };
 
         // ---- theme row (same grammar: tiles ··· label) ----
-        let theme_top = lay.theme_tiles[0].1;
-        let theme_row_top = theme_top - (lay.rowh - lay.theme_tiles[0].3) / 2;
+        // A search query can hide the theme row; `.first()` keeps the label
+        // skip (row_top < 0) instead of indexing an empty tile list.
+        let theme_top = lay.theme_tiles.first().map(|t| t.1).unwrap_or(-1);
+        let theme_tile_h = lay.theme_tiles.first().map(|t| t.3).unwrap_or(0);
+        let theme_row_top = theme_top - (lay.rowh - theme_tile_h) / 2;
         let tl = label(self, out, crate::lang::tr("المظهر", "Theme"), theme_row_top);
         leader(out, &lay.theme_tiles, tl, theme_row_top);
         let all = gallery();
@@ -11026,10 +11073,12 @@ mod tests {
     fn english_mirrors_the_settings_ledger_and_keeps_each_groups_order() {
         use crate::lang::{set, Lang};
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        // a tall window keeps every row visible (no scroll viewport), so the
+        // mirroring grammar is checked across the whole ledger
         set(Lang::Ar);
-        let ar = r.settings_layout(1400, 900, "");
+        let ar = r.settings_layout(1400, 1600, "");
         set(Lang::En);
-        let en = r.settings_layout(1400, 900, "");
+        let en = r.settings_layout(1400, 1600, "");
         set(Lang::Ar);
         let (x, _, w, _) = en.card;
         assert_eq!(ar.card, en.card, "the card itself does not move");
@@ -13967,6 +14016,59 @@ mod cache_tests {
         assert_eq!(r2.cursor_color(), (0x22, 0xd3, 0xee));
     }
 
+    /// The ledger scrolls instead of shrinking: a short window caps the card,
+    /// keeps fit at 1, hides the rows below the viewport, and scrolling to the
+    /// bottom reveals the last row while the first scrolls out. A tall window
+    /// fits everything with no scroll. The theme tile stays fixed.
+    #[test]
+    fn settings_ledger_scrolls_instead_of_shrinking() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 600, "");
+        assert!(r.settings_scroll_max > 0, "28 rows overflow a 600px window");
+        assert_eq!(lay.fit, 1.0, "scroll, not shrink");
+        assert!(
+            lay.card.1 + lay.card.3 <= 600,
+            "the capped card stays on screen"
+        );
+        assert!(
+            !lay.theme_tiles.is_empty(),
+            "the theme tile shows at the top"
+        );
+        // at the top: the first row shows, the last is scrolled out
+        assert!(lay.font_label_y >= 0, "first row visible at scroll 0");
+        assert!(lay.startup_dir_label_y < 0, "last row hidden at scroll 0");
+        assert_eq!(lay.startup_dir_btn.2, 0, "hidden rows have no hit rect");
+        // scrolling to the bottom reveals the last row and hides the first
+        r.settings_scroll = r.settings_scroll_max;
+        let bottom = r.settings_layout(1400, 600, "");
+        assert!(
+            bottom.startup_dir_label_y >= 0,
+            "last row revealed at max scroll"
+        );
+        assert!(
+            bottom.font_label_y < 0,
+            "first row scrolled out at max scroll"
+        );
+        assert!(
+            bottom.theme_tiles.is_empty(),
+            "the theme tile scrolls out too"
+        );
+        assert!(bottom.card.1 + bottom.card.3 <= 600);
+        // the focus list follows what is visible
+        let foc = r.settings_focusables(1400, 600, "");
+        assert!(foc.contains(&bottom.startup_dir_btn));
+        assert!(!foc.contains(&bottom.font_prev));
+        // a tall window fits the whole ledger: no scroll, every row present
+        let mut r2 = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let tall = r2.settings_layout(1400, 1600, "");
+        assert_eq!(r2.settings_scroll_max, 0, "a tall window needs no scroll");
+        assert!(tall.font_label_y >= 0 && tall.startup_dir_label_y >= 0);
+        // a search query resets to a fitting ledger (scroll clamps to 0)
+        r.settings_scroll = r.settings_scroll_max;
+        let _ = r.settings_layout(1400, 600, "bell");
+        assert_eq!(r.settings_scroll, 0, "a filtered ledger clamps scroll to 0");
+    }
+
     /// The inactive-pane dim and cursor thickness come from config and
     /// default to the historical look (34 alpha; 100% thickness).
     #[test]
@@ -14082,10 +14184,12 @@ mod cache_tests {
         use crate::lang::{set, Lang};
         set(Lang::En);
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let all = r.settings_layout(1400, 900, "");
+        // a tall window so the whole ledger fits without scrolling — this
+        // test is about search filtering, not the scroll viewport
+        let all = r.settings_layout(1400, 1600, "");
         assert_eq!(all.headings.len(), 4, "four group headings");
         assert!(all.font_label_y >= 0 && all.bell_label_y >= 0);
-        let foc = r.settings_focusables(1400, 900, "");
+        let foc = r.settings_focusables(1400, 1600, "");
         assert_eq!(foc[0], all.search, "the search field is first in Tab order");
         assert!(foc.iter().all(|f| f.2 > 0 && f.3 > 0));
         let n_all = foc.len();
