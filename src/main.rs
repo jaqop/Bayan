@@ -4102,6 +4102,30 @@ impl App {
         self.request_redraw();
     }
 
+    /// Minimum contrast ratio. Stepped as ratio × 100 presets; renderer-stored,
+    /// so a change rebuilds (and the contrast cache starts fresh).
+    fn change_min_contrast(&mut self, dir: i32) {
+        let cur = (self.config.min_contrast() * 100.0).round() as u32;
+        let n = step_preset(&config::MIN_CONTRAST_STEPS, cur, dir);
+        self.remember(n as f32 / 100.0, |c, v| c.min_contrast = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Alt-screen wheel scrolls the buffer; read live by the wheel router.
+    fn toggle_alt_screen_scroll(&mut self) {
+        let on = !self.config.alt_screen_scroll_on();
+        self.remember(on, |c, v| c.alt_screen_scroll = Some(v));
+        self.request_redraw();
+    }
+
+    /// Focus follows mouse; read live by the hover path.
+    fn toggle_focus_follows_mouse(&mut self) {
+        let on = !self.config.focus_follows_mouse_on();
+        self.remember(on, |c, v| c.focus_follows_mouse = Some(v));
+        self.request_redraw();
+    }
+
     /// Scroll the settings row region by a page (dir = +1 down, -1 up).
     /// The theme tile, header, search and footer stay fixed.
     fn scroll_settings_page(&mut self, dir: i32) {
@@ -5861,7 +5885,8 @@ impl App {
             || self.config.cursor_color_override() != runtime.cursor_color_override()
             || self.config.unfocused_cursor_hollow() != runtime.unfocused_cursor_hollow()
             || self.config.pane_border_px() != runtime.pane_border_px()
-            || self.config.bold_as_bright_on() != runtime.bold_as_bright_on();
+            || self.config.bold_as_bright_on() != runtime.bold_as_bright_on()
+            || self.config.min_contrast() != runtime.min_contrast();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         self.config = runtime;
         // `profiles` is live: the picker, the palette and the next `-p`
@@ -6341,6 +6366,14 @@ impl App {
             self.toggle_hide_mouse_on_typing();
         } else if render::rect_hit(lay.bold_bright_toggle, px, py) {
             self.toggle_bold_as_bright();
+        } else if render::rect_hit(lay.contrast_minus, px, py) {
+            self.change_min_contrast(-1);
+        } else if render::rect_hit(lay.contrast_plus, px, py) {
+            self.change_min_contrast(1);
+        } else if render::rect_hit(lay.alt_scroll_toggle, px, py) {
+            self.toggle_alt_screen_scroll();
+        } else if render::rect_hit(lay.focus_mouse_toggle, px, py) {
+            self.toggle_focus_follows_mouse();
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -6437,6 +6470,7 @@ impl App {
                                 l.dim_minus,
                                 l.thick_minus,
                                 l.border_minus,
+                                l.contrast_minus,
                             ];
                             let plus = [
                                 l.font_next,
@@ -6451,6 +6485,7 @@ impl App {
                                 l.dim_plus,
                                 l.thick_plus,
                                 l.border_plus,
+                                l.contrast_plus,
                             ];
                             if let Some(i) = minus.iter().position(|&m| m == r) {
                                 if right {
@@ -10235,6 +10270,7 @@ impl App {
             proto: mouse::Proto::from_mode(mode),
             alt_screen: mode.contains(TermMode::ALT_SCREEN),
             app_cursor: mode.contains(TermMode::APP_CURSOR),
+            alt_scroll: self.config.alt_screen_scroll_on(),
         }
     }
 
@@ -11908,6 +11944,9 @@ impl App {
                             middle_click_paste: self.config.middle_click_paste_on(),
                             hide_mouse_on_typing: self.config.hide_mouse_on_typing_on(),
                             bold_as_bright: self.config.bold_as_bright_on(),
+                            min_contrast: self.config.min_contrast(),
+                            alt_screen_scroll: self.config.alt_screen_scroll_on(),
+                            focus_follows_mouse: self.config.focus_follows_mouse_on(),
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,

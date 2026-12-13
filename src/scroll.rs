@@ -535,6 +535,7 @@ mod tests {
             proto: crate::mouse::Proto::default(),
             alt_screen: true,
             app_cursor: false,
+            alt_scroll: false,
         };
         let at = Some(crate::mouse::Cell {
             pane: 3,
@@ -559,6 +560,7 @@ mod tests {
             proto: tracking,
             alt_screen: false,
             app_cursor: false,
+            alt_scroll: false,
         };
         let decided = wheel_plan(true, false, true, false, 0.0, 3.0, false);
         assert_eq!(

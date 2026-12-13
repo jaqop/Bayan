@@ -340,6 +340,18 @@ pub struct UserConfig {
     /// by default keeps bold as weight only. Read when the renderer is built.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bold_as_bright: Option<bool>,
+    /// Minimum contrast ratio for High Contrast cell text, 1.0..=7.0. Absent
+    /// keeps the WCAG AA floor of 4.5. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_contrast: Option<f32>,
+    /// Wheel on the alt screen scrolls the buffer instead of sending arrow
+    /// keys. Off by default keeps the arrow-key behavior (less, man, …).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alt_screen_scroll: Option<bool>,
+    /// Hovering a pane focuses it without a click (focus follows mouse). Off
+    /// by default keeps click-to-focus.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub focus_follows_mouse: Option<bool>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -788,6 +800,8 @@ pub const INACTIVE_DIM_STEPS: [u32; 6] = [0, 20, 34, 50, 80, 120];
 pub const CURSOR_THICK_STEPS: [u32; 6] = [50, 75, 100, 150, 200, 300];
 /// Split-pane border thickness presets, pixels (1 = the historical hairline).
 pub const PANE_BORDER_STEPS: [u32; 6] = [1, 2, 3, 4, 6, 8];
+/// Minimum-contrast presets as ratio × 100 (450 = the WCAG AA 4.5 default).
+pub const MIN_CONTRAST_STEPS: [u32; 6] = [100, 200, 300, 450, 600, 700];
 /// Cursor colour presets for the panel dropdown: (English, Arabic, hex).
 /// The first is the theme default — no override. The hexes are the same
 /// accents the chrome already uses, so they read well on either theme.
@@ -1098,6 +1112,24 @@ impl UserConfig {
     /// Bold-as-bright is opt-in; absent keeps bold as weight only.
     pub fn bold_as_bright_on(&self) -> bool {
         self.bold_as_bright.unwrap_or(false)
+    }
+
+    /// High Contrast cell-text floor. Absent keeps the WCAG AA 4.5; values
+    /// clamp to 1.0..=7.0 (a ratio below 1 is meaningless).
+    pub fn min_contrast(&self) -> f32 {
+        self.min_contrast
+            .unwrap_or(crate::a11y::MIN_CELL_CONTRAST)
+            .clamp(1.0, 7.0)
+    }
+
+    /// Alt-screen wheel scrolls the buffer; absent keeps the arrow keys.
+    pub fn alt_screen_scroll_on(&self) -> bool {
+        self.alt_screen_scroll.unwrap_or(false)
+    }
+
+    /// Focus follows mouse; absent keeps click-to-focus.
+    pub fn focus_follows_mouse_on(&self) -> bool {
+        self.focus_follows_mouse.unwrap_or(false)
     }
 
     /// The mux server is off unless config.json sets `mux.enabled` to true.
@@ -2057,5 +2089,30 @@ mod tests {
         assert!(serde_json::to_string(&off)
             .unwrap()
             .contains("\"middle_click_paste\":false"));
+    }
+
+    /// Min contrast defaults to the WCAG AA 4.5 and clamps to 1.0..=7.0;
+    /// the alt-screen-scroll and focus-follows-mouse toggles default off.
+    #[test]
+    fn tier_two_batch_two_settings_resolve_with_defaults() {
+        let d = UserConfig::default();
+        assert_eq!(d.min_contrast(), 4.5);
+        assert!(!d.alt_screen_scroll_on());
+        assert!(!d.focus_follows_mouse_on());
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(
+            r#"{"min_contrast":3.0,"alt_screen_scroll":true,"focus_follows_mouse":true}"#,
+        )
+        .unwrap();
+        assert_eq!(c.min_contrast(), 3.0);
+        assert!(c.alt_screen_scroll_on());
+        assert!(c.focus_follows_mouse_on());
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        // out-of-range contrast clamps rather than failing
+        let lo: UserConfig = serde_json::from_str(r#"{"min_contrast":0.1}"#).unwrap();
+        assert_eq!(lo.min_contrast(), 1.0);
+        let hi: UserConfig = serde_json::from_str(r#"{"min_contrast":99.0}"#).unwrap();
+        assert_eq!(hi.min_contrast(), 7.0);
     }
 }

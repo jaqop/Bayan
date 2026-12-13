@@ -401,7 +401,18 @@ impl App {
                 self.report_drag(position);
                 self.clear_link_hover();
             }
-            Motion::Hover => self.hover(position),
+            Motion::Hover => {
+                // Focus follows mouse (opt-in): hovering a pane focuses it
+                // without a click. Only free hover reaches here — no drag,
+                // selection or program grab is active.
+                if self.config.focus_follows_mouse_on() {
+                    if let Some(pi) = self.pane_at(position) {
+                        self.focus_pane_at(pi);
+                        self.sync_focus(None);
+                    }
+                }
+                self.hover(position)
+            }
         }
     }
 

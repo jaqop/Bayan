@@ -1265,6 +1265,16 @@ pub struct SettingsLayout {
     /// bold-as-bright toggle (Appearance)
     pub bold_bright_label_y: i32,
     pub bold_bright_toggle: Rect,
+    /// minimum contrast stepper (Appearance)
+    pub contrast_label_y: i32,
+    pub contrast_minus: Rect,
+    pub contrast_plus: Rect,
+    /// alt-screen scroll toggle (Behavior)
+    pub alt_scroll_label_y: i32,
+    pub alt_scroll_toggle: Rect,
+    /// focus follows mouse toggle (Behavior)
+    pub focus_mouse_label_y: i32,
+    pub focus_mouse_toggle: Rect,
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1318,6 +1328,9 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
         28 => crate::lang::tr("لصق بالزر الأوسط", "Middle-click paste"),
         29 => crate::lang::tr("إخفاء المؤشر أثناء الكتابة", "Hide mouse while typing"),
         30 => crate::lang::tr("العريض بألوان ساطعة", "Bold as bright"),
+        31 => crate::lang::tr("حدّ التباين الأدنى", "Minimum contrast"),
+        32 => crate::lang::tr("تمرير الشاشة البديلة", "Alt-screen scroll"),
+        33 => crate::lang::tr("التركيز يتبع الفأرة", "Focus follows mouse"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1433,6 +1446,13 @@ impl SettingsLayout {
         self.hide_mouse_toggle = sr(self.hide_mouse_toggle);
         self.bold_bright_label_y = sy(self.bold_bright_label_y);
         self.bold_bright_toggle = sr(self.bold_bright_toggle);
+        self.contrast_label_y = sy(self.contrast_label_y);
+        self.contrast_minus = sr(self.contrast_minus);
+        self.contrast_plus = sr(self.contrast_plus);
+        self.alt_scroll_label_y = sy(self.alt_scroll_label_y);
+        self.alt_scroll_toggle = sr(self.alt_scroll_toggle);
+        self.focus_mouse_label_y = sy(self.focus_mouse_label_y);
+        self.focus_mouse_toggle = sr(self.focus_mouse_toggle);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -1452,6 +1472,10 @@ impl SettingsLayout {
         self.mid_paste_toggle = clamp_rect_bottom(self.mid_paste_toggle, limit);
         self.hide_mouse_toggle = clamp_rect_bottom(self.hide_mouse_toggle, limit);
         self.bold_bright_toggle = clamp_rect_bottom(self.bold_bright_toggle, limit);
+        self.contrast_plus = clamp_rect_bottom(self.contrast_plus, limit);
+        self.contrast_minus = clamp_rect_bottom(self.contrast_minus, limit);
+        self.alt_scroll_toggle = clamp_rect_bottom(self.alt_scroll_toggle, limit);
+        self.focus_mouse_toggle = clamp_rect_bottom(self.focus_mouse_toggle, limit);
     }
 }
 
@@ -1503,6 +1527,9 @@ pub struct SettingsView<'a> {
     pub middle_click_paste: bool,
     pub hide_mouse_on_typing: bool,
     pub bold_as_bright: bool,
+    pub min_contrast: f32,
+    pub alt_screen_scroll: bool,
+    pub focus_follows_mouse: bool,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -2811,6 +2838,9 @@ pub struct Renderer {
     /// Render bold text in the bright palette (bold-as-bright), read from
     /// config at build. A change rebuilds.
     bold_as_bright: bool,
+    /// High Contrast cell-text contrast floor, read from config at build
+    /// (default 4.5). A change rebuilds and clears the contrast cache.
+    min_contrast: f32,
     /// End of the tabs in the last painted bar, shared with menu hit testing.
     shell_menu_end: i32,
     /// IME composition text, drawn at the focused cursor. winit keeps the
@@ -3093,6 +3123,7 @@ impl Renderer {
             unfocused_cursor_hollow: cfg.unfocused_cursor_hollow(),
             pane_border: cfg.pane_border_px(),
             bold_as_bright: cfg.bold_as_bright_on(),
+            min_contrast: cfg.min_contrast(),
             shell_menu_end: 0,
             preedit: None,
             ime_spot: None,
@@ -3393,7 +3424,7 @@ impl Renderer {
         if self.contrast_cache.len() > CONTRAST_CACHE_CAP {
             self.contrast_cache.clear();
         }
-        let adjusted = crate::a11y::ensure_contrast(fg, bg, crate::a11y::MIN_CELL_CONTRAST);
+        let adjusted = crate::a11y::ensure_contrast(fg, bg, self.min_contrast);
         self.contrast_cache.insert((fg, bg), adjusted);
         adjusted
     }
@@ -6212,19 +6243,19 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 32] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, // Appearance
-            8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, // Behavior
+        const ORDER: [i32; 35] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, // Appearance
+            8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, // Behavior
             10, 11, // Notifications
             12, 15, 20, 21, 27, // System
         ];
         // index = row id: 0-7 Appearance (5 = scrollback is Behavior),
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
-        // 28,29 Behavior, 30 Appearance
-        const GROUP_OF: [usize; 31] = [
+        // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior
+        const GROUP_OF: [usize; 34] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0,
+            1, 0, 0, 1, 1,
         ];
         let visible: Vec<i32> = ORDER
             .iter()
@@ -6289,7 +6320,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 31];
+        let mut row_y = [-1i32; 34];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6436,6 +6467,10 @@ impl Renderer {
         let mid_paste_toggle = self.settings_pill(row_y[28], 28, card, pill_w, pill_h, pcy);
         let hide_mouse_toggle = self.settings_pill(row_y[29], 29, card, pill_w, pill_h, pcy);
         let bold_bright_toggle = self.settings_pill(row_y[30], 30, card, pill_w, pill_h, pcy);
+        let (contrast_minus, contrast_plus) =
+            self.settings_pair(row_y[31], 31, size_slot, card, ctl, cy);
+        let alt_scroll_toggle = self.settings_pill(row_y[32], 32, card, pill_w, pill_h, pcy);
+        let focus_mouse_toggle = self.settings_pill(row_y[33], 33, card, pill_w, pill_h, pcy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6520,6 +6555,13 @@ impl Renderer {
             hide_mouse_toggle,
             bold_bright_label_y: row_y[30],
             bold_bright_toggle,
+            contrast_label_y: row_y[31],
+            contrast_minus,
+            contrast_plus,
+            alt_scroll_label_y: row_y[32],
+            alt_scroll_toggle,
+            focus_mouse_label_y: row_y[33],
+            focus_mouse_toggle,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6547,6 +6589,7 @@ impl Renderer {
             lay.unfocused_btns.to_vec(),
             vec![lay.border_minus, lay.border_plus],
             vec![lay.bold_bright_toggle],
+            vec![lay.contrast_minus, lay.contrast_plus],
             vec![lay.copy_toggle],
             vec![lay.liga_toggle],
             lay.bell_btns.to_vec(),
@@ -6558,6 +6601,8 @@ impl Renderer {
             vec![lay.trim_toggle],
             vec![lay.mid_paste_toggle],
             vec![lay.hide_mouse_toggle],
+            vec![lay.alt_scroll_toggle],
+            vec![lay.focus_mouse_toggle],
             vec![lay.paste_minus, lay.paste_plus],
             lay.newtab_btns.to_vec(),
             lay.appearance_btns.to_vec(),
@@ -7525,6 +7570,50 @@ impl Renderer {
         );
         leader(out, &[lay.bold_bright_toggle], ll, lay.bold_bright_label_y);
         draw_toggle(out, lay.bold_bright_toggle, v.bold_as_bright);
+
+        // ---- minimum contrast stepper (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("حدّ التباين الأدنى", "Minimum contrast"),
+            lay.contrast_label_y,
+        );
+        leader(
+            out,
+            &[lay.contrast_minus, lay.contrast_plus],
+            ll,
+            lay.contrast_label_y,
+        );
+        draw_btn(self, out, lay.contrast_minus, "−");
+        draw_btn(self, out, lay.contrast_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{:.1}:1", v.min_contrast),
+            lay.contrast_minus,
+            lay.contrast_plus,
+            lay.contrast_label_y,
+        );
+
+        // ---- alt-screen scroll (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("تمرير الشاشة البديلة", "Alt-screen scroll"),
+            lay.alt_scroll_label_y,
+        );
+        leader(out, &[lay.alt_scroll_toggle], ll, lay.alt_scroll_label_y);
+        draw_toggle(out, lay.alt_scroll_toggle, v.alt_screen_scroll);
+
+        // ---- focus follows mouse (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("التركيز يتبع الفأرة", "Focus follows mouse"),
+            lay.focus_mouse_label_y,
+        );
+        leader(out, &[lay.focus_mouse_toggle], ll, lay.focus_mouse_label_y);
+        draw_toggle(out, lay.focus_mouse_toggle, v.focus_follows_mouse);
 
         // footer: hairline + hint
         push_rect(
@@ -13596,6 +13685,9 @@ mod cache_tests {
             middle_click_paste: false,
             hide_mouse_on_typing: false,
             bold_as_bright: false,
+            min_contrast: 4.5,
+            alt_screen_scroll: false,
+            focus_follows_mouse: false,
             query: "",
             focus: None,
             menu: None,
@@ -13966,6 +14058,10 @@ mod cache_tests {
             lay.mid_paste_toggle,
             lay.hide_mouse_toggle,
             lay.bold_bright_toggle,
+            lay.contrast_minus,
+            lay.contrast_plus,
+            lay.alt_scroll_toggle,
+            lay.focus_mouse_toggle,
         ];
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
@@ -14195,6 +14291,76 @@ mod cache_tests {
         assert!(only.hide_mouse_label_y < 0, "a non-matching row hides");
         assert!(
             only.hide_mouse_toggle.2 == 0,
+            "hidden rows have no hit rect"
+        );
+    }
+
+    /// The High Contrast cell-text floor comes from config: a lower ratio
+    /// leaves a dim pair closer to its raw colour than the default 4.5 does.
+    #[test]
+    fn min_contrast_floor_comes_from_config() {
+        let d = crate::config::UserConfig::default();
+        let mut r = Renderer::new(1.0, &d, 0.0);
+        assert_eq!(r.min_contrast, 4.5);
+        let cfg: crate::config::UserConfig =
+            serde_json::from_str(r#"{"min_contrast":2.0}"#).unwrap();
+        let mut r2 = Renderer::new(1.0, &cfg, 0.0);
+        assert_eq!(r2.min_contrast, 2.0);
+        // a dim gray on white: the 4.5 floor lifts it more than the 2.0 floor
+        let dim = (120u8, 120u8, 120u8);
+        let white = (255u8, 255u8, 255u8);
+        let strict = r.cached_cell_contrast(dim, white);
+        let lax = r2.cached_cell_contrast(dim, white);
+        assert!(
+            crate::a11y::contrast_ratio(strict, white) >= 4.5,
+            "default floor enforced"
+        );
+        assert!(
+            crate::a11y::contrast_ratio(lax, white) >= 2.0,
+            "custom floor enforced"
+        );
+        assert!(
+            crate::a11y::contrast_ratio(lax, white) < crate::a11y::contrast_ratio(strict, white),
+            "a lower floor leaves the pair closer to raw"
+        );
+    }
+
+    /// Batch-5 rows (minimum contrast, alt-screen scroll, focus follows mouse)
+    /// have labels, live rects and focus, and search reaches them.
+    #[test]
+    fn batch_five_rows_have_labels_rects_and_focus() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 2400, "");
+        for row in 31..=33 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} label");
+        }
+        set(Lang::Ar);
+        for row in 31..=33 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} Arabic");
+        }
+        set(Lang::En);
+        let rects = [
+            lay.contrast_minus,
+            lay.contrast_plus,
+            lay.alt_scroll_toggle,
+            lay.focus_mouse_toggle,
+        ];
+        for (i, rc) in rects.iter().enumerate() {
+            assert!(rc.2 > 0 && rc.3 > 0, "batch-5 rect {i} empty: {rc:?}");
+        }
+        assert!(lay.contrast_label_y >= 0 && lay.alt_scroll_label_y >= 0);
+        assert!(lay.focus_mouse_label_y >= 0);
+        let foc = r.settings_focusables(1400, 2400, "");
+        for rc in rects {
+            assert!(foc.contains(&rc), "focus missing {rc:?}");
+        }
+        let only = r.settings_layout(1400, 2400, "alt-screen");
+        assert!(only.alt_scroll_label_y >= 0, "the matching row stays");
+        assert!(only.focus_mouse_label_y < 0, "a non-matching row hides");
+        assert!(
+            only.focus_mouse_toggle.2 == 0,
             "hidden rows have no hit rect"
         );
     }

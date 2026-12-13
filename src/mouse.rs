@@ -511,6 +511,9 @@ pub struct View {
     pub proto: Proto,
     pub alt_screen: bool,
     pub app_cursor: bool,
+    /// Alt-screen wheel scrolls the buffer instead of sending arrow keys
+    /// (config `alt_screen_scroll`). False keeps the historical arrows.
+    pub alt_scroll: bool,
 }
 
 /// A grid cell the pointer is actually over. Absent means the tab bar,
@@ -834,7 +837,7 @@ impl Route {
                 bytes,
             });
         }
-        if view.alt_screen {
+        if view.alt_screen && !view.alt_scroll {
             let ch = if n > 0 { b'A' } else { b'B' };
             let prefix: &[u8] = if view.app_cursor { b"\x1bO" } else { b"\x1b[" };
             let mut bytes = Vec::new();
@@ -1415,6 +1418,7 @@ mod tests {
             proto: click_proto(),
             alt_screen: true,
             app_cursor: false,
+            alt_scroll: false,
         };
         // tab bar / padding: do not invent column 1 row 1
         assert!(Route::wheel(None, tracking, 1, Mods::default()).is_none());
@@ -1440,6 +1444,7 @@ mod tests {
             proto: click_proto(),
             alt_screen: true,
             app_cursor: true,
+            alt_scroll: false,
         };
         let cell = Cell {
             pane: 2,
@@ -1470,6 +1475,43 @@ mod tests {
             }
             other => panic!("expected arrows, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn alt_screen_scroll_option_scrolls_instead_of_arrows() {
+        let cell = Cell {
+            pane: 2,
+            row: 1,
+            col: 1,
+        };
+        let view = View {
+            id: 2,
+            proto: Proto::from_mode(TermMode::ALT_SCREEN),
+            alt_screen: true,
+            app_cursor: false,
+            alt_scroll: true,
+        };
+        // opt-in: the alt screen scrolls the buffer, no arrow keys
+        assert_eq!(
+            Route::wheel(Some(cell), view, 3, Mods::default()),
+            Some(Wheel::Scroll { pane: 2, lines: 3 })
+        );
+        assert_eq!(
+            Route::wheel(Some(cell), view, -2, Mods::default()),
+            Some(Wheel::Scroll { pane: 2, lines: -2 })
+        );
+        // a tracking program still hears the wheel (report wins over scroll)
+        let tracking = View {
+            proto: Proto {
+                clicks: true,
+                ..Proto::default()
+            },
+            ..view
+        };
+        assert!(matches!(
+            Route::wheel(Some(cell), tracking, 1, Mods::default()),
+            Some(Wheel::Report { .. })
+        ));
     }
 
     #[test]

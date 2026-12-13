@@ -497,6 +497,24 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.bold_as_bright,
             &mut overrode,
         ),
+        min_contrast: merge_field(
+            &base.min_contrast,
+            &live.min_contrast,
+            &file.min_contrast,
+            &mut overrode,
+        ),
+        alt_screen_scroll: merge_field(
+            &base.alt_screen_scroll,
+            &live.alt_screen_scroll,
+            &file.alt_screen_scroll,
+            &mut overrode,
+        ),
+        focus_follows_mouse: merge_field(
+            &base.focus_follows_mouse,
+            &live.focus_follows_mouse,
+            &file.focus_follows_mouse,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }
