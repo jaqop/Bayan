@@ -4056,6 +4056,72 @@ impl App {
         self.request_redraw();
     }
 
+    /// Split-pane border thickness. Renderer-stored, so a change rebuilds.
+    fn change_pane_border(&mut self, dir: i32) {
+        let cur = self.config.pane_border_px();
+        let n = step_preset(&config::PANE_BORDER_STEPS, cur, dir);
+        self.remember(n, |c, v| c.pane_border = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// The unfocused-pane cursor: a hollow outline, or nothing (the default).
+    /// Renderer-stored, so a change rebuilds.
+    fn set_unfocused_cursor(&mut self, hollow: bool) {
+        let v = if hollow { "hollow" } else { "none" };
+        self.remember(v.to_string(), |c, v| c.unfocused_cursor = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// The cursor colour's display name: a preset's localized name, the
+    /// theme default, or the raw hex for a hand-set colour.
+    fn cursor_color_label(&self) -> String {
+        let Some(rgb) = self.config.cursor_color_override() else {
+            return tr("افتراضي", "Default").to_string();
+        };
+        let hex = format!("#{:02x}{:02x}{:02x}", rgb.0, rgb.1, rgb.2);
+        config::CURSOR_COLOR_PRESETS
+            .iter()
+            .find(|(_, _, h)| h.is_some_and(|p| p.eq_ignore_ascii_case(&hex)))
+            .map(|(en, ar, _)| tr(ar, en).to_string())
+            .unwrap_or(hex)
+    }
+
+    /// The startup directory's display name: Default, Home, or the path.
+    fn startup_dir_label(&self) -> String {
+        match self.config.startup_dir.as_deref() {
+            None => tr("افتراضي", "Default").to_string(),
+            Some(p) => {
+                if std::env::var("USERPROFILE").ok().as_deref() == Some(p) {
+                    tr("المنزل", "Home").to_string()
+                } else {
+                    p.to_string()
+                }
+            }
+        }
+    }
+
+    /// The startup-directory dropdown: Default, Home, the recent folders,
+    /// and the current value if it is not already among them.
+    fn startup_dir_choices(&self) -> Vec<String> {
+        let mut v = vec![
+            tr("افتراضي", "Default").to_string(),
+            tr("المنزل", "Home").to_string(),
+        ];
+        for path in self.frecency.top(unix_now(), 12) {
+            if !v.contains(&path) {
+                v.push(path);
+            }
+        }
+        if let Some(cur) = self.config.startup_dir.clone() {
+            if !v.contains(&cur) {
+                v.push(cur);
+            }
+        }
+        v
+    }
+
     /// HWND_TOPMOST / HWND_NOTOPMOST from `always_on_top`. Size, position and
     /// activation are left alone (SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE).
     #[cfg(windows)]
@@ -5744,7 +5810,10 @@ impl App {
         let bar_moved = runtime.scrollbar != self.config.scrollbar;
         // renderer-stored appearance: a file edit rebuilds like a panel edit
         let appearance_changed = self.config.inactive_dim_alpha() != runtime.inactive_dim_alpha()
-            || self.config.cursor_thickness_pct() != runtime.cursor_thickness_pct();
+            || self.config.cursor_thickness_pct() != runtime.cursor_thickness_pct()
+            || self.config.cursor_color_override() != runtime.cursor_color_override()
+            || self.config.unfocused_cursor_hollow() != runtime.unfocused_cursor_hollow()
+            || self.config.pane_border_px() != runtime.pane_border_px();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         self.config = runtime;
         // `profiles` is live: the picker, the palette and the next `-p`
@@ -5854,8 +5923,31 @@ impl App {
     }
 
     /// UI/UX 3c/3d: the filtered choice list for a dropdown kind.
+    /// 3 = cursor colour presets, 4 = startup directory.
     fn settings_menu_items(&self, kind: u8, query: &str) -> Vec<String> {
-        Self::menu_choices(self.renderer.as_ref(), &self.shell_profiles, kind, query)
+        let all: Vec<String> = match kind {
+            3 => config::CURSOR_COLOR_PRESETS
+                .iter()
+                .map(|(en, ar, _)| tr(ar, en).to_string())
+                .collect(),
+            4 => self.startup_dir_choices(),
+            _ => {
+                return Self::menu_choices(
+                    self.renderer.as_ref(),
+                    &self.shell_profiles,
+                    kind,
+                    query,
+                )
+            }
+        };
+        let q = query.trim().to_lowercase();
+        if q.is_empty() {
+            all
+        } else {
+            all.into_iter()
+                .filter(|n| n.to_lowercase().contains(&q))
+                .collect()
+        }
     }
 
     fn open_settings_menu(&mut self, kind: u8) {
@@ -5867,6 +5959,8 @@ impl App {
                 .arabic_font
                 .clone()
                 .unwrap_or_else(|| "Auto".into()),
+            3 => self.cursor_color_label(),
+            4 => self.startup_dir_label(),
             _ => self
                 .shell_profiles
                 .iter()
@@ -5893,6 +5987,25 @@ impl App {
             1 => self.remember(name.to_string(), |c, v| {
                 c.arabic_font = if v == "Auto" { None } else { Some(v) }
             }),
+            3 => {
+                if let Some((_, _, hex)) = config::CURSOR_COLOR_PRESETS
+                    .iter()
+                    .find(|(en, ar, _)| tr(ar, en) == name)
+                {
+                    self.remember(hex.map(str::to_string), |c, v| c.cursor_color = v);
+                    self.rebuild_renderer();
+                }
+            }
+            4 => {
+                let value: Option<String> = if name == tr("افتراضي", "Default") {
+                    None
+                } else if name == tr("المنزل", "Home") {
+                    std::env::var("USERPROFILE").ok()
+                } else {
+                    Some(name.to_string())
+                };
+                self.remember(value, |c, v| c.startup_dir = v);
+            }
             _ => {
                 if let Some(p) = self.shell_profiles.iter().find(|s| s.name == name).cloned() {
                     self.remember(p.command.clone(), |c, v| c.shell = Some(v));
@@ -6020,6 +6133,16 @@ impl App {
                         .map(|r| r.settings_layout(fw, fh, &self.settings_query))?;
                     if render::rect_hit(lay.shell_prev, px, py) {
                         Some((lay.shell_prev.0, self.config.shell_program().to_string()))
+                    } else if render::rect_hit(lay.cursor_color_btn, px, py) {
+                        Some((lay.cursor_color_btn.0, self.cursor_color_label()))
+                    } else if render::rect_hit(lay.startup_dir_btn, px, py) {
+                        Some((
+                            lay.startup_dir_btn.0,
+                            self.config
+                                .startup_dir
+                                .clone()
+                                .unwrap_or_else(|| tr("افتراضي", "Default").to_string()),
+                        ))
                     } else {
                         None
                     }
@@ -6148,6 +6271,21 @@ impl App {
             self.change_cursor_thickness(-1);
         } else if render::rect_hit(lay.thick_plus, px, py) {
             self.change_cursor_thickness(1);
+        } else if render::rect_hit(lay.cursor_color_btn, px, py) {
+            self.open_settings_menu(3);
+        } else if let Some(i) = lay
+            .unfocused_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            // segment 0 = none, segment 1 = hollow
+            self.set_unfocused_cursor(i == 1);
+        } else if render::rect_hit(lay.border_minus, px, py) {
+            self.change_pane_border(-1);
+        } else if render::rect_hit(lay.border_plus, px, py) {
+            self.change_pane_border(1);
+        } else if render::rect_hit(lay.startup_dir_btn, px, py) {
+            self.open_settings_menu(4);
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -6239,6 +6377,7 @@ impl App {
                                 l.paste_minus,
                                 l.dim_minus,
                                 l.thick_minus,
+                                l.border_minus,
                             ];
                             let plus = [
                                 l.font_next,
@@ -6252,6 +6391,7 @@ impl App {
                                 l.paste_plus,
                                 l.dim_plus,
                                 l.thick_plus,
+                                l.border_plus,
                             ];
                             if let Some(i) = minus.iter().position(|&m| m == r) {
                                 if right {
@@ -6567,6 +6707,16 @@ impl App {
     }
 
     fn spawn_tab(&mut self, cwd: Option<String>) {
+        // The global startup directory is the first tab's default folder.
+        // Later tabs inherit the active pane's cwd; restored sessions pass
+        // their own saved cwds through spawn_tab_command and never reach this.
+        let cwd = cwd.or_else(|| {
+            if self.tabs.is_empty() {
+                self.config.startup_dir()
+            } else {
+                None
+            }
+        });
         if let Some(profile) = self.start_profile.clone() {
             let cwd = profile.cwd.clone().or(cwd);
             let command = profile.command.clone();
@@ -8616,7 +8766,7 @@ impl App {
             );
         } else if self.elevated {
             let shell = self.spawn_shell();
-            self.spawn_tab_command(None, &shell, None);
+            self.spawn_tab_command(self.config.startup_dir(), &shell, None);
         } else {
             self.restore_state();
         }
@@ -11309,6 +11459,23 @@ impl App {
         } else {
             (String::new(), String::new())
         };
+        // computed before the renderer is borrowed mutably below: these read
+        // self (config / frecency), which a whole-self method call cannot do
+        // while `renderer` holds &mut self.renderer.
+        let settings_cursor_color = if settings_open {
+            self.cursor_color_label()
+        } else {
+            String::new()
+        };
+        let settings_startup_dir = if settings_open {
+            self.startup_dir_label()
+        } else {
+            String::new()
+        };
+        let settings_menu_items: Vec<String> = match &self.settings_menu {
+            Some((k, q, _, _)) => self.settings_menu_items(*k, q),
+            None => Vec::new(),
+        };
         let cursor_style = self.config.cursor();
         let (cursor_on, _) = self.cursor_blink_state();
         self.blink_drawn_on = cursor_on;
@@ -11623,12 +11790,7 @@ impl App {
                         self.cockpit_sel,
                     );
                 }
-                let menu_items: Vec<String> = match &self.settings_menu {
-                    Some((k, q, _, _)) => {
-                        Self::menu_choices(Some(renderer), &self.shell_profiles, *k, q)
-                    }
-                    None => Vec::new(),
-                };
+                let menu_items = settings_menu_items;
                 let menu_view =
                     self.settings_menu
                         .as_ref()
@@ -11674,6 +11836,10 @@ impl App {
                             always_on_top: self.config.always_on_top_on(),
                             inactive_dim: self.config.inactive_dim_alpha(),
                             cursor_thickness_pct: self.config.cursor_thickness_pct(),
+                            cursor_color_name: settings_cursor_color.clone(),
+                            unfocused_hollow: self.config.unfocused_cursor_hollow(),
+                            pane_border: self.config.pane_border_px(),
+                            startup_dir_name: settings_startup_dir.clone(),
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,

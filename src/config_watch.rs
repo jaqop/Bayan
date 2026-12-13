@@ -455,6 +455,30 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.cursor_thickness,
             &mut overrode,
         ),
+        cursor_color: merge_field(
+            &base.cursor_color,
+            &live.cursor_color,
+            &file.cursor_color,
+            &mut overrode,
+        ),
+        unfocused_cursor: merge_field(
+            &base.unfocused_cursor,
+            &live.unfocused_cursor,
+            &file.unfocused_cursor,
+            &mut overrode,
+        ),
+        pane_border: merge_field(
+            &base.pane_border,
+            &live.pane_border,
+            &file.pane_border,
+            &mut overrode,
+        ),
+        startup_dir: merge_field(
+            &base.startup_dir,
+            &live.startup_dir,
+            &file.startup_dir,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }

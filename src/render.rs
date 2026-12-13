@@ -1221,6 +1221,19 @@ pub struct SettingsLayout {
     pub thick_label_y: i32,
     pub thick_minus: Rect,
     pub thick_plus: Rect,
+    /// cursor colour dropdown (Appearance)
+    pub cursor_color_label_y: i32,
+    pub cursor_color_btn: Rect,
+    /// unfocused cursor, left→right: [none, hollow] (Appearance)
+    pub unfocused_label_y: i32,
+    pub unfocused_btns: [Rect; 2],
+    /// pane border thickness stepper (Appearance)
+    pub border_label_y: i32,
+    pub border_minus: Rect,
+    pub border_plus: Rect,
+    /// startup directory dropdown (System)
+    pub startup_dir_label_y: i32,
+    pub startup_dir_btn: Rect,
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1267,6 +1280,10 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
         21 => crate::lang::tr("دائمًا في المقدّمة", "Always on top"),
         22 => crate::lang::tr("تعتيم اللوحات غير النشطة", "Dim inactive panes"),
         23 => crate::lang::tr("سماكة المؤشّر", "Cursor thickness"),
+        24 => crate::lang::tr("لون المؤشّر", "Cursor color"),
+        25 => crate::lang::tr("مؤشّر اللوحة غير النشطة", "Unfocused cursor"),
+        26 => crate::lang::tr("سماكة حدود اللوحات", "Pane border thickness"),
+        27 => crate::lang::tr("دليل بدء التشغيل", "Startup directory"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1367,6 +1384,15 @@ impl SettingsLayout {
         self.thick_label_y = sy(self.thick_label_y);
         self.thick_minus = sr(self.thick_minus);
         self.thick_plus = sr(self.thick_plus);
+        self.cursor_color_label_y = sy(self.cursor_color_label_y);
+        self.cursor_color_btn = sr(self.cursor_color_btn);
+        self.unfocused_label_y = sy(self.unfocused_label_y);
+        self.unfocused_btns = self.unfocused_btns.map(sr);
+        self.border_label_y = sy(self.border_label_y);
+        self.border_minus = sr(self.border_minus);
+        self.border_plus = sr(self.border_plus);
+        self.startup_dir_label_y = sy(self.startup_dir_label_y);
+        self.startup_dir_btn = sr(self.startup_dir_btn);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -1378,6 +1404,11 @@ impl SettingsLayout {
         self.topmost_toggle = clamp_rect_bottom(self.topmost_toggle, limit);
         self.thick_plus = clamp_rect_bottom(self.thick_plus, limit);
         self.thick_minus = clamp_rect_bottom(self.thick_minus, limit);
+        self.border_plus = clamp_rect_bottom(self.border_plus, limit);
+        self.border_minus = clamp_rect_bottom(self.border_minus, limit);
+        self.unfocused_btns = self.unfocused_btns.map(|r| clamp_rect_bottom(r, limit));
+        self.cursor_color_btn = clamp_rect_bottom(self.cursor_color_btn, limit);
+        self.startup_dir_btn = clamp_rect_bottom(self.startup_dir_btn, limit);
     }
 }
 
@@ -1420,6 +1451,12 @@ pub struct SettingsView<'a> {
     pub always_on_top: bool,
     pub inactive_dim: u32,
     pub cursor_thickness_pct: u32,
+    /// localized name of the current cursor colour preset
+    pub cursor_color_name: String,
+    pub unfocused_hollow: bool,
+    pub pane_border: u32,
+    /// display name of the current startup directory (Default / Home / path)
+    pub startup_dir_name: String,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -2716,6 +2753,15 @@ pub struct Renderer {
     /// Bar/underline cursor thickness percent (100 = historical), read from
     /// config at build. A change rebuilds.
     cursor_thickness: u32,
+    /// Cursor colour override, read from config at build. None keeps the
+    /// theme-derived colour. A change rebuilds.
+    cursor_color_override: Option<(u8, u8, u8)>,
+    /// Whether an unfocused pane draws a hollow outline cursor, read from
+    /// config at build. A change rebuilds.
+    unfocused_cursor_hollow: bool,
+    /// Split-pane border thickness in pixels (1 = historical), read from
+    /// config at build. A change rebuilds.
+    pane_border: u32,
     /// End of the tabs in the last painted bar, shared with menu hit testing.
     shell_menu_end: i32,
     /// IME composition text, drawn at the focused cursor. winit keeps the
@@ -2983,6 +3029,9 @@ impl Renderer {
             cursor_trail: cfg.cursor_trail_on(),
             inactive_dim: cfg.inactive_dim_alpha(),
             cursor_thickness: cfg.cursor_thickness_pct(),
+            cursor_color_override: cfg.cursor_color_override(),
+            unfocused_cursor_hollow: cfg.unfocused_cursor_hollow(),
+            pane_border: cfg.pane_border_px(),
             shell_menu_end: 0,
             preedit: None,
             ime_spot: None,
@@ -3229,6 +3278,11 @@ impl Renderer {
     }
 
     fn cursor_color(&self) -> (u8, u8, u8) {
+        // An explicit user override wins over the theme and High Contrast:
+        // it is a deliberate choice, not a default the a11y path should undo.
+        if let Some(c) = self.cursor_color_override {
+            return c;
+        }
         if self.grid_follows_hc {
             self.chrome.cursor
         } else {
@@ -5564,6 +5618,28 @@ impl Renderer {
             }
         }
 
+        // An unfocused pane can show a hollow outline cursor so the reader
+        // keeps their place in a split. "none" (the default) draws nothing.
+        // It does not blink and never covers the glyph.
+        if !view.focused
+            && self.unfocused_cursor_hollow
+            && cursor.shape != alacritty_terminal::vte::ansi::CursorShape::Hidden
+            && cursor_vrow >= 0
+            && (cursor_vrow as usize) < rows
+        {
+            let (x0, wpx) = cursor_rect.unwrap_or((
+                px + (ccol as f32 * self.cell_w).round() as i32,
+                self.cell_w.round() as i32,
+            ));
+            let y0 = y_at(cursor_vrow);
+            let hpx = self.cell_h.round() as i32;
+            let c = c4(self.cursor_color(), 230);
+            push_rect(out, clip, x0, y0, wpx, 1, c);
+            push_rect(out, clip, x0, y0 + hpx - 1, wpx, 1, c);
+            push_rect(out, clip, x0, y0, 1, hpx, c);
+            push_rect(out, clip, x0 + wpx - 1, y0, 1, hpx, c);
+        }
+
         // command-block lights in the pane's left gutter (EasyTer's bars)
         for &(abs, exit) in view.marks {
             let vrow = abs as i64 - history as i64 + off as i64;
@@ -5595,10 +5671,12 @@ impl Renderer {
             } else {
                 c4(self.edge_color((0x30, 0x36, 0x3d)), 255)
             };
-            push_rect(out, clip, px, py, pw, 1, c);
-            push_rect(out, clip, px, py + ph - 1, pw, 1, c);
-            push_rect(out, clip, px, py, 1, ph, c);
-            push_rect(out, clip, px + pw - 1, py, 1, ph, c);
+            // `pane_border` is the line thickness (1 = the historical hairline).
+            let t = self.pane_border as i32;
+            push_rect(out, clip, px, py, pw, t, c);
+            push_rect(out, clip, px, py + ph - t, pw, t, c);
+            push_rect(out, clip, px, py, t, ph, c);
+            push_rect(out, clip, px + pw - t, py, t, ph, c);
 
             // Dim inactive panes a little so focus is obvious in dense splits.
             // The overlay is subtle and keeps text readable. `inactive_dim`
@@ -6062,17 +6140,17 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 25] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, // Appearance
+        const ORDER: [i32; 29] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, // Appearance
             8, 9, 5, 13, 14, 16, 17, 18, 19, // Behavior
             10, 11, // Notifications
-            12, 15, 20, 21, // System
+            12, 15, 20, 21, 27, // System
         ];
         // index = row id: 0-7 Appearance (5 = scrollback is Behavior),
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
-        // 16-19 Behavior, 20,21 System, 22,23 Appearance
-        const GROUP_OF: [usize; 24] = [
-            0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0,
+        // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System
+        const GROUP_OF: [usize; 28] = [
+            0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3,
         ];
         let visible: Vec<i32> = ORDER
             .iter()
@@ -6116,7 +6194,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 24];
+        let mut row_y = [-1i32; 28];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6231,6 +6309,27 @@ impl Renderer {
         let topmost_toggle = self.settings_pill(row_y[21], 21, card, pill_w, pill_h, pcy);
         let (dim_minus, dim_plus) = self.settings_pair(row_y[22], 22, size_slot, card, ctl, cy);
         let (thick_minus, thick_plus) = self.settings_pair(row_y[23], 23, size_slot, card, ctl, cy);
+        // Batch-3 rows: the colour and startup-directory rows reuse the
+        // dropdown pill grammar (font/shell); the unfocused-cursor row is a
+        // two-segment choice; the border row is a stepper.
+        let cursor_color_btn = self.settings_pill(row_y[24], 24, card, name_w + ctl * 2, ctl, cy);
+        let unfocused_names = [
+            crate::lang::tr("بلا", "None"),
+            crate::lang::tr("مفرّغ", "Hollow"),
+        ];
+        let mut unfocused_w = 0i32;
+        for t in unfocused_names {
+            let seg = [Seg {
+                text: t.into(),
+                fg: (0, 0, 0),
+                style: ST_BOLD,
+            }];
+            unfocused_w = unfocused_w.max(self.measure(&seg, true).ceil() as i32);
+        }
+        let unfocused_btns = self.settings_segs(row_y[25], 25, unfocused_w + 16, card, ctl, cy);
+        let (border_minus, border_plus) =
+            self.settings_pair(row_y[26], 26, size_slot, card, ctl, cy);
+        let startup_dir_btn = self.settings_pill(row_y[27], 27, card, name_w + ctl * 2, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6300,6 +6399,15 @@ impl Renderer {
             thick_label_y: row_y[23],
             thick_minus,
             thick_plus,
+            cursor_color_label_y: row_y[24],
+            cursor_color_btn,
+            unfocused_label_y: row_y[25],
+            unfocused_btns,
+            border_label_y: row_y[26],
+            border_minus,
+            border_plus,
+            startup_dir_label_y: row_y[27],
+            startup_dir_btn,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6323,6 +6431,9 @@ impl Renderer {
             vec![lay.opacity_minus, lay.opacity_plus],
             vec![lay.dim_minus, lay.dim_plus],
             vec![lay.thick_minus, lay.thick_plus],
+            vec![lay.cursor_color_btn],
+            lay.unfocused_btns.to_vec(),
+            vec![lay.border_minus, lay.border_plus],
             vec![lay.copy_toggle],
             vec![lay.liga_toggle],
             lay.bell_btns.to_vec(),
@@ -6337,6 +6448,7 @@ impl Renderer {
             lay.appearance_btns.to_vec(),
             lay.startup_btns.to_vec(),
             vec![lay.topmost_toggle],
+            vec![lay.startup_dir_btn],
             vec![lay.shortcuts_btn, lay.lang_btn],
         ] {
             out.extend(rects.into_iter().filter(|r| r.2 > 0 && r.3 > 0));
@@ -7169,6 +7281,101 @@ impl Renderer {
             lay.thick_minus,
             lay.thick_plus,
             lay.thick_label_y,
+        );
+
+        // ---- cursor colour dropdown (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("لون المؤشّر", "Cursor color"),
+            lay.cursor_color_label_y,
+        );
+        leader(out, &[lay.cursor_color_btn], ll, lay.cursor_color_label_y);
+        draw_choice(
+            self,
+            out,
+            lay.cursor_color_btn,
+            v.cursor_color_name.clone(),
+            lay.cursor_color_label_y,
+        );
+
+        // ---- unfocused cursor: none / hollow (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("مؤشّر اللوحة غير النشطة", "Unfocused cursor"),
+            lay.unfocused_label_y,
+        );
+        leader(out, &lay.unfocused_btns, ll, lay.unfocused_label_y);
+        let unfocused_names = [
+            crate::lang::tr("بلا", "None"),
+            crate::lang::tr("مفرّغ", "Hollow"),
+        ];
+        let unfocused_active = usize::from(v.unfocused_hollow);
+        for (i, &(bx, by, bw, bh)) in lay.unfocused_btns.iter().enumerate() {
+            let active = i == unfocused_active;
+            bordered(
+                out,
+                (bx, by, bw, bh),
+                if active { focus_dim } else { ctl_c },
+                if active { focus_c } else { edge_c },
+            );
+            let seg = [Seg {
+                text: unfocused_names[i].into(),
+                fg: if active { on_text } else { muted_c },
+                style: if active { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let gy = by + ((bh as f32 - self.cell_h) / 2.0) as i32;
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                bx as f32 + (bw as f32 - lw) / 2.0,
+                gy,
+                1.0,
+            );
+        }
+
+        // ---- pane border thickness stepper (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("سماكة حدود اللوحات", "Pane border thickness"),
+            lay.border_label_y,
+        );
+        leader(
+            out,
+            &[lay.border_minus, lay.border_plus],
+            ll,
+            lay.border_label_y,
+        );
+        draw_btn(self, out, lay.border_minus, "−");
+        draw_btn(self, out, lay.border_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}", v.pane_border),
+            lay.border_minus,
+            lay.border_plus,
+            lay.border_label_y,
+        );
+
+        // ---- startup directory dropdown (System) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("دليل بدء التشغيل", "Startup directory"),
+            lay.startup_dir_label_y,
+        );
+        leader(out, &[lay.startup_dir_btn], ll, lay.startup_dir_label_y);
+        draw_choice(
+            self,
+            out,
+            lay.startup_dir_btn,
+            v.startup_dir_name.clone(),
+            lay.startup_dir_label_y,
         );
 
         // footer: hairline + hint
@@ -13232,6 +13439,10 @@ mod cache_tests {
             always_on_top: false,
             inactive_dim: 34,
             cursor_thickness_pct: 100,
+            cursor_color_name: "Default".into(),
+            unfocused_hollow: false,
+            pane_border: 1,
+            startup_dir_name: "Default".into(),
             query: "",
             focus: None,
             menu: None,
@@ -13595,12 +13806,17 @@ mod cache_tests {
             lay.dim_plus,
             lay.thick_minus,
             lay.thick_plus,
+            lay.cursor_color_btn,
+            lay.border_minus,
+            lay.border_plus,
+            lay.startup_dir_btn,
         ];
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
         controls.extend(lay.appearance_btns);
         controls.extend(lay.newtab_btns);
         controls.extend(lay.startup_btns);
+        controls.extend(lay.unfocused_btns);
         // removed/hidden controls (zero rects) are not hit-testable at all
         let controls: Vec<Rect> = controls
             .into_iter()
@@ -13689,6 +13905,66 @@ mod cache_tests {
         assert!(only.wheel_speed_label_y >= 0, "the matching row stays");
         assert!(only.trim_label_y < 0, "a non-matching row hides");
         assert!(only.trim_toggle.2 == 0, "hidden rows have no hit rect");
+    }
+
+    /// Batch-3 rows (cursor colour, unfocused cursor, pane border, startup
+    /// directory) have labels, live rects and focus, and search reaches them.
+    #[test]
+    fn batch_three_rows_have_labels_rects_and_focus() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 1600, "");
+        for row in 24..=27 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} label");
+        }
+        set(Lang::Ar);
+        for row in 24..=27 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} Arabic");
+        }
+        set(Lang::En);
+        let rects = [
+            lay.cursor_color_btn,
+            lay.unfocused_btns[0],
+            lay.unfocused_btns[1],
+            lay.border_minus,
+            lay.border_plus,
+            lay.startup_dir_btn,
+        ];
+        for (i, rc) in rects.iter().enumerate() {
+            assert!(rc.2 > 0 && rc.3 > 0, "batch-3 rect {i} empty: {rc:?}");
+        }
+        assert!(lay.cursor_color_label_y >= 0 && lay.unfocused_label_y >= 0);
+        assert!(lay.border_label_y >= 0 && lay.startup_dir_label_y >= 0);
+        let foc = r.settings_focusables(1400, 1600, "");
+        for rc in rects {
+            assert!(foc.contains(&rc), "focus missing {rc:?}");
+        }
+        let only = r.settings_layout(1400, 1600, "startup directory");
+        assert!(only.startup_dir_label_y >= 0, "the matching row stays");
+        assert!(only.border_label_y < 0, "a non-matching row hides");
+        assert!(only.border_plus.2 == 0, "hidden rows have no hit rect");
+    }
+
+    /// The renderer reads the batch-3 appearance from config and defaults to
+    /// the historical look (theme cursor, no unfocused cursor, 1px border).
+    #[test]
+    fn batch_three_appearance_reads_config_with_historical_defaults() {
+        let d = crate::config::UserConfig::default();
+        let r = Renderer::new(1.0, &d, 0.0);
+        assert_eq!(r.cursor_color_override, None);
+        assert!(!r.unfocused_cursor_hollow);
+        assert_eq!(r.pane_border, 1);
+        let cfg: crate::config::UserConfig = serde_json::from_str(
+            r##"{"cursor_color":"#22d3ee","unfocused_cursor":"hollow","pane_border":4}"##,
+        )
+        .unwrap();
+        let r2 = Renderer::new(1.0, &cfg, 0.0);
+        assert_eq!(r2.cursor_color_override, Some((0x22, 0xd3, 0xee)));
+        assert!(r2.unfocused_cursor_hollow);
+        assert_eq!(r2.pane_border, 4);
+        // the override wins over the theme-derived colour
+        assert_eq!(r2.cursor_color(), (0x22, 0xd3, 0xee));
     }
 
     /// The inactive-pane dim and cursor thickness come from config and

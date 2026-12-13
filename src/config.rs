@@ -311,6 +311,23 @@ pub struct UserConfig {
     /// (bar 0.15·cell_w, underline 0.1·cell_h). Absent keeps 100.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cursor_thickness: Option<u32>,
+    /// Cursor colour override, "#RRGGBB". Absent (or an invalid hex) keeps
+    /// the theme-derived colour. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor_color: Option<String>,
+    /// The cursor an unfocused pane shows: "none" (default, nothing) or
+    /// "hollow" (an outline block). Anything else keeps "none".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unfocused_cursor: Option<String>,
+    /// Split-pane border thickness in pixels, 1..=8. Absent keeps 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pane_border: Option<u32>,
+    /// Global startup directory for the first tab of a fresh launch. Absent
+    /// (or a path that is not an existing folder) keeps today's default. The
+    /// CLI `--cwd` and a profile's own cwd still win; restored sessions are
+    /// untouched. Read once, when the first tab spawns.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub startup_dir: Option<String>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -757,6 +774,21 @@ pub const PASTE_WARN_STEPS: [u32; 6] = [500, 1_000, 2_000, 5_000, 10_000, 20_000
 pub const INACTIVE_DIM_STEPS: [u32; 6] = [0, 20, 34, 50, 80, 120];
 /// Cursor thickness presets, percent (100 = the historical width).
 pub const CURSOR_THICK_STEPS: [u32; 6] = [50, 75, 100, 150, 200, 300];
+/// Split-pane border thickness presets, pixels (1 = the historical hairline).
+pub const PANE_BORDER_STEPS: [u32; 6] = [1, 2, 3, 4, 6, 8];
+/// Cursor colour presets for the panel dropdown: (English, Arabic, hex).
+/// The first is the theme default — no override. The hexes are the same
+/// accents the chrome already uses, so they read well on either theme.
+pub const CURSOR_COLOR_PRESETS: [(&str, &str, Option<&str>); 8] = [
+    ("Default", "افتراضي", None),
+    ("Green", "أخضر", Some("#2ea043")),
+    ("Cyan", "سماوي", Some("#22d3ee")),
+    ("Red", "أحمر", Some("#cf222e")),
+    ("Yellow", "أصفر", Some("#d29922")),
+    ("Magenta", "أرجواني", Some("#bc8cff")),
+    ("Orange", "برتقالي", Some("#fb8500")),
+    ("White", "أبيض", Some("#ffffff")),
+];
 
 impl UserConfig {
     pub fn session_color(&self, title: &str) -> Option<(u8, u8, u8)> {
@@ -1010,6 +1042,35 @@ impl UserConfig {
     /// clamp to 25..=400.
     pub fn cursor_thickness_pct(&self) -> u32 {
         self.cursor_thickness.unwrap_or(100).clamp(25, 400)
+    }
+
+    /// Cursor colour override. Absent or malformed hex keeps the theme
+    /// colour (None).
+    pub fn cursor_color_override(&self) -> Option<(u8, u8, u8)> {
+        self.cursor_color.as_deref().and_then(parse_hex)
+    }
+
+    /// True only for an explicit `"hollow"`; anything else (including a
+    /// typo) keeps the historical no-cursor-when-unfocused.
+    pub fn unfocused_cursor_hollow(&self) -> bool {
+        self.unfocused_cursor
+            .as_deref()
+            .is_some_and(|s| s.eq_ignore_ascii_case("hollow"))
+    }
+
+    /// Split-pane border thickness in pixels. Absent keeps 1; out-of-range
+    /// values clamp to 1..=8.
+    pub fn pane_border_px(&self) -> u32 {
+        self.pane_border.unwrap_or(1).clamp(1, 8)
+    }
+
+    /// The global startup directory, only when it is an existing folder.
+    /// Absent or a stale/invalid path keeps today's default (None).
+    pub fn startup_dir(&self) -> Option<String> {
+        self.startup_dir
+            .as_deref()
+            .filter(|p| std::path::Path::new(p).is_dir())
+            .map(str::to_string)
     }
 
     /// The mux server is off unless config.json sets `mux.enabled` to true.
@@ -1859,5 +1920,89 @@ mod tests {
         assert_eq!(c.cursor_thickness_pct(), 150);
         let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
         assert_eq!(back, c);
+    }
+
+    /// Cursor colour override: absent keeps the theme (None), a valid hex
+    /// parses, a malformed hex falls back to None, and it round-trips.
+    #[test]
+    fn cursor_color_override_parses_strictly_and_defaults_to_theme() {
+        assert_eq!(UserConfig::default().cursor_color_override(), None);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.cursor_color_override(), None);
+        let green: UserConfig = serde_json::from_str(r##"{"cursor_color":"#2ea043"}"##).unwrap();
+        assert_eq!(green.cursor_color_override(), Some((0x2e, 0xa0, 0x43)));
+        let bare: UserConfig = serde_json::from_str(r#"{"cursor_color":"22d3ee"}"#).unwrap();
+        assert_eq!(bare.cursor_color_override(), Some((0x22, 0xd3, 0xee)));
+        for bad in ["banana", "#12345", "#gggggg", ""] {
+            let c: UserConfig =
+                serde_json::from_str(&format!(r#"{{"cursor_color":"{bad}"}}"#)).unwrap();
+            assert_eq!(c.cursor_color_override(), None, "{bad:?} keeps the theme");
+        }
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("cursor_color"));
+        let saved = serde_json::to_string(&green).unwrap();
+        assert!(saved.contains("\"cursor_color\":\"#2ea043\""), "{saved}");
+        let back: UserConfig = serde_json::from_str(&saved).unwrap();
+        assert_eq!(back, green);
+    }
+
+    /// Unfocused cursor: only "hollow" opts in; a typo keeps "none".
+    #[test]
+    fn unfocused_cursor_defaults_none_and_only_hollow_opts_in() {
+        assert!(!UserConfig::default().unfocused_cursor_hollow());
+        let hollow: UserConfig = serde_json::from_str(r#"{"unfocused_cursor":"hollow"}"#).unwrap();
+        assert!(hollow.unfocused_cursor_hollow());
+        let none: UserConfig = serde_json::from_str(r#"{"unfocused_cursor":"none"}"#).unwrap();
+        assert!(!none.unfocused_cursor_hollow());
+        let typo: UserConfig = serde_json::from_str(r#"{"unfocused_cursor":"banana"}"#).unwrap();
+        assert!(!typo.unfocused_cursor_hollow(), "a typo keeps none");
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("unfocused_cursor"));
+        let saved = serde_json::to_string(&hollow).unwrap();
+        assert!(saved.contains("\"unfocused_cursor\":\"hollow\""), "{saved}");
+    }
+
+    /// Pane border: default 1, clamps to 1..=8, round-trips.
+    #[test]
+    fn pane_border_defaults_to_one_and_clamps() {
+        assert_eq!(UserConfig::default().pane_border_px(), 1);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.pane_border_px(), 1);
+        let thick: UserConfig = serde_json::from_str(r#"{"pane_border":4}"#).unwrap();
+        assert_eq!(thick.pane_border_px(), 4);
+        let zero: UserConfig = serde_json::from_str(r#"{"pane_border":0}"#).unwrap();
+        assert_eq!(zero.pane_border_px(), 1);
+        let wild: UserConfig = serde_json::from_str(r#"{"pane_border":900}"#).unwrap();
+        assert_eq!(wild.pane_border_px(), 8);
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("pane_border"));
+        let saved = serde_json::to_string(&thick).unwrap();
+        assert!(saved.contains("\"pane_border\":4"), "{saved}");
+    }
+
+    /// Startup directory: an existing folder is honored; a stale or absent
+    /// path keeps the default (None). The temp dir always exists.
+    #[test]
+    fn startup_dir_honors_an_existing_folder_only() {
+        assert_eq!(UserConfig::default().startup_dir(), None);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.startup_dir(), None);
+        let real = std::env::temp_dir();
+        let real_str = real.to_string_lossy().replace('\\', "\\\\");
+        let c: UserConfig =
+            serde_json::from_str(&format!(r#"{{"startup_dir":"{real_str}"}}"#)).unwrap();
+        assert_eq!(
+            c.startup_dir().as_deref(),
+            Some(real.to_string_lossy().as_ref())
+        );
+        let stale: UserConfig =
+            serde_json::from_str(r#"{"startup_dir":"Z:\\no\\such\\folder\\here"}"#).unwrap();
+        assert_eq!(stale.startup_dir(), None, "a stale path keeps the default");
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("startup_dir"));
     }
 }
