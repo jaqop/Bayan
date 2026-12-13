@@ -479,6 +479,24 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.startup_dir,
             &mut overrode,
         ),
+        middle_click_paste: merge_field(
+            &base.middle_click_paste,
+            &live.middle_click_paste,
+            &file.middle_click_paste,
+            &mut overrode,
+        ),
+        hide_mouse_on_typing: merge_field(
+            &base.hide_mouse_on_typing,
+            &live.hide_mouse_on_typing,
+            &file.hide_mouse_on_typing,
+            &mut overrode,
+        ),
+        bold_as_bright: merge_field(
+            &base.bold_as_bright,
+            &live.bold_as_bright,
+            &file.bold_as_bright,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }

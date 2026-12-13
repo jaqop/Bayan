@@ -414,6 +414,28 @@ fn dim((r, g, b): (u8, u8, u8)) -> (u8, u8, u8) {
     (f(r), f(g), f(b))
 }
 
+/// Bold-as-bright: lift a normal colour to its bright palette equivalent.
+/// Named normal colours and indexed 0..=7 map up; bright colours, true
+/// colour and the special foreground/background slots are left alone.
+fn brightened(color: AnsiColor) -> AnsiColor {
+    use NamedColor::*;
+    match color {
+        AnsiColor::Named(n) => AnsiColor::Named(match n {
+            Black => BrightBlack,
+            Red => BrightRed,
+            Green => BrightGreen,
+            Yellow => BrightYellow,
+            Blue => BrightBlue,
+            Magenta => BrightMagenta,
+            Cyan => BrightCyan,
+            White => BrightWhite,
+            other => other,
+        }),
+        AnsiColor::Indexed(i) if i < 8 => AnsiColor::Indexed(i + 8),
+        other => other,
+    }
+}
+
 /// Keep a control inside the window after the ledger is scaled down.
 fn clamp_rect_bottom(r: Rect, limit: i32) -> Rect {
     if r.1 + r.3 > limit {
@@ -1234,6 +1256,15 @@ pub struct SettingsLayout {
     /// startup directory dropdown (System)
     pub startup_dir_label_y: i32,
     pub startup_dir_btn: Rect,
+    /// middle-click paste toggle (Behavior)
+    pub mid_paste_label_y: i32,
+    pub mid_paste_toggle: Rect,
+    /// hide mouse while typing toggle (Behavior)
+    pub hide_mouse_label_y: i32,
+    pub hide_mouse_toggle: Rect,
+    /// bold-as-bright toggle (Appearance)
+    pub bold_bright_label_y: i32,
+    pub bold_bright_toggle: Rect,
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1284,6 +1315,9 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
         25 => crate::lang::tr("مؤشّر اللوحة غير النشطة", "Unfocused cursor"),
         26 => crate::lang::tr("سماكة حدود اللوحات", "Pane border thickness"),
         27 => crate::lang::tr("دليل بدء التشغيل", "Startup directory"),
+        28 => crate::lang::tr("لصق بالزر الأوسط", "Middle-click paste"),
+        29 => crate::lang::tr("إخفاء المؤشر أثناء الكتابة", "Hide mouse while typing"),
+        30 => crate::lang::tr("العريض بألوان ساطعة", "Bold as bright"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1393,6 +1427,12 @@ impl SettingsLayout {
         self.border_plus = sr(self.border_plus);
         self.startup_dir_label_y = sy(self.startup_dir_label_y);
         self.startup_dir_btn = sr(self.startup_dir_btn);
+        self.mid_paste_label_y = sy(self.mid_paste_label_y);
+        self.mid_paste_toggle = sr(self.mid_paste_toggle);
+        self.hide_mouse_label_y = sy(self.hide_mouse_label_y);
+        self.hide_mouse_toggle = sr(self.hide_mouse_toggle);
+        self.bold_bright_label_y = sy(self.bold_bright_label_y);
+        self.bold_bright_toggle = sr(self.bold_bright_toggle);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -1409,6 +1449,9 @@ impl SettingsLayout {
         self.unfocused_btns = self.unfocused_btns.map(|r| clamp_rect_bottom(r, limit));
         self.cursor_color_btn = clamp_rect_bottom(self.cursor_color_btn, limit);
         self.startup_dir_btn = clamp_rect_bottom(self.startup_dir_btn, limit);
+        self.mid_paste_toggle = clamp_rect_bottom(self.mid_paste_toggle, limit);
+        self.hide_mouse_toggle = clamp_rect_bottom(self.hide_mouse_toggle, limit);
+        self.bold_bright_toggle = clamp_rect_bottom(self.bold_bright_toggle, limit);
     }
 }
 
@@ -1457,6 +1500,9 @@ pub struct SettingsView<'a> {
     pub pane_border: u32,
     /// display name of the current startup directory (Default / Home / path)
     pub startup_dir_name: String,
+    pub middle_click_paste: bool,
+    pub hide_mouse_on_typing: bool,
+    pub bold_as_bright: bool,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -2762,6 +2808,9 @@ pub struct Renderer {
     /// Split-pane border thickness in pixels (1 = historical), read from
     /// config at build. A change rebuilds.
     pane_border: u32,
+    /// Render bold text in the bright palette (bold-as-bright), read from
+    /// config at build. A change rebuilds.
+    bold_as_bright: bool,
     /// End of the tabs in the last painted bar, shared with menu hit testing.
     shell_menu_end: i32,
     /// IME composition text, drawn at the focused cursor. winit keeps the
@@ -3043,6 +3092,7 @@ impl Renderer {
             cursor_color_override: cfg.cursor_color_override(),
             unfocused_cursor_hollow: cfg.unfocused_cursor_hollow(),
             pane_border: cfg.pane_border_px(),
+            bold_as_bright: cfg.bold_as_bright_on(),
             shell_menu_end: 0,
             preedit: None,
             ime_spot: None,
@@ -3985,6 +4035,13 @@ impl Renderer {
         bg: AnsiColor,
         flags: Flags,
     ) -> ((u8, u8, u8), (u8, u8, u8), u8) {
+        // Bold-as-bright lifts the eight normal colours (named or indexed
+        // 0..=7) to their bright equivalents; true colour is left alone.
+        let fg = if self.bold_as_bright && flags.intersects(Flags::BOLD) {
+            brightened(fg)
+        } else {
+            fg
+        };
         let mut fg = self.ansi_rgb(fg);
         let mut bg = self.ansi_rgb(bg);
         if flags.contains(Flags::INVERSE) {
@@ -6155,17 +6212,19 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 29] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, // Appearance
-            8, 9, 5, 13, 14, 16, 17, 18, 19, // Behavior
+        const ORDER: [i32; 32] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, // Appearance
+            8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, // Behavior
             10, 11, // Notifications
             12, 15, 20, 21, 27, // System
         ];
         // index = row id: 0-7 Appearance (5 = scrollback is Behavior),
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
-        // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System
-        const GROUP_OF: [usize; 28] = [
-            0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3,
+        // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
+        // 28,29 Behavior, 30 Appearance
+        const GROUP_OF: [usize; 31] = [
+            0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
+            1, 0,
         ];
         let visible: Vec<i32> = ORDER
             .iter()
@@ -6230,7 +6289,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 28];
+        let mut row_y = [-1i32; 31];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6374,6 +6433,9 @@ impl Renderer {
         let (border_minus, border_plus) =
             self.settings_pair(row_y[26], 26, size_slot, card, ctl, cy);
         let startup_dir_btn = self.settings_pill(row_y[27], 27, card, name_w + ctl * 2, ctl, cy);
+        let mid_paste_toggle = self.settings_pill(row_y[28], 28, card, pill_w, pill_h, pcy);
+        let hide_mouse_toggle = self.settings_pill(row_y[29], 29, card, pill_w, pill_h, pcy);
+        let bold_bright_toggle = self.settings_pill(row_y[30], 30, card, pill_w, pill_h, pcy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6452,6 +6514,12 @@ impl Renderer {
             border_plus,
             startup_dir_label_y: row_y[27],
             startup_dir_btn,
+            mid_paste_label_y: row_y[28],
+            mid_paste_toggle,
+            hide_mouse_label_y: row_y[29],
+            hide_mouse_toggle,
+            bold_bright_label_y: row_y[30],
+            bold_bright_toggle,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6478,6 +6546,7 @@ impl Renderer {
             vec![lay.cursor_color_btn],
             lay.unfocused_btns.to_vec(),
             vec![lay.border_minus, lay.border_plus],
+            vec![lay.bold_bright_toggle],
             vec![lay.copy_toggle],
             vec![lay.liga_toggle],
             lay.bell_btns.to_vec(),
@@ -6487,6 +6556,8 @@ impl Renderer {
             vec![lay.close_toggle],
             vec![lay.wheel_speed_minus, lay.wheel_speed_plus],
             vec![lay.trim_toggle],
+            vec![lay.mid_paste_toggle],
+            vec![lay.hide_mouse_toggle],
             vec![lay.paste_minus, lay.paste_plus],
             lay.newtab_btns.to_vec(),
             lay.appearance_btns.to_vec(),
@@ -7424,6 +7495,36 @@ impl Renderer {
             v.startup_dir_name.clone(),
             lay.startup_dir_label_y,
         );
+
+        // ---- middle-click paste (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("لصق بالزر الأوسط", "Middle-click paste"),
+            lay.mid_paste_label_y,
+        );
+        leader(out, &[lay.mid_paste_toggle], ll, lay.mid_paste_label_y);
+        draw_toggle(out, lay.mid_paste_toggle, v.middle_click_paste);
+
+        // ---- hide mouse while typing (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("إخفاء المؤشر أثناء الكتابة", "Hide mouse while typing"),
+            lay.hide_mouse_label_y,
+        );
+        leader(out, &[lay.hide_mouse_toggle], ll, lay.hide_mouse_label_y);
+        draw_toggle(out, lay.hide_mouse_toggle, v.hide_mouse_on_typing);
+
+        // ---- bold as bright (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("العريض بألوان ساطعة", "Bold as bright"),
+            lay.bold_bright_label_y,
+        );
+        leader(out, &[lay.bold_bright_toggle], ll, lay.bold_bright_label_y);
+        draw_toggle(out, lay.bold_bright_toggle, v.bold_as_bright);
 
         // footer: hairline + hint
         push_rect(
@@ -11076,9 +11177,9 @@ mod tests {
         // a tall window keeps every row visible (no scroll viewport), so the
         // mirroring grammar is checked across the whole ledger
         set(Lang::Ar);
-        let ar = r.settings_layout(1400, 1600, "");
+        let ar = r.settings_layout(1400, 2400, "");
         set(Lang::En);
-        let en = r.settings_layout(1400, 1600, "");
+        let en = r.settings_layout(1400, 2400, "");
         set(Lang::Ar);
         let (x, _, w, _) = en.card;
         assert_eq!(ar.card, en.card, "the card itself does not move");
@@ -13492,6 +13593,9 @@ mod cache_tests {
             unfocused_hollow: false,
             pane_border: 1,
             startup_dir_name: "Default".into(),
+            middle_click_paste: false,
+            hide_mouse_on_typing: false,
+            bold_as_bright: false,
             query: "",
             focus: None,
             menu: None,
@@ -13859,6 +13963,9 @@ mod cache_tests {
             lay.border_minus,
             lay.border_plus,
             lay.startup_dir_btn,
+            lay.mid_paste_toggle,
+            lay.hide_mouse_toggle,
+            lay.bold_bright_toggle,
         ];
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
@@ -13906,7 +14013,7 @@ mod cache_tests {
         set(Lang::En);
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         // a tall window so no row is scaled away
-        let lay = r.settings_layout(1400, 1600, "");
+        let lay = r.settings_layout(1400, 2400, "");
         // each new row id resolves to a non-empty label in both languages
         for row in 16..=23 {
             assert!(
@@ -13945,7 +14052,7 @@ mod cache_tests {
         assert!(lay.startup_label_y >= 0 && lay.topmost_label_y >= 0);
         assert!(lay.dim_label_y >= 0 && lay.thick_label_y >= 0);
         // the focus list reaches every new control
-        let foc = r.settings_focusables(1400, 1600, "");
+        let foc = r.settings_focusables(1400, 2400, "");
         for rc in rects {
             assert!(foc.contains(&rc), "focus missing {rc:?}");
         }
@@ -13963,7 +14070,7 @@ mod cache_tests {
         use crate::lang::{set, Lang};
         set(Lang::En);
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let lay = r.settings_layout(1400, 1600, "");
+        let lay = r.settings_layout(1400, 2400, "");
         for row in 24..=27 {
             assert!(!settings_row_label(row).is_empty(), "row {row} label");
         }
@@ -13985,7 +14092,7 @@ mod cache_tests {
         }
         assert!(lay.cursor_color_label_y >= 0 && lay.unfocused_label_y >= 0);
         assert!(lay.border_label_y >= 0 && lay.startup_dir_label_y >= 0);
-        let foc = r.settings_focusables(1400, 1600, "");
+        let foc = r.settings_focusables(1400, 2400, "");
         for rc in rects {
             assert!(foc.contains(&rc), "focus missing {rc:?}");
         }
@@ -14014,6 +14121,82 @@ mod cache_tests {
         assert_eq!(r2.pane_border, 4);
         // the override wins over the theme-derived colour
         assert_eq!(r2.cursor_color(), (0x22, 0xd3, 0xee));
+    }
+
+    /// Bold-as-bright lifts the normal colours to their bright equivalents
+    /// only when enabled and only for bold cells; true colour is untouched.
+    #[test]
+    fn bold_as_bright_lifts_normal_colours_only_when_enabled() {
+        let d = crate::config::UserConfig::default();
+        let r = Renderer::new(1.0, &d, 0.0);
+        let red = AnsiColor::Named(NamedColor::Red);
+        let bg = AnsiColor::Named(NamedColor::Background);
+        // off: bold red stays the normal red palette entry
+        let (fg_off, _, _) = r.cell_paint(red, bg, Flags::BOLD);
+        assert_eq!(fg_off, r.palette[1]);
+        let cfg: crate::config::UserConfig =
+            serde_json::from_str(r#"{"bold_as_bright":true}"#).unwrap();
+        let r2 = Renderer::new(1.0, &cfg, 0.0);
+        assert!(r2.bold_as_bright);
+        let (fg_on, _, _) = r2.cell_paint(red, bg, Flags::BOLD);
+        assert_eq!(fg_on, r2.palette[9], "bold red becomes bright red");
+        // non-bold is untouched even when enabled
+        let (fg_plain, _, _) = r2.cell_paint(red, bg, Flags::empty());
+        assert_eq!(fg_plain, r2.palette[1]);
+        // true colour is left alone
+        let spec = AnsiColor::Spec(alacritty_terminal::vte::ansi::Rgb {
+            r: 10,
+            g: 20,
+            b: 30,
+        });
+        let (fg_spec, _, _) = r2.cell_paint(spec, bg, Flags::BOLD);
+        assert_eq!(fg_spec, (10, 20, 30));
+        // the helper lifts indexed 0..=7 and leaves bright colours alone
+        assert_eq!(brightened(AnsiColor::Indexed(1)), AnsiColor::Indexed(9));
+        assert_eq!(brightened(AnsiColor::Indexed(9)), AnsiColor::Indexed(9));
+        assert_eq!(
+            brightened(AnsiColor::Named(NamedColor::Green)),
+            AnsiColor::Named(NamedColor::BrightGreen)
+        );
+    }
+
+    /// Batch-4 rows (middle-click paste, hide mouse, bold-as-bright) have
+    /// labels, live rects and focus, and search reaches them.
+    #[test]
+    fn batch_four_rows_have_labels_rects_and_focus() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 2400, "");
+        for row in 28..=30 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} label");
+        }
+        set(Lang::Ar);
+        for row in 28..=30 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} Arabic");
+        }
+        set(Lang::En);
+        let rects = [
+            lay.mid_paste_toggle,
+            lay.hide_mouse_toggle,
+            lay.bold_bright_toggle,
+        ];
+        for (i, rc) in rects.iter().enumerate() {
+            assert!(rc.2 > 0 && rc.3 > 0, "batch-4 rect {i} empty: {rc:?}");
+        }
+        assert!(lay.mid_paste_label_y >= 0 && lay.hide_mouse_label_y >= 0);
+        assert!(lay.bold_bright_label_y >= 0);
+        let foc = r.settings_focusables(1400, 2400, "");
+        for rc in rects {
+            assert!(foc.contains(&rc), "focus missing {rc:?}");
+        }
+        let only = r.settings_layout(1400, 2400, "middle-click");
+        assert!(only.mid_paste_label_y >= 0, "the matching row stays");
+        assert!(only.hide_mouse_label_y < 0, "a non-matching row hides");
+        assert!(
+            only.hide_mouse_toggle.2 == 0,
+            "hidden rows have no hit rect"
+        );
     }
 
     /// The ledger scrolls instead of shrinking: a short window caps the card,
@@ -14060,7 +14243,7 @@ mod cache_tests {
         assert!(!foc.contains(&bottom.font_prev));
         // a tall window fits the whole ledger: no scroll, every row present
         let mut r2 = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let tall = r2.settings_layout(1400, 1600, "");
+        let tall = r2.settings_layout(1400, 2400, "");
         assert_eq!(r2.settings_scroll_max, 0, "a tall window needs no scroll");
         assert!(tall.font_label_y >= 0 && tall.startup_dir_label_y >= 0);
         // a search query resets to a fitting ledger (scroll clamps to 0)
@@ -14186,10 +14369,10 @@ mod cache_tests {
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         // a tall window so the whole ledger fits without scrolling — this
         // test is about search filtering, not the scroll viewport
-        let all = r.settings_layout(1400, 1600, "");
+        let all = r.settings_layout(1400, 2400, "");
         assert_eq!(all.headings.len(), 4, "four group headings");
         assert!(all.font_label_y >= 0 && all.bell_label_y >= 0);
-        let foc = r.settings_focusables(1400, 1600, "");
+        let foc = r.settings_focusables(1400, 2400, "");
         assert_eq!(foc[0], all.search, "the search field is first in Tab order");
         assert!(foc.iter().all(|f| f.2 > 0 && f.3 > 0));
         let n_all = foc.len();

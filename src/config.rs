@@ -328,6 +328,18 @@ pub struct UserConfig {
     /// untouched. Read once, when the first tab spawns.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub startup_dir: Option<String>,
+    /// Middle-click pastes the clipboard (WezTerm/Alacritty convention). Off
+    /// by default keeps the browser-style middle-click-closes-tab / report.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub middle_click_paste: Option<bool>,
+    /// Hide the mouse pointer while typing; any pointer move brings it back.
+    /// Off by default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hide_mouse_on_typing: Option<bool>,
+    /// Render bold text in the bright palette colours (bold-as-bright). Off
+    /// by default keeps bold as weight only. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bold_as_bright: Option<bool>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -1071,6 +1083,21 @@ impl UserConfig {
             .as_deref()
             .filter(|p| std::path::Path::new(p).is_dir())
             .map(str::to_string)
+    }
+
+    /// Middle-click paste is opt-in; absent keeps the historical behavior.
+    pub fn middle_click_paste_on(&self) -> bool {
+        self.middle_click_paste.unwrap_or(false)
+    }
+
+    /// Hide-mouse-on-typing is opt-in; absent keeps the pointer visible.
+    pub fn hide_mouse_on_typing_on(&self) -> bool {
+        self.hide_mouse_on_typing.unwrap_or(false)
+    }
+
+    /// Bold-as-bright is opt-in; absent keeps bold as weight only.
+    pub fn bold_as_bright_on(&self) -> bool {
+        self.bold_as_bright.unwrap_or(false)
     }
 
     /// The mux server is off unless config.json sets `mux.enabled` to true.
@@ -2004,5 +2031,31 @@ mod tests {
         assert!(!serde_json::to_string(&UserConfig::default())
             .unwrap()
             .contains("startup_dir"));
+    }
+
+    /// The Tier-2 behavior toggles default off, round-trip, and stay omitted
+    /// when unset so an untouched config writes nothing.
+    #[test]
+    fn tier_two_toggles_default_off_and_round_trip() {
+        let d = UserConfig::default();
+        assert!(!d.middle_click_paste_on());
+        assert!(!d.hide_mouse_on_typing_on());
+        assert!(!d.bold_as_bright_on());
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(
+            r#"{"middle_click_paste":true,"hide_mouse_on_typing":true,"bold_as_bright":true}"#,
+        )
+        .unwrap();
+        assert!(c.middle_click_paste_on());
+        assert!(c.hide_mouse_on_typing_on());
+        assert!(c.bold_as_bright_on());
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        // explicit false is honored and round-trips (not omitted)
+        let off: UserConfig = serde_json::from_str(r#"{"middle_click_paste":false}"#).unwrap();
+        assert!(!off.middle_click_paste_on());
+        assert!(serde_json::to_string(&off)
+            .unwrap()
+            .contains("\"middle_click_paste\":false"));
     }
 }

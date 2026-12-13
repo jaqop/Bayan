@@ -948,6 +948,26 @@ impl App {
                             self.request_close_tab(i, el);
                             return;
                         }
+                        // Opt-in middle-click paste (WezTerm/Alacritty): in the
+                        // pane it pastes like a right-click, but a program that
+                        // tracks the mouse still hears the button (Shift forces
+                        // local, exactly as for right-click).
+                        if self.config.middle_click_paste_on()
+                            && !self.on_scrollbar(MouseButton::Middle)
+                        {
+                            match self.right_click_owner() {
+                                Some((_, mouse::RightClick::Program)) => {
+                                    let _ = self.try_report_press(b);
+                                }
+                                Some((_, mouse::RightClick::Blocked)) | None => {}
+                                Some((pane, _)) => {
+                                    self.focus_pane_at(pane);
+                                    self.sync_focus(None);
+                                    self.paste();
+                                }
+                            }
+                            return;
+                        }
                     }
                     if self.on_scrollbar(MouseButton::Middle) {
                         return;

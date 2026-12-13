@@ -4074,6 +4074,34 @@ impl App {
         self.request_redraw();
     }
 
+    /// Middle-click paste: read live from config by the input path.
+    fn toggle_middle_click_paste(&mut self) {
+        let on = !self.config.middle_click_paste_on();
+        self.remember(on, |c, v| c.middle_click_paste = Some(v));
+        self.request_redraw();
+    }
+
+    /// Hide-mouse-on-typing: read live from config by the input path.
+    fn toggle_hide_mouse_on_typing(&mut self) {
+        let on = !self.config.hide_mouse_on_typing_on();
+        self.remember(on, |c, v| c.hide_mouse_on_typing = Some(v));
+        // turning it off brings a hidden pointer back immediately
+        if !on {
+            if let Some(w) = self.window.as_ref() {
+                w.set_cursor_visible(true);
+            }
+        }
+        self.request_redraw();
+    }
+
+    /// Bold-as-bright: renderer-stored, so a change rebuilds.
+    fn toggle_bold_as_bright(&mut self) {
+        let on = !self.config.bold_as_bright_on();
+        self.remember(on, |c, v| c.bold_as_bright = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
     /// Scroll the settings row region by a page (dir = +1 down, -1 up).
     /// The theme tile, header, search and footer stay fixed.
     fn scroll_settings_page(&mut self, dir: i32) {
@@ -5832,7 +5860,8 @@ impl App {
             || self.config.cursor_thickness_pct() != runtime.cursor_thickness_pct()
             || self.config.cursor_color_override() != runtime.cursor_color_override()
             || self.config.unfocused_cursor_hollow() != runtime.unfocused_cursor_hollow()
-            || self.config.pane_border_px() != runtime.pane_border_px();
+            || self.config.pane_border_px() != runtime.pane_border_px()
+            || self.config.bold_as_bright_on() != runtime.bold_as_bright_on();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         self.config = runtime;
         // `profiles` is live: the picker, the palette and the next `-p`
@@ -6306,6 +6335,12 @@ impl App {
             self.change_pane_border(1);
         } else if render::rect_hit(lay.startup_dir_btn, px, py) {
             self.open_settings_menu(4);
+        } else if render::rect_hit(lay.mid_paste_toggle, px, py) {
+            self.toggle_middle_click_paste();
+        } else if render::rect_hit(lay.hide_mouse_toggle, px, py) {
+            self.toggle_hide_mouse_on_typing();
+        } else if render::rect_hit(lay.bold_bright_toggle, px, py) {
+            self.toggle_bold_as_bright();
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -11870,6 +11905,9 @@ impl App {
                             unfocused_hollow: self.config.unfocused_cursor_hollow(),
                             pane_border: self.config.pane_border_px(),
                             startup_dir_name: settings_startup_dir.clone(),
+                            middle_click_paste: self.config.middle_click_paste_on(),
+                            hide_mouse_on_typing: self.config.hide_mouse_on_typing_on(),
+                            bold_as_bright: self.config.bold_as_bright_on(),
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,
@@ -12892,6 +12930,14 @@ impl ApplicationHandler<UserEvent> for App {
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         if let (Some(adapter), Some(window)) = (self.reader.as_mut(), self.window.as_ref()) {
             adapter.process_event(window, &event);
+        }
+        // Hide-mouse-on-typing: any pointer move brings the cursor back,
+        // before a modal can claim the event.
+        if matches!(event, WindowEvent::CursorMoved { .. }) && self.config.hide_mouse_on_typing_on()
+        {
+            if let Some(w) = self.window.as_ref() {
+                w.set_cursor_visible(true);
+            }
         }
         if self.modal_pointer(&event, el) {
             return;
