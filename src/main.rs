@@ -4181,6 +4181,16 @@ impl App {
         self.request_redraw();
     }
 
+    /// CSS-style bold weight. Renderer-stored, so a change rebuilds (the
+    /// shaped-run cache starts fresh and re-shapes bold at the new weight).
+    fn change_bold_weight(&mut self, dir: i32) {
+        let cur = self.config.bold_weight() as u32;
+        let n = step_preset(&config::BOLD_WEIGHT_STEPS, cur, dir);
+        self.remember(n as u16, |c, v| c.bold_weight = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
     /// Scroll the settings row region by a page (dir = +1 down, -1 up).
     /// The theme tile, header, search and footer stay fixed.
     fn scroll_settings_page(&mut self, dir: i32) {
@@ -5942,7 +5952,8 @@ impl App {
             || self.config.pane_border_px() != runtime.pane_border_px()
             || self.config.bold_as_bright_on() != runtime.bold_as_bright_on()
             || self.config.min_contrast() != runtime.min_contrast()
-            || self.config.line_height() != runtime.line_height();
+            || self.config.line_height() != runtime.line_height()
+            || self.config.bold_weight() != runtime.bold_weight();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         let title_mode_changed = self.config.tab_title_mode() != runtime.tab_title_mode();
         self.config = runtime;
@@ -6455,6 +6466,10 @@ impl App {
             self.change_line_height(-1);
         } else if render::rect_hit(lay.line_height_plus, px, py) {
             self.change_line_height(1);
+        } else if render::rect_hit(lay.bold_weight_minus, px, py) {
+            self.change_bold_weight(-1);
+        } else if render::rect_hit(lay.bold_weight_plus, px, py) {
+            self.change_bold_weight(1);
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -6555,6 +6570,7 @@ impl App {
                                 l.startup_cols_minus,
                                 l.startup_rows_minus,
                                 l.line_height_minus,
+                                l.bold_weight_minus,
                             ];
                             let plus = [
                                 l.font_next,
@@ -6573,6 +6589,7 @@ impl App {
                                 l.startup_cols_plus,
                                 l.startup_rows_plus,
                                 l.line_height_plus,
+                                l.bold_weight_plus,
                             ];
                             if let Some(i) = minus.iter().position(|&m| m == r) {
                                 if right {
@@ -12069,6 +12086,7 @@ impl App {
                             startup_rows: self.config.startup_rows.unwrap_or(32),
                             title_mode: self.config.tab_title_mode() as usize,
                             line_height_pct: (self.config.line_height() * 100.0).round() as u32,
+                            bold_weight: self.config.bold_weight(),
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,

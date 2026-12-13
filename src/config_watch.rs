@@ -539,6 +539,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.line_height,
             &mut overrode,
         ),
+        bold_weight: merge_field(
+            &base.bold_weight,
+            &live.bold_weight,
+            &file.bold_weight,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }

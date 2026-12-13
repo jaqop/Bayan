@@ -367,6 +367,11 @@ pub struct UserConfig {
     /// Absent keeps 1.0; clamps to 0.5..=3.0. Read when the renderer is built.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line_height: Option<f32>,
+    /// CSS-style weight used for bold terminal text (100..=900). Absent keeps
+    /// 700 (bold). The nearest installed face is selected; the bundled Arabic
+    /// face ships regular + bold only. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bold_weight: Option<u16>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -823,6 +828,8 @@ pub const STARTUP_COLS_STEPS: [u32; 7] = [80, 100, 110, 120, 140, 160, 200];
 pub const STARTUP_ROWS_STEPS: [u32; 6] = [24, 30, 32, 40, 50, 60];
 /// Line-height presets as percent (100 = the historical 1.4×font cell).
 pub const LINE_HEIGHT_STEPS: [u32; 7] = [80, 90, 100, 110, 120, 130, 150];
+/// Bold-weight presets, CSS-style (700 = the historical bold).
+pub const BOLD_WEIGHT_STEPS: [u32; 5] = [500, 600, 700, 800, 900];
 /// Cursor colour presets for the panel dropdown: (English, Arabic, hex).
 /// The first is the theme default — no override. The hexes are the same
 /// accents the chrome already uses, so they read well on either theme.
@@ -1181,6 +1188,11 @@ impl UserConfig {
     /// Terminal line-height multiplier. Absent keeps 1.0; clamps to 0.5..=3.0.
     pub fn line_height(&self) -> f32 {
         self.line_height.unwrap_or(1.0).clamp(0.5, 3.0)
+    }
+
+    /// CSS-style weight for bold text. Absent keeps 700; clamps to 100..=900.
+    pub fn bold_weight(&self) -> u16 {
+        self.bold_weight.unwrap_or(700).clamp(100, 900)
     }
 
     /// The mux server is off unless config.json sets `mux.enabled` to true.
@@ -2223,5 +2235,21 @@ mod tests {
         assert_eq!(lo.line_height(), 0.5);
         let hi: UserConfig = serde_json::from_str(r#"{"line_height":9.0}"#).unwrap();
         assert_eq!(hi.line_height(), 3.0);
+    }
+
+    /// Bold weight defaults to 700, clamps to 100..=900, and round-trips.
+    #[test]
+    fn bold_weight_defaults_to_700_and_clamps() {
+        let d = UserConfig::default();
+        assert_eq!(d.bold_weight(), 700);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(r#"{"bold_weight":600}"#).unwrap();
+        assert_eq!(c.bold_weight(), 600);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        let lo: UserConfig = serde_json::from_str(r#"{"bold_weight":10}"#).unwrap();
+        assert_eq!(lo.bold_weight(), 100);
+        let hi: UserConfig = serde_json::from_str(r#"{"bold_weight":2000}"#).unwrap();
+        assert_eq!(hi.bold_weight(), 900);
     }
 }

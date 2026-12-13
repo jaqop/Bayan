@@ -1290,6 +1290,10 @@ pub struct SettingsLayout {
     pub line_height_label_y: i32,
     pub line_height_minus: Rect,
     pub line_height_plus: Rect,
+    /// bold weight stepper (Appearance)
+    pub bold_weight_label_y: i32,
+    pub bold_weight_minus: Rect,
+    pub bold_weight_plus: Rect,
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1350,6 +1354,7 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
         35 => crate::lang::tr("صفوف بدء التشغيل", "Startup rows"),
         36 => crate::lang::tr("عنوان التبويب", "Tab title"),
         37 => crate::lang::tr("ارتفاع السطر", "Line height"),
+        38 => crate::lang::tr("وزن الخط العريض", "Bold weight"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1483,6 +1488,9 @@ impl SettingsLayout {
         self.line_height_label_y = sy(self.line_height_label_y);
         self.line_height_minus = sr(self.line_height_minus);
         self.line_height_plus = sr(self.line_height_plus);
+        self.bold_weight_label_y = sy(self.bold_weight_label_y);
+        self.bold_weight_minus = sr(self.bold_weight_minus);
+        self.bold_weight_plus = sr(self.bold_weight_plus);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -1513,6 +1521,8 @@ impl SettingsLayout {
         self.title_mode_btns = self.title_mode_btns.map(|r| clamp_rect_bottom(r, limit));
         self.line_height_plus = clamp_rect_bottom(self.line_height_plus, limit);
         self.line_height_minus = clamp_rect_bottom(self.line_height_minus, limit);
+        self.bold_weight_plus = clamp_rect_bottom(self.bold_weight_plus, limit);
+        self.bold_weight_minus = clamp_rect_bottom(self.bold_weight_minus, limit);
     }
 }
 
@@ -1573,6 +1583,8 @@ pub struct SettingsView<'a> {
     pub title_mode: usize,
     /// line height as percent (100 = historical)
     pub line_height_pct: u32,
+    /// CSS-style bold weight (700 = historical)
+    pub bold_weight: u16,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -2884,6 +2896,9 @@ pub struct Renderer {
     /// High Contrast cell-text contrast floor, read from config at build
     /// (default 4.5). A change rebuilds and clears the contrast cache.
     min_contrast: f32,
+    /// CSS-style weight for bold terminal text (default 700), read from config
+    /// at build. A change rebuilds (the shaped-run cache starts fresh).
+    bold_weight: u16,
     /// End of the tabs in the last painted bar, shared with menu hit testing.
     shell_menu_end: i32,
     /// IME composition text, drawn at the focused cursor. winit keeps the
@@ -3170,6 +3185,7 @@ impl Renderer {
             pane_border: cfg.pane_border_px(),
             bold_as_bright: cfg.bold_as_bright_on(),
             min_contrast: cfg.min_contrast(),
+            bold_weight: cfg.bold_weight(),
             shell_menu_end: 0,
             preedit: None,
             ime_spot: None,
@@ -3960,14 +3976,15 @@ impl Renderer {
             .as_deref()
             .filter(|_| !ui_text)
             .map(|f| Attrs::new().family(Family::Name(f)));
+        let bold_w = self.bold_weight;
         let rich: Vec<(&str, Attrs)> = segs
             .iter()
             .flat_map(|s| {
                 // 0.19 Attrs is no longer Copy — clone the base per span
-                fn style<'a>(b: &Attrs<'a>, s: &Seg) -> Attrs<'a> {
+                fn style<'a>(b: &Attrs<'a>, s: &Seg, bw: u16) -> Attrs<'a> {
                     let mut a = b.clone().color(Color::rgb(s.fg.0, s.fg.1, s.fg.2));
                     if s.style & ST_BOLD != 0 {
-                        a = a.weight(Weight::BOLD);
+                        a = a.weight(Weight(bw));
                     }
                     if s.style & ST_ITALIC != 0 {
                         a = a.style(Style::Italic);
@@ -3986,11 +4003,11 @@ impl Renderer {
                 runs.into_iter()
                     .map(|(r, arabic)| {
                         let a = if arabic && ui_text {
-                            style(&ui_arabic, s)
+                            style(&ui_arabic, s, bold_w)
                         } else if let (true, Some(t)) = (arabic, term_arabic.as_ref()) {
-                            style(t, s)
+                            style(t, s, bold_w)
                         } else {
-                            style(&base, s)
+                            style(&base, s, bold_w)
                         };
                         (&s.text[r], a)
                     })
@@ -6289,8 +6306,8 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 39] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, // Appearance
+        const ORDER: [i32; 40] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, // Appearance
             8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
             10, 11, // Notifications
             12, 15, 20, 21, 27, 34, 35, // System
@@ -6299,10 +6316,10 @@ impl Renderer {
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
         // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior, 34,35 System,
-        // 36 Behavior, 37 Appearance
-        const GROUP_OF: [usize; 38] = [
+        // 36 Behavior, 37,38 Appearance
+        const GROUP_OF: [usize; 39] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0, 0, 1, 1, 3, 3, 1, 0,
+            1, 0, 0, 1, 1, 3, 3, 1, 0, 0,
         ];
         let visible: Vec<i32> = ORDER
             .iter()
@@ -6367,7 +6384,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 38];
+        let mut row_y = [-1i32; 39];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6539,6 +6556,8 @@ impl Renderer {
         let title_mode_btns = self.settings_segs(row_y[36], 36, title_mode_w + 16, card, ctl, cy);
         let (line_height_minus, line_height_plus) =
             self.settings_pair(row_y[37], 37, size_slot, card, ctl, cy);
+        let (bold_weight_minus, bold_weight_plus) =
+            self.settings_pair(row_y[38], 38, size_slot, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6641,6 +6660,9 @@ impl Renderer {
             line_height_label_y: row_y[37],
             line_height_minus,
             line_height_plus,
+            bold_weight_label_y: row_y[38],
+            bold_weight_minus,
+            bold_weight_plus,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6670,6 +6692,7 @@ impl Renderer {
             vec![lay.bold_bright_toggle],
             vec![lay.contrast_minus, lay.contrast_plus],
             vec![lay.line_height_minus, lay.line_height_plus],
+            vec![lay.bold_weight_minus, lay.bold_weight_plus],
             vec![lay.copy_toggle],
             vec![lay.liga_toggle],
             lay.bell_btns.to_vec(),
@@ -7807,6 +7830,30 @@ impl Renderer {
             lay.line_height_minus,
             lay.line_height_plus,
             lay.line_height_label_y,
+        );
+
+        // ---- bold weight stepper (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("وزن الخط العريض", "Bold weight"),
+            lay.bold_weight_label_y,
+        );
+        leader(
+            out,
+            &[lay.bold_weight_minus, lay.bold_weight_plus],
+            ll,
+            lay.bold_weight_label_y,
+        );
+        draw_btn(self, out, lay.bold_weight_minus, "−");
+        draw_btn(self, out, lay.bold_weight_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}", v.bold_weight),
+            lay.bold_weight_minus,
+            lay.bold_weight_plus,
+            lay.bold_weight_label_y,
         );
 
         // footer: hairline + hint
@@ -13886,6 +13933,7 @@ mod cache_tests {
             startup_rows: 32,
             title_mode: 0,
             line_height_pct: 100,
+            bold_weight: 700,
             query: "",
             focus: None,
             menu: None,
@@ -14266,6 +14314,8 @@ mod cache_tests {
             lay.startup_rows_plus,
             lay.line_height_minus,
             lay.line_height_plus,
+            lay.bold_weight_minus,
+            lay.bold_weight_plus,
         ];
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
@@ -14653,6 +14703,31 @@ mod cache_tests {
         let only = r.settings_layout(1400, 2400, "line height");
         assert!(only.line_height_label_y >= 0, "the matching row stays");
         assert!(only.title_mode_label_y < 0, "a non-matching row hides");
+    }
+
+    /// The bold-weight row (38) has a label, live rects and focus, and the
+    /// renderer reads the configured weight (default 700).
+    #[test]
+    fn bold_weight_row_and_renderer_read_config() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let d = crate::config::UserConfig::default();
+        let mut r = Renderer::new(1.0, &d, 0.0);
+        assert_eq!(r.bold_weight, 700);
+        let lay = r.settings_layout(1400, 2400, "");
+        assert!(!settings_row_label(38).is_empty());
+        set(Lang::Ar);
+        assert!(!settings_row_label(38).is_empty());
+        set(Lang::En);
+        assert!(lay.bold_weight_minus.2 > 0 && lay.bold_weight_plus.2 > 0);
+        assert!(lay.bold_weight_label_y >= 0);
+        let foc = r.settings_focusables(1400, 2400, "");
+        assert!(foc.contains(&lay.bold_weight_minus));
+        assert!(foc.contains(&lay.bold_weight_plus));
+        let cfg: crate::config::UserConfig =
+            serde_json::from_str(r#"{"bold_weight":600}"#).unwrap();
+        let r2 = Renderer::new(1.0, &cfg, 0.0);
+        assert_eq!(r2.bold_weight, 600);
     }
 
     /// The ledger scrolls instead of shrinking: a short window caps the card,
