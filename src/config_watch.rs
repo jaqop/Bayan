@@ -515,6 +515,24 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.focus_follows_mouse,
             &mut overrode,
         ),
+        startup_cols: merge_field(
+            &base.startup_cols,
+            &live.startup_cols,
+            &file.startup_cols,
+            &mut overrode,
+        ),
+        startup_rows: merge_field(
+            &base.startup_rows,
+            &live.startup_rows,
+            &file.startup_rows,
+            &mut overrode,
+        ),
+        tab_title_mode: merge_field(
+            &base.tab_title_mode,
+            &live.tab_title_mode,
+            &file.tab_title_mode,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }

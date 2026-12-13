@@ -1318,6 +1318,20 @@ fn tab_label(base: &str, broadcast: bool, locked: bool, hidden: usize) -> String
     label
 }
 
+/// The shell program name for a "shell" tab title: the command's first
+/// token, basename without its extension (`powershell.exe -NoLogo` →
+/// `powershell`, `/bin/bash` → `bash`).
+fn shell_program_name(command: &str) -> String {
+    let first = command.split_whitespace().next().unwrap_or(command);
+    let base = first.rsplit(['\\', '/']).next().unwrap_or(first);
+    let stem = if base.len() > 4 && base[base.len() - 4..].eq_ignore_ascii_case(".exe") {
+        &base[..base.len() - 4]
+    } else {
+        base
+    };
+    stem.to_string()
+}
+
 /// The top-right bar: the search query while searching (search owns the
 /// keys then, even in copy mode), else the copy-mode hint, else nothing.
 fn bar_text(search: Option<&str>, copy_mode: bool, recording: Option<char>) -> Option<String> {
@@ -4126,6 +4140,37 @@ impl App {
         self.request_redraw();
     }
 
+    /// Startup grid columns. Applies to the next fresh launch (the window is
+    /// already sized); no live resize.
+    fn change_startup_cols(&mut self, dir: i32) {
+        let cur = self.config.startup_cols.unwrap_or(110) as u32;
+        let n = step_preset(&config::STARTUP_COLS_STEPS, cur, dir);
+        self.remember(n as u16, |c, v| c.startup_cols = Some(v));
+        self.request_redraw();
+    }
+
+    /// Startup grid rows. Applies to the next fresh launch.
+    fn change_startup_rows(&mut self, dir: i32) {
+        let cur = self.config.startup_rows.unwrap_or(32) as u32;
+        let n = step_preset(&config::STARTUP_ROWS_STEPS, cur, dir);
+        self.remember(n as u16, |c, v| c.startup_rows = Some(v));
+        self.request_redraw();
+    }
+
+    /// Tab title mode segment: 0 folder, 1 command, 2 shell. Renames every tab.
+    fn set_tab_title_mode(&mut self, idx: usize) {
+        let v = match idx {
+            1 => "command",
+            2 => "shell",
+            _ => "dir",
+        };
+        self.remember(v.to_string(), |c, v| c.tab_title_mode = Some(v));
+        for ti in 0..self.tabs.len() {
+            self.refresh_tab_title(ti);
+        }
+        self.request_redraw();
+    }
+
     /// Scroll the settings row region by a page (dir = +1 down, -1 up).
     /// The theme tile, header, search and footer stay fixed.
     fn scroll_settings_page(&mut self, dir: i32) {
@@ -5888,7 +5933,14 @@ impl App {
             || self.config.bold_as_bright_on() != runtime.bold_as_bright_on()
             || self.config.min_contrast() != runtime.min_contrast();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
+        let title_mode_changed = self.config.tab_title_mode() != runtime.tab_title_mode();
         self.config = runtime;
+        // #24: a title-mode change renames every tab from its focused pane.
+        if title_mode_changed {
+            for ti in 0..self.tabs.len() {
+                self.refresh_tab_title(ti);
+            }
+        }
         // `profiles` is live: the picker, the palette and the next `-p`
         // lookup all read the rebuilt merged list. An elevated window never
         // merges custom profiles — their commands come from config.json.
@@ -6374,6 +6426,20 @@ impl App {
             self.toggle_alt_screen_scroll();
         } else if render::rect_hit(lay.focus_mouse_toggle, px, py) {
             self.toggle_focus_follows_mouse();
+        } else if render::rect_hit(lay.startup_cols_minus, px, py) {
+            self.change_startup_cols(-1);
+        } else if render::rect_hit(lay.startup_cols_plus, px, py) {
+            self.change_startup_cols(1);
+        } else if render::rect_hit(lay.startup_rows_minus, px, py) {
+            self.change_startup_rows(-1);
+        } else if render::rect_hit(lay.startup_rows_plus, px, py) {
+            self.change_startup_rows(1);
+        } else if let Some(i) = lay
+            .title_mode_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            self.set_tab_title_mode(i);
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -6471,6 +6537,8 @@ impl App {
                                 l.thick_minus,
                                 l.border_minus,
                                 l.contrast_minus,
+                                l.startup_cols_minus,
+                                l.startup_rows_minus,
                             ];
                             let plus = [
                                 l.font_next,
@@ -6486,6 +6554,8 @@ impl App {
                                 l.thick_plus,
                                 l.border_plus,
                                 l.contrast_plus,
+                                l.startup_cols_plus,
+                                l.startup_rows_plus,
                             ];
                             if let Some(i) = minus.iter().position(|&m| m == r) {
                                 if right {
@@ -6963,10 +7033,16 @@ impl App {
         // Same gate as spawn: a restored UNC path must not become the tab
         // title either. accept_local_cwd does not touch the filesystem.
         let cwd = cwd.and_then(|c| term::accept_local_cwd(&c));
-        let title = cwd
+        let dir_title = cwd
             .as_deref()
             .and_then(|c| c.rsplit(['\\', '/']).next().map(str::to_string))
             .unwrap_or_else(|| tr("بيان", "Bayan").to_string());
+        // #24: the tab title mode picks folder (default), command or shell.
+        let title = match self.config.tab_title_mode() {
+            config::TabTitleMode::Dir => dir_title,
+            config::TabTitleMode::Command => pane.command.clone(),
+            config::TabTitleMode::Shell => shell_program_name(&pane.command),
+        };
         // a new tab joins the group on screen, or the one being made for it
         let group = self
             .spawn_group
@@ -9690,6 +9766,31 @@ impl App {
         if pi < t.panes.len() && t.focused != pi {
             t.focused = pi;
             self.request_redraw();
+            // #24: the title follows the focused pane (command/shell modes
+            // especially; Dir refreshes to its folder).
+            self.refresh_tab_title(self.active);
+        }
+    }
+
+    /// #24: recompute a tab's title from the configured mode and its focused
+    /// pane. Dir keeps the current title until a cwd is known.
+    fn refresh_tab_title(&mut self, ti: usize) {
+        let mode = self.config.tab_title_mode();
+        let Some(t) = self.tabs.get(ti) else {
+            return;
+        };
+        let pane = t.panes.get(t.focused);
+        let title = match mode {
+            config::TabTitleMode::Command => pane.map(|p| p.command.clone()),
+            config::TabTitleMode::Shell => pane.map(|p| shell_program_name(&p.command)),
+            config::TabTitleMode::Dir => pane
+                .and_then(|p| p.session.spawn_cwd())
+                .map(|c| c.rsplit(['\\', '/']).next().unwrap_or(&c).to_string()),
+        };
+        if let Some(title) = title {
+            if let Some(t) = self.tabs.get_mut(ti) {
+                t.title = title;
+            }
         }
     }
 
@@ -11947,6 +12048,9 @@ impl App {
                             min_contrast: self.config.min_contrast(),
                             alt_screen_scroll: self.config.alt_screen_scroll_on(),
                             focus_follows_mouse: self.config.focus_follows_mouse_on(),
+                            startup_cols: self.config.startup_cols.unwrap_or(110),
+                            startup_rows: self.config.startup_rows.unwrap_or(32),
+                            title_mode: self.config.tab_title_mode() as usize,
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,
@@ -12366,8 +12470,14 @@ impl ApplicationHandler<UserEvent> for App {
         attrs = attrs
             .with_title(elevate::window_title(self.elevated))
             .with_window_icon(icon)
-            .with_visible(false)
-            .with_inner_size(LogicalSize::new(1100.0, 700.0));
+            .with_visible(false);
+        // #19: a configured startup grid sizes the fresh window; yesterday's
+        // rectangle (below) still wins when it is on a connected monitor.
+        let (default_w, default_h) = self
+            .config
+            .startup_window_logical()
+            .unwrap_or((1100.0, 700.0));
+        attrs = attrs.with_inner_size(LogicalSize::new(default_w, default_h));
         // yesterday's rectangle, if it is still on a connected monitor
         let monitors: Vec<(i32, i32, u32, u32)> = el
             .available_monitors()
@@ -12681,8 +12791,11 @@ impl ApplicationHandler<UserEvent> for App {
                 );
                 let base = cwd.rsplit(['\\', '/']).next().unwrap_or(&cwd).to_string();
                 if let Some((ti, pi)) = self.find_pane(id) {
-                    // the tab is named after its FOCUSED pane's directory
-                    if self.tabs[ti].focused == pi {
+                    // #24: only "dir" mode names the tab after the focused
+                    // pane's directory; command/shell titles are cwd-independent.
+                    if self.tabs[ti].focused == pi
+                        && self.config.tab_title_mode() == config::TabTitleMode::Dir
+                    {
                         self.tabs[ti].title = base;
                     }
                 }
@@ -13769,6 +13882,22 @@ mod tests {
         assert!(!super::frame_unchanged(true, b"quads", b"quads", true));
         assert!(!super::frame_unchanged(false, b"quads", b"quads", false));
         assert!(!super::frame_unchanged(true, b"old", b"new", false));
+    }
+
+    #[test]
+    fn shell_program_name_takes_the_first_token_basename_stem() {
+        assert_eq!(
+            super::shell_program_name("powershell.exe -NoLogo"),
+            "powershell"
+        );
+        assert_eq!(
+            super::shell_program_name("C:\\Windows\\System32\\cmd.exe"),
+            "cmd"
+        );
+        assert_eq!(super::shell_program_name("/bin/bash"), "bash");
+        assert_eq!(super::shell_program_name("pwsh"), "pwsh");
+        assert_eq!(super::shell_program_name("POWERSHELL.EXE"), "POWERSHELL");
+        assert_eq!(super::shell_program_name(""), "");
     }
 
     #[test]

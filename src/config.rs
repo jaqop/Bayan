@@ -352,6 +352,17 @@ pub struct UserConfig {
     /// by default keeps click-to-focus.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub focus_follows_mouse: Option<bool>,
+    /// Initial window grid for a fresh launch (no saved geometry): columns.
+    /// Absent keeps the default 110×32. Both cols and rows must be set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub startup_cols: Option<u16>,
+    /// Initial window grid for a fresh launch: rows. See `startup_cols`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub startup_rows: Option<u16>,
+    /// What a tab is named after: "dir" (default, the focused pane's folder),
+    /// "command" (its command line) or "shell" (the shell program name).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_title_mode: Option<String>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -802,6 +813,10 @@ pub const CURSOR_THICK_STEPS: [u32; 6] = [50, 75, 100, 150, 200, 300];
 pub const PANE_BORDER_STEPS: [u32; 6] = [1, 2, 3, 4, 6, 8];
 /// Minimum-contrast presets as ratio × 100 (450 = the WCAG AA 4.5 default).
 pub const MIN_CONTRAST_STEPS: [u32; 6] = [100, 200, 300, 450, 600, 700];
+/// Startup-grid column presets (110 = the historical default).
+pub const STARTUP_COLS_STEPS: [u32; 7] = [80, 100, 110, 120, 140, 160, 200];
+/// Startup-grid row presets (32 = the historical default).
+pub const STARTUP_ROWS_STEPS: [u32; 6] = [24, 30, 32, 40, 50, 60];
 /// Cursor colour presets for the panel dropdown: (English, Arabic, hex).
 /// The first is the theme default — no override. The hexes are the same
 /// accents the chrome already uses, so they read well on either theme.
@@ -1132,12 +1147,46 @@ impl UserConfig {
         self.focus_follows_mouse.unwrap_or(false)
     }
 
+    /// Initial grid for a fresh launch: both cols and rows set, clamped to
+    /// sane bounds. Absent or partial keeps the default (None).
+    pub fn startup_grid(&self) -> Option<(u16, u16)> {
+        let cols = self.startup_cols?;
+        let rows = self.startup_rows?;
+        Some((cols.clamp(20, 500), rows.clamp(5, 200)))
+    }
+
+    /// The fresh-launch window inner size in logical pixels, derived from the
+    /// startup grid using the default cell (110×32 ↔ 1100×700). The grid snaps
+    /// to the real font cell once metrics exist; saved geometry still wins.
+    pub fn startup_window_logical(&self) -> Option<(f64, f64)> {
+        let (cols, rows) = self.startup_grid()?;
+        Some((cols as f64 * 10.0, rows as f64 * (700.0 / 32.0)))
+    }
+
+    /// What a tab is named after. Absent or unknown keeps "dir".
+    pub fn tab_title_mode(&self) -> TabTitleMode {
+        match self.tab_title_mode.as_deref() {
+            Some("command") => TabTitleMode::Command,
+            Some("shell") => TabTitleMode::Shell,
+            _ => TabTitleMode::Dir,
+        }
+    }
+
     /// The mux server is off unless config.json sets `mux.enabled` to true.
     /// Anything else, including a missing `mux` object, keeps today's
     /// local ConPTY tabs and does not start a server.
     pub fn mux_enabled(&self) -> bool {
         self.mux.enabled
     }
+}
+
+/// What a tab title shows (config `tab_title_mode`). `Dir` is the historical
+/// behavior: the focused pane's folder basename.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabTitleMode {
+    Dir,
+    Command,
+    Shell,
 }
 
 /// "#rrggbb" (or "rrggbb") -> rgb. None on anything malformed.
@@ -2114,5 +2163,38 @@ mod tests {
         assert_eq!(lo.min_contrast(), 1.0);
         let hi: UserConfig = serde_json::from_str(r#"{"min_contrast":99.0}"#).unwrap();
         assert_eq!(hi.min_contrast(), 7.0);
+    }
+
+    /// Startup grid needs both cols and rows, clamps to sane bounds, and
+    /// drives a logical window size; tab title mode defaults to dir.
+    #[test]
+    fn startup_grid_and_tab_title_mode_resolve_with_defaults() {
+        let d = UserConfig::default();
+        assert_eq!(d.startup_grid(), None);
+        assert_eq!(d.startup_window_logical(), None);
+        assert_eq!(d.tab_title_mode(), TabTitleMode::Dir);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        // only one of the pair keeps the default
+        let half: UserConfig = serde_json::from_str(r#"{"startup_cols":120}"#).unwrap();
+        assert_eq!(half.startup_grid(), None);
+        let c: UserConfig =
+            serde_json::from_str(r#"{"startup_cols":120,"startup_rows":40}"#).unwrap();
+        assert_eq!(c.startup_grid(), Some((120, 40)));
+        let (w, h) = c.startup_window_logical().unwrap();
+        assert_eq!(w, 1200.0);
+        assert!((h - 40.0 * 21.875).abs() < 1e-9);
+        // out-of-range clamps
+        let big: UserConfig =
+            serde_json::from_str(r#"{"startup_cols":9000,"startup_rows":1}"#).unwrap();
+        assert_eq!(big.startup_grid(), Some((500, 5)));
+        // title modes
+        let cmd: UserConfig = serde_json::from_str(r#"{"tab_title_mode":"command"}"#).unwrap();
+        assert_eq!(cmd.tab_title_mode(), TabTitleMode::Command);
+        let sh: UserConfig = serde_json::from_str(r#"{"tab_title_mode":"shell"}"#).unwrap();
+        assert_eq!(sh.tab_title_mode(), TabTitleMode::Shell);
+        let unknown: UserConfig = serde_json::from_str(r#"{"tab_title_mode":"banana"}"#).unwrap();
+        assert_eq!(unknown.tab_title_mode(), TabTitleMode::Dir);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
     }
 }

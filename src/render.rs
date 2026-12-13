@@ -1275,6 +1275,17 @@ pub struct SettingsLayout {
     /// focus follows mouse toggle (Behavior)
     pub focus_mouse_label_y: i32,
     pub focus_mouse_toggle: Rect,
+    /// startup columns stepper (System)
+    pub startup_cols_label_y: i32,
+    pub startup_cols_minus: Rect,
+    pub startup_cols_plus: Rect,
+    /// startup rows stepper (System)
+    pub startup_rows_label_y: i32,
+    pub startup_rows_minus: Rect,
+    pub startup_rows_plus: Rect,
+    /// tab title mode, left→right: [dir, command, shell] (Behavior)
+    pub title_mode_label_y: i32,
+    pub title_mode_btns: [Rect; 3],
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1331,6 +1342,9 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
         31 => crate::lang::tr("حدّ التباين الأدنى", "Minimum contrast"),
         32 => crate::lang::tr("تمرير الشاشة البديلة", "Alt-screen scroll"),
         33 => crate::lang::tr("التركيز يتبع الفأرة", "Focus follows mouse"),
+        34 => crate::lang::tr("أعمدة بدء التشغيل", "Startup columns"),
+        35 => crate::lang::tr("صفوف بدء التشغيل", "Startup rows"),
+        36 => crate::lang::tr("عنوان التبويب", "Tab title"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1453,6 +1467,14 @@ impl SettingsLayout {
         self.alt_scroll_toggle = sr(self.alt_scroll_toggle);
         self.focus_mouse_label_y = sy(self.focus_mouse_label_y);
         self.focus_mouse_toggle = sr(self.focus_mouse_toggle);
+        self.startup_cols_label_y = sy(self.startup_cols_label_y);
+        self.startup_cols_minus = sr(self.startup_cols_minus);
+        self.startup_cols_plus = sr(self.startup_cols_plus);
+        self.startup_rows_label_y = sy(self.startup_rows_label_y);
+        self.startup_rows_minus = sr(self.startup_rows_minus);
+        self.startup_rows_plus = sr(self.startup_rows_plus);
+        self.title_mode_label_y = sy(self.title_mode_label_y);
+        self.title_mode_btns = self.title_mode_btns.map(sr);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -1476,6 +1498,11 @@ impl SettingsLayout {
         self.contrast_minus = clamp_rect_bottom(self.contrast_minus, limit);
         self.alt_scroll_toggle = clamp_rect_bottom(self.alt_scroll_toggle, limit);
         self.focus_mouse_toggle = clamp_rect_bottom(self.focus_mouse_toggle, limit);
+        self.startup_cols_plus = clamp_rect_bottom(self.startup_cols_plus, limit);
+        self.startup_cols_minus = clamp_rect_bottom(self.startup_cols_minus, limit);
+        self.startup_rows_plus = clamp_rect_bottom(self.startup_rows_plus, limit);
+        self.startup_rows_minus = clamp_rect_bottom(self.startup_rows_minus, limit);
+        self.title_mode_btns = self.title_mode_btns.map(|r| clamp_rect_bottom(r, limit));
     }
 }
 
@@ -1530,6 +1557,10 @@ pub struct SettingsView<'a> {
     pub min_contrast: f32,
     pub alt_screen_scroll: bool,
     pub focus_follows_mouse: bool,
+    pub startup_cols: u16,
+    pub startup_rows: u16,
+    /// tab title mode segment index: 0 dir, 1 command, 2 shell
+    pub title_mode: usize,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -6243,19 +6274,20 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 35] = [
+        const ORDER: [i32; 38] = [
             -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, // Appearance
-            8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, // Behavior
+            8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
             10, 11, // Notifications
-            12, 15, 20, 21, 27, // System
+            12, 15, 20, 21, 27, 34, 35, // System
         ];
         // index = row id: 0-7 Appearance (5 = scrollback is Behavior),
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
-        // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior
-        const GROUP_OF: [usize; 34] = [
+        // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior, 34,35 System,
+        // 36 Behavior
+        const GROUP_OF: [usize; 37] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0, 0, 1, 1,
+            1, 0, 0, 1, 1, 3, 3, 1,
         ];
         let visible: Vec<i32> = ORDER
             .iter()
@@ -6320,7 +6352,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 34];
+        let mut row_y = [-1i32; 37];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6471,6 +6503,25 @@ impl Renderer {
             self.settings_pair(row_y[31], 31, size_slot, card, ctl, cy);
         let alt_scroll_toggle = self.settings_pill(row_y[32], 32, card, pill_w, pill_h, pcy);
         let focus_mouse_toggle = self.settings_pill(row_y[33], 33, card, pill_w, pill_h, pcy);
+        let (startup_cols_minus, startup_cols_plus) =
+            self.settings_pair(row_y[34], 34, size_slot, card, ctl, cy);
+        let (startup_rows_minus, startup_rows_plus) =
+            self.settings_pair(row_y[35], 35, size_slot, card, ctl, cy);
+        let title_mode_names = [
+            crate::lang::tr("مجلد", "Folder"),
+            crate::lang::tr("أمر", "Command"),
+            crate::lang::tr("صدفة", "Shell"),
+        ];
+        let mut title_mode_w = 0i32;
+        for t in title_mode_names {
+            let seg = [Seg {
+                text: t.into(),
+                fg: (0, 0, 0),
+                style: ST_BOLD,
+            }];
+            title_mode_w = title_mode_w.max(self.measure(&seg, true).ceil() as i32);
+        }
+        let title_mode_btns = self.settings_segs(row_y[36], 36, title_mode_w + 16, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6562,6 +6613,14 @@ impl Renderer {
             alt_scroll_toggle,
             focus_mouse_label_y: row_y[33],
             focus_mouse_toggle,
+            startup_cols_label_y: row_y[34],
+            startup_cols_minus,
+            startup_cols_plus,
+            startup_rows_label_y: row_y[35],
+            startup_rows_minus,
+            startup_rows_plus,
+            title_mode_label_y: row_y[36],
+            title_mode_btns,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6603,12 +6662,15 @@ impl Renderer {
             vec![lay.hide_mouse_toggle],
             vec![lay.alt_scroll_toggle],
             vec![lay.focus_mouse_toggle],
+            lay.title_mode_btns.to_vec(),
             vec![lay.paste_minus, lay.paste_plus],
             lay.newtab_btns.to_vec(),
             lay.appearance_btns.to_vec(),
             lay.startup_btns.to_vec(),
             vec![lay.topmost_toggle],
             vec![lay.startup_dir_btn],
+            vec![lay.startup_cols_minus, lay.startup_cols_plus],
+            vec![lay.startup_rows_minus, lay.startup_rows_plus],
             vec![lay.shortcuts_btn, lay.lang_btn],
         ] {
             out.extend(rects.into_iter().filter(|r| r.2 > 0 && r.3 > 0));
@@ -7614,6 +7676,93 @@ impl Renderer {
         );
         leader(out, &[lay.focus_mouse_toggle], ll, lay.focus_mouse_label_y);
         draw_toggle(out, lay.focus_mouse_toggle, v.focus_follows_mouse);
+
+        // ---- startup columns stepper (System) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("أعمدة بدء التشغيل", "Startup columns"),
+            lay.startup_cols_label_y,
+        );
+        leader(
+            out,
+            &[lay.startup_cols_minus, lay.startup_cols_plus],
+            ll,
+            lay.startup_cols_label_y,
+        );
+        draw_btn(self, out, lay.startup_cols_minus, "−");
+        draw_btn(self, out, lay.startup_cols_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}", v.startup_cols),
+            lay.startup_cols_minus,
+            lay.startup_cols_plus,
+            lay.startup_cols_label_y,
+        );
+
+        // ---- startup rows stepper (System) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("صفوف بدء التشغيل", "Startup rows"),
+            lay.startup_rows_label_y,
+        );
+        leader(
+            out,
+            &[lay.startup_rows_minus, lay.startup_rows_plus],
+            ll,
+            lay.startup_rows_label_y,
+        );
+        draw_btn(self, out, lay.startup_rows_minus, "−");
+        draw_btn(self, out, lay.startup_rows_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}", v.startup_rows),
+            lay.startup_rows_minus,
+            lay.startup_rows_plus,
+            lay.startup_rows_label_y,
+        );
+
+        // ---- tab title mode: folder / command / shell (Behavior) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("عنوان التبويب", "Tab title"),
+            lay.title_mode_label_y,
+        );
+        leader(out, &lay.title_mode_btns, ll, lay.title_mode_label_y);
+        let title_mode_names = [
+            crate::lang::tr("مجلد", "Folder"),
+            crate::lang::tr("أمر", "Command"),
+            crate::lang::tr("صدفة", "Shell"),
+        ];
+        for (i, &(bx, by, bw, bh)) in lay.title_mode_btns.iter().enumerate() {
+            let active = i == v.title_mode;
+            bordered(
+                out,
+                (bx, by, bw, bh),
+                if active { focus_dim } else { ctl_c },
+                if active { focus_c } else { edge_c },
+            );
+            let seg = [Seg {
+                text: title_mode_names[i].into(),
+                fg: if active { on_text } else { muted_c },
+                style: if active { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let gy = by + ((bh as f32 - self.cell_h) / 2.0) as i32;
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                bx as f32 + (bw as f32 - lw) / 2.0,
+                gy,
+                1.0,
+            );
+        }
 
         // footer: hairline + hint
         push_rect(
@@ -13688,6 +13837,9 @@ mod cache_tests {
             min_contrast: 4.5,
             alt_screen_scroll: false,
             focus_follows_mouse: false,
+            startup_cols: 110,
+            startup_rows: 32,
+            title_mode: 0,
             query: "",
             focus: None,
             menu: None,
@@ -14062,6 +14214,10 @@ mod cache_tests {
             lay.contrast_plus,
             lay.alt_scroll_toggle,
             lay.focus_mouse_toggle,
+            lay.startup_cols_minus,
+            lay.startup_cols_plus,
+            lay.startup_rows_minus,
+            lay.startup_rows_plus,
         ];
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
@@ -14069,6 +14225,7 @@ mod cache_tests {
         controls.extend(lay.newtab_btns);
         controls.extend(lay.startup_btns);
         controls.extend(lay.unfocused_btns);
+        controls.extend(lay.title_mode_btns);
         // removed/hidden controls (zero rects) are not hit-testable at all
         let controls: Vec<Rect> = controls
             .into_iter()
@@ -14361,6 +14518,49 @@ mod cache_tests {
         assert!(only.focus_mouse_label_y < 0, "a non-matching row hides");
         assert!(
             only.focus_mouse_toggle.2 == 0,
+            "hidden rows have no hit rect"
+        );
+    }
+
+    /// Batch-6 rows (startup columns/rows, tab title mode) have labels, live
+    /// rects and focus, and search reaches them.
+    #[test]
+    fn batch_six_rows_have_labels_rects_and_focus() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 2400, "");
+        for row in 34..=36 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} label");
+        }
+        set(Lang::Ar);
+        for row in 34..=36 {
+            assert!(!settings_row_label(row).is_empty(), "row {row} Arabic");
+        }
+        set(Lang::En);
+        let rects = [
+            lay.startup_cols_minus,
+            lay.startup_cols_plus,
+            lay.startup_rows_minus,
+            lay.startup_rows_plus,
+            lay.title_mode_btns[0],
+            lay.title_mode_btns[1],
+            lay.title_mode_btns[2],
+        ];
+        for (i, rc) in rects.iter().enumerate() {
+            assert!(rc.2 > 0 && rc.3 > 0, "batch-6 rect {i} empty: {rc:?}");
+        }
+        assert!(lay.startup_cols_label_y >= 0 && lay.startup_rows_label_y >= 0);
+        assert!(lay.title_mode_label_y >= 0);
+        let foc = r.settings_focusables(1400, 2400, "");
+        for rc in rects {
+            assert!(foc.contains(&rc), "focus missing {rc:?}");
+        }
+        let only = r.settings_layout(1400, 2400, "startup columns");
+        assert!(only.startup_cols_label_y >= 0, "the matching row stays");
+        assert!(only.startup_rows_label_y < 0, "a non-matching row hides");
+        assert!(
+            only.startup_rows_plus.2 == 0,
             "hidden rows have no hit rect"
         );
     }
