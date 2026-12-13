@@ -1294,6 +1294,9 @@ pub struct SettingsLayout {
     pub bold_weight_label_y: i32,
     pub bold_weight_minus: Rect,
     pub bold_weight_plus: Rect,
+    /// digit shaping, left→right: [none, arabic, context] (Appearance)
+    pub digit_shaping_label_y: i32,
+    pub digit_shaping_btns: [Rect; 3],
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1355,6 +1358,7 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
         36 => crate::lang::tr("عنوان التبويب", "Tab title"),
         37 => crate::lang::tr("ارتفاع السطر", "Line height"),
         38 => crate::lang::tr("وزن الخط العريض", "Bold weight"),
+        39 => crate::lang::tr("تشكيل الأرقام", "Digit shaping"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1491,6 +1495,8 @@ impl SettingsLayout {
         self.bold_weight_label_y = sy(self.bold_weight_label_y);
         self.bold_weight_minus = sr(self.bold_weight_minus);
         self.bold_weight_plus = sr(self.bold_weight_plus);
+        self.digit_shaping_label_y = sy(self.digit_shaping_label_y);
+        self.digit_shaping_btns = self.digit_shaping_btns.map(sr);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -1523,6 +1529,7 @@ impl SettingsLayout {
         self.line_height_minus = clamp_rect_bottom(self.line_height_minus, limit);
         self.bold_weight_plus = clamp_rect_bottom(self.bold_weight_plus, limit);
         self.bold_weight_minus = clamp_rect_bottom(self.bold_weight_minus, limit);
+        self.digit_shaping_btns = self.digit_shaping_btns.map(|r| clamp_rect_bottom(r, limit));
     }
 }
 
@@ -1585,6 +1592,8 @@ pub struct SettingsView<'a> {
     pub line_height_pct: u32,
     /// CSS-style bold weight (700 = historical)
     pub bold_weight: u16,
+    /// digit shaping segment index: 0 none, 1 arabic, 2 context
+    pub digit_shaping: usize,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -2474,6 +2483,7 @@ fn bidi_plan(
     default_fg: (u8, u8, u8),
     cursor_col: Option<usize>,
     dir: ParagraphDir,
+    digits: crate::config::DigitShaping,
 ) -> Option<BidiPlan> {
     let mut end = cells.len();
     while end > 0 && cells[end - 1].c == ' ' {
@@ -2489,19 +2499,44 @@ fn bidi_plan(
         last.col + last.w
     };
 
+    // #31 display digit shaping: "arabic" always, "context" only on rows that
+    // carry Arabic letters. Display-only — the grid keeps logical ASCII digits,
+    // and the conversion is 1:1 per char so the column map still holds.
+    let shape_digits = match digits {
+        crate::config::DigitShaping::Arabic => true,
+        crate::config::DigitShaping::Context => cells[..end]
+            .iter()
+            .any(|ci| crate::bidi::is_arabic_letter(ci.c)),
+        crate::config::DigitShaping::None => false,
+    };
+
     let mut segs: Vec<Seg> = Vec::new();
     let mut cur_bytes: Option<(usize, usize)> = None;
     let mut nbytes = 0usize;
     let mut char_cols: Vec<usize> = Vec::new();
     let mut full = String::new();
     for ci in &cells[..end] {
-        // the cursor covers the base char only; combining marks sit on it
-        // but aren't part of the highlight range (same as before)
-        if cursor_col == Some(ci.col) {
-            cur_bytes = Some((nbytes, nbytes + ci.c.len_utf8()));
-        }
         let mut piece = String::new();
         ci.push_text(&mut piece);
+        if shape_digits {
+            piece = piece
+                .chars()
+                .map(|c| {
+                    if c.is_ascii_digit() {
+                        char::from_u32(0x0660 + (c as u32 - '0' as u32)).unwrap_or(c)
+                    } else {
+                        c
+                    }
+                })
+                .collect();
+        }
+        // the cursor covers the base char only; combining marks sit on it
+        // but aren't part of the highlight range. Measured after shaping so
+        // the byte range matches the displayed (possibly wider) digit.
+        if cursor_col == Some(ci.col) {
+            let base_len = piece.chars().next().map_or(0, |c| c.len_utf8());
+            cur_bytes = Some((nbytes, nbytes + base_len));
+        }
         for _ in piece.chars() {
             char_cols.push(ci.col);
         }
@@ -2899,6 +2934,9 @@ pub struct Renderer {
     /// CSS-style weight for bold terminal text (default 700), read from config
     /// at build. A change rebuilds (the shaped-run cache starts fresh).
     bold_weight: u16,
+    /// Display digit shaping (default none), read from config at build. A
+    /// change rebuilds. Display-only — the grid keeps logical ASCII digits.
+    digit_shaping: crate::config::DigitShaping,
     /// End of the tabs in the last painted bar, shared with menu hit testing.
     shell_menu_end: i32,
     /// IME composition text, drawn at the focused cursor. winit keeps the
@@ -3186,6 +3224,7 @@ impl Renderer {
             bold_as_bright: cfg.bold_as_bright_on(),
             min_contrast: cfg.min_contrast(),
             bold_weight: cfg.bold_weight(),
+            digit_shaping: cfg.digit_shaping(),
             shell_menu_end: 0,
             preedit: None,
             ime_spot: None,
@@ -4805,7 +4844,7 @@ impl Renderer {
                 }
             })
             .collect();
-        let plan = bidi_plan(&infos, claude, self.fg, None, dir)?;
+        let plan = bidi_plan(&infos, claude, self.fg, None, dir, self.digit_shaping)?;
         let natw = self.measure(&plan.segs, true);
         let scale = if natw > pane_w as f32 {
             pane_w as f32 / natw
@@ -6306,8 +6345,8 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 40] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, // Appearance
+        const ORDER: [i32; 41] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
             8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
             10, 11, // Notifications
             12, 15, 20, 21, 27, 34, 35, // System
@@ -6316,10 +6355,10 @@ impl Renderer {
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
         // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior, 34,35 System,
-        // 36 Behavior, 37,38 Appearance
-        const GROUP_OF: [usize; 39] = [
+        // 36 Behavior, 37,38,39 Appearance
+        const GROUP_OF: [usize; 40] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0, 0, 1, 1, 3, 3, 1, 0, 0,
+            1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0,
         ];
         let visible: Vec<i32> = ORDER
             .iter()
@@ -6384,7 +6423,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 39];
+        let mut row_y = [-1i32; 40];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6558,6 +6597,22 @@ impl Renderer {
             self.settings_pair(row_y[37], 37, size_slot, card, ctl, cy);
         let (bold_weight_minus, bold_weight_plus) =
             self.settings_pair(row_y[38], 38, size_slot, card, ctl, cy);
+        let digit_shaping_names = [
+            crate::lang::tr("بلا", "None"),
+            crate::lang::tr("عربي", "Arabic"),
+            crate::lang::tr("سياق", "Context"),
+        ];
+        let mut digit_shaping_w = 0i32;
+        for t in digit_shaping_names {
+            let seg = [Seg {
+                text: t.into(),
+                fg: (0, 0, 0),
+                style: ST_BOLD,
+            }];
+            digit_shaping_w = digit_shaping_w.max(self.measure(&seg, true).ceil() as i32);
+        }
+        let digit_shaping_btns =
+            self.settings_segs(row_y[39], 39, digit_shaping_w + 16, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6663,6 +6718,8 @@ impl Renderer {
             bold_weight_label_y: row_y[38],
             bold_weight_minus,
             bold_weight_plus,
+            digit_shaping_label_y: row_y[39],
+            digit_shaping_btns,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6693,6 +6750,7 @@ impl Renderer {
             vec![lay.contrast_minus, lay.contrast_plus],
             vec![lay.line_height_minus, lay.line_height_plus],
             vec![lay.bold_weight_minus, lay.bold_weight_plus],
+            lay.digit_shaping_btns.to_vec(),
             vec![lay.copy_toggle],
             vec![lay.liga_toggle],
             lay.bell_btns.to_vec(),
@@ -7855,6 +7913,45 @@ impl Renderer {
             lay.bold_weight_plus,
             lay.bold_weight_label_y,
         );
+
+        // ---- digit shaping: none / arabic / context (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("تشكيل الأرقام", "Digit shaping"),
+            lay.digit_shaping_label_y,
+        );
+        leader(out, &lay.digit_shaping_btns, ll, lay.digit_shaping_label_y);
+        let digit_shaping_names = [
+            crate::lang::tr("بلا", "None"),
+            crate::lang::tr("عربي", "Arabic"),
+            crate::lang::tr("سياق", "Context"),
+        ];
+        for (i, &(bx, by, bw, bh)) in lay.digit_shaping_btns.iter().enumerate() {
+            let active = i == v.digit_shaping;
+            bordered(
+                out,
+                (bx, by, bw, bh),
+                if active { focus_dim } else { ctl_c },
+                if active { focus_c } else { edge_c },
+            );
+            let seg = [Seg {
+                text: digit_shaping_names[i].into(),
+                fg: if active { on_text } else { muted_c },
+                style: if active { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let gy = by + ((bh as f32 - self.cell_h) / 2.0) as i32;
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                bx as f32 + (bw as f32 - lw) / 2.0,
+                gy,
+                1.0,
+            );
+        }
 
         // footer: hairline + hint
         push_rect(
@@ -11911,6 +12008,7 @@ mod tests {
             (1, 1, 1),
             None,
             ParagraphDir::Default,
+            crate::config::DigitShaping::None,
         )
         .unwrap();
         assert_eq!(logical.byte_cols[0].2, 0);
@@ -11927,6 +12025,7 @@ mod tests {
             (1, 1, 1),
             None,
             ParagraphDir::Default,
+            crate::config::DigitShaping::None,
         )
         .unwrap();
         assert_eq!(claude.segs.len(), 1);
@@ -11947,7 +12046,15 @@ mod tests {
             style: 0,
             ul: (0, 0, 0),
         });
-        let plan = bidi_plan(&padded, false, (1, 1, 1), Some(0), ParagraphDir::Default).unwrap();
+        let plan = bidi_plan(
+            &padded,
+            false,
+            (1, 1, 1),
+            Some(0),
+            ParagraphDir::Default,
+            crate::config::DigitShaping::None,
+        )
+        .unwrap();
         assert_eq!(plan.first_blank, 5);
         assert_eq!(plan.cursor_bytes, Some((0, "م".len())));
 
@@ -11959,6 +12066,7 @@ mod tests {
             (1, 1, 1),
             Some(0),
             ParagraphDir::Rtl,
+            crate::config::DigitShaping::None,
         )
         .unwrap();
         let n = '\u{200F}'.len_utf8();
@@ -13934,6 +14042,7 @@ mod cache_tests {
             title_mode: 0,
             line_height_pct: 100,
             bold_weight: 700,
+            digit_shaping: 0,
             query: "",
             focus: None,
             menu: None,
@@ -14324,6 +14433,7 @@ mod cache_tests {
         controls.extend(lay.startup_btns);
         controls.extend(lay.unfocused_btns);
         controls.extend(lay.title_mode_btns);
+        controls.extend(lay.digit_shaping_btns);
         // removed/hidden controls (zero rects) are not hit-testable at all
         let controls: Vec<Rect> = controls
             .into_iter()
@@ -14728,6 +14838,95 @@ mod cache_tests {
             serde_json::from_str(r#"{"bold_weight":600}"#).unwrap();
         let r2 = Renderer::new(1.0, &cfg, 0.0);
         assert_eq!(r2.bold_weight, 600);
+    }
+
+    /// Digit shaping is display-only: "arabic" always converts ASCII digits to
+    /// Arabic-Indic, "context" only on rows with Arabic letters, "none" keeps
+    /// them. The 1:1 conversion preserves the byte→column map.
+    #[test]
+    fn digit_shaping_converts_display_digits_only() {
+        fn cell(col: usize, c: char) -> CellInfo {
+            CellInfo {
+                col,
+                w: 1,
+                c,
+                zw: None,
+                fg: (1, 1, 1),
+                bg: (0, 0, 0),
+                style: 0,
+                ul: (0, 0, 0),
+            }
+        }
+        let digits = vec![cell(0, '1'), cell(1, '7'), cell(2, '5')];
+        let none = bidi_plan(
+            &digits,
+            false,
+            (1, 1, 1),
+            None,
+            ParagraphDir::Default,
+            crate::config::DigitShaping::None,
+        )
+        .unwrap();
+        assert_eq!(none.segs[0].text, "175");
+        let ar = bidi_plan(
+            &digits,
+            false,
+            (1, 1, 1),
+            None,
+            ParagraphDir::Default,
+            crate::config::DigitShaping::Arabic,
+        )
+        .unwrap();
+        assert_eq!(ar.segs[0].text, "١٧٥");
+        assert_eq!(ar.byte_cols.last().unwrap().2, 2, "column map preserved");
+        let ctx_plain = bidi_plan(
+            &digits,
+            false,
+            (1, 1, 1),
+            None,
+            ParagraphDir::Default,
+            crate::config::DigitShaping::Context,
+        )
+        .unwrap();
+        assert_eq!(
+            ctx_plain.segs[0].text, "175",
+            "no Arabic letter: stays ASCII"
+        );
+        let mixed = vec![cell(0, 'م'), cell(1, '1'), cell(2, '7')];
+        let ctx_ar = bidi_plan(
+            &mixed,
+            false,
+            (1, 1, 1),
+            None,
+            ParagraphDir::Default,
+            crate::config::DigitShaping::Context,
+        )
+        .unwrap();
+        assert!(
+            ctx_ar.segs[0].text.contains('١'),
+            "Arabic row converts digits"
+        );
+    }
+
+    /// The digit-shaping row (39) has a label, live rects and focus.
+    #[test]
+    fn digit_shaping_row_has_label_rects_and_focus() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 2400, "");
+        assert!(!settings_row_label(39).is_empty());
+        set(Lang::Ar);
+        assert!(!settings_row_label(39).is_empty());
+        set(Lang::En);
+        for rc in lay.digit_shaping_btns {
+            assert!(rc.2 > 0 && rc.3 > 0);
+        }
+        assert!(lay.digit_shaping_label_y >= 0);
+        let foc = r.settings_focusables(1400, 2400, "");
+        for rc in lay.digit_shaping_btns {
+            assert!(foc.contains(&rc));
+        }
     }
 
     /// The ledger scrolls instead of shrinking: a short window caps the card,

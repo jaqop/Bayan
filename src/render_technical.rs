@@ -133,7 +133,15 @@ mod tests {
     fn position(text: &str, needle: &str, r: &mut Renderer) -> f32 {
         let source_byte = text.find(needle).unwrap();
         let col = text[..source_byte].chars().count();
-        let plan = bidi_plan(&cells(text), false, FG, Some(col), ParagraphDir::Rtl).unwrap();
+        let plan = bidi_plan(
+            &cells(text),
+            false,
+            FG,
+            Some(col),
+            ParagraphDir::Rtl,
+            crate::config::DigitShaping::None,
+        )
+        .unwrap();
         let pane = (0, 0, 4000, 100);
         r.draw_line_bidi(
             &mut Vec::new(),
@@ -177,7 +185,15 @@ mod tests {
         for line in corpus.lines().filter(|line| !line.is_empty()) {
             let cells = cells(line);
             for cursor in [0, cells.len() / 2, cells.len() - 1] {
-                let plan = bidi_plan(&cells, false, FG, Some(cursor), ParagraphDir::Rtl).unwrap();
+                let plan = bidi_plan(
+                    &cells,
+                    false,
+                    FG,
+                    Some(cursor),
+                    ParagraphDir::Rtl,
+                    crate::config::DigitShaping::None,
+                )
+                .unwrap();
                 let view: String = plan.segs.iter().map(|s| s.text.as_str()).collect();
                 assert_eq!(
                     view.chars()
@@ -207,7 +223,15 @@ mod tests {
     #[test]
     fn application_direction_controls_and_styles_are_preserved() {
         let text = "افتح \u{2066}/home/أحمد/a.txt\u{2069} الآن";
-        let plan = bidi_plan(&cells(text), false, FG, None, ParagraphDir::Default).unwrap();
+        let plan = bidi_plan(
+            &cells(text),
+            false,
+            FG,
+            None,
+            ParagraphDir::Default,
+            crate::config::DigitShaping::None,
+        )
+        .unwrap();
         assert_eq!(
             plan.segs
                 .iter()
@@ -219,7 +243,15 @@ mod tests {
         for cell in &mut source {
             cell.style = if cell.col % 2 == 0 { ST_BOLD } else { 0 };
         }
-        let plan = bidi_plan(&source, false, FG, None, ParagraphDir::Default).unwrap();
+        let plan = bidi_plan(
+            &source,
+            false,
+            FG,
+            None,
+            ParagraphDir::Default,
+            crate::config::DigitShaping::None,
+        )
+        .unwrap();
         let mut offset = 0;
         for seg in plan.segs {
             for c in seg

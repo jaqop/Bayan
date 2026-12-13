@@ -372,6 +372,12 @@ pub struct UserConfig {
     /// face ships regular + bold only. Read when the renderer is built.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bold_weight: Option<u16>,
+    /// Display shaping of ASCII digits: "none" (default, as-is), "arabic"
+    /// (always render 0-9 as Arabic-Indic ٠-٩) or "context" (only on lines
+    /// that contain Arabic letters). Display-only: the grid, selection, copy
+    /// and search keep the logical ASCII digits. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub digit_shaping: Option<String>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -1195,6 +1201,15 @@ impl UserConfig {
         self.bold_weight.unwrap_or(700).clamp(100, 900)
     }
 
+    /// Display digit shaping. Absent or unknown keeps "none".
+    pub fn digit_shaping(&self) -> DigitShaping {
+        match self.digit_shaping.as_deref() {
+            Some("arabic") => DigitShaping::Arabic,
+            Some("context") => DigitShaping::Context,
+            _ => DigitShaping::None,
+        }
+    }
+
     /// The mux server is off unless config.json sets `mux.enabled` to true.
     /// Anything else, including a missing `mux` object, keeps today's
     /// local ConPTY tabs and does not start a server.
@@ -1210,6 +1225,15 @@ pub enum TabTitleMode {
     Dir,
     Command,
     Shell,
+}
+
+/// Display shaping of ASCII digits (config `digit_shaping`). `None` is the
+/// historical behavior: digits render as-is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DigitShaping {
+    None,
+    Arabic,
+    Context,
 }
 
 /// "#rrggbb" (or "rrggbb") -> rgb. None on anything malformed.
@@ -2251,5 +2275,22 @@ mod tests {
         assert_eq!(lo.bold_weight(), 100);
         let hi: UserConfig = serde_json::from_str(r#"{"bold_weight":2000}"#).unwrap();
         assert_eq!(hi.bold_weight(), 900);
+    }
+
+    /// Digit shaping defaults to none, parses arabic/context, unknown keeps
+    /// none, and round-trips.
+    #[test]
+    fn digit_shaping_defaults_to_none_and_parses() {
+        let d = UserConfig::default();
+        assert_eq!(d.digit_shaping(), DigitShaping::None);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let a: UserConfig = serde_json::from_str(r#"{"digit_shaping":"arabic"}"#).unwrap();
+        assert_eq!(a.digit_shaping(), DigitShaping::Arabic);
+        let c: UserConfig = serde_json::from_str(r#"{"digit_shaping":"context"}"#).unwrap();
+        assert_eq!(c.digit_shaping(), DigitShaping::Context);
+        let unknown: UserConfig = serde_json::from_str(r#"{"digit_shaping":"banana"}"#).unwrap();
+        assert_eq!(unknown.digit_shaping(), DigitShaping::None);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
+        assert_eq!(back, a);
     }
 }

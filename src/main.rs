@@ -4191,6 +4191,19 @@ impl App {
         self.request_redraw();
     }
 
+    /// Digit shaping segment: 0 none, 1 arabic, 2 context. Renderer-stored,
+    /// so a change rebuilds (display-only; the grid keeps logical digits).
+    fn set_digit_shaping(&mut self, idx: usize) {
+        let v = match idx {
+            1 => "arabic",
+            2 => "context",
+            _ => "none",
+        };
+        self.remember(v.to_string(), |c, v| c.digit_shaping = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
     /// Scroll the settings row region by a page (dir = +1 down, -1 up).
     /// The theme tile, header, search and footer stay fixed.
     fn scroll_settings_page(&mut self, dir: i32) {
@@ -5953,7 +5966,8 @@ impl App {
             || self.config.bold_as_bright_on() != runtime.bold_as_bright_on()
             || self.config.min_contrast() != runtime.min_contrast()
             || self.config.line_height() != runtime.line_height()
-            || self.config.bold_weight() != runtime.bold_weight();
+            || self.config.bold_weight() != runtime.bold_weight()
+            || self.config.digit_shaping() != runtime.digit_shaping();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         let title_mode_changed = self.config.tab_title_mode() != runtime.tab_title_mode();
         self.config = runtime;
@@ -6470,6 +6484,12 @@ impl App {
             self.change_bold_weight(-1);
         } else if render::rect_hit(lay.bold_weight_plus, px, py) {
             self.change_bold_weight(1);
+        } else if let Some(i) = lay
+            .digit_shaping_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            self.set_digit_shaping(i);
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -12087,6 +12107,7 @@ impl App {
                             title_mode: self.config.tab_title_mode() as usize,
                             line_height_pct: (self.config.line_height() * 100.0).round() as u32,
                             bold_weight: self.config.bold_weight(),
+                            digit_shaping: self.config.digit_shaping() as usize,
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,

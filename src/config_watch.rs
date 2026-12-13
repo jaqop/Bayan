@@ -545,6 +545,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.bold_weight,
             &mut overrode,
         ),
+        digit_shaping: merge_field(
+            &base.digit_shaping,
+            &live.digit_shaping,
+            &file.digit_shaping,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }
