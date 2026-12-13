@@ -533,6 +533,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.tab_title_mode,
             &mut overrode,
         ),
+        line_height: merge_field(
+            &base.line_height,
+            &live.line_height,
+            &file.line_height,
+            &mut overrode,
+        ),
     };
     (merged, overrode)
 }

@@ -363,6 +363,10 @@ pub struct UserConfig {
     /// "command" (its command line) or "shell" (the shell program name).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tab_title_mode: Option<String>,
+    /// Terminal line-height multiplier (1.0 = the historical 1.4×font cell).
+    /// Absent keeps 1.0; clamps to 0.5..=3.0. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_height: Option<f32>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -817,6 +821,8 @@ pub const MIN_CONTRAST_STEPS: [u32; 6] = [100, 200, 300, 450, 600, 700];
 pub const STARTUP_COLS_STEPS: [u32; 7] = [80, 100, 110, 120, 140, 160, 200];
 /// Startup-grid row presets (32 = the historical default).
 pub const STARTUP_ROWS_STEPS: [u32; 6] = [24, 30, 32, 40, 50, 60];
+/// Line-height presets as percent (100 = the historical 1.4×font cell).
+pub const LINE_HEIGHT_STEPS: [u32; 7] = [80, 90, 100, 110, 120, 130, 150];
 /// Cursor colour presets for the panel dropdown: (English, Arabic, hex).
 /// The first is the theme default — no override. The hexes are the same
 /// accents the chrome already uses, so they read well on either theme.
@@ -1170,6 +1176,11 @@ impl UserConfig {
             Some("shell") => TabTitleMode::Shell,
             _ => TabTitleMode::Dir,
         }
+    }
+
+    /// Terminal line-height multiplier. Absent keeps 1.0; clamps to 0.5..=3.0.
+    pub fn line_height(&self) -> f32 {
+        self.line_height.unwrap_or(1.0).clamp(0.5, 3.0)
     }
 
     /// The mux server is off unless config.json sets `mux.enabled` to true.
@@ -2196,5 +2207,21 @@ mod tests {
         assert_eq!(unknown.tab_title_mode(), TabTitleMode::Dir);
         let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
         assert_eq!(back, c);
+    }
+
+    /// Line height defaults to 1.0, clamps to 0.5..=3.0, and round-trips.
+    #[test]
+    fn line_height_defaults_to_one_and_clamps() {
+        let d = UserConfig::default();
+        assert_eq!(d.line_height(), 1.0);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(r#"{"line_height":1.2}"#).unwrap();
+        assert_eq!(c.line_height(), 1.2);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        let lo: UserConfig = serde_json::from_str(r#"{"line_height":0.1}"#).unwrap();
+        assert_eq!(lo.line_height(), 0.5);
+        let hi: UserConfig = serde_json::from_str(r#"{"line_height":9.0}"#).unwrap();
+        assert_eq!(hi.line_height(), 3.0);
     }
 }

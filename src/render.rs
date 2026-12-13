@@ -1286,6 +1286,10 @@ pub struct SettingsLayout {
     /// tab title mode, left→right: [dir, command, shell] (Behavior)
     pub title_mode_label_y: i32,
     pub title_mode_btns: [Rect; 3],
+    /// line height stepper (Appearance)
+    pub line_height_label_y: i32,
+    pub line_height_minus: Rect,
+    pub line_height_plus: Rect,
     /// 1 when the card fits. Below 1 the whole ledger was scaled so the
     /// last row stays inside the window. Drawing uses the same factor.
     pub fit: f32,
@@ -1345,6 +1349,7 @@ pub(crate) fn settings_row_label(row: i32) -> &'static str {
         34 => crate::lang::tr("أعمدة بدء التشغيل", "Startup columns"),
         35 => crate::lang::tr("صفوف بدء التشغيل", "Startup rows"),
         36 => crate::lang::tr("عنوان التبويب", "Tab title"),
+        37 => crate::lang::tr("ارتفاع السطر", "Line height"),
         _ => crate::lang::tr("سمة النظام", "System theme"),
     }
 }
@@ -1475,6 +1480,9 @@ impl SettingsLayout {
         self.startup_rows_plus = sr(self.startup_rows_plus);
         self.title_mode_label_y = sy(self.title_mode_label_y);
         self.title_mode_btns = self.title_mode_btns.map(sr);
+        self.line_height_label_y = sy(self.line_height_label_y);
+        self.line_height_minus = sr(self.line_height_minus);
+        self.line_height_plus = sr(self.line_height_plus);
         let limit = frame_h - 8;
         if self.card.1 + self.card.3 > limit {
             self.card.3 = (limit - self.card.1).max(1);
@@ -1503,6 +1511,8 @@ impl SettingsLayout {
         self.startup_rows_plus = clamp_rect_bottom(self.startup_rows_plus, limit);
         self.startup_rows_minus = clamp_rect_bottom(self.startup_rows_minus, limit);
         self.title_mode_btns = self.title_mode_btns.map(|r| clamp_rect_bottom(r, limit));
+        self.line_height_plus = clamp_rect_bottom(self.line_height_plus, limit);
+        self.line_height_minus = clamp_rect_bottom(self.line_height_minus, limit);
     }
 }
 
@@ -1561,6 +1571,8 @@ pub struct SettingsView<'a> {
     pub startup_rows: u16,
     /// tab title mode segment index: 0 dir, 1 command, 2 shell
     pub title_mode: usize,
+    /// line height as percent (100 = historical)
+    pub line_height_pct: u32,
     /// UI/UX 3i: the live search query filtering the rows
     pub query: &'a str,
     /// UI/UX 3j: index into `settings_focusables`, when keyboard-focused
@@ -3060,7 +3072,10 @@ impl Renderer {
             scale,
             cfg.follow_system_text_size(),
         );
-        let metrics = Metrics::new(size, (size * 1.4).ceil());
+        // #1: the line-height multiplier scales the terminal row height; the
+        // grid, scrollbar and selection all derive from this cell, so they
+        // stay consistent. The chrome (UI) metrics are separate.
+        let metrics = Metrics::new(size, (size * 1.4 * cfg.line_height()).ceil());
         // cell width = the primary monospace font's advance for an ASCII probe
         let mut probe = Buffer::new(&mut font_system, metrics);
         probe.set_wrap(Wrap::None);
@@ -6274,8 +6289,8 @@ impl Renderer {
         let q = query.trim().to_lowercase();
         let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 38] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, // Appearance
+        const ORDER: [i32; 39] = [
+            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, // Appearance
             8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
             10, 11, // Notifications
             12, 15, 20, 21, 27, 34, 35, // System
@@ -6284,10 +6299,10 @@ impl Renderer {
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
         // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior, 34,35 System,
-        // 36 Behavior
-        const GROUP_OF: [usize; 37] = [
+        // 36 Behavior, 37 Appearance
+        const GROUP_OF: [usize; 38] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0, 0, 1, 1, 3, 3, 1,
+            1, 0, 0, 1, 1, 3, 3, 1, 0,
         ];
         let visible: Vec<i32> = ORDER
             .iter()
@@ -6352,7 +6367,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 37];
+        let mut row_y = [-1i32; 38];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
@@ -6522,6 +6537,8 @@ impl Renderer {
             title_mode_w = title_mode_w.max(self.measure(&seg, true).ceil() as i32);
         }
         let title_mode_btns = self.settings_segs(row_y[36], 36, title_mode_w + 16, card, ctl, cy);
+        let (line_height_minus, line_height_plus) =
+            self.settings_pair(row_y[37], 37, size_slot, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6621,6 +6638,9 @@ impl Renderer {
             startup_rows_plus,
             title_mode_label_y: row_y[36],
             title_mode_btns,
+            line_height_label_y: row_y[37],
+            line_height_minus,
+            line_height_plus,
             fit: 1.0,
         };
         lay.fit_into(bar, fh as i32);
@@ -6649,6 +6669,7 @@ impl Renderer {
             vec![lay.border_minus, lay.border_plus],
             vec![lay.bold_bright_toggle],
             vec![lay.contrast_minus, lay.contrast_plus],
+            vec![lay.line_height_minus, lay.line_height_plus],
             vec![lay.copy_toggle],
             vec![lay.liga_toggle],
             lay.bell_btns.to_vec(),
@@ -7763,6 +7784,30 @@ impl Renderer {
                 1.0,
             );
         }
+
+        // ---- line height stepper (Appearance) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("ارتفاع السطر", "Line height"),
+            lay.line_height_label_y,
+        );
+        leader(
+            out,
+            &[lay.line_height_minus, lay.line_height_plus],
+            ll,
+            lay.line_height_label_y,
+        );
+        draw_btn(self, out, lay.line_height_minus, "−");
+        draw_btn(self, out, lay.line_height_plus, "+");
+        draw_val(
+            self,
+            out,
+            format!("{}%", v.line_height_pct),
+            lay.line_height_minus,
+            lay.line_height_plus,
+            lay.line_height_label_y,
+        );
 
         // footer: hairline + hint
         push_rect(
@@ -13840,6 +13885,7 @@ mod cache_tests {
             startup_cols: 110,
             startup_rows: 32,
             title_mode: 0,
+            line_height_pct: 100,
             query: "",
             focus: None,
             menu: None,
@@ -14218,6 +14264,8 @@ mod cache_tests {
             lay.startup_cols_plus,
             lay.startup_rows_minus,
             lay.startup_rows_plus,
+            lay.line_height_minus,
+            lay.line_height_plus,
         ];
         controls.extend(lay.cursor_btns);
         controls.extend(lay.bell_btns);
@@ -14563,6 +14611,48 @@ mod cache_tests {
             only.startup_rows_plus.2 == 0,
             "hidden rows have no hit rect"
         );
+    }
+
+    /// The line-height multiplier scales the terminal row height (and only
+    /// the terminal metrics — the chrome face is separate).
+    #[test]
+    fn line_height_multiplier_scales_the_terminal_cell() {
+        let d = crate::config::UserConfig::default();
+        let r = Renderer::new(1.0, &d, 0.0);
+        let base = r.terminal_metrics.line_height;
+        let cfg: crate::config::UserConfig =
+            serde_json::from_str(r#"{"line_height":1.5}"#).unwrap();
+        let r2 = Renderer::new(1.0, &cfg, 0.0);
+        let scaled = r2.terminal_metrics.line_height;
+        assert!(scaled > base, "1.5× line height grows the row");
+        assert!(
+            (scaled / base - 1.5).abs() < 0.1,
+            "row height tracks the multiplier: {base} -> {scaled}"
+        );
+        // the chrome (UI) cell height is unaffected by the terminal setting
+        assert_eq!(r.ui_cell_h(), r2.ui_cell_h());
+    }
+
+    /// The line-height row (37) has a label, live rects and focus, and search
+    /// reaches it.
+    #[test]
+    fn line_height_row_has_label_rects_and_focus() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let lay = r.settings_layout(1400, 2400, "");
+        assert!(!settings_row_label(37).is_empty());
+        set(Lang::Ar);
+        assert!(!settings_row_label(37).is_empty());
+        set(Lang::En);
+        assert!(lay.line_height_minus.2 > 0 && lay.line_height_plus.2 > 0);
+        assert!(lay.line_height_label_y >= 0);
+        let foc = r.settings_focusables(1400, 2400, "");
+        assert!(foc.contains(&lay.line_height_minus));
+        assert!(foc.contains(&lay.line_height_plus));
+        let only = r.settings_layout(1400, 2400, "line height");
+        assert!(only.line_height_label_y >= 0, "the matching row stays");
+        assert!(only.title_mode_label_y < 0, "a non-matching row hides");
     }
 
     /// The ledger scrolls instead of shrinking: a short window caps the card,

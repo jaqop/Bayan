@@ -4171,6 +4171,16 @@ impl App {
         self.request_redraw();
     }
 
+    /// Terminal line-height multiplier, stepped as percent presets.
+    /// Renderer-stored, so a change rebuilds (the grid re-snaps to the new row height).
+    fn change_line_height(&mut self, dir: i32) {
+        let cur = (self.config.line_height() * 100.0).round() as u32;
+        let n = step_preset(&config::LINE_HEIGHT_STEPS, cur, dir);
+        self.remember(n as f32 / 100.0, |c, v| c.line_height = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
     /// Scroll the settings row region by a page (dir = +1 down, -1 up).
     /// The theme tile, header, search and footer stay fixed.
     fn scroll_settings_page(&mut self, dir: i32) {
@@ -5931,7 +5941,8 @@ impl App {
             || self.config.unfocused_cursor_hollow() != runtime.unfocused_cursor_hollow()
             || self.config.pane_border_px() != runtime.pane_border_px()
             || self.config.bold_as_bright_on() != runtime.bold_as_bright_on()
-            || self.config.min_contrast() != runtime.min_contrast();
+            || self.config.min_contrast() != runtime.min_contrast()
+            || self.config.line_height() != runtime.line_height();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         let title_mode_changed = self.config.tab_title_mode() != runtime.tab_title_mode();
         self.config = runtime;
@@ -6440,6 +6451,10 @@ impl App {
             .position(|&b| render::rect_hit(b, px, py))
         {
             self.set_tab_title_mode(i);
+        } else if render::rect_hit(lay.line_height_minus, px, py) {
+            self.change_line_height(-1);
+        } else if render::rect_hit(lay.line_height_plus, px, py) {
+            self.change_line_height(1);
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -6539,6 +6554,7 @@ impl App {
                                 l.contrast_minus,
                                 l.startup_cols_minus,
                                 l.startup_rows_minus,
+                                l.line_height_minus,
                             ];
                             let plus = [
                                 l.font_next,
@@ -6556,6 +6572,7 @@ impl App {
                                 l.contrast_plus,
                                 l.startup_cols_plus,
                                 l.startup_rows_plus,
+                                l.line_height_plus,
                             ];
                             if let Some(i) = minus.iter().position(|&m| m == r) {
                                 if right {
@@ -12051,6 +12068,7 @@ impl App {
                             startup_cols: self.config.startup_cols.unwrap_or(110),
                             startup_rows: self.config.startup_rows.unwrap_or(32),
                             title_mode: self.config.tab_title_mode() as usize,
+                            line_height_pct: (self.config.line_height() * 100.0).round() as u32,
                             query: &self.settings_query,
                             focus: self.settings_focus,
                             menu: menu_view,
