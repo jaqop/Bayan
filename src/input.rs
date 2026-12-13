@@ -113,11 +113,12 @@ pub(crate) fn selection_type(clicks: u8) -> SelectionType {
 }
 
 /// A wheel delta in terminal lines: three per notch, or the touchpad's
-/// pixels over the cell height.
-pub(crate) fn wheel_lines(delta: MouseScrollDelta, cell_h: f32) -> f32 {
+/// pixels over the cell height, scaled by the configured speed multiplier
+/// (`scroll.wheel_multiplier`, 1.0 = the historical speed).
+pub(crate) fn wheel_lines(delta: MouseScrollDelta, cell_h: f32, mult: f32) -> f32 {
     match delta {
-        MouseScrollDelta::LineDelta(_, y) => y * 3.0,
-        MouseScrollDelta::PixelDelta(p) => p.y as f32 / cell_h,
+        MouseScrollDelta::LineDelta(_, y) => y * 3.0 * mult,
+        MouseScrollDelta::PixelDelta(p) => p.y as f32 / cell_h * mult,
     }
 }
 
@@ -368,6 +369,7 @@ impl App {
     /// `WindowEvent::CursorMoved`, after the modals.
     pub(crate) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
         self.cursor_pos = position;
+        self.update_settings_tip(position.x, position.y);
         // A tab reorder drag owns the pointer from the press on the bar.
         if self.tab_drag.is_some() {
             self.drag_tab_motion(position);
@@ -399,7 +401,18 @@ impl App {
                 self.report_drag(position);
                 self.clear_link_hover();
             }
-            Motion::Hover => self.hover(position),
+            Motion::Hover => {
+                // Focus follows mouse (opt-in): hovering a pane focuses it
+                // without a click. Only free hover reaches here — no drag,
+                // selection or program grab is active.
+                if self.config.focus_follows_mouse_on() {
+                    if let Some(pi) = self.pane_at(position) {
+                        self.focus_pane_at(pi);
+                        self.sync_focus(None);
+                    }
+                }
+                self.hover(position)
+            }
         }
     }
 
@@ -606,7 +619,24 @@ impl App {
     /// `WindowEvent::MouseWheel`, after the modals.
     pub(crate) fn mouse_wheel(&mut self, delta: MouseScrollDelta) {
         let cell_h = self.renderer.as_ref().map_or(20.0, |r| r.cell_h);
-        let lines = wheel_lines(delta, cell_h);
+        let lines = wheel_lines(delta, cell_h, self.config.wheel_multiplier());
+        // The settings ledger scrolls its row region instead of the pane
+        // behind it: whole rows, theme tile / header / search fixed. Uses the
+        // base wheel speed, not the terminal multiplier.
+        if self.settings.is_some() && self.settings_menu.is_none() {
+            let step = wheel_lines(delta, cell_h, 1.0);
+            let (n, rest) = take_whole_lines(self.wheel_accum, step);
+            self.wheel_accum = rest;
+            if n != 0 {
+                if let Some(r) = self.renderer.as_mut() {
+                    let rowh = r.settings_rowh.max(1);
+                    r.settings_scroll =
+                        (r.settings_scroll - n * rowh).clamp(0, r.settings_scroll_max);
+                }
+                self.request_redraw();
+            }
+            return;
+        }
         // The approval card scrolls instead of the pane behind it. Whole
         // lines, like the zoom below.
         if self
@@ -838,7 +868,7 @@ impl App {
             (arg, mode, at_prompt)
         };
         let alt = mode.contains(TermMode::ALT_SCREEN);
-        if term::drop_needs_confirm(alt, at_prompt, &arg) {
+        if term::drop_needs_confirm(alt, at_prompt, &arg, self.config.paste_warn_chars()) {
             let why = if alt {
                 term::PasteRisk::AltScreen
             } else {
@@ -927,6 +957,26 @@ impl App {
                     if b == mouse::Btn::Middle && !self.card_open() {
                         if let Some(i) = self.tab_at(self.cursor_pos) {
                             self.request_close_tab(i, el);
+                            return;
+                        }
+                        // Opt-in middle-click paste (WezTerm/Alacritty): in the
+                        // pane it pastes like a right-click, but a program that
+                        // tracks the mouse still hears the button (Shift forces
+                        // local, exactly as for right-click).
+                        if self.config.middle_click_paste_on()
+                            && !self.on_scrollbar(MouseButton::Middle)
+                        {
+                            match self.right_click_owner() {
+                                Some((_, mouse::RightClick::Program)) => {
+                                    let _ = self.try_report_press(b);
+                                }
+                                Some((_, mouse::RightClick::Blocked)) | None => {}
+                                Some((pane, _)) => {
+                                    self.focus_pane_at(pane);
+                                    self.sync_focus(None);
+                                    self.paste();
+                                }
+                            }
                             return;
                         }
                     }
@@ -1482,15 +1532,36 @@ mod tests {
     #[test]
     fn wheel_notches_are_three_lines_and_pixels_divide_by_the_cell() {
         assert_eq!(
-            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0),
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0, 1.0),
             3.0
         );
         assert_eq!(
-            wheel_lines(MouseScrollDelta::LineDelta(0.0, -2.0), 20.0),
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, -2.0), 20.0, 1.0),
             -6.0
         );
         let px = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 30.0));
-        assert_eq!(wheel_lines(px, 20.0), 1.5);
+        assert_eq!(wheel_lines(px, 20.0, 1.0), 1.5);
+    }
+
+    /// The speed multiplier scales both notches and touchpad pixels; 1.0 is
+    /// the historical speed and the sign is preserved.
+    #[test]
+    fn wheel_speed_multiplier_scales_notches_and_pixels() {
+        assert_eq!(
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0, 2.0),
+            6.0
+        );
+        assert_eq!(
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, -1.0), 20.0, 0.5),
+            -1.5
+        );
+        let px = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 30.0));
+        assert_eq!(wheel_lines(px, 20.0, 2.0), 3.0);
+        // 1.0 leaves the historical values byte for byte
+        assert_eq!(
+            wheel_lines(MouseScrollDelta::LineDelta(0.0, 1.0), 20.0, 1.0),
+            3.0
+        );
     }
 
     #[test]

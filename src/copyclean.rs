@@ -124,6 +124,18 @@ pub(crate) fn clipboard_text(raw: &str, rows: &[CopyRow], clean: bool, claude: b
     assemble(&logical_rows(&source, claude), claude)
 }
 
+/// Trim trailing horizontal whitespace (spaces and tabs) from every line,
+/// keeping the line breaks and all leading indentation. This is the
+/// standalone `copy.trim_trailing` toggle: it runs on the final clipboard
+/// text whatever `copy.clean` decided, so an ordinary grid copy loses its
+/// trailing blanks too. A line that is all blanks becomes empty.
+pub(crate) fn trim_trailing_whitespace(text: &str) -> String {
+    text.split('\n')
+        .map(|line| line.trim_end_matches([' ', '\t']))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// Claude visual rows lose the TUI margin and gutter, then become logical
 /// one row at a time. A shell row is already logical and has no chrome: it
 /// stays byte for byte apart from the later trim, so `tree` keeps its `│ `.
@@ -515,6 +527,27 @@ mod tests {
         assert_eq!(clean(&[row("hello   ", false)]), "hello");
         // a space between words is not trailing
         assert_eq!(clean(&[row("hello world  ", false)]), "hello world");
+    }
+
+    /// The standalone trim toggle: trailing spaces and tabs go on every
+    /// line, leading indentation and the line breaks stay.
+    #[test]
+    fn trim_trailing_whitespace_keeps_indent_and_breaks() {
+        assert_eq!(
+            trim_trailing_whitespace("hello   \nworld  "),
+            "hello\nworld"
+        );
+        assert_eq!(trim_trailing_whitespace("  keep\t\n"), "  keep\n");
+        assert_eq!(trim_trailing_whitespace("a \t \nb"), "a\nb");
+        // an all-blank line becomes empty, not removed
+        assert_eq!(trim_trailing_whitespace("a\n   \nb"), "a\n\nb");
+        // interior spaces and leading tabs are text
+        assert_eq!(trim_trailing_whitespace("\thello world"), "\thello world");
+        // no trailing newline is invented
+        assert_eq!(trim_trailing_whitespace("x  "), "x");
+        assert_eq!(trim_trailing_whitespace(""), "");
+        // Arabic text is untouched apart from its trailing blanks
+        assert_eq!(trim_trailing_whitespace("مرحبا   "), "مرحبا");
     }
 
     #[test]

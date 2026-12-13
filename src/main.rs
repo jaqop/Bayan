@@ -1318,6 +1318,20 @@ fn tab_label(base: &str, broadcast: bool, locked: bool, hidden: usize) -> String
     label
 }
 
+/// The shell program name for a "shell" tab title: the command's first
+/// token, basename without its extension (`powershell.exe -NoLogo` →
+/// `powershell`, `/bin/bash` → `bash`).
+fn shell_program_name(command: &str) -> String {
+    let first = command.split_whitespace().next().unwrap_or(command);
+    let base = first.rsplit(['\\', '/']).next().unwrap_or(first);
+    let stem = if base.len() > 4 && base[base.len() - 4..].eq_ignore_ascii_case(".exe") {
+        &base[..base.len() - 4]
+    } else {
+        base
+    };
+    stem.to_string()
+}
+
 /// The top-right bar: the search query while searching (search owns the
 /// keys then, even in copy mode), else the copy-mode hint, else nothing.
 fn bar_text(search: Option<&str>, copy_mode: bool, recording: Option<char>) -> Option<String> {
@@ -1492,6 +1506,10 @@ struct WindowGeom {
     h: u32,
     #[serde(default)]
     maximized: bool,
+    /// The monitor scale the rectangle was saved at; 0 in files from before
+    /// this field, which are restored unscaled (physical pixels as written).
+    #[serde(default)]
+    scale: f32,
 }
 
 /// A saved rectangle is worth restoring only if enough of it lands on a
@@ -1516,6 +1534,100 @@ fn geometry_on_screen(g: WindowGeom, monitors: &[(i32, i32, u32, u32)]) -> bool 
         let oy = gy1.min(my1) - gy0.max(my0);
         ox >= NEED && oy >= 32
     })
+}
+
+/// Make a saved rectangle safe on TODAY's monitors: rescale it when the DPI
+/// changed since it was saved, clamp its size to the work area that holds
+/// its title strip, and reposition onto the primary work area when no
+/// monitor holds it any more. `work` rects are physical-pixel work areas
+/// (taskbar excluded), primary first. Pure, so the rules are unit-tested.
+fn clamp_geometry(g: WindowGeom, work: &[(i32, i32, u32, u32)], scale: f32) -> WindowGeom {
+    let mut g = g;
+    if g.scale > 0.0 && scale > 0.0 && (g.scale - scale).abs() > f32::EPSILON {
+        g.w = ((g.w as f32) * scale / g.scale).round().max(200.0) as u32;
+        g.h = ((g.h as f32) * scale / g.scale).round().max(120.0) as u32;
+    }
+    g.scale = scale;
+    let Some(&(wx, wy, ww, wh)) = work
+        .iter()
+        .find(|&&(mx, my, mw, mh)| geometry_on_screen(g, &[(mx, my, mw, mh)]))
+        .or_else(|| work.first())
+    else {
+        return g;
+    };
+    let (wx, wy, ww, wh) = (wx as i64, wy as i64, ww as i64, wh as i64);
+    g.w = (g.w as i64).clamp(200, ww) as u32;
+    g.h = (g.h as i64).clamp(120, wh) as u32;
+    g.x = (g.x as i64).clamp(wx, (wx + ww - g.w as i64).max(wx)) as i32;
+    g.y = (g.y as i64).clamp(wy, (wy + wh - g.h as i64).max(wy)) as i32;
+    g
+}
+
+/// The work area (taskbar excluded) of each monitor rectangle, primary
+/// first, in the same order winit enumerated them. One documented Win32
+/// round trip per monitor; elsewhere the full monitor rect is the work area.
+fn monitor_work_areas(monitors: &[(i32, i32, u32, u32)]) -> Vec<(i32, i32, u32, u32)> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Graphics::Gdi::{
+            GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+        };
+        monitors
+            .iter()
+            .map(|&(x, y, w, h)| {
+                let center = windows_sys::Win32::Foundation::POINT {
+                    x: x + (w / 2) as i32,
+                    y: y + (h / 2) as i32,
+                };
+                // SAFETY: `center` is a value; the handle is only read by
+                // GetMonitorInfoW below and never closed (monitor handles
+                // are not owned by the caller).
+                let mon = unsafe { MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST) };
+                // SAFETY: MONITORINFO is a plain Win32 struct of integers
+                // and RECTs; all-zero is a valid initial value and cbSize is
+                // set before the only read of it.
+                let mut info: MONITORINFO = unsafe { std::mem::zeroed() };
+                info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+                // SAFETY: `info` is a zeroed MONITORINFO with cbSize set, the
+                // layout GetMonitorInfoW writes; `mon` came from the system.
+                let ok = unsafe { GetMonitorInfoW(mon, &mut info) };
+                if ok == 0 {
+                    return (x, y, w, h);
+                }
+                let r = info.rcWork;
+                (
+                    r.left,
+                    r.top,
+                    (r.right - r.left).max(0) as u32,
+                    (r.bottom - r.top).max(0) as u32,
+                )
+            })
+            .collect()
+    }
+    #[cfg(not(windows))]
+    {
+        monitors.to_vec()
+    }
+}
+
+/// A corrupt session file must not take the app down: back it up beside
+/// itself (`session.json.bad`) and start clean, with one non-blocking
+/// notice. `None` when the file is absent or parses.
+fn quarantine_corrupt_session() -> Option<String> {
+    let path = state_path()?;
+    let text = std::fs::read_to_string(&path).ok()?;
+    if parse_state(&text).is_some() {
+        return None;
+    }
+    let bad = path.with_extension("json.bad");
+    let _ = std::fs::rename(&path, &bad);
+    Some(
+        tr(
+            "ملف الجلسة تالف؛ حُفظت نسخة احتياطية وفُتحت نافذة جديدة",
+            "Session file was corrupt; backed up and started fresh",
+        )
+        .to_string(),
+    )
 }
 
 /// Read and parse ~/.bayan/session.json (None when absent or corrupt).
@@ -2235,6 +2347,7 @@ fn sftp_upload_rows(query: &str) -> Vec<(PaletteRow, String)> {
 /// The Arabic-font cycler's step: the ring is Auto (`None`), then each of
 /// `choices` in order, wrapping both ways. An unknown current counts as
 /// Auto.
+#[cfg(test)]
 fn step_arabic_font(choices: &[String], current: Option<&str>, dir: i32) -> Option<String> {
     let n = choices.len() as i32 + 1; // + Auto at position 0
     let at = current
@@ -2823,6 +2936,30 @@ struct HintChip {
 /// What the renderer draws: pane rect, viewport row, logical col, label.
 type HintChipView = (render::Rect, usize, usize, String);
 
+/// UI/UX 4d: a menu opens with no highlighted row. The sentinel is out of
+/// range, so no row draws selected and Enter cannot run an item by accident.
+const MENU_NO_SEL: usize = usize::MAX;
+
+/// The row index the frame highlights: the sentinel highlights none.
+fn menu_view_sel(sel: usize, n: usize) -> usize {
+    if sel == MENU_NO_SEL {
+        n
+    } else {
+        sel.min(n.saturating_sub(1))
+    }
+}
+
+/// Arrow movement from the no-selection state enters at the near end.
+fn menu_arrow_sel(sel: usize, step: i32, n: usize) -> usize {
+    if n == 0 {
+        return MENU_NO_SEL;
+    }
+    if sel == MENU_NO_SEL {
+        return if step > 0 { 0 } else { n - 1 };
+    }
+    keyroute::cycle(sel, step, n)
+}
+
 /// Unique prefix-free lowercase labels: a..z for a small viewport, otherwise
 /// two letters throughout, so a typed prefix always narrows to one chip.
 fn hint_labels(n: usize) -> Vec<String> {
@@ -3120,6 +3257,14 @@ struct App {
     hidden: std::cell::Cell<bool>,
     /// the settings panel (Ctrl+,) with its selected row, when open
     settings: Option<usize>,
+    settings_query: String,
+    settings_focus: Option<usize>,
+    /// UI/UX 3c/3d: (kind, query, sel, scroll) of the open choice dropdown
+    settings_menu: Option<(u8, String, usize, usize)>,
+    /// UI/UX 2a/2b: the HWND was created without a redirection bitmap, so
+    /// opacity is per-pixel content alpha, not a whole-window layered fade
+    composition_transparent: bool,
+    opacity_restart_noticed: bool,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -3462,6 +3607,11 @@ impl App {
             minimized: std::cell::Cell::new(false),
             hidden: std::cell::Cell::new(false),
             settings: None,
+            settings_query: String::new(),
+            settings_focus: None,
+            settings_menu: None,
+            composition_transparent: false,
+            opacity_restart_noticed: false,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -3614,7 +3764,7 @@ impl App {
     }
 
     /// Quake summon and the toast click: the window is being put on screen.
-    fn reveal_window(&self) {
+    fn reveal_window(&mut self) {
         self.hidden.set(false);
         self.minimized.set(false);
         self.occluded.set(false);
@@ -3799,37 +3949,6 @@ impl App {
         self.request_redraw();
     }
 
-    /// Step to the previous/next installed monospace family. The renderer
-    /// rebuild applies it live (same path as the theme).
-    fn cycle_font(&mut self, dir: i32) {
-        let Some(r) = self.renderer.as_ref() else {
-            return;
-        };
-        let choices = r.font_choices();
-        if choices.len() < 2 {
-            return;
-        }
-        let cur = r.family();
-        let i = choices.iter().position(|c| c == cur).unwrap_or(0);
-        let next = choices[keyroute::cycle(i, dir, choices.len())].clone();
-        self.remember(next, |c, v| c.font_family = Some(v));
-        self.rebuild_renderer();
-        self.request_redraw();
-    }
-
-    /// Step through Auto, then every installed font that draws Arabic.
-    fn cycle_arabic_font(&mut self, dir: i32) {
-        let Some(r) = self.renderer.as_ref() else {
-            return;
-        };
-        let choices = r.arabic_font_choices();
-        let current = r.arabic_family().map(str::to_string);
-        let next = step_arabic_font(&choices, current.as_deref(), dir);
-        self.remember(next, |c, v| c.arabic_font = v);
-        self.rebuild_renderer();
-        self.request_redraw();
-    }
-
     fn set_cursor_style(&mut self, s: config::CursorStyle) {
         self.remember(s.as_str().to_string(), |c, v| c.cursor_style = Some(v));
         self.request_redraw(); // read per-frame; no rebuild needed
@@ -3865,24 +3984,6 @@ impl App {
         self.request_redraw();
     }
 
-    /// Step to the previous/next installed shell. New tabs only.
-    fn cycle_shell(&mut self, dir: i32) {
-        // The settings cycler changes `config.shell`, which is a command
-        // line, not a full profile. Custom profiles stay in the picker and
-        // palette, where their cwd/env can travel with the selection.
-        let choices = &self.detected_shells;
-        if choices.len() < 2 {
-            return;
-        }
-        let cur = self.config.shell_program();
-        let i = shells::index_of(choices, &cur).unwrap_or(0);
-        let command = choices[keyroute::cycle(i, dir, choices.len())]
-            .command
-            .clone();
-        self.remember(command, |c, v| c.shell = Some(v));
-        self.request_redraw();
-    }
-
     fn change_padding(&mut self, dir: i32) {
         let cur = self.config.padding_px() as u32;
         let n = step_preset(&config::PADDING_STEPS, cur, dir);
@@ -3898,6 +3999,309 @@ impl App {
         self.apply_opacity();
         self.request_redraw();
     }
+
+    /// Wheel speed presets (percent of the historical three lines a notch).
+    /// Read per wheel event, so no rebuild — the next notch already uses it.
+    fn change_wheel_speed(&mut self, dir: i32) {
+        let cur = (self.config.wheel_multiplier() * 100.0).round() as u32;
+        let n = step_preset(&config::WHEEL_SPEED_STEPS, cur, dir);
+        self.remember(n as f32 / 100.0, |c, v| c.scroll.wheel_multiplier = Some(v));
+        self.request_redraw();
+    }
+
+    /// Trim trailing whitespace on copy, independent of `copy.clean`.
+    fn toggle_copy_trim_trailing(&mut self) {
+        let on = !self.config.copy_trim_trailing_on();
+        self.remember(on, |c, v| c.copy_trim_trailing = Some(v));
+        self.request_redraw();
+    }
+
+    /// The paste confirm-card character limit. Read per paste, so no rebuild.
+    fn change_paste_warn(&mut self, dir: i32) {
+        let cur = self.config.paste_warn_chars() as u32;
+        let n = step_preset(&config::PASTE_WARN_STEPS, cur, dir);
+        self.remember(n, |c, v| c.paste_warn_chars = Some(v));
+        self.request_redraw();
+    }
+
+    /// Inactive-pane dim strength. The renderer stores it, so a change
+    /// rebuilds (the same path ligatures and the cursor trail use).
+    fn change_inactive_dim(&mut self, dir: i32) {
+        let cur = self.config.inactive_dim_alpha();
+        let n = step_preset(&config::INACTIVE_DIM_STEPS, cur, dir);
+        self.remember(n, |c, v| c.inactive_dim = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Where a new tab lands: after the current tab, or appended at the end.
+    fn set_new_tab_position(&mut self, after_current: bool) {
+        let v = if after_current {
+            "after_current"
+        } else {
+            "end"
+        };
+        self.remember(v.to_string(), |c, v| c.new_tab_position = Some(v));
+        self.request_redraw();
+    }
+
+    /// Keep the window topmost. Applied live through SetWindowPos; never
+    /// touches opacity or the layered window.
+    fn toggle_always_on_top(&mut self) {
+        let on = !self.config.always_on_top_on();
+        self.remember(on, |c, v| c.always_on_top = Some(v));
+        self.apply_always_on_top();
+        self.request_redraw();
+    }
+
+    /// How the first window opens. Read once at creation, so this saves the
+    /// choice for the next launch (F11 still toggles fullscreen live).
+    fn set_startup_mode(&mut self, mode: config::StartupMode) {
+        self.remember(mode.as_str().to_string(), |c, v| c.startup_mode = Some(v));
+        self.request_redraw();
+    }
+
+    /// Bar/underline cursor thickness percent. Renderer-stored, so rebuild.
+    fn change_cursor_thickness(&mut self, dir: i32) {
+        let cur = self.config.cursor_thickness_pct();
+        let n = step_preset(&config::CURSOR_THICK_STEPS, cur, dir);
+        self.remember(n, |c, v| c.cursor_thickness = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Split-pane border thickness. Renderer-stored, so a change rebuilds.
+    fn change_pane_border(&mut self, dir: i32) {
+        let cur = self.config.pane_border_px();
+        let n = step_preset(&config::PANE_BORDER_STEPS, cur, dir);
+        self.remember(n, |c, v| c.pane_border = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// The unfocused-pane cursor: a hollow outline, or nothing (the default).
+    /// Renderer-stored, so a change rebuilds.
+    fn set_unfocused_cursor(&mut self, hollow: bool) {
+        let v = if hollow { "hollow" } else { "none" };
+        self.remember(v.to_string(), |c, v| c.unfocused_cursor = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Middle-click paste: read live from config by the input path.
+    fn toggle_middle_click_paste(&mut self) {
+        let on = !self.config.middle_click_paste_on();
+        self.remember(on, |c, v| c.middle_click_paste = Some(v));
+        self.request_redraw();
+    }
+
+    /// Hide-mouse-on-typing: read live from config by the input path.
+    fn toggle_hide_mouse_on_typing(&mut self) {
+        let on = !self.config.hide_mouse_on_typing_on();
+        self.remember(on, |c, v| c.hide_mouse_on_typing = Some(v));
+        // turning it off brings a hidden pointer back immediately
+        if !on {
+            if let Some(w) = self.window.as_ref() {
+                w.set_cursor_visible(true);
+            }
+        }
+        self.request_redraw();
+    }
+
+    /// Bold-as-bright: renderer-stored, so a change rebuilds.
+    fn toggle_bold_as_bright(&mut self) {
+        let on = !self.config.bold_as_bright_on();
+        self.remember(on, |c, v| c.bold_as_bright = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Minimum contrast ratio. Stepped as ratio × 100 presets; renderer-stored,
+    /// so a change rebuilds (and the contrast cache starts fresh).
+    fn change_min_contrast(&mut self, dir: i32) {
+        let cur = (self.config.min_contrast() * 100.0).round() as u32;
+        let n = step_preset(&config::MIN_CONTRAST_STEPS, cur, dir);
+        self.remember(n as f32 / 100.0, |c, v| c.min_contrast = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Alt-screen wheel scrolls the buffer; read live by the wheel router.
+    fn toggle_alt_screen_scroll(&mut self) {
+        let on = !self.config.alt_screen_scroll_on();
+        self.remember(on, |c, v| c.alt_screen_scroll = Some(v));
+        self.request_redraw();
+    }
+
+    /// Focus follows mouse; read live by the hover path.
+    fn toggle_focus_follows_mouse(&mut self) {
+        let on = !self.config.focus_follows_mouse_on();
+        self.remember(on, |c, v| c.focus_follows_mouse = Some(v));
+        self.request_redraw();
+    }
+
+    /// Startup grid columns. Applies to the next fresh launch (the window is
+    /// already sized); no live resize.
+    fn change_startup_cols(&mut self, dir: i32) {
+        let cur = self.config.startup_cols.unwrap_or(110) as u32;
+        let n = step_preset(&config::STARTUP_COLS_STEPS, cur, dir);
+        self.remember(n as u16, |c, v| c.startup_cols = Some(v));
+        self.request_redraw();
+    }
+
+    /// Startup grid rows. Applies to the next fresh launch.
+    fn change_startup_rows(&mut self, dir: i32) {
+        let cur = self.config.startup_rows.unwrap_or(32) as u32;
+        let n = step_preset(&config::STARTUP_ROWS_STEPS, cur, dir);
+        self.remember(n as u16, |c, v| c.startup_rows = Some(v));
+        self.request_redraw();
+    }
+
+    /// Tab title mode segment: 0 folder, 1 command, 2 shell. Renames every tab.
+    fn set_tab_title_mode(&mut self, idx: usize) {
+        let v = match idx {
+            1 => "command",
+            2 => "shell",
+            _ => "dir",
+        };
+        self.remember(v.to_string(), |c, v| c.tab_title_mode = Some(v));
+        for ti in 0..self.tabs.len() {
+            self.refresh_tab_title(ti);
+        }
+        self.request_redraw();
+    }
+
+    /// Terminal line-height multiplier, stepped as percent presets.
+    /// Renderer-stored, so a change rebuilds (the grid re-snaps to the new row height).
+    fn change_line_height(&mut self, dir: i32) {
+        let cur = (self.config.line_height() * 100.0).round() as u32;
+        let n = step_preset(&config::LINE_HEIGHT_STEPS, cur, dir);
+        self.remember(n as f32 / 100.0, |c, v| c.line_height = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// CSS-style bold weight. Renderer-stored, so a change rebuilds (the
+    /// shaped-run cache starts fresh and re-shapes bold at the new weight).
+    fn change_bold_weight(&mut self, dir: i32) {
+        let cur = self.config.bold_weight() as u32;
+        let n = step_preset(&config::BOLD_WEIGHT_STEPS, cur, dir);
+        self.remember(n as u16, |c, v| c.bold_weight = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Digit shaping segment: 0 none, 1 arabic, 2 context. Renderer-stored,
+    /// so a change rebuilds (display-only; the grid keeps logical digits).
+    fn set_digit_shaping(&mut self, idx: usize) {
+        let v = match idx {
+            1 => "arabic",
+            2 => "context",
+            _ => "none",
+        };
+        self.remember(v.to_string(), |c, v| c.digit_shaping = Some(v));
+        self.rebuild_renderer();
+        self.request_redraw();
+    }
+
+    /// Scroll the settings row region by a page (dir = +1 down, -1 up).
+    /// The theme tile, header, search and footer stay fixed.
+    fn scroll_settings_page(&mut self, dir: i32) {
+        if let Some(r) = self.renderer.as_mut() {
+            let page = r.settings_page.max(r.settings_rowh);
+            r.settings_scroll = (r.settings_scroll + dir * page).clamp(0, r.settings_scroll_max);
+        }
+        self.request_redraw();
+    }
+
+    /// Jump the settings row region to an absolute offset (clamped). Home
+    /// passes 0; End passes i32::MAX to land on the last row.
+    fn scroll_settings_to(&mut self, offset: i32) {
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_scroll = offset.clamp(0, r.settings_scroll_max);
+        }
+        self.request_redraw();
+    }
+
+    /// The cursor colour's display name: a preset's localized name, the
+    /// theme default, or the raw hex for a hand-set colour.
+    fn cursor_color_label(&self) -> String {
+        let Some(rgb) = self.config.cursor_color_override() else {
+            return tr("افتراضي", "Default").to_string();
+        };
+        let hex = format!("#{:02x}{:02x}{:02x}", rgb.0, rgb.1, rgb.2);
+        config::CURSOR_COLOR_PRESETS
+            .iter()
+            .find(|(_, _, h)| h.is_some_and(|p| p.eq_ignore_ascii_case(&hex)))
+            .map(|(en, ar, _)| tr(ar, en).to_string())
+            .unwrap_or(hex)
+    }
+
+    /// The startup directory's display name: Default, Home, or the path.
+    fn startup_dir_label(&self) -> String {
+        match self.config.startup_dir.as_deref() {
+            None => tr("افتراضي", "Default").to_string(),
+            Some(p) => {
+                if std::env::var("USERPROFILE").ok().as_deref() == Some(p) {
+                    tr("المنزل", "Home").to_string()
+                } else {
+                    p.to_string()
+                }
+            }
+        }
+    }
+
+    /// The startup-directory dropdown: Default, Home, the recent folders,
+    /// and the current value if it is not already among them.
+    fn startup_dir_choices(&self) -> Vec<String> {
+        let mut v = vec![
+            tr("افتراضي", "Default").to_string(),
+            tr("المنزل", "Home").to_string(),
+        ];
+        for path in self.frecency.top(unix_now(), 12) {
+            if !v.contains(&path) {
+                v.push(path);
+            }
+        }
+        if let Some(cur) = self.config.startup_dir.clone() {
+            if !v.contains(&cur) {
+                v.push(cur);
+            }
+        }
+        v
+    }
+
+    /// HWND_TOPMOST / HWND_NOTOPMOST from `always_on_top`. Size, position and
+    /// activation are left alone (SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE).
+    #[cfg(windows)]
+    fn apply_always_on_top(&self) {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SetWindowPos, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        };
+        let Some(hwnd) = self.hwnd() else { return };
+        let insert_after = if self.config.always_on_top_on() {
+            HWND_TOPMOST
+        } else {
+            HWND_NOTOPMOST
+        };
+        // SAFETY: hwnd is this window's live handle from self.hwnd(); the
+        // SWP flags leave the rectangle and activation untouched, and the
+        // zero x/y/cx/cy are ignored under SWP_NOMOVE | SWP_NOSIZE.
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                insert_after,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn apply_always_on_top(&self) {}
 
     /// Window opacity via the layered-window alpha (whole window, text
     /// included — per-pixel background alpha needs a transparent swapchain,
@@ -3961,7 +4365,50 @@ impl App {
     }
 
     #[cfg(windows)]
-    fn apply_opacity(&self) {
+    fn apply_opacity(&mut self) {
+        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let Some(w) = &self.window else { return };
+        let Ok(handle) = w.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::Win32(h) = handle.as_raw() else {
+            return;
+        };
+        let _ = h;
+        let level = self.config.opacity_level();
+        if self.composition_transparent {
+            // UI/UX 2a: only terminal content carries the alpha; chrome,
+            // margins and popups stay opaque (draw_opaque_backdrop).
+            let alpha = (level * 255.0).round() as u8;
+            if let Some(r) = self.renderer.as_mut() {
+                r.content_alpha = alpha;
+            }
+            self.apply_backdrop();
+            self.request_redraw();
+            return;
+        }
+        // An opaque-created window cannot fade per-pixel: a layered fade
+        // would ghost the chrome (the bug UI/UX 2a fixes). Transparency is
+        // a creation-time decision, so say so once instead of fading.
+        if level < 1.0 && !self.opacity_restart_noticed {
+            self.opacity_restart_noticed = true;
+            if let Some(h) = self.hwnd() {
+                toast::show(
+                    h,
+                    tr("الشفافية", "Transparency"),
+                    tr(
+                        "تُطبَّق الشفافية بعد إعادة التشغيل",
+                        "Transparency applies after restart",
+                    ),
+                );
+            }
+        }
+    }
+
+    /// UI/UX 2b: Mica behind the content on Win11; unsupported builds keep
+    /// the plain per-pixel see-through (clean fallback, no blur).
+    #[cfg(windows)]
+    fn apply_backdrop(&self) {
         use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
         let Some(w) = &self.window else { return };
         let Ok(handle) = w.window_handle() else {
@@ -3971,28 +4418,26 @@ impl App {
             return;
         };
         let hwnd = h.hwnd.get() as windows_sys::Win32::Foundation::HWND;
-        let alpha = (self.config.opacity_level() * 255.0).round() as u8;
-        // SAFETY: hwnd comes from winit's handle for self.window, which stays
-        // borrowed for this whole call, so it names our live top-level window.
-        // The GWL_EXSTYLE get/set and SetLayeredWindowAttributes take no pointers.
+        // DWMWA_SYSTEMBACKDROP_TYPE = 38; 0 = none, 2 = mica, 3 = acrylic
+        let value: u32 = if self.config.opacity_level() < 1.0 {
+            2
+        } else {
+            0
+        };
+        // SAFETY: hwnd names our live top-level window for this whole call;
+        // `value` is a readable u32, the size DWM expects for this attribute.
         unsafe {
-            use windows_sys::Win32::UI::WindowsAndMessaging::{
-                GetWindowLongPtrW, SetLayeredWindowAttributes, SetWindowLongPtrW, GWL_EXSTYLE,
-                LWA_ALPHA, WS_EX_LAYERED,
-            };
-            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-            if alpha == 255 {
-                // fully opaque: drop the layered style (no compositing tax)
-                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & !(WS_EX_LAYERED as isize));
-            } else {
-                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED as isize);
-                SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA);
-            }
+            windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute(
+                hwnd,
+                38,
+                &value as *const u32 as *const core::ffi::c_void,
+                4,
+            );
         }
     }
 
     #[cfg(not(windows))]
-    fn apply_opacity(&self) {}
+    fn apply_opacity(&mut self) {}
 
     fn apply_window_frame(&self) {
         #[cfg(windows)]
@@ -4632,13 +5077,18 @@ impl App {
                     .len();
                 if n > 0 {
                     let p = self.palette.as_mut().unwrap();
-                    p.sel = keyroute::cycle(p.sel, step, n);
+                    p.sel = menu_arrow_sel(p.sel, step, n);
                 }
             }
             Key::Named(NamedKey::Enter) => {
                 let q = p.query.clone();
                 let sel = p.sel;
                 let mode = p.mode;
+                if sel == MENU_NO_SEL {
+                    // nothing chosen yet: Enter must not run a row
+                    self.request_redraw();
+                    return;
+                }
                 if let Some((row, _)) = self.palette_rows(&q).into_iter().nth(sel) {
                     self.palette_run(row, el);
                     return;
@@ -5065,6 +5515,8 @@ impl App {
             }
             Settings => {
                 self.settings = Some(0);
+                self.settings_query = String::new();
+                self.settings_focus = None;
                 self.request_redraw();
             }
             ExportHistory => self.export_scrollback(false),
@@ -5505,7 +5957,26 @@ impl App {
         let language = decision.plan.language && runtime.lang() != self.config.lang();
         // the bar's side and width decide the gutter, so the grid moves
         let bar_moved = runtime.scrollbar != self.config.scrollbar;
+        // renderer-stored appearance: a file edit rebuilds like a panel edit
+        let appearance_changed = self.config.inactive_dim_alpha() != runtime.inactive_dim_alpha()
+            || self.config.cursor_thickness_pct() != runtime.cursor_thickness_pct()
+            || self.config.cursor_color_override() != runtime.cursor_color_override()
+            || self.config.unfocused_cursor_hollow() != runtime.unfocused_cursor_hollow()
+            || self.config.pane_border_px() != runtime.pane_border_px()
+            || self.config.bold_as_bright_on() != runtime.bold_as_bright_on()
+            || self.config.min_contrast() != runtime.min_contrast()
+            || self.config.line_height() != runtime.line_height()
+            || self.config.bold_weight() != runtime.bold_weight()
+            || self.config.digit_shaping() != runtime.digit_shaping();
+        let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
+        let title_mode_changed = self.config.tab_title_mode() != runtime.tab_title_mode();
         self.config = runtime;
+        // #24: a title-mode change renames every tab from its focused pane.
+        if title_mode_changed {
+            for ti in 0..self.tabs.len() {
+                self.refresh_tab_title(ti);
+            }
+        }
         // `profiles` is live: the picker, the palette and the next `-p`
         // lookup all read the rebuilt merged list. An elevated window never
         // merges custom profiles — their commands come from config.json.
@@ -5531,7 +6002,10 @@ impl App {
         if decision.plan.opacity {
             self.apply_opacity();
         }
-        let rebuild = decision.plan.font || decision.plan.colors;
+        if topmost_changed {
+            self.apply_always_on_top();
+        }
+        let rebuild = decision.plan.font || decision.plan.colors || appearance_changed;
         if rebuild {
             self.rebuild_renderer();
         } else if decision.plan.padding || decision.plan.hide_bar || bar_moved {
@@ -5574,8 +6048,273 @@ impl App {
 
     fn close_settings(&mut self) {
         self.settings = None;
+        self.settings_menu = None;
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_tip = None;
+            r.settings_scroll = 0; // next open starts at the top
+        }
         self.save_config(); // persist on close
         self.request_redraw();
+    }
+
+    /// UI/UX 3c/3d: installed monospace fonts, Arabic-capable families (with
+    /// Auto), or shell profile names — filtered by the dropdown's query. Free
+    /// so the draw path can call it while holding the renderer borrow.
+    fn menu_choices(
+        r: Option<&render::Renderer>,
+        profiles: &[shells::Shell],
+        kind: u8,
+        query: &str,
+    ) -> Vec<String> {
+        let all: Vec<String> = match kind {
+            0 => r.map(|r| r.font_choices()).unwrap_or_default(),
+            1 => {
+                let mut v = vec!["Auto".to_string()];
+                v.extend(r.map(|r| r.arabic_font_choices()).unwrap_or_default());
+                v
+            }
+            _ => profiles.iter().map(|s| s.name.clone()).collect(),
+        };
+        let q = query.trim().to_lowercase();
+        if q.is_empty() {
+            return all;
+        }
+        all.into_iter()
+            .filter(|n| n.to_lowercase().contains(&q))
+            .collect()
+    }
+
+    /// UI/UX 3c/3d: the filtered choice list for a dropdown kind.
+    /// 3 = cursor colour presets, 4 = startup directory.
+    fn settings_menu_items(&self, kind: u8, query: &str) -> Vec<String> {
+        let all: Vec<String> = match kind {
+            3 => config::CURSOR_COLOR_PRESETS
+                .iter()
+                .map(|(en, ar, _)| tr(ar, en).to_string())
+                .collect(),
+            4 => self.startup_dir_choices(),
+            _ => {
+                return Self::menu_choices(
+                    self.renderer.as_ref(),
+                    &self.shell_profiles,
+                    kind,
+                    query,
+                )
+            }
+        };
+        let q = query.trim().to_lowercase();
+        if q.is_empty() {
+            all
+        } else {
+            all.into_iter()
+                .filter(|n| n.to_lowercase().contains(&q))
+                .collect()
+        }
+    }
+
+    fn open_settings_menu(&mut self, kind: u8) {
+        let items = self.settings_menu_items(kind, "");
+        let current = match kind {
+            0 => self.config.font_family.clone().unwrap_or_default(),
+            1 => self
+                .config
+                .arabic_font
+                .clone()
+                .unwrap_or_else(|| "Auto".into()),
+            3 => self.cursor_color_label(),
+            4 => self.startup_dir_label(),
+            _ => self
+                .shell_profiles
+                .iter()
+                .find(|s| s.command == self.config.shell_program())
+                .map(|s| s.name.clone())
+                .unwrap_or_default(),
+        };
+        let sel = items.iter().position(|n| *n == current).unwrap_or(0);
+        self.settings_menu = Some((
+            kind,
+            String::new(),
+            sel,
+            sel.saturating_sub(render::MENU_ROWS - 1),
+        ));
+        self.request_redraw();
+    }
+
+    fn apply_menu_choice(&mut self, name: &str) {
+        let Some((kind, ..)) = self.settings_menu.clone() else {
+            return;
+        };
+        match kind {
+            0 => self.remember(name.to_string(), |c, v| c.font_family = Some(v)),
+            1 => self.remember(name.to_string(), |c, v| {
+                c.arabic_font = if v == "Auto" { None } else { Some(v) }
+            }),
+            3 => {
+                if let Some((_, _, hex)) = config::CURSOR_COLOR_PRESETS
+                    .iter()
+                    .find(|(en, ar, _)| tr(ar, en) == name)
+                {
+                    self.remember(hex.map(str::to_string), |c, v| c.cursor_color = v);
+                    self.rebuild_renderer();
+                }
+            }
+            4 => {
+                let value: Option<String> = if name == tr("افتراضي", "Default") {
+                    None
+                } else if name == tr("المنزل", "Home") {
+                    std::env::var("USERPROFILE").ok()
+                } else {
+                    Some(name.to_string())
+                };
+                self.remember(value, |c, v| c.startup_dir = v);
+            }
+            _ => {
+                if let Some(p) = self.shell_profiles.iter().find(|s| s.name == name).cloned() {
+                    self.remember(p.command.clone(), |c, v| c.shell = Some(v));
+                }
+            }
+        }
+        self.settings_menu = None;
+        self.request_redraw();
+    }
+
+    fn settings_menu_click(&mut self, px: f64, py: f64, fw: usize, fh: usize) {
+        let Some((kind, query, _sel, scroll)) = self.settings_menu.clone() else {
+            return;
+        };
+        let items = self.settings_menu_items(kind, &query);
+        let Some(ml) = self
+            .renderer
+            .as_ref()
+            .map(|r| r.settings_menu_layout(fw, fh, items.len(), scroll))
+        else {
+            return;
+        };
+        if render::rect_hit(ml.up, px, py) {
+            if let Some(m) = self.settings_menu.as_mut() {
+                m.3 = m.3.saturating_sub(1);
+            }
+            self.request_redraw();
+            return;
+        }
+        if render::rect_hit(ml.down, px, py) {
+            if let Some(m) = self.settings_menu.as_mut() {
+                m.3 = (m.3 + 1).min(items.len().saturating_sub(render::MENU_ROWS));
+            }
+            self.request_redraw();
+            return;
+        }
+        if let Some(i) = ml.rows.iter().position(|&r| render::rect_hit(r, px, py)) {
+            if let Some(name) = items.get(ml.first + i).cloned() {
+                self.apply_menu_choice(&name);
+            }
+            return;
+        }
+        if !render::rect_hit(ml.card, px, py) {
+            self.settings_menu = None;
+            self.request_redraw();
+        }
+    }
+
+    fn settings_menu_input(&mut self, event: &KeyEvent, fw: usize, fh: usize) {
+        let Some((kind, query, sel, scroll)) = self.settings_menu.clone() else {
+            return;
+        };
+        let items = self.settings_menu_items(kind, &query);
+        let n = items.len();
+        match &event.logical_key {
+            Key::Named(NamedKey::Escape) => {
+                self.settings_menu = None;
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Enter) => {
+                if let Some(name) = items.get(sel).cloned() {
+                    self.apply_menu_choice(&name);
+                }
+            }
+            Key::Named(NamedKey::ArrowDown) | Key::Named(NamedKey::ArrowUp) => {
+                if n == 0 {
+                    return;
+                }
+                let down = matches!(event.logical_key, Key::Named(NamedKey::ArrowDown));
+                let sel = if down {
+                    (sel + 1).min(n - 1)
+                } else {
+                    sel.saturating_sub(1)
+                };
+                let scroll = if sel < scroll {
+                    sel
+                } else if sel >= scroll + render::MENU_ROWS {
+                    sel + 1 - render::MENU_ROWS
+                } else {
+                    scroll
+                };
+                if let Some(m) = self.settings_menu.as_mut() {
+                    m.2 = sel;
+                    m.3 = scroll.min(n.saturating_sub(render::MENU_ROWS));
+                }
+                let _ = fh;
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Backspace) => {
+                if let Some(m) = self.settings_menu.as_mut() {
+                    m.1.pop();
+                    m.2 = 0;
+                    m.3 = 0;
+                }
+                self.request_redraw();
+            }
+            Key::Character(c) => {
+                if let Some(m) = self.settings_menu.as_mut() {
+                    m.1.push_str(c);
+                    m.1 = m.1.chars().filter(|c| !c.is_control()).take(64).collect();
+                    m.2 = 0;
+                    m.3 = 0;
+                }
+                self.request_redraw();
+            }
+            _ => {}
+        }
+        let _ = fw;
+    }
+
+    /// UI/UX 3d: hovering the shell button shows the full command, since the
+    /// button itself elides long profile names.
+    pub(crate) fn update_settings_tip(&mut self, px: f64, py: f64) {
+        let tip = if self.settings.is_some() && self.settings_menu.is_none() {
+            self.window
+                .as_ref()
+                .map(|w| {
+                    let s = w.inner_size();
+                    (s.width as usize, s.height as usize)
+                })
+                .and_then(|(fw, fh)| {
+                    let lay = self
+                        .renderer
+                        .as_mut()
+                        .map(|r| r.settings_layout(fw, fh, &self.settings_query))?;
+                    if render::rect_hit(lay.shell_prev, px, py) {
+                        Some((lay.shell_prev.0, self.config.shell_program().to_string()))
+                    } else if render::rect_hit(lay.cursor_color_btn, px, py) {
+                        Some((lay.cursor_color_btn.0, self.cursor_color_label()))
+                    } else if render::rect_hit(lay.startup_dir_btn, px, py) {
+                        Some((
+                            lay.startup_dir_btn.0,
+                            self.config
+                                .startup_dir
+                                .clone()
+                                .unwrap_or_else(|| tr("افتراضي", "Default").to_string()),
+                        ))
+                    } else {
+                        None
+                    }
+                })
+        } else {
+            None
+        };
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_tip = tip;
+        }
     }
 
     /// A click at (px, py) while the settings panel is open: apply the
@@ -5587,7 +6326,15 @@ impl App {
         }) else {
             return;
         };
-        let Some(lay) = self.renderer.as_ref().map(|r| r.settings_layout(fw, fh)) else {
+        if self.settings_menu.is_some() {
+            self.settings_menu_click(px, py, fw, fh);
+            return;
+        }
+        let Some(lay) = self
+            .renderer
+            .as_mut()
+            .map(|r| r.settings_layout(fw, fh, &self.settings_query))
+        else {
             return;
         };
         if !render::rect_hit(lay.card, px, py) {
@@ -5608,17 +6355,13 @@ impl App {
         {
             self.apply_theme(i);
         } else if render::rect_hit(lay.font_prev, px, py) {
-            self.cycle_font(-1);
-        } else if render::rect_hit(lay.font_next, px, py) {
-            self.cycle_font(1);
+            self.open_settings_menu(0);
         } else if render::rect_hit(lay.size_minus, px, py) {
             self.change_font_size(-1);
         } else if render::rect_hit(lay.size_plus, px, py) {
             self.change_font_size(1);
         } else if render::rect_hit(lay.arabic_prev, px, py) {
-            self.cycle_arabic_font(-1);
-        } else if render::rect_hit(lay.arabic_next, px, py) {
-            self.cycle_arabic_font(1);
+            self.open_settings_menu(1);
         } else if let Some(i) = lay
             .cursor_btns
             .iter()
@@ -5652,13 +6395,101 @@ impl App {
         } else if render::rect_hit(lay.opacity_plus, px, py) {
             self.change_opacity(1);
         } else if render::rect_hit(lay.shell_prev, px, py) {
-            self.cycle_shell(-1);
-        } else if render::rect_hit(lay.shell_next, px, py) {
-            self.cycle_shell(1);
+            self.open_settings_menu(2);
         } else if render::rect_hit(lay.bar_toggle, px, py) {
             self.toggle_hide_bar();
         } else if render::rect_hit(lay.close_toggle, px, py) {
             self.toggle_confirm_close();
+        } else if render::rect_hit(lay.wheel_speed_minus, px, py) {
+            self.change_wheel_speed(-1);
+        } else if render::rect_hit(lay.wheel_speed_plus, px, py) {
+            self.change_wheel_speed(1);
+        } else if render::rect_hit(lay.trim_toggle, px, py) {
+            self.toggle_copy_trim_trailing();
+        } else if render::rect_hit(lay.paste_minus, px, py) {
+            self.change_paste_warn(-1);
+        } else if render::rect_hit(lay.paste_plus, px, py) {
+            self.change_paste_warn(1);
+        } else if let Some(i) = lay
+            .newtab_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            // segment 0 = end, segment 1 = after the current tab
+            self.set_new_tab_position(i == 1);
+        } else if let Some(i) = lay
+            .startup_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            self.set_startup_mode(config::StartupMode::ALL[i]);
+        } else if render::rect_hit(lay.topmost_toggle, px, py) {
+            self.toggle_always_on_top();
+        } else if render::rect_hit(lay.dim_minus, px, py) {
+            self.change_inactive_dim(-1);
+        } else if render::rect_hit(lay.dim_plus, px, py) {
+            self.change_inactive_dim(1);
+        } else if render::rect_hit(lay.thick_minus, px, py) {
+            self.change_cursor_thickness(-1);
+        } else if render::rect_hit(lay.thick_plus, px, py) {
+            self.change_cursor_thickness(1);
+        } else if render::rect_hit(lay.cursor_color_btn, px, py) {
+            self.open_settings_menu(3);
+        } else if let Some(i) = lay
+            .unfocused_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            // segment 0 = none, segment 1 = hollow
+            self.set_unfocused_cursor(i == 1);
+        } else if render::rect_hit(lay.border_minus, px, py) {
+            self.change_pane_border(-1);
+        } else if render::rect_hit(lay.border_plus, px, py) {
+            self.change_pane_border(1);
+        } else if render::rect_hit(lay.startup_dir_btn, px, py) {
+            self.open_settings_menu(4);
+        } else if render::rect_hit(lay.mid_paste_toggle, px, py) {
+            self.toggle_middle_click_paste();
+        } else if render::rect_hit(lay.hide_mouse_toggle, px, py) {
+            self.toggle_hide_mouse_on_typing();
+        } else if render::rect_hit(lay.bold_bright_toggle, px, py) {
+            self.toggle_bold_as_bright();
+        } else if render::rect_hit(lay.contrast_minus, px, py) {
+            self.change_min_contrast(-1);
+        } else if render::rect_hit(lay.contrast_plus, px, py) {
+            self.change_min_contrast(1);
+        } else if render::rect_hit(lay.alt_scroll_toggle, px, py) {
+            self.toggle_alt_screen_scroll();
+        } else if render::rect_hit(lay.focus_mouse_toggle, px, py) {
+            self.toggle_focus_follows_mouse();
+        } else if render::rect_hit(lay.startup_cols_minus, px, py) {
+            self.change_startup_cols(-1);
+        } else if render::rect_hit(lay.startup_cols_plus, px, py) {
+            self.change_startup_cols(1);
+        } else if render::rect_hit(lay.startup_rows_minus, px, py) {
+            self.change_startup_rows(-1);
+        } else if render::rect_hit(lay.startup_rows_plus, px, py) {
+            self.change_startup_rows(1);
+        } else if let Some(i) = lay
+            .title_mode_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            self.set_tab_title_mode(i);
+        } else if render::rect_hit(lay.line_height_minus, px, py) {
+            self.change_line_height(-1);
+        } else if render::rect_hit(lay.line_height_plus, px, py) {
+            self.change_line_height(1);
+        } else if render::rect_hit(lay.bold_weight_minus, px, py) {
+            self.change_bold_weight(-1);
+        } else if render::rect_hit(lay.bold_weight_plus, px, py) {
+            self.change_bold_weight(1);
+        } else if let Some(i) = lay
+            .digit_shaping_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            self.set_digit_shaping(i);
         } else if let Some(i) = lay
             .appearance_btns
             .iter()
@@ -5670,14 +6501,158 @@ impl App {
 
     /// Keyboard while the settings panel is open: Esc/Enter closes, arrows
     /// nudge the font size (a convenience; the panel is click-first).
+    /// UI/UX 3j: full keyboard navigation. Tab/Shift+Tab and Up/Down move a
+    /// visible focus ring; Enter/Space activate the focused control through
+    /// the same click path; Left/Right step a focused stepper; typing feeds
+    /// the search field (3i). Esc only closes — every change is already live.
     fn settings_input(&mut self, event: &KeyEvent) {
+        let Some((fw, fh)) = self.window.as_ref().map(|w| {
+            let s = w.inner_size();
+            (s.width as usize, s.height as usize)
+        }) else {
+            return;
+        };
+        if self.settings_menu.is_some() {
+            self.settings_menu_input(event, fw, fh);
+            return;
+        }
+        let foc = self
+            .renderer
+            .as_mut()
+            .map(|r| r.settings_focusables(fw, fh, &self.settings_query))
+            .unwrap_or_default();
+        let n = foc.len();
+        let focused = self.settings_focus.and_then(|i| foc.get(i)).copied();
+        let click = |s: &mut Self, r: render::Rect| {
+            s.settings_click(r.0 as f64 + r.2 as f64 / 2.0, r.1 as f64 + r.3 as f64 / 2.0);
+        };
         match &event.logical_key {
-            Key::Named(NamedKey::Escape) | Key::Named(NamedKey::Enter) => self.close_settings(),
-            Key::Named(NamedKey::ArrowRight) | Key::Named(NamedKey::ArrowUp) => {
-                self.change_font_size(1)
+            Key::Named(NamedKey::Escape) => self.close_settings(),
+            Key::Named(NamedKey::PageDown) => self.scroll_settings_page(1),
+            Key::Named(NamedKey::PageUp) => self.scroll_settings_page(-1),
+            Key::Named(NamedKey::Home) => self.scroll_settings_to(0),
+            Key::Named(NamedKey::End) => self.scroll_settings_to(i32::MAX),
+            Key::Named(NamedKey::Tab)
+            | Key::Named(NamedKey::ArrowDown)
+            | Key::Named(NamedKey::ArrowUp) => {
+                if n > 0 {
+                    let step = if matches!(event.logical_key, Key::Named(NamedKey::ArrowUp))
+                        || (matches!(event.logical_key, Key::Named(NamedKey::Tab))
+                            && self.modifiers.shift_key())
+                    {
+                        -1
+                    } else {
+                        1
+                    };
+                    let cur = self
+                        .settings_focus
+                        .unwrap_or(if step > 0 { n - 1 } else { 0 });
+                    self.settings_focus = Some(keyroute::cycle(cur, step, n));
+                }
+                self.request_redraw();
             }
-            Key::Named(NamedKey::ArrowLeft) | Key::Named(NamedKey::ArrowDown) => {
-                self.change_font_size(-1)
+            Key::Named(NamedKey::Enter) => {
+                if let Some(r) = focused {
+                    click(self, r);
+                }
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Space) => {
+                if let Some(r) = focused {
+                    click(self, r);
+                } else {
+                    self.settings_query.push(' ');
+                    self.request_redraw();
+                }
+            }
+            Key::Named(NamedKey::ArrowRight) | Key::Named(NamedKey::ArrowLeft) => {
+                if let Some(r) = focused {
+                    let right = matches!(event.logical_key, Key::Named(NamedKey::ArrowRight));
+                    let target = self
+                        .renderer
+                        .as_mut()
+                        .map(|rend| {
+                            let l = rend.settings_layout(fw, fh, &self.settings_query);
+                            let minus = [
+                                l.font_prev,
+                                l.size_minus,
+                                l.arabic_prev,
+                                l.scroll_minus,
+                                l.pad_minus,
+                                l.opacity_minus,
+                                l.shell_prev,
+                                l.wheel_speed_minus,
+                                l.paste_minus,
+                                l.dim_minus,
+                                l.thick_minus,
+                                l.border_minus,
+                                l.contrast_minus,
+                                l.startup_cols_minus,
+                                l.startup_rows_minus,
+                                l.line_height_minus,
+                                l.bold_weight_minus,
+                            ];
+                            let plus = [
+                                l.font_next,
+                                l.size_plus,
+                                l.arabic_next,
+                                l.scroll_plus,
+                                l.pad_plus,
+                                l.opacity_plus,
+                                l.shell_next,
+                                l.wheel_speed_plus,
+                                l.paste_plus,
+                                l.dim_plus,
+                                l.thick_plus,
+                                l.border_plus,
+                                l.contrast_plus,
+                                l.startup_cols_plus,
+                                l.startup_rows_plus,
+                                l.line_height_plus,
+                                l.bold_weight_plus,
+                            ];
+                            if let Some(i) = minus.iter().position(|&m| m == r) {
+                                if right {
+                                    plus[i]
+                                } else {
+                                    r
+                                }
+                            } else if let Some(i) = plus.iter().position(|&p| p == r) {
+                                if right {
+                                    r
+                                } else {
+                                    minus[i]
+                                }
+                            } else {
+                                r
+                            }
+                        })
+                        .unwrap_or(r);
+                    click(self, target);
+                }
+                self.request_redraw();
+            }
+            Key::Named(NamedKey::Backspace) => {
+                self.settings_query.pop();
+                self.settings_focus = None;
+                if let Some(r) = self.renderer.as_mut() {
+                    r.settings_scroll = 0; // a new query starts at the top
+                }
+                self.request_redraw();
+            }
+            Key::Character(c) => {
+                self.settings_query.push_str(c);
+                self.settings_query = self
+                    .settings_query
+                    .chars()
+                    .filter(|c| !c.is_control())
+                    .take(64)
+                    .collect();
+                self.settings_focus = None;
+                if let Some(r) = self.renderer.as_mut() {
+                    r.settings_scroll = 0; // a new query starts at the top
+                }
+                self.request_redraw();
             }
             _ => {}
         }
@@ -5956,6 +6931,16 @@ impl App {
     }
 
     fn spawn_tab(&mut self, cwd: Option<String>) {
+        // The global startup directory is the first tab's default folder.
+        // Later tabs inherit the active pane's cwd; restored sessions pass
+        // their own saved cwds through spawn_tab_command and never reach this.
+        let cwd = cwd.or_else(|| {
+            if self.tabs.is_empty() {
+                self.config.startup_dir()
+            } else {
+                None
+            }
+        });
         if let Some(profile) = self.start_profile.clone() {
             let cwd = profile.cwd.clone().or(cwd);
             let command = profile.command.clone();
@@ -6102,10 +7087,16 @@ impl App {
         // Same gate as spawn: a restored UNC path must not become the tab
         // title either. accept_local_cwd does not touch the filesystem.
         let cwd = cwd.and_then(|c| term::accept_local_cwd(&c));
-        let title = cwd
+        let dir_title = cwd
             .as_deref()
             .and_then(|c| c.rsplit(['\\', '/']).next().map(str::to_string))
             .unwrap_or_else(|| tr("بيان", "Bayan").to_string());
+        // #24: the tab title mode picks folder (default), command or shell.
+        let title = match self.config.tab_title_mode() {
+            config::TabTitleMode::Dir => dir_title,
+            config::TabTitleMode::Command => pane.command.clone(),
+            config::TabTitleMode::Shell => shell_program_name(&pane.command),
+        };
         // a new tab joins the group on screen, or the one being made for it
         let group = self
             .spawn_group
@@ -6114,19 +7105,29 @@ impl App {
         // this becomes the active tab without switch_tab, so a button
         // held on the previous tab has to go up first
         self.abandon_mouse();
-        self.tabs.push(Tab {
-            group,
-            panes: vec![pane],
-            layout: layout::Node::single(),
-            focused: 0,
-            title,
-            name: name.and_then(|n| clean_tab_name(&n)),
-            attention: false,
-            broadcast: false,
-            zoomed: false,
-            profile,
-        });
-        self.active = self.tabs.len() - 1;
+        // `new_tab_position` lands it after the tab on screen, or appends
+        // at the end (the historical behavior).
+        let at = groups::insert_index(
+            self.config.new_tab_after_current(),
+            self.active,
+            self.tabs.len(),
+        );
+        self.tabs.insert(
+            at,
+            Tab {
+                group,
+                panes: vec![pane],
+                layout: layout::Node::single(),
+                focused: 0,
+                title,
+                name: name.and_then(|n| clean_tab_name(&n)),
+                attention: false,
+                broadcast: false,
+                zoomed: false,
+                profile,
+            },
+        );
+        self.active = at;
         self.mru.touch(self.active);
         self.enter_tab();
         self.relayout_active();
@@ -7865,10 +8866,13 @@ impl App {
                             .panes
                             .iter()
                             .map(|p| {
-                                // don't persist a path we would refuse to start in.
-                                // BAYAN-015: a poisoned meta lock is this pane's
-                                // state, not a reason to abort the save.
-                                p.session.cwd().as_deref().and_then(term::accept_local_cwd)
+                                // The folder the pane actually lives in: the
+                                // shell's report, else the folder it started
+                                // in. Saving only the report wrote `null` for
+                                // every shell that never sends OSC 7/9;9.
+                                // spawn_cwd already refuses paths we would
+                                // refuse to start in (BAYAN-015).
+                                p.session.spawn_cwd()
                             })
                             .collect(),
                         weights,
@@ -7931,6 +8935,7 @@ impl App {
                 w: size.width,
                 h: size.height,
                 maximized: false,
+                scale: w.scale_factor() as f32,
             });
         }
     }
@@ -7991,7 +8996,7 @@ impl App {
             );
         } else if self.elevated {
             let shell = self.spawn_shell();
-            self.spawn_tab_command(None, &shell, None);
+            self.spawn_tab_command(self.config.startup_dir(), &shell, None);
         } else {
             self.restore_state();
         }
@@ -8023,6 +9028,9 @@ impl App {
         }
         if dev_hook("BAYAN_SETTINGS").is_some() {
             self.settings = Some(0);
+            self.settings_query = String::new();
+            self.settings_focus = None;
+            self.settings_menu = None;
         }
         if dev_hook("BAYAN_SHORTCUTS").is_some() {
             self.shortcuts = Some(ShortcutsState::default());
@@ -8095,6 +9103,9 @@ impl App {
         // live effect can be verified in a screenshot without input injection
         if let Some(v) = dev_hook("BAYAN_PICK_THEME") {
             self.settings = Some(0);
+            self.settings_query = String::new();
+            self.settings_focus = None;
+            self.settings_menu = None;
             if let Some(n) = v.to_str().and_then(|s| s.parse::<usize>().ok()) {
                 self.apply_theme(n);
             }
@@ -8146,6 +9157,14 @@ impl App {
         if !self.config.restore_tabs.unwrap_or(false) {
             self.spawn_tab(None);
             return;
+        }
+        if let Some(notice) = quarantine_corrupt_session() {
+            #[cfg(windows)]
+            if let Some(h) = self.hwnd() {
+                toast::show(h, tr("الجلسة", "Session"), &notice);
+            }
+            #[cfg(not(windows))]
+            eprintln!("bayan: {notice}");
         }
         let saved = load_saved_state();
         match saved {
@@ -8801,6 +9820,31 @@ impl App {
         if pi < t.panes.len() && t.focused != pi {
             t.focused = pi;
             self.request_redraw();
+            // #24: the title follows the focused pane (command/shell modes
+            // especially; Dir refreshes to its folder).
+            self.refresh_tab_title(self.active);
+        }
+    }
+
+    /// #24: recompute a tab's title from the configured mode and its focused
+    /// pane. Dir keeps the current title until a cwd is known.
+    fn refresh_tab_title(&mut self, ti: usize) {
+        let mode = self.config.tab_title_mode();
+        let Some(t) = self.tabs.get(ti) else {
+            return;
+        };
+        let pane = t.panes.get(t.focused);
+        let title = match mode {
+            config::TabTitleMode::Command => pane.map(|p| p.command.clone()),
+            config::TabTitleMode::Shell => pane.map(|p| shell_program_name(&p.command)),
+            config::TabTitleMode::Dir => pane
+                .and_then(|p| p.session.spawn_cwd())
+                .map(|c| c.rsplit(['\\', '/']).next().unwrap_or(&c).to_string()),
+        };
+        if let Some(title) = title {
+            if let Some(t) = self.tabs.get_mut(ti) {
+                t.title = title;
+            }
         }
     }
 
@@ -9381,6 +10425,7 @@ impl App {
             proto: mouse::Proto::from_mode(mode),
             alt_screen: mode.contains(TermMode::ALT_SCREEN),
             app_cursor: mode.contains(TermMode::APP_CURSOR),
+            alt_scroll: self.config.alt_screen_scroll_on(),
         }
     }
 
@@ -9440,6 +10485,15 @@ impl App {
                 pane.visual_selection = None;
             }
         }
+        // `copy.trim_trailing` is independent of `copy.clean`: it strips the
+        // trailing blanks of every line on the final clipboard text.
+        let text = text.map(|t| {
+            if self.config.copy_trim_trailing_on() {
+                copyclean::trim_trailing_whitespace(&t)
+            } else {
+                t
+            }
+        });
         if let Some(text) = text.filter(|text| !text.is_empty()) {
             self.set_clipboard(text);
             true
@@ -9560,8 +10614,24 @@ impl App {
     /// clicked. It is the palette in menu mode, so the keyboard, the wheel
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
-        let at = (self.cursor_pos.x, self.cursor_pos.y);
+        let mut at = (self.cursor_pos.x, self.cursor_pos.y);
+        // UI/UX 4g: the menu never opens past the window edge (the window
+        // itself is clamped to a monitor work area at restore).
+        if let Some(w) = &self.window {
+            let size = w.inner_size();
+            let scale = w.scale_factor();
+            let n = self.context_rows().len().max(1) as f64;
+            let mw = 340.0 * scale;
+            let mh = (n * 30.0 + 16.0) * scale;
+            at.0 = at.0.clamp(0.0, (size.width as f64 - mw).max(0.0));
+            at.1 = at.1.clamp(0.0, (size.height as f64 - mh).max(0.0));
+        }
         self.open_palette_rows(PaletteMode::ContextMenu { at }, String::new(), Vec::new());
+        // UI/UX 4d: nothing is pre-highlighted; hover or the first arrow
+        // chooses, so Enter cannot run an item the user never picked.
+        if let Some(p) = self.palette.as_mut() {
+            p.sel = MENU_NO_SEL;
+        }
     }
 
     /// Right-click on the tab bar, or the pane menu's «تبويب جديد بطرفية…»:
@@ -9679,7 +10749,9 @@ impl App {
     }
 
     fn arm_pending(&mut self, kind: PendingKind, txt: String, fallback: Option<term::PasteRisk>) {
-        let (lines, chars, mut reason) = if let Some(g) = term::needs_paste_guard(&txt) {
+        let (lines, chars, mut reason) = if let Some(g) =
+            term::needs_paste_guard_with_limit(&txt, self.config.paste_warn_chars())
+        {
             (g.lines, g.chars, g.risk.label().to_string())
         } else if let Some(risk) = fallback {
             (1, txt.chars().count(), risk.label().to_string())
@@ -10643,6 +11715,23 @@ impl App {
         } else {
             (String::new(), String::new())
         };
+        // computed before the renderer is borrowed mutably below: these read
+        // self (config / frecency), which a whole-self method call cannot do
+        // while `renderer` holds &mut self.renderer.
+        let settings_cursor_color = if settings_open {
+            self.cursor_color_label()
+        } else {
+            String::new()
+        };
+        let settings_startup_dir = if settings_open {
+            self.startup_dir_label()
+        } else {
+            String::new()
+        };
+        let settings_menu_items: Vec<String> = match &self.settings_menu {
+            Some((k, q, _, _)) => self.settings_menu_items(*k, q),
+            None => Vec::new(),
+        };
         let cursor_style = self.config.cursor();
         let (cursor_on, _) = self.cursor_blink_state();
         self.blink_drawn_on = cursor_on;
@@ -10675,7 +11764,7 @@ impl App {
                     label,
                 })
                 .collect();
-            let sel = p.sel.min(rows.len().saturating_sub(1));
+            let sel = menu_view_sel(p.sel, rows.len());
             (p.query.clone(), rows, sel, p.mode.menu_anchor())
         });
         let close_msg = self.pending_close.map(|target| self.close_message(target));
@@ -10733,6 +11822,26 @@ impl App {
                     renderer.stress_reset_atlas();
                 }
                 renderer.begin_frame();
+                // UI/UX 2a: chrome, margins and divider gaps stay opaque;
+                // only pane interiors carry the opacity / DWM backdrop
+                let content_rects: Vec<render::Rect> = if tab.zoomed {
+                    rects
+                        .iter()
+                        .copied()
+                        .enumerate()
+                        .filter(|(i, _)| *i == tab.focused)
+                        .map(|(_, r)| r)
+                        .collect()
+                } else {
+                    rects.clone()
+                };
+                renderer.draw_opaque_backdrop(
+                    &mut verts,
+                    (0, 0, px.width as i32, px.height as i32),
+                    px.width as i32,
+                    px.height as i32,
+                    &content_rects,
+                );
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
@@ -10937,6 +12046,17 @@ impl App {
                         self.cockpit_sel,
                     );
                 }
+                let menu_items = settings_menu_items;
+                let menu_view =
+                    self.settings_menu
+                        .as_ref()
+                        .map(|(k, q, s, sc)| render::SettingsMenuView {
+                            kind: *k,
+                            query: q,
+                            sel: *s,
+                            scroll: *sc,
+                            items: &menu_items,
+                        });
                 if settings_open {
                     renderer.draw_settings(
                         &mut verts,
@@ -10963,6 +12083,34 @@ impl App {
                             ),
                             hide_single_tab: self.config.hide_single_tab_on(),
                             confirm_close: self.config.confirm_close_on(),
+                            wheel_speed_pct: (self.config.wheel_multiplier() * 100.0).round()
+                                as i32,
+                            copy_trim_trailing: self.config.copy_trim_trailing_on(),
+                            paste_warn_chars: self.config.paste_warn_chars(),
+                            new_tab_after_current: self.config.new_tab_after_current(),
+                            startup_mode: self.config.startup_mode(),
+                            always_on_top: self.config.always_on_top_on(),
+                            inactive_dim: self.config.inactive_dim_alpha(),
+                            cursor_thickness_pct: self.config.cursor_thickness_pct(),
+                            cursor_color_name: settings_cursor_color.clone(),
+                            unfocused_hollow: self.config.unfocused_cursor_hollow(),
+                            pane_border: self.config.pane_border_px(),
+                            startup_dir_name: settings_startup_dir.clone(),
+                            middle_click_paste: self.config.middle_click_paste_on(),
+                            hide_mouse_on_typing: self.config.hide_mouse_on_typing_on(),
+                            bold_as_bright: self.config.bold_as_bright_on(),
+                            min_contrast: self.config.min_contrast(),
+                            alt_screen_scroll: self.config.alt_screen_scroll_on(),
+                            focus_follows_mouse: self.config.focus_follows_mouse_on(),
+                            startup_cols: self.config.startup_cols.unwrap_or(110),
+                            startup_rows: self.config.startup_rows.unwrap_or(32),
+                            title_mode: self.config.tab_title_mode() as usize,
+                            line_height_pct: (self.config.line_height() * 100.0).round() as u32,
+                            bold_weight: self.config.bold_weight(),
+                            digit_shaping: self.config.digit_shaping() as usize,
+                            query: &self.settings_query,
+                            focus: self.settings_focus,
+                            menu: menu_view,
                         },
                     );
                 }
@@ -11196,7 +12344,12 @@ impl App {
             .collect();
         let rendered = {
             let _span = crate::prof::span(1);
-            gpu.render(&verts, &quads, bg)
+            gpu.render(
+                &verts,
+                &quads,
+                bg,
+                self.renderer.as_ref().map_or(255, |r| r.content_alpha),
+            )
         };
         // `quads` holds references into `sprites`; end that borrow before the
         // scratch buffers move back into `self`.
@@ -11355,16 +12508,33 @@ impl ApplicationHandler<UserEvent> for App {
         // window carries one row of chrome instead of two. We draw the
         // caption buttons and handle drag/resize ourselves below.
         let mut attrs = Window::default_attributes().with_decorations(false);
+        // UI/UX 2a/2b: per-pixel transparency is a CREATION-time decision.
+        // With a redirection bitmap the composition visual blends against
+        // an opaque surface, and flipping WS_EX_NOREDIRECTIONBITMAP after
+        // the first show yields an invisible window (verified spike). So a
+        // config that starts below 100% opacity creates the HWND without
+        // one; 100% keeps the historical opaque path (and PrintWindow).
+        let transparent = self.config.opacity_level() < 1.0;
+        self.composition_transparent = transparent;
         #[cfg(windows)]
         {
             use winit::platform::windows::WindowAttributesExtWindows;
             attrs = attrs.with_undecorated_shadow(true);
+            if transparent {
+                attrs = attrs.with_no_redirection_bitmap(true);
+            }
         }
         attrs = attrs
             .with_title(elevate::window_title(self.elevated))
             .with_window_icon(icon)
-            .with_visible(false)
-            .with_inner_size(LogicalSize::new(1100.0, 700.0));
+            .with_visible(false);
+        // #19: a configured startup grid sizes the fresh window; yesterday's
+        // rectangle (below) still wins when it is on a connected monitor.
+        let (default_w, default_h) = self
+            .config
+            .startup_window_logical()
+            .unwrap_or((1100.0, 700.0));
+        attrs = attrs.with_inner_size(LogicalSize::new(default_w, default_h));
         // yesterday's rectangle, if it is still on a connected monitor
         let monitors: Vec<(i32, i32, u32, u32)> = el
             .available_monitors()
@@ -11373,8 +12543,14 @@ impl ApplicationHandler<UserEvent> for App {
                 (p.x, p.y, s.width, s.height)
             })
             .collect();
+        let work = monitor_work_areas(&monitors);
+        let scale = el
+            .primary_monitor()
+            .map(|m| m.scale_factor())
+            .unwrap_or(1.0) as f32;
         if let Some(g) = load_saved_state().and_then(|s| s.window) {
-            if geometry_on_screen(g, &monitors) {
+            let g = clamp_geometry(g, &work, scale);
+            if geometry_on_screen(g, &work) {
                 attrs = attrs
                     .with_position(winit::dpi::PhysicalPosition::new(g.x, g.y))
                     .with_inner_size(winit::dpi::PhysicalSize::new(g.w, g.h))
@@ -11387,9 +12563,13 @@ impl ApplicationHandler<UserEvent> for App {
         }
         // `--maximized` wins over the saved state. `normal_geom` above is
         // untouched, so "restore down" still lands on yesterday's rectangle.
-        if self.start_maximized {
+        // Absent the CLI flag, `startup_mode` supplies the default.
+        let startup = self.config.startup_mode();
+        if self.start_maximized || startup == config::StartupMode::Maximized {
             attrs = attrs.with_maximized(true);
         }
+        let startup_fullscreen =
+            !self.start_maximized && startup == config::StartupMode::Fullscreen;
         let window = match el.create_window(attrs) {
             Ok(window) => Arc::new(window),
             Err(error) => {
@@ -11406,14 +12586,14 @@ impl ApplicationHandler<UserEvent> for App {
             &window,
             self.proxy.clone(),
         ));
-        if show_now {
+        if show_now && !transparent {
             window.set_visible(true);
         }
         // winit turns the IME off on every new window: CJK input, the
         // emoji panel (Win+.) and dictation (Win+H) need it on
         window.set_ime_allowed(true);
         let px = window.inner_size();
-        let gpu = match gpu::Gpu::new(window.clone(), px.width, px.height) {
+        let gpu = match gpu::Gpu::new(window.clone(), px.width, px.height, transparent) {
             Ok(gpu) => gpu,
             Err(error) => {
                 self.startup_error = Some(format!("Could not initialize graphics: {error}"));
@@ -11421,6 +12601,11 @@ impl ApplicationHandler<UserEvent> for App {
                 return;
             }
         };
+        // the composition surface is configured: only now may a transparent
+        // window show, or DWM binds no visual and the window stays invisible
+        if show_now && transparent {
+            window.set_visible(true);
+        }
         crate::prof::mark("gpu ready");
         self.gpu = Some(gpu);
         self.window = Some(window.clone());
@@ -11430,6 +12615,12 @@ impl ApplicationHandler<UserEvent> for App {
         self.show_next_lua_card();
         self.apply_opacity(); // the configured window alpha, from frame one
         self.apply_window_frame();
+        // `startup_mode = fullscreen` opens borderless on this monitor; F11
+        // toggles it back. `always_on_top` is live from the first frame.
+        if startup_fullscreen {
+            window.set_fullscreen(Some(winit::window::Fullscreen::Borderless(None)));
+        }
+        self.apply_always_on_top();
         #[cfg(windows)]
         if let Some(h) = self.hwnd() {
             // the tray icon: toast anchor + summon target
@@ -11657,8 +12848,11 @@ impl ApplicationHandler<UserEvent> for App {
                 );
                 let base = cwd.rsplit(['\\', '/']).next().unwrap_or(&cwd).to_string();
                 if let Some((ti, pi)) = self.find_pane(id) {
-                    // the tab is named after its FOCUSED pane's directory
-                    if self.tabs[ti].focused == pi {
+                    // #24: only "dir" mode names the tab after the focused
+                    // pane's directory; command/shell titles are cwd-independent.
+                    if self.tabs[ti].focused == pi
+                        && self.config.tab_title_mode() == config::TabTitleMode::Dir
+                    {
                         self.tabs[ti].title = base;
                     }
                 }
@@ -11671,6 +12865,12 @@ impl ApplicationHandler<UserEvent> for App {
                 let mut r = *r;
                 let colors = render::resolved_colors(&self.config);
                 r.set_colors(colors.bg, colors.fg, colors.palette);
+                // UI/UX 2a: a rebuilt renderer must keep the content alpha
+                r.content_alpha = if self.composition_transparent {
+                    (self.config.opacity_level() * 255.0).round() as u8
+                } else {
+                    255
+                };
                 term::set_query_colors(r.query_colors());
                 self.renderer = Some(r);
                 self.renderer_building = false;
@@ -11939,6 +13139,14 @@ impl ApplicationHandler<UserEvent> for App {
     fn window_event(&mut self, el: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         if let (Some(adapter), Some(window)) = (self.reader.as_mut(), self.window.as_ref()) {
             adapter.process_event(window, &event);
+        }
+        // Hide-mouse-on-typing: any pointer move brings the cursor back,
+        // before a modal can claim the event.
+        if matches!(event, WindowEvent::CursorMoved { .. }) && self.config.hide_mouse_on_typing_on()
+        {
+            if let Some(w) = self.window.as_ref() {
+                w.set_cursor_visible(true);
+            }
         }
         if self.modal_pointer(&event, el) {
             return;
@@ -12731,6 +13939,22 @@ mod tests {
         assert!(!super::frame_unchanged(true, b"quads", b"quads", true));
         assert!(!super::frame_unchanged(false, b"quads", b"quads", false));
         assert!(!super::frame_unchanged(true, b"old", b"new", false));
+    }
+
+    #[test]
+    fn shell_program_name_takes_the_first_token_basename_stem() {
+        assert_eq!(
+            super::shell_program_name("powershell.exe -NoLogo"),
+            "powershell"
+        );
+        assert_eq!(
+            super::shell_program_name("C:\\Windows\\System32\\cmd.exe"),
+            "cmd"
+        );
+        assert_eq!(super::shell_program_name("/bin/bash"), "bash");
+        assert_eq!(super::shell_program_name("pwsh"), "pwsh");
+        assert_eq!(super::shell_program_name("POWERSHELL.EXE"), "POWERSHELL");
+        assert_eq!(super::shell_program_name(""), "");
     }
 
     #[test]
@@ -14395,6 +15619,62 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
     }
 
     #[test]
+    fn clamp_geometry_rescales_clamps_and_repositions() {
+        let g = |x: i32, y: i32, w: u32, h: u32, scale: f32| WindowGeom {
+            x,
+            y,
+            w,
+            h,
+            maximized: false,
+            scale,
+        };
+        let primary = (0, 0, 1920u32, 1040u32);
+        let left = (-1920, 0, 1920u32, 1080u32);
+        // off-screen (unplugged second monitor) lands on the primary work area
+        let fixed = clamp_geometry(g(-1920, 100, 1200, 800, 1.0), &[primary], 1.0);
+        assert!(fixed.x >= 0 && fixed.y >= 0);
+        assert!(fixed.x + fixed.w as i32 <= 1920);
+        assert!(geometry_on_screen(fixed, &[primary]));
+        // a live second monitor with a negative origin keeps the window there
+        let kept = clamp_geometry(g(-1800, 100, 1200, 800, 1.0), &[primary, left], 1.0);
+        assert_eq!((kept.x, kept.y), (-1800, 100));
+        // oversized on its monitor: clamped to the work area, still grabbable
+        let big = clamp_geometry(g(100, 100, 4000, 3000, 1.0), &[primary], 1.0);
+        assert!(big.w <= 1920 && big.h <= 1040);
+        assert!(big.x + big.w as i32 <= 1920 && big.y + big.h as i32 <= 1040);
+        // DPI change: same logical size, new physical pixels (150% -> 100%)
+        let dpi = clamp_geometry(g(100, 100, 1650, 1050, 1.5), &[primary], 1.0);
+        assert_eq!((dpi.w, dpi.h), (1100, 700));
+        // legacy files (scale 0) restore unscaled
+        let legacy = clamp_geometry(g(100, 100, 1100, 700, 0.0), &[primary], 1.5);
+        assert_eq!((legacy.w, legacy.h), (1100, 700));
+        // no monitors at all: nothing to clamp against, no panic
+        let none = clamp_geometry(g(-5000, -5000, 1100, 700, 1.0), &[], 1.0);
+        assert_eq!((none.x, none.y), (-5000, -5000));
+    }
+
+    #[test]
+    fn session_cwds_round_trip_and_legacy_and_corrupt() {
+        let json = r#"{"tabs":[{"cwds":["C:\\proj",null],"weights":[1.0,1.0],
+            "orientation":0,"focused":1,"shells":[null,"pwsh"]}],"active":0}"#;
+        let s = parse_state(json).expect("modern file");
+        assert_eq!(s.tabs[0].cwds, vec![Some("C:\\proj".into()), None]);
+        assert_eq!(s.tabs[0].focused, 1);
+        // the pre-M9 one-cwd-per-tab format still loads
+        let legacy = parse_state(r#"{"tabs":["C:\\old",null],"active":1}"#).expect("legacy");
+        assert_eq!(legacy.tabs.len(), 2);
+        assert_eq!(legacy.tabs[0].cwds, vec![Some("C:\\old".into())]);
+        assert_eq!(legacy.active, 1);
+        // corrupt: None, never a panic — the caller starts one default tab
+        assert!(parse_state("{ not json").is_none());
+        assert!(parse_state(r#"{"tabs":"wrong"}"#).is_none());
+        // a saved window geom without the new scale field loads as 0
+        let win = parse_state(r#"{"tabs":[],"active":0,"window":{"x":1,"y":2,"w":300,"h":200}}"#)
+            .expect("window geom");
+        assert_eq!(win.window.unwrap().scale, 0.0);
+    }
+
+    #[test]
     fn window_geometry_restores_only_onto_a_live_monitor() {
         let primary = (0, 0, 2560u32, 1440u32);
         let second = (2560, 0, 1920u32, 1080u32);
@@ -14404,6 +15684,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             w: 1100,
             h: 700,
             maximized: false,
+            scale: 1.0,
         };
         assert!(geometry_on_screen(g(100, 100), &[primary]));
         // on the second monitor: fine while it is connected, not after
@@ -14448,6 +15729,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 w: 1280,
                 h: 800,
                 maximized: true,
+                scale: 1.0,
             }),
         };
         let json = serde_json::to_string(&s).unwrap();
@@ -14597,6 +15879,17 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         );
         assert!(fuzzy_score("xyz", "split pane").is_none());
         assert!(fuzzy_score("", "anything").is_some());
+    }
+
+    #[test]
+    fn a_menu_opens_unselected_and_arrows_enter_at_the_near_end() {
+        assert_eq!(menu_view_sel(MENU_NO_SEL, 5), 5, "no row highlighted");
+        assert_eq!(menu_view_sel(2, 5), 2);
+        assert_eq!(menu_view_sel(9, 5), 4, "clamped");
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 5), 0);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, 5), 4);
+        assert_eq!(menu_arrow_sel(0, -1, 5), 4, "wraps");
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 0), MENU_NO_SEL);
     }
 
     #[test]

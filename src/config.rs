@@ -282,6 +282,102 @@ pub struct UserConfig {
     /// and a colour/badge/icon for the picker and tab bar.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub profiles: Vec<ProfileConfig>,
+    /// How the first window opens: "normal" (default), "maximized", or
+    /// "fullscreen". The CLI `--maximized` flag wins over this; F11 still
+    /// toggles fullscreen live. Read once, when the window is created.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub startup_mode: Option<String>,
+    /// Trim trailing spaces from every line of copied text, independent of
+    /// `copy.clean`. Off by default: an ordinary copy keeps the grid bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub copy_trim_trailing: Option<bool>,
+    /// Character count above which a paste raises the confirm card
+    /// (`PasteRisk::TooLong`). Absent keeps the historical 2000.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paste_warn_chars: Option<u32>,
+    /// Overlay alpha dimming an inactive split pane, 0..=120. Absent keeps
+    /// the historical 34 (High Contrast scales it to its own 72).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub inactive_dim: Option<u32>,
+    /// Where a new tab lands: "end" (default, append) or "after_current"
+    /// (right after the tab on screen). Anything else keeps "end".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub new_tab_position: Option<String>,
+    /// Keep the window above ordinary windows (HWND_TOPMOST). Off by
+    /// default. Applied live; never touches opacity or the layered window.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub always_on_top: Option<bool>,
+    /// Bar/underline cursor thickness as a percent of the historical width
+    /// (bar 0.15·cell_w, underline 0.1·cell_h). Absent keeps 100.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor_thickness: Option<u32>,
+    /// Cursor colour override, "#RRGGBB". Absent (or an invalid hex) keeps
+    /// the theme-derived colour. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cursor_color: Option<String>,
+    /// The cursor an unfocused pane shows: "none" (default, nothing) or
+    /// "hollow" (an outline block). Anything else keeps "none".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unfocused_cursor: Option<String>,
+    /// Split-pane border thickness in pixels, 1..=8. Absent keeps 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pane_border: Option<u32>,
+    /// Global startup directory for the first tab of a fresh launch. Absent
+    /// (or a path that is not an existing folder) keeps today's default. The
+    /// CLI `--cwd` and a profile's own cwd still win; restored sessions are
+    /// untouched. Read once, when the first tab spawns.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub startup_dir: Option<String>,
+    /// Middle-click pastes the clipboard (WezTerm/Alacritty convention). Off
+    /// by default keeps the browser-style middle-click-closes-tab / report.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub middle_click_paste: Option<bool>,
+    /// Hide the mouse pointer while typing; any pointer move brings it back.
+    /// Off by default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hide_mouse_on_typing: Option<bool>,
+    /// Render bold text in the bright palette colours (bold-as-bright). Off
+    /// by default keeps bold as weight only. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bold_as_bright: Option<bool>,
+    /// Minimum contrast ratio for High Contrast cell text, 1.0..=7.0. Absent
+    /// keeps the WCAG AA floor of 4.5. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min_contrast: Option<f32>,
+    /// Wheel on the alt screen scrolls the buffer instead of sending arrow
+    /// keys. Off by default keeps the arrow-key behavior (less, man, …).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alt_screen_scroll: Option<bool>,
+    /// Hovering a pane focuses it without a click (focus follows mouse). Off
+    /// by default keeps click-to-focus.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub focus_follows_mouse: Option<bool>,
+    /// Initial window grid for a fresh launch (no saved geometry): columns.
+    /// Absent keeps the default 110×32. Both cols and rows must be set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub startup_cols: Option<u16>,
+    /// Initial window grid for a fresh launch: rows. See `startup_cols`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub startup_rows: Option<u16>,
+    /// What a tab is named after: "dir" (default, the focused pane's folder),
+    /// "command" (its command line) or "shell" (the shell program name).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_title_mode: Option<String>,
+    /// Terminal line-height multiplier (1.0 = the historical 1.4×font cell).
+    /// Absent keeps 1.0; clamps to 0.5..=3.0. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line_height: Option<f32>,
+    /// CSS-style weight used for bold terminal text (100..=900). Absent keeps
+    /// 700 (bold). The nearest installed face is selected; the bundled Arabic
+    /// face ships regular + bold only. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bold_weight: Option<u16>,
+    /// Display shaping of ASCII digits: "none" (default, as-is), "arabic"
+    /// (always render 0-9 as Arabic-Indic ٠-٩) or "context" (only on lines
+    /// that contain Arabic letters). Display-only: the grid, selection, copy
+    /// and search keep the logical ASCII digits. Read when the renderer is built.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub digit_shaping: Option<String>,
 }
 
 /// One output trigger. `pattern` is a regex; `action` is `"toast"` (default)
@@ -543,6 +639,10 @@ impl Default for KeyboardConfig {
 #[serde(default)]
 pub struct ScrollConfig {
     pub smooth: bool,
+    /// Wheel speed multiplier: lines per notch scale by this. Absent keeps
+    /// 1.0 (the historical three lines per notch). Clamped to 0.25..=4.0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wheel_multiplier: Option<f32>,
 }
 
 impl ScrollConfig {
@@ -553,7 +653,10 @@ impl ScrollConfig {
 
 impl Default for ScrollConfig {
     fn default() -> Self {
-        Self { smooth: true }
+        Self {
+            smooth: true,
+            wheel_multiplier: None,
+        }
     }
 }
 
@@ -675,11 +778,77 @@ impl BellMode {
     }
 }
 
+/// How the first window opens. The CLI `--maximized` flag overrides it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum StartupMode {
+    /// Yesterday's rectangle, or the default size. The historical behavior.
+    Normal,
+    Maximized,
+    Fullscreen,
+}
+
+impl StartupMode {
+    pub const ALL: [StartupMode; 3] = [
+        StartupMode::Normal,
+        StartupMode::Maximized,
+        StartupMode::Fullscreen,
+    ];
+
+    pub fn parse(s: &str) -> Self {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "maximized" => StartupMode::Maximized,
+            "fullscreen" => StartupMode::Fullscreen,
+            _ => StartupMode::Normal,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            StartupMode::Normal => "normal",
+            StartupMode::Maximized => "maximized",
+            StartupMode::Fullscreen => "fullscreen",
+        }
+    }
+}
+
 pub const DEFAULT_SCROLLBACK: usize = 10_000;
 /// The −/+ steppers in the settings panel walk these.
 pub const SCROLLBACK_STEPS: [usize; 6] = [1_000, 5_000, 10_000, 20_000, 50_000, 100_000];
 pub const OPACITY_STEPS: [u32; 6] = [50, 60, 70, 80, 90, 100]; // percent
 pub const PADDING_STEPS: [u32; 6] = [0, 4, 8, 12, 16, 24]; // px
+/// Wheel speed presets, percent (100 = the historical three lines a notch).
+pub const WHEEL_SPEED_STEPS: [u32; 6] = [50, 100, 150, 200, 300, 400];
+/// Paste confirm-card character-limit presets.
+pub const PASTE_WARN_STEPS: [u32; 6] = [500, 1_000, 2_000, 5_000, 10_000, 20_000];
+/// Inactive-pane dim presets (overlay alpha, 0..=120).
+pub const INACTIVE_DIM_STEPS: [u32; 6] = [0, 20, 34, 50, 80, 120];
+/// Cursor thickness presets, percent (100 = the historical width).
+pub const CURSOR_THICK_STEPS: [u32; 6] = [50, 75, 100, 150, 200, 300];
+/// Split-pane border thickness presets, pixels (1 = the historical hairline).
+pub const PANE_BORDER_STEPS: [u32; 6] = [1, 2, 3, 4, 6, 8];
+/// Minimum-contrast presets as ratio × 100 (450 = the WCAG AA 4.5 default).
+pub const MIN_CONTRAST_STEPS: [u32; 6] = [100, 200, 300, 450, 600, 700];
+/// Startup-grid column presets (110 = the historical default).
+pub const STARTUP_COLS_STEPS: [u32; 7] = [80, 100, 110, 120, 140, 160, 200];
+/// Startup-grid row presets (32 = the historical default).
+pub const STARTUP_ROWS_STEPS: [u32; 6] = [24, 30, 32, 40, 50, 60];
+/// Line-height presets as percent (100 = the historical 1.4×font cell).
+pub const LINE_HEIGHT_STEPS: [u32; 7] = [80, 90, 100, 110, 120, 130, 150];
+/// Bold-weight presets, CSS-style (700 = the historical bold).
+pub const BOLD_WEIGHT_STEPS: [u32; 5] = [500, 600, 700, 800, 900];
+/// Cursor colour presets for the panel dropdown: (English, Arabic, hex).
+/// The first is the theme default — no override. The hexes are the same
+/// accents the chrome already uses, so they read well on either theme.
+pub const CURSOR_COLOR_PRESETS: [(&str, &str, Option<&str>); 8] = [
+    ("Default", "افتراضي", None),
+    ("Green", "أخضر", Some("#2ea043")),
+    ("Cyan", "سماوي", Some("#22d3ee")),
+    ("Red", "أحمر", Some("#cf222e")),
+    ("Yellow", "أصفر", Some("#d29922")),
+    ("Magenta", "أرجواني", Some("#bc8cff")),
+    ("Orange", "برتقالي", Some("#fb8500")),
+    ("White", "أبيض", Some("#ffffff")),
+];
 
 impl UserConfig {
     pub fn session_color(&self, title: &str) -> Option<(u8, u8, u8)> {
@@ -814,7 +983,9 @@ impl UserConfig {
     /// Content inset in logical pixels. Default 10. The settings stepper
     /// shows this, not the DPI-scaled size.
     pub fn padding_px(&self) -> i32 {
-        self.padding.unwrap_or(10).min(32) as i32
+        // UI/UX 5d: the prompt never touches the window edge; 14 logical px
+        // sits in the 12-16 band, still adjustable up to 32.
+        self.padding.unwrap_or(14).min(32) as i32
     }
 
     /// [`padding_px`] in physical pixels, so a 150% display does not clip
@@ -874,12 +1045,195 @@ impl UserConfig {
         self.scroll.smooth
     }
 
+    /// Wheel speed multiplier. Absent keeps 1.0; out-of-range values clamp
+    /// to 0.25..=4.0 rather than freezing or racing the scrollback.
+    pub fn wheel_multiplier(&self) -> f32 {
+        let m = self.scroll.wheel_multiplier.unwrap_or(1.0);
+        if m.is_finite() {
+            m.clamp(0.25, 4.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// How the first window opens. A typo keeps `normal`.
+    pub fn startup_mode(&self) -> StartupMode {
+        self.startup_mode
+            .as_deref()
+            .map(StartupMode::parse)
+            .unwrap_or(StartupMode::Normal)
+    }
+
+    /// Trim trailing spaces on copy, independent of `copy.clean`. Off unless
+    /// explicitly `true`.
+    pub fn copy_trim_trailing_on(&self) -> bool {
+        self.copy_trim_trailing == Some(true)
+    }
+
+    /// The paste confirm-card character limit. Absent keeps the historical
+    /// 2000; out-of-range values clamp to 100..=1_000_000.
+    pub fn paste_warn_chars(&self) -> usize {
+        (self
+            .paste_warn_chars
+            .map(|n| n as usize)
+            .unwrap_or(crate::term::DEFAULT_PASTE_WARN_CHARS))
+        .clamp(100, 1_000_000)
+    }
+
+    /// Inactive-pane overlay alpha, 0..=120. Absent keeps the historical 34.
+    pub fn inactive_dim_alpha(&self) -> u32 {
+        self.inactive_dim.unwrap_or(34).min(120)
+    }
+
+    /// True only for an explicit `"after_current"`; anything else (including
+    /// a typo) keeps the historical append-at-end.
+    pub fn new_tab_after_current(&self) -> bool {
+        self.new_tab_position
+            .as_deref()
+            .is_some_and(|s| s.eq_ignore_ascii_case("after_current"))
+    }
+
+    /// Keep the window topmost. Off unless explicitly `true`.
+    pub fn always_on_top_on(&self) -> bool {
+        self.always_on_top == Some(true)
+    }
+
+    /// Bar/underline cursor thickness percent. Absent keeps 100; values
+    /// clamp to 25..=400.
+    pub fn cursor_thickness_pct(&self) -> u32 {
+        self.cursor_thickness.unwrap_or(100).clamp(25, 400)
+    }
+
+    /// Cursor colour override. Absent or malformed hex keeps the theme
+    /// colour (None).
+    pub fn cursor_color_override(&self) -> Option<(u8, u8, u8)> {
+        self.cursor_color.as_deref().and_then(parse_hex)
+    }
+
+    /// True only for an explicit `"hollow"`; anything else (including a
+    /// typo) keeps the historical no-cursor-when-unfocused.
+    pub fn unfocused_cursor_hollow(&self) -> bool {
+        self.unfocused_cursor
+            .as_deref()
+            .is_some_and(|s| s.eq_ignore_ascii_case("hollow"))
+    }
+
+    /// Split-pane border thickness in pixels. Absent keeps 1; out-of-range
+    /// values clamp to 1..=8.
+    pub fn pane_border_px(&self) -> u32 {
+        self.pane_border.unwrap_or(1).clamp(1, 8)
+    }
+
+    /// The global startup directory, only when it is an existing folder.
+    /// Absent or a stale/invalid path keeps today's default (None).
+    pub fn startup_dir(&self) -> Option<String> {
+        self.startup_dir
+            .as_deref()
+            .filter(|p| std::path::Path::new(p).is_dir())
+            .map(str::to_string)
+    }
+
+    /// Middle-click paste is opt-in; absent keeps the historical behavior.
+    pub fn middle_click_paste_on(&self) -> bool {
+        self.middle_click_paste.unwrap_or(false)
+    }
+
+    /// Hide-mouse-on-typing is opt-in; absent keeps the pointer visible.
+    pub fn hide_mouse_on_typing_on(&self) -> bool {
+        self.hide_mouse_on_typing.unwrap_or(false)
+    }
+
+    /// Bold-as-bright is opt-in; absent keeps bold as weight only.
+    pub fn bold_as_bright_on(&self) -> bool {
+        self.bold_as_bright.unwrap_or(false)
+    }
+
+    /// High Contrast cell-text floor. Absent keeps the WCAG AA 4.5; values
+    /// clamp to 1.0..=7.0 (a ratio below 1 is meaningless).
+    pub fn min_contrast(&self) -> f32 {
+        self.min_contrast
+            .unwrap_or(crate::a11y::MIN_CELL_CONTRAST)
+            .clamp(1.0, 7.0)
+    }
+
+    /// Alt-screen wheel scrolls the buffer; absent keeps the arrow keys.
+    pub fn alt_screen_scroll_on(&self) -> bool {
+        self.alt_screen_scroll.unwrap_or(false)
+    }
+
+    /// Focus follows mouse; absent keeps click-to-focus.
+    pub fn focus_follows_mouse_on(&self) -> bool {
+        self.focus_follows_mouse.unwrap_or(false)
+    }
+
+    /// Initial grid for a fresh launch: both cols and rows set, clamped to
+    /// sane bounds. Absent or partial keeps the default (None).
+    pub fn startup_grid(&self) -> Option<(u16, u16)> {
+        let cols = self.startup_cols?;
+        let rows = self.startup_rows?;
+        Some((cols.clamp(20, 500), rows.clamp(5, 200)))
+    }
+
+    /// The fresh-launch window inner size in logical pixels, derived from the
+    /// startup grid using the default cell (110×32 ↔ 1100×700). The grid snaps
+    /// to the real font cell once metrics exist; saved geometry still wins.
+    pub fn startup_window_logical(&self) -> Option<(f64, f64)> {
+        let (cols, rows) = self.startup_grid()?;
+        Some((cols as f64 * 10.0, rows as f64 * (700.0 / 32.0)))
+    }
+
+    /// What a tab is named after. Absent or unknown keeps "dir".
+    pub fn tab_title_mode(&self) -> TabTitleMode {
+        match self.tab_title_mode.as_deref() {
+            Some("command") => TabTitleMode::Command,
+            Some("shell") => TabTitleMode::Shell,
+            _ => TabTitleMode::Dir,
+        }
+    }
+
+    /// Terminal line-height multiplier. Absent keeps 1.0; clamps to 0.5..=3.0.
+    pub fn line_height(&self) -> f32 {
+        self.line_height.unwrap_or(1.0).clamp(0.5, 3.0)
+    }
+
+    /// CSS-style weight for bold text. Absent keeps 700; clamps to 100..=900.
+    pub fn bold_weight(&self) -> u16 {
+        self.bold_weight.unwrap_or(700).clamp(100, 900)
+    }
+
+    /// Display digit shaping. Absent or unknown keeps "none".
+    pub fn digit_shaping(&self) -> DigitShaping {
+        match self.digit_shaping.as_deref() {
+            Some("arabic") => DigitShaping::Arabic,
+            Some("context") => DigitShaping::Context,
+            _ => DigitShaping::None,
+        }
+    }
+
     /// The mux server is off unless config.json sets `mux.enabled` to true.
     /// Anything else, including a missing `mux` object, keeps today's
     /// local ConPTY tabs and does not start a server.
     pub fn mux_enabled(&self) -> bool {
         self.mux.enabled
     }
+}
+
+/// What a tab title shows (config `tab_title_mode`). `Dir` is the historical
+/// behavior: the focused pane's folder basename.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TabTitleMode {
+    Dir,
+    Command,
+    Shell,
+}
+
+/// Display shaping of ASCII digits (config `digit_shaping`). `None` is the
+/// historical behavior: digits render as-is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DigitShaping {
+    None,
+    Arabic,
+    Context,
 }
 
 /// "#rrggbb" (or "rrggbb") -> rgb. None on anything malformed.
@@ -1076,8 +1430,8 @@ mod tests {
         assert!(d.confirm_close_on());
         assert_eq!(
             d.padding_px(),
-            10,
-            "a default gutter, not flush to the edge"
+            14,
+            "a default gutter in the 12-16 band, not flush to the edge"
         );
         let c: UserConfig = serde_json::from_str(
             r#"{"opacity":0.8,"shell":"pwsh.exe","hide_single_tab":true,
@@ -1093,10 +1447,10 @@ mod tests {
         let wild: UserConfig = serde_json::from_str(r#"{"opacity":0.05,"padding":500}"#).unwrap();
         assert_eq!(wild.opacity_level(), 0.5);
         assert_eq!(wild.padding_px(), 32);
-        assert_eq!(d.padding_px_at(1.0), 10);
-        assert_eq!(d.padding_px_at(1.5), 15);
-        assert_eq!(d.padding_px_at(2.0), 20);
-        assert_eq!(d.padding_px_at(0.0), 10);
+        assert_eq!(d.padding_px_at(1.0), 14);
+        assert_eq!(d.padding_px_at(1.5), 21);
+        assert_eq!(d.padding_px_at(2.0), 28);
+        assert_eq!(d.padding_px_at(0.0), 14);
         assert!(d.padding_px_at(1.5) >= d.scrollbar.width_px_at(1.5));
     }
 
@@ -1532,5 +1886,411 @@ mod tests {
         assert_eq!(off.terminal_handoff, Some(false));
         let saved = serde_json::to_string(&UserConfig::default()).unwrap();
         assert!(!saved.contains("terminal_handoff"));
+    }
+
+    /// Tier-1 scroll speed: default 1.0, round-trips, clamps out-of-range.
+    #[test]
+    fn wheel_multiplier_defaults_to_one_and_clamps() {
+        let d = UserConfig::default();
+        assert_eq!(d.wheel_multiplier(), 1.0);
+        assert_eq!(d.scroll.wheel_multiplier, None);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.wheel_multiplier(), 1.0);
+        let empty: UserConfig = serde_json::from_str(r#"{"scroll":{}}"#).unwrap();
+        assert_eq!(empty.wheel_multiplier(), 1.0);
+        let two: UserConfig =
+            serde_json::from_str(r#"{"scroll":{"wheel_multiplier":2.0}}"#).unwrap();
+        assert_eq!(two.wheel_multiplier(), 2.0);
+        // out-of-range clamps rather than freezing or racing the scrollback
+        let wild: UserConfig =
+            serde_json::from_str(r#"{"scroll":{"wheel_multiplier":99.0}}"#).unwrap();
+        assert_eq!(wild.wheel_multiplier(), 4.0);
+        let tiny: UserConfig =
+            serde_json::from_str(r#"{"scroll":{"wheel_multiplier":0.0}}"#).unwrap();
+        assert_eq!(tiny.wheel_multiplier(), 0.25);
+        // an untouched config writes no scroll block; an explicit one round-trips
+        assert!(!serde_json::to_string(&d)
+            .unwrap()
+            .contains("wheel_multiplier"));
+        let saved = serde_json::to_string(&two).unwrap();
+        assert!(saved.contains("\"wheel_multiplier\":2.0"), "{saved}");
+        let back: UserConfig = serde_json::from_str(&saved).unwrap();
+        assert_eq!(back.wheel_multiplier(), 2.0);
+        // smooth still works alongside the multiplier
+        let both: UserConfig =
+            serde_json::from_str(r#"{"scroll":{"smooth":false,"wheel_multiplier":1.5}}"#).unwrap();
+        assert!(!both.smooth_scroll_on());
+        assert_eq!(both.wheel_multiplier(), 1.5);
+    }
+
+    /// Tier-1 startup mode: default normal, typo keeps normal, round-trips.
+    #[test]
+    fn startup_mode_defaults_normal_and_parses_the_trio() {
+        assert_eq!(UserConfig::default().startup_mode(), StartupMode::Normal);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.startup_mode(), StartupMode::Normal);
+        for m in StartupMode::ALL {
+            assert_eq!(StartupMode::parse(m.as_str()), m);
+        }
+        let max: UserConfig = serde_json::from_str(r#"{"startup_mode":"maximized"}"#).unwrap();
+        assert_eq!(max.startup_mode(), StartupMode::Maximized);
+        let full: UserConfig = serde_json::from_str(r#"{"startup_mode":"fullscreen"}"#).unwrap();
+        assert_eq!(full.startup_mode(), StartupMode::Fullscreen);
+        let typo: UserConfig = serde_json::from_str(r#"{"startup_mode":"banana"}"#).unwrap();
+        assert_eq!(typo.startup_mode(), StartupMode::Normal);
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("startup_mode"));
+        let saved = serde_json::to_string(&full).unwrap();
+        assert!(saved.contains("\"startup_mode\":\"fullscreen\""), "{saved}");
+    }
+
+    /// Tier-1 trim trailing whitespace: opt-in, independent of copy.clean.
+    #[test]
+    fn copy_trim_trailing_is_opt_in_and_independent_of_clean() {
+        assert!(!UserConfig::default().copy_trim_trailing_on());
+        let on: UserConfig = serde_json::from_str(r#"{"copy_trim_trailing":true}"#).unwrap();
+        assert!(on.copy_trim_trailing_on());
+        // independent of copy.clean: clean stays claude_mode
+        assert_eq!(on.clean_copy(), crate::copyclean::CleanCopy::ClaudeMode);
+        let off: UserConfig = serde_json::from_str(r#"{"copy_trim_trailing":false}"#).unwrap();
+        assert!(!off.copy_trim_trailing_on());
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("copy_trim_trailing"));
+        let saved = serde_json::to_string(&on).unwrap();
+        assert!(saved.contains("\"copy_trim_trailing\":true"), "{saved}");
+    }
+
+    /// Tier-1 paste warn limit: default 2000, clamps, round-trips.
+    #[test]
+    fn paste_warn_chars_defaults_to_2000_and_clamps() {
+        assert_eq!(
+            UserConfig::default().paste_warn_chars(),
+            crate::term::DEFAULT_PASTE_WARN_CHARS
+        );
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.paste_warn_chars(), 2000);
+        let low: UserConfig = serde_json::from_str(r#"{"paste_warn_chars":500}"#).unwrap();
+        assert_eq!(low.paste_warn_chars(), 500);
+        let wild: UserConfig = serde_json::from_str(r#"{"paste_warn_chars":0}"#).unwrap();
+        assert_eq!(wild.paste_warn_chars(), 100);
+        let huge: UserConfig = serde_json::from_str(r#"{"paste_warn_chars":99999999}"#).unwrap();
+        assert_eq!(huge.paste_warn_chars(), 1_000_000);
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("paste_warn_chars"));
+        let saved = serde_json::to_string(&low).unwrap();
+        assert!(saved.contains("\"paste_warn_chars\":500"), "{saved}");
+    }
+
+    /// Tier-1 inactive dim: default 34, clamps to 0..=120, round-trips.
+    #[test]
+    fn inactive_dim_defaults_to_34_and_clamps() {
+        assert_eq!(UserConfig::default().inactive_dim_alpha(), 34);
+        let zero: UserConfig = serde_json::from_str(r#"{"inactive_dim":0}"#).unwrap();
+        assert_eq!(zero.inactive_dim_alpha(), 0);
+        let wild: UserConfig = serde_json::from_str(r#"{"inactive_dim":9000}"#).unwrap();
+        assert_eq!(wild.inactive_dim_alpha(), 120);
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("inactive_dim"));
+        let saved = serde_json::to_string(&zero).unwrap();
+        assert!(saved.contains("\"inactive_dim\":0"), "{saved}");
+    }
+
+    /// Tier-1 new-tab position: default end, only after_current opts in.
+    #[test]
+    fn new_tab_position_defaults_end_and_only_after_current_opts_in() {
+        assert!(!UserConfig::default().new_tab_after_current());
+        let after: UserConfig =
+            serde_json::from_str(r#"{"new_tab_position":"after_current"}"#).unwrap();
+        assert!(after.new_tab_after_current());
+        let end: UserConfig = serde_json::from_str(r#"{"new_tab_position":"end"}"#).unwrap();
+        assert!(!end.new_tab_after_current());
+        let typo: UserConfig = serde_json::from_str(r#"{"new_tab_position":"banana"}"#).unwrap();
+        assert!(!typo.new_tab_after_current(), "a typo keeps append-at-end");
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("new_tab_position"));
+        let saved = serde_json::to_string(&after).unwrap();
+        assert!(
+            saved.contains("\"new_tab_position\":\"after_current\""),
+            "{saved}"
+        );
+    }
+
+    /// Tier-1 always on top: opt-in, round-trips.
+    #[test]
+    fn always_on_top_is_opt_in() {
+        assert!(!UserConfig::default().always_on_top_on());
+        let on: UserConfig = serde_json::from_str(r#"{"always_on_top":true}"#).unwrap();
+        assert!(on.always_on_top_on());
+        let off: UserConfig = serde_json::from_str(r#"{"always_on_top":false}"#).unwrap();
+        assert!(!off.always_on_top_on());
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("always_on_top"));
+        let saved = serde_json::to_string(&on).unwrap();
+        assert!(saved.contains("\"always_on_top\":true"), "{saved}");
+    }
+
+    /// Tier-1 cursor thickness: default 100, clamps, round-trips.
+    #[test]
+    fn cursor_thickness_defaults_to_100_and_clamps() {
+        assert_eq!(UserConfig::default().cursor_thickness_pct(), 100);
+        let thick: UserConfig = serde_json::from_str(r#"{"cursor_thickness":200}"#).unwrap();
+        assert_eq!(thick.cursor_thickness_pct(), 200);
+        let wild: UserConfig = serde_json::from_str(r#"{"cursor_thickness":9000}"#).unwrap();
+        assert_eq!(wild.cursor_thickness_pct(), 400);
+        let tiny: UserConfig = serde_json::from_str(r#"{"cursor_thickness":1}"#).unwrap();
+        assert_eq!(tiny.cursor_thickness_pct(), 25);
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("cursor_thickness"));
+        let saved = serde_json::to_string(&thick).unwrap();
+        assert!(saved.contains("\"cursor_thickness\":200"), "{saved}");
+    }
+
+    /// All eight Tier-1 keys stay out of an untouched config and survive a
+    /// full round-trip together.
+    #[test]
+    fn tier_one_settings_round_trip_together_and_stay_omitted_when_unset() {
+        let d = UserConfig::default();
+        let json = serde_json::to_string(&d).unwrap();
+        assert_eq!(json, "{}", "untouched config writes nothing: {json}");
+        let c: UserConfig = serde_json::from_str(
+            r#"{"scroll":{"wheel_multiplier":1.5},"startup_mode":"maximized",
+                "copy_trim_trailing":true,"paste_warn_chars":5000,"inactive_dim":50,
+                "new_tab_position":"after_current","always_on_top":true,"cursor_thickness":150}"#,
+        )
+        .unwrap();
+        assert_eq!(c.wheel_multiplier(), 1.5);
+        assert_eq!(c.startup_mode(), StartupMode::Maximized);
+        assert!(c.copy_trim_trailing_on());
+        assert_eq!(c.paste_warn_chars(), 5000);
+        assert_eq!(c.inactive_dim_alpha(), 50);
+        assert!(c.new_tab_after_current());
+        assert!(c.always_on_top_on());
+        assert_eq!(c.cursor_thickness_pct(), 150);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+    }
+
+    /// Cursor colour override: absent keeps the theme (None), a valid hex
+    /// parses, a malformed hex falls back to None, and it round-trips.
+    #[test]
+    fn cursor_color_override_parses_strictly_and_defaults_to_theme() {
+        assert_eq!(UserConfig::default().cursor_color_override(), None);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.cursor_color_override(), None);
+        let green: UserConfig = serde_json::from_str(r##"{"cursor_color":"#2ea043"}"##).unwrap();
+        assert_eq!(green.cursor_color_override(), Some((0x2e, 0xa0, 0x43)));
+        let bare: UserConfig = serde_json::from_str(r#"{"cursor_color":"22d3ee"}"#).unwrap();
+        assert_eq!(bare.cursor_color_override(), Some((0x22, 0xd3, 0xee)));
+        for bad in ["banana", "#12345", "#gggggg", ""] {
+            let c: UserConfig =
+                serde_json::from_str(&format!(r#"{{"cursor_color":"{bad}"}}"#)).unwrap();
+            assert_eq!(c.cursor_color_override(), None, "{bad:?} keeps the theme");
+        }
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("cursor_color"));
+        let saved = serde_json::to_string(&green).unwrap();
+        assert!(saved.contains("\"cursor_color\":\"#2ea043\""), "{saved}");
+        let back: UserConfig = serde_json::from_str(&saved).unwrap();
+        assert_eq!(back, green);
+    }
+
+    /// Unfocused cursor: only "hollow" opts in; a typo keeps "none".
+    #[test]
+    fn unfocused_cursor_defaults_none_and_only_hollow_opts_in() {
+        assert!(!UserConfig::default().unfocused_cursor_hollow());
+        let hollow: UserConfig = serde_json::from_str(r#"{"unfocused_cursor":"hollow"}"#).unwrap();
+        assert!(hollow.unfocused_cursor_hollow());
+        let none: UserConfig = serde_json::from_str(r#"{"unfocused_cursor":"none"}"#).unwrap();
+        assert!(!none.unfocused_cursor_hollow());
+        let typo: UserConfig = serde_json::from_str(r#"{"unfocused_cursor":"banana"}"#).unwrap();
+        assert!(!typo.unfocused_cursor_hollow(), "a typo keeps none");
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("unfocused_cursor"));
+        let saved = serde_json::to_string(&hollow).unwrap();
+        assert!(saved.contains("\"unfocused_cursor\":\"hollow\""), "{saved}");
+    }
+
+    /// Pane border: default 1, clamps to 1..=8, round-trips.
+    #[test]
+    fn pane_border_defaults_to_one_and_clamps() {
+        assert_eq!(UserConfig::default().pane_border_px(), 1);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.pane_border_px(), 1);
+        let thick: UserConfig = serde_json::from_str(r#"{"pane_border":4}"#).unwrap();
+        assert_eq!(thick.pane_border_px(), 4);
+        let zero: UserConfig = serde_json::from_str(r#"{"pane_border":0}"#).unwrap();
+        assert_eq!(zero.pane_border_px(), 1);
+        let wild: UserConfig = serde_json::from_str(r#"{"pane_border":900}"#).unwrap();
+        assert_eq!(wild.pane_border_px(), 8);
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("pane_border"));
+        let saved = serde_json::to_string(&thick).unwrap();
+        assert!(saved.contains("\"pane_border\":4"), "{saved}");
+    }
+
+    /// Startup directory: an existing folder is honored; a stale or absent
+    /// path keeps the default (None). The temp dir always exists.
+    #[test]
+    fn startup_dir_honors_an_existing_folder_only() {
+        assert_eq!(UserConfig::default().startup_dir(), None);
+        let absent: UserConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(absent.startup_dir(), None);
+        let real = std::env::temp_dir();
+        let real_str = real.to_string_lossy().replace('\\', "\\\\");
+        let c: UserConfig =
+            serde_json::from_str(&format!(r#"{{"startup_dir":"{real_str}"}}"#)).unwrap();
+        assert_eq!(
+            c.startup_dir().as_deref(),
+            Some(real.to_string_lossy().as_ref())
+        );
+        let stale: UserConfig =
+            serde_json::from_str(r#"{"startup_dir":"Z:\\no\\such\\folder\\here"}"#).unwrap();
+        assert_eq!(stale.startup_dir(), None, "a stale path keeps the default");
+        assert!(!serde_json::to_string(&UserConfig::default())
+            .unwrap()
+            .contains("startup_dir"));
+    }
+
+    /// The Tier-2 behavior toggles default off, round-trip, and stay omitted
+    /// when unset so an untouched config writes nothing.
+    #[test]
+    fn tier_two_toggles_default_off_and_round_trip() {
+        let d = UserConfig::default();
+        assert!(!d.middle_click_paste_on());
+        assert!(!d.hide_mouse_on_typing_on());
+        assert!(!d.bold_as_bright_on());
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(
+            r#"{"middle_click_paste":true,"hide_mouse_on_typing":true,"bold_as_bright":true}"#,
+        )
+        .unwrap();
+        assert!(c.middle_click_paste_on());
+        assert!(c.hide_mouse_on_typing_on());
+        assert!(c.bold_as_bright_on());
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        // explicit false is honored and round-trips (not omitted)
+        let off: UserConfig = serde_json::from_str(r#"{"middle_click_paste":false}"#).unwrap();
+        assert!(!off.middle_click_paste_on());
+        assert!(serde_json::to_string(&off)
+            .unwrap()
+            .contains("\"middle_click_paste\":false"));
+    }
+
+    /// Min contrast defaults to the WCAG AA 4.5 and clamps to 1.0..=7.0;
+    /// the alt-screen-scroll and focus-follows-mouse toggles default off.
+    #[test]
+    fn tier_two_batch_two_settings_resolve_with_defaults() {
+        let d = UserConfig::default();
+        assert_eq!(d.min_contrast(), 4.5);
+        assert!(!d.alt_screen_scroll_on());
+        assert!(!d.focus_follows_mouse_on());
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(
+            r#"{"min_contrast":3.0,"alt_screen_scroll":true,"focus_follows_mouse":true}"#,
+        )
+        .unwrap();
+        assert_eq!(c.min_contrast(), 3.0);
+        assert!(c.alt_screen_scroll_on());
+        assert!(c.focus_follows_mouse_on());
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        // out-of-range contrast clamps rather than failing
+        let lo: UserConfig = serde_json::from_str(r#"{"min_contrast":0.1}"#).unwrap();
+        assert_eq!(lo.min_contrast(), 1.0);
+        let hi: UserConfig = serde_json::from_str(r#"{"min_contrast":99.0}"#).unwrap();
+        assert_eq!(hi.min_contrast(), 7.0);
+    }
+
+    /// Startup grid needs both cols and rows, clamps to sane bounds, and
+    /// drives a logical window size; tab title mode defaults to dir.
+    #[test]
+    fn startup_grid_and_tab_title_mode_resolve_with_defaults() {
+        let d = UserConfig::default();
+        assert_eq!(d.startup_grid(), None);
+        assert_eq!(d.startup_window_logical(), None);
+        assert_eq!(d.tab_title_mode(), TabTitleMode::Dir);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        // only one of the pair keeps the default
+        let half: UserConfig = serde_json::from_str(r#"{"startup_cols":120}"#).unwrap();
+        assert_eq!(half.startup_grid(), None);
+        let c: UserConfig =
+            serde_json::from_str(r#"{"startup_cols":120,"startup_rows":40}"#).unwrap();
+        assert_eq!(c.startup_grid(), Some((120, 40)));
+        let (w, h) = c.startup_window_logical().unwrap();
+        assert_eq!(w, 1200.0);
+        assert!((h - 40.0 * 21.875).abs() < 1e-9);
+        // out-of-range clamps
+        let big: UserConfig =
+            serde_json::from_str(r#"{"startup_cols":9000,"startup_rows":1}"#).unwrap();
+        assert_eq!(big.startup_grid(), Some((500, 5)));
+        // title modes
+        let cmd: UserConfig = serde_json::from_str(r#"{"tab_title_mode":"command"}"#).unwrap();
+        assert_eq!(cmd.tab_title_mode(), TabTitleMode::Command);
+        let sh: UserConfig = serde_json::from_str(r#"{"tab_title_mode":"shell"}"#).unwrap();
+        assert_eq!(sh.tab_title_mode(), TabTitleMode::Shell);
+        let unknown: UserConfig = serde_json::from_str(r#"{"tab_title_mode":"banana"}"#).unwrap();
+        assert_eq!(unknown.tab_title_mode(), TabTitleMode::Dir);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+    }
+
+    /// Line height defaults to 1.0, clamps to 0.5..=3.0, and round-trips.
+    #[test]
+    fn line_height_defaults_to_one_and_clamps() {
+        let d = UserConfig::default();
+        assert_eq!(d.line_height(), 1.0);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(r#"{"line_height":1.2}"#).unwrap();
+        assert_eq!(c.line_height(), 1.2);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        let lo: UserConfig = serde_json::from_str(r#"{"line_height":0.1}"#).unwrap();
+        assert_eq!(lo.line_height(), 0.5);
+        let hi: UserConfig = serde_json::from_str(r#"{"line_height":9.0}"#).unwrap();
+        assert_eq!(hi.line_height(), 3.0);
+    }
+
+    /// Bold weight defaults to 700, clamps to 100..=900, and round-trips.
+    #[test]
+    fn bold_weight_defaults_to_700_and_clamps() {
+        let d = UserConfig::default();
+        assert_eq!(d.bold_weight(), 700);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let c: UserConfig = serde_json::from_str(r#"{"bold_weight":600}"#).unwrap();
+        assert_eq!(c.bold_weight(), 600);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+        let lo: UserConfig = serde_json::from_str(r#"{"bold_weight":10}"#).unwrap();
+        assert_eq!(lo.bold_weight(), 100);
+        let hi: UserConfig = serde_json::from_str(r#"{"bold_weight":2000}"#).unwrap();
+        assert_eq!(hi.bold_weight(), 900);
+    }
+
+    /// Digit shaping defaults to none, parses arabic/context, unknown keeps
+    /// none, and round-trips.
+    #[test]
+    fn digit_shaping_defaults_to_none_and_parses() {
+        let d = UserConfig::default();
+        assert_eq!(d.digit_shaping(), DigitShaping::None);
+        assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
+        let a: UserConfig = serde_json::from_str(r#"{"digit_shaping":"arabic"}"#).unwrap();
+        assert_eq!(a.digit_shaping(), DigitShaping::Arabic);
+        let c: UserConfig = serde_json::from_str(r#"{"digit_shaping":"context"}"#).unwrap();
+        assert_eq!(c.digit_shaping(), DigitShaping::Context);
+        let unknown: UserConfig = serde_json::from_str(r#"{"digit_shaping":"banana"}"#).unwrap();
+        assert_eq!(unknown.digit_shaping(), DigitShaping::None);
+        let back: UserConfig = serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
+        assert_eq!(back, a);
     }
 }

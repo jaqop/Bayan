@@ -102,6 +102,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Security", # TokenElevation; DACL on shell-integration temp files; the mux pipe DACL
     "Win32_Security_Authorization", # SDDL for those files (not world-writable, high integrity when elevated)
     "Win32_Graphics_Gdi", # GetSysColor: High Contrast system colors
+    "Win32_Graphics_Dwm", # UI/UX 2b: DWMWA_SYSTEMBACKDROP_TYPE (Mica/Acrylic)
     "Win32_UI_Accessibility", # HIGHCONTRASTW / HCF_HIGHCONTRASTON
 ] }
 

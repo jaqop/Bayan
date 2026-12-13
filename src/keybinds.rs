@@ -236,7 +236,8 @@ impl Action {
             Action::Paste => c(true, true, Letter('v')),
             Action::SplitH => c(true, true, Letter('e')),
             Action::SplitV => c(true, true, Letter('o')),
-            Action::Cockpit => c(true, true, Letter('d')),
+            // F7: Ctrl+Shift+D belongs to Duplicate tab (UI/UX 4e).
+            Action::Cockpit => c(false, false, F(7)),
             Action::PromptPrev => c(true, true, Up),
             Action::PromptNext => c(true, true, Down),
             Action::ClaudeToggle => c(false, false, F(2)),
@@ -244,7 +245,8 @@ impl Action {
             // Ctrl+Shift, not bare F3: htop and mc search and view on F3.
             // Physical F3, so an Arabic layout still reaches it, and it can
             // be rebound.
-            Action::BidiToggle => c(true, true, F(3)),
+            // Ctrl+F3, not Ctrl+Shift+F3: one hand reaches it (UI/UX 4e).
+            Action::BidiToggle => c(true, false, F(3)),
             // Ctrl+Shift+K: the leaked-flags escape hatch. Physical K, so an
             // Arabic layout still reaches it.
             Action::ResetKeyboard => c(true, true, Letter('k')),
@@ -287,7 +289,9 @@ impl Action {
             Action::ClearScrollback => c(true, true, Letter('h')),
             Action::ResetTerminal => c(true, true, Letter('j')),
             Action::NewWindow => c(true, true, Letter('n')),
-            Action::DuplicateTab => c(true, true, Letter('t')),
+            // UI/UX 4e: Ctrl+Shift+T means new tab (reopen-closed does not
+            // exist yet); duplicate moves to D.
+            Action::DuplicateTab => c(true, true, Letter('d')),
             // Ctrl+Alt+arrows: reorder the active tab within its group.
             // Ctrl+Shift+arrows are the shell's word selection and
             // Alt+arrows move pane focus, so Ctrl+Alt is the free slot.
@@ -525,6 +529,11 @@ pub fn resolve(
     has_selection: bool,
 ) -> Option<Action> {
     let action = lookup(map, chord).or_else(|| {
+        // UI/UX 4e: Ctrl+Shift+T is new tab until reopen-closed-tab exists;
+        // an explicit rebinding of the chord still wins (lookup above).
+        if chord.ctrl && chord.shift && !chord.alt && chord.key == ChordKey::Letter('t') {
+            return Some(Action::NewTab);
+        }
         if !chord.is_plain_ctrl_letter() {
             return None;
         }
@@ -547,6 +556,42 @@ pub fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_chords_are_unique_and_the_shift_t_alias_means_new_tab() {
+        let mut seen: Vec<Chord> = Vec::new();
+        for a in Action::ALL {
+            let c = a.default_chord();
+            assert!(!seen.contains(&c), "duplicate default: {a:?}");
+            seen.push(c);
+        }
+        let map: Vec<(Action, Chord)> = Action::ALL
+            .iter()
+            .map(|a| (*a, a.default_chord()))
+            .collect();
+        let shift_t = Chord {
+            ctrl: true,
+            shift: true,
+            alt: false,
+            key: ChordKey::Letter('t'),
+        };
+        assert_eq!(resolve(&map, shift_t, false, false), Some(Action::NewTab));
+        // a rebinding of the chord wins over the alias
+        let rebound: Vec<(Action, Chord)> = vec![(Action::ZoomPane, shift_t)];
+        assert_eq!(
+            resolve(&rebound, shift_t, false, false),
+            Some(Action::ZoomPane)
+        );
+        assert_eq!(
+            Action::DuplicateTab.default_chord(),
+            Chord {
+                ctrl: true,
+                shift: true,
+                alt: false,
+                key: ChordKey::Letter('d')
+            }
+        );
+    }
 
     #[test]
     fn chords_come_from_the_physical_key() {
@@ -729,12 +774,14 @@ mod tests {
     }
 
     #[test]
-    fn bidi_toggle_defaults_to_ctrl_shift_f3_and_leaves_f3_to_programs() {
+    fn bidi_toggle_defaults_to_ctrl_f3_and_leaves_f3_to_programs() {
         let map = effective_map(&crate::config::UserConfig::default());
+        // UI/UX 4e: one hand reaches Ctrl+F3; the old Ctrl+Shift+F3 is free
         assert_eq!(
-            lookup(&map, Chord::parse("ctrl+shift+f3").unwrap()),
+            lookup(&map, Chord::parse("ctrl+f3").unwrap()),
             Some(Action::BidiToggle)
         );
+        assert_eq!(lookup(&map, Chord::parse("ctrl+shift+f3").unwrap()), None);
         // htop and mc search on bare F3
         assert_eq!(lookup(&map, Chord::parse("f3").unwrap()), None);
         assert_ne!(

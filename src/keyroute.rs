@@ -313,7 +313,16 @@ impl App {
     /// `WindowEvent::KeyboardInput`.
     pub(crate) fn key_input(&mut self, event: &KeyEvent, el: &ActiveEventLoop) {
         match event.state {
-            ElementState::Pressed => self.key_pressed(event, el),
+            ElementState::Pressed => {
+                // Hide-mouse-on-typing: a key press hides the pointer; the
+                // next pointer move (window_event) brings it back.
+                if self.config.hide_mouse_on_typing_on() {
+                    if let Some(w) = self.window.as_ref() {
+                        w.set_cursor_visible(false);
+                    }
+                }
+                self.key_pressed(event, el)
+            }
             ElementState::Released => self.key_released(event),
         }
     }

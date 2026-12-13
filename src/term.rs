@@ -4339,6 +4339,10 @@ pub(crate) fn submits_a_command(bytes: &[u8]) -> bool {
     bytes.contains(&b'\r') && !bytes.starts_with(b"\x1b[200~")
 }
 
+/// The historical paste confirm-card character limit. `config.paste_warn_chars`
+/// overrides it; absent keeps this.
+pub const DEFAULT_PASTE_WARN_CHARS: usize = 2000;
+
 /// Why a paste or a drop is held for the confirm card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PasteRisk {
@@ -4404,6 +4408,14 @@ pub struct PasteGuard {
 /// first either way; injecting `\x1b[?2004h` into a host that does not
 /// understand the wrappers would type the wrappers into the prompt.
 pub fn needs_paste_guard(text: &str) -> Option<PasteGuard> {
+    needs_paste_guard_with_limit(text, DEFAULT_PASTE_WARN_CHARS)
+}
+
+/// [`needs_paste_guard`] with a configurable `TooLong` character limit.
+/// `limit` is the inclusive ceiling: a paste of exactly `limit` characters
+/// is quiet, `limit + 1` confirms. Line breaks and controls confirm at any
+/// length, whatever the limit says.
+pub fn needs_paste_guard_with_limit(text: &str, limit: usize) -> Option<PasteGuard> {
     let mut breaks = 0usize;
     let mut ends_with_break = false;
     let mut saw_break = false;
@@ -4433,7 +4445,7 @@ pub fn needs_paste_guard(text: &str) -> Option<PasteGuard> {
             saw_control = true;
         }
     }
-    if saw_break || saw_control || chars > 2000 {
+    if saw_break || saw_control || chars > limit {
         let lines = breaks + usize::from(!ends_with_break);
         let risk = if saw_break && saw_control {
             PasteRisk::EnterAndControl
@@ -4654,8 +4666,14 @@ pub fn prompt_arrow_keys(current: usize, target: usize) -> Vec<u8> {
     out
 }
 
-pub fn drop_needs_confirm(alt_screen: bool, at_prompt: bool, text: &str) -> bool {
-    alt_screen || !at_prompt || needs_paste_guard(text).is_some() || text.chars().any(is_bidi_mark)
+/// Whether a dropped path needs the confirm card. `limit` is the paste
+/// character ceiling (`config.paste_warn_chars`); alt-screen, not-at-prompt
+/// and bidi marks confirm regardless of it.
+pub fn drop_needs_confirm(alt_screen: bool, at_prompt: bool, text: &str, limit: usize) -> bool {
+    alt_screen
+        || !at_prompt
+        || needs_paste_guard_with_limit(text, limit).is_some()
+        || text.chars().any(is_bidi_mark)
 }
 
 /// The confirm card's one-line preview. Controls become the visible pictures
@@ -4994,6 +5012,34 @@ mod tests {
         assert!(needs_paste_guard(&"x".repeat(2001)).is_some());
     }
 
+    /// The `TooLong` ceiling is configurable; breaks and controls confirm at
+    /// any length, and the default wrapper keeps the historical 2000.
+    #[test]
+    fn paste_guard_honors_a_configurable_length_limit() {
+        assert_eq!(DEFAULT_PASTE_WARN_CHARS, 2000);
+        // a lower limit confirms a shorter paste
+        assert!(needs_paste_guard_with_limit(&"x".repeat(501), 500).is_some());
+        assert_eq!(needs_paste_guard_with_limit(&"x".repeat(500), 500), None);
+        assert_eq!(
+            needs_paste_guard_with_limit(&"x".repeat(501), 500).map(|g| g.risk),
+            Some(PasteRisk::TooLong)
+        );
+        // a higher limit lets a longer paste through
+        assert_eq!(
+            needs_paste_guard_with_limit(&"x".repeat(5000), 10_000),
+            None
+        );
+        assert!(needs_paste_guard_with_limit(&"x".repeat(10_001), 10_000).is_some());
+        // line breaks and controls still confirm well under the limit
+        assert!(needs_paste_guard_with_limit("a\nb", 1_000_000).is_some());
+        assert!(needs_paste_guard_with_limit("a\u{1b}b", 1_000_000).is_some());
+        // the default wrapper is the historical limit
+        assert_eq!(
+            needs_paste_guard(&"x".repeat(2001)),
+            needs_paste_guard_with_limit(&"x".repeat(2001), DEFAULT_PASTE_WARN_CHARS)
+        );
+    }
+
     /// Overrides and zero-width characters are not `is_control`. A confirmed
     /// paste must not send them. LRM, RLM, and ALM are not in this set.
     /// ZWJ and ZWNJ stay: shaping needs them.
@@ -5292,26 +5338,34 @@ mod tests {
     fn drop_off_prompt_confirms_and_bracketed_wraps() {
         use std::path::Path;
         assert!(
-            drop_needs_confirm(true, true, "safe"),
+            drop_needs_confirm(true, true, "safe", DEFAULT_PASTE_WARN_CHARS),
             "alt screen, even at a prompt mark"
         );
-        assert!(drop_needs_confirm(false, false, "safe"), "no OSC 133 B");
         assert!(
-            !drop_needs_confirm(false, true, r"'C:\safe.txt' "),
+            drop_needs_confirm(false, false, "safe", DEFAULT_PASTE_WARN_CHARS),
+            "no OSC 133 B"
+        );
+        assert!(
+            !drop_needs_confirm(false, true, r"'C:\safe.txt' ", DEFAULT_PASTE_WARN_CHARS),
             "cooked prompt types immediately"
         );
         // RLO / ZWSP in the name would be stripped on the way to the shell
         // with no card. A prompt does not make that silent.
         let rlo = dropped_path_arg(Path::new("C:\\d\\a\u{202E}b.txt"), "powershell.exe").unwrap();
         assert!(
-            drop_needs_confirm(false, true, &rlo),
+            drop_needs_confirm(false, true, &rlo, DEFAULT_PASTE_WARN_CHARS),
             "RLO at the prompt still confirms"
         );
         let zwsp = dropped_path_arg(Path::new("C:\\d\\a\u{200B}b.txt"), "cmd.exe").unwrap();
-        assert!(drop_needs_confirm(false, true, &zwsp));
+        assert!(drop_needs_confirm(
+            false,
+            true,
+            &zwsp,
+            DEFAULT_PASTE_WARN_CHARS
+        ));
         let zwj = dropped_path_arg(Path::new("C:\\d\\a\u{200D}b.txt"), "powershell.exe").unwrap();
         assert!(
-            !drop_needs_confirm(false, true, &zwj),
+            !drop_needs_confirm(false, true, &zwj, DEFAULT_PASTE_WARN_CHARS),
             "ZWJ is part of the name"
         );
         // LRM / RLM / ALM do not confirm a paste. In a filename they still do.
@@ -5319,7 +5373,7 @@ mod tests {
             let raw = format!("C:\\d\\a{mark}b.txt");
             let quoted = dropped_path_arg(Path::new(&raw), "powershell.exe").unwrap();
             assert!(
-                drop_needs_confirm(false, true, &quoted),
+                drop_needs_confirm(false, true, &quoted, DEFAULT_PASTE_WARN_CHARS),
                 "{mark:?} in a dropped name still confirms"
             );
         }
