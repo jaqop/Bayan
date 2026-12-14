@@ -275,14 +275,20 @@ pub struct PaneText {
 }
 
 /// Copy the visible grid out of the frame photograph. No BiDi work: that
-/// happens in [`pane_text`], long after the locks are dropped.
+/// happens in [`pane_text`], long after the locks are dropped. A frame that
+/// was never captured (no redraw yet) yields an empty pane.
 pub fn copy_pane(frame: &crate::pane_frame::PaneFrame) -> RawPane {
     let off = frame.display_offset as i32;
     let rows = frame.rows;
     let columns = frame.columns;
     // The photograph's wrapped[r] is the PREVIOUS row's flag; the reader
-    // joins on a row's own flag, which is wrapped[r + 1].
-    let wrapped = frame.wrapped[1..rows + 1].to_vec();
+    // joins on a row's own flag, which is wrapped[r + 1]. Before the first
+    // capture there is no photograph: the rows read as unwrapped.
+    let wrapped = frame
+        .wrapped
+        .get(1..rows + 1)
+        .map(|w| w.to_vec())
+        .unwrap_or_else(|| vec![false; rows]);
     let mut cells = vec![Vec::new(); rows];
     for (li, span) in frame.row_spans.iter().enumerate() {
         for fc in &frame.cells[span.start..span.end] {
@@ -1255,6 +1261,19 @@ mod tests {
             tree.nodes.len(),
             "long wrapped paragraphs must not alias another text node"
         );
+    }
+
+    #[test]
+    fn copy_pane_of_an_uncaptured_frame_is_empty_not_a_panic() {
+        // InitialTreeRequested can arrive before the first redraw captures
+        // the grid; the reader must see an empty pane, not kill the window.
+        let raw = copy_pane(&crate::pane_frame::PaneFrame::new());
+        assert!(raw.rows.is_empty());
+        assert!(raw.wrapped.is_empty());
+        assert_eq!(raw.columns, 0);
+        assert_eq!(raw.cursor, None);
+        assert_eq!(raw.selection, None);
+        assert!(pane_text(raw, false).lines.is_empty());
     }
 
     #[test]
