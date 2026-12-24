@@ -485,18 +485,17 @@ impl App {
             };
             let facts = pane.session.scroll_facts();
             let live_off = facts.offset as i32;
-            let target_pos = (facts.offset as f32 + smooth.subline + smooth.pending)
-                .clamp(0.0, facts.history as f32);
-            let target_off = target_pos.floor() as i32;
+            let (target_off, target_sub) = smooth.settled(live_off, facts.history as i32);
             // The viewport row the pointer will sit on when the gesture
             // settles. Column and side are scroll-invariant, so the current
-            // hit supplies them; only the row needs the settle shift.
-            let row_arg = if target_off == live_off {
+            // hit supplies them; only the row needs the settle shift. While
+            // a notch is pending, `row` was hit at this frame's fraction, so
+            // it is the settle row only once nothing is left to ease.
+            let row_arg = if target_off == live_off && smooth.pending == 0.0 {
                 row
             } else if let Some((r, rect)) = layout {
                 let rows = ((rect.3 as f64 / r.cell_h as f64).floor() as usize).max(1);
-                let settle_shift =
-                    crate::scroll::offset_px(target_pos - target_off as f32, r.cell_h) as f64;
+                let settle_shift = crate::scroll::offset_px(target_sub, r.cell_h) as f64;
                 let settle_row = crate::scroll::selection_row(
                     cursor_pos.y - rect.1 as f64,
                     r.cell_h as f64,
