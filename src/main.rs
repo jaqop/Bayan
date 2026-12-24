@@ -38,6 +38,7 @@ mod dll_search {
     pub(crate) fn harden_dll_search() {}
 }
 mod elevate;
+mod fonts;
 mod forwards;
 mod frecency;
 mod gpu;
@@ -12641,9 +12642,10 @@ impl ApplicationHandler<UserEvent> for App {
         // The shell and the font system warm up behind it, in parallel.
         self.redraw();
         self.start_sessions();
-        // FontSystem::new scans every installed font — the documented
-        // cosmic-text startup cost (pop-os/cosmic-text#247): keep it off
-        // the UI thread and swap the renderer in when it's ready
+        // The installed-font scan is the documented cosmic-text startup cost
+        // (pop-os/cosmic-text#247). `fonts::prewarm` started it before the
+        // event loop; the renderer collects it off the UI thread and is
+        // swapped in when it's ready
         self.rebuild_renderer();
         // the quake hotkey (Ctrl+Alt+`): a null-hwnd registration posts
         // WM_HOTKEY to this thread's queue, where the msg hook catches it
@@ -13672,6 +13674,9 @@ fn run(startup: Startup) -> Result<(), String> {
     }
     prof::init();
     prof::mark("main start");
+    // before the event loop and the GPU: the scan is the longest wait
+    // between the first frame and the cursor, and it needs neither
+    fonts::prewarm(startup.elevated);
     let mut event_loop_builder = EventLoop::<UserEvent>::with_user_event();
     #[cfg(windows)]
     {
