@@ -21,6 +21,7 @@ selection and BiDi paths must do.
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
 | `link.rs` | hyperlinks: OSC 8 spans, detected URLs and `path:line`, the narrow open policy |
+| `fonts.rs` | the installed-font scan: started before the event loop, indexed in `%LOCALAPPDATA%\Bayan\fonts.cache`; an elevated process never uses the index |
 | `osc7.rs` | OSC 7 cwd reports, parsed then gated by `term::accept_local_cwd` |
 | `mouse.rs` | mouse tracking modes 1000/1002/1003, SGR vs X10, focus events (1004), who owns a right-click (menu, paste, program) |
 | `keybinds.rs` | action registry + chord map |

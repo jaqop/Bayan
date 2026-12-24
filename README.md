@@ -1088,6 +1088,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       here: live SSH/SFTP/telnet connections, a live control-API session,
       or GUI captures of the new overlays; the release binary was not
       rebuilt (a running instance holds it).
+- [x] **Startup: the cursor at 0.47 s instead of 1.1 s** — reported as "only a
+      green screen, then the cursor a second or two later". Measured
+      2026-12-24 on the reporting PC (i9-12900KS, RTX 3080 Ti, cmd, 609 font
+      faces), sampling the screen from process launch. The largest part was
+      the blink clock: it ran from `App::new`, so the "off" half fell just as
+      the window finished fading in. It now restarts when the first renderer
+      arrives and at the first shell output. Next, one wgpu instance held
+      DX12 and GL and enumerated both on every start; GL is now opened only
+      when DX12 has no adapter or only WARP. Last, `fonts.rs` starts the font
+      scan before the event loop and keeps an index in
+      `%LOCALAPPDATA%\Bayan\fonts.cache` (never for an elevated process).
+      Old and fixed builds alternated, 3 and 5 runs, focus kept: window
+      visible 336-354 ms to 280-297 ms; cursor there to stay 1086-1143 ms to
+      460-477 ms (the old build also flashed it for 20-35 ms mid-fade).
+      `renderer ready` went from about 381 to about 345 ms. Screenshots of
+      the two builds were byte-identical, Arabic at the prompt included.
+      What did not pay: the index saves about 40 ms of font loading but
+      nothing visible on that PC, because the GPU is ready later anyway.
+      Still open: DX12 adapter discovery is about 190 ms of the 345, and the
+      first launch after a reboot was not measured.
 - [x] **M42** — Workspace project search, pure Rust (`project_search.rs`):
       the palette row «بحث في ملفات المشروع» / "Search project files" opens
       a search rooted at the focused pane's folder. The walk uses the
