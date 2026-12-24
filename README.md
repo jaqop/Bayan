@@ -1127,6 +1127,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       out, and the card-ink threshold was calibrated against a zero-hit
       control (~86k vs ~54k samples, gate 68k). Full local gui-smoke suite:
       14/14 PASS.
+- [x] **M47** — The PTY reader stops paying for bytes nobody wants. The perf
+      gate had been failing on and off since M41 (main red on 2026-12-21:
+      Arabic at 64% of vte against 76). Two causes. The timestamped export
+      kept one map entry per line and walked the whole map on every read; it
+      now keeps one entry per read (`line_times.rs`), because every line of a
+      read has the same arrival time. And about ten passes each looked at
+      every byte for an ESC, then took apart every colour change to find it
+      was not theirs; `esc::next_live` steps over text, SGR and cursor moves
+      with `memchr` (already in the tree through `regex`), and a read holding
+      nothing else skips the filters altogether. Measured with
+      `measure_reader_throughput`, as a share of bare vte, Windows build
+      under Wine on a shared 4-core Linux box (noisy; two runs each):
+      ASCII 60-72% to 90-97%, SGR 33-34% to 60-63%, Arabic 59-66% to 82-96%.
+      Proven the same: 2,400 random streams of split, nested and cut
+      sequences left identical grids, modes, marks, replies and carries in
+      the old and new builds, read by read (a throwaway harness, not in the
+      tree). In the tree, the fast paths are tested against the bytewise
+      filters, the scanners against a check at every position, and the line
+      times against the map they replaced.
 
 ## SSH tabs and the session multiplexer
 

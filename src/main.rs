@@ -38,6 +38,7 @@ mod dll_search {
     pub(crate) fn harden_dll_search() {}
 }
 mod elevate;
+mod esc;
 mod forwards;
 mod frecency;
 mod gpu;
@@ -55,6 +56,7 @@ mod lang;
 mod latency;
 mod layout;
 mod layouts;
+mod line_times;
 mod link;
 mod localpath;
 mod lua_host;
