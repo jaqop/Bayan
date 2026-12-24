@@ -2291,7 +2291,7 @@ impl ImageFilter {
 fn ground_stop(data: &[u8]) -> Option<usize> {
     let mut from = 0;
     loop {
-        let at = from + data[from..].iter().position(|&b| b == 0x1b)?;
+        let at = crate::esc::find_esc(data, from)?;
         match data.get(at + 1) {
             None | Some(b'P' | b'_' | b']' | 0x1b) => return Some(at),
             Some(_) => from = at + 2,
