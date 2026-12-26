@@ -91,10 +91,8 @@ pub fn tab_list_name() -> &'static str {
 pub fn pane_name(index: usize, count: usize) -> String {
     if count <= 1 {
         tr("اللوحة", "Pane").to_string()
-    } else if lang::rtl() {
-        format!("اللوحة {}", index + 1)
     } else {
-        format!("Pane {}", index + 1)
+        lang::trf("اللوحة {n}", "Pane {n}", &[("n", &(index + 1).to_string())])
     }
 }
 
@@ -131,25 +129,28 @@ pub fn search_name() -> &'static str {
 
 /// The close card's question, shared with the drawn card.
 pub fn close_pane_message(cmd: &str) -> String {
-    if lang::rtl() {
-        format!("الأمر «{cmd}» ما يزال يعمل — إغلاق اللوحة؟")
-    } else {
-        format!("“{cmd}” is still running — close the pane?")
-    }
+    lang::trf(
+        "الأمر «{cmd}» ما يزال يعمل — إغلاق اللوحة؟",
+        "“{cmd}” is still running — close the pane?",
+        &[("cmd", cmd)],
+    )
 }
 
 /// `tab` is the tab card; the window card names Bayan.
 pub fn close_count_message(n: usize, tab: bool) -> String {
-    if lang::rtl() {
-        if tab {
-            format!("{n} أمر ما يزال يعمل — إغلاق التبويب؟")
-        } else {
-            format!("{n} أمر ما يزال يعمل — إغلاق بيان؟")
-        }
-    } else if tab {
-        format!("{n} command(s) still running — close the tab?")
+    let n = n.to_string();
+    if tab {
+        lang::trf(
+            "{n} أمر ما يزال يعمل — إغلاق التبويب؟",
+            "{n} command(s) still running — close the tab?",
+            &[("n", &n)],
+        )
     } else {
-        format!("{n} command(s) still running — close Bayan?")
+        lang::trf(
+            "{n} أمر ما يزال يعمل — إغلاق بيان؟",
+            "{n} command(s) still running — close Bayan?",
+            &[("n", &n)],
+        )
     }
 }
 
@@ -162,10 +163,8 @@ pub fn finish_sentence(exit: Option<i32>, command: &str) -> String {
         None => tr("انتهى الأمر", "Command ended"),
     };
     let code = match exit {
-        Some(n) if lang::rtl() => format!("رمز الخروج {n}"),
-        Some(n) => format!("exit code {n}"),
-        None if lang::rtl() => "بدون رمز خروج".to_string(),
-        None => "no exit code".to_string(),
+        Some(n) => lang::trf("رمز الخروج {n}", "exit code {n}", &[("n", &n.to_string())]),
+        None => tr("بدون رمز خروج", "no exit code").to_string(),
     };
     let cmd = command.trim();
     if cmd.is_empty() {
@@ -554,10 +553,13 @@ fn coalesce_tail(lines: &[String], skipped: usize) -> String {
     }
     if omitted == 0 {
         body
-    } else if lang::rtl() {
-        format!("… {omitted} سطراً أقدم\n{body}")
     } else {
-        format!("… {omitted} earlier lines\n{body}")
+        let older = lang::trf(
+            "… {n} سطراً أقدم",
+            "… {n} earlier lines",
+            &[("n", &omitted.to_string())],
+        );
+        format!("{older}\n{body}")
     }
 }
 

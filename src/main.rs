@@ -2431,11 +2431,11 @@ fn add_ssh_host_rows(query: &str) -> Vec<(PaletteRow, String)> {
     if let Some(token) = typed_ssh_host(query) {
         rows.push((
             PaletteRow::SshNewHost(Some(token.clone())),
-            if lang::rtl() {
-                format!("إضافة «{token}» وفتح الاتصال")
-            } else {
-                format!("Add “{token}” and connect")
-            },
+            lang::trf(
+                "إضافة «{token}» وفتح الاتصال",
+                "Add “{token}” and connect",
+                &[("token", &token)],
+            ),
         ));
     }
     rows.extend(ssh_source_rows());
@@ -2451,11 +2451,11 @@ fn telnet_rows(query: &str) -> Vec<(PaletteRow, String)> {
     let token = format!("{host}:{port}");
     vec![(
         PaletteRow::TelnetConnect(token.clone()),
-        if lang::rtl() {
-            format!("اتصال Telnet بـ {token}")
-        } else {
-            format!("Telnet to {token}")
-        },
+        lang::trf(
+            "اتصال Telnet بـ {token}",
+            "Telnet to {token}",
+            &[("token", &token)],
+        ),
     )]
 }
 
@@ -2468,11 +2468,7 @@ fn sftp_upload_rows(query: &str) -> Vec<(PaletteRow, String)> {
     }
     vec![(
         PaletteRow::SftpUploadPath(path.to_string()),
-        if lang::rtl() {
-            format!("رفع «{path}»")
-        } else {
-            format!("Upload “{path}”")
-        },
+        lang::trf("رفع «{path}»", "Upload “{path}”", &[("path", &path)]),
     )]
 }
 
@@ -2573,11 +2569,11 @@ fn rename_rows(target: RenameTarget, query: &str) -> Vec<(PaletteRow, String)> {
             if let Some(name) = name {
                 rows.push((
                     PaletteRow::RenameTab(Some(name.clone())),
-                    if lang::rtl() {
-                        format!("تسمية التبويب «{name}»")
-                    } else {
-                        format!("Name the tab “{name}”")
-                    },
+                    lang::trf(
+                        "تسمية التبويب «{name}»",
+                        "Name the tab “{name}”",
+                        &[("name", &name)],
+                    ),
                 ));
             }
             rows.push((
@@ -2589,11 +2585,11 @@ fn rename_rows(target: RenameTarget, query: &str) -> Vec<(PaletteRow, String)> {
             if let Some(name) = name {
                 rows.push((
                     PaletteRow::RenameGroup(Some(name.clone())),
-                    if lang::rtl() {
-                        format!("تسمية المجموعة «{name}»")
-                    } else {
-                        format!("Name the group “{name}”")
-                    },
+                    lang::trf(
+                        "تسمية المجموعة «{name}»",
+                        "Name the group “{name}”",
+                        &[("name", &name)],
+                    ),
                 ));
             }
             rows.push((
@@ -2621,11 +2617,11 @@ fn group_rows(groups: &[(u32, String)], active: u32) -> Vec<(PaletteRow, String)
     for (id, label) in groups.iter().filter(|(id, _)| *id != active) {
         rows.push((
             PaletteRow::MoveToGroup(Some(*id)),
-            if lang::rtl() {
-                format!("نقل التبويب إلى «{label}»")
-            } else {
-                format!("Move tab to “{label}”")
-            },
+            lang::trf(
+                "نقل التبويب إلى «{label}»",
+                "Move tab to “{label}”",
+                &[("label", &label)],
+            ),
         ));
     }
     rows.push((
@@ -2670,11 +2666,12 @@ fn arabic_panes(n: usize) -> String {
 fn broadcast_note(others: usize) -> Option<String> {
     let n = others + 1;
     (n >= 2).then(|| {
-        if lang::rtl() {
-            format!(" — يُرسل إلى {}", arabic_panes(n))
+        let count = if lang::rtl() {
+            arabic_panes(n)
         } else {
-            format!(" — goes to {n} panes")
-        }
+            n.to_string()
+        };
+        lang::trf(" — يُرسل إلى {n}", " — goes to {n} panes", &[("n", &count)])
     })
 }
 
@@ -3437,7 +3434,7 @@ struct App {
     layouts: Vec<layouts::Layout>,
     clipboard: Option<arboard::Clipboard>,
     /// Claude mode follows (alt screen + claude command) automatically;
-    /// F2 switches to manual and back (EasyTer's toggle semantics).
+    /// Ctrl+F2 switches to manual and back (EasyTer's toggle semantics).
     auto_follow: bool,
     claude_manual: bool,
     config: config::UserConfig,
@@ -5851,11 +5848,11 @@ impl App {
             let action = keybinds::Action::ALL[st.sel];
             if let Some(owner) = keybinds::lookup(&self.keymap, chord) {
                 if owner != action {
-                    st.flash = Some(if lang::rtl() {
-                        format!("«{}» يستخدم هذا الاختصار", owner.label())
-                    } else {
-                        format!("“{}” already uses this shortcut", owner.label())
-                    });
+                    st.flash = Some(lang::trf(
+                        "«{name}» يستخدم هذا الاختصار",
+                        "“{name}” already uses this shortcut",
+                        &[("name", owner.label())],
+                    ));
                     st.capturing = false;
                     self.request_redraw();
                     return;
@@ -6000,13 +5997,15 @@ impl App {
             .count()
     }
 
-    /// The settings header's language button: Arabic ⇄ English, at once
-    /// and saved. Every label is read from `lang` each frame, so the next
+    /// The settings header's language button: the next language, at once
+    /// and saved. Stepping onto the Windows display language clears the key,
+    /// so the interface follows Windows again. Every label is read from `lang` each frame, so the next
     /// frame is wholly in the new language; the settings panel stays open,
     /// mirrored, with the button now naming the way back.
     fn switch_language(&mut self) {
-        let next = self.config.lang().other();
-        self.remember(next.id().to_string(), |c, v| c.language = Some(v));
+        let next = self.config.lang().next();
+        let saved = (next != lang::system()).then(|| next.id().to_string());
+        self.remember(saved, |c, v| c.language = v);
         lang::set(next);
         self.save_config();
         self.request_redraw();
@@ -9450,7 +9449,7 @@ impl App {
 
     /// Claude mode: auto = a full-screen TUI is active AND the command that
     /// started it is Claude itself (vim/less emit logical Arabic — never
-    /// reverse those). F2 overrides manually.
+    /// reverse those). Ctrl+F2 overrides manually.
     ///
     /// Explicit BDSM (`CSI 8 l`), when `bidi.honor_bdsm` is set, wins over
     /// both: the application already ordered the text, so this pane does
@@ -9812,7 +9811,9 @@ impl App {
             let (ar, en) = link::card_key_lines(block.confirm.is_some());
             return Some(screen_reader::DialogItem {
                 name,
-                body: format!("{}\n{ar}\n{en}", block.shown),
+                body: format!("{}\n{ar}\n{en}", block.shown)
+                    .trim_end()
+                    .to_string(),
             });
         }
         let paste = self.pending_paste.as_ref()?;
@@ -11196,7 +11197,10 @@ impl App {
                 eprintln!("bayan: {err}");
                 self.report_error(
                     tr("تعذر اعتماد السكربت", "Could not approve the script"),
-                    "تغيّر الملف ويحتاج اعتمادًا جديدًا.",
+                    tr(
+                        "تغيّر الملف ويحتاج اعتمادًا جديدًا.",
+                        "The file changed and needs approval again.",
+                    ),
                 );
                 let outcome = lua_host::reload(&self.json_config, &config::bayan_dir());
                 self.apply_lua_outcome(outcome);
@@ -13484,6 +13488,9 @@ fn main() -> std::process::ExitCode {
     // Before dispatch, and before any other LoadLibrary this process does.
     // Delay-loaded graphics imports have not been resolved yet.
     harden_dll_search();
+    // Before the config is read, so a startup error and a command-line note
+    // are in the device's language too. `run` applies the config's choice.
+    lang::set(lang::system());
     match dispatch() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
@@ -13972,6 +13979,8 @@ fn run(startup: Startup) -> Result<(), String> {
             config::bayan_dir().join("plugins.log").display()
         );
     }
+    // Before the Explorer entry and the jump list, which both store a label.
+    lang::set(cfg.lang());
     // Optional installer / settings hook: the key is absent unless someone
     // set it. Failure here must not stop the terminal from opening.
     if let Some(enabled) = cfg.explorer_context_menu {
@@ -13985,7 +13994,6 @@ fn run(startup: Startup) -> Result<(), String> {
             eprintln!("bayan: terminal handoff: {error}");
         }
     }
-    lang::set(cfg.lang());
     if shells_ready {
         // A `-p` launch detected synchronously, so its jump list is written
         // here; the background inventory writes it when it reports. Custom

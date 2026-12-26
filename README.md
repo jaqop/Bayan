@@ -49,7 +49,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       shortcuts resolve by PHYSICAL key so they work on Arabic layouts
 - [x] **M4** — Claude mode: visual→logical BiDi reversal (EasyTer's
       algorithms, ported with their edge cases), auto-enabled when the
-      alternate screen belongs to a `claude` command (F2 = manual toggle,
+      alternate screen belongs to a `claude` command (Ctrl+F2 = manual toggle,
       green badge); OSC 133 prompt marks injected into PowerShell power the
       command detection; OSC 52 sets the clipboard; OSC 9;9 tracks the cwd
       onto the tab title — all scanned split-safe with carry. OSC 7
@@ -1077,7 +1077,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       title/command/cwd picker), Global Search (Ctrl+Shift+M, scrollback
       search across the session), Pause Output (Ctrl+Shift+U, a local
       display/reader pause — not the shell's Ctrl+S XOFF), Arrange Panes
-      (F9, equalize splits), Export history with timestamps (F6).
+      (Ctrl+F9, equalize splits), Export history with timestamps (Ctrl+F6).
       Proven by the new modules' unit tests — quoting and traversal
       refusal, batch validation, reconnect budgeting, profile merge/match,
       frecency scoring, issue shapes, prompt detection, history bounds,

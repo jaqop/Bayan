@@ -116,11 +116,11 @@ impl BidiReorder {
             Self::AltOff => crate::lang::tr("الشاشة البديلة", "alt screen"),
             Self::Full => crate::lang::tr("كامل", "full"),
         };
-        if crate::lang::rtl() {
-            format!("اتجاه النص: {which}")
-        } else {
-            format!("BiDi mode: {which}")
-        }
+        crate::lang::trf(
+            "اتجاه النص: {which}",
+            "BiDi mode: {which}",
+            &[("which", &which)],
+        )
     }
 
     pub fn is_full(self) -> bool {

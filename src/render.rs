@@ -3090,10 +3090,12 @@ pub fn menu_origin(anchor: (f64, f64), size: (i32, i32), frame: (i32, i32)) -> (
 pub(crate) fn palette_hint(count: usize) -> String {
     if count == 0 {
         crate::lang::tr("لا نتائج · Esc إغلاق", "No results · Esc close").to_string()
-    } else if crate::lang::rtl() {
-        format!("{count} نتيجة · Enter تشغيل · ↑↓ تنقّل · Esc إغلاق")
     } else {
-        format!("{count} results · Enter run · ↑↓ move · Esc close")
+        crate::lang::trf(
+            "{n} نتيجة · Enter تشغيل · ↑↓ تنقّل · Esc إغلاق",
+            "{n} results · Enter run · ↑↓ move · Esc close",
+            &[("n", &count.to_string())],
+        )
     }
 }
 
@@ -6890,7 +6892,7 @@ impl Renderer {
         // the shortcuts-editor and language buttons (header, far edge). The
         // language button is written in the language it switches TO, so a
         // reader of either one can find the way back.
-        let other = crate::lang::get().other().native_name().to_string();
+        let other = crate::lang::get().next().native_name().to_string();
         for (rect, text) in [
             (
                 lay.shortcuts_btn,
@@ -9373,6 +9375,9 @@ impl Renderer {
             y + pad + (self.cell_h * keys_at) as i32 + 4,
             1.0,
         );
+        if en.is_empty() {
+            return;
+        }
         let keys_en = [Seg::plain(
             en.to_string(),
             self.muted_color((0x9a, 0xa4, 0xb2)),
@@ -9473,19 +9478,20 @@ impl Renderer {
             c4(self.accent_color((0xf2, 0xcc, 0x60)), 255),
         ); // warn accent
 
-        let paste_title = if crate::lang::rtl() {
-            format!(
-                "لصق {} ({})؟",
-                arabic_lines(card.lines),
-                arabic_chars(card.chars)
-            )
-        } else {
-            format!(
-                "Paste {} ({})?",
+        let (lines, chars) = match crate::lang::get() {
+            crate::lang::Lang::Ar => (arabic_lines(card.lines), arabic_chars(card.chars)),
+            crate::lang::Lang::En => (
                 english_count(card.lines, "line"),
-                english_count(card.chars, "char")
-            )
+                english_count(card.chars, "char"),
+            ),
+            // the sentence carries the nouns, so the counts stay bare
+            _ => (card.lines.to_string(), card.chars.to_string()),
         };
+        let paste_title = crate::lang::trf(
+            "لصق {lines} ({chars})؟",
+            "Paste {lines} ({chars})?",
+            &[("lines", &lines), ("chars", &chars)],
+        );
         let title = [Seg {
             text: card.heading.unwrap_or(&paste_title).to_string(),
             fg: self.card_ink(),
@@ -9933,12 +9939,8 @@ impl Renderer {
             }
         }
 
-        let nav_glyphs = [
-            crate::lang::chevron_left(),
-            crate::lang::chevron_right(),
-            "+",
-            "",
-        ];
+        // the tab strip runs left to right in every language
+        let nav_glyphs = ["‹", "›", "+", ""];
         for (i, (rect, glyph)) in self.tab_controls(width).iter().zip(nav_glyphs).enumerate() {
             let (bx, by, bw, bh) = *rect;
             // Phase 4f: the hidden nav pair draws nothing; its space is
