@@ -39,6 +39,7 @@ mod dll_search {
 }
 mod elevate;
 mod esc;
+mod fonts;
 mod forwards;
 mod frecency;
 mod gpu;
@@ -5800,6 +5801,13 @@ impl App {
                 self.request_redraw();
             }
         }
+    }
+
+    /// Start the blink over from its "on" half. The clock used to run from
+    /// `App::new`, so the first cursor a new window could draw landed in the
+    /// "off" half and stayed hidden for half a second more.
+    fn restart_blink(&mut self) {
+        self.last_input = Instant::now();
     }
 
     /// Blink phase now + when it next flips. (true, None) = solid cursor,
@@ -12402,6 +12410,7 @@ impl App {
         }
         if !self.first_output {
             self.first_output = true;
+            self.restart_blink();
             crate::prof::mark("first pty output");
         }
         if let Some((ti, pi)) = self.find_pane(id) {
@@ -12643,9 +12652,10 @@ impl ApplicationHandler<UserEvent> for App {
         // The shell and the font system warm up behind it, in parallel.
         self.redraw();
         self.start_sessions();
-        // FontSystem::new scans every installed font — the documented
-        // cosmic-text startup cost (pop-os/cosmic-text#247): keep it off
-        // the UI thread and swap the renderer in when it's ready
+        // The installed-font scan is the documented cosmic-text startup cost
+        // (pop-os/cosmic-text#247). `fonts::prewarm` started it before the
+        // event loop; the renderer collects it off the UI thread and is
+        // swapped in when it's ready
         self.rebuild_renderer();
         // the quake hotkey (Ctrl+Alt+`): a null-hwnd registration posts
         // WM_HOTKEY to this thread's queue, where the msg hook catches it
@@ -12874,6 +12884,10 @@ impl ApplicationHandler<UserEvent> for App {
                     255
                 };
                 term::set_query_colors(r.query_colors());
+                if self.renderer.is_none() {
+                    // the first frame that can draw a cursor at all
+                    self.restart_blink();
+                }
                 self.renderer = Some(r);
                 self.renderer_building = false;
                 self.apply_window_frame();
@@ -13674,6 +13688,9 @@ fn run(startup: Startup) -> Result<(), String> {
     }
     prof::init();
     prof::mark("main start");
+    // before the event loop and the GPU: the scan is the longest wait
+    // between the first frame and the cursor, and it needs neither
+    fonts::prewarm(startup.elevated);
     let mut event_loop_builder = EventLoop::<UserEvent>::with_user_event();
     #[cfg(windows)]
     {
@@ -16865,6 +16882,26 @@ mod scroll_app_tests {
         app.next_id = 1;
         app.size = TermSize { cols: 40, rows: 12 };
         app
+    }
+
+    /// The process is most of a blink period old when the first prompt can be
+    /// drawn. Its cursor has to start "on", not wherever the clock got to.
+    #[test]
+    fn the_first_output_shows_the_cursor_at_once() {
+        let mut app = bare();
+        app.focused = true;
+        app.last_input = Instant::now()
+            .checked_sub(Duration::from_millis(BLINK_MS as u64 + 200))
+            .unwrap();
+        assert!(!app.cursor_blink_state().0, "the off half, before the fix");
+        app.wakeup(0);
+        assert!(app.cursor_blink_state().0);
+        // later output does not hold the cursor on
+        app.last_input = Instant::now()
+            .checked_sub(Duration::from_millis(BLINK_MS as u64 + 200))
+            .unwrap();
+        app.wakeup(0);
+        assert!(!app.cursor_blink_state().0);
     }
 
     fn host(draw: bool) -> (App, u64, term::HeadlessWrite) {
