@@ -17212,6 +17212,50 @@ mod scroll_app_tests {
         );
     }
 
+    /// The last ticks of a notch, frozen: the viewport already shows the line
+    /// below the target, and rounding leaves the sum a hair under three. The
+    /// endpoint stays on the settle line instead of the line under the
+    /// pointer in this one frame.
+    #[test]
+    fn the_end_of_a_notch_keeps_the_endpoint_on_the_settle_line() {
+        use alacritty_terminal::index::{Line, Side};
+        use alacritty_terminal::selection::SelectionType;
+        for (subline, pending) in [(0.25, 0.75), (0.25, 0.749_999_8), (0.25, 1.0)] {
+            let (mut app, id, _) = host(true);
+            for i in 0..40 {
+                feed(&app, format!("line {i}\r\n").as_bytes());
+            }
+            let (cw, ch) = {
+                let r = app.renderer.as_ref().unwrap();
+                (r.cell_w as f64, r.cell_h as f64)
+            };
+            let anchor = app.tabs[0].panes[0].session.start_selection(
+                SelectionType::Simple,
+                5,
+                3,
+                Side::Left,
+            );
+            app.mouse.selecting = true;
+            app.sel_pane = Some(id);
+            app.drag_anchor = Some((anchor, Side::Left));
+            app.tabs[0].panes[0].session.scroll_display_by(2);
+            let mut state = scroll::PaneScroll::with_subline(subline);
+            state.pending = pending;
+            app.smooth.insert(id, state);
+            // Low in row 8: this frame's hit is line 6, the settled one 5.
+            app.cursor_pos = PhysicalPosition::new(6.5 * cw, 8.5 * ch);
+            app.reextend_selection_after_scroll(id);
+            let sel = app.tabs[0].panes[0].session.selection().unwrap();
+            let t = app.tabs[0].panes[0].session.test_term();
+            let range = sel.to_range(&t).expect("a range");
+            assert_eq!(
+                (range.start.line, range.end.line),
+                (Line(5), Line(5)),
+                "subline {subline}, pending {pending}"
+            );
+        }
+    }
+
     /// Decisive experiment: wheel scroll WITHOUT reextend (the pre-M41
     /// content-anchored behavior) vs WITH it. Draws a frame after each step.
     #[test]
