@@ -1241,7 +1241,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       right-click menu was placed with an estimated height, so a click in the
       lower half of the window sent it to the top edge; it now opens at the
       pointer. Settings rows that are not shown drew their button labels on
-      top of each other in the window's corner. The pictures here are the program itself,
+      top of each other in the window's corner. **Checked on a real Windows
+      PC** at 150% scaling: PowerShell loaded a real profile, and settings
+      in five languages, clicks, the right-click menu, the language list and
+      14 tabs were tried there. Two faults showed only there and are fixed:
+      stepper values were cut ("10…" for "100%"), and the tab list named
+      every tab alike, so rows now start with the tab's number. Not tried: a
+      Windows whose display language is not English. The pictures here are the program itself,
       captured under Wine with OpenGL.
 
 ## SSH tabs and the session multiplexer

@@ -2913,8 +2913,19 @@ fn global_query_mode(query: &str) -> (&str, bool) {
         .map_or((query, false), |pattern| (pattern, true))
 }
 
-fn quick_open_label(title: &str, pane: usize, command: &str, running: &str, cwd: &str) -> String {
-    let mut parts = vec![title.to_string(), format!("#{pane}")];
+/// Which tab a list row means: its place in the tab bar, and the pane's
+/// number after a dot when the tab is split. Tabs often share one title, and
+/// then this is all that tells them apart.
+fn tab_number(tab: usize, pane: usize, panes: usize) -> String {
+    if panes > 1 {
+        format!("#{}.{}", tab + 1, pane + 1)
+    } else {
+        format!("#{}", tab + 1)
+    }
+}
+
+fn quick_open_label(number: &str, title: &str, command: &str, running: &str, cwd: &str) -> String {
+    let mut parts = vec![number.to_string(), title.to_string()];
     for detail in [command, running, cwd] {
         let detail = detail.trim();
         if !detail.is_empty() && !parts.iter().any(|part| part == detail) {
@@ -4864,7 +4875,13 @@ impl App {
                 };
                 let running = pane.session.running_cmd();
                 let cwd = pane.session.cwd().unwrap_or_default();
-                let label = quick_open_label(&tab.label(), pi + 1, command, &running, &cwd);
+                let label = quick_open_label(
+                    &tab_number(ti, pi, tab.panes.len()),
+                    &tab.label(),
+                    command,
+                    &running,
+                    &cwd,
+                );
                 rows.push((PaletteRow::QuickTab(ti, pi), label));
             }
         }
@@ -4891,9 +4908,9 @@ impl App {
                 rows.push((
                     PaletteRow::GlobalHit(ti, pi, needle.to_string(), regex),
                     format!(
-                        "{} #{} — {}",
+                        "{} · {} — {}",
+                        tab_number(ti, pi, tab.panes.len()),
                         tab.label(),
-                        pi + 1,
                         link::preview(&preview, 160)
                     ),
                 ));
@@ -18503,8 +18520,8 @@ mod quick_open_tests {
         let row = (
             PaletteRow::QuickTab(2, 1),
             quick_open_label(
+                "#3.2",
                 "prod",
-                2,
                 "ssh.exe root@example.test",
                 "cargo test",
                 r"C:\src\bayan",
@@ -18520,8 +18537,14 @@ mod quick_open_tests {
         assert!(filter_palette_rows(vec![row], "no-such-session").is_empty());
 
         // Empty and duplicate details do not make a noisy row.
-        assert_eq!(quick_open_label("tab", 1, "", "", ""), "tab · #1");
-        assert_eq!(quick_open_label("tab", 1, "tab", "", ""), "tab · #1");
+        assert_eq!(quick_open_label("#1", "tab", "", "", ""), "#1 · tab");
+        assert_eq!(quick_open_label("#1", "tab", "tab", "", ""), "#1 · tab");
+
+        // tabs with one title and command still differ, and a split tab
+        // names its pane
+        assert_eq!(tab_number(0, 0, 1), "#1");
+        assert_eq!(tab_number(13, 0, 1), "#14");
+        assert_eq!(tab_number(2, 1, 2), "#3.2");
     }
 
     #[test]

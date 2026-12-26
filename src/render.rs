@@ -465,6 +465,11 @@ fn c4((r, g, b): (u8, u8, u8), a: u8) -> [f32; 4] {
 }
 
 pub const ATLAS_SIZE: u32 = 2048;
+/// The widest values the settings steppers show, at the limits config.rs
+/// clamps them to: percentages, the contrast ratio, counts.
+const STEPPER_WIDEST: [&str; 3] = ["400%", "7.0:1", "900"];
+const COUNT_WIDEST: &str = "1000000";
+
 /// uv of the white texel block at the atlas origin: solid quads sample it.
 const WHITE_UV: f32 = 1.0 / ATLAS_SIZE as f32;
 
@@ -6633,10 +6638,13 @@ impl Renderer {
         let pill_w = (self.ui_cell_w() * 4.2) as i32;
         let pill_h = ctl - 8;
         let name_w = (self.ui_cell_w() * 17.0) as i32;
-        let size_slot = (self.ui_cell_w() * 4.0) as i32;
-        let scroll_slot = (self.ui_cell_w() * 5.0) as i32;
-        let pad_slot = (self.ui_cell_w() * 4.0) as i32;
-        let op_slot = (self.ui_cell_w() * 5.0) as i32;
+        // A stepper's slot holds the widest value its row can show, measured:
+        // four cells cut the bold "100%" to "10…" in a wider UI font.
+        let size_slot = ((self.ui_cell_w() * 4.0) as i32).max(self.segment_width(&STEPPER_WIDEST));
+        let scroll_slot =
+            ((self.ui_cell_w() * 5.0) as i32).max(self.segment_width(&[COUNT_WIDEST]));
+        let pad_slot = size_slot;
+        let op_slot = ((self.ui_cell_w() * 5.0) as i32).max(size_slot);
         let shell_w = (self.ui_cell_w() * 12.0) as i32;
         // The panel widens until the longest label and its control fit on
         // one line: German and Greek need far more than Arabic or English.
@@ -15826,6 +15834,42 @@ mod cache_tests {
             assert!(s.0 >= x && l.0 + l.2 <= x + w && s.0 + s.2 < l.0);
         }
         set(Lang::Ar);
+    }
+
+    /// "100%" was cut to "10…" on a real PC, whose UI font is wider than
+    /// the four cells the value had.
+    #[test]
+    fn a_stepper_shows_its_widest_value_whole() {
+        for scale in [1.0, 1.5] {
+            let mut r = Renderer::new(scale, &crate::config::UserConfig::default(), 0.0);
+            r.settings_all = true;
+            let lay = r.settings_layout(2000, 3600, "");
+            let mut fits = |minus: Rect, plus: Rect, values: &[&str]| {
+                // the room draw_settings gives the value
+                let room = plus.0 - (minus.0 + minus.2) - 8;
+                for v in values {
+                    let seg = [Seg {
+                        text: (*v).into(),
+                        fg: (0, 0, 0),
+                        style: ST_BOLD,
+                    }];
+                    let w = r.ui_width(&seg);
+                    assert!(w <= room, "{v} needs {w}px of {room} at {scale}");
+                }
+            };
+            for (minus, plus) in [
+                (lay.size_minus, lay.size_plus),
+                (lay.pad_minus, lay.pad_plus),
+                (lay.opacity_minus, lay.opacity_plus),
+                (lay.thick_minus, lay.thick_plus),
+                (lay.border_minus, lay.border_plus),
+            ] {
+                assert!(minus.2 > 0, "the row is shown");
+                fits(minus, plus, &STEPPER_WIDEST);
+            }
+            fits(lay.scroll_minus, lay.scroll_plus, &[COUNT_WIDEST]);
+            fits(lay.paste_minus, lay.paste_plus, &["100000"]);
+        }
     }
 
     /// A row the short list or a search hides has empty rects; its button
