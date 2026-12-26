@@ -2257,8 +2257,7 @@ fn context_menu_rows(
     if clipboard_has_text {
         add(&mut rows, Paste, Paste.label());
     }
-    // Search
-    sep(&mut rows);
+    // No divider before it: each one is a whole row tall.
     add(&mut rows, Search, Search.label());
     // Panes / split
     sep(&mut rows);
@@ -16181,7 +16180,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             .filter(|(_, (r, _))| matches!(r, PaletteRow::Separator))
             .map(|(i, _)| i)
             .collect();
-        assert_eq!(seps.len(), 4, "five base groups, four dividers");
+        assert_eq!(seps.len(), 3, "four base groups, three dividers");
         assert!(matches!(
             rows[0].0,
             PaletteRow::Builtin(keybinds::Action::Copy)

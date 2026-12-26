@@ -1320,6 +1320,10 @@ pub(crate) fn settings_group_label(g: usize) -> &'static str {
 /// away. -1 is the theme tile row.
 const BASIC_SETTINGS: [i32; 13] = [-1, 0, 1, 2, 3, 7, 8, 14, 11, 12, 15, 20, 27];
 
+/// The widest the settings label column gets, so a long name cannot push every
+/// control to the far edge.
+const SETTINGS_LABEL_CELLS: i32 = 24;
+
 fn settings_more_label(all: bool) -> &'static str {
     if all {
         crate::lang::tr("إعدادات أقل", "Fewer settings")
@@ -3060,6 +3064,8 @@ pub struct Renderer {
     /// Every setting, or only [`BASIC_SETTINGS`]. The window starts with the
     /// short list; a bare `Renderer` lays out everything.
     pub settings_all: bool,
+    /// Width of the settings label column, in cells, from the last layout.
+    settings_label_cells: i32,
     /// The largest valid `settings_scroll` for the last layout (0 when the
     /// whole ledger fits). The wheel and page keys clamp against it.
     pub settings_scroll_max: i32,
@@ -3327,6 +3333,7 @@ impl Renderer {
             hint_chips: Vec::new(),
             settings_scroll: 0,
             settings_all: true,
+            settings_label_cells: 0,
             settings_scroll_max: 0,
             settings_rowh: 0,
             settings_page: 0,
@@ -6346,14 +6353,18 @@ impl Renderer {
         }
     }
 
-    /// UI/UX 3a: a row's control group starts 8px from its label's inner
-    /// edge, clamped inside the card — no dotted leader, no far-edge gap.
+    /// A row's control group starts 8px past the label column, which is as wide
+    /// as the longest visible label up to [`SETTINGS_LABEL_CELLS`], so the
+    /// controls line up. A longer label pushes only its own group. UI/UX 3a
+    /// started each group at its own label, which left a ragged edge that had
+    /// to be read row by row.
     fn settings_group_x(&mut self, card: (i32, i32, i32), label: &str, gw: i32) -> i32 {
         let (x, w, pad) = card;
         // A cell-count estimate, not a shaped measure: the Arabic face falls
         // back to the terminal font, and chrome must not move with it. The
         // estimate keeps the group beside its label in both directions.
-        let lw = label.chars().count() as i32 * self.ui_cell_w() as i32;
+        let cells = (label.chars().count() as i32).max(self.settings_label_cells);
+        let lw = cells * self.ui_cell_w() as i32;
         let lx = crate::lang::lead_x(x, w, pad, lw);
         let inner = if crate::lang::rtl() { lx } else { lx + lw };
         let gx = if crate::lang::rtl() {
@@ -6469,6 +6480,13 @@ impl Renderer {
             1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0,
         ];
         let visible: Vec<i32> = ORDER.iter().copied().filter(|&r| matches(r)).collect();
+        self.settings_label_cells = visible
+            .iter()
+            .filter(|&&r| r >= 0)
+            .map(|&r| settings_row_label(r).chars().count() as i32)
+            .filter(|&n| n <= SETTINGS_LABEL_CELLS)
+            .max()
+            .unwrap_or(0);
         let show_headings = q.is_empty();
         let group_of = |r: i32| if r < 0 { 0 } else { GROUP_OF[r as usize] };
         let n_heads = if show_headings {
@@ -8086,7 +8104,7 @@ impl Renderer {
             out,
             whole,
             x + pad,
-            y + h - (self.cell_h as i32 + 24),
+            y + h - (self.cell_h as i32 + 18),
             w - pad * 2,
             1,
             c4(edge_c, 255),

@@ -7,6 +7,38 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange.svg)](Cargo.toml)
 
+![Bayan's settings in Arabic](docs/images/settings-ar.png)
+
+## Download
+
+**[Download Bayan for Windows](https://github.com/jaqop/Bayan/releases/latest)**:
+open the newest release, take `bayan-*.zip`, unzip it anywhere and run
+`bayan.exe`. Nothing to install, and no Rust needed. The program is not signed
+yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
+
+**[حمّل بيان لويندوز](https://github.com/jaqop/Bayan/releases/latest)**: خذ ملف
+`bayan-*.zip` من أحدث إصدار، وفك ضغطه في أي مجلد، ثم شغّل `bayan.exe`. لا يحتاج
+إلى تثبيت.
+
+## First minutes
+
+| To | Do |
+|---|---|
+| See the menu | right-click anywhere |
+| Find any command | **Ctrl+Shift+P**, then type its name in Arabic, English or Russian |
+| Change the look | click ⚙ in the tab bar |
+| See every tab | click ▤ beside it; it reads **+8** when eight tabs do not fit |
+| Open a tab, close a pane | **Ctrl+T**, **Ctrl+Shift+W** |
+
+The interface follows the Windows display language: Arabic, English or Russian,
+and English for any other. The button at the top of the settings panel changes
+it. A new language is one file, `src/locales/<id>.tsv`, and one entry in
+`src/lang.rs`; a test names every string still missing.
+
+| العربية | English | Русский |
+|---|---|---|
+| ![](docs/images/palette-ar.png) | ![](docs/images/settings-en.png) | ![](docs/images/settings-ru.png) |
+
 Bayan is the Rust successor to [EasyTer](https://github.com/jaqop/EasyTer): same mission — a
 terminal where Arabic is a first-class citizen and AI agents (Claude Code)
 are first-class tenants — rebuilt on a GPU-era foundation.
@@ -741,7 +773,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       switches TO («English» in Arabic, «العربية» in English), so a reader
       of either can always find the way back; the switch is immediate and
       saved as `"language": "en"` in config.json (anything else, or
-      nothing, is Arabic). English is left to right: the settings ledger
+      nothing, was Arabic until M48, which follows Windows). English is left to right: the settings ledger
       and the shortcuts editor are mirrored (labels left, controls right,
       each control group keeping its order, so «‹ name ›» and «− 16 +»
       still read left to right), menus open to the right of the pointer
@@ -1166,6 +1198,36 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       tree). In the tree, the fast paths are tested against the bytewise
       filters, the scanners against a check at every position, and the line
       times against the map they replaced.
+
+- [x] **M48** — The first five minutes. People who were shown Bayan said they
+      could not use it, so this fixes what a newcomer meets, not what a
+      regular user asks for. **PowerShell loads your profile.** Every tab ran
+      with `-NoProfile`, so aliases, functions and modules were missing. The
+      flag stays on the command line, and the startup script dot-sources the
+      four `$PROFILE` files once the prompt nonce is out of the environment;
+      the prompt marks wrap whatever prompt the profile sets. "PowerShell
+      سريع" still skips it, and an elevated window never reads it. Proven by
+      running the real script in PowerShell 7.4.6 with a profile that defines
+      a function, one that sets a prompt, and one with a failing line. Limit:
+      a profile that itself says `throw` leaves that tab without prompt marks;
+      wrapping it in `try` was tried and hid the error. **Text on OpenGL.** On
+      a machine without a usable DX12 adapter the window showed rectangles and
+      no letters, because wgpu's GL backend makes a one-layer texture a plain
+      2D one while the shader samples an array. GL now gets two layers and
+      never a multiple of six, which it would read as a cube map. Reproduced
+      and fixed under Wine on Mesa. **Device language.** With no `language` in
+      config.json the interface follows the Windows display language, and
+      Russian joins Arabic and English. **Keys.** F2, F6, F7 and F9 go back to
+      the program; Bayan's are Ctrl+ the same key. **Search.** The palette and
+      the settings search match a name in any language ("settings" finds
+      الإعدادات), and the palette reads right to left in Arabic. **Tabs.** Tabs
+      that do not fit were simply gone: ▤ now lists every tab and counts the
+      hidden ones, and session.json moved to a palette row. **Less at once.**
+      The right-click menu went from up to 23 rows to the common ones plus
+      "More commands…"; settings open on 13 rows with "More settings" for the
+      rest, and their controls line up in one column; a first window shows one
+      line saying where things are. The pictures here are the program itself,
+      captured under Wine with OpenGL.
 
 ## SSH tabs and the session multiplexer
 

@@ -28,7 +28,8 @@ selection and BiDi paths must do.
 | `mouse.rs` | mouse tracking modes 1000/1002/1003, SGR vs X10, focus events (1004), who owns a right-click (menu, paste, program) |
 | `keybinds.rs` | action registry + chord map |
 | `copymode.rs` | copy mode: keys → alacritty vi-mode motions and selections; horizontal keys swap on RTL cells |
-| `lang.rs` | interface language (Arabic default, English): `tr("عربي", "English")` pairs at the point of use, `rtl()`, `lead_x`/`trail_x` for which edge text starts from |
+| `lang.rs` | interface language: the Windows display language unless config.json names one, English when it has no translation. `tr("عربي", "English")` pairs at the point of use, `trf` with `{name}` slots; other languages are `locales/<id>.tsv` keyed by the English text, and `every_string_is_translated` fails on a missing one. `rtl()`, `lead_x`/`trail_x` for which edge text starts from |
+| `tooltip.rs` | the one hover-tooltip system: delay and placement, pure and tested |
 | `keys.rs` | keyboard → VT byte sequences (ported from EasyTer) |
 | `kitty.rs` | kitty keyboard protocol encoder, layout-aware alternate keys |
 | `layout.rs` | a tab's split tree: side-by-side and stacked splits nest in any mix; leaves index the tab's flat pane list. The side-by-side seam widens to hold a scrollbar |
@@ -235,8 +236,21 @@ elevated. No environment block, registry value,
 pipe, or file carries the request. The jump list's admin task is
 `--elevated` with no profile.
 
+**The PowerShell profile loads from our script, not from PowerShell.** The
+command line keeps `-NoProfile`; `powershell_setup` takes the nonce out of the
+environment first, then dot-sources the `$PROFILE` files, then wraps the
+prompt. Dropping `-NoProfile` instead would hand the nonce to every program a
+profile starts. Never when elevated, nor when the user's command says
+`-NoProfile`.
+
+**An OpenGL texture array needs two layers.** `gpu::array_layers` is why text
+draws on the GL fallback; DX12 keeps the exact count for the memory gate.
+
+**Bare F-keys belong to the program.** Bayan's defaults are Ctrl+F2, F3, F6,
+F7, F9. F11 is the one exception.
+
 **Shell integration is opt-out and shell-specific.** PowerShell's prompt
-wrapper stays in `term.rs`. Git Bash, MSYS bash, WSL bash and WSL zsh
+wrapper is in `shellint.rs`. Git Bash, MSYS bash, WSL bash and WSL zsh
 are built in `shellint.rs` and produce the same nonce-checked OSC 133 A/B/D
 bytes. cmd wraps the user's `PROMPT` in A and B with **no nonce**: every
 child of cmd inherits `PROMPT`, so a nonce there could be read and used to
