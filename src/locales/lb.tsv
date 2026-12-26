@@ -1,0 +1,353 @@
+# English<TAB>lb. One line per string; see src/lang.rs.
+off	aus
+alt screen	alternativen Ecran
+full	voll
+scrollback for new panes	Verlaf fir nei Beräicher
+shell for new tabs	Shell fir nei Tabs
+restore tabs on next launch	Tabs beim nächste Start erëmstellen
+plugins after restart	Pluginen nom Neistart
+kitty keyboard protocol for new panes	kitty-Tastaturprotokoll fir nei Beräicher
+Takes effect later:	Gëllt méi spéit:
+Could not read settings; keeping the last good ones	Astellunge konnten net gelies ginn; déi lescht gülteg bleiwen
+Copy mode: v select · y copy · Esc exit	Kopéiermodus: v auswielen · y kopéieren · Esc eraus
+Administrator	Administrateur
+Administrator window	Administrateursfënster
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Pluginen, déi gespäichert Sëtzung, de Prompt-Theme an déi agestallte Shell an Editor ginn net benotzt. D'Prompt-Auswiel ass net disponibel.
+The prompt picker is not available in an administrator window.	D'Prompt-Auswiel ass an enger Administrateursfënster net disponibel.
+Group	Grupp
+Minimize	Minimiséieren
+Maximize	Maximiséieren
+Close	Zoumaachen
+Previous tab	Viregten Tab
+Next tab	Nächsten Tab
+New tab	Neien Tab
+Shell menu	Shell-Menü
+Settings	Astellungen
+Auto	Automatesch
+Default	Standard
+New window	Nei Fënster
+Run as administrator	Als Administrateur ausféieren
+Close pane	Beräich zoumaachen
+Search	Sichen
+Copy selection	Auswiel kopéieren
+Select All	Alles auswielen
+Paste	Apechen
+Split: side by side	Deelen: niewenteneen
+Pane below	Beräich drënner
+Agent cockpit	Agenten-Iwwersiicht
+Previous command	Viregte Befeel
+Next command	Nächste Befeel
+Claude mode	Claude-Modus
+BiDi mode	BiDi-Modus
+Reset keyboard	Tastatur zrécksetzen
+Rename tab	Tab ëmbenennen
+Type to all panes	An all Beräicher schreiwen
+Zoom pane	Beräich vergréisseren
+Equalize pane sizes	Beräicher ausgläichen
+Copy last output	Lescht Ausgab kopéieren
+Pause output	Ausgab paus maachen
+Open Quickly	Séier opmaachen
+Search all tabs	An allen Tabs sichen
+New group	Nei Grupp
+Next group	Nächst Grupp
+Previous group	Viregt Grupp
+Copy mode	Kopéiermodus
+Search regular expression	Regulären Ausdrock sichen
+Copy clean	Ouni Format kopéieren
+Export pane history	Verlaf vum Beräich exportéieren
+Export history with timestamps	Verlaf mat Zäiten exportéieren
+Full screen	Vollbild
+Clear scrollback	Verlaf läschen
+Reset terminal modes	Terminalmodi zrécksetzen
+Duplicate tab	Tab duplizéieren
+Move tab left	Tab no lénks réckelen
+Move tab right	Tab no riets réckelen
+Hint jump	Op e Link sprangen
+Open links and files from a non-administrator window	Maacht Linken a Fichieren aus enger Fënster ouni Administrateursrechter op
+Scheme not allowed	Schema net erlaabt
+Contains control characters	Enthält Kontrollzeechen
+Link is over the limit	De Link ass ze laang
+Empty link	Eidele Link
+File path not accepted	Fichierspad net ugeholl
+Could not open the editor	Den Editor konnt net opgemaach ginn
+File not found	Fichier net fonnt
+File is not on a local disk	De Fichier ass net op enger lokaler Disk
+Check the host	Host kontrolléieren
+Check before opening	Virum Opmaache kontrolléieren
+Link refused	Link refuséiert
+Enter opens · Esc closes	Enter mécht op · Esc mécht zou
+Enter closes · Esc closes	Enter mécht zou · Esc mécht zou
+Run a Lua script	Lua-Skript ausféieren
+bytes	Bytes
+invalid pattern	ongültegt Muster
+no matches	keng Treffer
+Session file was corrupt; backed up and started fresh	De Sëtzungsfichier war futti; eng Kopie gouf gemaach an nei ugefaangen
+Unzoom pane	Gréisst vum Beräich erëmstellen
+Stop typing to all panes	Net méi an all Beräicher schreiwen
+New tab with shell…	Neien Tab mat Shell…
+default	Standard
+SSH identity	SSH-Identitéit
+SSH identity…	SSH-Identitéit…
+current	aktuell
+no key pairs in ~/.ssh	keng Schlësselpueren an ~/.ssh
+Default identity (agent / config)	Standardidentitéit (Agent / Konfiguratioun)
+Open ~/.ssh/config — add a Host line	~/.ssh/config opmaachen — eng Host-Zeil derbäisetzen
+Open config.json — the ssh_hosts list	config.json opmaachen — d'Lëscht ssh_hosts
+Add a host now… — saved to config.json	Host elo derbäisetzen… — gëtt an config.json gespäichert
+Back to the folder name	Zréck op den Numm vum Dossier
+Back to the group number	Zréck op d'Nummer vun der Grupp
+Move tab to a new group	Tab an eng nei Grupp réckelen
+Rename group	Grupp ëmbenennen
+Plugin	Plugin
+Snippets	Textbausteng
+Browse files (SFTP)	Fichieren duerchsichen (SFTP)
+Port forwards	Port-Weiderleedungen
+A plugin wants to type text	E Plugin wëll Text aginn
+Clipboard is empty — copy some text first	Tëschenoflag ass eidel — kopéiert fir d'éischt Text
+Pinned tab	Ugehaaften Tab
+Pinned command	Ugehaafte Befeel
+Insert Claude command — claude	Claude-Befeel asetzen — claude
+Continue Claude conversation — claude --continue	Claude-Gespréich weiderféieren — claude --continue
+Copy	Kopéieren
+The settings file changed a value the panel had edited, so the file's value is now in effect.	De Fichier mat den Astellungen huet e Wäert geännert, deen am Panel beaarbecht gouf; elo gëllt dee vum Fichier.
+Home	Perséinlechen Dossier
+Transparency	Transparenz
+Transparency applies after restart	Transparenz gëllt nom Neistart
+Notifications on	Notifikatiounen un
+This is how a finished-command notification looks	Sou gesäit d'Notifikatioun fir e fäerdege Befeel aus
+No local folder to search	Kee lokalen Dossier fir ze sichen
+Open a pane in a folder first	Maacht fir d'éischt e Beräich an engem Dossier op
+Could not start the search	D'Sich konnt net gestart ginn
+No matches	Keng Treffer
+Searching…	Sicht…
+More matches — narrow the search	Et gi méi Treffer — d'Sich agrenzen
+Paste history	Apech-Verlaf
+Paste transform	Ëmwandelen an apechen
+Search project files	A Projetsfichiere sichen
+Saved layouts	Gespäichert Layouten
+Telnet connect…	Telnet-Verbindung…
+Open folder	Dossier opmaachen
+History	Verlaf
+Save as	Späicheren als
+Could not start the shell	D'Shell konnt net gestart ginn
+Insert a snippet from the palette	Textbaustee aus der Palett asetzen
+Insert from paste history	Aus dem Apech-Verlaf asetzen
+Insert a command from the palette	Befeel aus der Palett asetzen
+Could not open a new window	Eng nei Fënster konnt net opgemaach ginn
+A shortcut needs Ctrl, Alt or an F key	Eng Ofkierzung brauch Ctrl, Alt oder eng F-Tast
+Settings are not saved from an administrator window.	Astellunge ginn aus enger Administrateursfënster net gespäichert.
+Could not save settings	Astellunge konnten net gespäichert ginn
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Verbessert config.json. Bayan behält déi lescht gülteg Astellungen a luet de Fichier nei, wann e gülteg ass.
+Could not load settings	Astellunge konnten net geluede ginn
+idle	inaktiv
+panes	Beräicher
+No saved snippets	Keng gespäichert Textbausteng
+Add a snippet in config.json	E Textbaustee an config.json derbäisetzen
+No paste history yet	Nach keen Apech-Verlaf
+Paste some text first and it is remembered here	Pecht Text an, da gëtt en hei gemierkt
+Paste transform failed	Ëmwandlung feelgeschloen
+No saved hosts	Keng gespäichert Hosten
+Add a host in the SSH menu first	Setzt fir d'éischt en Host am SSH-Menü derbäi
+That host name was rejected	Deen Hostnumm gouf refuséiert
+The identity file is missing	Den Identitéitsfichier feelt
+…working	…leeft
+.. (up)	.. (erop)
+Refresh	Aktualiséieren
+Upload file…	Fichier eroplueden…
+No local folder known	De lokalen Dossier ass net bekannt
+Open a folder in the pane first	Maacht fir d'éischt en Dossier am Beräich op
+That file name was rejected	Dee Fichiersnumm gouf refuséiert
+That file does not exist	Dee Fichier gëtt et net
+Could not find the SFTP client	SFTP-Client net fonnt
+The client comes from the system directory	De Client kënnt aus dem Systemdossier
+Timed out (30 s)	Zäit ofgelaf (30 s)
+Could not start the SFTP run	SFTP konnt net gestart ginn
+The connection failed	Verbindung feelgeschloen
+SFTP failed	SFTP feelgeschloen
+Downloaded	Erofgelueden
+Uploaded	Eropgelueden
+That forward was rejected	Déi Weiderleedung gouf refuséiert
+Could not find the OpenSSH client	OpenSSH-Client net fonnt
+Could not start the forward	D'Weiderleedung konnt net gestart ginn
+Edit forwards in config.json	Weiderleedungen an config.json beaarbechten
+Could not find the home folder	Perséinlechen Dossier net fonnt
+Could not create the SSH config file	SSH-Konfiguratiounsfichier konnt net erstallt ginn
+Could not locate the session file	Sëtzungsfichier net fonnt
+Could not open the session file	Sëtzungsfichier konnt net opgemaach ginn
+That identity path was rejected	Deen Identitéitspad gouf refuséiert
+Could not start the connection	D'Verbindung konnt net gestart ginn
+No detached sessions	Keng ofgetrennte Sëtzungen
+timeout	Zäit ofgelaf
+Could not save the session	D'Sëtzung konnt net gespäichert ginn
+Command finished	Befeel fäerdeg
+Bayan — test notification (M19)	Bayan — Testnotifikatioun (M19)
+Session	Sëtzung
+Allow clipboard read?	D'Liese vun der Tëschenoflag erlaben?
+History saved	Verlaf gespäichert
+Could not export history	Verlaf konnt net exportéiert ginn
+Send clipboard text to this pane once; it may reach a remote host.	Den Text aus der Tëschenoflag eemol un dëse Beräich schécken; hie kann en Host an der Distanz erreechen.
+Clipboard too large	Tëschenoflag ze grouss
+Limit is 64 KiB; nothing was sent.	D'Limitt ass 64 KiB; näischt gouf geschéckt.
+ — scroll to the end	 — bis un d'Enn scrollen
+Could not approve the script	De Skript konnt net guttgeheescht ginn
+Lua did not run	Lua gouf net ausgefouert
+The connection dropped	D'Verbindung ass ofgebrach
+Delete	Läschen
+Save current layout…	Aktuelle Layout späicheren…
+Edit before sending	Virum Schécke beaarbechten
+Enter send · Esc back · Shift+Enter new line	Enter schécken · Esc zréck · Shift+Enter nei Zeil
+Run this Lua script?	Dëse Lua-Skript ausféieren?
+Reconnect SSH?	SSH nei verbannen?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter confirméieren · Esc ofbriechen · Ctrl+E beaarbechten
+Bayan — trigger	Bayan — Ausléiser
+Forward ended	Weiderleedung ass eriwwer
+Could not send input	D'Agab konnt net geschéckt ginn
+Bayan — alert	Bayan — Warnung
+Reconnecting	Verbënnt nei
+No editor under Program Files	Keen Editor an Program Files
+Bayan could not run	Bayan konnt net ausgefouert ginn
+Control API	Steierungs-API (Control API)
+Detach session	Sëtzung oftrennen
+Reconnect	Nei verbannen
+End session	Sëtzung ophalen
+Base64 encode	Als Base64 kodéieren
+Base64 decode	Base64 dekodéieren
+PowerShell single-quote	Einfach Unféierungszeeche fir PowerShell
+POSIX single-quote	Einfach Unféierungszeeche fir POSIX
+JSON string escape	An eng JSON-Zeechekette ëmwandelen
+Invalid Base64 text	Ongültege Base64-Text
+The decoded bytes are not UTF-8 text	Déi dekodéiert Bytes si keen UTF-8-Text
+Appearance	Ausgesinn
+Behavior	Verhalen
+Notifications	Notifikatiounen
+System	System
+Theme	Theme
+Font	Schrëft
+Font size	Schrëftgréisst
+Arabic font	Arabesch Schrëft
+Cursor	Cursor
+Cursor blink	Blénkende Cursor
+Scrollback (new tabs)	Verlaf (nei Tabs)
+Padding	Bannenzege Rand
+Window opacity	Fënsterdeckkraaft
+Copy on select	Beim Auswielen kopéieren
+Ligatures	Ligaturen
+Bell	Klack
+Notify when commands finish	Bescheed soen, wa Befeeler fäerdeg sinn
+Shell (new tabs)	Shell (nei Tabs)
+Hide the bar with one tab	Leescht bei engem Tab verstoppen
+Confirm close while a command runs	Zoumaache confirméieren, wann e Befeel leeft
+Scroll speed	Scrollgeschwindegkeet
+Trim trailing space on copy	Leerzeechen um Enn beim Kopéieren ewechhuelen
+Large-paste warn limit	Warngrenz beim Apechen
+New tab position	Plaz vum neien Tab
+Startup mode	Startmodus
+Always on top	Ëmmer uewen
+Dim inactive panes	Inaktiv Beräicher ofdäischteren
+Cursor thickness	Cursordéckt
+Cursor color	Cursorfaarf
+Unfocused cursor	Cursor ouni Fokus
+Pane border thickness	Randdéckt vun de Beräicher
+Startup directory	Startdossier
+Middle-click paste	Mat Mëttelklick apechen
+Hide mouse while typing	Maus beim Tippe verstoppen
+Bold as bright	Fett an helle Faarwen
+Minimum contrast	Mindestkontrast
+Alt-screen scroll	Scrollen am alternativen Ecran
+Focus follows mouse	Fokus follegt der Maus
+Startup columns	Kolonne beim Start
+Startup rows	Zeile beim Start
+Tab title	Tab-Titel
+Line height	Zeilenhéicht
+Bold weight	Fettdéckt
+Digit shaping	Form vun den Zifferen
+System theme	Systemtheme
+No results · Esc close	Keng Resultater · Esc zoumaachen
+End	Um Enn
+After current	No dem aktuellen
+Normal	Normal
+Maximized	Maximiséiert
+Fullscreen	Vollbild
+None	Keen
+Hollow	Huel
+Folder	Dossier
+Command	Befeel
+Shell	Shell
+Arabic	Arabesch
+Context	Kontext
+Shortcuts	Ofkierzungen
+Search settings…	Astellunge sichen…
+Silent	Roueg
+Sound	Toun
+Alert	Warnung
+Click to change · Esc closes	Klickt fir ze änneren · Esc mécht zou
+Search…	Sichen…
+Press the new shortcut…	Dréckt déi nei Ofkierzung…
+Enter change · Delete default · Esc close	Enter änneren · Delete Standard · Esc zoumaachen
+Command palette	Befeelspalett
+Search for a command or shell…	Befeel oder Shell sichen…
+Prompt style — live preview	Prompt-Stil — Live-Virschau
+(could not render)	(konnt net gewise ginn)
+Enter apply · ↑↓ move · Esc close	Enter uwenden · ↑↓ bewegen · Esc zoumaachen
+Closing stops the running commands.	Zoumaache stoppt lafend Befeeler.
+Close · Enter	Zoumaachen · Enter
+Keep · Esc	Behalen · Esc
+Enter or Esc closes	Enter oder Esc mécht zou
+Enter confirm   ·   Esc cancel	Enter confirméieren   ·   Esc ofbriechen
+Tabs	Tabs
+Pane	Beräich
+Menu	Menü
+New output	Nei Ausgab
+Confirm paste	Apeche confirméieren
+Command failed	Befeel feelgeschloen
+Command ended	Befeel fäerdeg
+Long output; review the document to read it	Laang Ausgab; liest se am Dokument
+PowerShell (fast)	PowerShell (séier)
+Open SSH	SSH opmaachen
+Contains Enter	Enthält Enter
+Contains Enter and control characters	Enthält Enter a Kontrollzeechen
+Text is over the limit	Den Text ass iwwer der Limitt
+Not at the prompt	Net um Prompt
+A full-screen program is running	E Vollbildprogramm leeft
+Dark	Däischter
+Light	Hell
+Alert from the program	Warnung vum Programm
+Green	Gréng
+Cyan	Cyan
+Red	Rout
+Yellow	Giel
+Magenta	Magenta
+Orange	Orange
+White	Wäiss
+BiDi mode: {which}	BiDi-Modus: {which}
+Add “{token}” and connect	„{token}“ derbäisetzen a verbannen
+Telnet to {token}	Telnet op {token}
+Upload “{path}”	„{path}“ eroplueden
+Name the tab “{name}”	Tab „{name}“ nennen
+Name the group “{name}”	Grupp „{name}“ nennen
+Move tab to “{label}”	Tab op „{label}“ réckelen
+ — goes to {n} panes	 — geet un {n} Beräicher
+“{name}” already uses this shortcut	„{name}“ benotzt dës Ofkierzung schonn
+{n} results · Enter run · ↑↓ move · Esc close	{n} Resultater · Enter ausféieren · ↑↓ bewegen · Esc zoumaachen
+Paste {lines} ({chars})?	{lines} Zeilen apechen ({chars} Zeechen)?
+Pane {n}	Beräich {n}
+“{cmd}” is still running — close the pane?	„{cmd}“ leeft nach — Beräich zoumaachen?
+{n} command(s) still running — close the tab?	{n} Befeeler lafen nach — Tab zoumaachen?
+{n} command(s) still running — close Bayan?	{n} Befeeler lafen nach — Bayan zoumaachen?
+exit code {n}	Exitcode {n}
+no exit code	keen Exitcode
+… {n} earlier lines	… {n} viregt Zeilen
+The file changed and needs approval again.	De Fichier huet geännert a muss nei guttgeheescht ginn.
+Lua scripts and plugins are off because this window runs as administrator.	Lua-Skripter a -Pluginen sinn aus, well dës Fënster als Administrateur leeft.
+The script went over its time or instruction limit.	De Skript huet d'Zäit- oder Instruktiounslimitt iwwerschratt.
+The script went over its memory limit.	De Skript huet d'Späicherlimitt iwwerschratt.
+The script has a syntax error.	De Skript huet e Syntaxfeeler.
+A symbolic link will not be run.	E symbolesche Link gëtt net ausgefouert.
+The script could not run. Details are in lua.log.	De Skript konnt net ausgefouert ginn. Detailer stinn an lua.log.
+Open Bayan here	Bayan hei opmaachen
+More commands…	Méi Befeeler…
+Open the session file	Sëtzungsfichier opmaachen
+More settings	Méi Astellungen
+Fewer settings	Manner Astellungen
+All tabs	All Tabs
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Wëllkomm bei Bayan. Rietsklick fir de Menü · Ctrl+Shift+P fir all Befeeler · ⚙ fir d'Astellungen

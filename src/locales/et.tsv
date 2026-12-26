@@ -1,0 +1,353 @@
+# English<TAB>et. One line per string; see src/lang.rs.
+off	väljas
+alt screen	alternatiivne ekraan
+full	täielik
+scrollback for new panes	uute paanide ajalugu
+shell for new tabs	uute kaartide kest
+restore tabs on next launch	kaartide taastamine järgmisel käivitusel
+plugins after restart	pistikprogrammid pärast taaskäivitust
+kitty keyboard protocol for new panes	kitty klaviatuuriprotokoll uutele paanidele
+Takes effect later:	Jõustub hiljem:
+Could not read settings; keeping the last good ones	Sätteid ei saanud lugeda; kasutusel on viimased kehtivad
+Copy mode: v select · y copy · Esc exit	Kopeerimisrežiim: v vali · y kopeeri · Esc välju
+Administrator	Administraator
+Administrator window	Administraatori aken
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Pistikprogramme, salvestatud seanssi, viiba kujundust ning määratud kesta ja redaktorit ei kasutata. Viiba valija pole saadaval.
+The prompt picker is not available in an administrator window.	Viiba valija pole administraatori aknas saadaval.
+Group	Rühm
+Minimize	Minimeeri
+Maximize	Maksimeeri
+Close	Sulge
+Previous tab	Eelmine kaart
+Next tab	Järgmine kaart
+New tab	Uus kaart
+Shell menu	Kestade menüü
+Settings	Sätted
+Auto	Automaatne
+Default	Vaikimisi
+New window	Uus aken
+Run as administrator	Käivita administraatorina
+Close pane	Sulge paan
+Search	Otsi
+Copy selection	Kopeeri valik
+Select All	Vali kõik
+Paste	Kleebi
+Split: side by side	Jaga: kõrvuti
+Pane below	Paan alla
+Agent cockpit	Agentide ülevaade
+Previous command	Eelmine käsk
+Next command	Järgmine käsk
+Claude mode	Claude'i režiim
+BiDi mode	BiDi režiim
+Reset keyboard	Lähtesta klaviatuur
+Rename tab	Nimeta kaart ümber
+Type to all panes	Kirjuta kõigisse paanidesse
+Zoom pane	Suurenda paani
+Equalize pane sizes	Võrdsusta paanid
+Copy last output	Kopeeri viimane väljund
+Pause output	Peata väljund
+Open Quickly	Kiiravamine
+Search all tabs	Otsi kõigist kaartidest
+New group	Uus rühm
+Next group	Järgmine rühm
+Previous group	Eelmine rühm
+Copy mode	Kopeerimisrežiim
+Search regular expression	Otsi regulaaravaldist
+Copy clean	Kopeeri vorminguta
+Export pane history	Ekspordi paani ajalugu
+Export history with timestamps	Ekspordi ajalugu koos aegadega
+Full screen	Täisekraan
+Clear scrollback	Tühjenda ajalugu
+Reset terminal modes	Lähtesta terminali režiimid
+Duplicate tab	Tee kaardist koopia
+Move tab left	Nihuta kaart vasakule
+Move tab right	Nihuta kaart paremale
+Hint jump	Hüppa lingile
+Open links and files from a non-administrator window	Ava lingid ja failid administraatoriõigusteta aknast
+Scheme not allowed	Skeem pole lubatud
+Contains control characters	Sisaldab juhtmärke
+Link is over the limit	Link on liiga pikk
+Empty link	Tühi link
+File path not accepted	Failiteed ei aktsepteerita
+Could not open the editor	Redaktorit ei saanud avada
+File not found	Faili ei leitud
+File is not on a local disk	Fail ei asu kohalikul kettal
+Check the host	Kontrolli hosti
+Check before opening	Kontrolli enne avamist
+Link refused	Link lükati tagasi
+Enter opens · Esc closes	Enter avab · Esc sulgeb
+Enter closes · Esc closes	Enter sulgeb · Esc sulgeb
+Run a Lua script	Käivita Lua skript
+bytes	baiti
+invalid pattern	vigane muster
+no matches	vasteid pole
+Session file was corrupt; backed up and started fresh	Seansifail oli rikutud; sellest tehti varukoopia ja alustati uuesti
+Unzoom pane	Taasta paani suurus
+Stop typing to all panes	Lõpeta kõigisse paanidesse kirjutamine
+New tab with shell…	Uus kaart kestaga…
+default	vaikimisi
+SSH identity	SSH identiteet
+SSH identity…	SSH identiteet…
+current	praegune
+no key pairs in ~/.ssh	kaustas ~/.ssh pole võtmepaare
+Default identity (agent / config)	Vaikeidentiteet (agent / konfiguratsioon)
+Open ~/.ssh/config — add a Host line	Ava ~/.ssh/config — lisa rida Host
+Open config.json — the ssh_hosts list	Ava config.json — loend ssh_hosts
+Add a host now… — saved to config.json	Lisa host kohe… — salvestatakse faili config.json
+Back to the folder name	Tagasi kausta nimele
+Back to the group number	Tagasi rühma numbrile
+Move tab to a new group	Vii kaart uude rühma
+Rename group	Nimeta rühm ümber
+Plugin	Pistikprogramm
+Snippets	Tekstilõigud
+Browse files (SFTP)	Sirvi faile (SFTP)
+Port forwards	Pordisuunamised
+A plugin wants to type text	Pistikprogramm soovib teksti sisestada
+Clipboard is empty — copy some text first	Lõikelaud on tühi — kopeeri esmalt teksti
+Pinned tab	Kinnitatud kaart
+Pinned command	Kinnitatud käsk
+Insert Claude command — claude	Sisesta Claude'i käsk — claude
+Continue Claude conversation — claude --continue	Jätka Claude'i vestlust — claude --continue
+Copy	Kopeeri
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Sättefail muutis paneelil muudetud väärtust; nüüd kehtib faili väärtus.
+Home	Kodukaust
+Transparency	Läbipaistvus
+Transparency applies after restart	Läbipaistvus rakendub pärast taaskäivitust
+Notifications on	Teavitused sees
+This is how a finished-command notification looks	Selline näeb välja lõpetatud käsu teavitus
+No local folder to search	Pole kohalikku kausta, kust otsida
+Open a pane in a folder first	Ava esmalt paan mõnes kaustas
+Could not start the search	Otsingut ei saanud alustada
+No matches	Vasteid pole
+Searching…	Otsimine…
+More matches — narrow the search	Vasteid on rohkem — täpsusta otsingut
+Paste history	Kleepimiste ajalugu
+Paste transform	Teisenda ja kleebi
+Search project files	Otsi projekti failidest
+Saved layouts	Salvestatud paigutused
+Telnet connect…	Telnet-ühendus…
+Open folder	Ava kaust
+History	Ajalugu
+Save as	Salvesta nimega
+Could not start the shell	Kesta ei saanud käivitada
+Insert a snippet from the palette	Sisesta tekstilõik paletist
+Insert from paste history	Sisesta kleepimiste ajaloost
+Insert a command from the palette	Sisesta käsk paletist
+Could not open a new window	Uut akent ei saanud avada
+A shortcut needs Ctrl, Alt or an F key	Otsetee vajab klahvi Ctrl, Alt või F
+Settings are not saved from an administrator window.	Administraatori aknast sätteid ei salvestata.
+Could not save settings	Sätteid ei saanud salvestada
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Paranda config.json. Bayan kasutab viimaseid kehtivaid sätteid ja laadib faili uuesti, kui see on korras.
+Could not load settings	Sätteid ei saanud laadida
+idle	jõude
+panes	paani
+No saved snippets	Salvestatud tekstilõike pole
+Add a snippet in config.json	Lisa tekstilõik faili config.json
+No paste history yet	Kleepimiste ajalugu veel pole
+Paste some text first and it is remembered here	Kleebi teksti ja see jäetakse siin meelde
+Paste transform failed	Teisendamine nurjus
+No saved hosts	Salvestatud hoste pole
+Add a host in the SSH menu first	Lisa esmalt host menüüs SSH
+That host name was rejected	See hostinimi lükati tagasi
+The identity file is missing	Identiteedifail puudub
+…working	…töös
+.. (up)	.. (üles)
+Refresh	Värskenda
+Upload file…	Laadi fail üles…
+No local folder known	Kohalik kaust pole teada
+Open a folder in the pane first	Ava esmalt paanis kaust
+That file name was rejected	See failinimi lükati tagasi
+That file does not exist	Seda faili pole olemas
+Could not find the SFTP client	SFTP klienti ei leitud
+The client comes from the system directory	Klient pärineb süsteemikaustast
+Timed out (30 s)	Aeg sai läbi (30 s)
+Could not start the SFTP run	SFTP käivitamine ei õnnestunud
+The connection failed	Ühendus nurjus
+SFTP failed	SFTP nurjus
+Downloaded	Alla laaditud
+Uploaded	Üles laaditud
+That forward was rejected	See suunamine lükati tagasi
+Could not find the OpenSSH client	OpenSSH klienti ei leitud
+Could not start the forward	Suunamist ei saanud käivitada
+Edit forwards in config.json	Muuda suunamisi failis config.json
+Could not find the home folder	Kodukausta ei leitud
+Could not create the SSH config file	SSH konfiguratsioonifaili ei saanud luua
+Could not locate the session file	Seansifaili ei leitud
+Could not open the session file	Seansifaili ei saanud avada
+That identity path was rejected	See identiteedi tee lükati tagasi
+Could not start the connection	Ühendust ei saanud alustada
+No detached sessions	Lahti ühendatud seansse pole
+timeout	aeg sai läbi
+Could not save the session	Seanssi ei saanud salvestada
+Command finished	Käsk on lõpetatud
+Bayan — test notification (M19)	Bayan — prooviteavitus (M19)
+Session	Seanss
+Allow clipboard read?	Kas lubada lõikelaua lugemine?
+History saved	Ajalugu on salvestatud
+Could not export history	Ajalugu ei saanud eksportida
+Send clipboard text to this pane once; it may reach a remote host.	Saada lõikelaua tekst sellele paanile üks kord; see võib jõuda kaughostini.
+Clipboard too large	Lõikelaud on liiga suur
+Limit is 64 KiB; nothing was sent.	Piirang on 64 KiB; midagi ei saadetud.
+ — scroll to the end	 — keri lõpuni
+Could not approve the script	Skripti ei saanud heaks kiita
+Lua did not run	Lua ei käivitunud
+The connection dropped	Ühendus katkes
+Delete	Kustuta
+Save current layout…	Salvesta praegune paigutus…
+Edit before sending	Muuda enne saatmist
+Enter send · Esc back · Shift+Enter new line	Enter saada · Esc tagasi · Shift+Enter uus rida
+Run this Lua script?	Kas käivitada see Lua skript?
+Reconnect SSH?	Kas ühendada SSH uuesti?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter kinnita · Esc loobu · Ctrl+E muuda
+Bayan — trigger	Bayan — päästik
+Forward ended	Suunamine lõppes
+Could not send input	Sisendit ei saanud saata
+Bayan — alert	Bayan — hoiatus
+Reconnecting	Uuesti ühendamine
+No editor under Program Files	Kaustas Program Files pole redaktorit
+Bayan could not run	Bayanit ei saanud käivitada
+Control API	Juhtliides (Control API)
+Detach session	Ühenda seanss lahti
+Reconnect	Ühenda uuesti
+End session	Lõpeta seanss
+Base64 encode	Kodeeri: Base64
+Base64 decode	Dekodeeri: Base64
+PowerShell single-quote	PowerShelli ülakomad
+POSIX single-quote	Ülakomad: POSIX
+JSON string escape	Teisenda stringiks: JSON
+Invalid Base64 text	Vigane Base64 tekst
+The decoded bytes are not UTF-8 text	Dekodeeritud baidid pole UTF-8 tekst
+Appearance	Välimus
+Behavior	Käitumine
+Notifications	Teavitused
+System	Süsteem
+Theme	Kujundus
+Font	Font
+Font size	Fondi suurus
+Arabic font	Araabia font
+Cursor	Kursor
+Cursor blink	Vilkuv kursor
+Scrollback (new tabs)	Ajalugu (uued kaardid)
+Padding	Sisemine veeris
+Window opacity	Akna katvus
+Copy on select	Kopeeri valimisel
+Ligatures	Ligatuurid
+Bell	Helisignaal
+Notify when commands finish	Teavita, kui käsud lõpevad
+Shell (new tabs)	Kest (uued kaardid)
+Hide the bar with one tab	Peida riba ühe kaardiga
+Confirm close while a command runs	Kinnita sulgemine, kui käsk töötab
+Scroll speed	Kerimiskiirus
+Trim trailing space on copy	Eemalda kopeerimisel lõputühikud
+Large-paste warn limit	Kleepimishoiatuse piir
+New tab position	Uue kaardi asukoht
+Startup mode	Käivitusrežiim
+Always on top	Alati pealmine
+Dim inactive panes	Tuhmista passiivsed paanid
+Cursor thickness	Kursori paksus
+Cursor color	Kursori värv
+Unfocused cursor	Fookuseta kursor
+Pane border thickness	Paani äärise paksus
+Startup directory	Alguskaust
+Middle-click paste	Kleebi keskmise klõpsuga
+Hide mouse while typing	Peida hiir kirjutamisel
+Bold as bright	Rasvane eredates värvides
+Minimum contrast	Vähim kontrast
+Alt-screen scroll	Kerimine alternatiivsel ekraanil
+Focus follows mouse	Fookus järgib hiirt
+Startup columns	Veerud käivitusel
+Startup rows	Read käivitusel
+Tab title	Kaardi pealkiri
+Line height	Reakõrgus
+Bold weight	Rasvase paksus
+Digit shaping	Numbrite kuju
+System theme	Süsteemi kujundus
+No results · Esc close	Tulemusi pole · Esc sulge
+End	Lõppu
+After current	Praeguse järele
+Normal	Tavaline
+Maximized	Maksimeeritud
+Fullscreen	Täisekraan
+None	Puudub
+Hollow	Õõnes
+Folder	Kaust
+Command	Käsk
+Shell	Kest
+Arabic	Araabia
+Context	Kontekst
+Shortcuts	Otseteed
+Search settings…	Otsi sätteid…
+Silent	Vaikne
+Sound	Heli
+Alert	Hoiatus
+Click to change · Esc closes	Muutmiseks klõpsa · Esc sulgeb
+Search…	Otsi…
+Press the new shortcut…	Vajuta uut otseteed…
+Enter change · Delete default · Esc close	Enter muuda · Delete vaikimisi · Esc sulge
+Command palette	Käsupalett
+Search for a command or shell…	Otsi käsku või kesta…
+Prompt style — live preview	Viiba stiil — reaalajas eelvaade
+(could not render)	(ei saanud kuvada)
+Enter apply · ↑↓ move · Esc close	Enter rakenda · ↑↓ liigu · Esc sulge
+Closing stops the running commands.	Sulgemine peatab töötavad käsud.
+Close · Enter	Sulge · Enter
+Keep · Esc	Jäta alles · Esc
+Enter or Esc closes	Enter või Esc sulgeb
+Enter confirm   ·   Esc cancel	Enter kinnita   ·   Esc loobu
+Tabs	Kaardid
+Pane	Paan
+Menu	Menüü
+New output	Uus väljund
+Confirm paste	Kinnita kleepimine
+Command failed	Käsk nurjus
+Command ended	Käsk lõppes
+Long output; review the document to read it	Pikk väljund; loe seda dokumendist
+PowerShell (fast)	PowerShell (kiire)
+Open SSH	Ava SSH
+Contains Enter	Sisaldab: Enter
+Contains Enter and control characters	Sisaldab: Enter ja juhtmärgid
+Text is over the limit	Tekst ületab piirangu
+Not at the prompt	Pole viiba juures
+A full-screen program is running	Töötab täisekraanprogramm
+Dark	Tume
+Light	Hele
+Alert from the program	Hoiatus programmilt
+Green	Roheline
+Cyan	Tsüaan
+Red	Punane
+Yellow	Kollane
+Magenta	Magenta
+Orange	Oranž
+White	Valge
+BiDi mode: {which}	BiDi režiim: {which}
+Add “{token}” and connect	Lisa „{token}“ ja ühenda
+Telnet to {token}	Telnet: {token}
+Upload “{path}”	Laadi üles „{path}“
+Name the tab “{name}”	Pane kaardi nimeks „{name}“
+Name the group “{name}”	Pane rühma nimeks „{name}“
+Move tab to “{label}”	Vii kaart rühma „{label}“
+ — goes to {n} panes	 — läheb {n} paanile
+“{name}” already uses this shortcut	„{name}“ juba kasutab seda otseteed
+{n} results · Enter run · ↑↓ move · Esc close	{n} tulemust · Enter käivita · ↑↓ liigu · Esc sulge
+Paste {lines} ({chars})?	Kas kleepida {lines} rida ({chars} märki)?
+Pane {n}	Paan {n}
+“{cmd}” is still running — close the pane?	„{cmd}“ töötab veel — kas sulgeda paan?
+{n} command(s) still running — close the tab?	{n} käsku töötab veel — kas sulgeda kaart?
+{n} command(s) still running — close Bayan?	{n} käsku töötab veel — kas sulgeda Bayan?
+exit code {n}	väljumiskood {n}
+no exit code	väljumiskoodi pole
+… {n} earlier lines	… {n} varasemat rida
+The file changed and needs approval again.	Fail muutus ja vajab uut heakskiitu.
+Lua scripts and plugins are off because this window runs as administrator.	Lua skriptid ja pistikprogrammid on väljas, sest aken töötab administraatorina.
+The script went over its time or instruction limit.	Skript ületas aja- või käsupiirangu.
+The script went over its memory limit.	Skript ületas mälupiirangu.
+The script has a syntax error.	Skriptis on süntaksiviga.
+A symbolic link will not be run.	Sümbollinki ei käivitata.
+The script could not run. Details are in lua.log.	Skripti ei saanud käivitada. Üksikasjad on failis lua.log.
+Open Bayan here	Ava Bayan siin
+More commands…	Rohkem käske…
+Open the session file	Ava seansifail
+More settings	Rohkem sätteid
+Fewer settings	Vähem sätteid
+All tabs	Kõik kaardid
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Tere tulemast Bayanisse. Menüü avab paremklõps · Ctrl+Shift+P kõik käsud · ⚙ sätted

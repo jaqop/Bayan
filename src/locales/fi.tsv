@@ -1,0 +1,353 @@
+# English<TAB>fi. One line per string; see src/lang.rs.
+off	pois
+alt screen	vaihtoehtoinen näyttö
+full	täysi
+scrollback for new panes	uusien ruutujen historia
+shell for new tabs	uusien välilehtien komentotulkki
+restore tabs on next launch	välilehtien palautus seuraavassa käynnistyksessä
+plugins after restart	lisäosat uudelleenkäynnistyksen jälkeen
+kitty keyboard protocol for new panes	kitty-näppäimistöprotokolla uusille ruuduille
+Takes effect later:	Tulee voimaan myöhemmin:
+Could not read settings; keeping the last good ones	Asetuksia ei voitu lukea; viimeksi kelvolliset pidetään
+Copy mode: v select · y copy · Esc exit	Kopiointitila: v valitse · y kopioi · Esc poistu
+Administrator	Järjestelmänvalvoja
+Administrator window	Järjestelmänvalvojan ikkuna
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Lisäosia, tallennettua istuntoa, kehotteen teemaa eikä määritettyä komentotulkkia ja editoria käytetä. Kehotteen valitsin ei ole käytettävissä.
+The prompt picker is not available in an administrator window.	Kehotteen valitsin ei ole käytettävissä järjestelmänvalvojan ikkunassa.
+Group	Ryhmä
+Minimize	Pienennä
+Maximize	Suurenna
+Close	Sulje
+Previous tab	Edellinen välilehti
+Next tab	Seuraava välilehti
+New tab	Uusi välilehti
+Shell menu	Komentotulkkivalikko
+Settings	Asetukset
+Auto	Automaattinen
+Default	Oletus
+New window	Uusi ikkuna
+Run as administrator	Suorita järjestelmänvalvojana
+Close pane	Sulje ruutu
+Search	Etsi
+Copy selection	Kopioi valinta
+Select All	Valitse kaikki
+Paste	Liitä
+Split: side by side	Jaa: vierekkäin
+Pane below	Ruutu alle
+Agent cockpit	Agenttinäkymä
+Previous command	Edellinen komento
+Next command	Seuraava komento
+Claude mode	Claude-tila
+BiDi mode	BiDi-tila
+Reset keyboard	Palauta näppäimistö
+Rename tab	Nimeä välilehti uudelleen
+Type to all panes	Kirjoita kaikkiin ruutuihin
+Zoom pane	Suurenna ruutu
+Equalize pane sizes	Tasaa ruutujen koot
+Copy last output	Kopioi viimeisin tuloste
+Pause output	Keskeytä tuloste
+Open Quickly	Pika-avaus
+Search all tabs	Etsi kaikista välilehdistä
+New group	Uusi ryhmä
+Next group	Seuraava ryhmä
+Previous group	Edellinen ryhmä
+Copy mode	Kopiointitila
+Search regular expression	Etsi säännöllisellä lausekkeella
+Copy clean	Kopioi siistittynä
+Export pane history	Vie ruudun historia
+Export history with timestamps	Vie historia aikoineen
+Full screen	Koko näyttö
+Clear scrollback	Tyhjennä historia
+Reset terminal modes	Palauta päätteen tilat
+Duplicate tab	Monista välilehti
+Move tab left	Siirrä välilehti vasemmalle
+Move tab right	Siirrä välilehti oikealle
+Hint jump	Siirry linkkiin
+Open links and files from a non-administrator window	Avaa linkit ja tiedostot ikkunasta, jolla ei ole järjestelmänvalvojan oikeuksia
+Scheme not allowed	Skeemaa ei sallita
+Contains control characters	Sisältää ohjausmerkkejä
+Link is over the limit	Linkki on liian pitkä
+Empty link	Tyhjä linkki
+File path not accepted	Tiedostopolkua ei hyväksytä
+Could not open the editor	Editoria ei voitu avata
+File not found	Tiedostoa ei löydy
+File is not on a local disk	Tiedosto ei ole paikallisella levyllä
+Check the host	Tarkista isäntä
+Check before opening	Tarkista ennen avaamista
+Link refused	Linkki hylättiin
+Enter opens · Esc closes	Enter avaa · Esc sulkee
+Enter closes · Esc closes	Enter sulkee · Esc sulkee
+Run a Lua script	Suorita Lua-skripti
+bytes	tavua
+invalid pattern	virheellinen lauseke
+no matches	ei osumia
+Session file was corrupt; backed up and started fresh	Istuntotiedosto oli vioittunut; siitä tehtiin varmuuskopio ja aloitettiin alusta
+Unzoom pane	Palauta ruudun koko
+Stop typing to all panes	Lopeta kirjoitus kaikkiin ruutuihin
+New tab with shell…	Uusi välilehti komentotulkilla…
+default	oletus
+SSH identity	SSH-identiteetti
+SSH identity…	SSH-identiteetti…
+current	nykyinen
+no key pairs in ~/.ssh	ei avainpareja kansiossa ~/.ssh
+Default identity (agent / config)	Oletusidentiteetti (agentti / määritys)
+Open ~/.ssh/config — add a Host line	Avaa ~/.ssh/config — lisää Host-rivi
+Open config.json — the ssh_hosts list	Avaa config.json — luettelo ssh_hosts
+Add a host now… — saved to config.json	Lisää isäntä nyt… — tallennetaan: config.json
+Back to the folder name	Palaa kansion nimeen
+Back to the group number	Palaa ryhmän numeroon
+Move tab to a new group	Siirrä välilehti uuteen ryhmään
+Rename group	Nimeä ryhmä uudelleen
+Plugin	Lisäosa
+Snippets	Katkelmat
+Browse files (SFTP)	Selaa tiedostoja (SFTP)
+Port forwards	Porttiohjaukset
+A plugin wants to type text	Lisäosa haluaa kirjoittaa tekstiä
+Clipboard is empty — copy some text first	Leikepöytä on tyhjä — kopioi ensin tekstiä
+Pinned tab	Kiinnitetty välilehti
+Pinned command	Kiinnitetty komento
+Insert Claude command — claude	Lisää Claude-komento — claude
+Continue Claude conversation — claude --continue	Jatka Claude-keskustelua — claude --continue
+Copy	Kopioi
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Asetustiedosto muutti paneelissa muokattua arvoa; tiedoston arvo on nyt voimassa.
+Home	Kotikansio
+Transparency	Läpinäkyvyys
+Transparency applies after restart	Läpinäkyvyys tulee voimaan uudelleenkäynnistyksen jälkeen
+Notifications on	Ilmoitukset päällä
+This is how a finished-command notification looks	Tältä valmistuneen komennon ilmoitus näyttää
+No local folder to search	Ei paikallista kansiota, josta etsiä
+Open a pane in a folder first	Avaa ensin ruutu kansiossa
+Could not start the search	Hakua ei voitu aloittaa
+No matches	Ei osumia
+Searching…	Etsitään…
+More matches — narrow the search	Lisää osumia — tarkenna hakua
+Paste history	Liittämishistoria
+Paste transform	Muunna ja liitä
+Search project files	Etsi projektin tiedostoista
+Saved layouts	Tallennetut asettelut
+Telnet connect…	Telnet-yhteys…
+Open folder	Avaa kansio
+History	Historia
+Save as	Tallenna nimellä
+Could not start the shell	Komentotulkkia ei voitu käynnistää
+Insert a snippet from the palette	Lisää katkelma paletista
+Insert from paste history	Lisää liittämishistoriasta
+Insert a command from the palette	Lisää komento paletista
+Could not open a new window	Uutta ikkunaa ei voitu avata
+A shortcut needs Ctrl, Alt or an F key	Pikanäppäin vaatii näppäimen Ctrl, Alt tai F
+Settings are not saved from an administrator window.	Asetuksia ei tallenneta järjestelmänvalvojan ikkunasta.
+Could not save settings	Asetuksia ei voitu tallentaa
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Korjaa config.json. Bayan pitää viimeksi kelvolliset asetukset ja lataa tiedoston uudelleen, kun se on kelvollinen.
+Could not load settings	Asetuksia ei voitu ladata
+idle	joutilas
+panes	ruutua
+No saved snippets	Ei tallennettuja katkelmia
+Add a snippet in config.json	Lisää katkelma tiedostoon config.json
+No paste history yet	Ei vielä liittämishistoriaa
+Paste some text first and it is remembered here	Liitä tekstiä, niin se muistetaan tässä
+Paste transform failed	Muunnos epäonnistui
+No saved hosts	Ei tallennettuja isäntiä
+Add a host in the SSH menu first	Lisää ensin isäntä SSH-valikossa
+That host name was rejected	Isäntänimi hylättiin
+The identity file is missing	Identiteettitiedosto puuttuu
+…working	…käynnissä
+.. (up)	.. (ylös)
+Refresh	Päivitä
+Upload file…	Lähetä tiedosto…
+No local folder known	Paikallista kansiota ei tunneta
+Open a folder in the pane first	Avaa ensin kansio ruudussa
+That file name was rejected	Tiedostonimi hylättiin
+That file does not exist	Tiedostoa ei ole
+Could not find the SFTP client	SFTP-asiakasta ei löydy
+The client comes from the system directory	Asiakasohjelma on järjestelmäkansiosta
+Timed out (30 s)	Aikakatkaisu (30 s)
+Could not start the SFTP run	SFTP ei käynnistynyt
+The connection failed	Yhteys epäonnistui
+SFTP failed	SFTP epäonnistui
+Downloaded	Ladattu
+Uploaded	Lähetetty
+That forward was rejected	Ohjaus hylättiin
+Could not find the OpenSSH client	OpenSSH-asiakasta ei löydy
+Could not start the forward	Ohjausta ei voitu käynnistää
+Edit forwards in config.json	Muokkaa ohjauksia tiedostossa config.json
+Could not find the home folder	Kotikansiota ei löydy
+Could not create the SSH config file	SSH-määritystiedostoa ei voitu luoda
+Could not locate the session file	Istuntotiedostoa ei löydy
+Could not open the session file	Istuntotiedostoa ei voitu avata
+That identity path was rejected	Identiteettipolku hylättiin
+Could not start the connection	Yhteyttä ei voitu aloittaa
+No detached sessions	Ei irrotettuja istuntoja
+timeout	aikakatkaisu
+Could not save the session	Istuntoa ei voitu tallentaa
+Command finished	Komento valmis
+Bayan — test notification (M19)	Bayan — testi-ilmoitus (M19)
+Session	Istunto
+Allow clipboard read?	Sallitaanko leikepöydän luku?
+History saved	Historia tallennettu
+Could not export history	Historiaa ei voitu viedä
+Send clipboard text to this pane once; it may reach a remote host.	Lähetä leikepöydän teksti tähän ruutuun kerran; se voi päätyä etäisännälle.
+Clipboard too large	Leikepöytä on liian suuri
+Limit is 64 KiB; nothing was sent.	Raja on 64 KiB; mitään ei lähetetty.
+ — scroll to the end	 — vieritä loppuun
+Could not approve the script	Skriptiä ei voitu hyväksyä
+Lua did not run	Luaa ei suoritettu
+The connection dropped	Yhteys katkesi
+Delete	Poista
+Save current layout…	Tallenna nykyinen asettelu…
+Edit before sending	Muokkaa ennen lähetystä
+Enter send · Esc back · Shift+Enter new line	Enter lähetä · Esc takaisin · Shift+Enter uusi rivi
+Run this Lua script?	Suoritetaanko tämä Lua-skripti?
+Reconnect SSH?	Yhdistetäänkö SSH uudelleen?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter vahvista · Esc peruuta · Ctrl+E muokkaa
+Bayan — trigger	Bayan — laukaisin
+Forward ended	Ohjaus päättyi
+Could not send input	Syötettä ei voitu lähettää
+Bayan — alert	Bayan — hälytys
+Reconnecting	Yhdistetään uudelleen
+No editor under Program Files	Ei editoria kansiossa Program Files
+Bayan could not run	Bayania ei voitu suorittaa
+Control API	Ohjausrajapinta (Control API)
+Detach session	Irrota istunto
+Reconnect	Yhdistä uudelleen
+End session	Lopeta istunto
+Base64 encode	Koodaa: Base64
+Base64 decode	Pura: Base64
+PowerShell single-quote	PowerShellin puolilainausmerkit
+POSIX single-quote	Puolilainausmerkit: POSIX
+JSON string escape	Muunna merkkijonoksi: JSON
+Invalid Base64 text	Virheellinen Base64-teksti
+The decoded bytes are not UTF-8 text	Puretut tavut eivät ole UTF-8-tekstiä
+Appearance	Ulkoasu
+Behavior	Toiminta
+Notifications	Ilmoitukset
+System	Järjestelmä
+Theme	Teema
+Font	Fontti
+Font size	Fonttikoko
+Arabic font	Arabialainen fontti
+Cursor	Kohdistin
+Cursor blink	Kohdistimen vilkkuminen
+Scrollback (new tabs)	Historia (uudet välilehdet)
+Padding	Reunukset
+Window opacity	Ikkunan peittävyys
+Copy on select	Kopioi valittaessa
+Ligatures	Ligatuurit
+Bell	Äänimerkki
+Notify when commands finish	Ilmoita komentojen valmistuttua
+Shell (new tabs)	Komentotulkki (uudet välilehdet)
+Hide the bar with one tab	Piilota palkki, kun välilehtiä on yksi
+Confirm close while a command runs	Vahvista sulkeminen komennon ollessa käynnissä
+Scroll speed	Vieritysnopeus
+Trim trailing space on copy	Poista rivien loppuvälit kopioitaessa
+Large-paste warn limit	Liittämisvaroituksen raja
+New tab position	Uuden välilehden paikka
+Startup mode	Käynnistystila
+Always on top	Aina päällimmäisenä
+Dim inactive panes	Himmennä muut ruudut
+Cursor thickness	Kohdistimen paksuus
+Cursor color	Kohdistimen väri
+Unfocused cursor	Kohdistin ilman kohdistusta
+Pane border thickness	Ruudun reunan paksuus
+Startup directory	Aloituskansio
+Middle-click paste	Liitä keskipainikkeella
+Hide mouse while typing	Piilota hiiri kirjoitettaessa
+Bold as bright	Lihavointi kirkkain värein
+Minimum contrast	Vähimmäiskontrasti
+Alt-screen scroll	Vieritys vaihtoehtoisella näytöllä
+Focus follows mouse	Kohdistus seuraa hiirtä
+Startup columns	Sarakkeita alussa
+Startup rows	Rivejä alussa
+Tab title	Välilehden otsikko
+Line height	Rivikorkeus
+Bold weight	Lihavoinnin vahvuus
+Digit shaping	Numeroiden muoto
+System theme	Järjestelmän teema
+No results · Esc close	Ei tuloksia · Esc sulje
+End	Loppuun
+After current	Nykyisen jälkeen
+Normal	Normaali
+Maximized	Suurennettu
+Fullscreen	Koko näyttö
+None	Ei mitään
+Hollow	Ontto
+Folder	Kansio
+Command	Komento
+Shell	Komentotulkki
+Arabic	Arabia
+Context	Konteksti
+Shortcuts	Pikanäppäimet
+Search settings…	Etsi asetuksia…
+Silent	Äänetön
+Sound	Ääni
+Alert	Hälytys
+Click to change · Esc closes	Muuta napsauttamalla · Esc sulkee
+Search…	Etsi…
+Press the new shortcut…	Paina uutta pikanäppäintä…
+Enter change · Delete default · Esc close	Enter muuta · Delete oletus · Esc sulje
+Command palette	Komentopaletti
+Search for a command or shell…	Etsi komentoa tai komentotulkkia…
+Prompt style — live preview	Kehotteen tyyli — reaaliaikainen esikatselu
+(could not render)	(ei voitu näyttää)
+Enter apply · ↑↓ move · Esc close	Enter käytä · ↑↓ siirry · Esc sulje
+Closing stops the running commands.	Sulkeminen pysäyttää käynnissä olevat komennot.
+Close · Enter	Sulje · Enter
+Keep · Esc	Pidä · Esc
+Enter or Esc closes	Enter tai Esc sulkee
+Enter confirm   ·   Esc cancel	Enter vahvista   ·   Esc peruuta
+Tabs	Välilehdet
+Pane	Ruutu
+Menu	Valikko
+New output	Uusi tuloste
+Confirm paste	Vahvista liittäminen
+Command failed	Komento epäonnistui
+Command ended	Komento päättyi
+Long output; review the document to read it	Pitkä tuloste; lue se asiakirjasta
+PowerShell (fast)	PowerShell (nopea)
+Open SSH	Avaa SSH
+Contains Enter	Sisältää merkin Enter
+Contains Enter and control characters	Sisältää: Enter ja ohjausmerkkejä
+Text is over the limit	Teksti ylittää rajan
+Not at the prompt	Ei kehotteessa
+A full-screen program is running	Koko näytön ohjelma on käynnissä
+Dark	Tumma
+Light	Vaalea
+Alert from the program	Hälytys ohjelmalta
+Green	Vihreä
+Cyan	Syaani
+Red	Punainen
+Yellow	Keltainen
+Magenta	Magenta
+Orange	Oranssi
+White	Valkoinen
+BiDi mode: {which}	BiDi-tila: {which}
+Add “{token}” and connect	Lisää ”{token}” ja yhdistä
+Telnet to {token}	Telnet: {token}
+Upload “{path}”	Lähetä ”{path}”
+Name the tab “{name}”	Anna välilehdelle nimi ”{name}”
+Name the group “{name}”	Anna ryhmälle nimi ”{name}”
+Move tab to “{label}”	Siirrä välilehti ryhmään ”{label}”
+ — goes to {n} panes	 — menee {n} ruutuun
+“{name}” already uses this shortcut	”{name}” käyttää jo tätä pikanäppäintä
+{n} results · Enter run · ↑↓ move · Esc close	{n} tulosta · Enter suorita · ↑↓ siirry · Esc sulje
+Paste {lines} ({chars})?	Liitetäänkö {lines} riviä ({chars} merkkiä)?
+Pane {n}	Ruutu {n}
+“{cmd}” is still running — close the pane?	”{cmd}” on käynnissä — suljetaanko ruutu?
+{n} command(s) still running — close the tab?	{n} komentoa käynnissä — suljetaanko välilehti?
+{n} command(s) still running — close Bayan?	{n} komentoa käynnissä — suljetaanko Bayan?
+exit code {n}	paluukoodi {n}
+no exit code	ei paluukoodia
+… {n} earlier lines	… {n} aiempaa riviä
+The file changed and needs approval again.	Tiedosto on muuttunut ja vaatii uuden hyväksynnän.
+Lua scripts and plugins are off because this window runs as administrator.	Lua-skriptit ja lisäosat ovat pois, koska ikkuna toimii järjestelmänvalvojana.
+The script went over its time or instruction limit.	Skripti ylitti aika- tai käskyrajansa.
+The script went over its memory limit.	Skripti ylitti muistirajansa.
+The script has a syntax error.	Skriptissä on syntaksivirhe.
+A symbolic link will not be run.	Symbolista linkkiä ei suoriteta.
+The script could not run. Details are in lua.log.	Skriptiä ei voitu suorittaa. Lisätietoja: lua.log.
+Open Bayan here	Avaa Bayan täällä
+More commands…	Lisää komentoja…
+Open the session file	Avaa istuntotiedosto
+More settings	Lisää asetuksia
+Fewer settings	Vähemmän asetuksia
+All tabs	Kaikki välilehdet
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Tervetuloa Bayaniin. Valikko oikealla painikkeella · Ctrl+Shift+P kaikki komennot · ⚙ asetukset

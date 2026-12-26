@@ -229,7 +229,7 @@ pub(crate) enum LeftPress {
     /// The gear opens settings: a click is layout-proof, unlike Ctrl+,.
     OpenSettings,
     /// The title-bar proxy icon opens session.json in the configured editor.
-    OpenSession,
+    AllTabs,
     /// The cockpit swallows the click: pick a row or dismiss.
     Cockpit(Option<usize>),
     Divider(usize),
@@ -291,7 +291,7 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
         return LeftPress::TabControl(control);
     }
     if h.session {
-        return LeftPress::OpenSession;
+        return LeftPress::AllTabs;
     }
     if h.gear {
         return LeftPress::OpenSettings;
@@ -429,7 +429,7 @@ impl App {
         }
         let pw = w.inner_size().width as usize;
         if r.settings_button_hit(pw, pos.x, pos.y)
-            || r.session_button_hit(pw, pos.x, pos.y)
+            || r.tabs_button_hit(pw, pos.x, pos.y)
             || r.tab_control_hit(pw, pos.x, pos.y).is_some()
         {
             return false;
@@ -500,7 +500,7 @@ impl App {
         (
             r.tab_control_hit(pw, pos.x, pos.y),
             r.settings_button_hit(pw, pos.x, pos.y),
-            r.session_button_hit(pw, pos.x, pos.y),
+            r.tabs_button_hit(pw, pos.x, pos.y),
         )
     }
 
@@ -935,12 +935,12 @@ mod tests {
     }
 
     #[test]
-    fn the_session_file_button_has_its_own_press_and_right_click_is_ignored() {
+    fn the_all_tabs_button_has_its_own_press_and_right_click_is_ignored() {
         let hits = Hits {
             session: true,
             ..Hits::default()
         };
-        assert_eq!(left_press(&hits), LeftPress::OpenSession);
+        assert_eq!(left_press(&hits), LeftPress::AllTabs);
         assert_eq!(right_press(&hits, false), RightPress::Ignore);
         let card = Hits {
             session: true,

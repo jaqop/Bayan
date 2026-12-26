@@ -1,0 +1,353 @@
+# English<TAB>pt-PT. One line per string; see src/lang.rs.
+off	desativado
+alt screen	ecrã alternativo
+full	completo
+scrollback for new panes	histórico dos novos painéis
+shell for new tabs	shell dos novos separadores
+restore tabs on next launch	restaurar os separadores no próximo arranque
+plugins after restart	plugins após reiniciar
+kitty keyboard protocol for new panes	protocolo de teclado kitty em novos painéis
+Takes effect later:	Terá efeito mais tarde:
+Could not read settings; keeping the last good ones	Não foi possível ler as definições; mantêm-se as últimas válidas
+Copy mode: v select · y copy · Esc exit	Modo de cópia: v selecionar · y copiar · Esc sair
+Administrator	Administrador
+Administrator window	Janela de administrador
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Os plugins, a sessão guardada, o tema do prompt e a shell e o editor configurados não são usados. O seletor de prompt não está disponível.
+The prompt picker is not available in an administrator window.	O seletor de prompt não está disponível numa janela de administrador.
+Group	Grupo
+Minimize	Minimizar
+Maximize	Maximizar
+Close	Fechar
+Previous tab	Separador anterior
+Next tab	Separador seguinte
+New tab	Novo separador
+Shell menu	Menu de shells
+Settings	Definições
+Auto	Automático
+Default	Predefinição
+New window	Nova janela
+Run as administrator	Executar como administrador
+Close pane	Fechar painel
+Search	Procurar
+Copy selection	Copiar seleção
+Select All	Selecionar tudo
+Paste	Colar
+Split: side by side	Dividir: lado a lado
+Pane below	Painel abaixo
+Agent cockpit	Painel de agentes
+Previous command	Comando anterior
+Next command	Comando seguinte
+Claude mode	Modo Claude
+BiDi mode	Modo BiDi
+Reset keyboard	Repor teclado
+Rename tab	Mudar nome do separador
+Type to all panes	Escrever em todos os painéis
+Zoom pane	Ampliar painel
+Equalize pane sizes	Igualar painéis
+Copy last output	Copiar última saída
+Pause output	Suspender saída
+Open Quickly	Abertura rápida
+Search all tabs	Procurar em todos os separadores
+New group	Novo grupo
+Next group	Grupo seguinte
+Previous group	Grupo anterior
+Copy mode	Modo de cópia
+Search regular expression	Procurar expressão regular
+Copy clean	Copiar sem formatação
+Export pane history	Exportar histórico do painel
+Export history with timestamps	Exportar histórico com horas
+Full screen	Ecrã inteiro
+Clear scrollback	Limpar histórico
+Reset terminal modes	Repor modos do terminal
+Duplicate tab	Duplicar separador
+Move tab left	Mover separador para a esquerda
+Move tab right	Mover separador para a direita
+Hint jump	Ir para uma ligação
+Open links and files from a non-administrator window	Abra ligações e ficheiros numa janela sem privilégios de administrador
+Scheme not allowed	Esquema não permitido
+Contains control characters	Contém caracteres de controlo
+Link is over the limit	A ligação excede o limite
+Empty link	Ligação vazia
+File path not accepted	Caminho de ficheiro não aceite
+Could not open the editor	Não foi possível abrir o editor
+File not found	Ficheiro não encontrado
+File is not on a local disk	O ficheiro não está num disco local
+Check the host	Verifique o anfitrião
+Check before opening	Verifique antes de abrir
+Link refused	Ligação recusada
+Enter opens · Esc closes	Enter abre · Esc fecha
+Enter closes · Esc closes	Enter fecha · Esc fecha
+Run a Lua script	Executar um script Lua
+bytes	bytes
+invalid pattern	padrão inválido
+no matches	sem resultados
+Session file was corrupt; backed up and started fresh	O ficheiro de sessão estava danificado; foi feita uma cópia e a sessão recomeçou
+Unzoom pane	Repor tamanho do painel
+Stop typing to all panes	Parar de escrever em todos os painéis
+New tab with shell…	Novo separador com shell…
+default	predefinição
+SSH identity	Identidade SSH
+SSH identity…	Identidade SSH…
+current	atual
+no key pairs in ~/.ssh	nenhum par de chaves em ~/.ssh
+Default identity (agent / config)	Identidade predefinida (agente / config)
+Open ~/.ssh/config — add a Host line	Abrir ~/.ssh/config — adicione uma linha Host
+Open config.json — the ssh_hosts list	Abrir config.json — a lista ssh_hosts
+Add a host now… — saved to config.json	Adicionar um anfitrião agora… — guardado em config.json
+Back to the folder name	Voltar ao nome da pasta
+Back to the group number	Voltar ao número do grupo
+Move tab to a new group	Mover separador para um novo grupo
+Rename group	Mudar nome do grupo
+Plugin	Plugin
+Snippets	Excertos
+Browse files (SFTP)	Explorar ficheiros (SFTP)
+Port forwards	Reencaminhamentos de portas
+A plugin wants to type text	Um plugin quer escrever texto
+Clipboard is empty — copy some text first	A área de transferência está vazia — copie primeiro algum texto
+Pinned tab	Separador afixado
+Pinned command	Comando afixado
+Insert Claude command — claude	Inserir comando do Claude — claude
+Continue Claude conversation — claude --continue	Continuar conversa do Claude — claude --continue
+Copy	Copiar
+The settings file changed a value the panel had edited, so the file's value is now in effect.	O ficheiro de definições alterou um valor editado no painel; aplica-se agora o do ficheiro.
+Home	Pasta pessoal
+Transparency	Transparência
+Transparency applies after restart	A transparência aplica-se após reiniciar
+Notifications on	Notificações ativadas
+This is how a finished-command notification looks	É este o aspeto da notificação de comando terminado
+No local folder to search	Nenhuma pasta local onde procurar
+Open a pane in a folder first	Abra primeiro um painel numa pasta
+Could not start the search	Não foi possível iniciar a procura
+No matches	Sem resultados
+Searching…	A procurar…
+More matches — narrow the search	Há mais resultados — restrinja a procura
+Paste history	Histórico de colagem
+Paste transform	Transformar e colar
+Search project files	Procurar nos ficheiros do projeto
+Saved layouts	Esquemas guardados
+Telnet connect…	Ligação Telnet…
+Open folder	Abrir pasta
+History	Histórico
+Save as	Guardar como
+Could not start the shell	Não foi possível iniciar a shell
+Insert a snippet from the palette	Inserir um excerto a partir da paleta
+Insert from paste history	Inserir do histórico de colagem
+Insert a command from the palette	Inserir um comando a partir da paleta
+Could not open a new window	Não foi possível abrir uma nova janela
+A shortcut needs Ctrl, Alt or an F key	Um atalho precisa de Ctrl, Alt ou uma tecla F
+Settings are not saved from an administrator window.	As definições não são guardadas numa janela de administrador.
+Could not save settings	Não foi possível guardar as definições
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Corrija config.json. O Bayan mantém as últimas definições válidas e recarrega quando o ficheiro for válido.
+Could not load settings	Não foi possível carregar as definições
+idle	inativo
+panes	painéis
+No saved snippets	Nenhum excerto guardado
+Add a snippet in config.json	Adicione um excerto em config.json
+No paste history yet	Ainda não há histórico de colagem
+Paste some text first and it is remembered here	Cole algum texto e ficará guardado aqui
+Paste transform failed	Falha na transformação
+No saved hosts	Nenhum anfitrião guardado
+Add a host in the SSH menu first	Adicione primeiro um anfitrião no menu SSH
+That host name was rejected	Esse nome de anfitrião foi recusado
+The identity file is missing	Falta o ficheiro de identidade
+…working	…em curso
+.. (up)	.. (acima)
+Refresh	Atualizar
+Upload file…	Carregar ficheiro…
+No local folder known	Nenhuma pasta local conhecida
+Open a folder in the pane first	Abra primeiro uma pasta no painel
+That file name was rejected	Esse nome de ficheiro foi recusado
+That file does not exist	Esse ficheiro não existe
+Could not find the SFTP client	Cliente SFTP não encontrado
+The client comes from the system directory	O cliente vem da pasta do sistema
+Timed out (30 s)	Tempo esgotado (30 s)
+Could not start the SFTP run	Não foi possível iniciar o SFTP
+The connection failed	A ligação falhou
+SFTP failed	O SFTP falhou
+Downloaded	Transferido
+Uploaded	Carregado
+That forward was rejected	Esse reencaminhamento foi recusado
+Could not find the OpenSSH client	Cliente OpenSSH não encontrado
+Could not start the forward	Não foi possível iniciar o reencaminhamento
+Edit forwards in config.json	Edite os reencaminhamentos em config.json
+Could not find the home folder	Pasta pessoal não encontrada
+Could not create the SSH config file	Não foi possível criar o ficheiro de configuração SSH
+Could not locate the session file	Ficheiro de sessão não encontrado
+Could not open the session file	Não foi possível abrir o ficheiro de sessão
+That identity path was rejected	Esse caminho de identidade foi recusado
+Could not start the connection	Não foi possível iniciar a ligação
+No detached sessions	Nenhuma sessão desligada
+timeout	tempo esgotado
+Could not save the session	Não foi possível guardar a sessão
+Command finished	Comando terminado
+Bayan — test notification (M19)	Bayan — notificação de teste (M19)
+Session	Sessão
+Allow clipboard read?	Permitir a leitura da área de transferência?
+History saved	Histórico guardado
+Could not export history	Não foi possível exportar o histórico
+Send clipboard text to this pane once; it may reach a remote host.	Enviar uma vez o texto da área de transferência para este painel; pode chegar a um anfitrião remoto.
+Clipboard too large	Área de transferência demasiado grande
+Limit is 64 KiB; nothing was sent.	O limite é 64 KiB; nada foi enviado.
+ — scroll to the end	 — desloque até ao fim
+Could not approve the script	Não foi possível aprovar o script
+Lua did not run	O Lua não foi executado
+The connection dropped	A ligação caiu
+Delete	Eliminar
+Save current layout…	Guardar esquema atual…
+Edit before sending	Editar antes de enviar
+Enter send · Esc back · Shift+Enter new line	Enter enviar · Esc voltar · Shift+Enter nova linha
+Run this Lua script?	Executar este script Lua?
+Reconnect SSH?	Religar o SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter confirmar · Esc cancelar · Ctrl+E editar
+Bayan — trigger	Bayan — acionador
+Forward ended	Reencaminhamento terminado
+Could not send input	Não foi possível enviar a entrada
+Bayan — alert	Bayan — alerta
+Reconnecting	A religar
+No editor under Program Files	Nenhum editor em Program Files
+Bayan could not run	Não foi possível iniciar o Bayan
+Control API	API de controlo (Control API)
+Detach session	Desligar da sessão
+Reconnect	Religar
+End session	Terminar sessão
+Base64 encode	Codificar em Base64
+Base64 decode	Descodificar Base64
+PowerShell single-quote	Plicas do PowerShell
+POSIX single-quote	Plicas POSIX
+JSON string escape	Escapar como cadeia JSON
+Invalid Base64 text	Texto Base64 inválido
+The decoded bytes are not UTF-8 text	Os bytes descodificados não são texto UTF-8
+Appearance	Aspeto
+Behavior	Comportamento
+Notifications	Notificações
+System	Sistema
+Theme	Tema
+Font	Tipo de letra
+Font size	Tamanho da letra
+Arabic font	Tipo de letra árabe
+Cursor	Cursor
+Cursor blink	Cursor intermitente
+Scrollback (new tabs)	Histórico (novos separadores)
+Padding	Margem interior
+Window opacity	Opacidade da janela
+Copy on select	Copiar ao selecionar
+Ligatures	Ligaduras
+Bell	Campainha
+Notify when commands finish	Avisar ao terminar comandos
+Shell (new tabs)	Shell (novos separadores)
+Hide the bar with one tab	Ocultar a barra com um só separador
+Confirm close while a command runs	Confirmar fecho com comando em curso
+Scroll speed	Velocidade de deslocamento
+Trim trailing space on copy	Remover espaços finais ao copiar
+Large-paste warn limit	Limite de aviso ao colar
+New tab position	Posição do novo separador
+Startup mode	Modo de arranque
+Always on top	Sempre visível
+Dim inactive panes	Escurecer painéis inativos
+Cursor thickness	Espessura do cursor
+Cursor color	Cor do cursor
+Unfocused cursor	Cursor sem foco
+Pane border thickness	Espessura do contorno dos painéis
+Startup directory	Pasta inicial
+Middle-click paste	Colar com o botão do meio
+Hide mouse while typing	Ocultar rato ao escrever
+Bold as bright	Negrito em cores vivas
+Minimum contrast	Contraste mínimo
+Alt-screen scroll	Deslocamento no ecrã alternativo
+Focus follows mouse	O foco segue o rato
+Startup columns	Colunas no arranque
+Startup rows	Linhas no arranque
+Tab title	Título do separador
+Line height	Altura da linha
+Bold weight	Espessura do negrito
+Digit shaping	Forma dos algarismos
+System theme	Tema do sistema
+No results · Esc close	Sem resultados · Esc fechar
+End	No fim
+After current	Após o atual
+Normal	Normal
+Maximized	Maximizada
+Fullscreen	Ecrã inteiro
+None	Nenhum
+Hollow	Vazio
+Folder	Pasta
+Command	Comando
+Shell	Shell
+Arabic	Árabe
+Context	Contexto
+Shortcuts	Atalhos
+Search settings…	Procurar definições…
+Silent	Silêncio
+Sound	Som
+Alert	Alerta
+Click to change · Esc closes	Clique para alterar · Esc fecha
+Search…	Procurar…
+Press the new shortcut…	Prima o novo atalho…
+Enter change · Delete default · Esc close	Enter alterar · Delete predefinição · Esc fechar
+Command palette	Paleta de comandos
+Search for a command or shell…	Procure um comando ou uma shell…
+Prompt style — live preview	Estilo do prompt — pré-visualização em direto
+(could not render)	(não foi possível mostrar)
+Enter apply · ↑↓ move · Esc close	Enter aplicar · ↑↓ mover · Esc fechar
+Closing stops the running commands.	Fechar interrompe os comandos em curso.
+Close · Enter	Fechar · Enter
+Keep · Esc	Manter · Esc
+Enter or Esc closes	Enter ou Esc fecha
+Enter confirm   ·   Esc cancel	Enter confirmar   ·   Esc cancelar
+Tabs	Separadores
+Pane	Painel
+Menu	Menu
+New output	Nova saída
+Confirm paste	Confirmar colagem
+Command failed	O comando falhou
+Command ended	O comando terminou
+Long output; review the document to read it	Saída longa; consulte o documento para a ler
+PowerShell (fast)	PowerShell (rápido)
+Open SSH	Abrir SSH
+Contains Enter	Contém Enter
+Contains Enter and control characters	Contém Enter e caracteres de controlo
+Text is over the limit	O texto excede o limite
+Not at the prompt	Fora do prompt
+A full-screen program is running	Está em curso um programa em ecrã inteiro
+Dark	Escuro
+Light	Claro
+Alert from the program	Alerta do programa
+Green	Verde
+Cyan	Ciano
+Red	Vermelho
+Yellow	Amarelo
+Magenta	Magenta
+Orange	Laranja
+White	Branco
+BiDi mode: {which}	Modo BiDi: {which}
+Add “{token}” and connect	Adicionar “{token}” e ligar
+Telnet to {token}	Telnet para {token}
+Upload “{path}”	Carregar “{path}”
+Name the tab “{name}”	Chamar “{name}” ao separador
+Name the group “{name}”	Chamar “{name}” ao grupo
+Move tab to “{label}”	Mover separador para “{label}”
+ — goes to {n} panes	 — vai para {n} painéis
+“{name}” already uses this shortcut	“{name}” já usa este atalho
+{n} results · Enter run · ↑↓ move · Esc close	{n} resultados · Enter executar · ↑↓ mover · Esc fechar
+Paste {lines} ({chars})?	Colar {lines} linhas ({chars} caracteres)?
+Pane {n}	Painel {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ainda está em curso — fechar o painel?
+{n} command(s) still running — close the tab?	{n} comando(s) em curso — fechar o separador?
+{n} command(s) still running — close Bayan?	{n} comando(s) em curso — fechar o Bayan?
+exit code {n}	código de saída {n}
+no exit code	sem código de saída
+… {n} earlier lines	… {n} linhas anteriores
+The file changed and needs approval again.	O ficheiro mudou e precisa de nova aprovação.
+Lua scripts and plugins are off because this window runs as administrator.	Os scripts e plugins Lua estão desativados porque esta janela é de administrador.
+The script went over its time or instruction limit.	O script excedeu o limite de tempo ou de instruções.
+The script went over its memory limit.	O script excedeu o limite de memória.
+The script has a syntax error.	O script tem um erro de sintaxe.
+A symbolic link will not be run.	Uma ligação simbólica não será executada.
+The script could not run. Details are in lua.log.	Não foi possível executar o script. Detalhes em lua.log.
+Open Bayan here	Abrir o Bayan aqui
+More commands…	Mais comandos…
+Open the session file	Abrir o ficheiro de sessão
+More settings	Mais definições
+Fewer settings	Menos definições
+All tabs	Todos os separadores
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Boas-vindas ao Bayan. Clique direito para o menu · Ctrl+Shift+P para todos os comandos · ⚙ para as definições

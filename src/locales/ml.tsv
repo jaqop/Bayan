@@ -1,0 +1,353 @@
+# English<TAB>ml. One line per string; see src/lang.rs.
+off	ഓഫ്
+alt screen	ഇതര സ്ക്രീൻ
+full	പൂർണ്ണം
+scrollback for new panes	പുതിയ പാളികളുടെ ചരിത്രം
+shell for new tabs	പുതിയ ടാബുകളുടെ ഷെൽ
+restore tabs on next launch	അടുത്ത തുടക്കത്തിൽ ടാബ് പുനഃസ്ഥാപനം
+plugins after restart	പുനരാരംഭിച്ച ശേഷം പ്ലഗിനുകൾ
+kitty keyboard protocol for new panes	പുതിയ പാളികൾക്കുള്ള kitty കീബോർഡ് പ്രോട്ടോക്കോൾ
+Takes effect later:	പിന്നീട് പ്രാബല്യത്തിൽ വരും:
+Could not read settings; keeping the last good ones	ക്രമീകരണങ്ങൾ വായിക്കാനായില്ല; അവസാനത്തെ ശരിയായവ തുടരുന്നു
+Copy mode: v select · y copy · Esc exit	പകർത്തൽ മോഡ്: v തിരഞ്ഞെടുക്കുക · y പകർത്തുക · Esc പുറത്തുകടക്കുക
+Administrator	അഡ്മിനിസ്ട്രേറ്റർ
+Administrator window	അഡ്മിനിസ്ട്രേറ്റർ വിൻഡോ
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	പ്ലഗിനുകൾ, സംരക്ഷിച്ച സെഷൻ, പ്രോംപ്റ്റ് തീം, ക്രമീകരിച്ച ഷെല്ലും എഡിറ്ററും ഉപയോഗിക്കില്ല. പ്രോംപ്റ്റ് തിരഞ്ഞെടുക്കൽ ലഭ്യമല്ല.
+The prompt picker is not available in an administrator window.	അഡ്മിനിസ്ട്രേറ്റർ വിൻഡോയിൽ പ്രോംപ്റ്റ് തിരഞ്ഞെടുക്കൽ ലഭ്യമല്ല.
+Group	ഗ്രൂപ്പ്
+Minimize	ചെറുതാക്കുക
+Maximize	വലുതാക്കുക
+Close	അടയ്ക്കുക
+Previous tab	മുമ്പത്തെ ടാബ്
+Next tab	അടുത്ത ടാബ്
+New tab	പുതിയ ടാബ്
+Shell menu	ഷെൽ മെനു
+Settings	ക്രമീകരണങ്ങൾ
+Auto	സ്വയമേവ
+Default	സ്ഥിരസ്ഥിതി
+New window	പുതിയ വിൻഡോ
+Run as administrator	അഡ്മിനിസ്ട്രേറ്ററായി പ്രവർത്തിപ്പിക്കുക
+Close pane	പാളി അടയ്ക്കുക
+Search	തിരയുക
+Copy selection	തിരഞ്ഞെടുത്തത് പകർത്തുക
+Select All	എല്ലാം തിരഞ്ഞെടുക്കുക
+Paste	ഒട്ടിക്കുക
+Split: side by side	വിഭജിക്കുക: അടുത്തടുത്ത്
+Pane below	താഴെ പാളി
+Agent cockpit	ഏജന്റ് ഡാഷ്ബോർഡ്
+Previous command	മുമ്പത്തെ കമാൻഡ്
+Next command	അടുത്ത കമാൻഡ്
+Claude mode	Claude മോഡ്
+BiDi mode	BiDi മോഡ്
+Reset keyboard	കീബോർഡ് പുനഃക്രമീകരിക്കുക
+Rename tab	ടാബിന്റെ പേര് മാറ്റുക
+Type to all panes	എല്ലാ പാളികളിലും എഴുതുക
+Zoom pane	പാളി വലുതാക്കുക
+Equalize pane sizes	പാളികൾ തുല്യമാക്കുക
+Copy last output	അവസാന ഔട്ട്പുട്ട് പകർത്തുക
+Pause output	ഔട്ട്പുട്ട് താൽക്കാലികമായി നിർത്തുക
+Open Quickly	വേഗത്തിൽ തുറക്കുക
+Search all tabs	എല്ലാ ടാബുകളിലും തിരയുക
+New group	പുതിയ ഗ്രൂപ്പ്
+Next group	അടുത്ത ഗ്രൂപ്പ്
+Previous group	മുമ്പത്തെ ഗ്രൂപ്പ്
+Copy mode	പകർത്തൽ മോഡ്
+Search regular expression	റെഗുലർ എക്സ്പ്രഷൻ തിരയുക
+Copy clean	ഫോർമാറ്റ് ഇല്ലാതെ പകർത്തുക
+Export pane history	പാളിയുടെ ചരിത്രം കയറ്റുമതി ചെയ്യുക
+Export history with timestamps	സമയത്തോടെ ചരിത്രം കയറ്റുമതി ചെയ്യുക
+Full screen	പൂർണ്ണ സ്ക്രീൻ
+Clear scrollback	ചരിത്രം മായ്ക്കുക
+Reset terminal modes	ടെർമിനൽ മോഡുകൾ പുനഃക്രമീകരിക്കുക
+Duplicate tab	ടാബിന്റെ പകർപ്പെടുക്കുക
+Move tab left	ടാബ് ഇടത്തേക്ക് നീക്കുക
+Move tab right	ടാബ് വലത്തേക്ക് നീക്കുക
+Hint jump	ലിങ്കിലേക്ക് പോകുക
+Open links and files from a non-administrator window	ലിങ്കുകളും ഫയലുകളും അഡ്മിനിസ്ട്രേറ്റർ അവകാശങ്ങളില്ലാത്ത വിൻഡോയിൽ നിന്ന് തുറക്കുക
+Scheme not allowed	ഈ സ്കീം അനുവദനീയമല്ല
+Contains control characters	നിയന്ത്രണ അക്ഷരങ്ങളുണ്ട്
+Link is over the limit	ലിങ്ക് വളരെ നീളമുള്ളതാണ്
+Empty link	ശൂന്യമായ ലിങ്ക്
+File path not accepted	ഫയൽ പാത സ്വീകരിച്ചില്ല
+Could not open the editor	എഡിറ്റർ തുറക്കാനായില്ല
+File not found	ഫയൽ കണ്ടെത്തിയില്ല
+File is not on a local disk	ഫയൽ പ്രാദേശിക ഡിസ്കിലല്ല
+Check the host	ഹോസ്റ്റ് പരിശോധിക്കുക
+Check before opening	തുറക്കും മുമ്പ് പരിശോധിക്കുക
+Link refused	ലിങ്ക് നിരസിച്ചു
+Enter opens · Esc closes	Enter തുറക്കുന്നു · Esc അടയ്ക്കുന്നു
+Enter closes · Esc closes	Enter അടയ്ക്കുന്നു · Esc അടയ്ക്കുന്നു
+Run a Lua script	Lua സ്ക്രിപ്റ്റ് പ്രവർത്തിപ്പിക്കുക
+bytes	ബൈറ്റുകൾ
+invalid pattern	അസാധുവായ മാതൃക
+no matches	പൊരുത്തങ്ങളില്ല
+Session file was corrupt; backed up and started fresh	സെഷൻ ഫയൽ കേടായിരുന്നു; ഒരു പകർപ്പ് സൂക്ഷിച്ച് പുതുതായി തുടങ്ങി
+Unzoom pane	പാളിയുടെ വലുപ്പം പുനഃസ്ഥാപിക്കുക
+Stop typing to all panes	എല്ലാ പാളികളിലും എഴുതുന്നത് നിർത്തുക
+New tab with shell…	ഈ ഷെല്ലോടെ പുതിയ ടാബ്…
+default	സ്ഥിരസ്ഥിതി
+SSH identity	SSH ഐഡന്റിറ്റി
+SSH identity…	SSH ഐഡന്റിറ്റി…
+current	നിലവിലുള്ളത്
+no key pairs in ~/.ssh	~/.ssh ൽ കീ ജോഡികളില്ല
+Default identity (agent / config)	സ്ഥിര ഐഡന്റിറ്റി (ഏജന്റ് / കോൺഫിഗ്)
+Open ~/.ssh/config — add a Host line	~/.ssh/config തുറക്കുക — Host വരി ചേർക്കുക
+Open config.json — the ssh_hosts list	config.json തുറക്കുക — ssh_hosts പട്ടിക
+Add a host now… — saved to config.json	ഇപ്പോൾ ഹോസ്റ്റ് ചേർക്കുക… — config.json ൽ സംരക്ഷിക്കുന്നു
+Back to the folder name	ഫോൾഡറിന്റെ പേരിലേക്ക് മടങ്ങുക
+Back to the group number	ഗ്രൂപ്പ് നമ്പറിലേക്ക് മടങ്ങുക
+Move tab to a new group	ടാബ് പുതിയ ഗ്രൂപ്പിലേക്ക് നീക്കുക
+Rename group	ഗ്രൂപ്പിന്റെ പേര് മാറ്റുക
+Plugin	പ്ലഗിൻ
+Snippets	സ്നിപ്പെറ്റുകൾ
+Browse files (SFTP)	ഫയലുകൾ കാണുക (SFTP)
+Port forwards	പോർട്ട് ഫോർവേഡിംഗുകൾ
+A plugin wants to type text	ഒരു പ്ലഗിൻ വാചകം എഴുതാൻ ആഗ്രഹിക്കുന്നു
+Clipboard is empty — copy some text first	ക്ലിപ്പ്ബോർഡ് ശൂന്യമാണ് — ആദ്യം വാചകം പകർത്തുക
+Pinned tab	പിൻ ചെയ്ത ടാബ്
+Pinned command	പിൻ ചെയ്ത കമാൻഡ്
+Insert Claude command — claude	Claude കമാൻഡ് ചേർക്കുക — claude
+Continue Claude conversation — claude --continue	Claude സംഭാഷണം തുടരുക — claude --continue
+Copy	പകർത്തുക
+The settings file changed a value the panel had edited, so the file's value is now in effect.	പാനലിൽ മാറ്റിയ മൂല്യം ക്രമീകരണ ഫയൽ മാറ്റി; ഇപ്പോൾ ഫയലിലെ മൂല്യമാണ് പ്രാബല്യത്തിൽ.
+Home	ഹോം ഫോൾഡർ
+Transparency	സുതാര്യത
+Transparency applies after restart	പുനരാരംഭിച്ച ശേഷം സുതാര്യത ബാധകമാകും
+Notifications on	അറിയിപ്പുകൾ ഓണാണ്
+This is how a finished-command notification looks	പൂർത്തിയായ കമാൻഡിന്റെ അറിയിപ്പ് ഇങ്ങനെയാണ്
+No local folder to search	തിരയാൻ പ്രാദേശിക ഫോൾഡറില്ല
+Open a pane in a folder first	ആദ്യം ഒരു ഫോൾഡറിൽ പാളി തുറക്കുക
+Could not start the search	തിരയൽ തുടങ്ങാനായില്ല
+No matches	പൊരുത്തങ്ങളില്ല
+Searching…	തിരയുന്നു…
+More matches — narrow the search	കൂടുതൽ പൊരുത്തങ്ങളുണ്ട് — തിരയൽ ചുരുക്കുക
+Paste history	ഒട്ടിക്കൽ ചരിത്രം
+Paste transform	മാറ്റി ഒട്ടിക്കുക
+Search project files	പ്രോജക്റ്റ് ഫയലുകളിൽ തിരയുക
+Saved layouts	സംരക്ഷിച്ച ലേഔട്ടുകൾ
+Telnet connect…	Telnet കണക്ഷൻ…
+Open folder	ഫോൾഡർ തുറക്കുക
+History	ചരിത്രം
+Save as	ഇങ്ങനെ സംരക്ഷിക്കുക
+Could not start the shell	ഷെൽ തുടങ്ങാനായില്ല
+Insert a snippet from the palette	പാലറ്റിൽ നിന്ന് സ്നിപ്പെറ്റ് ചേർക്കുക
+Insert from paste history	ഒട്ടിക്കൽ ചരിത്രത്തിൽ നിന്ന് ചേർക്കുക
+Insert a command from the palette	പാലറ്റിൽ നിന്ന് കമാൻഡ് ചേർക്കുക
+Could not open a new window	പുതിയ വിൻഡോ തുറക്കാനായില്ല
+A shortcut needs Ctrl, Alt or an F key	കുറുക്കുവഴിക്ക് Ctrl, Alt അല്ലെങ്കിൽ F കീ വേണം
+Settings are not saved from an administrator window.	അഡ്മിനിസ്ട്രേറ്റർ വിൻഡോയിൽ നിന്ന് ക്രമീകരണങ്ങൾ സംരക്ഷിക്കില്ല.
+Could not save settings	ക്രമീകരണങ്ങൾ സംരക്ഷിക്കാനായില്ല
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json ശരിയാക്കുക. Bayan അവസാനത്തെ ശരിയായ ക്രമീകരണങ്ങൾ നിലനിർത്തും, ഫയൽ ശരിയാകുമ്പോൾ വീണ്ടും ലോഡ് ചെയ്യും.
+Could not load settings	ക്രമീകരണങ്ങൾ ലോഡ് ചെയ്യാനായില്ല
+idle	നിഷ്ക്രിയം
+panes	പാളികൾ
+No saved snippets	സംരക്ഷിച്ച സ്നിപ്പെറ്റുകളില്ല
+Add a snippet in config.json	config.json ൽ സ്നിപ്പെറ്റ് ചേർക്കുക
+No paste history yet	ഇതുവരെ ഒട്ടിക്കൽ ചരിത്രമില്ല
+Paste some text first and it is remembered here	വാചകം ഒട്ടിച്ചാൽ അത് ഇവിടെ ഓർമ്മിക്കും
+Paste transform failed	മാറ്റം പരാജയപ്പെട്ടു
+No saved hosts	സംരക്ഷിച്ച ഹോസ്റ്റുകളില്ല
+Add a host in the SSH menu first	ആദ്യം SSH മെനുവിൽ ഹോസ്റ്റ് ചേർക്കുക
+That host name was rejected	ആ ഹോസ്റ്റ് പേര് നിരസിച്ചു
+The identity file is missing	ഐഡന്റിറ്റി ഫയൽ ഇല്ല
+…working	…പ്രവർത്തിക്കുന്നു
+.. (up)	.. (മുകളിലേക്ക്)
+Refresh	പുതുക്കുക
+Upload file…	ഫയൽ അപ്‌ലോഡ് ചെയ്യുക…
+No local folder known	പ്രാദേശിക ഫോൾഡർ അറിയില്ല
+Open a folder in the pane first	ആദ്യം പാളിയിൽ ഫോൾഡർ തുറക്കുക
+That file name was rejected	ആ ഫയൽ പേര് നിരസിച്ചു
+That file does not exist	ആ ഫയൽ നിലവിലില്ല
+Could not find the SFTP client	SFTP ക്ലയന്റ് കണ്ടെത്തിയില്ല
+The client comes from the system directory	ക്ലയന്റ് സിസ്റ്റം ഫോൾഡറിൽ നിന്നാണ്
+Timed out (30 s)	സമയം കഴിഞ്ഞു (30 സെ)
+Could not start the SFTP run	SFTP തുടങ്ങാനായില്ല
+The connection failed	കണക്ഷൻ പരാജയപ്പെട്ടു
+SFTP failed	SFTP പരാജയപ്പെട്ടു
+Downloaded	ഡൗൺലോഡ് ചെയ്തു
+Uploaded	അപ്‌ലോഡ് ചെയ്തു
+That forward was rejected	ആ ഫോർവേഡിംഗ് നിരസിച്ചു
+Could not find the OpenSSH client	OpenSSH ക്ലയന്റ് കണ്ടെത്തിയില്ല
+Could not start the forward	ഫോർവേഡിംഗ് തുടങ്ങാനായില്ല
+Edit forwards in config.json	config.json ൽ ഫോർവേഡിംഗുകൾ തിരുത്തുക
+Could not find the home folder	ഹോം ഫോൾഡർ കണ്ടെത്തിയില്ല
+Could not create the SSH config file	SSH കോൺഫിഗ് ഫയൽ ഉണ്ടാക്കാനായില്ല
+Could not locate the session file	സെഷൻ ഫയൽ കണ്ടെത്തിയില്ല
+Could not open the session file	സെഷൻ ഫയൽ തുറക്കാനായില്ല
+That identity path was rejected	ആ ഐഡന്റിറ്റി പാത നിരസിച്ചു
+Could not start the connection	കണക്ഷൻ തുടങ്ങാനായില്ല
+No detached sessions	വേർപെടുത്തിയ സെഷനുകളില്ല
+timeout	സമയം കഴിഞ്ഞു
+Could not save the session	സെഷൻ സംരക്ഷിക്കാനായില്ല
+Command finished	കമാൻഡ് പൂർത്തിയായി
+Bayan — test notification (M19)	Bayan — പരീക്ഷണ അറിയിപ്പ് (M19)
+Session	സെഷൻ
+Allow clipboard read?	ക്ലിപ്പ്ബോർഡ് വായിക്കാൻ അനുവദിക്കണോ?
+History saved	ചരിത്രം സംരക്ഷിച്ചു
+Could not export history	ചരിത്രം കയറ്റുമതി ചെയ്യാനായില്ല
+Send clipboard text to this pane once; it may reach a remote host.	ക്ലിപ്പ്ബോർഡിലെ വാചകം ഈ പാളിയിലേക്ക് ഒരു തവണ അയയ്ക്കുക; അത് വിദൂര ഹോസ്റ്റിൽ എത്താം.
+Clipboard too large	ക്ലിപ്പ്ബോർഡ് വളരെ വലുതാണ്
+Limit is 64 KiB; nothing was sent.	പരിധി 64 KiB ആണ്; ഒന്നും അയച്ചില്ല.
+ — scroll to the end	 — അവസാനം വരെ സ്ക്രോൾ ചെയ്യുക
+Could not approve the script	സ്ക്രിപ്റ്റ് അംഗീകരിക്കാനായില്ല
+Lua did not run	Lua പ്രവർത്തിച്ചില്ല
+The connection dropped	കണക്ഷൻ മുറിഞ്ഞു
+Delete	ഇല്ലാതാക്കുക
+Save current layout…	നിലവിലെ ലേഔട്ട് സംരക്ഷിക്കുക…
+Edit before sending	അയയ്ക്കും മുമ്പ് തിരുത്തുക
+Enter send · Esc back · Shift+Enter new line	Enter അയയ്ക്കുക · Esc മടങ്ങുക · Shift+Enter പുതിയ വരി
+Run this Lua script?	ഈ Lua സ്ക്രിപ്റ്റ് പ്രവർത്തിപ്പിക്കണോ?
+Reconnect SSH?	SSH വീണ്ടും ബന്ധിപ്പിക്കണോ?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter സ്ഥിരീകരിക്കുക · Esc റദ്ദാക്കുക · Ctrl+E തിരുത്തുക
+Bayan — trigger	Bayan — ട്രിഗർ
+Forward ended	ഫോർവേഡിംഗ് അവസാനിച്ചു
+Could not send input	ഇൻപുട്ട് അയയ്ക്കാനായില്ല
+Bayan — alert	Bayan — മുന്നറിയിപ്പ്
+Reconnecting	വീണ്ടും ബന്ധിപ്പിക്കുന്നു
+No editor under Program Files	Program Files ൽ എഡിറ്ററില്ല
+Bayan could not run	Bayan പ്രവർത്തിപ്പിക്കാനായില്ല
+Control API	നിയന്ത്രണ API (Control API)
+Detach session	സെഷൻ വേർപെടുത്തുക
+Reconnect	വീണ്ടും ബന്ധിപ്പിക്കുക
+End session	സെഷൻ അവസാനിപ്പിക്കുക
+Base64 encode	Base64 ആയി എൻകോഡ് ചെയ്യുക
+Base64 decode	Base64 ഡീകോഡ് ചെയ്യുക
+PowerShell single-quote	PowerShell ഒറ്റ ഉദ്ധരണി
+POSIX single-quote	POSIX ഒറ്റ ഉദ്ധരണി
+JSON string escape	JSON സ്ട്രിംഗാക്കുക
+Invalid Base64 text	അസാധുവായ Base64 വാചകം
+The decoded bytes are not UTF-8 text	ഡീകോഡ് ചെയ്ത ബൈറ്റുകൾ UTF-8 വാചകമല്ല
+Appearance	രൂപം
+Behavior	പെരുമാറ്റം
+Notifications	അറിയിപ്പുകൾ
+System	സിസ്റ്റം
+Theme	തീം
+Font	ഫോണ്ട്
+Font size	ഫോണ്ട് വലുപ്പം
+Arabic font	അറബി ഫോണ്ട്
+Cursor	കഴ്സർ
+Cursor blink	മിന്നുന്ന കഴ്സർ
+Scrollback (new tabs)	ചരിത്രം (പുതിയ ടാബുകൾ)
+Padding	അകത്തെ അരിക്
+Window opacity	വിൻഡോയുടെ അതാര്യത
+Copy on select	തിരഞ്ഞെടുക്കുമ്പോൾ പകർത്തുക
+Ligatures	കൂട്ടക്ഷരങ്ങൾ
+Bell	മണി
+Notify when commands finish	കമാൻഡുകൾ തീരുമ്പോൾ അറിയിക്കുക
+Shell (new tabs)	ഷെൽ (പുതിയ ടാബുകൾ)
+Hide the bar with one tab	ഒറ്റ ടാബെങ്കിൽ ബാർ മറയ്ക്കുക
+Confirm close while a command runs	കമാൻഡ് നടക്കുമ്പോൾ അടയ്ക്കാൻ സ്ഥിരീകരണം
+Scroll speed	സ്ക്രോൾ വേഗം
+Trim trailing space on copy	പകർത്തുമ്പോൾ അവസാന ഇടങ്ങൾ നീക്കുക
+Large-paste warn limit	ഒട്ടിക്കൽ മുന്നറിയിപ്പ് പരിധി
+New tab position	പുതിയ ടാബിന്റെ സ്ഥാനം
+Startup mode	തുടക്ക മോഡ്
+Always on top	എപ്പോഴും മുകളിൽ
+Dim inactive panes	നിഷ്ക്രിയ പാളികൾ മങ്ങിക്കുക
+Cursor thickness	കഴ്സറിന്റെ കനം
+Cursor color	കഴ്സറിന്റെ നിറം
+Unfocused cursor	ഫോക്കസില്ലാത്ത കഴ്സർ
+Pane border thickness	പാളിയുടെ അതിരിന്റെ കനം
+Startup directory	തുടക്ക ഫോൾഡർ
+Middle-click paste	നടുക്ലിക്കിൽ ഒട്ടിക്കുക
+Hide mouse while typing	എഴുതുമ്പോൾ മൗസ് മറയ്ക്കുക
+Bold as bright	തെളിഞ്ഞ നിറങ്ങളിൽ കട്ടിയക്ഷരം
+Minimum contrast	കുറഞ്ഞ കോൺട്രാസ്റ്റ്
+Alt-screen scroll	ഇതര സ്ക്രീനിൽ സ്ക്രോൾ
+Focus follows mouse	ഫോക്കസ് മൗസിനെ പിന്തുടരുന്നു
+Startup columns	തുടക്കത്തിലെ നിരകൾ
+Startup rows	തുടക്കത്തിലെ വരികൾ
+Tab title	ടാബിന്റെ തലക്കെട്ട്
+Line height	വരിയുടെ ഉയരം
+Bold weight	കട്ടിയക്ഷരത്തിന്റെ കനം
+Digit shaping	അക്കങ്ങളുടെ രൂപം
+System theme	സിസ്റ്റം തീം
+No results · Esc close	ഫലങ്ങളില്ല · Esc അടയ്ക്കുക
+End	അവസാനം
+After current	നിലവിലുള്ളതിന് ശേഷം
+Normal	സാധാരണ
+Maximized	വലുതാക്കിയത്
+Fullscreen	പൂർണ്ണ സ്ക്രീൻ
+None	ഒന്നുമില്ല
+Hollow	പൊള്ള
+Folder	ഫോൾഡർ
+Command	കമാൻഡ്
+Shell	ഷെൽ
+Arabic	അറബി
+Context	സന്ദർഭം
+Shortcuts	കുറുക്കുവഴികൾ
+Search settings…	ക്രമീകരണങ്ങൾ തിരയുക…
+Silent	നിശബ്ദം
+Sound	ശബ്ദം
+Alert	മുന്നറിയിപ്പ്
+Click to change · Esc closes	മാറ്റാൻ ക്ലിക്ക് ചെയ്യുക · Esc അടയ്ക്കുന്നു
+Search…	തിരയുക…
+Press the new shortcut…	പുതിയ കുറുക്കുവഴി അമർത്തുക…
+Enter change · Delete default · Esc close	Enter മാറ്റുക · Delete സ്ഥിരസ്ഥിതി · Esc അടയ്ക്കുക
+Command palette	കമാൻഡ് പാലറ്റ്
+Search for a command or shell…	കമാൻഡോ ഷെല്ലോ തിരയുക…
+Prompt style — live preview	പ്രോംപ്റ്റ് ശൈലി — തത്സമയ പ്രിവ്യൂ
+(could not render)	(കാണിക്കാനായില്ല)
+Enter apply · ↑↓ move · Esc close	Enter പ്രയോഗിക്കുക · ↑↓ നീക്കുക · Esc അടയ്ക്കുക
+Closing stops the running commands.	അടച്ചാൽ നടക്കുന്ന കമാൻഡുകൾ നിലയ്ക്കും.
+Close · Enter	അടയ്ക്കുക · Enter
+Keep · Esc	നിലനിർത്തുക · Esc
+Enter or Esc closes	Enter അല്ലെങ്കിൽ Esc അടയ്ക്കുന്നു
+Enter confirm   ·   Esc cancel	Enter സ്ഥിരീകരിക്കുക   ·   Esc റദ്ദാക്കുക
+Tabs	ടാബുകൾ
+Pane	പാളി
+Menu	മെനു
+New output	പുതിയ ഔട്ട്പുട്ട്
+Confirm paste	ഒട്ടിക്കൽ സ്ഥിരീകരിക്കുക
+Command failed	കമാൻഡ് പരാജയപ്പെട്ടു
+Command ended	കമാൻഡ് തീർന്നു
+Long output; review the document to read it	നീണ്ട ഔട്ട്പുട്ട്; രേഖയിൽ വായിക്കുക
+PowerShell (fast)	PowerShell (വേഗം)
+Open SSH	SSH തുറക്കുക
+Contains Enter	Enter ഉണ്ട്
+Contains Enter and control characters	Enter ഉം നിയന്ത്രണ അക്ഷരങ്ങളും ഉണ്ട്
+Text is over the limit	വാചകം പരിധി കവിഞ്ഞു
+Not at the prompt	പ്രോംപ്റ്റിലല്ല
+A full-screen program is running	പൂർണ്ണ സ്ക്രീൻ പ്രോഗ്രാം നടക്കുന്നു
+Dark	ഇരുണ്ടത്
+Light	തെളിഞ്ഞത്
+Alert from the program	പ്രോഗ്രാമിന്റെ മുന്നറിയിപ്പ്
+Green	പച്ച
+Cyan	സിയാൻ
+Red	ചുവപ്പ്
+Yellow	മഞ്ഞ
+Magenta	മജന്ത
+Orange	ഓറഞ്ച്
+White	വെള്ള
+BiDi mode: {which}	BiDi മോഡ്: {which}
+Add “{token}” and connect	“{token}” ചേർത്ത് ബന്ധിപ്പിക്കുക
+Telnet to {token}	{token} ലേക്ക് Telnet
+Upload “{path}”	“{path}” അപ്‌ലോഡ് ചെയ്യുക
+Name the tab “{name}”	ടാബിന് “{name}” എന്ന് പേരിടുക
+Name the group “{name}”	ഗ്രൂപ്പിന് “{name}” എന്ന് പേരിടുക
+Move tab to “{label}”	ടാബ് “{label}” ലേക്ക് നീക്കുക
+ — goes to {n} panes	 — {n} പാളികളിലേക്ക് പോകുന്നു
+“{name}” already uses this shortcut	“{name}” ഇതിനകം ഈ കുറുക്കുവഴി ഉപയോഗിക്കുന്നു
+{n} results · Enter run · ↑↓ move · Esc close	{n} ഫലങ്ങൾ · Enter പ്രവർത്തിപ്പിക്കുക · ↑↓ നീക്കുക · Esc അടയ്ക്കുക
+Paste {lines} ({chars})?	{lines} വരികൾ ({chars} അക്ഷരങ്ങൾ) ഒട്ടിക്കണോ?
+Pane {n}	പാളി {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ഇപ്പോഴും നടക്കുന്നു — പാളി അടയ്ക്കണോ?
+{n} command(s) still running — close the tab?	{n} കമാൻഡുകൾ ഇപ്പോഴും നടക്കുന്നു — ടാബ് അടയ്ക്കണോ?
+{n} command(s) still running — close Bayan?	{n} കമാൻഡുകൾ ഇപ്പോഴും നടക്കുന്നു — Bayan അടയ്ക്കണോ?
+exit code {n}	എക്സിറ്റ് കോഡ് {n}
+no exit code	എക്സിറ്റ് കോഡില്ല
+… {n} earlier lines	… മുമ്പത്തെ {n} വരികൾ
+The file changed and needs approval again.	ഫയൽ മാറിയിട്ടുണ്ട്; വീണ്ടും അംഗീകാരം വേണം.
+Lua scripts and plugins are off because this window runs as administrator.	ഈ വിൻഡോ അഡ്മിനിസ്ട്രേറ്ററായി പ്രവർത്തിക്കുന്നതിനാൽ Lua സ്ക്രിപ്റ്റുകളും പ്ലഗിനുകളും ഓഫാണ്.
+The script went over its time or instruction limit.	സ്ക്രിപ്റ്റ് സമയത്തിന്റെയോ നിർദ്ദേശങ്ങളുടെയോ പരിധി കവിഞ്ഞു.
+The script went over its memory limit.	സ്ക്രിപ്റ്റ് മെമ്മറി പരിധി കവിഞ്ഞു.
+The script has a syntax error.	സ്ക്രിപ്റ്റിൽ വാക്യഘടനാ പിശകുണ്ട്.
+A symbolic link will not be run.	സിംബോളിക് ലിങ്ക് പ്രവർത്തിപ്പിക്കില്ല.
+The script could not run. Details are in lua.log.	സ്ക്രിപ്റ്റ് പ്രവർത്തിപ്പിക്കാനായില്ല. വിവരങ്ങൾ lua.log ലുണ്ട്.
+Open Bayan here	Bayan ഇവിടെ തുറക്കുക
+More commands…	കൂടുതൽ കമാൻഡുകൾ…
+Open the session file	സെഷൻ ഫയൽ തുറക്കുക
+More settings	കൂടുതൽ ക്രമീകരണങ്ങൾ
+Fewer settings	കുറച്ച് ക്രമീകരണങ്ങൾ
+All tabs	എല്ലാ ടാബുകളും
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan ലേക്ക് സ്വാഗതം. മെനുവിന് വലത് ക്ലിക്ക് · എല്ലാ കമാൻഡുകൾക്കും Ctrl+Shift+P · ക്രമീകരണങ്ങൾക്ക് ⚙

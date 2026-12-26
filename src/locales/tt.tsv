@@ -1,0 +1,353 @@
+# English<TAB>tt. One line per string; see src/lang.rs.
+off	сүнгән
+alt screen	альтернатив экран
+full	тулы
+scrollback for new panes	яңа панельләр тарихы
+shell for new tabs	яңа кыстыргычлар кабыгы
+restore tabs on next launch	киләсе ачылышта кыстыргычларны торгызу
+plugins after restart	яңадан башлаганнан соң плагиннар
+kitty keyboard protocol for new panes	яңа панельләр өчен kitty клавиатура протоколы
+Takes effect later:	Соңрак гамәлгә керә:
+Could not read settings; keeping the last good ones	Көйләүләрне укып булмады; соңгы дөрес көйләүләр саклана
+Copy mode: v select · y copy · Esc exit	Күчерү режимы: v сайлау · y күчерү · Esc чыгу
+Administrator	Администратор
+Administrator window	Администратор тәрәзәсе
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Плагиннар, сакланган сеанс, чакыру темасы, билгеләнгән кабык һәм редактор кулланылмый. Чакыру сайлагычы юк.
+The prompt picker is not available in an administrator window.	Чакыру сайлагычы администратор тәрәзәсендә юк.
+Group	Төркем
+Minimize	Кечерәйтү
+Maximize	Зурайту
+Close	Ябу
+Previous tab	Алдагы кыстыргыч
+Next tab	Киләсе кыстыргыч
+New tab	Яңа кыстыргыч
+Shell menu	Кабыклар менюсы
+Settings	Көйләүләр
+Auto	Автоматик
+Default	Килешенгән
+New window	Яңа тәрәзә
+Run as administrator	Администратор буларак эшләтү
+Close pane	Панельне ябу
+Search	Эзләү
+Copy selection	Сайланганны күчерү
+Select All	Барысын сайлау
+Paste	Өстәп кую
+Split: side by side	Бүлү: янәшә
+Pane below	Аста панель
+Agent cockpit	Агентлар панеле
+Previous command	Алдагы боерык
+Next command	Киләсе боерык
+Claude mode	Claude режимы
+BiDi mode	BiDi режимы
+Reset keyboard	Клавиатураны ташлату
+Rename tab	Кыстыргыч исемен үзгәртү
+Type to all panes	Барлык панельләргә язу
+Zoom pane	Панельне зурайту
+Equalize pane sizes	Панельләрне тигезләү
+Copy last output	Соңгы чыгышны күчерү
+Pause output	Чыгышны туктатып тору
+Open Quickly	Тиз ачу
+Search all tabs	Барлык кыстыргычлардан эзләү
+New group	Яңа төркем
+Next group	Киләсе төркем
+Previous group	Алдагы төркем
+Copy mode	Күчерү режимы
+Search regular expression	Регуляр гыйбарәне эзләү
+Copy clean	Форматсыз күчерү
+Export pane history	Панель тарихын экспортлау
+Export history with timestamps	Тарихны вакыты белән экспортлау
+Full screen	Тулы экран
+Clear scrollback	Тарихны чистарту
+Reset terminal modes	Терминал режимнарын ташлату
+Duplicate tab	Кыстыргыч күчермәсен ясау
+Move tab left	Кыстыргычны сулга күчерү
+Move tab right	Кыстыргычны уңга күчерү
+Hint jump	Сылтамага күчү
+Open links and files from a non-administrator window	Сылтамаларны һәм файлларны администратор хокукы булмаган тәрәзәдән ачыгыз
+Scheme not allowed	Рөхсәт ителмәгән схема
+Contains control characters	Идарә символлары бар
+Link is over the limit	Сылтама бик озын
+Empty link	Буш сылтама
+File path not accepted	Файл юлы кабул ителмәде
+Could not open the editor	Редакторны ачып булмады
+File not found	Файл табылмады
+File is not on a local disk	Файл җирле дискта түгел
+Check the host	Хостны тикшерегез
+Check before opening	Ачканчы тикшерегез
+Link refused	Сылтама кире кагылды
+Enter opens · Esc closes	Enter ача · Esc яба
+Enter closes · Esc closes	Enter яба · Esc яба
+Run a Lua script	Lua скриптын эшләтү
+bytes	байт
+invalid pattern	ялгыш үрнәк
+no matches	туры килү юк
+Session file was corrupt; backed up and started fresh	Сеанс файлы бозылган иде; күчермәсе сакланды һәм яңадан башланды
+Unzoom pane	Панель зурлыгын торгызу
+Stop typing to all panes	Барлык панельләргә язуны туктату
+New tab with shell…	Бу кабык белән яңа кыстыргыч…
+default	килешенгән
+SSH identity	SSH таныклыгы
+SSH identity…	SSH таныклыгы…
+current	хәзерге
+no key pairs in ~/.ssh	~/.ssh эчендә ачкыч парлары юк
+Default identity (agent / config)	Килешенгән таныклык (агент / конфигурация)
+Open ~/.ssh/config — add a Host line	~/.ssh/config ачу — Host юлын өстәгез
+Open config.json — the ssh_hosts list	config.json ачу — ssh_hosts исемлеге
+Add a host now… — saved to config.json	Хәзер хост өстәү… — config.json файлында саклана
+Back to the folder name	Папка исеменә кайту
+Back to the group number	Төркем номерына кайту
+Move tab to a new group	Кыстыргычны яңа төркемгә күчерү
+Rename group	Төркем исемен үзгәртү
+Plugin	Плагин
+Snippets	Текст кисәкләре
+Browse files (SFTP)	Файлларны карау (SFTP)
+Port forwards	Портларны юнәлтү
+A plugin wants to type text	Плагин текст язарга тели
+Clipboard is empty — copy some text first	Алмашу буферы буш — башта текст күчерегез
+Pinned tab	Беркетелгән кыстыргыч
+Pinned command	Беркетелгән боерык
+Insert Claude command — claude	Claude боерыгын кую — claude
+Continue Claude conversation — claude --continue	Claude сөйләшүен дәвам итү — claude --continue
+Copy	Күчерү
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Көйләүләр файлы панельдә үзгәртелгән кыйммәтне алыштырды; хәзер файлдагы кыйммәт гамәлдә.
+Home	Өй папкасы
+Transparency	Үтәкүренмәлелек
+Transparency applies after restart	Үтәкүренмәлелек яңадан башлаганнан соң кулланыла
+Notifications on	Белдерүләр кабызылган
+This is how a finished-command notification looks	Тәмамланган боерык белдерүе шулай күренә
+No local folder to search	Эзләрлек җирле папка юк
+Open a pane in a folder first	Башта берәр папкада панель ачыгыз
+Could not start the search	Эзләүне башлап булмады
+No matches	Туры килү юк
+Searching…	Эзләнә…
+More matches — narrow the search	Тагын нәтиҗәләр бар — эзләүне тарайтыгыз
+Paste history	Өстәп кую тарихы
+Paste transform	Үзгәртеп өстәп кую
+Search project files	Проект файлларыннан эзләү
+Saved layouts	Сакланган урнашулар
+Telnet connect…	Telnet тоташуы…
+Open folder	Папканы ачу
+History	Тарих
+Save as	Башкача саклау
+Could not start the shell	Кабыкны эшләтеп булмады
+Insert a snippet from the palette	Палитрадан текст кисәген кую
+Insert from paste history	Өстәп кую тарихыннан кую
+Insert a command from the palette	Палитрадан боерык кую
+Could not open a new window	Яңа тәрәзә ачып булмады
+A shortcut needs Ctrl, Alt or an F key	Төймәләр тезмәсенә Ctrl, Alt яки F төймәсе кирәк
+Settings are not saved from an administrator window.	Администратор тәрәзәсеннән көйләүләр сакланмый.
+Could not save settings	Көйләүләрне саклап булмады
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json файлын төзәтегез. Bayan соңгы дөрес көйләүләрне саклый һәм файл төзәлгәч аны яңадан йөкли.
+Could not load settings	Көйләүләрне йөкләп булмады
+idle	буш
+panes	панель
+No saved snippets	Сакланган текст кисәге юк
+Add a snippet in config.json	config.json файлына текст кисәген өстәгез
+No paste history yet	Өстәп кую тарихы әле юк
+Paste some text first and it is remembered here	Текст куйсагыз, ул монда истә калачак
+Paste transform failed	Үзгәртү уңышсыз булды
+No saved hosts	Сакланган хост юк
+Add a host in the SSH menu first	Башта SSH менюсында хост өстәгез
+That host name was rejected	Бу хост исеме кире кагылды
+The identity file is missing	Таныклык файлы юк
+…working	…башкарыла
+.. (up)	.. (өскә)
+Refresh	Яңарту
+Upload file…	Файл йөкләү…
+No local folder known	Җирле папка билгесез
+Open a folder in the pane first	Башта панельдә папка ачыгыз
+That file name was rejected	Бу файл исеме кире кагылды
+That file does not exist	Андый файл юк
+Could not find the SFTP client	SFTP клиенты табылмады
+The client comes from the system directory	Клиент система папкасыннан алына
+Timed out (30 s)	Вакыт бетте (30 с)
+Could not start the SFTP run	SFTP эшләтеп булмады
+The connection failed	Тоташу уңышсыз булды
+SFTP failed	SFTP уңышсыз булды
+Downloaded	Йөкләп алынды
+Uploaded	Йөкләнде
+That forward was rejected	Бу юнәлтү кире кагылды
+Could not find the OpenSSH client	OpenSSH клиенты табылмады
+Could not start the forward	Юнәлтүне башлап булмады
+Edit forwards in config.json	Юнәлтүләрне config.json файлында үзгәртегез
+Could not find the home folder	Өй папкасы табылмады
+Could not create the SSH config file	SSH конфигурация файлын ясап булмады
+Could not locate the session file	Сеанс файлы табылмады
+Could not open the session file	Сеанс файлын ачып булмады
+That identity path was rejected	Бу таныклык юлы кире кагылды
+Could not start the connection	Тоташуны башлап булмады
+No detached sessions	Аерылган сеанс юк
+timeout	вакыт бетте
+Could not save the session	Сеансны саклап булмады
+Command finished	Боерык тәмамланды
+Bayan — test notification (M19)	Bayan — сынау белдерүе (M19)
+Session	Сеанс
+Allow clipboard read?	Алмашу буферын укырга рөхсәт итәргәме?
+History saved	Тарих сакланды
+Could not export history	Тарихны экспортлап булмады
+Send clipboard text to this pane once; it may reach a remote host.	Буфердагы текстны бу панельгә бер тапкыр җибәрү; ул ерактагы хостка барып җитә ала.
+Clipboard too large	Алмашу буферы бик зур
+Limit is 64 KiB; nothing was sent.	Чиге 64 KiB; бернәрсә дә җибәрелмәде.
+ — scroll to the end	 — ахырынача әйләндерегез
+Could not approve the script	Скриптны раслап булмады
+Lua did not run	Lua эшләмәде
+The connection dropped	Тоташу өзелде
+Delete	Бетерү
+Save current layout…	Хәзерге урнашуны саклау…
+Edit before sending	Җибәргәнче төзәтү
+Enter send · Esc back · Shift+Enter new line	Enter җибәрү · Esc кире · Shift+Enter яңа юл
+Run this Lua script?	Бу Lua скриптын эшләтергәме?
+Reconnect SSH?	SSH яңадан тоташтырыргамы?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter раслау · Esc баш тарту · Ctrl+E төзәтү
+Bayan — trigger	Bayan — триггер
+Forward ended	Юнәлтү тәмамланды
+Could not send input	Кертүне җибәреп булмады
+Bayan — alert	Bayan — кисәтү
+Reconnecting	Яңадан тоташа
+No editor under Program Files	Program Files эчендә редактор юк
+Bayan could not run	Bayan эшләтеп булмады
+Control API	Идарә интерфейсы (Control API)
+Detach session	Сеансны аеру
+Reconnect	Яңадан тоташу
+End session	Сеансны тәмамлау
+Base64 encode	Base64 итеп кодлау
+Base64 decode	Base64 кодын ачу
+PowerShell single-quote	PowerShell бер кыек җәяләре
+POSIX single-quote	POSIX бер кыек җәяләре
+JSON string escape	JSON юлына әйләндерү
+Invalid Base64 text	Ялгыш Base64 тексты
+The decoded bytes are not UTF-8 text	Ачылган байтлар UTF-8 тексты түгел
+Appearance	Күренеш
+Behavior	Эшләү
+Notifications	Белдерүләр
+System	Система
+Theme	Тема
+Font	Шрифт
+Font size	Шрифт зурлыгы
+Arabic font	Гарәп шрифты
+Cursor	Курсор
+Cursor blink	Курсор җемелдәве
+Scrollback (new tabs)	Тарих (яңа кыстыргычлар)
+Padding	Эчке кыр
+Window opacity	Тәрәзә тыгызлыгы
+Copy on select	Сайлаганда күчерү
+Ligatures	Лигатуралар
+Bell	Кыңгырау
+Notify when commands finish	Боерыклар беткәч белдерү
+Shell (new tabs)	Кабык (яңа кыстыргычлар)
+Hide the bar with one tab	Бер кыстыргыч булса юлакны яшерү
+Confirm close while a command runs	Боерык эшләгәндә ябуны раслау
+Scroll speed	Әйләндерү тизлеге
+Trim trailing space on copy	Күчергәндә ахыргы бушлыкларны алу
+Large-paste warn limit	Өстәп кую кисәтүе чиге
+New tab position	Яңа кыстыргыч урыны
+Startup mode	Башлау режимы
+Always on top	Һәрвакыт өстә
+Dim inactive panes	Актив булмаган панельләрне караңгылату
+Cursor thickness	Курсор калынлыгы
+Cursor color	Курсор төсе
+Unfocused cursor	Фокуссыз курсор
+Pane border thickness	Панель чите калынлыгы
+Startup directory	Башлангыч папка
+Middle-click paste	Урта төймә белән кую
+Hide mouse while typing	Язганда тычканны яшерү
+Bold as bright	Калын язу ачык төсләрдә
+Minimum contrast	Иң аз контраст
+Alt-screen scroll	Альтернатив экранда әйләндерү
+Focus follows mouse	Фокус тычканга иярә
+Startup columns	Башлаганда баганалар
+Startup rows	Башлаганда юллар
+Tab title	Кыстыргыч исеме
+Line height	Юл биеклеге
+Bold weight	Калын язу калынлыгы
+Digit shaping	Саннар рәвеше
+System theme	Система темасы
+No results · Esc close	Нәтиҗә юк · Esc ябу
+End	Ахырда
+After current	Хәзергедән соң
+Normal	Гадәти
+Maximized	Зурайтылган
+Fullscreen	Тулы экран
+None	Юк
+Hollow	Эче буш
+Folder	Папка
+Command	Боерык
+Shell	Кабык
+Arabic	Гарәп
+Context	Контекст
+Shortcuts	Төймәләр тезмәсе
+Search settings…	Көйләүләрдән эзләү…
+Silent	Тавышсыз
+Sound	Тавыш
+Alert	Кисәтү
+Click to change · Esc closes	Үзгәртү өчен басыгыз · Esc яба
+Search…	Эзләү…
+Press the new shortcut…	Яңа тезмәгә басыгыз…
+Enter change · Delete default · Esc close	Enter үзгәртү · Delete килешенгән · Esc ябу
+Command palette	Боерыклар палитрасы
+Search for a command or shell…	Боерык яки кабык эзләгез…
+Prompt style — live preview	Чакыру стиле — турыдан-туры карау
+(could not render)	(күрсәтеп булмады)
+Enter apply · ↑↓ move · Esc close	Enter куллану · ↑↓ күчү · Esc ябу
+Closing stops the running commands.	Ябу эшләп торган боерыкларны туктата.
+Close · Enter	Ябу · Enter
+Keep · Esc	Калдыру · Esc
+Enter or Esc closes	Enter яки Esc яба
+Enter confirm   ·   Esc cancel	Enter раслау   ·   Esc баш тарту
+Tabs	Кыстыргычлар
+Pane	Панель
+Menu	Меню
+New output	Яңа чыгыш
+Confirm paste	Өстәп куюны раслау
+Command failed	Боерык уңышсыз булды
+Command ended	Боерык тәмамланды
+Long output; review the document to read it	Озын чыгыш; аны документта укыгыз
+PowerShell (fast)	PowerShell (тиз)
+Open SSH	SSH ачу
+Contains Enter	Enter бар
+Contains Enter and control characters	Enter һәм идарә символлары бар
+Text is over the limit	Текст чиктән уза
+Not at the prompt	Чакыру юлында түгел
+A full-screen program is running	Тулы экранлы программа эшли
+Dark	Караңгы
+Light	Якты
+Alert from the program	Программа кисәтүе
+Green	Яшел
+Cyan	Зәңгәрсу яшел
+Red	Кызыл
+Yellow	Сары
+Magenta	Куе кызыл
+Orange	Кызгылт сары
+White	Ак
+BiDi mode: {which}	BiDi режимы: {which}
+Add “{token}” and connect	«{token}» өстәп тоташу
+Telnet to {token}	{token} белән Telnet
+Upload “{path}”	«{path}» файлын йөкләү
+Name the tab “{name}”	Кыстыргычка «{name}» исемен бирү
+Name the group “{name}”	Төркемгә «{name}» исемен бирү
+Move tab to “{label}”	Кыстыргычны «{label}» төркеменә күчерү
+ — goes to {n} panes	 — {n} панельгә бара
+“{name}” already uses this shortcut	«{name}» бу тезмәне куллана инде
+{n} results · Enter run · ↑↓ move · Esc close	{n} нәтиҗә · Enter эшләтү · ↑↓ күчү · Esc ябу
+Paste {lines} ({chars})?	{lines} юлны ({chars} символ) куяргамы?
+Pane {n}	Панель {n}
+“{cmd}” is still running — close the pane?	«{cmd}» әле эшли — панельне ябаргамы?
+{n} command(s) still running — close the tab?	{n} боерык әле эшли — кыстыргычны ябаргамы?
+{n} command(s) still running — close Bayan?	{n} боерык әле эшли — Bayan ябылсынмы?
+exit code {n}	чыгу коды {n}
+no exit code	чыгу коды юк
+… {n} earlier lines	… алдагы {n} юл
+The file changed and needs approval again.	Файл үзгәргән һәм яңадан раслау кирәк.
+Lua scripts and plugins are off because this window runs as administrator.	Бу тәрәзә администратор буларак эшләгәнгә Lua скриптлары һәм плагиннары сүнгән.
+The script went over its time or instruction limit.	Скрипт вакыт яки күрсәтмә чигеннән узды.
+The script went over its memory limit.	Скрипт хәтер чигеннән узды.
+The script has a syntax error.	Скриптта синтаксис хатасы бар.
+A symbolic link will not be run.	Символик сылтама эшләтелмәячәк.
+The script could not run. Details are in lua.log.	Скриптны эшләтеп булмады. Тулырак lua.log файлында.
+Open Bayan here	Bayan монда ачу
+More commands…	Тагын боерыклар…
+Open the session file	Сеанс файлын ачу
+More settings	Күбрәк көйләү
+Fewer settings	Азрак көйләү
+All tabs	Барлык кыстыргычлар
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan программасына рәхим итегез. Меню өчен уң төймә · Барлык боерыклар өчен Ctrl+Shift+P · Көйләүләр өчен ⚙

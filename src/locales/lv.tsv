@@ -1,0 +1,353 @@
+# English<TAB>lv. One line per string; see src/lang.rs.
+off	izslēgts
+alt screen	alternatīvais ekrāns
+full	pilna
+scrollback for new panes	jauno rūšu vēsture
+shell for new tabs	jauno ciļņu čaula
+restore tabs on next launch	ciļņu atjaunošana nākamajā palaišanā
+plugins after restart	spraudņi pēc restartēšanas
+kitty keyboard protocol for new panes	kitty tastatūras protokols jaunajām rūtīm
+Takes effect later:	Stāsies spēkā vēlāk:
+Could not read settings; keeping the last good ones	Iestatījumus nevar nolasīt; paliek pēdējie derīgie
+Copy mode: v select · y copy · Esc exit	Kopēšanas režīms: v atlasīt · y kopēt · Esc iziet
+Administrator	Administrators
+Administrator window	Administratora logs
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Spraudņi, saglabātā sesija, uzvednes motīvs un iestatītā čaula un redaktors netiek izmantoti. Uzvednes atlasītājs nav pieejams.
+The prompt picker is not available in an administrator window.	Uzvednes atlasītājs administratora logā nav pieejams.
+Group	Grupa
+Minimize	Minimizēt
+Maximize	Maksimizēt
+Close	Aizvērt
+Previous tab	Iepriekšējā cilne
+Next tab	Nākamā cilne
+New tab	Jauna cilne
+Shell menu	Čaulu izvēlne
+Settings	Iestatījumi
+Auto	Automātiski
+Default	Noklusējums
+New window	Jauns logs
+Run as administrator	Palaist kā administratoram
+Close pane	Aizvērt rūti
+Search	Meklēt
+Copy selection	Kopēt atlasīto
+Select All	Atlasīt visu
+Paste	Ielīmēt
+Split: side by side	Sadalīt: blakus
+Pane below	Rūts zemāk
+Agent cockpit	Aģentu pārskats
+Previous command	Iepriekšējā komanda
+Next command	Nākamā komanda
+Claude mode	Claude režīms
+BiDi mode	BiDi režīms
+Reset keyboard	Atiestatīt tastatūru
+Rename tab	Pārdēvēt cilni
+Type to all panes	Rakstīt visās rūtīs
+Zoom pane	Palielināt rūti
+Equalize pane sizes	Izlīdzināt rūšu izmērus
+Copy last output	Kopēt pēdējo izvadi
+Pause output	Pauzēt izvadi
+Open Quickly	Ātrā atvēršana
+Search all tabs	Meklēt visās cilnēs
+New group	Jauna grupa
+Next group	Nākamā grupa
+Previous group	Iepriekšējā grupa
+Copy mode	Kopēšanas režīms
+Search regular expression	Meklēt regulāro izteiksmi
+Copy clean	Kopēt bez formatējuma
+Export pane history	Eksportēt rūts vēsturi
+Export history with timestamps	Eksportēt vēsturi ar laikiem
+Full screen	Pilnekrāns
+Clear scrollback	Notīrīt vēsturi
+Reset terminal modes	Atiestatīt termināļa režīmus
+Duplicate tab	Dublēt cilni
+Move tab left	Pārvietot cilni pa kreisi
+Move tab right	Pārvietot cilni pa labi
+Hint jump	Pāriet uz saiti
+Open links and files from a non-administrator window	Atveriet saites un failus logā bez administratora tiesībām
+Scheme not allowed	Neatļauta shēma
+Contains control characters	Satur vadības rakstzīmes
+Link is over the limit	Saite ir pārāk gara
+Empty link	Tukša saite
+File path not accepted	Faila ceļš nav pieņemts
+Could not open the editor	Redaktoru nevar atvērt
+File not found	Fails nav atrasts
+File is not on a local disk	Fails nav lokālajā diskā
+Check the host	Pārbaudiet resursdatoru
+Check before opening	Pārbaudiet pirms atvēršanas
+Link refused	Saite noraidīta
+Enter opens · Esc closes	Enter atver · Esc aizver
+Enter closes · Esc closes	Enter aizver · Esc aizver
+Run a Lua script	Palaist Lua skriptu
+bytes	baiti
+invalid pattern	nederīgs šablons
+no matches	nav atbilstību
+Session file was corrupt; backed up and started fresh	Sesijas fails bija bojāts; izveidota kopija un sākts no jauna
+Unzoom pane	Atjaunot rūts izmēru
+Stop typing to all panes	Beigt rakstīt visās rūtīs
+New tab with shell…	Jauna cilne ar čaulu…
+default	noklusējums
+SSH identity	SSH identitāte
+SSH identity…	SSH identitāte…
+current	pašreizējā
+no key pairs in ~/.ssh	mapē ~/.ssh nav atslēgu pāru
+Default identity (agent / config)	Noklusējuma identitāte (aģents / konfigurācija)
+Open ~/.ssh/config — add a Host line	Atvērt ~/.ssh/config — pievienojiet rindu Host
+Open config.json — the ssh_hosts list	Atvērt config.json — saraksts ssh_hosts
+Add a host now… — saved to config.json	Pievienot resursdatoru… — saglabā failā config.json
+Back to the folder name	Atjaunot mapes nosaukumu
+Back to the group number	Atjaunot grupas numuru
+Move tab to a new group	Pārvietot cilni uz jaunu grupu
+Rename group	Pārdēvēt grupu
+Plugin	Spraudnis
+Snippets	Fragmenti
+Browse files (SFTP)	Pārlūkot failus (SFTP)
+Port forwards	Portu pārsūtīšana
+A plugin wants to type text	Spraudnis vēlas ievadīt tekstu
+Clipboard is empty — copy some text first	Starpliktuve ir tukša — vispirms kopējiet tekstu
+Pinned tab	Piesprausta cilne
+Pinned command	Piesprausta komanda
+Insert Claude command — claude	Ievietot Claude komandu — claude
+Continue Claude conversation — claude --continue	Turpināt Claude sarunu — claude --continue
+Copy	Kopēt
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Iestatījumu fails mainīja panelī rediģētu vērtību; tagad spēkā ir faila vērtība.
+Home	Mājas mape
+Transparency	Caurspīdīgums
+Transparency applies after restart	Caurspīdīgums stājas spēkā pēc restartēšanas
+Notifications on	Paziņojumi ieslēgti
+This is how a finished-command notification looks	Šādi izskatās paziņojums par pabeigtu komandu
+No local folder to search	Nav lokālas mapes, kurā meklēt
+Open a pane in a folder first	Vispirms atveriet rūti mapē
+Could not start the search	Meklēšanu nevar sākt
+No matches	Nav atbilstību
+Searching…	Meklē…
+More matches — narrow the search	Ir vēl atbilstības — sašauriniet meklēšanu
+Paste history	Ielīmēšanas vēsture
+Paste transform	Pārveidot un ielīmēt
+Search project files	Meklēt projekta failos
+Saved layouts	Saglabātie izkārtojumi
+Telnet connect…	Telnet savienojums…
+Open folder	Atvērt mapi
+History	Vēsture
+Save as	Saglabāt kā
+Could not start the shell	Čaulu nevar palaist
+Insert a snippet from the palette	Ievietot fragmentu no paletes
+Insert from paste history	Ievietot no ielīmēšanas vēstures
+Insert a command from the palette	Ievietot komandu no paletes
+Could not open a new window	Jaunu logu nevar atvērt
+A shortcut needs Ctrl, Alt or an F key	Saīsnei vajag Ctrl, Alt vai F taustiņu
+Settings are not saved from an administrator window.	Iestatījumi netiek saglabāti no administratora loga.
+Could not save settings	Iestatījumus nevar saglabāt
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Izlabojiet config.json. Bayan patur pēdējos derīgos iestatījumus un pārlādēs failu, kad tas būs derīgs.
+Could not load settings	Iestatījumus nevar ielādēt
+idle	dīkstāvē
+panes	rūtis
+No saved snippets	Nav saglabātu fragmentu
+Add a snippet in config.json	Pievienojiet fragmentu failā config.json
+No paste history yet	Ielīmēšanas vēstures vēl nav
+Paste some text first and it is remembered here	Ielīmējiet tekstu, un tas te tiks saglabāts
+Paste transform failed	Pārveidošana neizdevās
+No saved hosts	Nav saglabātu resursdatoru
+Add a host in the SSH menu first	Vispirms pievienojiet resursdatoru izvēlnē SSH
+That host name was rejected	Šis resursdatora nosaukums noraidīts
+The identity file is missing	Trūkst identitātes faila
+…working	…notiek
+.. (up)	.. (augšup)
+Refresh	Atsvaidzināt
+Upload file…	Augšupielādēt failu…
+No local folder known	Lokālā mape nav zināma
+Open a folder in the pane first	Vispirms rūtī atveriet mapi
+That file name was rejected	Šis faila nosaukums noraidīts
+That file does not exist	Šāda faila nav
+Could not find the SFTP client	SFTP klients nav atrasts
+The client comes from the system directory	Klients ir no sistēmas mapes
+Timed out (30 s)	Noildze (30 s)
+Could not start the SFTP run	Nevar palaist SFTP
+The connection failed	Savienojums neizdevās
+SFTP failed	SFTP neizdevās
+Downloaded	Lejupielādēts
+Uploaded	Augšupielādēts
+That forward was rejected	Šī pārsūtīšana noraidīta
+Could not find the OpenSSH client	OpenSSH klients nav atrasts
+Could not start the forward	Pārsūtīšanu nevar sākt
+Edit forwards in config.json	Rediģējiet pārsūtīšanu failā config.json
+Could not find the home folder	Mājas mape nav atrasta
+Could not create the SSH config file	SSH konfigurācijas failu nevar izveidot
+Could not locate the session file	Sesijas fails nav atrasts
+Could not open the session file	Sesijas failu nevar atvērt
+That identity path was rejected	Šis identitātes ceļš noraidīts
+Could not start the connection	Savienojumu nevar sākt
+No detached sessions	Nav atvienotu sesiju
+timeout	noildze
+Could not save the session	Sesiju nevar saglabāt
+Command finished	Komanda pabeigta
+Bayan — test notification (M19)	Bayan — izmēģinājuma paziņojums (M19)
+Session	Sesija
+Allow clipboard read?	Vai atļaut lasīt starpliktuvi?
+History saved	Vēsture saglabāta
+Could not export history	Vēsturi nevar eksportēt
+Send clipboard text to this pane once; it may reach a remote host.	Vienreiz nosūtīt starpliktuves tekstu šai rūtij; tas var nonākt attālā resursdatorā.
+Clipboard too large	Starpliktuve ir pārāk liela
+Limit is 64 KiB; nothing was sent.	Ierobežojums ir 64 KiB; nekas nav nosūtīts.
+ — scroll to the end	 — ritiniet līdz beigām
+Could not approve the script	Skriptu nevar apstiprināt
+Lua did not run	Lua netika palaista
+The connection dropped	Savienojums pārtrūka
+Delete	Dzēst
+Save current layout…	Saglabāt pašreizējo izkārtojumu…
+Edit before sending	Rediģēt pirms sūtīšanas
+Enter send · Esc back · Shift+Enter new line	Enter sūtīt · Esc atpakaļ · Shift+Enter jauna rinda
+Run this Lua script?	Vai palaist šo Lua skriptu?
+Reconnect SSH?	Vai atjaunot SSH savienojumu?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter apstiprināt · Esc atcelt · Ctrl+E rediģēt
+Bayan — trigger	Bayan — trigeris
+Forward ended	Pārsūtīšana beigusies
+Could not send input	Ievadi nevar nosūtīt
+Bayan — alert	Bayan — brīdinājums
+Reconnecting	Savienojuma atjaunošana
+No editor under Program Files	Mapē Program Files nav redaktora
+Bayan could not run	Bayan nevar palaist
+Control API	Vadības saskarne (Control API)
+Detach session	Atvienot sesiju
+Reconnect	Atjaunot savienojumu
+End session	Beigt sesiju
+Base64 encode	Kodēt Base64
+Base64 decode	Atkodēt Base64
+PowerShell single-quote	PowerShell vienpēdiņas
+POSIX single-quote	POSIX vienpēdiņas
+JSON string escape	Pārveidot par JSON virkni
+Invalid Base64 text	Nederīgs Base64 teksts
+The decoded bytes are not UTF-8 text	Atkodētie baiti nav UTF-8 teksts
+Appearance	Izskats
+Behavior	Darbība
+Notifications	Paziņojumi
+System	Sistēma
+Theme	Motīvs
+Font	Fonts
+Font size	Fonta lielums
+Arabic font	Arābu fonts
+Cursor	Kursors
+Cursor blink	Mirgojošs kursors
+Scrollback (new tabs)	Vēsture (jaunās cilnes)
+Padding	Iekšējā apmale
+Window opacity	Loga necaurredzamība
+Copy on select	Kopēt atlasot
+Ligatures	Ligatūras
+Bell	Zvans
+Notify when commands finish	Paziņot, kad komandas pabeigtas
+Shell (new tabs)	Čaula (jaunās cilnes)
+Hide the bar with one tab	Slēpt joslu, ja ir viena cilne
+Confirm close while a command runs	Apstiprināt aizvēršanu, ja darbojas komanda
+Scroll speed	Ritināšanas ātrums
+Trim trailing space on copy	Kopējot noņemt beigu atstarpes
+Large-paste warn limit	Ielīmēšanas brīdinājuma robeža
+New tab position	Jaunās cilnes vieta
+Startup mode	Palaišanas režīms
+Always on top	Vienmēr virspusē
+Dim inactive panes	Aptumšot neaktīvās rūtis
+Cursor thickness	Kursora biezums
+Cursor color	Kursora krāsa
+Unfocused cursor	Kursors bez fokusa
+Pane border thickness	Rūts apmales biezums
+Startup directory	Sākuma mape
+Middle-click paste	Ielīmēt ar vidējo pogu
+Hide mouse while typing	Rakstot slēpt peli
+Bold as bright	Treknraksts spilgtās krāsās
+Minimum contrast	Mazākais kontrasts
+Alt-screen scroll	Ritināšana alternatīvajā ekrānā
+Focus follows mouse	Fokuss seko pelei
+Startup columns	Kolonnas palaišanā
+Startup rows	Rindas palaišanā
+Tab title	Cilnes virsraksts
+Line height	Rindas augstums
+Bold weight	Treknraksta biezums
+Digit shaping	Ciparu forma
+System theme	Sistēmas motīvs
+No results · Esc close	Nav rezultātu · Esc aizvērt
+End	Beigās
+After current	Aiz pašreizējās
+Normal	Parasts
+Maximized	Maksimizēts
+Fullscreen	Pilnekrāns
+None	Nav
+Hollow	Tukšs
+Folder	Mape
+Command	Komanda
+Shell	Čaula
+Arabic	Arābu
+Context	Konteksts
+Shortcuts	Saīsnes
+Search settings…	Meklēt iestatījumus…
+Silent	Klusums
+Sound	Skaņa
+Alert	Brīdinājums
+Click to change · Esc closes	Klikšķiniet, lai mainītu · Esc aizver
+Search…	Meklēt…
+Press the new shortcut…	Nospiediet jauno saīsni…
+Enter change · Delete default · Esc close	Enter mainīt · Delete noklusējums · Esc aizvērt
+Command palette	Komandu palete
+Search for a command or shell…	Meklējiet komandu vai čaulu…
+Prompt style — live preview	Uzvednes stils — tiešais priekšskatījums
+(could not render)	(nevar parādīt)
+Enter apply · ↑↓ move · Esc close	Enter lietot · ↑↓ pārvietot · Esc aizvērt
+Closing stops the running commands.	Aizverot tiek apturētas darbojošās komandas.
+Close · Enter	Aizvērt · Enter
+Keep · Esc	Paturēt · Esc
+Enter or Esc closes	Enter vai Esc aizver
+Enter confirm   ·   Esc cancel	Enter apstiprināt   ·   Esc atcelt
+Tabs	Cilnes
+Pane	Rūts
+Menu	Izvēlne
+New output	Jauna izvade
+Confirm paste	Apstiprināt ielīmēšanu
+Command failed	Komanda neizdevās
+Command ended	Komanda beidzās
+Long output; review the document to read it	Gara izvade; izlasiet to dokumentā
+PowerShell (fast)	PowerShell (ātrs)
+Open SSH	Atvērt SSH
+Contains Enter	Satur Enter
+Contains Enter and control characters	Satur Enter un vadības rakstzīmes
+Text is over the limit	Teksts pārsniedz ierobežojumu
+Not at the prompt	Nav pie uzvednes
+A full-screen program is running	Darbojas pilnekrāna programma
+Dark	Tumšs
+Light	Gaišs
+Alert from the program	Programmas brīdinājums
+Green	Zaļa
+Cyan	Ciāna
+Red	Sarkana
+Yellow	Dzeltena
+Magenta	Fuksīna
+Orange	Oranža
+White	Balta
+BiDi mode: {which}	BiDi režīms: {which}
+Add “{token}” and connect	Pievienot “{token}” un savienot
+Telnet to {token}	Telnet uz {token}
+Upload “{path}”	Augšupielādēt “{path}”
+Name the tab “{name}”	Nosaukt cilni “{name}”
+Name the group “{name}”	Nosaukt grupu “{name}”
+Move tab to “{label}”	Pārvietot cilni uz “{label}”
+ — goes to {n} panes	 — nonāk rūtīs: {n}
+“{name}” already uses this shortcut	“{name}” jau izmanto šo saīsni
+{n} results · Enter run · ↑↓ move · Esc close	Rezultāti: {n} · Enter palaist · ↑↓ pārvietot · Esc aizvērt
+Paste {lines} ({chars})?	Vai ielīmēt rindas: {lines} (rakstzīmes: {chars})?
+Pane {n}	Rūts {n}
+“{cmd}” is still running — close the pane?	“{cmd}” vēl darbojas — vai aizvērt rūti?
+{n} command(s) still running — close the tab?	Darbojas komandas: {n} — vai aizvērt cilni?
+{n} command(s) still running — close Bayan?	Darbojas komandas: {n} — vai aizvērt Bayan?
+exit code {n}	izejas kods {n}
+no exit code	nav izejas koda
+… {n} earlier lines	… iepriekšējās rindas: {n}
+The file changed and needs approval again.	Fails ir mainīts un jāapstiprina no jauna.
+Lua scripts and plugins are off because this window runs as administrator.	Lua skripti un spraudņi ir izslēgti, jo šis logs darbojas kā administrators.
+The script went over its time or instruction limit.	Skripts pārsniedza laika vai instrukciju ierobežojumu.
+The script went over its memory limit.	Skripts pārsniedza atmiņas ierobežojumu.
+The script has a syntax error.	Skriptā ir sintakses kļūda.
+A symbolic link will not be run.	Simboliska saite netiks palaista.
+The script could not run. Details are in lua.log.	Skriptu nevar palaist. Sīkāka informācija ir failā lua.log.
+Open Bayan here	Atvērt Bayan šeit
+More commands…	Vairāk komandu…
+Open the session file	Atvērt sesijas failu
+More settings	Vairāk iestatījumu
+Fewer settings	Mazāk iestatījumu
+All tabs	Visas cilnes
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Laipni lūdzam Bayan. Izvēlne ar labo klikšķi · Ctrl+Shift+P visas komandas · ⚙ iestatījumi

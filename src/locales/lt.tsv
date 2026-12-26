@@ -1,0 +1,353 @@
+# English<TAB>lt. One line per string; see src/lang.rs.
+off	išjungta
+alt screen	alternatyvus ekranas
+full	visas
+scrollback for new panes	naujų polangių istorija
+shell for new tabs	naujų skirtukų apvalkalas
+restore tabs on next launch	skirtukų atkūrimas kitą kartą paleidžiant
+plugins after restart	papildiniai paleidus iš naujo
+kitty keyboard protocol for new panes	kitty klaviatūros protokolas naujiems polangiams
+Takes effect later:	Įsigalios vėliau:
+Could not read settings; keeping the last good ones	Nepavyko perskaityti nustatymų; paliekami paskutiniai tinkami
+Copy mode: v select · y copy · Esc exit	Kopijavimo režimas: v žymėti · y kopijuoti · Esc išeiti
+Administrator	Administratorius
+Administrator window	Administratoriaus langas
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Papildiniai, įrašytas seansas, raginimo tema ir nustatyti apvalkalas bei rengyklė nenaudojami. Raginimo parinkiklis nepasiekiamas.
+The prompt picker is not available in an administrator window.	Raginimo parinkiklis administratoriaus lange nepasiekiamas.
+Group	Grupė
+Minimize	Sumažinti
+Maximize	Išdidinti
+Close	Uždaryti
+Previous tab	Ankstesnis skirtukas
+Next tab	Kitas skirtukas
+New tab	Naujas skirtukas
+Shell menu	Apvalkalų meniu
+Settings	Nustatymai
+Auto	Automatiškai
+Default	Numatytasis
+New window	Naujas langas
+Run as administrator	Vykdyti administratoriaus teisėmis
+Close pane	Uždaryti polangį
+Search	Ieškoti
+Copy selection	Kopijuoti pažymėtą
+Select All	Žymėti viską
+Paste	Įklijuoti
+Split: side by side	Skaidyti: greta
+Pane below	Polangis apačioje
+Agent cockpit	Agentų apžvalga
+Previous command	Ankstesnė komanda
+Next command	Kita komanda
+Claude mode	Claude režimas
+BiDi mode	BiDi režimas
+Reset keyboard	Atstatyti klaviatūrą
+Rename tab	Pervadinti skirtuką
+Type to all panes	Rašyti visuose polangiuose
+Zoom pane	Padidinti polangį
+Equalize pane sizes	Sulyginti polangius
+Copy last output	Kopijuoti paskutinę išvestį
+Pause output	Pristabdyti išvestį
+Open Quickly	Greitasis atvėrimas
+Search all tabs	Ieškoti visuose skirtukuose
+New group	Nauja grupė
+Next group	Kita grupė
+Previous group	Ankstesnė grupė
+Copy mode	Kopijavimo režimas
+Search regular expression	Ieškoti reguliariojo reiškinio
+Copy clean	Kopijuoti be formatavimo
+Export pane history	Eksportuoti polangio istoriją
+Export history with timestamps	Eksportuoti istoriją su laikais
+Full screen	Visas ekranas
+Clear scrollback	Išvalyti istoriją
+Reset terminal modes	Atstatyti terminalo režimus
+Duplicate tab	Dubliuoti skirtuką
+Move tab left	Perkelti skirtuką kairėn
+Move tab right	Perkelti skirtuką dešinėn
+Hint jump	Pereiti prie saito
+Open links and files from a non-administrator window	Saitus ir failus atverkite lange be administratoriaus teisių
+Scheme not allowed	Neleidžiama schema
+Contains control characters	Yra valdymo simbolių
+Link is over the limit	Saitas per ilgas
+Empty link	Tuščias saitas
+File path not accepted	Failo kelias nepriimtas
+Could not open the editor	Nepavyko atverti rengyklės
+File not found	Failas nerastas
+File is not on a local disk	Failas nėra vietiniame diske
+Check the host	Patikrinkite pagrindinį kompiuterį
+Check before opening	Patikrinkite prieš atverdami
+Link refused	Saitas atmestas
+Enter opens · Esc closes	Enter atveria · Esc uždaro
+Enter closes · Esc closes	Enter uždaro · Esc uždaro
+Run a Lua script	Vykdyti Lua scenarijų
+bytes	baitų
+invalid pattern	netinkamas šablonas
+no matches	atitikmenų nėra
+Session file was corrupt; backed up and started fresh	Seanso failas buvo sugadintas; padaryta kopija ir pradėta iš naujo
+Unzoom pane	Atkurti polangio dydį
+Stop typing to all panes	Nustoti rašyti visuose polangiuose
+New tab with shell…	Naujas skirtukas su apvalkalu…
+default	numatytasis
+SSH identity	SSH tapatybė
+SSH identity…	SSH tapatybė…
+current	dabartinė
+no key pairs in ~/.ssh	aplanke ~/.ssh nėra raktų porų
+Default identity (agent / config)	Numatytoji tapatybė (agentas / konfigūracija)
+Open ~/.ssh/config — add a Host line	Atverti ~/.ssh/config — pridėkite eilutę Host
+Open config.json — the ssh_hosts list	Atverti config.json — sąrašas ssh_hosts
+Add a host now… — saved to config.json	Pridėti kompiuterį dabar… — įrašoma į config.json
+Back to the folder name	Grąžinti aplanko pavadinimą
+Back to the group number	Grąžinti grupės numerį
+Move tab to a new group	Perkelti skirtuką į naują grupę
+Rename group	Pervadinti grupę
+Plugin	Papildinys
+Snippets	Fragmentai
+Browse files (SFTP)	Naršyti failus (SFTP)
+Port forwards	Prievadų peradresavimai
+A plugin wants to type text	Papildinys nori įvesti tekstą
+Clipboard is empty — copy some text first	Iškarpinė tuščia — pirmiausia nukopijuokite tekstą
+Pinned tab	Prisegtas skirtukas
+Pinned command	Prisegta komanda
+Insert Claude command — claude	Įterpti Claude komandą — claude
+Continue Claude conversation — claude --continue	Tęsti Claude pokalbį — claude --continue
+Copy	Kopijuoti
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Nustatymų failas pakeitė skydelyje redaguotą reikšmę; dabar galioja failo reikšmė.
+Home	Namų aplankas
+Transparency	Skaidrumas
+Transparency applies after restart	Skaidrumas pritaikomas paleidus iš naujo
+Notifications on	Pranešimai įjungti
+This is how a finished-command notification looks	Taip atrodo pranešimas apie baigtą komandą
+No local folder to search	Nėra vietinio aplanko, kuriame ieškoti
+Open a pane in a folder first	Pirmiausia atverkite polangį aplanke
+Could not start the search	Nepavyko pradėti paieškos
+No matches	Atitikmenų nėra
+Searching…	Ieškoma…
+More matches — narrow the search	Yra daugiau atitikmenų — susiaurinkite paiešką
+Paste history	Įklijavimo istorija
+Paste transform	Konvertuoti ir įklijuoti
+Search project files	Ieškoti projekto failuose
+Saved layouts	Įrašyti išdėstymai
+Telnet connect…	Telnet ryšys…
+Open folder	Atverti aplanką
+History	Istorija
+Save as	Įrašyti kaip
+Could not start the shell	Nepavyko paleisti apvalkalo
+Insert a snippet from the palette	Įterpti fragmentą iš paletės
+Insert from paste history	Įterpti iš įklijavimo istorijos
+Insert a command from the palette	Įterpti komandą iš paletės
+Could not open a new window	Nepavyko atverti naujo lango
+A shortcut needs Ctrl, Alt or an F key	Nuorodai reikia Ctrl, Alt arba F klavišo
+Settings are not saved from an administrator window.	Administratoriaus lange nustatymai neįrašomi.
+Could not save settings	Nepavyko įrašyti nustatymų
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Pataisykite config.json. Bayan naudoja paskutinius tinkamus nustatymus ir įkels failą iš naujo, kai jis bus tinkamas.
+Could not load settings	Nepavyko įkelti nustatymų
+idle	neaktyvu
+panes	polangiai
+No saved snippets	Įrašytų fragmentų nėra
+Add a snippet in config.json	Pridėkite fragmentą faile config.json
+No paste history yet	Įklijavimo istorijos dar nėra
+Paste some text first and it is remembered here	Įklijuokite tekstą, ir jis čia bus įsimintas
+Paste transform failed	Konvertuoti nepavyko
+No saved hosts	Įrašytų kompiuterių nėra
+Add a host in the SSH menu first	Pirmiausia pridėkite kompiuterį meniu SSH
+That host name was rejected	Šis kompiuterio vardas atmestas
+The identity file is missing	Trūksta tapatybės failo
+…working	…vykdoma
+.. (up)	.. (aukštyn)
+Refresh	Atnaujinti
+Upload file…	Įkelti failą…
+No local folder known	Vietinis aplankas nežinomas
+Open a folder in the pane first	Pirmiausia polangyje atverkite aplanką
+That file name was rejected	Šis failo vardas atmestas
+That file does not exist	Tokio failo nėra
+Could not find the SFTP client	SFTP klientas nerastas
+The client comes from the system directory	Klientas yra iš sistemos aplanko
+Timed out (30 s)	Baigėsi laikas (30 s)
+Could not start the SFTP run	Nepavyko paleisti SFTP
+The connection failed	Nepavyko prisijungti
+SFTP failed	SFTP klaida
+Downloaded	Atsisiųsta
+Uploaded	Įkelta
+That forward was rejected	Šis peradresavimas atmestas
+Could not find the OpenSSH client	OpenSSH klientas nerastas
+Could not start the forward	Nepavyko paleisti peradresavimo
+Edit forwards in config.json	Redaguokite peradresavimus faile config.json
+Could not find the home folder	Namų aplankas nerastas
+Could not create the SSH config file	Nepavyko sukurti SSH konfigūracijos failo
+Could not locate the session file	Seanso failas nerastas
+Could not open the session file	Nepavyko atverti seanso failo
+That identity path was rejected	Šis tapatybės kelias atmestas
+Could not start the connection	Nepavyko pradėti ryšio
+No detached sessions	Atjungtų seansų nėra
+timeout	baigėsi laikas
+Could not save the session	Nepavyko įrašyti seanso
+Command finished	Komanda baigta
+Bayan — test notification (M19)	Bayan — bandomasis pranešimas (M19)
+Session	Seansas
+Allow clipboard read?	Leisti skaityti iškarpinę?
+History saved	Istorija įrašyta
+Could not export history	Nepavyko eksportuoti istorijos
+Send clipboard text to this pane once; it may reach a remote host.	Vieną kartą siųsti iškarpinės tekstą į šį polangį; jis gali pasiekti nuotolinį kompiuterį.
+Clipboard too large	Iškarpinė per didelė
+Limit is 64 KiB; nothing was sent.	Riba yra 64 KiB; nieko neišsiųsta.
+ — scroll to the end	 — slinkite iki galo
+Could not approve the script	Nepavyko patvirtinti scenarijaus
+Lua did not run	Lua nebuvo paleista
+The connection dropped	Ryšys nutrūko
+Delete	Naikinti
+Save current layout…	Įrašyti dabartinį išdėstymą…
+Edit before sending	Redaguoti prieš siunčiant
+Enter send · Esc back · Shift+Enter new line	Enter siųsti · Esc atgal · Shift+Enter nauja eilutė
+Run this Lua script?	Vykdyti šį Lua scenarijų?
+Reconnect SSH?	Prisijungti prie SSH iš naujo?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter patvirtinti · Esc atšaukti · Ctrl+E redaguoti
+Bayan — trigger	Bayan — paleidiklis
+Forward ended	Peradresavimas baigėsi
+Could not send input	Nepavyko išsiųsti įvesties
+Bayan — alert	Bayan — įspėjimas
+Reconnecting	Jungiamasi iš naujo
+No editor under Program Files	Aplanke Program Files nėra rengyklės
+Bayan could not run	Nepavyko paleisti Bayan
+Control API	Valdymo sąsaja (Control API)
+Detach session	Atjungti seansą
+Reconnect	Prisijungti iš naujo
+End session	Baigti seansą
+Base64 encode	Koduoti Base64
+Base64 decode	Dekoduoti Base64
+PowerShell single-quote	PowerShell viengubos kabutės
+POSIX single-quote	POSIX viengubos kabutės
+JSON string escape	Konvertuoti į JSON eilutę
+Invalid Base64 text	Netinkamas Base64 tekstas
+The decoded bytes are not UTF-8 text	Dekoduoti baitai nėra UTF-8 tekstas
+Appearance	Išvaizda
+Behavior	Veikimas
+Notifications	Pranešimai
+System	Sistema
+Theme	Tema
+Font	Šriftas
+Font size	Šrifto dydis
+Arabic font	Arabiškas šriftas
+Cursor	Žymeklis
+Cursor blink	Mirksintis žymeklis
+Scrollback (new tabs)	Istorija (nauji skirtukai)
+Padding	Vidinė paraštė
+Window opacity	Lango nepermatomumas
+Copy on select	Kopijuoti pažymint
+Ligatures	Ligatūros
+Bell	Skambutis
+Notify when commands finish	Pranešti, kai komandos baigiamos
+Shell (new tabs)	Apvalkalas (nauji skirtukai)
+Hide the bar with one tab	Slėpti juostą, kai skirtukas vienas
+Confirm close while a command runs	Patvirtinti uždarymą, kai vykdoma komanda
+Scroll speed	Slinkimo greitis
+Trim trailing space on copy	Kopijuojant šalinti galinius tarpus
+Large-paste warn limit	Įklijavimo įspėjimo riba
+New tab position	Naujo skirtuko vieta
+Startup mode	Paleidimo režimas
+Always on top	Visada viršuje
+Dim inactive panes	Pritemdyti neaktyvius polangius
+Cursor thickness	Žymeklio storis
+Cursor color	Žymeklio spalva
+Unfocused cursor	Žymeklis be fokuso
+Pane border thickness	Polangio rėmelio storis
+Startup directory	Pradžios aplankas
+Middle-click paste	Įklijuoti viduriniu mygtuku
+Hide mouse while typing	Slėpti pelę rašant
+Bold as bright	Pusjuodis ryškiomis spalvomis
+Minimum contrast	Mažiausias kontrastas
+Alt-screen scroll	Slinkimas alternatyviame ekrane
+Focus follows mouse	Fokusas seka pelę
+Startup columns	Stulpeliai paleidžiant
+Startup rows	Eilutės paleidžiant
+Tab title	Skirtuko pavadinimas
+Line height	Eilutės aukštis
+Bold weight	Pusjuodžio storis
+Digit shaping	Skaitmenų forma
+System theme	Sistemos tema
+No results · Esc close	Rezultatų nėra · Esc uždaryti
+End	Gale
+After current	Po dabartinio
+Normal	Įprastas
+Maximized	Išdidintas
+Fullscreen	Visas ekranas
+None	Nėra
+Hollow	Tuščiaviduris
+Folder	Aplankas
+Command	Komanda
+Shell	Apvalkalas
+Arabic	Arabiški
+Context	Kontekstas
+Shortcuts	Nuorodos
+Search settings…	Ieškoti nustatymų…
+Silent	Tyliai
+Sound	Garsas
+Alert	Įspėjimas
+Click to change · Esc closes	Spustelėkite, kad pakeistumėte · Esc uždaro
+Search…	Ieškoti…
+Press the new shortcut…	Paspauskite naują nuorodą…
+Enter change · Delete default · Esc close	Enter keisti · Delete numatytoji · Esc uždaryti
+Command palette	Komandų paletė
+Search for a command or shell…	Ieškokite komandos ar apvalkalo…
+Prompt style — live preview	Raginimo stilius — tiesioginė peržiūra
+(could not render)	(nepavyko parodyti)
+Enter apply · ↑↓ move · Esc close	Enter taikyti · ↑↓ perkelti · Esc uždaryti
+Closing stops the running commands.	Uždarius vykdomos komandos sustabdomos.
+Close · Enter	Uždaryti · Enter
+Keep · Esc	Palikti · Esc
+Enter or Esc closes	Enter arba Esc uždaro
+Enter confirm   ·   Esc cancel	Enter patvirtinti   ·   Esc atšaukti
+Tabs	Skirtukai
+Pane	Polangis
+Menu	Meniu
+New output	Nauja išvestis
+Confirm paste	Patvirtinti įklijavimą
+Command failed	Komanda nepavyko
+Command ended	Komanda baigėsi
+Long output; review the document to read it	Ilga išvestis; perskaitykite ją dokumente
+PowerShell (fast)	PowerShell (greitas)
+Open SSH	Atverti SSH
+Contains Enter	Yra Enter
+Contains Enter and control characters	Yra Enter ir valdymo simbolių
+Text is over the limit	Tekstas viršija ribą
+Not at the prompt	Ne prie raginimo
+A full-screen program is running	Veikia viso ekrano programa
+Dark	Tamsi
+Light	Šviesi
+Alert from the program	Programos įspėjimas
+Green	Žalia
+Cyan	Žydra
+Red	Raudona
+Yellow	Geltona
+Magenta	Purpurinė
+Orange	Oranžinė
+White	Balta
+BiDi mode: {which}	BiDi režimas: {which}
+Add “{token}” and connect	Pridėti „{token}“ ir prisijungti
+Telnet to {token}	Telnet į {token}
+Upload “{path}”	Įkelti „{path}“
+Name the tab “{name}”	Pavadinti skirtuką „{name}“
+Name the group “{name}”	Pavadinti grupę „{name}“
+Move tab to “{label}”	Perkelti skirtuką į „{label}“
+ — goes to {n} panes	 — patenka į polangius: {n}
+“{name}” already uses this shortcut	„{name}“ jau naudoja šią nuorodą
+{n} results · Enter run · ↑↓ move · Esc close	Rezultatai: {n} · Enter vykdyti · ↑↓ perkelti · Esc uždaryti
+Paste {lines} ({chars})?	Įklijuoti eilutes: {lines} (simboliai: {chars})?
+Pane {n}	Polangis {n}
+“{cmd}” is still running — close the pane?	„{cmd}“ dar vykdoma — uždaryti polangį?
+{n} command(s) still running — close the tab?	Vykdomos komandos: {n} — uždaryti skirtuką?
+{n} command(s) still running — close Bayan?	Vykdomos komandos: {n} — uždaryti Bayan?
+exit code {n}	išėjimo kodas {n}
+no exit code	išėjimo kodo nėra
+… {n} earlier lines	… ankstesnės eilutės: {n}
+The file changed and needs approval again.	Failas pasikeitė ir jį reikia patvirtinti iš naujo.
+Lua scripts and plugins are off because this window runs as administrator.	Lua scenarijai ir papildiniai išjungti, nes langas veikia administratoriaus teisėmis.
+The script went over its time or instruction limit.	Scenarijus viršijo laiko arba instrukcijų ribą.
+The script went over its memory limit.	Scenarijus viršijo atminties ribą.
+The script has a syntax error.	Scenarijuje yra sintaksės klaida.
+A symbolic link will not be run.	Simbolinis saitas nebus vykdomas.
+The script could not run. Details are in lua.log.	Nepavyko įvykdyti scenarijaus. Išsamiau žr. lua.log.
+Open Bayan here	Atverti Bayan čia
+More commands…	Daugiau komandų…
+Open the session file	Atverti seanso failą
+More settings	Daugiau nustatymų
+Fewer settings	Mažiau nustatymų
+All tabs	Visi skirtukai
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Sveiki atvykę į Bayan. Meniu dešiniuoju mygtuku · Ctrl+Shift+P visos komandos · ⚙ nustatymai

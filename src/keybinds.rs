@@ -236,11 +236,14 @@ impl Action {
             Action::Paste => c(true, true, Letter('v')),
             Action::SplitH => c(true, true, Letter('e')),
             Action::SplitV => c(true, true, Letter('o')),
-            // F7: Ctrl+Shift+D belongs to Duplicate tab (UI/UX 4e).
-            Action::Cockpit => c(false, false, F(7)),
+            // A bare function key belongs to the program: mc, htop, nano,
+            // PSReadLine and every debugger use F2 to F10. So Bayan's own
+            // are Ctrl+F2, F3, F6, F7 and F9. F11 is the one exception.
+            // Ctrl+F7: Ctrl+Shift+D belongs to Duplicate tab (UI/UX 4e).
+            Action::Cockpit => c(true, false, F(7)),
             Action::PromptPrev => c(true, true, Up),
             Action::PromptNext => c(true, true, Down),
-            Action::ClaudeToggle => c(false, false, F(2)),
+            Action::ClaudeToggle => c(true, false, F(2)),
             // Cycles this pane's BiDi mode (full → alt screen off → off).
             // Ctrl+Shift, not bare F3: htop and mc search and view on F3.
             // Physical F3, so an Arabic layout still reaches it, and it can
@@ -255,8 +258,8 @@ impl Action {
             Action::RenameTab => c(true, true, Letter('r')),
             Action::Broadcast => c(true, true, Letter('b')),
             Action::ZoomPane => c(true, true, Letter('z')),
-            // F9: rebalance all splits after divider drags.
-            Action::ArrangePanes => c(false, false, F(9)),
+            // Ctrl+F9: rebalance all splits after divider drags.
+            Action::ArrangePanes => c(true, false, F(9)),
             Action::CopyLastOutput => c(true, true, Letter('l')),
             // U for output. This is a local display/reader pause, not the
             // shell's Ctrl+S XOFF, so the shortcut stays rebindable.
@@ -276,8 +279,8 @@ impl Action {
             Action::CopyMode => c(true, true, Letter('x')),
             Action::SearchRegex => c(true, true, Letter('f')),
             Action::ExportHistory => c(true, true, Letter('s')),
-            // F6: a discoverable second export, leaving Ctrl+Shift+S plain.
-            Action::ExportHistoryTimed => c(false, false, F(6)),
+            // Ctrl+F6: a discoverable second export, leaving Ctrl+Shift+S plain.
+            Action::ExportHistoryTimed => c(true, false, F(6)),
             // Y for yank, cleaned. X is copy mode.
             Action::CopyClean => c(true, true, Letter('y')),
             // Bare F11, the key every terminal and browser uses. A program

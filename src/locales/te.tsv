@@ -1,0 +1,353 @@
+# English<TAB>te. One line per string; see src/lang.rs.
+off	ఆఫ్
+alt screen	ప్రత్యామ్నాయ స్క్రీన్
+full	పూర్తి
+scrollback for new panes	కొత్త పేన్‌ల చరిత్ర
+shell for new tabs	కొత్త ట్యాబ్‌ల షెల్
+restore tabs on next launch	తదుపరి ప్రారంభంలో ట్యాబ్‌ల పునరుద్ధరణ
+plugins after restart	పునఃప్రారంభం తర్వాత ప్లగిన్‌లు
+kitty keyboard protocol for new panes	కొత్త పేన్‌లకు kitty కీబోర్డ్ ప్రోటోకాల్
+Takes effect later:	తర్వాత అమలవుతుంది:
+Could not read settings; keeping the last good ones	సెట్టింగ్‌లు చదవలేకపోయాం; చివరి సరైనవి కొనసాగుతున్నాయి
+Copy mode: v select · y copy · Esc exit	కాపీ మోడ్: v ఎంచుకోండి · y కాపీ చేయండి · Esc నిష్క్రమించండి
+Administrator	నిర్వాహకుడు
+Administrator window	నిర్వాహక విండో
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	ప్లగిన్‌లు, సేవ్ చేసిన సెషన్, ప్రాంప్ట్ థీమ్, సెట్ చేసిన షెల్ మరియు ఎడిటర్ ఉపయోగించబడవు. ప్రాంప్ట్ ఎంపిక అందుబాటులో లేదు.
+The prompt picker is not available in an administrator window.	నిర్వాహక విండోలో ప్రాంప్ట్ ఎంపిక అందుబాటులో లేదు.
+Group	సమూహం
+Minimize	చిన్నది చేయి
+Maximize	పెద్దది చేయి
+Close	మూసివేయి
+Previous tab	మునుపటి ట్యాబ్
+Next tab	తదుపరి ట్యాబ్
+New tab	కొత్త ట్యాబ్
+Shell menu	షెల్ మెనూ
+Settings	సెట్టింగ్‌లు
+Auto	ఆటోమేటిక్
+Default	డిఫాల్ట్
+New window	కొత్త విండో
+Run as administrator	నిర్వాహకుడిగా అమలు చేయి
+Close pane	పేన్ మూసివేయి
+Search	వెతుకు
+Copy selection	ఎంపికను కాపీ చేయి
+Select All	అన్నీ ఎంచుకో
+Paste	అతికించు
+Split: side by side	విభజించు: పక్కపక్కన
+Pane below	కింద పేన్
+Agent cockpit	ఏజెంట్ డాష్‌బోర్డ్
+Previous command	మునుపటి కమాండ్
+Next command	తదుపరి కమాండ్
+Claude mode	Claude మోడ్
+BiDi mode	BiDi మోడ్
+Reset keyboard	కీబోర్డ్ రీసెట్ చేయి
+Rename tab	ట్యాబ్ పేరు మార్చు
+Type to all panes	అన్ని పేన్‌లలో రాయి
+Zoom pane	పేన్ పెద్దది చేయి
+Equalize pane sizes	పేన్‌లను సమానం చేయి
+Copy last output	చివరి అవుట్‌పుట్ కాపీ చేయి
+Pause output	అవుట్‌పుట్ ఆపి ఉంచు
+Open Quickly	త్వరగా తెరువు
+Search all tabs	అన్ని ట్యాబ్‌లలో వెతుకు
+New group	కొత్త సమూహం
+Next group	తదుపరి సమూహం
+Previous group	మునుపటి సమూహం
+Copy mode	కాపీ మోడ్
+Search regular expression	రెగ్యులర్ ఎక్స్‌ప్రెషన్ వెతుకు
+Copy clean	ఫార్మాట్ లేకుండా కాపీ చేయి
+Export pane history	పేన్ చరిత్ర ఎగుమతి చేయి
+Export history with timestamps	సమయాలతో చరిత్ర ఎగుమతి చేయి
+Full screen	పూర్తి స్క్రీన్
+Clear scrollback	చరిత్ర తుడిచివేయి
+Reset terminal modes	టెర్మినల్ మోడ్‌లు రీసెట్ చేయి
+Duplicate tab	ట్యాబ్ నకలు చేయి
+Move tab left	ట్యాబ్ ఎడమకు జరుపు
+Move tab right	ట్యాబ్ కుడికి జరుపు
+Hint jump	లింక్‌కు వెళ్ళు
+Open links and files from a non-administrator window	లింక్‌లు, ఫైల్‌లను నిర్వాహక హక్కులు లేని విండో నుండి తెరవండి
+Scheme not allowed	ఈ స్కీమ్‌కు అనుమతి లేదు
+Contains control characters	నియంత్రణ అక్షరాలు ఉన్నాయి
+Link is over the limit	లింక్ చాలా పొడవుగా ఉంది
+Empty link	ఖాళీ లింక్
+File path not accepted	ఫైల్ మార్గం అంగీకరించబడలేదు
+Could not open the editor	ఎడిటర్ తెరవలేకపోయాం
+File not found	ఫైల్ కనబడలేదు
+File is not on a local disk	ఫైల్ స్థానిక డిస్క్‌లో లేదు
+Check the host	హోస్ట్‌ను తనిఖీ చేయండి
+Check before opening	తెరిచే ముందు తనిఖీ చేయండి
+Link refused	లింక్ తిరస్కరించబడింది
+Enter opens · Esc closes	Enter తెరుస్తుంది · Esc మూసివేస్తుంది
+Enter closes · Esc closes	Enter మూసివేస్తుంది · Esc మూసివేస్తుంది
+Run a Lua script	Lua స్క్రిప్ట్ అమలు చేయి
+bytes	బైట్‌లు
+invalid pattern	చెల్లని నమూనా
+no matches	సరిపోలినవి లేవు
+Session file was corrupt; backed up and started fresh	సెషన్ ఫైల్ పాడైంది; ఒక కాపీ ఉంచి కొత్తగా ప్రారంభించాం
+Unzoom pane	పేన్ పరిమాణం పునరుద్ధరించు
+Stop typing to all panes	అన్ని పేన్‌లలో రాయడం ఆపు
+New tab with shell…	ఈ షెల్‌తో కొత్త ట్యాబ్…
+default	డిఫాల్ట్
+SSH identity	SSH గుర్తింపు
+SSH identity…	SSH గుర్తింపు…
+current	ప్రస్తుతం
+no key pairs in ~/.ssh	~/.ssh లో కీ జతలు లేవు
+Default identity (agent / config)	డిఫాల్ట్ గుర్తింపు (ఏజెంట్ / కాన్ఫిగ్)
+Open ~/.ssh/config — add a Host line	~/.ssh/config తెరువు — Host వరుస జోడించండి
+Open config.json — the ssh_hosts list	config.json తెరువు — ssh_hosts జాబితా
+Add a host now… — saved to config.json	ఇప్పుడే హోస్ట్ జోడించు… — config.json లో సేవ్ అవుతుంది
+Back to the folder name	ఫోల్డర్ పేరుకు తిరిగి వెళ్ళు
+Back to the group number	సమూహ సంఖ్యకు తిరిగి వెళ్ళు
+Move tab to a new group	ట్యాబ్‌ను కొత్త సమూహానికి జరుపు
+Rename group	సమూహం పేరు మార్చు
+Plugin	ప్లగిన్
+Snippets	స్నిప్పెట్‌లు
+Browse files (SFTP)	ఫైల్‌లు చూడు (SFTP)
+Port forwards	పోర్ట్ ఫార్వర్డింగ్‌లు
+A plugin wants to type text	ఒక ప్లగిన్ వచనం రాయాలనుకుంటోంది
+Clipboard is empty — copy some text first	క్లిప్‌బోర్డ్ ఖాళీగా ఉంది — ముందు వచనం కాపీ చేయండి
+Pinned tab	పిన్ చేసిన ట్యాబ్
+Pinned command	పిన్ చేసిన కమాండ్
+Insert Claude command — claude	Claude కమాండ్ చొప్పించు — claude
+Continue Claude conversation — claude --continue	Claude సంభాషణ కొనసాగించు — claude --continue
+Copy	కాపీ చేయి
+The settings file changed a value the panel had edited, so the file's value is now in effect.	ప్యానెల్‌లో మార్చిన విలువను సెట్టింగ్‌ల ఫైల్ మార్చింది; ఇప్పుడు ఫైల్ విలువ అమలులో ఉంది.
+Home	హోమ్ ఫోల్డర్
+Transparency	పారదర్శకత
+Transparency applies after restart	పారదర్శకత పునఃప్రారంభం తర్వాత వర్తిస్తుంది
+Notifications on	నోటిఫికేషన్‌లు ఆన్
+This is how a finished-command notification looks	పూర్తయిన కమాండ్ నోటిఫికేషన్ ఇలా కనిపిస్తుంది
+No local folder to search	వెతకడానికి స్థానిక ఫోల్డర్ లేదు
+Open a pane in a folder first	ముందు ఒక ఫోల్డర్‌లో పేన్ తెరవండి
+Could not start the search	వెతకడం ప్రారంభించలేకపోయాం
+No matches	సరిపోలినవి లేవు
+Searching…	వెతుకుతోంది…
+More matches — narrow the search	ఇంకా ఫలితాలు ఉన్నాయి — శోధనను తగ్గించండి
+Paste history	అతికించిన చరిత్ర
+Paste transform	మార్చి అతికించు
+Search project files	ప్రాజెక్ట్ ఫైల్‌లలో వెతుకు
+Saved layouts	సేవ్ చేసిన లేఅవుట్‌లు
+Telnet connect…	Telnet కనెక్షన్…
+Open folder	ఫోల్డర్ తెరువు
+History	చరిత్ర
+Save as	ఇలా సేవ్ చేయి
+Could not start the shell	షెల్ ప్రారంభించలేకపోయాం
+Insert a snippet from the palette	ప్యాలెట్ నుండి స్నిప్పెట్ చొప్పించు
+Insert from paste history	అతికించిన చరిత్ర నుండి చొప్పించు
+Insert a command from the palette	ప్యాలెట్ నుండి కమాండ్ చొప్పించు
+Could not open a new window	కొత్త విండో తెరవలేకపోయాం
+A shortcut needs Ctrl, Alt or an F key	సత్వరమార్గానికి Ctrl, Alt లేదా F కీ కావాలి
+Settings are not saved from an administrator window.	నిర్వాహక విండో నుండి సెట్టింగ్‌లు సేవ్ కావు.
+Could not save settings	సెట్టింగ్‌లు సేవ్ చేయలేకపోయాం
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json సరిచేయండి. Bayan చివరి సరైన సెట్టింగ్‌లను ఉంచి, ఫైల్ సరైనప్పుడు మళ్ళీ లోడ్ చేస్తుంది.
+Could not load settings	సెట్టింగ్‌లు లోడ్ చేయలేకపోయాం
+idle	ఖాళీగా
+panes	పేన్‌లు
+No saved snippets	సేవ్ చేసిన స్నిప్పెట్‌లు లేవు
+Add a snippet in config.json	config.json లో స్నిప్పెట్ జోడించండి
+No paste history yet	ఇంకా అతికించిన చరిత్ర లేదు
+Paste some text first and it is remembered here	వచనం అతికిస్తే అది ఇక్కడ గుర్తుంటుంది
+Paste transform failed	మార్పిడి విఫలమైంది
+No saved hosts	సేవ్ చేసిన హోస్ట్‌లు లేవు
+Add a host in the SSH menu first	ముందు SSH మెనూలో హోస్ట్ జోడించండి
+That host name was rejected	ఆ హోస్ట్ పేరు తిరస్కరించబడింది
+The identity file is missing	గుర్తింపు ఫైల్ లేదు
+…working	…నడుస్తోంది
+.. (up)	.. (పైకి)
+Refresh	రిఫ్రెష్ చేయి
+Upload file…	ఫైల్ అప్‌లోడ్ చేయి…
+No local folder known	స్థానిక ఫోల్డర్ తెలియదు
+Open a folder in the pane first	ముందు పేన్‌లో ఫోల్డర్ తెరవండి
+That file name was rejected	ఆ ఫైల్ పేరు తిరస్కరించబడింది
+That file does not exist	ఆ ఫైల్ లేదు
+Could not find the SFTP client	SFTP క్లయింట్ కనబడలేదు
+The client comes from the system directory	క్లయింట్ సిస్టమ్ ఫోల్డర్ నుండి వస్తుంది
+Timed out (30 s)	సమయం ముగిసింది (30 సె)
+Could not start the SFTP run	SFTP ప్రారంభించలేకపోయాం
+The connection failed	కనెక్షన్ విఫలమైంది
+SFTP failed	SFTP విఫలమైంది
+Downloaded	డౌన్‌లోడ్ అయింది
+Uploaded	అప్‌లోడ్ అయింది
+That forward was rejected	ఆ ఫార్వర్డింగ్ తిరస్కరించబడింది
+Could not find the OpenSSH client	OpenSSH క్లయింట్ కనబడలేదు
+Could not start the forward	ఫార్వర్డింగ్ ప్రారంభించలేకపోయాం
+Edit forwards in config.json	config.json లో ఫార్వర్డింగ్‌లు సవరించండి
+Could not find the home folder	హోమ్ ఫోల్డర్ కనబడలేదు
+Could not create the SSH config file	SSH కాన్ఫిగ్ ఫైల్ సృష్టించలేకపోయాం
+Could not locate the session file	సెషన్ ఫైల్ కనబడలేదు
+Could not open the session file	సెషన్ ఫైల్ తెరవలేకపోయాం
+That identity path was rejected	ఆ గుర్తింపు మార్గం తిరస్కరించబడింది
+Could not start the connection	కనెక్షన్ ప్రారంభించలేకపోయాం
+No detached sessions	వేరుచేసిన సెషన్‌లు లేవు
+timeout	సమయం ముగిసింది
+Could not save the session	సెషన్ సేవ్ చేయలేకపోయాం
+Command finished	కమాండ్ పూర్తయింది
+Bayan — test notification (M19)	Bayan — పరీక్ష నోటిఫికేషన్ (M19)
+Session	సెషన్
+Allow clipboard read?	క్లిప్‌బోర్డ్ చదవడానికి అనుమతించాలా?
+History saved	చరిత్ర సేవ్ అయింది
+Could not export history	చరిత్ర ఎగుమతి చేయలేకపోయాం
+Send clipboard text to this pane once; it may reach a remote host.	క్లిప్‌బోర్డ్ వచనాన్ని ఈ పేన్‌కు ఒకసారి పంపు; అది దూర హోస్ట్‌కు చేరవచ్చు.
+Clipboard too large	క్లిప్‌బోర్డ్ చాలా పెద్దది
+Limit is 64 KiB; nothing was sent.	పరిమితి 64 KiB; ఏదీ పంపలేదు.
+ — scroll to the end	 — చివరి వరకు స్క్రోల్ చేయండి
+Could not approve the script	స్క్రిప్ట్ ఆమోదించలేకపోయాం
+Lua did not run	Lua నడవలేదు
+The connection dropped	కనెక్షన్ తెగిపోయింది
+Delete	తొలగించు
+Save current layout…	ప్రస్తుత లేఅవుట్ సేవ్ చేయి…
+Edit before sending	పంపే ముందు సవరించు
+Enter send · Esc back · Shift+Enter new line	Enter పంపు · Esc వెనుకకు · Shift+Enter కొత్త వరుస
+Run this Lua script?	ఈ Lua స్క్రిప్ట్ అమలు చేయాలా?
+Reconnect SSH?	SSH మళ్ళీ కనెక్ట్ చేయాలా?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter నిర్ధారించు · Esc రద్దు · Ctrl+E సవరించు
+Bayan — trigger	Bayan — ట్రిగ్గర్
+Forward ended	ఫార్వర్డింగ్ ముగిసింది
+Could not send input	ఇన్‌పుట్ పంపలేకపోయాం
+Bayan — alert	Bayan — హెచ్చరిక
+Reconnecting	మళ్ళీ కనెక్ట్ అవుతోంది
+No editor under Program Files	Program Files లో ఎడిటర్ లేదు
+Bayan could not run	Bayan నడపలేకపోయాం
+Control API	నియంత్రణ API (Control API)
+Detach session	సెషన్ వేరుచేయి
+Reconnect	మళ్ళీ కనెక్ట్ చేయి
+End session	సెషన్ ముగించు
+Base64 encode	Base64 లోకి ఎన్‌కోడ్ చేయి
+Base64 decode	Base64 డీకోడ్ చేయి
+PowerShell single-quote	PowerShell ఒంటి కోట్‌లు
+POSIX single-quote	POSIX ఒంటి కోట్‌లు
+JSON string escape	JSON స్ట్రింగ్‌గా మార్చు
+Invalid Base64 text	చెల్లని Base64 వచనం
+The decoded bytes are not UTF-8 text	డీకోడ్ చేసిన బైట్‌లు UTF-8 వచనం కాదు
+Appearance	రూపం
+Behavior	ప్రవర్తన
+Notifications	నోటిఫికేషన్‌లు
+System	సిస్టమ్
+Theme	థీమ్
+Font	ఫాంట్
+Font size	ఫాంట్ పరిమాణం
+Arabic font	అరబిక్ ఫాంట్
+Cursor	కర్సర్
+Cursor blink	కర్సర్ మినుకు
+Scrollback (new tabs)	చరిత్ర (కొత్త ట్యాబ్‌లు)
+Padding	లోపలి అంచు
+Window opacity	విండో అపారదర్శకత
+Copy on select	ఎంచుకోగానే కాపీ చేయి
+Ligatures	సంయుక్తాక్షరాలు
+Bell	గంట
+Notify when commands finish	కమాండ్‌లు ముగిసినప్పుడు తెలుపు
+Shell (new tabs)	షెల్ (కొత్త ట్యాబ్‌లు)
+Hide the bar with one tab	ఒకే ట్యాబ్ ఉంటే పట్టీ దాచు
+Confirm close while a command runs	కమాండ్ నడుస్తుంటే మూసివేత నిర్ధారించు
+Scroll speed	స్క్రోల్ వేగం
+Trim trailing space on copy	కాపీ చేసేటప్పుడు చివరి ఖాళీలు తీసివేయి
+Large-paste warn limit	అతికించే హెచ్చరిక పరిమితి
+New tab position	కొత్త ట్యాబ్ స్థానం
+Startup mode	ప్రారంభ మోడ్
+Always on top	ఎల్లప్పుడూ పైన
+Dim inactive panes	క్రియారహిత పేన్‌లు మసకబరుచు
+Cursor thickness	కర్సర్ మందం
+Cursor color	కర్సర్ రంగు
+Unfocused cursor	ఫోకస్ లేని కర్సర్
+Pane border thickness	పేన్ అంచు మందం
+Startup directory	ప్రారంభ ఫోల్డర్
+Middle-click paste	మధ్య క్లిక్‌తో అతికించు
+Hide mouse while typing	రాసేటప్పుడు మౌస్ దాచు
+Bold as bright	ప్రకాశవంత రంగుల్లో బోల్డ్
+Minimum contrast	కనీస కాంట్రాస్ట్
+Alt-screen scroll	ప్రత్యామ్నాయ స్క్రీన్‌లో స్క్రోల్
+Focus follows mouse	ఫోకస్ మౌస్‌ను అనుసరిస్తుంది
+Startup columns	ప్రారంభంలో నిలువు వరుసలు
+Startup rows	ప్రారంభంలో అడ్డ వరుసలు
+Tab title	ట్యాబ్ శీర్షిక
+Line height	వరుస ఎత్తు
+Bold weight	బోల్డ్ మందం
+Digit shaping	అంకెల రూపం
+System theme	సిస్టమ్ థీమ్
+No results · Esc close	ఫలితాలు లేవు · Esc మూసివేయి
+End	చివర
+After current	ప్రస్తుత దాని తర్వాత
+Normal	సాధారణం
+Maximized	పెద్దది
+Fullscreen	పూర్తి స్క్రీన్
+None	ఏదీ లేదు
+Hollow	డొల్ల
+Folder	ఫోల్డర్
+Command	కమాండ్
+Shell	షెల్
+Arabic	అరబిక్
+Context	సందర్భం
+Shortcuts	సత్వరమార్గాలు
+Search settings…	సెట్టింగ్‌లు వెతుకు…
+Silent	నిశ్శబ్దం
+Sound	ధ్వని
+Alert	హెచ్చరిక
+Click to change · Esc closes	మార్చడానికి క్లిక్ చేయండి · Esc మూసివేస్తుంది
+Search…	వెతుకు…
+Press the new shortcut…	కొత్త సత్వరమార్గం నొక్కండి…
+Enter change · Delete default · Esc close	Enter మార్చు · Delete డిఫాల్ట్ · Esc మూసివేయి
+Command palette	కమాండ్ ప్యాలెట్
+Search for a command or shell…	కమాండ్ లేదా షెల్ వెతకండి…
+Prompt style — live preview	ప్రాంప్ట్ శైలి — ప్రత్యక్ష ప్రివ్యూ
+(could not render)	(చూపలేకపోయాం)
+Enter apply · ↑↓ move · Esc close	Enter వర్తింపజేయి · ↑↓ జరుపు · Esc మూసివేయి
+Closing stops the running commands.	మూసివేస్తే నడుస్తున్న కమాండ్‌లు ఆగిపోతాయి.
+Close · Enter	మూసివేయి · Enter
+Keep · Esc	ఉంచు · Esc
+Enter or Esc closes	Enter లేదా Esc మూసివేస్తుంది
+Enter confirm   ·   Esc cancel	Enter నిర్ధారించు   ·   Esc రద్దు
+Tabs	ట్యాబ్‌లు
+Pane	పేన్
+Menu	మెనూ
+New output	కొత్త అవుట్‌పుట్
+Confirm paste	అతికించడం నిర్ధారించు
+Command failed	కమాండ్ విఫలమైంది
+Command ended	కమాండ్ ముగిసింది
+Long output; review the document to read it	పొడవైన అవుట్‌పుట్; పత్రంలో చదవండి
+PowerShell (fast)	PowerShell (వేగం)
+Open SSH	SSH తెరువు
+Contains Enter	Enter ఉంది
+Contains Enter and control characters	Enter మరియు నియంత్రణ అక్షరాలు ఉన్నాయి
+Text is over the limit	వచనం పరిమితిని మించింది
+Not at the prompt	ప్రాంప్ట్ వద్ద లేదు
+A full-screen program is running	పూర్తి స్క్రీన్ ప్రోగ్రామ్ నడుస్తోంది
+Dark	ముదురు
+Light	లేత
+Alert from the program	ప్రోగ్రామ్ హెచ్చరిక
+Green	ఆకుపచ్చ
+Cyan	సయాన్
+Red	ఎరుపు
+Yellow	పసుపు
+Magenta	మెజెంటా
+Orange	నారింజ
+White	తెలుపు
+BiDi mode: {which}	BiDi మోడ్: {which}
+Add “{token}” and connect	“{token}” జోడించి కనెక్ట్ చేయి
+Telnet to {token}	{token} కు Telnet
+Upload “{path}”	“{path}” అప్‌లోడ్ చేయి
+Name the tab “{name}”	ట్యాబ్‌కు “{name}” పేరు పెట్టు
+Name the group “{name}”	సమూహానికి “{name}” పేరు పెట్టు
+Move tab to “{label}”	ట్యాబ్‌ను “{label}” కు జరుపు
+ — goes to {n} panes	 — {n} పేన్‌లకు వెళ్తుంది
+“{name}” already uses this shortcut	“{name}” ఇప్పటికే ఈ సత్వరమార్గం వాడుతోంది
+{n} results · Enter run · ↑↓ move · Esc close	{n} ఫలితాలు · Enter అమలు చేయి · ↑↓ జరుపు · Esc మూసివేయి
+Paste {lines} ({chars})?	{lines} వరుసలు ({chars} అక్షరాలు) అతికించాలా?
+Pane {n}	పేన్ {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ఇంకా నడుస్తోంది — పేన్ మూసివేయాలా?
+{n} command(s) still running — close the tab?	{n} కమాండ్‌లు ఇంకా నడుస్తున్నాయి — ట్యాబ్ మూసివేయాలా?
+{n} command(s) still running — close Bayan?	{n} కమాండ్‌లు ఇంకా నడుస్తున్నాయి — Bayan మూసివేయాలా?
+exit code {n}	నిష్క్రమణ కోడ్ {n}
+no exit code	నిష్క్రమణ కోడ్ లేదు
+… {n} earlier lines	… మునుపటి {n} వరుసలు
+The file changed and needs approval again.	ఫైల్ మారింది; మళ్ళీ ఆమోదం కావాలి.
+Lua scripts and plugins are off because this window runs as administrator.	ఈ విండో నిర్వాహకుడిగా నడుస్తున్నందున Lua స్క్రిప్ట్‌లు, ప్లగిన్‌లు ఆఫ్‌లో ఉన్నాయి.
+The script went over its time or instruction limit.	స్క్రిప్ట్ సమయ లేదా సూచనల పరిమితిని మించింది.
+The script went over its memory limit.	స్క్రిప్ట్ మెమరీ పరిమితిని మించింది.
+The script has a syntax error.	స్క్రిప్ట్‌లో సింటాక్స్ లోపం ఉంది.
+A symbolic link will not be run.	సింబాలిక్ లింక్ అమలు చేయబడదు.
+The script could not run. Details are in lua.log.	స్క్రిప్ట్ అమలు చేయలేకపోయాం. వివరాలు lua.log లో ఉన్నాయి.
+Open Bayan here	Bayan ఇక్కడ తెరువు
+More commands…	మరిన్ని కమాండ్‌లు…
+Open the session file	సెషన్ ఫైల్ తెరువు
+More settings	మరిన్ని సెట్టింగ్‌లు
+Fewer settings	తక్కువ సెట్టింగ్‌లు
+All tabs	అన్ని ట్యాబ్‌లు
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan కు స్వాగతం. మెనూ కోసం కుడి క్లిక్ · అన్ని కమాండ్‌ల కోసం Ctrl+Shift+P · సెట్టింగ్‌ల కోసం ⚙

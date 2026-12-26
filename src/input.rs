@@ -23,7 +23,7 @@ use crate::chrome::{self, Caption, LeftPress, TabControl};
 use crate::keyroute::CursorAreaEvent;
 use crate::{
     blur_forgets_held_keys, consume_guard_release, keybinds, link, mouse, prepare_window_close,
-    render, scrollbar, term, App, Orientation,
+    render, scrollbar, term, App, Orientation, PaletteRow,
 };
 
 /// The font zoom range, in points on top of the configured size.
@@ -313,7 +313,11 @@ impl App {
         let rows = self.palette_rows(&p.query);
         let layout = self.palette_geometry(rows.len(), p.sel);
         let (x, y) = (self.cursor_pos.x, self.cursor_pos.y);
-        let hit = layout.as_ref().and_then(|l| l.row_at(x, y));
+        let hit = layout
+            .as_ref()
+            .and_then(|l| l.row_at(x, y))
+            // Phase 4a: a divider is not a pressable row.
+            .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
         if state == ElementState::Pressed {
             if layout.is_some_and(|l| !l.contains(x, y)) {
                 self.palette = None;
@@ -355,9 +359,12 @@ impl App {
             return;
         };
         let count = self.palette_rows(&p.query).len();
+        let rows = self.palette_rows(&p.query);
         let hit = self
             .palette_geometry(count, p.sel)
-            .and_then(|l| l.row_at(self.cursor_pos.x, self.cursor_pos.y));
+            .and_then(|l| l.row_at(self.cursor_pos.x, self.cursor_pos.y))
+            // Phase 4a: hovering a divider selects nothing.
+            .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
         if let (Some(i), Some(p)) = (hit, self.palette.as_mut()) {
             if p.sel != i {
                 p.sel = i;
@@ -369,7 +376,6 @@ impl App {
     /// `WindowEvent::CursorMoved`, after the modals.
     pub(crate) fn cursor_moved(&mut self, position: PhysicalPosition<f64>) {
         self.cursor_pos = position;
-        self.update_settings_tip(position.x, position.y);
         // A tab reorder drag owns the pointer from the press on the bar.
         if self.tab_drag.is_some() {
             self.drag_tab_motion(position);
@@ -485,18 +491,17 @@ impl App {
             };
             let facts = pane.session.scroll_facts();
             let live_off = facts.offset as i32;
-            let target_pos = (facts.offset as f32 + smooth.subline + smooth.pending)
-                .clamp(0.0, facts.history as f32);
-            let target_off = target_pos.floor() as i32;
+            let (target_off, target_sub) = smooth.settled(live_off, facts.history as i32);
             // The viewport row the pointer will sit on when the gesture
             // settles. Column and side are scroll-invariant, so the current
-            // hit supplies them; only the row needs the settle shift.
-            let row_arg = if target_off == live_off {
+            // hit supplies them; only the row needs the settle shift. While
+            // a notch is pending, `row` was hit at this frame's fraction, so
+            // it is the settle row only once nothing is left to ease.
+            let row_arg = if target_off == live_off && smooth.pending == 0.0 {
                 row
             } else if let Some((r, rect)) = layout {
                 let rows = ((rect.3 as f64 / r.cell_h as f64).floor() as usize).max(1);
-                let settle_shift =
-                    crate::scroll::offset_px(target_pos - target_off as f32, r.cell_h) as f64;
+                let settle_shift = crate::scroll::offset_px(target_sub, r.cell_h) as f64;
                 let settle_row = crate::scroll::selection_row(
                     cursor_pos.y - rect.1 as f64,
                     r.cell_h as f64,
@@ -587,7 +592,7 @@ impl App {
             let session = self
                 .renderer
                 .as_ref()
-                .is_some_and(|r| r.session_button_hit(pw, position.x, position.y));
+                .is_some_and(|r| r.tabs_button_hit(pw, position.x, position.y));
             let tab = if edge.is_none() && !matches!(press, LeftPress::Divider(_)) {
                 self.tab_at(position)
             } else {
@@ -596,22 +601,118 @@ impl App {
             if let Some(r) = self.renderer.as_mut() {
                 if r.hover_caption != cap
                     || r.hover_gear != gear
-                    || r.hover_session != session
+                    || r.hover_tabs_button != session
                     || r.hover_tab != tab
                 {
                     r.hover_caption = cap;
                     r.hover_gear = gear;
-                    r.hover_session = session;
+                    r.hover_tabs_button = session;
                     r.hover_tab = tab;
                     self.request_redraw();
                 }
             }
+            // Phase 3: retarget the one hover tooltip (icon buttons, theme
+            // tiles, dropdown values). The truncated tab title retargets
+            // in the draw pass, which knows the truncation.
+            self.update_hover_tooltip(position);
         }
         // 1003: motion with no button. Shift and overlays already dropped
         // out inside the report.
         if let Some((id, row, col)) = cell {
             if let Some(row) = crate::scroll::screen_row(row) {
                 self.report_motion_at(id, row, col);
+            }
+        }
+    }
+
+    /// Phase 3: one tooltip target per hover. The tab bar's icon-only
+    /// buttons first, then the settings panel's theme tiles and dropdown
+    /// values. Same target keeps the hover clock; leaving clears it.
+    fn update_hover_tooltip(&mut self, position: PhysicalPosition<f64>) {
+        let Some(w) = self.window.as_ref() else {
+            return;
+        };
+        let size = w.inner_size();
+        let (pw, ph) = (size.width as usize, size.height as usize);
+        let (px, py) = (position.x, position.y);
+        let now = Instant::now();
+        let mut target: Option<(render::Rect, String)> = None;
+        if let Some(r) = self.renderer.as_ref() {
+            let caps = r.window_buttons(pw);
+            let cap_labels = [
+                crate::tr("تصغير", "Minimize"),
+                crate::tr("تكبير", "Maximize"),
+                crate::tr("إغلاق", "Close"),
+            ];
+            let controls = r.tab_controls(pw);
+            let ctl_labels = [
+                crate::tr("التبويب السابق", "Previous tab"),
+                crate::tr("التبويب التالي", "Next tab"),
+                crate::tr("تبويب جديد", "New tab"),
+                crate::tr("قائمة الصدفة", "Shell menu"),
+            ];
+            if let Some(i) = caps.iter().position(|&c| render::rect_hit(c, px, py)) {
+                target = Some((caps[i], cap_labels[i].to_string()));
+            } else if r.settings_button_hit(pw, px, py) {
+                target = Some((
+                    r.settings_button_rect(pw),
+                    crate::tr("الإعدادات", "Settings").to_string(),
+                ));
+            } else if r.tabs_button_hit(pw, px, py) {
+                target = Some((
+                    r.tabs_button_rect(pw),
+                    crate::tr("كل التبويبات", "All tabs").to_string(),
+                ));
+            } else if let Some(i) = controls.iter().position(|&c| render::rect_hit(c, px, py)) {
+                target = Some((controls[i], ctl_labels[i].to_string()));
+            }
+        }
+        if target.is_none() && self.settings.is_some() && self.settings_menu.is_none() {
+            if let Some(r) = self.renderer.as_mut() {
+                let lay = r.settings_layout(pw, ph, &self.settings_query);
+                if let Some(i) = lay
+                    .theme_tiles
+                    .iter()
+                    .position(|&t| render::rect_hit(t, px, py))
+                {
+                    if let Some(t) = render::gallery().get(i) {
+                        target = Some((lay.theme_tiles[i], t.name.to_string()));
+                    }
+                } else if render::rect_hit(lay.font_prev, px, py) {
+                    target = Some((lay.font_prev, r.family().to_string()));
+                } else if render::rect_hit(lay.arabic_prev, px, py) {
+                    let name = r
+                        .arabic_family()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| crate::tr("تلقائي", "Auto").to_string());
+                    target = Some((lay.arabic_prev, name));
+                } else if render::rect_hit(lay.shell_prev, px, py) {
+                    target = Some((
+                        lay.shell_prev,
+                        crate::shells::label_for(
+                            &self.shell_profiles,
+                            &self.config.shell_program(),
+                        ),
+                    ));
+                } else if render::rect_hit(lay.cursor_color_btn, px, py) {
+                    target = Some((lay.cursor_color_btn, self.cursor_color_label()));
+                } else if render::rect_hit(lay.startup_dir_btn, px, py) {
+                    let dir = self.config.startup_dir.clone();
+                    target = Some((
+                        lay.startup_dir_btn,
+                        dir.unwrap_or_else(|| crate::tr("افتراضي", "Default").to_string()),
+                    ));
+                }
+            }
+        }
+        if let Some(r) = self.renderer.as_mut() {
+            let before = r.tip.clone();
+            r.tip = match target {
+                Some((rect, text)) => crate::tooltip::retarget(r.tip.take(), rect, &text, now),
+                None => None,
+            };
+            if r.tip != before {
+                self.request_redraw();
             }
         }
     }
@@ -623,11 +724,13 @@ impl App {
         // The settings ledger scrolls its row region instead of the pane
         // behind it: whole rows, theme tile / header / search fixed. Uses the
         // base wheel speed, not the terminal multiplier.
-        if self.settings.is_some() && self.settings_menu.is_none() {
+        if self.settings.is_some() {
             let step = wheel_lines(delta, cell_h, 1.0);
             let (n, rest) = take_whole_lines(self.wheel_accum, step);
             self.wheel_accum = rest;
-            if n != 0 {
+            if n != 0 && self.settings_menu.is_some() {
+                self.scroll_settings_menu(-n);
+            } else if n != 0 {
                 if let Some(r) = self.renderer.as_mut() {
                     let rowh = r.settings_rowh.max(1);
                     r.settings_scroll =
@@ -1119,7 +1222,7 @@ impl App {
                 self.settings = Some(0);
                 self.request_redraw();
             }
-            LeftPress::OpenSession => self.open_session_file(),
+            LeftPress::AllTabs => self.open_quick_open(),
             LeftPress::Cockpit(row) => {
                 self.cockpit = false;
                 if let Some(row) = row {

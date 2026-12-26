@@ -1,0 +1,353 @@
+# English<TAB>zh-Hans. One line per string; see src/lang.rs.
+off	关闭
+alt screen	备用屏幕
+full	完整
+scrollback for new panes	新窗格的回滚行数
+shell for new tabs	新标签页的 Shell
+restore tabs on next launch	下次启动时恢复标签页
+plugins after restart	插件(重启后)
+kitty keyboard protocol for new panes	新窗格的 kitty 键盘协议
+Takes effect later:	稍后生效:
+Could not read settings; keeping the last good ones	无法读取设置,继续使用上次有效的设置
+Copy mode: v select · y copy · Esc exit	复制模式: v 选择 · y 复制 · Esc 退出
+Administrator	管理员
+Administrator window	管理员窗口
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	不会使用插件、已保存的会话、提示符主题以及配置的 Shell 和编辑器。提示符选择器不可用。
+The prompt picker is not available in an administrator window.	管理员窗口中无法使用提示符选择器。
+Group	组
+Minimize	最小化
+Maximize	最大化
+Close	关闭
+Previous tab	上一个标签页
+Next tab	下一个标签页
+New tab	新建标签页
+Shell menu	Shell 菜单
+Settings	设置
+Auto	自动
+Default	默认
+New window	新建窗口
+Run as administrator	以管理员身份运行
+Close pane	关闭窗格
+Search	搜索
+Copy selection	复制所选内容
+Select All	全选
+Paste	粘贴
+Split: side by side	拆分: 左右并排
+Pane below	在下方添加窗格
+Agent cockpit	代理面板
+Previous command	上一条命令
+Next command	下一条命令
+Claude mode	Claude 模式
+BiDi mode	BiDi 模式
+Reset keyboard	重置键盘
+Rename tab	重命名标签页
+Type to all panes	向所有窗格输入
+Zoom pane	放大窗格
+Equalize pane sizes	均分窗格大小
+Copy last output	复制上次输出
+Pause output	暂停输出
+Open Quickly	快速打开
+Search all tabs	搜索所有标签页
+New group	新建组
+Next group	下一组
+Previous group	上一组
+Copy mode	复制模式
+Search regular expression	搜索正则表达式
+Copy clean	复制纯净文本
+Export pane history	导出窗格历史
+Export history with timestamps	导出带时间戳的历史
+Full screen	全屏
+Clear scrollback	清除回滚内容
+Reset terminal modes	重置终端模式
+Duplicate tab	复制标签页
+Move tab left	左移标签页
+Move tab right	右移标签页
+Hint jump	跳转到链接
+Open links and files from a non-administrator window	请在非管理员窗口中打开链接和文件
+Scheme not allowed	不允许的协议
+Contains control characters	包含控制字符
+Link is over the limit	链接过长
+Empty link	链接为空
+File path not accepted	不接受该文件路径
+Could not open the editor	无法打开编辑器
+File not found	找不到文件
+File is not on a local disk	文件不在本地磁盘上
+Check the host	请核对主机
+Check before opening	打开前请核对
+Link refused	链接已被拒绝
+Enter opens · Esc closes	Enter 打开 · Esc 关闭
+Enter closes · Esc closes	Enter 关闭 · Esc 关闭
+Run a Lua script	运行 Lua 脚本
+bytes	字节
+invalid pattern	无效的模式
+no matches	无匹配项
+Session file was corrupt; backed up and started fresh	会话文件已损坏;已备份并重新开始
+Unzoom pane	还原窗格大小
+Stop typing to all panes	停止向所有窗格输入
+New tab with shell…	使用指定 Shell 新建标签页…
+default	默认
+SSH identity	SSH 身份
+SSH identity…	SSH 身份…
+current	当前
+no key pairs in ~/.ssh	~/.ssh 中没有密钥对
+Default identity (agent / config)	默认身份 (代理 / 配置)
+Open ~/.ssh/config — add a Host line	打开 ~/.ssh/config — 添加一行 Host
+Open config.json — the ssh_hosts list	打开 config.json — ssh_hosts 列表
+Add a host now… — saved to config.json	立即添加主机… — 保存到 config.json
+Back to the folder name	恢复为文件夹名称
+Back to the group number	恢复为组编号
+Move tab to a new group	将标签页移到新组
+Rename group	重命名组
+Plugin	插件
+Snippets	代码片段
+Browse files (SFTP)	浏览文件 (SFTP)
+Port forwards	端口转发
+A plugin wants to type text	插件想要输入文本
+Clipboard is empty — copy some text first	剪贴板为空 — 请先复制一些文本
+Pinned tab	固定的标签页
+Pinned command	固定的命令
+Insert Claude command — claude	插入 Claude 命令 — claude
+Continue Claude conversation — claude --continue	继续 Claude 对话 — claude --continue
+Copy	复制
+The settings file changed a value the panel had edited, so the file's value is now in effect.	设置文件更改了面板中编辑过的值,现以文件中的值为准。
+Home	主文件夹
+Transparency	透明度
+Transparency applies after restart	透明度将在重启后生效
+Notifications on	通知已开启
+This is how a finished-command notification looks	命令完成时的通知就是这个样子
+No local folder to search	没有可搜索的本地文件夹
+Open a pane in a folder first	请先在某个文件夹中打开窗格
+Could not start the search	无法开始搜索
+No matches	无匹配项
+Searching…	正在搜索…
+More matches — narrow the search	还有更多匹配项 — 请缩小搜索范围
+Paste history	粘贴历史
+Paste transform	转换后粘贴
+Search project files	搜索项目文件
+Saved layouts	已保存的布局
+Telnet connect…	Telnet 连接…
+Open folder	打开文件夹
+History	历史
+Save as	另存为
+Could not start the shell	无法启动 Shell
+Insert a snippet from the palette	从面板插入代码片段
+Insert from paste history	从粘贴历史插入
+Insert a command from the palette	从面板插入命令
+Could not open a new window	无法打开新窗口
+A shortcut needs Ctrl, Alt or an F key	快捷键需要包含 Ctrl、Alt 或 F 键
+Settings are not saved from an administrator window.	管理员窗口中不会保存设置。
+Could not save settings	无法保存设置
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	请修正 config.json。Bayan 会继续使用上次有效的设置,并在文件有效后重新加载。
+Could not load settings	无法加载设置
+idle	空闲
+panes	窗格
+No saved snippets	没有已保存的代码片段
+Add a snippet in config.json	在 config.json 中添加代码片段
+No paste history yet	还没有粘贴历史
+Paste some text first and it is remembered here	粘贴过的文本会保存在这里
+Paste transform failed	粘贴转换失败
+No saved hosts	没有已保存的主机
+Add a host in the SSH menu first	请先在 SSH 菜单中添加主机
+That host name was rejected	该主机名被拒绝
+The identity file is missing	缺少身份文件
+…working	…进行中
+.. (up)	.. (上一级)
+Refresh	刷新
+Upload file…	上传文件…
+No local folder known	没有已知的本地文件夹
+Open a folder in the pane first	请先在窗格中打开文件夹
+That file name was rejected	该文件名被拒绝
+That file does not exist	该文件不存在
+Could not find the SFTP client	找不到 SFTP 客户端
+The client comes from the system directory	客户端来自系统目录
+Timed out (30 s)	超时 (30 秒)
+Could not start the SFTP run	无法启动 SFTP
+The connection failed	连接失败
+SFTP failed	SFTP 失败
+Downloaded	已下载
+Uploaded	已上传
+That forward was rejected	该转发被拒绝
+Could not find the OpenSSH client	找不到 OpenSSH 客户端
+Could not start the forward	无法启动转发
+Edit forwards in config.json	在 config.json 中编辑转发
+Could not find the home folder	找不到主文件夹
+Could not create the SSH config file	无法创建 SSH 配置文件
+Could not locate the session file	找不到会话文件
+Could not open the session file	无法打开会话文件
+That identity path was rejected	该身份路径被拒绝
+Could not start the connection	无法启动连接
+No detached sessions	没有已分离的会话
+timeout	超时
+Could not save the session	无法保存会话
+Command finished	命令已完成
+Bayan — test notification (M19)	Bayan — 测试通知 (M19)
+Session	会话
+Allow clipboard read?	允许读取剪贴板吗?
+History saved	历史已保存
+Could not export history	无法导出历史
+Send clipboard text to this pane once; it may reach a remote host.	将剪贴板文本向此窗格发送一次;它可能会到达远程主机。
+Clipboard too large	剪贴板内容过大
+Limit is 64 KiB; nothing was sent.	上限为 64 KiB;未发送任何内容。
+ — scroll to the end	 — 滚动到末尾
+Could not approve the script	无法批准脚本
+Lua did not run	Lua 未运行
+The connection dropped	连接已断开
+Delete	删除
+Save current layout…	保存当前布局…
+Edit before sending	发送前编辑
+Enter send · Esc back · Shift+Enter new line	Enter 发送 · Esc 返回 · Shift+Enter 换行
+Run this Lua script?	运行此 Lua 脚本吗?
+Reconnect SSH?	重新连接 SSH 吗?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter 确认 · Esc 取消 · Ctrl+E 编辑
+Bayan — trigger	Bayan — 触发器
+Forward ended	转发已结束
+Could not send input	无法发送输入
+Bayan — alert	Bayan — 警报
+Reconnecting	正在重新连接
+No editor under Program Files	Program Files 中没有编辑器
+Bayan could not run	无法运行 Bayan
+Control API	控制 API (Control API)
+Detach session	分离会话
+Reconnect	重新连接
+End session	结束会话
+Base64 encode	Base64 编码
+Base64 decode	Base64 解码
+PowerShell single-quote	PowerShell 单引号
+POSIX single-quote	POSIX 单引号
+JSON string escape	JSON 字符串转义
+Invalid Base64 text	无效的 Base64 文本
+The decoded bytes are not UTF-8 text	解码后的字节不是 UTF-8 文本
+Appearance	外观
+Behavior	行为
+Notifications	通知
+System	系统
+Theme	主题
+Font	字体
+Font size	字号
+Arabic font	阿拉伯语字体
+Cursor	光标
+Cursor blink	光标闪烁
+Scrollback (new tabs)	回滚行数 (新标签页)
+Padding	内边距
+Window opacity	窗口不透明度
+Copy on select	选中即复制
+Ligatures	连字
+Bell	响铃
+Notify when commands finish	命令完成时通知
+Shell (new tabs)	Shell (新标签页)
+Hide the bar with one tab	只有一个标签页时隐藏标签栏
+Confirm close while a command runs	命令运行时关闭前确认
+Scroll speed	滚动速度
+Trim trailing space on copy	复制时去除行尾空格
+Large-paste warn limit	大量粘贴警告阈值
+New tab position	新标签页位置
+Startup mode	启动模式
+Always on top	始终置顶
+Dim inactive panes	调暗非活动窗格
+Cursor thickness	光标粗细
+Cursor color	光标颜色
+Unfocused cursor	失去焦点时的光标
+Pane border thickness	窗格边框粗细
+Startup directory	启动目录
+Middle-click paste	中键粘贴
+Hide mouse while typing	输入时隐藏鼠标
+Bold as bright	粗体使用亮色
+Minimum contrast	最小对比度
+Alt-screen scroll	备用屏幕滚动
+Focus follows mouse	焦点跟随鼠标
+Startup columns	启动列数
+Startup rows	启动行数
+Tab title	标签页标题
+Line height	行高
+Bold weight	粗体字重
+Digit shaping	数字字形
+System theme	系统主题
+No results · Esc close	无结果 · Esc 关闭
+End	末尾
+After current	当前之后
+Normal	普通
+Maximized	最大化
+Fullscreen	全屏
+None	无
+Hollow	空心
+Folder	文件夹
+Command	命令
+Shell	Shell
+Arabic	阿拉伯语
+Context	上下文
+Shortcuts	快捷键
+Search settings…	搜索设置…
+Silent	静音
+Sound	声音
+Alert	警报
+Click to change · Esc closes	点击更改 · Esc 关闭
+Search…	搜索…
+Press the new shortcut…	请按下新的快捷键…
+Enter change · Delete default · Esc close	Enter 更改 · Delete 默认 · Esc 关闭
+Command palette	命令面板
+Search for a command or shell…	搜索命令或 Shell…
+Prompt style — live preview	提示符样式 — 实时预览
+(could not render)	(无法渲染)
+Enter apply · ↑↓ move · Esc close	Enter 应用 · ↑↓ 移动 · Esc 关闭
+Closing stops the running commands.	关闭会停止正在运行的命令。
+Close · Enter	关闭 · Enter
+Keep · Esc	保留 · Esc
+Enter or Esc closes	Enter 或 Esc 关闭
+Enter confirm   ·   Esc cancel	Enter 确认   ·   Esc 取消
+Tabs	标签页
+Pane	窗格
+Menu	菜单
+New output	新输出
+Confirm paste	确认粘贴
+Command failed	命令失败
+Command ended	命令已结束
+Long output; review the document to read it	输出较长,请在文档中查看
+PowerShell (fast)	PowerShell (快速)
+Open SSH	打开 SSH
+Contains Enter	包含 Enter
+Contains Enter and control characters	包含 Enter 和控制字符
+Text is over the limit	文本超过上限
+Not at the prompt	不在提示符处
+A full-screen program is running	全屏程序正在运行
+Dark	深色
+Light	浅色
+Alert from the program	来自程序的警报
+Green	绿色
+Cyan	青色
+Red	红色
+Yellow	黄色
+Magenta	品红
+Orange	橙色
+White	白色
+BiDi mode: {which}	BiDi 模式: {which}
+Add “{token}” and connect	添加“{token}”并连接
+Telnet to {token}	Telnet 到 {token}
+Upload “{path}”	上传“{path}”
+Name the tab “{name}”	将标签页命名为“{name}”
+Name the group “{name}”	将组命名为“{name}”
+Move tab to “{label}”	将标签页移到“{label}”
+ — goes to {n} panes	 — 发送到 {n} 个窗格
+“{name}” already uses this shortcut	“{name}”已使用此快捷键
+{n} results · Enter run · ↑↓ move · Esc close	{n} 个结果 · Enter 运行 · ↑↓ 移动 · Esc 关闭
+Paste {lines} ({chars})?	粘贴 {lines} 行 ({chars} 个字符)?
+Pane {n}	窗格 {n}
+“{cmd}” is still running — close the pane?	“{cmd}”仍在运行 — 关闭窗格吗?
+{n} command(s) still running — close the tab?	{n} 个命令仍在运行 — 关闭标签页吗?
+{n} command(s) still running — close Bayan?	{n} 个命令仍在运行 — 关闭 Bayan 吗?
+exit code {n}	退出代码 {n}
+no exit code	无退出代码
+… {n} earlier lines	… 前面还有 {n} 行
+The file changed and needs approval again.	文件已更改,需要重新批准。
+Lua scripts and plugins are off because this window runs as administrator.	此窗口以管理员身份运行,Lua 脚本和插件已关闭。
+The script went over its time or instruction limit.	脚本超出了时间或指令数上限。
+The script went over its memory limit.	脚本超出了内存上限。
+The script has a syntax error.	脚本存在语法错误。
+A symbolic link will not be run.	不会运行符号链接。
+The script could not run. Details are in lua.log.	无法运行脚本。详情见 lua.log。
+Open Bayan here	在此处打开 Bayan
+More commands…	更多命令…
+Open the session file	打开会话文件
+More settings	更多设置
+Fewer settings	更少设置
+All tabs	所有标签页
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	欢迎使用 Bayan。右键打开菜单 · Ctrl+Shift+P 查看所有命令 · ⚙ 打开设置

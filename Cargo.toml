@@ -38,6 +38,9 @@ serde_json = "1"
 # Output triggers: user regex patterns matched against new pane output.
 # regex-automata/syntax are already in the tree via alacritty_terminal.
 regex = "1"
+# Vectorized byte search for the PTY read path (esc.rs). Already in the tree
+# through regex, so nothing new is compiled.
+memchr = "2"
 # Workspace project search: the gitignore-respecting walker ripgrep uses,
 # paired with the regex crate above (no external rg binary — pure Rust).
 # 0.4.35 declares rust-version 1.88, under this crate's 1.89 floor; the CI
@@ -103,6 +106,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Security_Authorization", # SDDL for those files (not world-writable, high integrity when elevated)
     "Win32_Graphics_Gdi", # GetSysColor: High Contrast system colors
     "Win32_Graphics_Dwm", # UI/UX 2b: DWMWA_SYSTEMBACKDROP_TYPE (Mica/Acrylic)
+    "Win32_Globalization", # GetUserDefaultUILanguage: the interface follows Windows
     "Win32_UI_Accessibility", # HIGHCONTRASTW / HCF_HIGHCONTRASTON
 ] }
 

@@ -1,0 +1,353 @@
+# English<TAB>sv. One line per string; see src/lang.rs.
+off	av
+alt screen	alternativ skärm
+full	fullständig
+scrollback for new panes	historik för nya rutor
+shell for new tabs	skal för nya flikar
+restore tabs on next launch	återställ flikar vid nästa start
+plugins after restart	tillägg efter omstart
+kitty keyboard protocol for new panes	kitty-tangentbordsprotokoll för nya rutor
+Takes effect later:	Börjar gälla senare:
+Could not read settings; keeping the last good ones	Inställningarna kunde inte läsas; de senaste giltiga behålls
+Copy mode: v select · y copy · Esc exit	Kopieringsläge: v markera · y kopiera · Esc avsluta
+Administrator	Administratör
+Administrator window	Administratörsfönster
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Tillägg, den sparade sessionen, prompttemat samt inställt skal och redigerare används inte. Promptväljaren är inte tillgänglig.
+The prompt picker is not available in an administrator window.	Promptväljaren är inte tillgänglig i ett administratörsfönster.
+Group	Grupp
+Minimize	Minimera
+Maximize	Maximera
+Close	Stäng
+Previous tab	Föregående flik
+Next tab	Nästa flik
+New tab	Ny flik
+Shell menu	Skalmeny
+Settings	Inställningar
+Auto	Automatiskt
+Default	Standard
+New window	Nytt fönster
+Run as administrator	Kör som administratör
+Close pane	Stäng ruta
+Search	Sök
+Copy selection	Kopiera markering
+Select All	Markera allt
+Paste	Klistra in
+Split: side by side	Dela: sida vid sida
+Pane below	Ruta nedanför
+Agent cockpit	Agentöversikt
+Previous command	Föregående kommando
+Next command	Nästa kommando
+Claude mode	Claude-läge
+BiDi mode	BiDi-läge
+Reset keyboard	Återställ tangentbordet
+Rename tab	Byt namn på flik
+Type to all panes	Skriv i alla rutor
+Zoom pane	Förstora ruta
+Equalize pane sizes	Gör rutorna lika stora
+Copy last output	Kopiera senaste utdata
+Pause output	Pausa utdata
+Open Quickly	Snabböppna
+Search all tabs	Sök i alla flikar
+New group	Ny grupp
+Next group	Nästa grupp
+Previous group	Föregående grupp
+Copy mode	Kopieringsläge
+Search regular expression	Sök med reguljärt uttryck
+Copy clean	Kopiera rensat
+Export pane history	Exportera rutans historik
+Export history with timestamps	Exportera historik med tider
+Full screen	Helskärm
+Clear scrollback	Rensa historik
+Reset terminal modes	Återställ terminallägen
+Duplicate tab	Duplicera flik
+Move tab left	Flytta flik åt vänster
+Move tab right	Flytta flik åt höger
+Hint jump	Hoppa till länk
+Open links and files from a non-administrator window	Öppna länkar och filer från ett fönster utan administratörsbehörighet
+Scheme not allowed	Schemat är inte tillåtet
+Contains control characters	Innehåller styrtecken
+Link is over the limit	Länken är för lång
+Empty link	Tom länk
+File path not accepted	Filsökvägen godtas inte
+Could not open the editor	Redigeraren kunde inte öppnas
+File not found	Filen hittades inte
+File is not on a local disk	Filen finns inte på en lokal disk
+Check the host	Kontrollera värden
+Check before opening	Kontrollera före öppning
+Link refused	Länken nekades
+Enter opens · Esc closes	Enter öppnar · Esc stänger
+Enter closes · Esc closes	Enter stänger · Esc stänger
+Run a Lua script	Kör ett Lua-skript
+bytes	byte
+invalid pattern	ogiltigt mönster
+no matches	inga träffar
+Session file was corrupt; backed up and started fresh	Sessionsfilen var skadad; den säkerhetskopierades och en ny påbörjades
+Unzoom pane	Återställ rutans storlek
+Stop typing to all panes	Sluta skriva i alla rutor
+New tab with shell…	Ny flik med skal…
+default	standard
+SSH identity	SSH-identitet
+SSH identity…	SSH-identitet…
+current	aktuell
+no key pairs in ~/.ssh	inga nyckelpar i ~/.ssh
+Default identity (agent / config)	Standardidentitet (agent / konfiguration)
+Open ~/.ssh/config — add a Host line	Öppna ~/.ssh/config — lägg till en Host-rad
+Open config.json — the ssh_hosts list	Öppna config.json — listan ssh_hosts
+Add a host now… — saved to config.json	Lägg till en värd nu… — sparas i config.json
+Back to the folder name	Tillbaka till mappnamnet
+Back to the group number	Tillbaka till gruppnumret
+Move tab to a new group	Flytta flik till en ny grupp
+Rename group	Byt namn på grupp
+Plugin	Tillägg
+Snippets	Kodsnuttar
+Browse files (SFTP)	Bläddra bland filer (SFTP)
+Port forwards	Portvidarebefordringar
+A plugin wants to type text	Ett tillägg vill skriva text
+Clipboard is empty — copy some text first	Urklipp är tomt — kopiera text först
+Pinned tab	Fäst flik
+Pinned command	Fäst kommando
+Insert Claude command — claude	Infoga Claude-kommando — claude
+Continue Claude conversation — claude --continue	Fortsätt Claude-konversation — claude --continue
+Copy	Kopiera
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Inställningsfilen ändrade ett värde som redigerats i panelen; nu gäller filens värde.
+Home	Hemmapp
+Transparency	Genomskinlighet
+Transparency applies after restart	Genomskinlighet gäller efter omstart
+Notifications on	Aviseringar på
+This is how a finished-command notification looks	Så här ser en avisering om slutfört kommando ut
+No local folder to search	Ingen lokal mapp att söka i
+Open a pane in a folder first	Öppna först en ruta i en mapp
+Could not start the search	Sökningen kunde inte startas
+No matches	Inga träffar
+Searching…	Söker…
+More matches — narrow the search	Fler träffar — begränsa sökningen
+Paste history	Inklistringshistorik
+Paste transform	Omvandla och klistra in
+Search project files	Sök i projektfiler
+Saved layouts	Sparade layouter
+Telnet connect…	Telnet-anslutning…
+Open folder	Öppna mapp
+History	Historik
+Save as	Spara som
+Could not start the shell	Skalet kunde inte startas
+Insert a snippet from the palette	Infoga en kodsnutt från paletten
+Insert from paste history	Infoga från inklistringshistoriken
+Insert a command from the palette	Infoga ett kommando från paletten
+Could not open a new window	Ett nytt fönster kunde inte öppnas
+A shortcut needs Ctrl, Alt or an F key	Ett kortkommando kräver Ctrl, Alt eller en F-tangent
+Settings are not saved from an administrator window.	Inställningar sparas inte från ett administratörsfönster.
+Could not save settings	Inställningarna kunde inte sparas
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Rätta config.json. Bayan behåller de senaste giltiga inställningarna och läser in filen igen när den är giltig.
+Could not load settings	Inställningarna kunde inte läsas in
+idle	inaktiv
+panes	rutor
+No saved snippets	Inga sparade kodsnuttar
+Add a snippet in config.json	Lägg till en kodsnutt i config.json
+No paste history yet	Ingen inklistringshistorik än
+Paste some text first and it is remembered here	Klistra in text så sparas den här
+Paste transform failed	Omvandlingen misslyckades
+No saved hosts	Inga sparade värdar
+Add a host in the SSH menu first	Lägg först till en värd i SSH-menyn
+That host name was rejected	Värdnamnet nekades
+The identity file is missing	Identitetsfilen saknas
+…working	…pågår
+.. (up)	.. (upp)
+Refresh	Uppdatera
+Upload file…	Ladda upp fil…
+No local folder known	Ingen känd lokal mapp
+Open a folder in the pane first	Öppna först en mapp i rutan
+That file name was rejected	Filnamnet nekades
+That file does not exist	Filen finns inte
+Could not find the SFTP client	SFTP-klienten hittades inte
+The client comes from the system directory	Klienten kommer från systemmappen
+Timed out (30 s)	Tidsgränsen nåddes (30 s)
+Could not start the SFTP run	SFTP kunde inte startas
+The connection failed	Anslutningen misslyckades
+SFTP failed	SFTP misslyckades
+Downloaded	Nedladdat
+Uploaded	Uppladdat
+That forward was rejected	Vidarebefordringen nekades
+Could not find the OpenSSH client	OpenSSH-klienten hittades inte
+Could not start the forward	Vidarebefordringen kunde inte startas
+Edit forwards in config.json	Redigera vidarebefordringar i config.json
+Could not find the home folder	Hemmappen hittades inte
+Could not create the SSH config file	SSH-konfigurationsfilen kunde inte skapas
+Could not locate the session file	Sessionsfilen hittades inte
+Could not open the session file	Sessionsfilen kunde inte öppnas
+That identity path was rejected	Identitetssökvägen nekades
+Could not start the connection	Anslutningen kunde inte startas
+No detached sessions	Inga frånkopplade sessioner
+timeout	tidsgränsen nåddes
+Could not save the session	Sessionen kunde inte sparas
+Command finished	Kommandot är klart
+Bayan — test notification (M19)	Bayan — testavisering (M19)
+Session	Session
+Allow clipboard read?	Tillåta läsning av urklipp?
+History saved	Historiken sparades
+Could not export history	Historiken kunde inte exporteras
+Send clipboard text to this pane once; it may reach a remote host.	Skicka urklippstexten till den här rutan en gång; den kan nå en fjärrvärd.
+Clipboard too large	Urklippet är för stort
+Limit is 64 KiB; nothing was sent.	Gränsen är 64 KiB; inget skickades.
+ — scroll to the end	 — rulla till slutet
+Could not approve the script	Skriptet kunde inte godkännas
+Lua did not run	Lua kördes inte
+The connection dropped	Anslutningen bröts
+Delete	Ta bort
+Save current layout…	Spara aktuell layout…
+Edit before sending	Redigera före sändning
+Enter send · Esc back · Shift+Enter new line	Enter skicka · Esc tillbaka · Shift+Enter ny rad
+Run this Lua script?	Köra det här Lua-skriptet?
+Reconnect SSH?	Ansluta till SSH igen?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter bekräfta · Esc avbryt · Ctrl+E redigera
+Bayan — trigger	Bayan — utlösare
+Forward ended	Vidarebefordringen avslutades
+Could not send input	Indata kunde inte skickas
+Bayan — alert	Bayan — varning
+Reconnecting	Återansluter
+No editor under Program Files	Ingen redigerare i Program Files
+Bayan could not run	Bayan kunde inte köras
+Control API	Kontroll-API (Control API)
+Detach session	Koppla från session
+Reconnect	Återanslut
+End session	Avsluta session
+Base64 encode	Koda som Base64
+Base64 decode	Avkoda Base64
+PowerShell single-quote	PowerShell: enkla citattecken
+POSIX single-quote	POSIX: enkla citattecken
+JSON string escape	Koda som JSON-sträng
+Invalid Base64 text	Ogiltig Base64-text
+The decoded bytes are not UTF-8 text	De avkodade byten är inte UTF-8-text
+Appearance	Utseende
+Behavior	Beteende
+Notifications	Aviseringar
+System	System
+Theme	Tema
+Font	Teckensnitt
+Font size	Teckenstorlek
+Arabic font	Arabiskt teckensnitt
+Cursor	Markör
+Cursor blink	Blinkande markör
+Scrollback (new tabs)	Historik (nya flikar)
+Padding	Marginal
+Window opacity	Fönstrets opacitet
+Copy on select	Kopiera vid markering
+Ligatures	Ligaturer
+Bell	Ringsignal
+Notify when commands finish	Avisera när kommandon är klara
+Shell (new tabs)	Skal (nya flikar)
+Hide the bar with one tab	Dölj fältet med en flik
+Confirm close while a command runs	Bekräfta stängning när kommando körs
+Scroll speed	Rullningshastighet
+Trim trailing space on copy	Ta bort avslutande blanksteg vid kopiering
+Large-paste warn limit	Varningsgräns för inklistring
+New tab position	Placering av ny flik
+Startup mode	Startläge
+Always on top	Alltid överst
+Dim inactive panes	Tona ned inaktiva rutor
+Cursor thickness	Markörens tjocklek
+Cursor color	Markörens färg
+Unfocused cursor	Markör utan fokus
+Pane border thickness	Rutramens tjocklek
+Startup directory	Startmapp
+Middle-click paste	Klistra in med mittenknappen
+Hide mouse while typing	Dölj musen när du skriver
+Bold as bright	Fetstil i klara färger
+Minimum contrast	Minsta kontrast
+Alt-screen scroll	Rullning på alternativ skärm
+Focus follows mouse	Fokus följer musen
+Startup columns	Kolumner vid start
+Startup rows	Rader vid start
+Tab title	Flikens titel
+Line height	Radhöjd
+Bold weight	Fetstilens vikt
+Digit shaping	Siffrornas form
+System theme	Systemtema
+No results · Esc close	Inga resultat · Esc stäng
+End	Sist
+After current	Efter aktuell
+Normal	Normalt
+Maximized	Maximerat
+Fullscreen	Helskärm
+None	Ingen
+Hollow	Ihålig
+Folder	Mapp
+Command	Kommando
+Shell	Skal
+Arabic	Arabiska
+Context	Sammanhang
+Shortcuts	Kortkommandon
+Search settings…	Sök inställningar…
+Silent	Tyst
+Sound	Ljud
+Alert	Varning
+Click to change · Esc closes	Klicka för att ändra · Esc stänger
+Search…	Sök…
+Press the new shortcut…	Tryck på det nya kortkommandot…
+Enter change · Delete default · Esc close	Enter ändra · Delete standard · Esc stäng
+Command palette	Kommandopalett
+Search for a command or shell…	Sök kommando eller skal…
+Prompt style — live preview	Promptstil — förhandsvisning i realtid
+(could not render)	(kunde inte visas)
+Enter apply · ↑↓ move · Esc close	Enter verkställ · ↑↓ flytta · Esc stäng
+Closing stops the running commands.	Kommandon som körs stoppas om du stänger.
+Close · Enter	Stäng · Enter
+Keep · Esc	Behåll · Esc
+Enter or Esc closes	Enter eller Esc stänger
+Enter confirm   ·   Esc cancel	Enter bekräfta   ·   Esc avbryt
+Tabs	Flikar
+Pane	Ruta
+Menu	Meny
+New output	Ny utdata
+Confirm paste	Bekräfta inklistring
+Command failed	Kommandot misslyckades
+Command ended	Kommandot avslutades
+Long output; review the document to read it	Lång utdata; läs den i dokumentet
+PowerShell (fast)	PowerShell (snabb)
+Open SSH	Öppna SSH
+Contains Enter	Innehåller Enter
+Contains Enter and control characters	Innehåller Enter och styrtecken
+Text is over the limit	Texten överskrider gränsen
+Not at the prompt	Inte vid prompten
+A full-screen program is running	Ett helskärmsprogram körs
+Dark	Mörkt
+Light	Ljust
+Alert from the program	Varning från programmet
+Green	Grön
+Cyan	Cyan
+Red	Röd
+Yellow	Gul
+Magenta	Magenta
+Orange	Orange
+White	Vit
+BiDi mode: {which}	BiDi-läge: {which}
+Add “{token}” and connect	Lägg till ”{token}” och anslut
+Telnet to {token}	Telnet till {token}
+Upload “{path}”	Ladda upp ”{path}”
+Name the tab “{name}”	Döp fliken till ”{name}”
+Name the group “{name}”	Döp gruppen till ”{name}”
+Move tab to “{label}”	Flytta flik till ”{label}”
+ — goes to {n} panes	 — går till {n} rutor
+“{name}” already uses this shortcut	”{name}” använder redan kortkommandot
+{n} results · Enter run · ↑↓ move · Esc close	{n} resultat · Enter kör · ↑↓ flytta · Esc stäng
+Paste {lines} ({chars})?	Klistra in {lines} rader ({chars} tecken)?
+Pane {n}	Ruta {n}
+“{cmd}” is still running — close the pane?	”{cmd}” körs fortfarande — stänga rutan?
+{n} command(s) still running — close the tab?	{n} kommando(n) körs — stänga fliken?
+{n} command(s) still running — close Bayan?	{n} kommando(n) körs — stänga Bayan?
+exit code {n}	slutkod {n}
+no exit code	ingen slutkod
+… {n} earlier lines	… {n} tidigare rader
+The file changed and needs approval again.	Filen har ändrats och måste godkännas igen.
+Lua scripts and plugins are off because this window runs as administrator.	Lua-skript och tillägg är av eftersom fönstret körs som administratör.
+The script went over its time or instruction limit.	Skriptet överskred sin tids- eller instruktionsgräns.
+The script went over its memory limit.	Skriptet överskred sin minnesgräns.
+The script has a syntax error.	Skriptet har ett syntaxfel.
+A symbolic link will not be run.	En symbolisk länk körs inte.
+The script could not run. Details are in lua.log.	Skriptet kunde inte köras. Detaljer finns i lua.log.
+Open Bayan here	Öppna Bayan här
+More commands…	Fler kommandon…
+Open the session file	Öppna sessionsfilen
+More settings	Fler inställningar
+Fewer settings	Färre inställningar
+All tabs	Alla flikar
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Välkommen till Bayan. Högerklicka för menyn · Ctrl+Shift+P för alla kommandon · ⚙ för inställningar

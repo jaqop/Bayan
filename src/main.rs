@@ -38,6 +38,8 @@ mod dll_search {
     pub(crate) fn harden_dll_search() {}
 }
 mod elevate;
+mod esc;
+mod fonts;
 mod forwards;
 mod frecency;
 mod gpu;
@@ -55,6 +57,7 @@ mod lang;
 mod latency;
 mod layout;
 mod layouts;
+mod line_times;
 mod link;
 mod localpath;
 mod lua_host;
@@ -85,6 +88,7 @@ mod telnet;
 mod term;
 mod theme;
 mod toast;
+mod tooltip;
 mod trigger;
 
 #[cfg(all(test, windows))]
@@ -192,6 +196,7 @@ struct WakeInputs {
     trail: Option<Instant>,
     /// Screen reader. Not a paint, so it still wakes a hidden window.
     reader: Option<Instant>,
+    tooltip: Option<Instant>,
 }
 
 /// The next `ControlFlow` deadline, and whether the busy-dot pulse paints
@@ -221,6 +226,7 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.notice);
         push(src.countdown);
         push(src.trail);
+        push(src.tooltip);
     }
     push(src.reader);
     WakePlan { pulse_redraw, wake }
@@ -1610,6 +1616,106 @@ fn monitor_work_areas(monitors: &[(i32, i32, u32, u32)]) -> Vec<(i32, i32, u32, 
     }
 }
 
+/// Phase 4d: the live monitor rectangles (screen coords), for clamping a
+/// popup to the work area it opens on. One EnumDisplayMonitors walk.
+fn live_monitor_rects() -> Vec<(i32, i32, u32, u32)> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::RECT;
+        use windows_sys::Win32::Graphics::Gdi::{EnumDisplayMonitors, HDC, HMONITOR};
+        unsafe extern "system" fn collect(
+            mon: HMONITOR,
+            _hdc: HDC,
+            _rect: *mut RECT,
+            data: isize,
+        ) -> windows_sys::core::BOOL {
+            use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO};
+            // SAFETY: `data` points at the Vec below, alive for the whole
+            // walk; `mon` is a system handle only read by GetMonitorInfoW;
+            // MONITORINFO is a plain integer/RECT struct, zeroed with
+            // cbSize set before the only read.
+            unsafe {
+                let out = &mut *(data as *mut Vec<(i32, i32, u32, u32)>);
+                let mut info: MONITORINFO = std::mem::zeroed();
+                info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+                if GetMonitorInfoW(mon, &mut info) != 0 {
+                    let r = info.rcMonitor;
+                    out.push((
+                        r.left,
+                        r.top,
+                        (r.right - r.left).max(0) as u32,
+                        (r.bottom - r.top).max(0) as u32,
+                    ));
+                }
+            }
+            1
+        }
+        let mut out: Vec<(i32, i32, u32, u32)> = Vec::new();
+        // SAFETY: a null hdc/clip enumerates every display monitor; `out`
+        // lives until the call returns and is only touched by `collect`.
+        unsafe {
+            EnumDisplayMonitors(
+                std::ptr::null_mut(),
+                std::ptr::null(),
+                Some(collect),
+                &mut out as *mut _ as isize,
+            );
+        }
+        out
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
+/// Phase 4d: keep the whole menu card inside the monitor WORK area that
+/// holds the window, in window-local coordinates. `work` rects are screen
+/// coords. Falls back to the window edge when no work area intersects it.
+/// Pure, so a negative-origin monitor is unit-tested.
+fn clamp_menu_to_work(
+    at: (f64, f64),
+    menu: (i32, i32),
+    win_pos: (i32, i32),
+    win_size: (u32, u32),
+    work: &[(i32, i32, u32, u32)],
+) -> (f64, f64) {
+    let (mw, mh) = (menu.0 as i64, menu.1 as i64);
+    let (wx, wy) = (win_pos.0 as i64, win_pos.1 as i64);
+    let (ww, wh) = (win_size.0 as i64, win_size.1 as i64);
+    let cx = wx + ww / 2;
+    let cy = wy + wh / 2;
+    let holder = work
+        .iter()
+        .find(|&&(x, y, w, h)| {
+            cx >= x as i64 && cx < x as i64 + w as i64 && cy >= y as i64 && cy < y as i64 + h as i64
+        })
+        .or_else(|| {
+            work.iter().find(|&&(x, y, w, h)| {
+                (x as i64) < wx + ww
+                    && wx < x as i64 + w as i64
+                    && (y as i64) < wy + wh
+                    && wy < y as i64 + h as i64
+            })
+        });
+    let (lx, ly, lw, lh) = match holder {
+        Some(&(x, y, w, h)) => {
+            let x0 = (x as i64).max(wx);
+            let y0 = (y as i64).max(wy);
+            let x1 = (x as i64 + w as i64).min(wx + ww);
+            let y1 = (y as i64 + h as i64).min(wy + wh);
+            (x0 - wx, y0 - wy, (x1 - x0).max(0), (y1 - y0).max(0))
+        }
+        None => (0, 0, ww, wh),
+    };
+    let max_x = (lw - mw).max(0);
+    let max_y = (lh - mh).max(0);
+    (
+        (at.0 as i64).clamp(lx, lx + max_x) as f64,
+        (at.1 as i64).clamp(ly, ly + max_y) as f64,
+    )
+}
+
 /// A corrupt session file must not take the app down: back it up beside
 /// itself (`session.json.bad`) and start clean, with one non-blocking
 /// notice. `None` when the file is absent or parses.
@@ -1691,6 +1797,13 @@ fn restored_shell(saved: Option<String>, default: &str, installed: &[shells::She
     saved
         .filter(|c| shells::is_restorable(c, installed))
         .unwrap_or_else(|| default.to_string())
+}
+
+/// The welcome line is for the first window a person opens: not a later one,
+/// not an elevated one, not a window opened to run one command, and not a
+/// measured run, whose idle window must present nothing.
+fn shows_welcome(used_before: bool, elevated: bool, command: bool, measured: bool) -> bool {
+    !(used_before || elevated || command || measured)
 }
 
 fn state_path() -> Option<std::path::PathBuf> {
@@ -2054,6 +2167,10 @@ enum PaletteRow {
     IssueJump(String),
     /// open the named-layout list
     OpenLayouts,
+    /// open the file that remembers this window's tabs
+    OpenSessionFile,
+    /// the context menu's last row before Close: the whole command list
+    MoreCommands,
     /// spawn a new tab with this saved arrangement
     LayoutApply(String),
     /// forget this saved arrangement
@@ -2062,6 +2179,53 @@ enum PaletteRow {
     LayoutSaveAs(String),
     /// open the save-layout input
     OpenSaveLayout,
+    /// Phase 4a: a group divider. Never selectable, never run; arrow
+    /// navigation and hit-testing skip it, and a query drops it.
+    Separator,
+}
+
+/// The palette rows that open another list or a file. Their names are fixed,
+/// so a search matches them in every language.
+const LIST_ROWS: [PaletteRow; 8] = [
+    PaletteRow::OpenSsh,
+    PaletteRow::OpenSnippets,
+    PaletteRow::OpenPasteHistory,
+    PaletteRow::OpenPasteTransform,
+    PaletteRow::OpenProjectSearch,
+    PaletteRow::OpenLayouts,
+    PaletteRow::OpenTelnet,
+    PaletteRow::OpenSessionFile,
+];
+
+fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
+    use lang::pick;
+    Some(match row {
+        PaletteRow::OpenSsh => pick(lang, "فتح SSH", "Open SSH"),
+        PaletteRow::OpenSnippets => pick(lang, "قصاصات", "Snippets"),
+        PaletteRow::OpenPasteHistory => pick(lang, "سجل اللصق", "Paste history"),
+        PaletteRow::OpenPasteTransform => pick(lang, "تحويل اللصق", "Paste transform"),
+        PaletteRow::OpenProjectSearch => pick(lang, "بحث في ملفات المشروع", "Search project files"),
+        PaletteRow::OpenLayouts => pick(lang, "التخطيطات المحفوظة", "Saved layouts"),
+        PaletteRow::OpenTelnet => pick(lang, "اتصال Telnet…", "Telnet connect…"),
+        PaletteRow::OpenSessionFile => pick(lang, "فتح ملف الجلسة", "Open the session file"),
+        _ => return None,
+    })
+}
+
+/// Does the palette's lowercase query find this row? By the label on screen,
+/// and for Bayan's own rows by its name in any language: typing "settings"
+/// into an Arabic interface has to find الإعدادات.
+fn palette_row_matches(row: &PaletteRow, label: &str, q: &str) -> bool {
+    if label.to_lowercase().contains(q) {
+        return true;
+    }
+    match row {
+        PaletteRow::Builtin(a) => lang::any_contains(|l| a.label_in(l), q),
+        row => {
+            list_row_label(row, lang::get()).is_some()
+                && lang::any_contains(|l| list_row_label(row, l).unwrap_or_default(), q)
+        }
+    }
 }
 
 /// Rows of the right-click menu, most used first. Each one is a keymap
@@ -2071,24 +2235,37 @@ fn context_menu_rows(
     panes: usize,
     zoomed: bool,
     broadcast: bool,
+    clipboard_has_text: bool,
 ) -> Vec<(PaletteRow, String)> {
     use keybinds::Action::*;
     let mut rows = Vec::new();
-    let mut add = |a: keybinds::Action, label: &str| {
+    let add = |rows: &mut Vec<(PaletteRow, String)>, a: keybinds::Action, label: &str| {
         rows.push((PaletteRow::Builtin(a), label.to_string()));
     };
+    let sep = |rows: &mut Vec<(PaletteRow, String)>| {
+        if !rows.is_empty() && !matches!(rows.last(), Some((PaletteRow::Separator, _))) {
+            rows.push((PaletteRow::Separator, String::new()));
+        }
+    };
+    // Clipboard: copy only with a selection (then it leads), select-all
+    // always, paste only when the clipboard actually holds text.
     if has_selection {
-        add(Copy, Copy.label());
-        add(CopyClean, CopyClean.label());
+        add(&mut rows, Copy, Copy.label());
+        add(&mut rows, CopyClean, CopyClean.label());
     }
-    // Always offered: selecting the buffer is also the way to start a copy
-    // when nothing is selected yet.
-    add(SelectAll, SelectAll.label());
-    for a in [Paste, CopyLastOutput, Search, SplitH, SplitV] {
-        add(a, a.label());
+    add(&mut rows, SelectAll, SelectAll.label());
+    if clipboard_has_text {
+        add(&mut rows, Paste, Paste.label());
     }
+    // No divider before it: each one is a whole row tall.
+    add(&mut rows, Search, Search.label());
+    // Panes / split
+    sep(&mut rows);
+    add(&mut rows, SplitH, SplitH.label());
+    add(&mut rows, SplitV, SplitV.label());
     if panes > 1 {
         add(
+            &mut rows,
             ZoomPane,
             if zoomed {
                 tr("إلغاء تكبير اللوحة", "Unzoom pane")
@@ -2097,6 +2274,7 @@ fn context_menu_rows(
             },
         );
         add(
+            &mut rows,
             Broadcast,
             if broadcast {
                 tr("إيقاف الكتابة في كل اللوحات", "Stop typing to all panes")
@@ -2105,16 +2283,21 @@ fn context_menu_rows(
             },
         );
     }
-    for action in [NewTab, DuplicateTab] {
-        add(action, action.label());
-    }
+    // Tabs
+    sep(&mut rows);
+    add(&mut rows, NewTab, NewTab.label());
     rows.push((
         PaletteRow::OpenShellMenu,
         tr("تبويب جديد بطرفية…", "New tab with shell…").to_string(),
     ));
-    for a in [NewGroup, RenameTab, ClosePane, Settings, BidiToggle] {
-        rows.push((PaletteRow::Builtin(a), a.label().to_string()));
-    }
+    // Everything else is one row away, in the list that can be searched. The
+    // menu carried up to 23 rows, and people could not find Paste in it.
+    sep(&mut rows);
+    rows.push((
+        PaletteRow::MoreCommands,
+        tr("أوامر أخرى…", "More commands…").to_string(),
+    ));
+    add(&mut rows, Settings, Settings.label());
     rows
 }
 
@@ -2299,11 +2482,11 @@ fn add_ssh_host_rows(query: &str) -> Vec<(PaletteRow, String)> {
     if let Some(token) = typed_ssh_host(query) {
         rows.push((
             PaletteRow::SshNewHost(Some(token.clone())),
-            if lang::rtl() {
-                format!("إضافة «{token}» وفتح الاتصال")
-            } else {
-                format!("Add “{token}” and connect")
-            },
+            lang::trf(
+                "إضافة «{token}» وفتح الاتصال",
+                "Add “{token}” and connect",
+                &[("token", &token)],
+            ),
         ));
     }
     rows.extend(ssh_source_rows());
@@ -2319,11 +2502,11 @@ fn telnet_rows(query: &str) -> Vec<(PaletteRow, String)> {
     let token = format!("{host}:{port}");
     vec![(
         PaletteRow::TelnetConnect(token.clone()),
-        if lang::rtl() {
-            format!("اتصال Telnet بـ {token}")
-        } else {
-            format!("Telnet to {token}")
-        },
+        lang::trf(
+            "اتصال Telnet بـ {token}",
+            "Telnet to {token}",
+            &[("token", &token)],
+        ),
     )]
 }
 
@@ -2336,11 +2519,7 @@ fn sftp_upload_rows(query: &str) -> Vec<(PaletteRow, String)> {
     }
     vec![(
         PaletteRow::SftpUploadPath(path.to_string()),
-        if lang::rtl() {
-            format!("رفع «{path}»")
-        } else {
-            format!("Upload “{path}”")
-        },
+        lang::trf("رفع «{path}»", "Upload “{path}”", &[("path", path)]),
     )]
 }
 
@@ -2441,11 +2620,11 @@ fn rename_rows(target: RenameTarget, query: &str) -> Vec<(PaletteRow, String)> {
             if let Some(name) = name {
                 rows.push((
                     PaletteRow::RenameTab(Some(name.clone())),
-                    if lang::rtl() {
-                        format!("تسمية التبويب «{name}»")
-                    } else {
-                        format!("Name the tab “{name}”")
-                    },
+                    lang::trf(
+                        "تسمية التبويب «{name}»",
+                        "Name the tab “{name}”",
+                        &[("name", &name)],
+                    ),
                 ));
             }
             rows.push((
@@ -2457,11 +2636,11 @@ fn rename_rows(target: RenameTarget, query: &str) -> Vec<(PaletteRow, String)> {
             if let Some(name) = name {
                 rows.push((
                     PaletteRow::RenameGroup(Some(name.clone())),
-                    if lang::rtl() {
-                        format!("تسمية المجموعة «{name}»")
-                    } else {
-                        format!("Name the group “{name}”")
-                    },
+                    lang::trf(
+                        "تسمية المجموعة «{name}»",
+                        "Name the group “{name}”",
+                        &[("name", &name)],
+                    ),
                 ));
             }
             rows.push((
@@ -2489,11 +2668,11 @@ fn group_rows(groups: &[(u32, String)], active: u32) -> Vec<(PaletteRow, String)
     for (id, label) in groups.iter().filter(|(id, _)| *id != active) {
         rows.push((
             PaletteRow::MoveToGroup(Some(*id)),
-            if lang::rtl() {
-                format!("نقل التبويب إلى «{label}»")
-            } else {
-                format!("Move tab to “{label}”")
-            },
+            lang::trf(
+                "نقل التبويب إلى «{label}»",
+                "Move tab to “{label}”",
+                &[("label", label)],
+            ),
         ));
     }
     rows.push((
@@ -2538,11 +2717,12 @@ fn arabic_panes(n: usize) -> String {
 fn broadcast_note(others: usize) -> Option<String> {
     let n = others + 1;
     (n >= 2).then(|| {
-        if lang::rtl() {
-            format!(" — يُرسل إلى {}", arabic_panes(n))
+        let count = if lang::rtl() {
+            arabic_panes(n)
         } else {
-            format!(" — goes to {n} panes")
-        }
+            n.to_string()
+        };
+        lang::trf(" — يُرسل إلى {n}", " — goes to {n} panes", &[("n", &count)])
     })
 }
 
@@ -2676,11 +2856,6 @@ fn plugin_row_label(label: &str) -> String {
     format!("{} — {label}", tr("إضافة", "Plugin"))
 }
 
-/// The palette row that opens the saved-snippet list.
-fn label_snippets() -> &'static str {
-    tr("قصاصات", "Snippets")
-}
-
 /// The SSH-menu row that opens the SFTP host picker.
 fn sftp_label_open() -> &'static str {
     tr("تصفح الملفات (SFTP)", "Browse files (SFTP)")
@@ -2738,8 +2913,19 @@ fn global_query_mode(query: &str) -> (&str, bool) {
         .map_or((query, false), |pattern| (pattern, true))
 }
 
-fn quick_open_label(title: &str, pane: usize, command: &str, running: &str, cwd: &str) -> String {
-    let mut parts = vec![title.to_string(), format!("#{pane}")];
+/// Which tab a list row means: its place in the tab bar, and the pane's
+/// number after a dot when the tab is split. Tabs often share one title, and
+/// then this is all that tells them apart.
+fn tab_number(tab: usize, pane: usize, panes: usize) -> String {
+    if panes > 1 {
+        format!("#{}.{}", tab + 1, pane + 1)
+    } else {
+        format!("#{}", tab + 1)
+    }
+}
+
+fn quick_open_label(number: &str, title: &str, command: &str, running: &str, cwd: &str) -> String {
+    let mut parts = vec![number.to_string(), title.to_string()];
     for detail in [command, running, cwd] {
         let detail = detail.trim();
         if !detail.is_empty() && !parts.iter().any(|part| part == detail) {
@@ -2847,6 +3033,10 @@ fn filter_palette_rows(rows: Vec<(PaletteRow, String)>, query: &str) -> Vec<(Pal
     let mut out = Vec::new();
     let mut fuzzy: Vec<(i32, usize, (PaletteRow, String))> = Vec::new();
     for (i, row) in rows.into_iter().enumerate() {
+        // Phase 4a: a divider never matches a query.
+        if matches!(row.0, PaletteRow::Separator) {
+            continue;
+        }
         let label = row.1.to_lowercase();
         if label.contains(&q) {
             out.push(row);
@@ -2950,14 +3140,28 @@ fn menu_view_sel(sel: usize, n: usize) -> usize {
 }
 
 /// Arrow movement from the no-selection state enters at the near end.
-fn menu_arrow_sel(sel: usize, step: i32, n: usize) -> usize {
-    if n == 0 {
+/// Phase 4a: dividers are skipped — `selectable[i]` is false for them.
+fn menu_arrow_sel(sel: usize, step: i32, selectable: &[bool]) -> usize {
+    let n = selectable.len();
+    if n == 0 || !selectable.iter().any(|&s| s) {
         return MENU_NO_SEL;
     }
-    if sel == MENU_NO_SEL {
-        return if step > 0 { 0 } else { n - 1 };
+    let mut at = if sel == MENU_NO_SEL {
+        let near = if step > 0 { 0 } else { n - 1 };
+        if selectable[near] {
+            return near;
+        }
+        near
+    } else {
+        sel.min(n - 1)
+    };
+    for _ in 0..n {
+        at = keyroute::cycle(at, step, n);
+        if selectable[at] {
+            return at;
+        }
     }
-    keyroute::cycle(sel, step, n)
+    MENU_NO_SEL
 }
 
 /// Unique prefix-free lowercase labels: a..z for a small viewport, otherwise
@@ -3265,6 +3469,9 @@ struct App {
     /// opacity is per-pixel content alpha, not a whole-window layered fade
     composition_transparent: bool,
     opacity_restart_noticed: bool,
+    /// Phase 4c: does the clipboard hold text? Sampled when the context
+    /// menu opens, so Paste hides when there is nothing to paste.
+    menu_clipboard_text: bool,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -3284,7 +3491,7 @@ struct App {
     layouts: Vec<layouts::Layout>,
     clipboard: Option<arboard::Clipboard>,
     /// Claude mode follows (alt screen + claude command) automatically;
-    /// F2 switches to manual and back (EasyTer's toggle semantics).
+    /// Ctrl+F2 switches to manual and back (EasyTer's toggle semantics).
     auto_follow: bool,
     claude_manual: bool,
     config: config::UserConfig,
@@ -3612,6 +3819,7 @@ impl App {
             settings_menu: None,
             composition_transparent: false,
             opacity_restart_noticed: false,
+            menu_clipboard_text: false,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -4667,7 +4875,13 @@ impl App {
                 };
                 let running = pane.session.running_cmd();
                 let cwd = pane.session.cwd().unwrap_or_default();
-                let label = quick_open_label(&tab.label(), pi + 1, command, &running, &cwd);
+                let label = quick_open_label(
+                    &tab_number(ti, pi, tab.panes.len()),
+                    &tab.label(),
+                    command,
+                    &running,
+                    &cwd,
+                );
                 rows.push((PaletteRow::QuickTab(ti, pi), label));
             }
         }
@@ -4694,9 +4908,9 @@ impl App {
                 rows.push((
                     PaletteRow::GlobalHit(ti, pi, needle.to_string(), regex),
                     format!(
-                        "{} #{} — {}",
+                        "{} · {} — {}",
+                        tab_number(ti, pi, tab.panes.len()),
                         tab.label(),
-                        pi + 1,
                         link::preview(&preview, 160)
                     ),
                 ));
@@ -4883,32 +5097,14 @@ impl App {
         extras.extend(self.frecency_rows());
         extras.extend(self.history_rows());
         extras.extend(self.issue_rows());
-        extras.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
         extras.push((
             PaletteRow::OpenSshIdentity,
             ssh_identity_label(&self.ssh_identity),
         ));
-        extras.push((PaletteRow::OpenSnippets, label_snippets().to_string()));
-        extras.push((
-            PaletteRow::OpenPasteHistory,
-            tr("سجل اللصق", "Paste history").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenPasteTransform,
-            tr("تحويل اللصق", "Paste transform").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenProjectSearch,
-            tr("بحث في ملفات المشروع", "Search project files").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenLayouts,
-            tr("التخطيطات المحفوظة", "Saved layouts").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenTelnet,
-            tr("اتصال Telnet…", "Telnet connect…").to_string(),
-        ));
+        for row in LIST_ROWS {
+            let label = list_row_label(&row, lang::get()).unwrap_or_default();
+            extras.push((row, label.to_string()));
+        }
         if self.config.mux_enabled() {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
@@ -5072,12 +5268,14 @@ impl App {
             }
             Key::Named(k @ (NamedKey::ArrowDown | NamedKey::ArrowUp)) => {
                 let step = if *k == NamedKey::ArrowUp { -1 } else { 1 };
-                let n = self
-                    .palette_rows(&self.palette.as_ref().unwrap().query.clone())
-                    .len();
-                if n > 0 {
+                let rows = self.palette_rows(&self.palette.as_ref().unwrap().query.clone());
+                let selectable: Vec<bool> = rows
+                    .iter()
+                    .map(|(r, _)| !matches!(r, PaletteRow::Separator))
+                    .collect();
+                if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
-                    p.sel = menu_arrow_sel(p.sel, step, n);
+                    p.sel = menu_arrow_sel(p.sel, step, &selectable);
                 }
             }
             Key::Named(NamedKey::Enter) => {
@@ -5179,8 +5377,9 @@ impl App {
             } else {
                 a.label().to_string()
             };
-            if hit(&label) || (a == keybinds::Action::BidiToggle && hit(a.label())) {
-                rows.push((PaletteRow::Builtin(a), label));
+            let row = PaletteRow::Builtin(a);
+            if palette_row_matches(&row, &label, &q) {
+                rows.push((row, label));
             }
         }
         let group_labels: Vec<(u32, String)> = self
@@ -5199,7 +5398,12 @@ impl App {
                 rows.push((PaletteRow::Plugin(i), plugin_row_label(&act.label)));
             }
         }
-        rows.extend(extras.iter().filter(|(_, label)| hit(label)).cloned());
+        rows.extend(
+            extras
+                .iter()
+                .filter(|(row, label)| palette_row_matches(row, label, &q))
+                .cloned(),
+        );
         rows
     }
 
@@ -5211,6 +5415,10 @@ impl App {
             self.cancel_project_search();
         }
         match row {
+            // Phase 4a: a divider does nothing, ever.
+            PaletteRow::Separator => {}
+            PaletteRow::OpenSessionFile => self.open_session_file(),
+            PaletteRow::MoreCommands => self.open_palette(String::new()),
             // the SAME dispatch a keybinding uses, not a parallel copy
             PaletteRow::Builtin(a) => self.perform_action(a, el),
             PaletteRow::Shell(command) => {
@@ -5693,11 +5901,11 @@ impl App {
             let action = keybinds::Action::ALL[st.sel];
             if let Some(owner) = keybinds::lookup(&self.keymap, chord) {
                 if owner != action {
-                    st.flash = Some(if lang::rtl() {
-                        format!("«{}» يستخدم هذا الاختصار", owner.label())
-                    } else {
-                        format!("“{}” already uses this shortcut", owner.label())
-                    });
+                    st.flash = Some(lang::trf(
+                        "«{name}» يستخدم هذا الاختصار",
+                        "“{name}” already uses this shortcut",
+                        &[("name", owner.label())],
+                    ));
                     st.capturing = false;
                     self.request_redraw();
                     return;
@@ -5800,6 +6008,13 @@ impl App {
         }
     }
 
+    /// Start the blink over from its "on" half. The clock used to run from
+    /// `App::new`, so the first cursor a new window could draw landed in the
+    /// "off" half and stayed hidden for half a second more.
+    fn restart_blink(&mut self) {
+        self.last_input = Instant::now();
+    }
+
     /// Blink phase now + when it next flips. (true, None) = solid cursor,
     /// nothing to schedule: blink off, window unfocused, or 15s idle.
     fn cursor_blink_state(&self) -> (bool, Option<Instant>) {
@@ -5835,14 +6050,16 @@ impl App {
             .count()
     }
 
-    /// The settings header's language button: Arabic ⇄ English, at once
-    /// and saved. Every label is read from `lang` each frame, so the next
-    /// frame is wholly in the new language; the settings panel stays open,
-    /// mirrored, with the button now naming the way back.
-    fn switch_language(&mut self) {
-        let next = self.config.lang().other();
-        self.remember(next.id().to_string(), |c, v| c.language = Some(v));
-        lang::set(next);
+    /// The language list's choice: the first entry follows Windows, the rest
+    /// are saved by id. Every label is read from `lang` each frame, so the
+    /// next frame is wholly in the new language; the settings panel stays
+    /// open, mirrored when the direction changes.
+    fn set_language(&mut self, choice: Option<lang::Lang>) {
+        self.remember(choice.map(|l| l.id().to_string()), |c, v| c.language = v);
+        lang::set(self.config.lang());
+        if let Some(r) = self.renderer.as_mut() {
+            r.language_changed();
+        }
         self.save_config();
         self.request_redraw();
     }
@@ -6050,7 +6267,7 @@ impl App {
         self.settings = None;
         self.settings_menu = None;
         if let Some(r) = self.renderer.as_mut() {
-            r.settings_tip = None;
+            r.tip = None;
             r.settings_scroll = 0; // next open starts at the top
         }
         self.save_config(); // persist on close
@@ -6085,7 +6302,7 @@ impl App {
     }
 
     /// UI/UX 3c/3d: the filtered choice list for a dropdown kind.
-    /// 3 = cursor colour presets, 4 = startup directory.
+    /// 3 = cursor colour presets, 4 = startup directory, 5 = language.
     fn settings_menu_items(&self, kind: u8, query: &str) -> Vec<String> {
         let all: Vec<String> = match kind {
             3 => config::CURSOR_COLOR_PRESETS
@@ -6093,6 +6310,7 @@ impl App {
                 .map(|(en, ar, _)| tr(ar, en).to_string())
                 .collect(),
             4 => self.startup_dir_choices(),
+            5 => return language_choices(query).into_iter().map(|c| c.1).collect(),
             _ => {
                 return Self::menu_choices(
                     self.renderer.as_ref(),
@@ -6123,6 +6341,7 @@ impl App {
                 .unwrap_or_else(|| "Auto".into()),
             3 => self.cursor_color_label(),
             4 => self.startup_dir_label(),
+            5 => language_choice_name(self.config.language.as_ref().map(|_| self.config.lang())),
             _ => self
                 .shell_profiles
                 .iter()
@@ -6168,6 +6387,12 @@ impl App {
                 };
                 self.remember(value, |c, v| c.startup_dir = v);
             }
+            5 => {
+                if let Some((choice, _)) = language_choices("").into_iter().find(|(_, n)| n == name)
+                {
+                    self.set_language(choice);
+                }
+            }
             _ => {
                 if let Some(p) = self.shell_profiles.iter().find(|s| s.name == name).cloned() {
                     self.remember(p.command.clone(), |c, v| c.shell = Some(v));
@@ -6175,6 +6400,20 @@ impl App {
             }
         }
         self.settings_menu = None;
+        self.request_redraw();
+    }
+
+    /// Scroll an open dropdown by whole rows; the selection stays put.
+    pub(crate) fn scroll_settings_menu(&mut self, rows: i32) {
+        let Some((kind, query, ..)) = self.settings_menu.clone() else {
+            return;
+        };
+        let n = self.settings_menu_items(kind, &query).len();
+        if let Some(m) = self.settings_menu.as_mut() {
+            m.3 =
+                m.3.saturating_add_signed(rows as isize)
+                    .min(n.saturating_sub(render::MENU_ROWS));
+        }
         self.request_redraw();
     }
 
@@ -6278,45 +6517,6 @@ impl App {
         let _ = fw;
     }
 
-    /// UI/UX 3d: hovering the shell button shows the full command, since the
-    /// button itself elides long profile names.
-    pub(crate) fn update_settings_tip(&mut self, px: f64, py: f64) {
-        let tip = if self.settings.is_some() && self.settings_menu.is_none() {
-            self.window
-                .as_ref()
-                .map(|w| {
-                    let s = w.inner_size();
-                    (s.width as usize, s.height as usize)
-                })
-                .and_then(|(fw, fh)| {
-                    let lay = self
-                        .renderer
-                        .as_mut()
-                        .map(|r| r.settings_layout(fw, fh, &self.settings_query))?;
-                    if render::rect_hit(lay.shell_prev, px, py) {
-                        Some((lay.shell_prev.0, self.config.shell_program().to_string()))
-                    } else if render::rect_hit(lay.cursor_color_btn, px, py) {
-                        Some((lay.cursor_color_btn.0, self.cursor_color_label()))
-                    } else if render::rect_hit(lay.startup_dir_btn, px, py) {
-                        Some((
-                            lay.startup_dir_btn.0,
-                            self.config
-                                .startup_dir
-                                .clone()
-                                .unwrap_or_else(|| tr("افتراضي", "Default").to_string()),
-                        ))
-                    } else {
-                        None
-                    }
-                })
-        } else {
-            None
-        };
-        if let Some(r) = self.renderer.as_mut() {
-            r.settings_tip = tip;
-        }
-    }
-
     /// A click at (px, py) while the settings panel is open: apply the
     /// control it hit, or close if the click was outside the card.
     fn settings_click(&mut self, px: f64, py: f64) {
@@ -6342,7 +6542,14 @@ impl App {
             return;
         }
         if render::rect_hit(lay.lang_btn, px, py) {
-            self.switch_language();
+            self.open_settings_menu(5);
+        } else if render::rect_hit(lay.more_btn, px, py) {
+            if let Some(r) = self.renderer.as_mut() {
+                r.settings_all = !r.settings_all;
+                r.settings_scroll = 0;
+            }
+            self.settings_focus = None;
+            self.request_redraw();
         } else if render::rect_hit(lay.shortcuts_btn, px, py) {
             // hand the stage to the shortcuts editor (settings saves first)
             self.close_settings();
@@ -7900,8 +8107,8 @@ impl App {
         self.edit_local_file(&path);
     }
 
-    /// The title-bar session-file button. A missing session.json is first
-    /// written from the live tabs, so the proxy icon always opens something
+    /// "Open the session file" in the palette. A missing session.json is first
+    /// written from the live tabs, so the row always opens something
     /// useful; an elevated window still cannot create that file.
     fn open_session_file(&mut self) {
         let Some(path) = state_path() else {
@@ -9324,7 +9531,7 @@ impl App {
 
     /// Claude mode: auto = a full-screen TUI is active AND the command that
     /// started it is Claude itself (vim/less emit logical Arabic — never
-    /// reverse those). F2 overrides manually.
+    /// reverse those). Ctrl+F2 overrides manually.
     ///
     /// Explicit BDSM (`CSI 8 l`), when `bidi.honor_bdsm` is set, wins over
     /// both: the application already ordered the text, so this pane does
@@ -9686,7 +9893,9 @@ impl App {
             let (ar, en) = link::card_key_lines(block.confirm.is_some());
             return Some(screen_reader::DialogItem {
                 name,
-                body: format!("{}\n{ar}\n{en}", block.shown),
+                body: format!("{}\n{ar}\n{en}", block.shown)
+                    .trim_end()
+                    .to_string(),
             });
         }
         let paste = self.pending_paste.as_ref()?;
@@ -10595,18 +10804,24 @@ impl App {
             self.tabs.get(self.active).map_or((1, false, false), |t| {
                 (t.panes.len(), t.zoomed, t.broadcast)
             });
-        let mut rows = context_menu_rows(self.has_selection(), panes, zoomed, broadcast);
-        rows.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
-        rows.push((
-            PaletteRow::OpenSshIdentity,
-            ssh_identity_label(&self.ssh_identity),
-        ));
-        if self.config.mux_enabled() {
-            rows.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
-            if self.focused_is_mux() {
-                rows.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
-            }
+        let mut rows = context_menu_rows(
+            self.has_selection(),
+            panes,
+            zoomed,
+            broadcast,
+            self.menu_clipboard_text,
+        );
+        // Leaving this one session running belongs to the pane clicked.
+        if self.config.mux_enabled() && self.focused_is_mux() {
+            rows.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
         }
+        // Phase 4b: Close pane sits alone at the bottom, in the destructive
+        // ink; the confirm-close guard itself is unchanged.
+        rows.push((PaletteRow::Separator, String::new()));
+        rows.push((
+            PaletteRow::Builtin(keybinds::Action::ClosePane),
+            keybinds::Action::ClosePane.label().to_string(),
+        ));
         rows
     }
 
@@ -10614,17 +10829,34 @@ impl App {
     /// clicked. It is the palette in menu mode, so the keyboard, the wheel
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
+        // Phase 4c: sample the clipboard once, at open time.
+        self.menu_clipboard_text = self
+            .clipboard()
+            .and_then(|c| c.get_text().ok())
+            .is_some_and(|t| !t.is_empty());
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
-        // UI/UX 4g: the menu never opens past the window edge (the window
-        // itself is clamped to a monitor work area at restore).
+        // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
+        // and never past the monitor WORK area (taskbar included) either.
         if let Some(w) = &self.window {
             let size = w.inner_size();
-            let scale = w.scale_factor();
-            let n = self.context_rows().len().max(1) as f64;
-            let mw = 340.0 * scale;
-            let mh = (n * 30.0 + 16.0) * scale;
-            at.0 = at.0.clamp(0.0, (size.width as f64 - mw).max(0.0));
-            at.1 = at.1.clamp(0.0, (size.height as f64 - mh).max(0.0));
+            let rows = self.context_rows().len();
+            // the size the menu is really drawn at: an estimate that came out
+            // short pushed the pointer up to where the real menu no longer
+            // fit below it, so it flipped to the top of the window
+            if let Some(r) = &self.renderer {
+                let (fw, fh) = (size.width as usize, size.height as usize);
+                let (x, y, mw, mh) = r.menu_layout(fw, fh, rows, at).card;
+                let pos = w.outer_position().unwrap_or_default();
+                let work = monitor_work_areas(&live_monitor_rects());
+                let origin = clamp_menu_to_work(
+                    (x as f64, y as f64),
+                    (mw, mh),
+                    (pos.x, pos.y),
+                    (size.width, size.height),
+                    &work,
+                );
+                at = render::menu_anchor_for(origin, mw);
+            }
         }
         self.open_palette_rows(PaletteMode::ContextMenu { at }, String::new(), Vec::new());
         // UI/UX 4d: nothing is pre-highlighted; hover or the first arrow
@@ -11041,7 +11273,10 @@ impl App {
                 eprintln!("bayan: {err}");
                 self.report_error(
                     tr("تعذر اعتماد السكربت", "Could not approve the script"),
-                    "تغيّر الملف ويحتاج اعتمادًا جديدًا.",
+                    tr(
+                        "تغيّر الملف ويحتاج اعتمادًا جديدًا.",
+                        "The file changed and needs approval again.",
+                    ),
                 );
                 let outcome = lua_host::reload(&self.json_config, &config::bayan_dir());
                 self.apply_lua_outcome(outcome);
@@ -11761,6 +11996,8 @@ impl App {
                 .into_iter()
                 .map(|(row, label)| render::MenuRow {
                     hint: row_shortcut(&self.keymap, &row),
+                    separator: matches!(row, PaletteRow::Separator),
+                    destructive: matches!(row, PaletteRow::Builtin(keybinds::Action::ClosePane)),
                     label,
                 })
                 .collect();
@@ -12245,6 +12482,8 @@ impl App {
                         msg,
                     );
                 }
+                // Phase 3: the hover tooltip is topmost — after every overlay.
+                renderer.draw_tip(&mut verts, px.width as usize, px.height as usize);
                 renderer.use_ui_metrics(false);
             }
             // renderer still warming up on its thread: clear-only dark frame
@@ -12400,6 +12639,7 @@ impl App {
         }
         if !self.first_output {
             self.first_output = true;
+            self.restart_blink();
             crate::prof::mark("first pty output");
         }
         if let Some((ti, pi)) = self.find_pane(id) {
@@ -12641,9 +12881,10 @@ impl ApplicationHandler<UserEvent> for App {
         // The shell and the font system warm up behind it, in parallel.
         self.redraw();
         self.start_sessions();
-        // FontSystem::new scans every installed font — the documented
-        // cosmic-text startup cost (pop-os/cosmic-text#247): keep it off
-        // the UI thread and swap the renderer in when it's ready
+        // The installed-font scan is the documented cosmic-text startup cost
+        // (pop-os/cosmic-text#247). `fonts::prewarm` started it before the
+        // event loop; the renderer collects it off the UI thread and is
+        // swapped in when it's ready
         self.rebuild_renderer();
         // the quake hotkey (Ctrl+Alt+`): a null-hwnd registration posts
         // WM_HOTKEY to this thread's queue, where the msg hook catches it
@@ -12863,6 +13104,9 @@ impl ApplicationHandler<UserEvent> for App {
                 // The build cloned the config when it started. A theme
                 // signal during that build has a newer sample; paint it.
                 let mut r = *r;
+                // the panel opens on the short list, and a rebuild (a font
+                // change made in that panel) keeps what the user chose
+                r.settings_all = self.renderer.as_ref().is_some_and(|old| old.settings_all);
                 let colors = render::resolved_colors(&self.config);
                 r.set_colors(colors.bg, colors.fg, colors.palette);
                 // UI/UX 2a: a rebuilt renderer must keep the content alpha
@@ -12872,6 +13116,10 @@ impl ApplicationHandler<UserEvent> for App {
                     255
                 };
                 term::set_query_colors(r.query_colors());
+                if self.renderer.is_none() {
+                    // the first frame that can draw a cursor at all
+                    self.restart_blink();
+                }
                 self.renderer = Some(r);
                 self.renderer_building = false;
                 self.apply_window_frame();
@@ -13106,6 +13354,21 @@ impl ApplicationHandler<UserEvent> for App {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
+        // Phase 3: a resting hover paints its tip when the delay runs out.
+        let tip_visible = self
+            .renderer
+            .as_ref()
+            .and_then(|r| r.tip.as_ref())
+            .is_some_and(|t| tooltip::visible(t, now));
+        if tip_visible {
+            self.request_redraw();
+        }
+        let tooltip = self
+            .renderer
+            .as_ref()
+            .and_then(|r| r.tip.as_ref())
+            .filter(|t| !tooltip::visible(t, now))
+            .map(|t| t.since + tooltip::DELAY);
         let plan = plan_idle(
             now,
             BUSY_PULSE,
@@ -13121,6 +13384,7 @@ impl ApplicationHandler<UserEvent> for App {
                     .then(|| now + std::time::Duration::from_secs(1)),
                 trail: self.cursor_trail_deadline(),
                 reader,
+                tooltip,
             },
         );
         if plan.pulse_redraw {
@@ -13303,6 +13567,9 @@ fn main() -> std::process::ExitCode {
     // Before dispatch, and before any other LoadLibrary this process does.
     // Delay-loaded graphics imports have not been resolved yet.
     harden_dll_search();
+    // Before the config is read, so a startup error and a command-line note
+    // are in the device's language too. `run` applies the config's choice.
+    lang::set(lang::system());
     match dispatch() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
@@ -13672,6 +13939,9 @@ fn run(startup: Startup) -> Result<(), String> {
     }
     prof::init();
     prof::mark("main start");
+    // before the event loop and the GPU: the scan is the longest wait
+    // between the first frame and the cursor, and it needs neither
+    fonts::prewarm(startup.elevated);
     let mut event_loop_builder = EventLoop::<UserEvent>::with_user_event();
     #[cfg(windows)]
     {
@@ -13788,6 +14058,8 @@ fn run(startup: Startup) -> Result<(), String> {
             config::bayan_dir().join("plugins.log").display()
         );
     }
+    // Before the Explorer entry and the jump list, which both store a label.
+    lang::set(cfg.lang());
     // Optional installer / settings hook: the key is absent unless someone
     // set it. Failure here must not stop the terminal from opening.
     if let Some(enabled) = cfg.explorer_context_menu {
@@ -13801,7 +14073,6 @@ fn run(startup: Startup) -> Result<(), String> {
             eprintln!("bayan: terminal handoff: {error}");
         }
     }
-    lang::set(cfg.lang());
     if shells_ready {
         // A `-p` launch detected synchronously, so its jump list is written
         // here; the background inventory writes it when it reports. Custom
@@ -13812,7 +14083,7 @@ fn run(startup: Startup) -> Result<(), String> {
             eprintln!("bayan: jump list: {error}");
         }
     }
-    // debug hook: BAYAN_LANG=en starts in English without touching
+    // debug hook: BAYAN_LANG=<id> starts in that language without touching
     // config.json, so the English layout can be screenshot-verified
     if let Some(v) = dev_hook("BAYAN_LANG") {
         lang::set(lang::Lang::from_config(v.to_str()));
@@ -13838,6 +14109,22 @@ fn run(startup: Startup) -> Result<(), String> {
     app.start_maximized = startup.maximized;
     app.start_command = startup.command;
     app.elevated = startup.elevated;
+    if shows_welcome(
+        // Bayan writes one of these the first time it closes
+        config::config_path().exists() || state_path().is_none_or(|p| p.exists()),
+        startup.elevated,
+        app.start_command.is_some(),
+        dev_hook("BAYAN_PROFILE").is_some(),
+    ) {
+        app.config_notice = Some(ConfigNotice {
+            text: tr(
+                "أهلًا بك في بيان. الزر الأيمن للقائمة · Ctrl+Shift+P لكل الأوامر · ⚙ للإعدادات",
+                "Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings",
+            )
+            .into(),
+            until: Some(Instant::now() + std::time::Duration::from_secs(20)),
+        });
+    }
     if startup.elevated {
         // A standard user's directory history is not launch input for an
         // elevated terminal, and an elevated exit must not rewrite it.
@@ -13929,6 +14216,36 @@ fn osc52_pane_is_focused(tabs: &[(usize, &[u64])], active: usize, source: u64) -
         return false;
     };
     panes.get(*focused) == Some(&source)
+}
+
+/// How the language list names a choice; `None` follows Windows, and says
+/// which language that is.
+fn language_choice_name(choice: Option<lang::Lang>) -> String {
+    match choice {
+        Some(l) => l.native_name().to_string(),
+        None => format!(
+            "{} ({})",
+            tr("النظام", "System"),
+            lang::system().native_name()
+        ),
+    }
+}
+
+/// The language list filtered by `query`, which may be written in the
+/// language itself, in English, or as an id: a reader who cannot read the
+/// interface on screen still finds theirs.
+fn language_choices(query: &str) -> Vec<(Option<lang::Lang>, String)> {
+    let q = query.trim().to_lowercase();
+    std::iter::once(None)
+        .chain(lang::Lang::ALL.into_iter().map(Some))
+        .map(|choice| (choice, language_choice_name(choice)))
+        .filter(|(choice, name)| {
+            name.to_lowercase().contains(&q)
+                || choice.is_some_and(|l| {
+                    l.id().eq_ignore_ascii_case(&q) || l.english_name().to_lowercase().contains(&q)
+                })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -14041,6 +14358,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14064,6 +14382,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -14087,6 +14406,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: Some(at),
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14108,6 +14428,7 @@ mod tests {
                 countdown: None,
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14154,6 +14475,7 @@ mod tests {
                 countdown: Some(tick),
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -14172,6 +14494,7 @@ mod tests {
                 countdown: Some(tick),
                 trail: None,
                 reader: None,
+                tooltip: None,
             },
         );
         assert!(!hidden.pulse_redraw);
@@ -15425,7 +15748,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
 
     #[test]
     fn the_context_menu_uses_the_action_labels() {
-        let rows = context_menu_rows(true, 2, false, false);
+        let rows = context_menu_rows(true, 2, false, false, true);
         let label = |a: keybinds::Action| {
             rows.iter()
                 .find(|(r, _)| r == &PaletteRow::Builtin(a))
@@ -15453,12 +15776,16 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             label(keybinds::Action::ZoomPane),
             keybinds::Action::ZoomPane.label()
         );
-        assert_eq!(
-            label(keybinds::Action::DuplicateTab),
-            keybinds::Action::DuplicateTab.label(),
-            "duplicating a tab is one click, not shortcut-only"
+        let actions = rows
+            .iter()
+            .filter(|(r, _)| *r != PaletteRow::Separator)
+            .count();
+        assert!(actions <= 13, "a short menu, even with a split: {actions}");
+        assert!(
+            rows.iter().any(|(r, _)| *r == PaletteRow::MoreCommands),
+            "and a way to everything else"
         );
-        let zoomed = context_menu_rows(false, 2, true, true);
+        let zoomed = context_menu_rows(false, 2, true, true, true);
         let zoom = zoomed
             .iter()
             .find(|(r, _)| r == &PaletteRow::Builtin(keybinds::Action::ZoomPane))
@@ -15883,13 +16210,119 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
 
     #[test]
     fn a_menu_opens_unselected_and_arrows_enter_at_the_near_end() {
+        let all = [true; 5];
         assert_eq!(menu_view_sel(MENU_NO_SEL, 5), 5, "no row highlighted");
         assert_eq!(menu_view_sel(2, 5), 2);
         assert_eq!(menu_view_sel(9, 5), 4, "clamped");
-        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 5), 0);
-        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, 5), 4);
-        assert_eq!(menu_arrow_sel(0, -1, 5), 4, "wraps");
-        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, 0), MENU_NO_SEL);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &all), 0);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, &all), 4);
+        assert_eq!(menu_arrow_sel(0, -1, &all), 4, "wraps");
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &[]), MENU_NO_SEL);
+    }
+
+    /// Phase 4a: arrows step over dividers in both directions, from the
+    /// no-selection state and from a row, wrapping across the ends.
+    #[test]
+    fn menu_arrows_skip_separators() {
+        // rows: 0 item, 1 divider, 2 item, 3 divider, 4 item
+        let sel = [true, false, true, false, true];
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &sel), 0);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, &sel), 4);
+        assert_eq!(menu_arrow_sel(0, 1, &sel), 2, "steps over the divider");
+        assert_eq!(menu_arrow_sel(2, -1, &sel), 0);
+        assert_eq!(menu_arrow_sel(4, 1, &sel), 0, "wraps over the end");
+        assert_eq!(menu_arrow_sel(0, -1, &sel), 4);
+        // a leading divider: enter lands on the first real row
+        let lead = [false, true, true];
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &lead), 1);
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, -1, &lead), 2);
+        // nothing selectable at all
+        assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &[false, false]), MENU_NO_SEL);
+    }
+
+    /// Phase 4a/4b/4c: the menu is grouped with dividers, Close pane sits
+    /// alone at the bottom (via context_rows), Copy leads only with a
+    /// selection, and Paste hides without clipboard text.
+    #[test]
+    fn context_menu_groups_and_gates() {
+        let rows = context_menu_rows(true, 2, false, false, true);
+        let seps: Vec<usize> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, (r, _))| matches!(r, PaletteRow::Separator))
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(seps.len(), 3, "four base groups, three dividers");
+        assert!(matches!(
+            rows[0].0,
+            PaletteRow::Builtin(keybinds::Action::Copy)
+        ));
+        assert!(
+            !matches!(rows[0].0, PaletteRow::Separator),
+            "no leading divider"
+        );
+        assert!(
+            !matches!(rows.last().unwrap().0, PaletteRow::Separator),
+            "no trailing divider"
+        );
+        for w in seps.windows(2) {
+            assert!(w[1] > w[0] + 1, "no double divider");
+        }
+        // Paste present with clipboard text, absent without
+        let has_paste = |rows: &[(PaletteRow, String)]| {
+            rows.iter()
+                .any(|(r, _)| matches!(r, PaletteRow::Builtin(keybinds::Action::Paste)))
+        };
+        assert!(has_paste(&rows));
+        let empty = context_menu_rows(true, 2, false, false, false);
+        assert!(!has_paste(&empty));
+        // no selection: no Copy/CopyClean, SelectAll still offered
+        let nosel = context_menu_rows(false, 1, false, false, true);
+        assert!(!nosel
+            .iter()
+            .any(|(r, _)| matches!(r, PaletteRow::Builtin(keybinds::Action::Copy))));
+        assert!(nosel
+            .iter()
+            .any(|(r, _)| matches!(r, PaletteRow::Builtin(keybinds::Action::SelectAll))));
+        // a query drops the dividers
+        let filtered = filter_palette_rows(rows, "split");
+        assert!(!filtered
+            .iter()
+            .any(|(r, _)| matches!(r, PaletteRow::Separator)));
+    }
+
+    /// Phase 4d: the menu card stays inside a negative-origin monitor's
+    /// work area (taskbar excluded), in window-local coordinates.
+    #[test]
+    fn menu_clamps_to_a_negative_origin_work_area() {
+        let work = [(-1920, 0, 1920, 1040)];
+        let at = clamp_menu_to_work(
+            (1800.0, 1000.0),
+            (340, 300),
+            (-1920, 0),
+            (1920, 1080),
+            &work,
+        );
+        assert_eq!(at, (1580.0, 740.0));
+        let at = clamp_menu_to_work((100.0, 100.0), (340, 300), (-1920, 0), (1920, 1080), &work);
+        assert_eq!(at, (100.0, 100.0), "inside already: unchanged");
+        let at = clamp_menu_to_work((1800.0, 1000.0), (340, 300), (0, 0), (1920, 1080), &[]);
+        assert_eq!(at, (1580.0, 780.0), "no work area: window edge fallback");
+    }
+
+    /// Phase 4e: every Builtin menu row resolves to a chord in the default
+    /// map — a future unbound action in the menu fails here.
+    #[test]
+    fn every_builtin_menu_row_has_a_default_chord() {
+        let map = keybinds::effective_map(&crate::config::UserConfig::default());
+        for (row, _) in context_menu_rows(true, 2, true, true, true) {
+            if let PaletteRow::Builtin(a) = row {
+                assert!(
+                    map.iter().any(|(act, _)| *act == a),
+                    "{a:?} in the menu but unbound"
+                );
+            }
+        }
     }
 
     #[test]
@@ -16454,7 +16887,7 @@ mod m38_tests {
     #[test]
     fn english_menus_and_cards_read_in_english() {
         lang::set(lang::Lang::En);
-        let labels: Vec<String> = context_menu_rows(true, 2, false, false)
+        let labels: Vec<String> = context_menu_rows(true, 2, false, false, true)
             .into_iter()
             .map(|(_, l)| l)
             .collect();
@@ -16511,7 +16944,7 @@ mod m38_tests {
         let labels = |rows: Vec<(PaletteRow, String)>| -> Vec<String> {
             rows.into_iter().map(|(_, l)| l).collect()
         };
-        let one = labels(context_menu_rows(false, 1, false, false));
+        let one = labels(context_menu_rows(false, 1, false, false, true));
         assert_eq!(
             keybinds::Action::Copy.label(),
             "نسخ التحديد",
@@ -16536,7 +16969,7 @@ mod m38_tests {
             "no zoom with one pane"
         );
         assert!(one.iter().any(|l| l == "الإعدادات"));
-        let sel = labels(context_menu_rows(true, 1, false, false));
+        let sel = labels(context_menu_rows(true, 1, false, false, true));
         assert_eq!(
             &sel[..4],
             [
@@ -16546,22 +16979,88 @@ mod m38_tests {
                 keybinds::Action::Paste.label(),
             ]
         );
-        let split = labels(context_menu_rows(false, 2, true, true));
+        let split = labels(context_menu_rows(false, 2, true, true, true));
         assert!(split.iter().any(|l| l == "إلغاء تكبير اللوحة"));
         assert!(split.iter().any(|l| l == "إيقاف الكتابة في كل اللوحات"));
         // every row is a keymap action, so the menu cannot drift from the
-        // keys — except the one row that opens the shell menu, a list of
-        // shells rather than an action
-        let rows = context_menu_rows(true, 3, false, false);
-        assert!(rows
-            .iter()
-            .all(|(r, _)| matches!(r, PaletteRow::Builtin(_) | PaletteRow::OpenShellMenu)));
+        // keys — except the two rows that open a list: the shells, and
+        // every command
+        let rows = context_menu_rows(true, 3, false, false, true);
+        assert!(rows.iter().all(|(r, _)| matches!(
+            r,
+            PaletteRow::Builtin(_)
+                | PaletteRow::OpenShellMenu
+                | PaletteRow::MoreCommands
+                | PaletteRow::Separator
+        )));
         assert_eq!(
             rows.iter()
                 .filter(|(r, _)| *r == PaletteRow::OpenShellMenu)
                 .count(),
             1
         );
+    }
+
+    #[test]
+    fn the_palette_finds_a_command_by_its_shown_english_or_arabic_name() {
+        lang::set(lang::Lang::Ar);
+        let settings = PaletteRow::Builtin(keybinds::Action::Settings);
+        let shown = keybinds::Action::Settings.label();
+        for q in ["settings", "الإعدادات"] {
+            assert!(palette_row_matches(&settings, shown, q), "{q}");
+        }
+        // any other language finds its own names, and English still works
+        lang::set(lang::Lang::from_tag("ru").unwrap());
+        let russian = keybinds::Action::Settings.label();
+        for q in ["settings", "الإعدادات", "настройки"] {
+            assert!(palette_row_matches(&settings, russian, q), "{q}");
+        }
+        lang::set(lang::Lang::Ar);
+        assert!(!palette_row_matches(&settings, shown, "telnet"));
+        let telnet = list_row_label(&PaletteRow::OpenTelnet, lang::Lang::Ar).unwrap();
+        assert!(palette_row_matches(
+            &PaletteRow::OpenTelnet,
+            telnet,
+            "connect"
+        ));
+        // a user's own text only ever matches as written
+        let snippet = PaletteRow::CopyText("x".into());
+        assert!(!palette_row_matches(&snippet, "x", "settings"));
+        for row in LIST_ROWS {
+            for lang in lang::Lang::ALL {
+                assert!(list_row_label(&row, lang).is_some_and(|l| !l.is_empty()));
+            }
+        }
+    }
+
+    #[test]
+    fn the_language_list_is_found_by_any_of_its_names() {
+        lang::set(lang::Lang::Ar);
+        let all = language_choices("");
+        assert_eq!(all.len(), lang::Lang::ALL.len() + 1);
+        assert_eq!(all[0], (None, "النظام (العربية)".to_string()));
+        for query in ["日本", "japanese", " JA "] {
+            let found = language_choices(query);
+            assert!(
+                found.iter().any(|(l, n)| l.is_some() && n == "日本語"),
+                "{query}"
+            );
+        }
+        // both Chinese scripts, told apart by name
+        assert_eq!(language_choices("chinese").len(), 2);
+        assert!(language_choices("zzz").is_empty());
+    }
+
+    #[test]
+    fn the_welcome_line_shows_once_and_only_to_a_person() {
+        assert!(shows_welcome(false, false, false, false));
+        assert!(!shows_welcome(true, false, false, false), "used before");
+        assert!(!shows_welcome(false, true, false, false), "elevated");
+        assert!(
+            !shows_welcome(false, false, true, false),
+            "a command was asked for"
+        );
+        assert!(!shows_welcome(false, false, false, true), "a measured run");
     }
 
     #[test]
@@ -16863,6 +17362,26 @@ mod scroll_app_tests {
         app.next_id = 1;
         app.size = TermSize { cols: 40, rows: 12 };
         app
+    }
+
+    /// The process is most of a blink period old when the first prompt can be
+    /// drawn. Its cursor has to start "on", not wherever the clock got to.
+    #[test]
+    fn the_first_output_shows_the_cursor_at_once() {
+        let mut app = bare();
+        app.focused = true;
+        app.last_input = Instant::now()
+            .checked_sub(Duration::from_millis(BLINK_MS as u64 + 200))
+            .unwrap();
+        assert!(!app.cursor_blink_state().0, "the off half, before the fix");
+        app.wakeup(0);
+        assert!(app.cursor_blink_state().0);
+        // later output does not hold the cursor on
+        app.last_input = Instant::now()
+            .checked_sub(Duration::from_millis(BLINK_MS as u64 + 200))
+            .unwrap();
+        app.wakeup(0);
+        assert!(!app.cursor_blink_state().0);
     }
 
     fn host(draw: bool) -> (App, u64, term::HeadlessWrite) {
@@ -17171,6 +17690,50 @@ mod scroll_app_tests {
             alacritty_terminal::index::Line(5),
             "the anchor stayed fixed"
         );
+    }
+
+    /// The last ticks of a notch, frozen: the viewport already shows the line
+    /// below the target, and rounding leaves the sum a hair under three. The
+    /// endpoint stays on the settle line instead of the line under the
+    /// pointer in this one frame.
+    #[test]
+    fn the_end_of_a_notch_keeps_the_endpoint_on_the_settle_line() {
+        use alacritty_terminal::index::{Line, Side};
+        use alacritty_terminal::selection::SelectionType;
+        for (subline, pending) in [(0.25, 0.75), (0.25, 0.749_999_8), (0.25, 1.0)] {
+            let (mut app, id, _) = host(true);
+            for i in 0..40 {
+                feed(&app, format!("line {i}\r\n").as_bytes());
+            }
+            let (cw, ch) = {
+                let r = app.renderer.as_ref().unwrap();
+                (r.cell_w as f64, r.cell_h as f64)
+            };
+            let anchor = app.tabs[0].panes[0].session.start_selection(
+                SelectionType::Simple,
+                5,
+                3,
+                Side::Left,
+            );
+            app.mouse.selecting = true;
+            app.sel_pane = Some(id);
+            app.drag_anchor = Some((anchor, Side::Left));
+            app.tabs[0].panes[0].session.scroll_display_by(2);
+            let mut state = scroll::PaneScroll::with_subline(subline);
+            state.pending = pending;
+            app.smooth.insert(id, state);
+            // Low in row 8: this frame's hit is line 6, the settled one 5.
+            app.cursor_pos = PhysicalPosition::new(6.5 * cw, 8.5 * ch);
+            app.reextend_selection_after_scroll(id);
+            let sel = app.tabs[0].panes[0].session.selection().unwrap();
+            let t = app.tabs[0].panes[0].session.test_term();
+            let range = sel.to_range(&t).expect("a range");
+            assert_eq!(
+                (range.start.line, range.end.line),
+                (Line(5), Line(5)),
+                "subline {subline}, pending {pending}"
+            );
+        }
     }
 
     /// Decisive experiment: wheel scroll WITHOUT reextend (the pre-M41
@@ -17957,8 +18520,8 @@ mod quick_open_tests {
         let row = (
             PaletteRow::QuickTab(2, 1),
             quick_open_label(
+                "#3.2",
                 "prod",
-                2,
                 "ssh.exe root@example.test",
                 "cargo test",
                 r"C:\src\bayan",
@@ -17974,8 +18537,14 @@ mod quick_open_tests {
         assert!(filter_palette_rows(vec![row], "no-such-session").is_empty());
 
         // Empty and duplicate details do not make a noisy row.
-        assert_eq!(quick_open_label("tab", 1, "", "", ""), "tab · #1");
-        assert_eq!(quick_open_label("tab", 1, "tab", "", ""), "tab · #1");
+        assert_eq!(quick_open_label("#1", "tab", "", "", ""), "#1 · tab");
+        assert_eq!(quick_open_label("#1", "tab", "tab", "", ""), "#1 · tab");
+
+        // tabs with one title and command still differ, and a split tab
+        // names its pane
+        assert_eq!(tab_number(0, 0, 1), "#1");
+        assert_eq!(tab_number(13, 0, 1), "#14");
+        assert_eq!(tab_number(2, 1, 2), "#3.2");
     }
 
     #[test]

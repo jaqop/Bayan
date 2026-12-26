@@ -1,0 +1,353 @@
+# English<TAB>mi. One line per string; see src/lang.rs.
+off	kua weto
+alt screen	mata kē
+full	katoa
+scrollback for new panes	hītori mō ngā pae hou
+shell for new tabs	anga mō ngā ripa hou
+restore tabs on next launch	te whakahoki ripa i te tīmatanga e whai ake nei
+plugins after restart	ngā mono i muri i te tīmata anō
+kitty keyboard protocol for new panes	te kawa papapātuhi kitty mō ngā pae hou
+Takes effect later:	Ka whai mana ā muri ake:
+Could not read settings; keeping the last good ones	Kāore i taea te pānui i ngā tautuhinga; e mau tonu ana ngā mea tika whakamutunga
+Copy mode: v select · y copy · Esc exit	Aratau tārua: v kōwhiri · y tārua · Esc puta
+Administrator	Kaiwhakahaere
+Administrator window	Matapihi kaiwhakahaere
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Kāore e whakamahia ana ngā mono, te wātū kua tiakina, te kaupapa o te akiaki, me te anga me te ētita kua whakaritea. Kāore te kōwhiri akiaki e wātea ana.
+The prompt picker is not available in an administrator window.	Kāore te kōwhiri akiaki e wātea ana i te matapihi kaiwhakahaere.
+Group	Rōpū
+Minimize	Whakaiti
+Maximize	Whakarahi
+Close	Kati
+Previous tab	Ripa o mua
+Next tab	Ripa e whai ake nei
+New tab	Ripa hou
+Shell menu	Tahua anga
+Settings	Tautuhinga
+Auto	Aunoa
+Default	Taunoa
+New window	Matapihi hou
+Run as administrator	Whakahaere hei kaiwhakahaere
+Close pane	Kati pae
+Search	Rapu
+Copy selection	Tārua i te kōwhiringa
+Select All	Kōwhiri katoa
+Paste	Whakapiri
+Split: side by side	Wehe: taha ki te taha
+Pane below	Pae ki raro
+Agent cockpit	Papatohu māngai
+Previous command	Whakahau o mua
+Next command	Whakahau e whai ake nei
+Claude mode	Aratau Claude
+BiDi mode	Aratau BiDi
+Reset keyboard	Tautuhi anō i te papapātuhi
+Rename tab	Whakaingoa anō i te ripa
+Type to all panes	Tuhi ki ngā pae katoa
+Zoom pane	Whakarahi pae
+Equalize pane sizes	Whakarite i ngā pae
+Copy last output	Tārua i te putanga whakamutunga
+Pause output	Tatari i te putanga
+Open Quickly	Tuwhera tere
+Search all tabs	Rapu i ngā ripa katoa
+New group	Rōpū hou
+Next group	Rōpū e whai ake nei
+Previous group	Rōpū o mua
+Copy mode	Aratau tārua
+Search regular expression	Rapu mā te regex
+Copy clean	Tārua kia kore he hōputu
+Export pane history	Kaweake i te hītori pae
+Export history with timestamps	Kaweake i te hītori me ngā wā
+Full screen	Mata katoa
+Clear scrollback	Muku hītori
+Reset terminal modes	Tautuhi anō i ngā aratau kāpeka
+Duplicate tab	Tārite ripa
+Move tab left	Nuku ripa ki te mauī
+Move tab right	Nuku ripa ki te matau
+Hint jump	Haere ki te hononga
+Open links and files from a non-administrator window	Tuwheratia ngā hononga me ngā kōnae i tētahi matapihi kāore he mana kaiwhakahaere
+Scheme not allowed	Kāore tēnei tūmomo e whakaaetia ana
+Contains control characters	He pūāhua mana kei roto
+Link is over the limit	He roa rawa te hononga
+Empty link	Hononga piako
+File path not accepted	Kāore i whakaaetia te ara kōnae
+Could not open the editor	Kāore i taea te ētita te whakatuwhera
+File not found	Kāore i kitea te kōnae
+File is not on a local disk	Kāore te kōnae i te kōpae paetata
+Check the host	Tirohia te tūmau
+Check before opening	Tirohia i mua i te whakatuwhera
+Link refused	Kua whakakāhoretia te hononga
+Enter opens · Esc closes	Ka tuwhera a Enter · Ka kati a Esc
+Enter closes · Esc closes	Ka kati a Enter · Ka kati a Esc
+Run a Lua script	Whakahaere hōtuhi Lua
+bytes	paita
+invalid pattern	tauira muhu
+no matches	kāore he ōritenga
+Session file was corrupt; backed up and started fresh	I pakaru te kōnae wātū; kua tiakina he tārua, ā, kua tīmata hou
+Unzoom pane	Whakahoki i te rahi pae
+Stop typing to all panes	Kāti te tuhi ki ngā pae katoa
+New tab with shell…	Ripa hou me te anga…
+default	taunoa
+SSH identity	Tuakiri SSH
+SSH identity…	Tuakiri SSH…
+current	o nāianei
+no key pairs in ~/.ssh	Kāore he takirua kī i ~/.ssh
+Default identity (agent / config)	Tuakiri taunoa (māngai / whirihoranga)
+Open ~/.ssh/config — add a Host line	Tuwhera ~/.ssh/config — tāpirihia he rārangi Host
+Open config.json — the ssh_hosts list	Tuwhera config.json — te rārangi ssh_hosts
+Add a host now… — saved to config.json	Tāpiri tūmau ināianei… — ka tiakina ki config.json
+Back to the folder name	Hoki ki te ingoa kōpaki
+Back to the group number	Hoki ki te tau rōpū
+Move tab to a new group	Nuku ripa ki tētahi rōpū hou
+Rename group	Whakaingoa anō i te rōpū
+Plugin	Mono
+Snippets	Tīpakonga kupu
+Browse files (SFTP)	Tirotiro kōnae (SFTP)
+Port forwards	Tuku tauranga
+A plugin wants to type text	Kei te hiahia tētahi mono ki te pato kupu
+Clipboard is empty — copy some text first	He piako te papatopenga — tāruatia he kupu i te tuatahi
+Pinned tab	Ripa kua titia
+Pinned command	Whakahau kua titia
+Insert Claude command — claude	Kōkuhu i te whakahau Claude — claude
+Continue Claude conversation — claude --continue	Haere tonu te kōrero Claude — claude --continue
+Copy	Tārua
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Nā te kōnae tautuhinga i huri te uara i whakatikaina i te pae; ko te uara o te kōnae e mana ana ināianei.
+Home	Kōpaki kāinga
+Transparency	Pūataata
+Transparency applies after restart	Ka pā te pūataata i muri i te tīmata anō
+Notifications on	Kei te kā ngā whakamōhiotanga
+This is how a finished-command notification looks	Ko tēnei te āhua o te whakamōhiotanga whakahau kua oti
+No local folder to search	Kāore he kōpaki paetata hei rapu
+Open a pane in a folder first	Whakatuwheratia he pae i tētahi kōpaki i te tuatahi
+Could not start the search	Kāore i taea te rapu te tīmata
+No matches	Kāore he ōritenga
+Searching…	E rapu ana…
+More matches — narrow the search	He maha atu ngā hua — whakawhāitihia te rapu
+Paste history	Hītori whakapiri
+Paste transform	Tahuri ka whakapiri
+Search project files	Rapu i ngā kōnae kaupapa
+Saved layouts	Tahora kua tiakina
+Telnet connect…	Hononga Telnet…
+Open folder	Tuwhera kōpaki
+History	Hītori
+Save as	Tiaki hei
+Could not start the shell	Kāore i taea te anga te tīmata
+Insert a snippet from the palette	Kōkuhu tīpakonga mai i te papatā
+Insert from paste history	Kōkuhu mai i te hītori whakapiri
+Insert a command from the palette	Kōkuhu whakahau mai i te papatā
+Could not open a new window	Kāore i taea he matapihi hou te whakatuwhera
+A shortcut needs Ctrl, Alt or an F key	Me whai Ctrl, Alt, he pātuhi F rānei te pokatata
+Settings are not saved from an administrator window.	Kāore ngā tautuhinga e tiakina i te matapihi kaiwhakahaere.
+Could not save settings	Kāore i taea ngā tautuhinga te tiaki
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Whakatikahia config.json. Ka pupuri a Bayan i ngā tautuhinga tika whakamutunga, ka uta anō i te kōnae ina tika.
+Could not load settings	Kāore i taea ngā tautuhinga te uta
+idle	e noho noa ana
+panes	pae
+No saved snippets	Kāore he tīpakonga kua tiakina
+Add a snippet in config.json	Tāpirihia he tīpakonga ki config.json
+No paste history yet	Kāore anō he hītori whakapiri
+Paste some text first and it is remembered here	Whakapirihia he kupu, ka maharatia i konei
+Paste transform failed	I rahua te tahuri
+No saved hosts	Kāore he tūmau kua tiakina
+Add a host in the SSH menu first	Tāpirihia he tūmau i te tahua SSH i te tuatahi
+That host name was rejected	Kua whakakāhoretia taua ingoa tūmau
+The identity file is missing	Kāore te kōnae tuakiri i reira
+…working	…e haere ana
+.. (up)	.. (ki runga)
+Refresh	Whakahou
+Upload file…	Tukuake kōnae…
+No local folder known	Kāore i te mōhiotia te kōpaki paetata
+Open a folder in the pane first	Whakatuwheratia he kōpaki i te pae i te tuatahi
+That file name was rejected	Kua whakakāhoretia taua ingoa kōnae
+That file does not exist	Kāore taua kōnae i reira
+Could not find the SFTP client	Kāore i kitea te kiritaki SFTP
+The client comes from the system directory	Nō te kōpaki pūnaha te kiritaki
+Timed out (30 s)	Kua pau te wā (30 s)
+Could not start the SFTP run	Kāore i taea a SFTP te tīmata
+The connection failed	I rahua te hono
+SFTP failed	I rahua a SFTP
+Downloaded	Kua tikiake
+Uploaded	Kua tukuake
+That forward was rejected	Kua whakakāhoretia taua tuku
+Could not find the OpenSSH client	Kāore i kitea te kiritaki OpenSSH
+Could not start the forward	Kāore i taea te tuku te tīmata
+Edit forwards in config.json	Whakatikahia ngā tuku i config.json
+Could not find the home folder	Kāore i kitea te kōpaki kāinga
+Could not create the SSH config file	Kāore i taea te kōnae whirihoranga SSH te hanga
+Could not locate the session file	Kāore i kitea te kōnae wātū
+Could not open the session file	Kāore i taea te kōnae wātū te whakatuwhera
+That identity path was rejected	Kua whakakāhoretia taua ara tuakiri
+Could not start the connection	Kāore i taea te hononga te tīmata
+No detached sessions	Kāore he wātū kua wetekina
+timeout	kua pau te wā
+Could not save the session	Kāore i taea te wātū te tiaki
+Command finished	Kua oti te whakahau
+Bayan — test notification (M19)	Bayan — whakamōhiotanga whakamātau (M19)
+Session	Wātū
+Allow clipboard read?	Ka whakaae kia pānuitia te papatopenga?
+History saved	Kua tiakina te hītori
+Could not export history	Kāore i taea te hītori te kaweake
+Send clipboard text to this pane once; it may reach a remote host.	Tukuna te kupu papatopenga ki tēnei pae kia kotahi; tērā pea ka tae ki tētahi tūmau tawhiti.
+Clipboard too large	He nui rawa te papatopenga
+Limit is 64 KiB; nothing was sent.	Ko 64 KiB te tepe; kāore he mea i tukuna.
+ — scroll to the end	 — panukutia ki te mutunga
+Could not approve the script	Kāore i taea te hōtuhi te whakaae
+Lua did not run	Kāore a Lua i rere
+The connection dropped	Kua motu te hononga
+Delete	Muku
+Save current layout…	Tiaki i te tahora o nāianei…
+Edit before sending	Whakatika i mua i te tuku
+Enter send · Esc back · Shift+Enter new line	Enter tuku · Esc hoki · Shift+Enter rārangi hou
+Run this Lua script?	Whakahaere i tēnei hōtuhi Lua?
+Reconnect SSH?	Hono anō i a SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter whakaū · Esc whakakore · Ctrl+E whakatika
+Bayan — trigger	Bayan — keu
+Forward ended	Kua mutu te tuku
+Could not send input	Kāore i taea te tāuru te tuku
+Bayan — alert	Bayan — whakatūpato
+Reconnecting	E hono anō ana
+No editor under Program Files	Kāore he ētita i Program Files
+Bayan could not run	Kāore i taea a Bayan te tīmata
+Control API	Atanga mana (Control API)
+Detach session	Wetewete wātū
+Reconnect	Hono anō
+End session	Whakamutu wātū
+Base64 encode	Whakawaehere ki Base64
+Base64 decode	Wetewaehere Base64
+PowerShell single-quote	Tohu kōrero takitahi PowerShell
+POSIX single-quote	Tohu kōrero takitahi POSIX
+JSON string escape	Tahuri ki te aho JSON
+Invalid Base64 text	Kupu Base64 muhu
+The decoded bytes are not UTF-8 text	Ehara ngā paita wetewaehere i te kupu UTF-8
+Appearance	Āhua
+Behavior	Whanonga
+Notifications	Whakamōhiotanga
+System	Pūnaha
+Theme	Kaupapa
+Font	Momotuhi
+Font size	Rahi momotuhi
+Arabic font	Momotuhi Ārapi
+Cursor	Pehu
+Cursor blink	Kimokimo pehu
+Scrollback (new tabs)	Hītori (ripa hou)
+Padding	Āputa roto
+Window opacity	Te mātotoru o te matapihi
+Copy on select	Tārua i te kōwhiringa
+Ligatures	Pūhono reta
+Bell	Pere
+Notify when commands finish	Whakamōhio ina oti ngā whakahau
+Shell (new tabs)	Anga (ripa hou)
+Hide the bar with one tab	Huna te pae ina kotahi te ripa
+Confirm close while a command runs	Whakaū kati i te wā e rere ana he whakahau
+Scroll speed	Tere panuku
+Trim trailing space on copy	Tango mokowā whakamutunga ina tārua
+Large-paste warn limit	Tepe whakatūpato whakapiri
+New tab position	Te wāhi ripa hou
+Startup mode	Aratau tīmata
+Always on top	Ki runga i ngā wā katoa
+Dim inactive panes	Whakapōuri i ngā pae kore hohe
+Cursor thickness	Mātotoru pehu
+Cursor color	Tae pehu
+Unfocused cursor	Pehu kāore i te arotahi
+Pane border thickness	Mātotoru taitapa pae
+Startup directory	Kōpaki tīmata
+Middle-click paste	Whakapiri mā te pātene waenga
+Hide mouse while typing	Huna kiore i te pato
+Bold as bright	Miramira ki ngā tae kanapa
+Minimum contrast	Taurite iti rawa
+Alt-screen scroll	Panuku i te mata kē
+Focus follows mouse	Ka whai te arotahi i te kiore
+Startup columns	Tīwae i te tīmatanga
+Startup rows	Haupae i te tīmatanga
+Tab title	Taitara ripa
+Line height	Teitei rārangi
+Bold weight	Mātotoru miramira
+Digit shaping	Hanga mati
+System theme	Kaupapa pūnaha
+No results · Esc close	Kāore he hua · Esc kati
+End	Ki te mutunga
+After current	I muri i tēnei
+Normal	Māori
+Maximized	Nui
+Fullscreen	Mata katoa
+None	Kāore
+Hollow	Areare
+Folder	Kōpaki
+Command	Whakahau
+Shell	Anga
+Arabic	Ārapi
+Context	Horopaki
+Shortcuts	Pokatata
+Search settings…	Rapu tautuhinga…
+Silent	Puku
+Sound	Oro
+Alert	Whakatūpato
+Click to change · Esc closes	Pāwhiria hei huri · Ka kati a Esc
+Search…	Rapu…
+Press the new shortcut…	Pēhia te pokatata hou…
+Enter change · Delete default · Esc close	Enter huri · Delete taunoa · Esc kati
+Command palette	Papatā whakahau
+Search for a command or shell…	Rapua he whakahau, he anga rānei…
+Prompt style — live preview	Momo akiaki — arokite mataora
+(could not render)	(kāore i taea te whakaatu)
+Enter apply · ↑↓ move · Esc close	Enter hoatu · ↑↓ neke · Esc kati
+Closing stops the running commands.	Mā te kati ka mutu ngā whakahau e rere ana.
+Close · Enter	Kati · Enter
+Keep · Esc	Pupuri · Esc
+Enter or Esc closes	Ka kati a Enter, a Esc rānei
+Enter confirm   ·   Esc cancel	Enter whakaū   ·   Esc whakakore
+Tabs	Ripa
+Pane	Pae
+Menu	Tahua
+New output	Putanga hou
+Confirm paste	Whakaū whakapiri
+Command failed	I rahua te whakahau
+Command ended	Kua mutu te whakahau
+Long output; review the document to read it	He roa te putanga; pānuitia i te tuhinga
+PowerShell (fast)	PowerShell (tere)
+Open SSH	Tuwhera SSH
+Contains Enter	He Enter kei roto
+Contains Enter and control characters	He Enter me ngā pūāhua mana kei roto
+Text is over the limit	Kua hipa te kupu i te tepe
+Not at the prompt	Kāore i te akiaki
+A full-screen program is running	E rere ana he hōtaka mata katoa
+Dark	Pōuri
+Light	Mārama
+Alert from the program	Whakatūpato hōtaka
+Green	Kākāriki
+Cyan	Kikorangi-kākāriki
+Red	Whero
+Yellow	Kōwhai
+Magenta	Māwhero-pāpura
+Orange	Karaka
+White	Mā
+BiDi mode: {which}	Aratau BiDi: {which}
+Add “{token}” and connect	Tāpiri “{token}” ka hono
+Telnet to {token}	Telnet ki {token}
+Upload “{path}”	Tukuake “{path}”
+Name the tab “{name}”	Whakaingoa i te ripa “{name}”
+Name the group “{name}”	Whakaingoa i te rōpū “{name}”
+Move tab to “{label}”	Nuku ripa ki “{label}”
+ — goes to {n} panes	 — ka haere ki ngā pae {n}
+“{name}” already uses this shortcut	Kei te whakamahi kē a “{name}” i tēnei pokatata
+{n} results · Enter run · ↑↓ move · Esc close	{n} ngā hua · Enter whakahaere · ↑↓ neke · Esc kati
+Paste {lines} ({chars})?	Whakapiri i ngā rārangi {lines} (pūāhua {chars})?
+Pane {n}	Pae {n}
+“{cmd}” is still running — close the pane?	Kei te rere tonu a “{cmd}” — kati i te pae?
+{n} command(s) still running — close the tab?	Kei te rere tonu ngā whakahau {n} — kati i te ripa?
+{n} command(s) still running — close Bayan?	Kei te rere tonu ngā whakahau {n} — kati i a Bayan?
+exit code {n}	waehere puta {n}
+no exit code	kāore he waehere puta
+… {n} earlier lines	… {n} ngā rārangi o mua
+The file changed and needs approval again.	Kua huri te kōnae, me whakaae anō.
+Lua scripts and plugins are off because this window runs as administrator.	Kua weto ngā hōtuhi me ngā mono Lua nā te mea e rere ana tēnei matapihi hei kaiwhakahaere.
+The script went over its time or instruction limit.	Kua hipa te hōtuhi i te tepe wā, tohutohu rānei.
+The script went over its memory limit.	Kua hipa te hōtuhi i te tepe pūmahara.
+The script has a syntax error.	He hapa wetereo kei te hōtuhi.
+A symbolic link will not be run.	Kāore te hononga tohu e whakahaeretia.
+The script could not run. Details are in lua.log.	Kāore i taea te hōtuhi te whakahaere. Kei lua.log ngā taipitopito.
+Open Bayan here	Tuwhera Bayan i konei
+More commands…	Ētahi atu whakahau…
+Open the session file	Tuwhera kōnae wātū
+More settings	He maha atu ngā tautuhinga
+Fewer settings	He iti iho ngā tautuhinga
+All tabs	Ngā ripa katoa
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Nau mai ki Bayan. Pāwhiri matau mō te tahua · Ctrl+Shift+P mō ngā whakahau katoa · ⚙ mō ngā tautuhinga

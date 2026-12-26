@@ -1,0 +1,353 @@
+# English<TAB>hu. One line per string; see src/lang.rs.
+off	ki
+alt screen	másodlagos képernyő
+full	teljes
+scrollback for new panes	az új panelek előzményei
+shell for new tabs	az új lapok parancsértelmezője
+restore tabs on next launch	lapok visszaállítása a következő indításkor
+plugins after restart	bővítmények újraindítás után
+kitty keyboard protocol for new panes	kitty billentyűzetprotokoll az új panelekhez
+Takes effect later:	Később lép életbe:
+Could not read settings; keeping the last good ones	A beállítások nem olvashatók; az utolsó érvényesek maradnak
+Copy mode: v select · y copy · Esc exit	Másolási mód: v kijelölés · y másolás · Esc kilépés
+Administrator	Rendszergazda
+Administrator window	Rendszergazdai ablak
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	A bővítmények, a mentett munkamenet, a prompt témája, valamint a beállított parancsértelmező és szerkesztő nincs használatban. A promptválasztó nem érhető el.
+The prompt picker is not available in an administrator window.	A promptválasztó rendszergazdai ablakban nem érhető el.
+Group	Csoport
+Minimize	Kis méret
+Maximize	Teljes méret
+Close	Bezárás
+Previous tab	Előző lap
+Next tab	Következő lap
+New tab	Új lap
+Shell menu	Parancsértelmezők menüje
+Settings	Beállítások
+Auto	Automatikus
+Default	Alapértelmezett
+New window	Új ablak
+Run as administrator	Futtatás rendszergazdaként
+Close pane	Panel bezárása
+Search	Keresés
+Copy selection	Kijelölés másolása
+Select All	Az összes kijelölése
+Paste	Beillesztés
+Split: side by side	Felosztás: egymás mellett
+Pane below	Panel alul
+Agent cockpit	Ügynökök áttekintése
+Previous command	Előző parancs
+Next command	Következő parancs
+Claude mode	Claude mód
+BiDi mode	BiDi mód
+Reset keyboard	Billentyűzet alaphelyzetbe
+Rename tab	Lap átnevezése
+Type to all panes	Írás minden panelbe
+Zoom pane	Panel nagyítása
+Equalize pane sizes	Panelek egyenlő mérete
+Copy last output	Utolsó kimenet másolása
+Pause output	Kimenet szüneteltetése
+Open Quickly	Gyors megnyitás
+Search all tabs	Keresés minden lapon
+New group	Új csoport
+Next group	Következő csoport
+Previous group	Előző csoport
+Copy mode	Másolási mód
+Search regular expression	Reguláris kifejezés keresése
+Copy clean	Másolás formázás nélkül
+Export pane history	Panel előzményeinek exportálása
+Export history with timestamps	Előzmények exportálása időponttal
+Full screen	Teljes képernyő
+Clear scrollback	Előzmények törlése
+Reset terminal modes	Terminálmódok alaphelyzetbe
+Duplicate tab	Lap kettőzése
+Move tab left	Lap mozgatása balra
+Move tab right	Lap mozgatása jobbra
+Hint jump	Ugrás hivatkozásra
+Open links and files from a non-administrator window	A hivatkozásokat és fájlokat nem rendszergazdai ablakból nyissa meg
+Scheme not allowed	Nem engedélyezett séma
+Contains control characters	Vezérlőkaraktereket tartalmaz
+Link is over the limit	A hivatkozás túl hosszú
+Empty link	Üres hivatkozás
+File path not accepted	A fájl elérési útja nem elfogadható
+Could not open the editor	A szerkesztő nem nyitható meg
+File not found	A fájl nem található
+File is not on a local disk	A fájl nem helyi lemezen van
+Check the host	Ellenőrizze a gazdagépet
+Check before opening	Megnyitás előtt ellenőrizze
+Link refused	Hivatkozás elutasítva
+Enter opens · Esc closes	Enter megnyitás · Esc bezárás
+Enter closes · Esc closes	Enter bezárás · Esc bezárás
+Run a Lua script	Lua-szkript futtatása
+bytes	bájt
+invalid pattern	érvénytelen minta
+no matches	nincs találat
+Session file was corrupt; backed up and started fresh	A munkamenetfájl sérült volt; biztonsági másolat készült, és új kezdődött
+Unzoom pane	Panel eredeti mérete
+Stop typing to all panes	Írás leállítása minden panelbe
+New tab with shell…	Új lap parancsértelmezővel…
+default	alapértelmezett
+SSH identity	SSH-azonosító
+SSH identity…	SSH-azonosító…
+current	jelenlegi
+no key pairs in ~/.ssh	nincs kulcspár itt: ~/.ssh
+Default identity (agent / config)	Alapértelmezett azonosító (ügynök / konfiguráció)
+Open ~/.ssh/config — add a Host line	~/.ssh/config megnyitása — adjon hozzá egy Host sort
+Open config.json — the ssh_hosts list	config.json megnyitása — az ssh_hosts lista
+Add a host now… — saved to config.json	Gazdagép hozzáadása most… — mentés ide: config.json
+Back to the folder name	Vissza a mappa nevéhez
+Back to the group number	Vissza a csoport számához
+Move tab to a new group	Lap áthelyezése új csoportba
+Rename group	Csoport átnevezése
+Plugin	Bővítmény
+Snippets	Kódrészletek
+Browse files (SFTP)	Fájlok tallózása (SFTP)
+Port forwards	Porttovábbítások
+A plugin wants to type text	Egy bővítmény szöveget szeretne beírni
+Clipboard is empty — copy some text first	A vágólap üres — előbb másoljon szöveget
+Pinned tab	Rögzített lap
+Pinned command	Rögzített parancs
+Insert Claude command — claude	Claude parancs beszúrása — claude
+Continue Claude conversation — claude --continue	Claude-beszélgetés folytatása — claude --continue
+Copy	Másolás
+The settings file changed a value the panel had edited, so the file's value is now in effect.	A beállításfájl megváltoztatott egy, a panelen szerkesztett értéket; most a fájlban lévő érvényes.
+Home	Saját mappa
+Transparency	Átlátszóság
+Transparency applies after restart	Az átlátszóság újraindítás után lép életbe
+Notifications on	Értesítések bekapcsolva
+This is how a finished-command notification looks	Így néz ki a befejezett parancs értesítése
+No local folder to search	Nincs kereshető helyi mappa
+Open a pane in a folder first	Előbb nyisson panelt egy mappában
+Could not start the search	A keresés nem indítható el
+No matches	Nincs találat
+Searching…	Keresés…
+More matches — narrow the search	További találatok — szűkítse a keresést
+Paste history	Beillesztési előzmények
+Paste transform	Átalakítás és beillesztés
+Search project files	Keresés a projekt fájljaiban
+Saved layouts	Mentett elrendezések
+Telnet connect…	Telnet-kapcsolat…
+Open folder	Mappa megnyitása
+History	Előzmények
+Save as	Mentés másként
+Could not start the shell	A parancsértelmező nem indítható el
+Insert a snippet from the palette	Kódrészlet beszúrása a palettáról
+Insert from paste history	Beszúrás a beillesztési előzményekből
+Insert a command from the palette	Parancs beszúrása a palettáról
+Could not open a new window	Nem nyitható új ablak
+A shortcut needs Ctrl, Alt or an F key	A gyorsbillentyűhöz Ctrl, Alt vagy egy F billentyű kell
+Settings are not saved from an administrator window.	Rendszergazdai ablakból a beállítások nem menthetők.
+Could not save settings	A beállítások nem menthetők
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Javítsa ki a config.json fájlt. A Bayan az utolsó érvényes beállításokat használja, és újratölti a fájlt, ha érvényes lesz.
+Could not load settings	A beállítások nem tölthetők be
+idle	tétlen
+panes	panelek
+No saved snippets	Nincs mentett kódrészlet
+Add a snippet in config.json	Adjon hozzá kódrészletet a config.json fájlban
+No paste history yet	Még nincs beillesztési előzmény
+Paste some text first and it is remembered here	Illesszen be szöveget, és itt megjegyezzük
+Paste transform failed	Az átalakítás nem sikerült
+No saved hosts	Nincs mentett gazdagép
+Add a host in the SSH menu first	Előbb adjon hozzá gazdagépet az SSH menüben
+That host name was rejected	Ez a gazdagépnév elutasítva
+The identity file is missing	Az azonosítófájl hiányzik
+…working	…folyamatban
+.. (up)	.. (fel)
+Refresh	Frissítés
+Upload file…	Fájl feltöltése…
+No local folder known	Nincs ismert helyi mappa
+Open a folder in the pane first	Előbb nyisson meg egy mappát a panelen
+That file name was rejected	Ez a fájlnév elutasítva
+That file does not exist	Ez a fájl nem létezik
+Could not find the SFTP client	Az SFTP ügyfél nem található
+The client comes from the system directory	Az ügyfél a rendszermappából származik
+Timed out (30 s)	Időtúllépés (30 mp)
+Could not start the SFTP run	Az SFTP nem indítható el
+The connection failed	A kapcsolódás nem sikerült
+SFTP failed	SFTP hiba
+Downloaded	Letöltve
+Uploaded	Feltöltve
+That forward was rejected	Ez a továbbítás elutasítva
+Could not find the OpenSSH client	Az OpenSSH-ügyfél nem található
+Could not start the forward	A továbbítás nem indítható el
+Edit forwards in config.json	Továbbítások szerkesztése a config.json fájlban
+Could not find the home folder	A saját mappa nem található
+Could not create the SSH config file	Az SSH konfigurációs fájl nem hozható létre
+Could not locate the session file	A munkamenetfájl nem található
+Could not open the session file	A munkamenetfájl nem nyitható meg
+That identity path was rejected	Ez az azonosító-útvonal elutasítva
+Could not start the connection	A kapcsolat nem indítható el
+No detached sessions	Nincs leválasztott munkamenet
+timeout	időtúllépés
+Could not save the session	A munkamenet nem menthető
+Command finished	A parancs befejeződött
+Bayan — test notification (M19)	Bayan — tesztértesítés (M19)
+Session	Munkamenet
+Allow clipboard read?	Engedélyezi a vágólap olvasását?
+History saved	Előzmények mentve
+Could not export history	Az előzmények nem exportálhatók
+Send clipboard text to this pane once; it may reach a remote host.	A vágólap szövegének egyszeri elküldése ennek a panelnek; távoli gazdagéphez is eljuthat.
+Clipboard too large	A vágólap túl nagy
+Limit is 64 KiB; nothing was sent.	A korlát 64 KiB; semmi sem lett elküldve.
+ — scroll to the end	 — görgessen a végéig
+Could not approve the script	A szkript nem hagyható jóvá
+Lua did not run	A Lua nem futott le
+The connection dropped	A kapcsolat megszakadt
+Delete	Törlés
+Save current layout…	Jelenlegi elrendezés mentése…
+Edit before sending	Szerkesztés küldés előtt
+Enter send · Esc back · Shift+Enter new line	Enter küldés · Esc vissza · Shift+Enter új sor
+Run this Lua script?	Futtatja ezt a Lua-szkriptet?
+Reconnect SSH?	Újracsatlakozik az SSH-hoz?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter megerősítés · Esc mégse · Ctrl+E szerkesztés
+Bayan — trigger	Bayan — trigger
+Forward ended	A továbbítás véget ért
+Could not send input	A bevitel nem küldhető el
+Bayan — alert	Bayan — figyelmeztetés
+Reconnecting	Újracsatlakozás
+No editor under Program Files	Nincs szerkesztő itt: Program Files
+Bayan could not run	A Bayan nem futtatható
+Control API	Vezérlő API (Control API)
+Detach session	Munkamenet leválasztása
+Reconnect	Újracsatlakozás
+End session	Munkamenet befejezése
+Base64 encode	Kódolás Base64 formába
+Base64 decode	Base64 dekódolása
+PowerShell single-quote	PowerShell aposztrófok
+POSIX single-quote	POSIX aposztrófok
+JSON string escape	Átalakítás JSON karakterlánccá
+Invalid Base64 text	Érvénytelen Base64 szöveg
+The decoded bytes are not UTF-8 text	A dekódolt bájtok nem UTF-8 szöveg
+Appearance	Megjelenés
+Behavior	Működés
+Notifications	Értesítések
+System	Rendszer
+Theme	Téma
+Font	Betűtípus
+Font size	Betűméret
+Arabic font	Arab betűtípus
+Cursor	Kurzor
+Cursor blink	Villogó kurzor
+Scrollback (new tabs)	Előzmények (új lapok)
+Padding	Belső margó
+Window opacity	Ablak fedettsége
+Copy on select	Másolás kijelöléskor
+Ligatures	Ligatúrák
+Bell	Csengő
+Notify when commands finish	Értesítés a parancsok végén
+Shell (new tabs)	Parancsértelmező (új lapok)
+Hide the bar with one tab	Sáv elrejtése egyetlen lapnál
+Confirm close while a command runs	Bezárás megerősítése futó parancsnál
+Scroll speed	Görgetési sebesség
+Trim trailing space on copy	Sorvégi szóközök törlése másoláskor
+Large-paste warn limit	Beillesztési figyelmeztetés határa
+New tab position	Új lap helye
+Startup mode	Indítási mód
+Always on top	Mindig felül
+Dim inactive panes	Inaktív panelek halványítása
+Cursor thickness	Kurzor vastagsága
+Cursor color	Kurzor színe
+Unfocused cursor	Fókusz nélküli kurzor
+Pane border thickness	Panelkeret vastagsága
+Startup directory	Kezdőmappa
+Middle-click paste	Beillesztés középső gombbal
+Hide mouse while typing	Egér elrejtése gépeléskor
+Bold as bright	Félkövér élénk színnel
+Minimum contrast	Minimális kontraszt
+Alt-screen scroll	Görgetés a másodlagos képernyőn
+Focus follows mouse	A fókusz követi az egeret
+Startup columns	Oszlopok indításkor
+Startup rows	Sorok indításkor
+Tab title	Lap címe
+Line height	Sormagasság
+Bold weight	Félkövér vastagsága
+Digit shaping	Számjegyek alakja
+System theme	Rendszertéma
+No results · Esc close	Nincs találat · Esc bezárás
+End	A végén
+After current	Jelenlegi után
+Normal	Normál
+Maximized	Teljes méret
+Fullscreen	Teljes képernyő
+None	Nincs
+Hollow	Üreges
+Folder	Mappa
+Command	Parancs
+Shell	Parancsértelmező
+Arabic	Arab
+Context	Környezet
+Shortcuts	Gyorsbillentyűk
+Search settings…	Beállítások keresése…
+Silent	Néma
+Sound	Hang
+Alert	Jelzés
+Click to change · Esc closes	Kattintson a módosításhoz · Esc bezárás
+Search…	Keresés…
+Press the new shortcut…	Nyomja le az új gyorsbillentyűt…
+Enter change · Delete default · Esc close	Enter módosítás · Delete alapértelmezett · Esc bezárás
+Command palette	Parancspaletta
+Search for a command or shell…	Parancs vagy parancsértelmező keresése…
+Prompt style — live preview	Prompt stílusa — élő előnézet
+(could not render)	(nem jeleníthető meg)
+Enter apply · ↑↓ move · Esc close	Enter alkalmazás · ↑↓ mozgás · Esc bezárás
+Closing stops the running commands.	A bezárás leállítja a futó parancsokat.
+Close · Enter	Bezárás · Enter
+Keep · Esc	Megtartás · Esc
+Enter or Esc closes	Enter vagy Esc: bezárás
+Enter confirm   ·   Esc cancel	Enter megerősítés   ·   Esc mégse
+Tabs	Lapok
+Pane	Panel
+Menu	Menü
+New output	Új kimenet
+Confirm paste	Beillesztés megerősítése
+Command failed	A parancs nem sikerült
+Command ended	A parancs véget ért
+Long output; review the document to read it	Hosszú kimenet; a dokumentumban olvasható
+PowerShell (fast)	PowerShell (gyors)
+Open SSH	SSH megnyitása
+Contains Enter	Tartalma: Enter
+Contains Enter and control characters	Tartalma: Enter és vezérlőkarakterek
+Text is over the limit	A szöveg túllépi a korlátot
+Not at the prompt	Nem a promptnál van
+A full-screen program is running	Teljes képernyős program fut
+Dark	Sötét
+Light	Világos
+Alert from the program	A program jelzése
+Green	Zöld
+Cyan	Cián
+Red	Piros
+Yellow	Sárga
+Magenta	Bíbor
+Orange	Narancs
+White	Fehér
+BiDi mode: {which}	BiDi mód: {which}
+Add “{token}” and connect	„{token}” hozzáadása és kapcsolódás
+Telnet to {token}	Telnet ide: {token}
+Upload “{path}”	„{path}” feltöltése
+Name the tab “{name}”	A lap neve legyen „{name}”
+Name the group “{name}”	A csoport neve legyen „{name}”
+Move tab to “{label}”	Lap áthelyezése ide: „{label}”
+ — goes to {n} panes	 — {n} panelre megy
+“{name}” already uses this shortcut	„{name}” már használja ezt a gyorsbillentyűt
+{n} results · Enter run · ↑↓ move · Esc close	{n} találat · Enter futtatás · ↑↓ mozgás · Esc bezárás
+Paste {lines} ({chars})?	Beilleszt {lines} sort ({chars} karaktert)?
+Pane {n}	{n}. panel
+“{cmd}” is still running — close the pane?	„{cmd}” még fut — bezárja a panelt?
+{n} command(s) still running — close the tab?	{n} parancs még fut — bezárja a lapot?
+{n} command(s) still running — close Bayan?	{n} parancs még fut — bezárja a Bayant?
+exit code {n}	kilépési kód: {n}
+no exit code	nincs kilépési kód
+… {n} earlier lines	… {n} korábbi sor
+The file changed and needs approval again.	A fájl megváltozott, újra jóvá kell hagyni.
+Lua scripts and plugins are off because this window runs as administrator.	A Lua-szkriptek és -bővítmények ki vannak kapcsolva, mert ez az ablak rendszergazdaként fut.
+The script went over its time or instruction limit.	A szkript túllépte az idő- vagy utasításkorlátot.
+The script went over its memory limit.	A szkript túllépte a memóriakorlátot.
+The script has a syntax error.	A szkriptben szintaktikai hiba van.
+A symbolic link will not be run.	Szimbolikus hivatkozás nem futtatható.
+The script could not run. Details are in lua.log.	A szkript nem futtatható. Részletek: lua.log.
+Open Bayan here	Bayan megnyitása itt
+More commands…	További parancsok…
+Open the session file	Munkamenetfájl megnyitása
+More settings	Több beállítás
+Fewer settings	Kevesebb beállítás
+All tabs	Összes lap
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Üdvözli a Bayan. Jobb kattintás: menü · Ctrl+Shift+P: minden parancs · ⚙: beállítások

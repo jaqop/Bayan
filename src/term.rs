@@ -350,10 +350,7 @@ pub struct SessionMeta {
     pub cmd_started: Option<std::time::Instant>,
     /// Wall-clock arrival time of absolute grid lines, for timestamped
     /// history export. Entries older than the scrollback are pruned.
-    pub line_times: std::collections::BTreeMap<u64, std::time::SystemTime>,
-    /// Highest absolute line already timestamped, avoiding rewrites while
-    /// the cursor edits an existing row.
-    pub last_timed_abs: Option<u64>,
+    pub line_times: crate::line_times::LineTimes,
     /// User opted in (`keyboard.kitty_protocol`). Off: the parser is built
     /// with `kitty_keyboard: false`, so its stack is never touched, and a
     /// query is answered `CSI ?0u` by us. ConPTY may swallow the ESC of a
@@ -655,7 +652,7 @@ fn osc_terminated_end(data: &[u8], s: usize) -> Option<(usize, usize)> {
 fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     let (&first, rest) = needle.split_first()?;
     let mut i = 0;
-    while let Some(p) = hay.get(i..)?.iter().position(|&b| b == first) {
+    while let Some(p) = memchr::memchr(first, hay.get(i..)?) {
         let s = i + p;
         if hay[s + 1..].starts_with(rest) {
             return Some(s);
@@ -722,7 +719,11 @@ fn find_osc133(data: &[u8], nonce: &str) -> Vec<(usize, usize, u8, Option<i32>, 
     const P: &[u8] = b"\x1b]133;";
     let mut out = Vec::new();
     let mut i = 0;
-    while i + P.len() < data.len() {
+    while let Some(at) = crate::esc::find_esc(data, i) {
+        i = at;
+        if i + P.len() >= data.len() {
+            break;
+        }
         if &data[i..i + P.len()] == P {
             let kind = data[i + P.len()];
             // An ESC that is not ST ends the OSC unterminated, as in vte: the
@@ -1187,10 +1188,10 @@ fn trusted_cwd(data: &[u8], running: bool, alt: bool, nonce: &str) -> Option<Str
     let mut armed = !running;
     let mut best: Option<String> = None;
     let mut i = 0;
-    while i < data.len() {
-        if data[i] != 0x1b {
-            i += 1;
-            continue;
+    loop {
+        i = crate::esc::next_live(data, i);
+        if i >= data.len() {
+            break;
         }
         if data.get(i + 1) == Some(&b'c') {
             alt = false;
@@ -1362,6 +1363,20 @@ fn feed_counted<T: EventListener>(
     bytes: &[u8],
     replies: &mut Vec<String>,
 ) {
+    // Queries are split out so each one is answered from the mode the bytes
+    // before it just established.
+    feed_counted_with(t, meta, bytes, |t, meta| {
+        advance_with_kitty_queries(parser, t, meta, bytes, replies);
+    });
+}
+
+/// The counter around [`feed_counted`]: `feed` hands `bytes` to the parser.
+fn feed_counted_with<T: EventListener>(
+    t: &mut Term<T>,
+    meta: &mut SessionMeta,
+    bytes: &[u8],
+    feed: impl FnOnce(&mut Term<T>, &mut SessionMeta),
+) {
     if bytes.is_empty() {
         return;
     }
@@ -1374,10 +1389,8 @@ fn feed_counted<T: EventListener>(
     }
     // vte 0.15 takes the whole slice (it batches internally) instead of one
     // byte per call. The counter brackets the entire feed, so this is a
-    // straight speedup, not a change in what gets measured. Queries are
-    // split out so each one is answered from the mode the bytes before it
-    // just established.
-    advance_with_kitty_queries(parser, t, meta, bytes, replies);
+    // straight speedup, not a change in what gets measured.
+    feed(t, meta);
     let off_after = t.grid().display_offset();
     let hist_after = t.grid().history_size();
     let base = if parked { 1 } else { off_before };
@@ -1477,6 +1490,15 @@ fn kitty_seq_at(data: &[u8], i: usize) -> Option<KittySeq> {
         end,
         kind: KittySeqKind::Query,
     })
+}
+
+/// Start of the next kitty sequence at or after `from`, or `data.len()`.
+fn next_kitty_seq(data: &[u8], from: usize) -> usize {
+    let mut i = crate::esc::next_live(data, from);
+    while i < data.len() && kitty_seq_at(data, i).is_none() {
+        i = crate::esc::next_live(data, i + 1);
+    }
+    i
 }
 
 /// `0x00..=0x17`, `0x19`, `0x1C..=0x1F`. CAN, SUB and ESC abort the CSI.
@@ -1669,6 +1691,20 @@ fn advance_for_sync<T: EventListener>(
     }
 }
 
+/// Bytes with no RIS and no kitty sequence in them. The screen can still
+/// swap: a synchronized update that outgrows vte's buffer is applied by
+/// whatever bytes come next.
+fn feed_text<T: EventListener>(
+    parser: &mut Processor,
+    t: &mut Term<T>,
+    meta: &mut SessionMeta,
+    bytes: &[u8],
+) {
+    let before_alt = t.mode().contains(TermMode::ALT_SCREEN);
+    advance_for_sync(parser, t, meta, bytes);
+    note_screen_swap(before_alt, t, meta);
+}
+
 fn feed_plain<T: EventListener>(
     parser: &mut Processor,
     t: &mut Term<T>,
@@ -1678,9 +1714,7 @@ fn feed_plain<T: EventListener>(
     if bytes.is_empty() {
         return;
     }
-    let before_alt = t.mode().contains(TermMode::ALT_SCREEN);
-    advance_for_sync(parser, t, meta, bytes);
-    note_screen_swap(before_alt, t, meta);
+    feed_text(parser, t, meta, bytes);
     // Same `ESC c` that [`process_chunk`] records in `saw_ris`. The parser
     // has just cleared both keyboard stacks. The counter has to follow, or
     // the next push is dropped because we still think we are at the cap.
@@ -1700,10 +1734,10 @@ fn feed_plain<T: EventListener>(
 /// so `ESC 0x80 c` is RIS.
 fn contains_ris(bytes: &[u8]) -> bool {
     let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] != 0x1b {
-            i += 1;
-            continue;
+    loop {
+        i = crate::esc::next_live(bytes, i);
+        if i >= bytes.len() {
+            break;
         }
         i += 1;
         while i < bytes.len() {
@@ -1825,13 +1859,7 @@ fn advance_with_kitty_queries<T: EventListener>(
             i = seq.end;
             continue;
         }
-        let mut j = i + 1;
-        while j < bytes.len() {
-            if bytes[j] == 0x1b && kitty_seq_at(bytes, j).is_some() {
-                break;
-            }
-            j += 1;
-        }
+        let j = next_kitty_seq(bytes, i + 1);
         feed_plain(parser, t, meta, &bytes[i..j]);
         i = j;
     }
@@ -1847,26 +1875,39 @@ fn process_bytes<T: EventListener>(
     meta: &mut SessionMeta,
     carry: &mut Vec<u8>,
     data: &[u8],
+    live: bool,
 ) -> ChunkEvents {
-    let mut buf = std::mem::take(carry);
-    buf.extend_from_slice(data);
-    let cut = incomplete_tail_start(&buf);
-    *carry = buf.split_off(cut);
+    // Most reads leave no carry, so the bytes are used where they are.
+    let joined;
+    let whole = if carry.is_empty() {
+        data
+    } else {
+        let mut buf = std::mem::take(carry);
+        buf.extend_from_slice(data);
+        joined = buf;
+        &joined
+    };
+    // A carry starts at an ESC, so with one in front only a scan can say.
+    let live = live || whole.len() != data.len();
+    let (buf, tail) = whole.split_at(incomplete_tail_start(whole));
+    carry.extend_from_slice(tail);
     let mut ev = ChunkEvents::default();
     if buf.is_empty() {
         return ev;
     }
+    // Text, colours and cursor moves: no scanner below has anything to find.
+    let live = live && crate::esc::next_live(buf, 0) < buf.len();
     // ESC c is RIS. It can share a read with the 1004 that follows it,
     // and the UI only sees the final mode — so the flag has to be here.
-    if contains_ris(&buf) {
+    if live && contains_ris(buf) {
         meta.saw_ris = true;
     }
     // Each OSC scanner below finds its sequence by an `ESC ]` prefix, and
     // the read most often has none (SGR-heavy output above all): one search
     // instead of five full passes.
-    let has_osc = find(&buf, b"\x1b]").is_some();
+    let has_osc = live && find(buf, b"\x1b]").is_some();
     if has_osc {
-        ev.clipboard = scan_osc52(&buf);
+        ev.clipboard = scan_osc52(buf);
     }
     // OSC 7 and OSC 9;9 are trusted only at a shell prompt: no command
     // running, Enter not still pending, and not the alt screen. A report
@@ -1880,7 +1921,7 @@ fn process_bytes<T: EventListener>(
     if let Some(cwd) = has_osc
         .then(|| {
             trusted_cwd(
-                &buf,
+                buf,
                 command_active,
                 t.mode().contains(TermMode::ALT_SCREEN),
                 &nonce,
@@ -1892,11 +1933,11 @@ fn process_bytes<T: EventListener>(
         ev.cwd = Some(cwd);
     }
     if has_osc {
-        ev.notify = scan_notify(&buf);
-        ev.progress = scan_progress(&buf);
+        ev.notify = scan_notify(buf);
+        ev.progress = scan_progress(buf);
     }
     let marks = if has_osc {
-        find_osc133(&buf, &nonce)
+        find_osc133(buf, &nonce)
     } else {
         Vec::new()
     };
@@ -1913,7 +1954,12 @@ fn process_bytes<T: EventListener>(
         }
         pos = e;
     }
-    feed_region(parser, t, meta, &buf[pos..], &mut ev.pty_replies);
+    if live {
+        feed_region(parser, t, meta, &buf[pos..], &mut ev.pty_replies);
+    } else {
+        feed_counted_with(t, meta, buf, |t, meta| feed_text(parser, t, meta, buf));
+        meta.images.evict(meta.evicted);
+    }
     if let Some(start_abs) = meta.clean_claude_after {
         let first = start_abs as i64 - meta.evicted as i64 - t.grid().history_size() as i64;
         if first < 0 {
@@ -1997,6 +2043,26 @@ pub(crate) fn process_chunk<T: EventListener>(
     ev
 }
 
+/// [`process_bytes`], and the BiDi reset an alt-screen switch in `bytes`
+/// asks for. `live` is false when [`crate::esc::next_live`] found nothing.
+fn process_filtered<T: EventListener>(
+    parser: &mut Processor,
+    t: &mut Term<T>,
+    meta: &mut SessionMeta,
+    carry: &mut Vec<u8>,
+    bytes: &[u8],
+    live: bool,
+) -> ChunkEvents {
+    let was_alt = t.mode().contains(TermMode::ALT_SCREEN);
+    let part = process_bytes(parser, t, meta, carry, bytes, live);
+    if was_alt != t.mode().contains(TermMode::ALT_SCREEN)
+        || (live && contains_alt_screen_csi(bytes))
+    {
+        meta.bidi_mut().reset();
+    }
+    part
+}
+
 fn apply_image_pieces<T: EventListener>(
     parser: &mut Processor,
     t: &mut Term<T>,
@@ -2011,6 +2077,16 @@ fn apply_image_pieces<T: EventListener>(
                 if bytes.is_empty() {
                     continue;
                 }
+                // Text, colours and cursor moves, with no sequence open from
+                // the read before: the filters below would pass them through.
+                if crate::esc::next_live(&bytes, 0) == bytes.len()
+                    && meta.alt_track.at_ground()
+                    && meta.esc_filter.at_ground()
+                {
+                    let part = process_filtered(parser, t, meta, carry, &bytes, false);
+                    merge_chunk(&mut ev, part);
+                    continue;
+                }
                 // `?47` / `?1047` / `?1049` for alt_off. Raw bytes, so a
                 // CSI split across reads stays open here. An image payload
                 // was lifted out above and is not a mode switch.
@@ -2022,13 +2098,7 @@ fn apply_image_pieces<T: EventListener>(
                             if bytes.is_empty() {
                                 continue;
                             }
-                            let was_alt = t.mode().contains(TermMode::ALT_SCREEN);
-                            let part = process_bytes(parser, t, meta, carry, &bytes);
-                            if was_alt != t.mode().contains(TermMode::ALT_SCREEN)
-                                || contains_alt_screen_csi(&bytes)
-                            {
-                                meta.bidi_mut().reset();
-                            }
+                            let part = process_filtered(parser, t, meta, carry, &bytes, true);
                             merge_chunk(&mut ev, part);
                         }
                         crate::bidi_ctl::StreamItem::Bdsm(mode) => {
@@ -2078,26 +2148,11 @@ fn apply_image_pieces<T: EventListener>(
 }
 
 /// Timestamp newly reached absolute lines. Editing an old row does not
-/// rewrite its arrival time; eviction prunes the map with the scrollback.
+/// rewrite its arrival time; eviction prunes the times with the scrollback.
 fn record_line_times<T: EventListener>(t: &Term<T>, meta: &mut SessionMeta) {
     let (current, _) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
-    let first = meta
-        .last_timed_abs
-        .map_or(current, |last| last.saturating_add(1));
-    if first <= current {
-        let now = std::time::SystemTime::now();
-        for abs in first..=current {
-            meta.line_times.insert(abs, now);
-        }
-        meta.last_timed_abs = Some(current);
-    }
-    meta.line_times.retain(|abs, _| *abs >= meta.evicted);
-    // A malformed stream must not grow this without bound when the grid's
-    // own scrollback cap is unusually large.
-    if meta.line_times.len() > 20_000 {
-        let floor = current.saturating_sub(10_000);
-        meta.line_times.retain(|abs, _| *abs >= floor);
-    }
+    meta.line_times
+        .note(current, meta.evicted, std::time::SystemTime::now);
 }
 
 fn place_at<T: EventListener>(t: &Term<T>, meta: &SessionMeta) -> crate::images::PlaceAt {
@@ -2168,13 +2223,10 @@ fn apply_grid_op<T: EventListener>(kind: GridOp, t: &Term<T>, meta: &mut Session
 /// control left is unfinished: the caller feeds it and the carry holds it.
 fn next_grid_op(data: &[u8]) -> Option<(usize, usize, GridOp)> {
     let mut i = 0;
-    while i < data.len() {
-        if data[i] != 0x1b {
-            i = data[i..]
-                .iter()
-                .position(|&b| b == 0x1b)
-                .map_or(data.len(), |k| i + k);
-            continue;
+    loop {
+        i = crate::esc::next_live(data, i);
+        if i >= data.len() {
+            return None;
         }
         if let Some((start, end)) = ris_at(data, i) {
             return Some((start, end, GridOp::Ris));
@@ -2192,7 +2244,6 @@ fn next_grid_op(data: &[u8]) -> Option<(usize, usize, GridOp)> {
             None => return None,
         }
     }
-    None
 }
 
 /// RIS starting at `i`, including the forms vte accepts (`ESC ESC c`,
@@ -2303,8 +2354,12 @@ fn bidi_controls_live<T: EventListener>(t: &Term<T>, meta: &SessionMeta) -> bool
 /// `CSI ?1049` / `?47` / `?1047` h or l anywhere in the slice.
 pub(crate) fn contains_alt_screen_csi(bytes: &[u8]) -> bool {
     let mut i = 0;
-    while i + 3 < bytes.len() {
-        if bytes[i] == 0x1b && bytes.get(i + 1) == Some(&b'[') {
+    loop {
+        i = crate::esc::next_live(bytes, i);
+        if i + 3 >= bytes.len() {
+            break;
+        }
+        if bytes.get(i + 1) == Some(&b'[') {
             if let Some((next, changed)) = scan_csi_alt(bytes, i) {
                 if changed {
                     return true;
@@ -3914,7 +3969,7 @@ impl Session {
         let mut out = String::with_capacity(text.len() + text.lines().count() * 16);
         for (index, line) in text.lines().enumerate() {
             let abs = meta.evicted.saturating_add(index as u64);
-            let stamp = meta.line_times.get(&abs).map_or_else(
+            let stamp = meta.line_times.get(abs).map_or_else(
                 || "-".to_string(),
                 |time| {
                     let age = time
@@ -4874,17 +4929,18 @@ mod tests {
     #[test]
     fn an_elevated_powershell_setup_does_not_inject_oh_my_posh() {
         let theme = r"C:\Users\me\.poshthemes\evil.omp.json";
-        let elevated = powershell_setup(true, Some(theme), true);
+        let elevated = powershell_setup(true, true, Some(theme), true);
         assert!(
             !elevated.to_ascii_lowercase().contains("oh-my-posh"),
             "{elevated}"
         );
         assert!(!elevated.contains("Invoke-Expression"), "{elevated}");
+        assert!(!elevated.contains("$PROFILE"), "{elevated}");
         assert!(
             elevated.contains("UTF8Encoding"),
             "UTF-8 still has to be set"
         );
-        let ordinary = powershell_setup(false, Some(theme), true);
+        let ordinary = powershell_setup(false, true, Some(theme), true);
         assert!(ordinary.contains("oh-my-posh"));
         assert!(ordinary.contains("Invoke-Expression"));
         assert!(ordinary.contains("evil.omp.json"));
@@ -6176,6 +6232,74 @@ mod tests {
         assert!(t.mode().contains(TermMode::FOCUS_IN_OUT));
     }
 
+    /// The scanners step over inert sequences together (`esc::next_live`).
+    /// Each must still answer as if it had looked at every position.
+    #[test]
+    fn scanners_that_skip_inert_sequences_miss_nothing() {
+        let pieces: &[&[u8]] = &[
+            b"text ",
+            "عربي ".as_bytes(),
+            b"\x1b[31m",
+            b"\x1b[38;5;196m",
+            b"\x1b[5;10H",
+            b"\x1b[>4;1m",
+            b"\x1bc",
+            b"\x1b\x00c",
+            b"\x1b[?1049h",
+            b"\x1b[?47;1l",
+            b"\x1b[2J",
+            b"\x1b[K",
+            b"\x1b[?u",
+            b"\x1b[>1u",
+            b"\x1b[?\x00u",
+            b"\x1b]0;t\x07",
+            b"\x1b",
+            b"[",
+            b"3",
+            b"\x18",
+            b"h",
+        ];
+        let mut rng = 0xB1A5_u64;
+        let mut next = move |n: usize| {
+            rng = rng
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((rng >> 33) as usize) % n
+        };
+        let (mut ris, mut alt, mut kitty) = (0, 0, 0);
+        for _ in 0..3000 {
+            let data: Vec<u8> = (0..1 + next(8))
+                .flat_map(|_| pieces[next(pieces.len())].iter().copied())
+                .collect();
+            let every = || 0..data.len();
+            let want = every().any(|i| ris_at(&data, i).is_some());
+            assert_eq!(contains_ris(&data), want, "RIS in {data:?}");
+            ris += usize::from(want);
+
+            let want = every().any(|i| {
+                data[i..].starts_with(b"\x1b[") && matches!(scan_csi_alt(&data, i), Some((_, true)))
+            });
+            assert_eq!(
+                contains_alt_screen_csi(&data),
+                want,
+                "alt screen in {data:?}"
+            );
+            alt += usize::from(want);
+
+            let want = every().find(|&i| kitty_seq_at(&data, i).is_some());
+            assert_eq!(
+                next_kitty_seq(&data, 0),
+                want.unwrap_or(data.len()),
+                "kitty in {data:?}"
+            );
+            kitty += usize::from(want.is_some());
+        }
+        assert!(
+            ris > 100 && alt > 100 && kitty > 100,
+            "the streams must contain the sequences: {ris} {alt} {kitty}"
+        );
+    }
+
     #[test]
     fn carry_holds_back_split_sequences() {
         // split CSI
@@ -6676,7 +6800,7 @@ mod tests {
                 &mut carry,
                 b"alpha\r\nbeta\r\n",
             );
-            assert!(!meta.line_times.is_empty());
+            assert!(meta.line_times.len() > 0);
         }
         let plain = session.history_text(false);
         assert!(plain.contains("alpha"));
@@ -8088,8 +8212,8 @@ mod tests {
     fn the_powershell_wrapper_carries_marks_only_when_integration_is_on() {
         // The integration gate now lives inside shellint::prepare; the
         // wrapper's own contract is asserted as data, not by scanning spawn.
-        assert!(!powershell_setup(false, None, false).contains("133;"));
-        assert!(powershell_setup(false, None, true).contains("133;"));
+        assert!(!powershell_setup(false, true, None, false).contains("133;"));
+        assert!(powershell_setup(false, true, None, true).contains("133;"));
     }
 
     fn osc7_of(url: &str) -> Vec<u8> {
@@ -8736,15 +8860,8 @@ mod measure_probes {
                     i = seq.end;
                     continue;
                 }
-                let mut j = i + 1;
-                while j < bytes.len() {
-                    if bytes[j] == 0x1b && kitty_seq_at(bytes, j).is_some() {
-                        break;
-                    }
-                    j += 1;
-                }
                 segments += 1;
-                i = j;
+                i = next_kitty_seq(bytes, i + 1);
             }
             segments
         }

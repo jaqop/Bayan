@@ -1,0 +1,353 @@
+# English<TAB>sq. One line per string; see src/lang.rs.
+off	joaktiv
+alt screen	ekran alternativ
+full	i plotë
+scrollback for new panes	historiku për panelet e reja
+shell for new tabs	guaska për skedat e reja
+restore tabs on next launch	rikthimi i skedave në nisjen tjetër
+plugins after restart	shtojcat pas rinisjes
+kitty keyboard protocol for new panes	protokolli i tastierës kitty për panelet e reja
+Takes effect later:	Hyn në fuqi më vonë:
+Could not read settings; keeping the last good ones	Cilësimet nuk u lexuan; mbahen të fundit të vlefshme
+Copy mode: v select · y copy · Esc exit	Mënyra e kopjimit: v përzgjidh · y kopjo · Esc dil
+Administrator	Administrator
+Administrator window	Dritare administratori
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Shtojcat, sesioni i ruajtur, tema e prompt-it dhe guaska e redaktori i caktuar nuk përdoren. Zgjedhësi i prompt-it nuk është i disponueshëm.
+The prompt picker is not available in an administrator window.	Zgjedhësi i prompt-it nuk është i disponueshëm në një dritare administratori.
+Group	Grup
+Minimize	Minimizo
+Maximize	Maksimizo
+Close	Mbyll
+Previous tab	Skeda e mëparshme
+Next tab	Skeda tjetër
+New tab	Skedë e re
+Shell menu	Menyja e guaskave
+Settings	Cilësimet
+Auto	Automatik
+Default	Parazgjedhje
+New window	Dritare e re
+Run as administrator	Ekzekuto si administrator
+Close pane	Mbyll panelin
+Search	Kërko
+Copy selection	Kopjo përzgjedhjen
+Select All	Përzgjidh të gjitha
+Paste	Ngjit
+Split: side by side	Ndaj: krah për krah
+Pane below	Panel poshtë
+Agent cockpit	Paneli i agjentëve
+Previous command	Komanda e mëparshme
+Next command	Komanda tjetër
+Claude mode	Mënyra Claude
+BiDi mode	Mënyra BiDi
+Reset keyboard	Rivendos tastierën
+Rename tab	Riemërto skedën
+Type to all panes	Shkruaj në të gjitha panelet
+Zoom pane	Zmadho panelin
+Equalize pane sizes	Barazo panelet
+Copy last output	Kopjo daljen e fundit
+Pause output	Ndalo daljen
+Open Quickly	Hapje e shpejtë
+Search all tabs	Kërko në të gjitha skedat
+New group	Grup i ri
+Next group	Grupi tjetër
+Previous group	Grupi i mëparshëm
+Copy mode	Mënyra e kopjimit
+Search regular expression	Kërko shprehje të rregullt
+Copy clean	Kopjo pa formatim
+Export pane history	Eksporto historikun e panelit
+Export history with timestamps	Eksporto historikun me orë
+Full screen	Ekran i plotë
+Clear scrollback	Pastro historikun
+Reset terminal modes	Rivendos mënyrat e terminalit
+Duplicate tab	Dyfisho skedën
+Move tab left	Lëviz skedën majtas
+Move tab right	Lëviz skedën djathtas
+Hint jump	Kalo te një lidhje
+Open links and files from a non-administrator window	Hapni lidhjet dhe skedarët nga një dritare pa të drejta administratori
+Scheme not allowed	Skemë e palejuar
+Contains control characters	Përmban shenja kontrolli
+Link is over the limit	Lidhja është tepër e gjatë
+Empty link	Lidhje bosh
+File path not accepted	Shtegu i skedarit nuk pranohet
+Could not open the editor	Redaktori nuk u hap
+File not found	Skedari nuk u gjet
+File is not on a local disk	Skedari nuk është në një disk lokal
+Check the host	Kontrolloni hostin
+Check before opening	Kontrolloni para hapjes
+Link refused	Lidhja u refuzua
+Enter opens · Esc closes	Enter hap · Esc mbyll
+Enter closes · Esc closes	Enter mbyll · Esc mbyll
+Run a Lua script	Ekzekuto një skript Lua
+bytes	bajte
+invalid pattern	model i pavlefshëm
+no matches	asnjë përputhje
+Session file was corrupt; backed up and started fresh	Skedari i sesionit ishte i dëmtuar; u ruajt një kopje dhe u nis nga e para
+Unzoom pane	Rikthe madhësinë e panelit
+Stop typing to all panes	Mos shkruaj më në të gjitha panelet
+New tab with shell…	Skedë e re me guaskë…
+default	parazgjedhje
+SSH identity	Identiteti SSH
+SSH identity…	Identiteti SSH…
+current	aktual
+no key pairs in ~/.ssh	asnjë çift çelësash në ~/.ssh
+Default identity (agent / config)	Identiteti i parazgjedhur (agjent / konfigurim)
+Open ~/.ssh/config — add a Host line	Hap ~/.ssh/config — shtoni një rresht Host
+Open config.json — the ssh_hosts list	Hap config.json — lista ssh_hosts
+Add a host now… — saved to config.json	Shto një host tani… — ruhet në config.json
+Back to the folder name	Kthehu te emri i dosjes
+Back to the group number	Kthehu te numri i grupit
+Move tab to a new group	Zhvendos skedën në një grup të ri
+Rename group	Riemërto grupin
+Plugin	Shtojcë
+Snippets	Copëza
+Browse files (SFTP)	Shfleto skedarët (SFTP)
+Port forwards	Përcjelljet e portave
+A plugin wants to type text	Një shtojcë do të shkruajë tekst
+Clipboard is empty — copy some text first	Kujtesa e fragmenteve është bosh — kopjoni tekst më parë
+Pinned tab	Skedë e gozhduar
+Pinned command	Komandë e gozhduar
+Insert Claude command — claude	Fut komandën Claude — claude
+Continue Claude conversation — claude --continue	Vazhdo bisedën Claude — claude --continue
+Copy	Kopjo
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Skedari i cilësimeve ndryshoi një vlerë të redaktuar në panel; tani vlen ajo e skedarit.
+Home	Dosja personale
+Transparency	Tejdukshmëria
+Transparency applies after restart	Tejdukshmëria zbatohet pas rinisjes
+Notifications on	Njoftimet janë aktive
+This is how a finished-command notification looks	Kështu duket njoftimi për një komandë të përfunduar
+No local folder to search	Asnjë dosje lokale për të kërkuar
+Open a pane in a folder first	Hapni më parë një panel në një dosje
+Could not start the search	Kërkimi nuk u nis
+No matches	Asnjë përputhje
+Searching…	Po kërkohet…
+More matches — narrow the search	Ka më shumë përputhje — ngushtoni kërkimin
+Paste history	Historiku i ngjitjeve
+Paste transform	Shndërro dhe ngjit
+Search project files	Kërko në skedarët e projektit
+Saved layouts	Paraqitjet e ruajtura
+Telnet connect…	Lidhje Telnet…
+Open folder	Hap dosjen
+History	Historiku
+Save as	Ruaj si
+Could not start the shell	Guaska nuk u nis
+Insert a snippet from the palette	Fut një copëz nga paleta
+Insert from paste history	Fut nga historiku i ngjitjeve
+Insert a command from the palette	Fut një komandë nga paleta
+Could not open a new window	Nuk u hap një dritare e re
+A shortcut needs Ctrl, Alt or an F key	Një shkurtore kërkon Ctrl, Alt ose një tast F
+Settings are not saved from an administrator window.	Cilësimet nuk ruhen nga një dritare administratori.
+Could not save settings	Cilësimet nuk u ruajtën
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Ndreqni config.json. Bayan mban cilësimet e fundit të vlefshme dhe do ta ringarkojë skedarin kur të jetë i vlefshëm.
+Could not load settings	Cilësimet nuk u ngarkuan
+idle	i plogët
+panes	panele
+No saved snippets	Asnjë copëz e ruajtur
+Add a snippet in config.json	Shtoni një copëz në config.json
+No paste history yet	Ende nuk ka historik ngjitjesh
+Paste some text first and it is remembered here	Ngjitni tekst dhe ai do të mbahet mend këtu
+Paste transform failed	Shndërrimi dështoi
+No saved hosts	Asnjë host i ruajtur
+Add a host in the SSH menu first	Shtoni më parë një host në menynë SSH
+That host name was rejected	Ai emër hosti u refuzua
+The identity file is missing	Mungon skedari i identitetit
+…working	…në punë
+.. (up)	.. (lart)
+Refresh	Rifresko
+Upload file…	Ngarko skedar…
+No local folder known	Dosja lokale nuk njihet
+Open a folder in the pane first	Hapni më parë një dosje në panel
+That file name was rejected	Ai emër skedari u refuzua
+That file does not exist	Ai skedar nuk ekziston
+Could not find the SFTP client	Klienti SFTP nuk u gjet
+The client comes from the system directory	Klienti vjen nga dosja e sistemit
+Timed out (30 s)	Mbaroi koha (30 s)
+Could not start the SFTP run	Nuk u nis SFTP
+The connection failed	Lidhja dështoi
+SFTP failed	Dështoi SFTP
+Downloaded	U shkarkua
+Uploaded	U ngarkua
+That forward was rejected	Ajo përcjellje u refuzua
+Could not find the OpenSSH client	Klienti OpenSSH nuk u gjet
+Could not start the forward	Përcjellja nuk u nis
+Edit forwards in config.json	Redaktoni përcjelljet në config.json
+Could not find the home folder	Dosja personale nuk u gjet
+Could not create the SSH config file	Skedari i konfigurimit SSH nuk u krijua
+Could not locate the session file	Skedari i sesionit nuk u gjet
+Could not open the session file	Skedari i sesionit nuk u hap
+That identity path was rejected	Ai shteg identiteti u refuzua
+Could not start the connection	Lidhja nuk u nis
+No detached sessions	Asnjë sesion i shkëputur
+timeout	mbaroi koha
+Could not save the session	Sesioni nuk u ruajt
+Command finished	Komanda përfundoi
+Bayan — test notification (M19)	Bayan — njoftim prove (M19)
+Session	Sesioni
+Allow clipboard read?	Të lejohet leximi i kujtesës së fragmenteve?
+History saved	Historiku u ruajt
+Could not export history	Historiku nuk u eksportua
+Send clipboard text to this pane once; it may reach a remote host.	Dërgo një herë tekstin e kopjuar te ky panel; mund të arrijë te një host i largët.
+Clipboard too large	Teksti i kopjuar është tepër i madh
+Limit is 64 KiB; nothing was sent.	Kufiri është 64 KiB; nuk u dërgua asgjë.
+ — scroll to the end	 — rrëshqitni deri në fund
+Could not approve the script	Skripti nuk u miratua
+Lua did not run	Lua nuk u ekzekutua
+The connection dropped	Lidhja u ndërpre
+Delete	Fshi
+Save current layout…	Ruaj paraqitjen aktuale…
+Edit before sending	Redakto para dërgimit
+Enter send · Esc back · Shift+Enter new line	Enter dërgo · Esc prapa · Shift+Enter rresht i ri
+Run this Lua script?	Të ekzekutohet ky skript Lua?
+Reconnect SSH?	Të rilidhet SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter konfirmo · Esc anulo · Ctrl+E redakto
+Bayan — trigger	Bayan — shkas
+Forward ended	Përcjellja përfundoi
+Could not send input	Hyrja nuk u dërgua
+Bayan — alert	Bayan — sinjalizim
+Reconnecting	Po rilidhet
+No editor under Program Files	Asnjë redaktor në Program Files
+Bayan could not run	Bayan nuk u ekzekutua
+Control API	API i kontrollit (Control API)
+Detach session	Shkëput sesionin
+Reconnect	Rilidh
+End session	Mbyll sesionin
+Base64 encode	Kodo në Base64
+Base64 decode	Çkodo Base64
+PowerShell single-quote	Thonjëza teke PowerShell
+POSIX single-quote	Thonjëza teke POSIX
+JSON string escape	Shndërro në varg JSON
+Invalid Base64 text	Tekst Base64 i pavlefshëm
+The decoded bytes are not UTF-8 text	Bajtet e çkoduara nuk janë tekst UTF-8
+Appearance	Pamja
+Behavior	Sjellja
+Notifications	Njoftimet
+System	Sistemi
+Theme	Tema
+Font	Shkronjat
+Font size	Madhësia e shkronjave
+Arabic font	Shkronjat arabe
+Cursor	Kursori
+Cursor blink	Pulsimi i kursorit
+Scrollback (new tabs)	Historiku (skedat e reja)
+Padding	Hapësira e brendshme
+Window opacity	Patejdukshmëria e dritares
+Copy on select	Kopjo gjatë përzgjedhjes
+Ligatures	Ligaturat
+Bell	Zilja
+Notify when commands finish	Njofto kur mbarojnë komandat
+Shell (new tabs)	Guaska (skedat e reja)
+Hide the bar with one tab	Fshih shiritin me një skedë
+Confirm close while a command runs	Konfirmo mbylljen kur punon një komandë
+Scroll speed	Shpejtësia e rrëshqitjes
+Trim trailing space on copy	Hiq hapësirat në fund gjatë kopjimit
+Large-paste warn limit	Kufiri i paralajmërimit për ngjitje
+New tab position	Vendi i skedës së re
+Startup mode	Mënyra e nisjes
+Always on top	Gjithmonë sipër
+Dim inactive panes	Errëso panelet joaktive
+Cursor thickness	Trashësia e kursorit
+Cursor color	Ngjyra e kursorit
+Unfocused cursor	Kursori pa fokus
+Pane border thickness	Trashësia e kufirit të paneleve
+Startup directory	Dosja e nisjes
+Middle-click paste	Ngjit me klikim të mesit
+Hide mouse while typing	Fshih miun gjatë shkrimit
+Bold as bright	Të trashat me ngjyra të ndezura
+Minimum contrast	Kontrasti minimal
+Alt-screen scroll	Rrëshqitja në ekranin alternativ
+Focus follows mouse	Fokusi ndjek miun
+Startup columns	Kolonat në nisje
+Startup rows	Rreshtat në nisje
+Tab title	Titulli i skedës
+Line height	Lartësia e rreshtit
+Bold weight	Trashësia e të trashave
+Digit shaping	Forma e shifrave
+System theme	Tema e sistemit
+No results · Esc close	Asnjë rezultat · Esc mbyll
+End	Në fund
+After current	Pas aktuales
+Normal	Normale
+Maximized	E maksimizuar
+Fullscreen	Ekran i plotë
+None	Asnjë
+Hollow	Bosh
+Folder	Dosja
+Command	Komanda
+Shell	Guaska
+Arabic	Arabe
+Context	Konteksti
+Shortcuts	Shkurtoret
+Search settings…	Kërko te cilësimet…
+Silent	Heshtur
+Sound	Tingull
+Alert	Sinjalizim
+Click to change · Esc closes	Klikoni për ta ndryshuar · Esc mbyll
+Search…	Kërko…
+Press the new shortcut…	Shtypni shkurtoren e re…
+Enter change · Delete default · Esc close	Enter ndrysho · Delete parazgjedhja · Esc mbyll
+Command palette	Paleta e komandave
+Search for a command or shell…	Kërkoni një komandë ose guaskë…
+Prompt style — live preview	Stili i prompt-it — pamje e drejtpërdrejtë
+(could not render)	(nuk u shfaq)
+Enter apply · ↑↓ move · Esc close	Enter zbato · ↑↓ lëviz · Esc mbyll
+Closing stops the running commands.	Mbyllja ndalon komandat në punë.
+Close · Enter	Mbyll · Enter
+Keep · Esc	Mbaj · Esc
+Enter or Esc closes	Enter ose Esc mbyll
+Enter confirm   ·   Esc cancel	Enter konfirmo   ·   Esc anulo
+Tabs	Skedat
+Pane	Paneli
+Menu	Menyja
+New output	Dalje e re
+Confirm paste	Konfirmo ngjitjen
+Command failed	Komanda dështoi
+Command ended	Komanda mbaroi
+Long output; review the document to read it	Dalje e gjatë; lexojeni në dokument
+PowerShell (fast)	PowerShell (i shpejtë)
+Open SSH	Hap SSH
+Contains Enter	Përmban Enter
+Contains Enter and control characters	Përmban Enter dhe shenja kontrolli
+Text is over the limit	Teksti kalon kufirin
+Not at the prompt	Jo te prompt-i
+A full-screen program is running	Po punon një program në ekran të plotë
+Dark	E errët
+Light	E çelët
+Alert from the program	Sinjalizim nga programi
+Green	E gjelbër
+Cyan	Cian
+Red	E kuqe
+Yellow	E verdhë
+Magenta	Magenta
+Orange	Portokalli
+White	E bardhë
+BiDi mode: {which}	Mënyra BiDi: {which}
+Add “{token}” and connect	Shto “{token}” dhe lidhu
+Telnet to {token}	Telnet te {token}
+Upload “{path}”	Ngarko “{path}”
+Name the tab “{name}”	Emërto skedën “{name}”
+Name the group “{name}”	Emërto grupin “{name}”
+Move tab to “{label}”	Zhvendos skedën te “{label}”
+ — goes to {n} panes	 — shkon te {n} panele
+“{name}” already uses this shortcut	“{name}” e përdor tashmë këtë shkurtore
+{n} results · Enter run · ↑↓ move · Esc close	{n} rezultate · Enter ekzekuto · ↑↓ lëviz · Esc mbyll
+Paste {lines} ({chars})?	Të ngjiten {lines} rreshta ({chars} shenja)?
+Pane {n}	Paneli {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ende punon — të mbyllet paneli?
+{n} command(s) still running — close the tab?	{n} komanda ende punojnë — të mbyllet skeda?
+{n} command(s) still running — close Bayan?	{n} komanda ende punojnë — të mbyllet Bayan?
+exit code {n}	kodi i daljes {n}
+no exit code	pa kod daljeje
+… {n} earlier lines	… {n} rreshta të mëparshëm
+The file changed and needs approval again.	Skedari ndryshoi dhe duhet miratuar përsëri.
+Lua scripts and plugins are off because this window runs as administrator.	Skriptet dhe shtojcat Lua janë joaktive sepse kjo dritare punon si administrator.
+The script went over its time or instruction limit.	Skripti kaloi kufirin e kohës ose të udhëzimeve.
+The script went over its memory limit.	Skripti kaloi kufirin e kujtesës.
+The script has a syntax error.	Skripti ka një gabim sintakse.
+A symbolic link will not be run.	Një lidhje simbolike nuk ekzekutohet.
+The script could not run. Details are in lua.log.	Skripti nuk u ekzekutua. Hollësitë janë në lua.log.
+Open Bayan here	Hap Bayan këtu
+More commands…	Më shumë komanda…
+Open the session file	Hap skedarin e sesionit
+More settings	Më shumë cilësime
+Fewer settings	Më pak cilësime
+All tabs	Të gjitha skedat
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Mirë se vini në Bayan. Klikim i djathtë për menynë · Ctrl+Shift+P për të gjitha komandat · ⚙ për cilësimet

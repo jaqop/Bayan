@@ -194,10 +194,10 @@ fn parse_action(v: &serde_json::Value) -> Result<PaletteAction, String> {
             "action label {label:?} carries control or bidi characters"
         ));
     }
-    // both languages: plugins load once, and the interface language can
+    // every language: plugins load once, and the interface language can
     // change after that without reloading them
     if crate::keybinds::Action::ALL.iter().any(|a| {
-        [crate::lang::Lang::Ar, crate::lang::Lang::En]
+        crate::lang::Lang::ALL
             .iter()
             .any(|&l| a.label_in(l) == label)
     }) {

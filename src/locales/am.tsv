@@ -1,0 +1,353 @@
+# English<TAB>am. One line per string; see src/lang.rs.
+off	ጠፍቷል
+alt screen	አማራጭ ማያ
+full	ሙሉ
+scrollback for new panes	የአዳዲስ ክፍሎች ታሪክ
+shell for new tabs	የአዳዲስ ትሮች ሼል
+restore tabs on next launch	በሚቀጥለው ጅምር ትሮችን መመለስ
+plugins after restart	ተሰኪዎች እንደገና ከተጀመረ በኋላ
+kitty keyboard protocol for new panes	የkitty ቁልፍ ሰሌዳ ፕሮቶኮል ለአዳዲስ ክፍሎች
+Takes effect later:	በኋላ ተግባራዊ ይሆናል፦
+Could not read settings; keeping the last good ones	ቅንብሮችን ማንበብ አልተቻለም፤ የመጨረሻዎቹ ትክክለኛ ቅንብሮች ተጠብቀዋል
+Copy mode: v select · y copy · Esc exit	የቅጂ ሁነታ፦ v ምረጥ · y ቅዳ · Esc ውጣ
+Administrator	አስተዳዳሪ
+Administrator window	የአስተዳዳሪ መስኮት
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	ተሰኪዎች፣ የተቀመጠ ክፍለ ጊዜ፣ የጥያቄ ገጽታ እና የተዋቀረው ሼልና አርታዒ ጥቅም ላይ አይውሉም። የጥያቄ መራጩ አይገኝም።
+The prompt picker is not available in an administrator window.	የጥያቄ መራጩ በአስተዳዳሪ መስኮት ውስጥ አይገኝም።
+Group	ቡድን
+Minimize	አሳንስ
+Maximize	አሳድግ
+Close	ዝጋ
+Previous tab	ቀዳሚ ትር
+Next tab	ቀጣይ ትር
+New tab	አዲስ ትር
+Shell menu	የሼሎች ምናሌ
+Settings	ቅንብሮች
+Auto	ራስ-ሰር
+Default	ነባሪ
+New window	አዲስ መስኮት
+Run as administrator	እንደ አስተዳዳሪ አስኪድ
+Close pane	ክፍል ዝጋ
+Search	ፈልግ
+Copy selection	የተመረጠውን ቅዳ
+Select All	ሁሉንም ምረጥ
+Paste	ለጥፍ
+Split: side by side	ክፈል፦ ጎን ለጎን
+Pane below	ከታች ክፍል
+Agent cockpit	የወኪሎች ሰሌዳ
+Previous command	ቀዳሚ ትዕዛዝ
+Next command	ቀጣይ ትዕዛዝ
+Claude mode	የClaude ሁነታ
+BiDi mode	የBiDi ሁነታ
+Reset keyboard	ቁልፍ ሰሌዳን ዳግም አስጀምር
+Rename tab	ትርን እንደገና ሰይም
+Type to all panes	በሁሉም ክፍሎች ጻፍ
+Zoom pane	ክፍልን አሳድግ
+Equalize pane sizes	ክፍሎችን እኩል አድርግ
+Copy last output	የመጨረሻውን ውጤት ቅዳ
+Pause output	ውጤትን ለአፍታ አቁም
+Open Quickly	ፈጣን መክፈቻ
+Search all tabs	በሁሉም ትሮች ፈልግ
+New group	አዲስ ቡድን
+Next group	ቀጣይ ቡድን
+Previous group	ቀዳሚ ቡድን
+Copy mode	የቅጂ ሁነታ
+Search regular expression	በregex ፈልግ
+Copy clean	ያለ ቅርጸት ቅዳ
+Export pane history	የክፍል ታሪክን ላክ
+Export history with timestamps	ታሪክን ከሰዓት ጋር ላክ
+Full screen	ሙሉ ማያ
+Clear scrollback	ታሪክን አጽዳ
+Reset terminal modes	የተርሚናል ሁነታዎችን ዳግም አስጀምር
+Duplicate tab	ትርን አባዛ
+Move tab left	ትርን ወደ ግራ ውሰድ
+Move tab right	ትርን ወደ ቀኝ ውሰድ
+Hint jump	ወደ አገናኝ ሂድ
+Open links and files from a non-administrator window	አገናኞችንና ፋይሎችን የአስተዳዳሪ መብት ከሌለው መስኮት ክፈት
+Scheme not allowed	ያልተፈቀደ ዓይነት
+Contains control characters	የመቆጣጠሪያ ቁምፊዎች አሉት
+Link is over the limit	አገናኙ በጣም ረጅም ነው
+Empty link	ባዶ አገናኝ
+File path not accepted	የፋይሉ ዱካ ተቀባይነት አላገኘም
+Could not open the editor	አርታዒውን መክፈት አልተቻለም
+File not found	ፋይሉ አልተገኘም
+File is not on a local disk	ፋይሉ በአካባቢ ዲስክ ላይ አይደለም
+Check the host	አስተናጋጁን አረጋግጥ
+Check before opening	ከመክፈትህ በፊት አረጋግጥ
+Link refused	አገናኙ ተከልክሏል
+Enter opens · Esc closes	Enter ይከፍታል · Esc ይዘጋል
+Enter closes · Esc closes	Enter ይዘጋል · Esc ይዘጋል
+Run a Lua script	የLua ስክሪፕት አስኪድ
+bytes	ባይት
+invalid pattern	ልክ ያልሆነ ንድፍ
+no matches	ምንም ተዛማጅ የለም
+Session file was corrupt; backed up and started fresh	የክፍለ ጊዜ ፋይሉ ተበላሽቶ ነበር፤ ቅጂ ተቀምጦ በአዲስ ተጀምሯል
+Unzoom pane	የክፍሉን መጠን መልስ
+Stop typing to all panes	በሁሉም ክፍሎች መጻፍ አቁም
+New tab with shell…	አዲስ ትር በዚህ ሼል…
+default	ነባሪ
+SSH identity	የSSH ማንነት
+SSH identity…	የSSH ማንነት…
+current	አሁን ያለው
+no key pairs in ~/.ssh	በ~/.ssh ውስጥ የቁልፍ ጥንዶች የሉም
+Default identity (agent / config)	ነባሪ ማንነት (ወኪል / ውቅር)
+Open ~/.ssh/config — add a Host line	~/.ssh/config ክፈት — የHost መስመር ጨምር
+Open config.json — the ssh_hosts list	config.json ክፈት — የssh_hosts ዝርዝር
+Add a host now… — saved to config.json	አሁን አስተናጋጅ ጨምር… — በconfig.json ይቀመጣል
+Back to the folder name	ወደ አቃፊው ስም ተመለስ
+Back to the group number	ወደ ቡድኑ ቁጥር ተመለስ
+Move tab to a new group	ትርን ወደ አዲስ ቡድን ውሰድ
+Rename group	ቡድንን እንደገና ሰይም
+Plugin	ተሰኪ
+Snippets	የጽሑፍ ቁርጥራጮች
+Browse files (SFTP)	ፋይሎችን አስስ (SFTP)
+Port forwards	የወደብ ማስተላለፊያዎች
+A plugin wants to type text	አንድ ተሰኪ ጽሑፍ መጻፍ ይፈልጋል
+Clipboard is empty — copy some text first	ቅንጥብ ሰሌዳው ባዶ ነው — መጀመሪያ ጽሑፍ ቅዳ
+Pinned tab	የተሰካ ትር
+Pinned command	የተሰካ ትዕዛዝ
+Insert Claude command — claude	የClaude ትዕዛዝ አስገባ — claude
+Continue Claude conversation — claude --continue	የClaude ውይይት ቀጥል — claude --continue
+Copy	ቅዳ
+The settings file changed a value the panel had edited, so the file's value is now in effect.	የቅንብር ፋይሉ በሰሌዳው የታረመውን ዋጋ ቀይሯል፤ አሁን የፋይሉ ዋጋ ይሠራል።
+Home	የመነሻ አቃፊ
+Transparency	ግልጽነት
+Transparency applies after restart	ግልጽነት እንደገና ከተጀመረ በኋላ ተግባራዊ ይሆናል
+Notifications on	ማሳወቂያዎች በርተዋል
+This is how a finished-command notification looks	ያለቀ ትዕዛዝ ማሳወቂያ ይህን ይመስላል
+No local folder to search	የሚፈለግበት የአካባቢ አቃፊ የለም
+Open a pane in a folder first	መጀመሪያ በአቃፊ ውስጥ ክፍል ክፈት
+Could not start the search	ፍለጋውን መጀመር አልተቻለም
+No matches	ምንም ተዛማጅ የለም
+Searching…	በመፈለግ ላይ…
+More matches — narrow the search	ተጨማሪ ውጤቶች አሉ — ፍለጋውን አጥብብ
+Paste history	የመለጠፍ ታሪክ
+Paste transform	ቀይርና ለጥፍ
+Search project files	በፕሮጀክት ፋይሎች ፈልግ
+Saved layouts	የተቀመጡ አቀማመጦች
+Telnet connect…	የTelnet ግንኙነት…
+Open folder	አቃፊ ክፈት
+History	ታሪክ
+Save as	አስቀምጥ እንደ
+Could not start the shell	ሼሉን ማስጀመር አልተቻለም
+Insert a snippet from the palette	ከቤተ-ስዕሉ ቁርጥራጭ አስገባ
+Insert from paste history	ከመለጠፍ ታሪክ አስገባ
+Insert a command from the palette	ከቤተ-ስዕሉ ትዕዛዝ አስገባ
+Could not open a new window	አዲስ መስኮት መክፈት አልተቻለም
+A shortcut needs Ctrl, Alt or an F key	አቋራጩ Ctrl, Alt ወይም የF ቁልፍ ያስፈልገዋል
+Settings are not saved from an administrator window.	ከአስተዳዳሪ መስኮት ቅንብሮች አይቀመጡም።
+Could not save settings	ቅንብሮችን ማስቀመጥ አልተቻለም
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json አስተካክል። Bayan የመጨረሻዎቹን ትክክለኛ ቅንብሮች ይይዛል፣ ፋይሉ ሲስተካከልም እንደገና ይጭነዋል።
+Could not load settings	ቅንብሮችን መጫን አልተቻለም
+idle	ስራ ፈት
+panes	ክፍል
+No saved snippets	የተቀመጡ ቁርጥራጮች የሉም
+Add a snippet in config.json	በconfig.json ውስጥ ቁርጥራጭ ጨምር
+No paste history yet	እስካሁን የመለጠፍ ታሪክ የለም
+Paste some text first and it is remembered here	ጽሑፍ ለጥፍ፣ እዚህ ይታወሳል
+Paste transform failed	መቀየሩ አልተሳካም
+No saved hosts	የተቀመጡ አስተናጋጆች የሉም
+Add a host in the SSH menu first	መጀመሪያ በSSH ምናሌ አስተናጋጅ ጨምር
+That host name was rejected	ያ የአስተናጋጅ ስም ተከልክሏል
+The identity file is missing	የማንነት ፋይሉ የለም
+…working	…በመሥራት ላይ
+.. (up)	.. (ወደ ላይ)
+Refresh	አድስ
+Upload file…	ፋይል ስቀል…
+No local folder known	የአካባቢ አቃፊው አይታወቅም
+Open a folder in the pane first	መጀመሪያ በክፍሉ አቃፊ ክፈት
+That file name was rejected	ያ የፋይል ስም ተከልክሏል
+That file does not exist	ያ ፋይል የለም
+Could not find the SFTP client	የSFTP ደንበኛ አልተገኘም
+The client comes from the system directory	ደንበኛው ከስርዓት አቃፊ ይመጣል
+Timed out (30 s)	ጊዜው አልቋል (30 ሰ)
+Could not start the SFTP run	SFTP ማስጀመር አልተቻለም
+The connection failed	ግንኙነቱ አልተሳካም
+SFTP failed	SFTP አልተሳካም
+Downloaded	ወርዷል
+Uploaded	ተሰቅሏል
+That forward was rejected	ያ ማስተላለፊያ ተከልክሏል
+Could not find the OpenSSH client	የOpenSSH ደንበኛ አልተገኘም
+Could not start the forward	ማስተላለፊያውን መጀመር አልተቻለም
+Edit forwards in config.json	ማስተላለፊያዎችን በconfig.json አርም
+Could not find the home folder	የመነሻ አቃፊው አልተገኘም
+Could not create the SSH config file	የSSH ውቅር ፋይል መፍጠር አልተቻለም
+Could not locate the session file	የክፍለ ጊዜ ፋይሉ አልተገኘም
+Could not open the session file	የክፍለ ጊዜ ፋይሉን መክፈት አልተቻለም
+That identity path was rejected	ያ የማንነት ዱካ ተከልክሏል
+Could not start the connection	ግንኙነቱን መጀመር አልተቻለም
+No detached sessions	የተነጠሉ ክፍለ ጊዜዎች የሉም
+timeout	ጊዜው አልቋል
+Could not save the session	ክፍለ ጊዜውን ማስቀመጥ አልተቻለም
+Command finished	ትዕዛዙ ተጠናቋል
+Bayan — test notification (M19)	Bayan — የሙከራ ማሳወቂያ (M19)
+Session	ክፍለ ጊዜ
+Allow clipboard read?	ቅንጥብ ሰሌዳን ማንበብ ይፈቀድ?
+History saved	ታሪኩ ተቀምጧል
+Could not export history	ታሪኩን መላክ አልተቻለም
+Send clipboard text to this pane once; it may reach a remote host.	የቅንጥብ ሰሌዳውን ጽሑፍ ወደዚህ ክፍል አንድ ጊዜ ላክ፤ ወደ ሩቅ አስተናጋጅ ሊደርስ ይችላል።
+Clipboard too large	ቅንጥብ ሰሌዳው በጣም ትልቅ ነው
+Limit is 64 KiB; nothing was sent.	ገደቡ 64 KiB ነው፤ ምንም አልተላከም።
+ — scroll to the end	 — እስከ መጨረሻው ሸብልል
+Could not approve the script	ስክሪፕቱን ማጽደቅ አልተቻለም
+Lua did not run	Lua አልሠራም
+The connection dropped	ግንኙነቱ ተቋርጧል
+Delete	ሰርዝ
+Save current layout…	የአሁኑን አቀማመጥ አስቀምጥ…
+Edit before sending	ከመላክ በፊት አርም
+Enter send · Esc back · Shift+Enter new line	Enter ላክ · Esc ተመለስ · Shift+Enter አዲስ መስመር
+Run this Lua script?	ይህ የLua ስክሪፕት ይሂድ?
+Reconnect SSH?	SSH እንደገና ይገናኝ?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter አረጋግጥ · Esc ሰርዝ · Ctrl+E አርም
+Bayan — trigger	Bayan — ቀስቃሽ
+Forward ended	ማስተላለፊያው አልቋል
+Could not send input	ግቤቱን መላክ አልተቻለም
+Bayan — alert	Bayan — ማስጠንቀቂያ
+Reconnecting	እንደገና በመገናኘት ላይ
+No editor under Program Files	በProgram Files ውስጥ አርታዒ የለም
+Bayan could not run	Bayan ማስጀመር አልተቻለም
+Control API	የመቆጣጠሪያ በይነገጽ (Control API)
+Detach session	ክፍለ ጊዜን ንቀል
+Reconnect	እንደገና አገናኝ
+End session	ክፍለ ጊዜን ጨርስ
+Base64 encode	ወደ Base64 ቀይር
+Base64 decode	Base64 ፍታ
+PowerShell single-quote	የPowerShell ነጠላ ትምህርተ ጥቅስ
+POSIX single-quote	የPOSIX ነጠላ ትምህርተ ጥቅስ
+JSON string escape	ወደ JSON ሕብረቁምፊ ቀይር
+Invalid Base64 text	ልክ ያልሆነ የBase64 ጽሑፍ
+The decoded bytes are not UTF-8 text	የተፈቱት ባይቶች የUTF-8 ጽሑፍ አይደሉም
+Appearance	መልክ
+Behavior	ባህሪ
+Notifications	ማሳወቂያዎች
+System	ስርዓት
+Theme	ገጽታ
+Font	ቅርጸ-ቁምፊ
+Font size	የቅርጸ-ቁምፊ መጠን
+Arabic font	የአረብኛ ቅርጸ-ቁምፊ
+Cursor	ጠቋሚ
+Cursor blink	የጠቋሚ ብልጭታ
+Scrollback (new tabs)	ታሪክ (አዳዲስ ትሮች)
+Padding	የውስጥ ክፍተት
+Window opacity	የመስኮት ድፍንነት
+Copy on select	ሲመረጥ ቅዳ
+Ligatures	የተጣመሩ ፊደላት
+Bell	ደወል
+Notify when commands finish	ትዕዛዞች ሲያልቁ አሳውቅ
+Shell (new tabs)	ሼል (አዳዲስ ትሮች)
+Hide the bar with one tab	አንድ ትር ሲሆን አሞሌውን ደብቅ
+Confirm close while a command runs	ትዕዛዝ እየሠራ ሳለ መዝጋትን አረጋግጥ
+Scroll speed	የማሸብለል ፍጥነት
+Trim trailing space on copy	ሲቀዳ የመጨረሻ ክፍተቶችን አስወግድ
+Large-paste warn limit	የመለጠፍ ማስጠንቀቂያ ገደብ
+New tab position	የአዲስ ትር ቦታ
+Startup mode	የማስጀመሪያ ሁነታ
+Always on top	ሁልጊዜ ከላይ
+Dim inactive panes	ንቁ ያልሆኑ ክፍሎችን አደብዝዝ
+Cursor thickness	የጠቋሚ ውፍረት
+Cursor color	የጠቋሚ ቀለም
+Unfocused cursor	ትኩረት የሌለው ጠቋሚ
+Pane border thickness	የክፍል ጠርዝ ውፍረት
+Startup directory	የመጀመሪያ አቃፊ
+Middle-click paste	በመሃል ቁልፍ ለጥፍ
+Hide mouse while typing	ሲጻፍ መዳፊትን ደብቅ
+Bold as bright	ደማቅ ጽሑፍ በብሩህ ቀለም
+Minimum contrast	ዝቅተኛ ንጽጽር
+Alt-screen scroll	በአማራጭ ማያ ማሸብለል
+Focus follows mouse	ትኩረት መዳፊትን ይከተላል
+Startup columns	በጅምር ዓምዶች
+Startup rows	በጅምር ረድፎች
+Tab title	የትር ርዕስ
+Line height	የመስመር ቁመት
+Bold weight	የደማቅ ጽሑፍ ውፍረት
+Digit shaping	የአኃዞች ቅርጽ
+System theme	የስርዓት ገጽታ
+No results · Esc close	ምንም ውጤት የለም · Esc ዝጋ
+End	በመጨረሻ
+After current	ከአሁኑ በኋላ
+Normal	መደበኛ
+Maximized	ሰፊ
+Fullscreen	ሙሉ ማያ
+None	ምንም
+Hollow	ባዶ
+Folder	አቃፊ
+Command	ትዕዛዝ
+Shell	ሼል
+Arabic	አረብኛ
+Context	አውድ
+Shortcuts	አቋራጮች
+Search settings…	ቅንብሮችን ፈልግ…
+Silent	ጸጥታ
+Sound	ድምፅ
+Alert	ማስጠንቀቂያ
+Click to change · Esc closes	ለመቀየር ጠቅ አድርግ · Esc ይዘጋል
+Search…	ፈልግ…
+Press the new shortcut…	አዲሱን አቋራጭ ተጫን…
+Enter change · Delete default · Esc close	Enter ቀይር · Delete ነባሪ · Esc ዝጋ
+Command palette	የትዕዛዝ ቤተ-ስዕል
+Search for a command or shell…	ትዕዛዝ ወይም ሼል ፈልግ…
+Prompt style — live preview	የጥያቄ ቅጥ — ቀጥታ ቅድመ ዕይታ
+(could not render)	(ማሳየት አልተቻለም)
+Enter apply · ↑↓ move · Esc close	Enter ተግብር · ↑↓ ተንቀሳቀስ · Esc ዝጋ
+Closing stops the running commands.	መዝጋት የሚሠሩ ትዕዛዞችን ያቆማል።
+Close · Enter	ዝጋ · Enter
+Keep · Esc	አቆይ · Esc
+Enter or Esc closes	Enter ወይም Esc ይዘጋል
+Enter confirm   ·   Esc cancel	Enter አረጋግጥ   ·   Esc ሰርዝ
+Tabs	ትሮች
+Pane	ክፍል
+Menu	ምናሌ
+New output	አዲስ ውጤት
+Confirm paste	መለጠፍን አረጋግጥ
+Command failed	ትዕዛዙ አልተሳካም
+Command ended	ትዕዛዙ አልቋል
+Long output; review the document to read it	ረጅም ውጤት፤ በሰነዱ ውስጥ አንብበው
+PowerShell (fast)	PowerShell (ፈጣን)
+Open SSH	SSH ክፈት
+Contains Enter	Enter አለው
+Contains Enter and control characters	Enter እና የመቆጣጠሪያ ቁምፊዎች አሉት
+Text is over the limit	ጽሑፉ ከገደቡ ያልፋል
+Not at the prompt	በጥያቄ መስመር ላይ አይደለም
+A full-screen program is running	የሙሉ ማያ ፕሮግራም እየሠራ ነው
+Dark	ጨለማ
+Light	ብርሃን
+Alert from the program	የፕሮግራም ማስጠንቀቂያ
+Green	አረንጓዴ
+Cyan	ውሃ ሰማያዊ
+Red	ቀይ
+Yellow	ቢጫ
+Magenta	ደማቅ ሐምራዊ
+Orange	ብርቱካናማ
+White	ነጭ
+BiDi mode: {which}	የBiDi ሁነታ፦ {which}
+Add “{token}” and connect	“{token}” ጨምርና ተገናኝ
+Telnet to {token}	Telnet ወደ {token}
+Upload “{path}”	“{path}” ስቀል
+Name the tab “{name}”	ትሩን “{name}” ብለህ ሰይም
+Name the group “{name}”	ቡድኑን “{name}” ብለህ ሰይም
+Move tab to “{label}”	ትሩን ወደ “{label}” ውሰድ
+ — goes to {n} panes	 — ወደ {n} ክፍሎች ይሄዳል
+“{name}” already uses this shortcut	“{name}” ይህን አቋራጭ አስቀድሞ ይጠቀማል
+{n} results · Enter run · ↑↓ move · Esc close	{n} ውጤቶች · Enter አስኪድ · ↑↓ ተንቀሳቀስ · Esc ዝጋ
+Paste {lines} ({chars})?	{lines} መስመሮች ({chars} ቁምፊዎች) ይለጠፉ?
+Pane {n}	ክፍል {n}
+“{cmd}” is still running — close the pane?	“{cmd}” አሁንም እየሠራ ነው — ክፍሉ ይዘጋ?
+{n} command(s) still running — close the tab?	{n} ትዕዛዞች አሁንም እየሠሩ ናቸው — ትሩ ይዘጋ?
+{n} command(s) still running — close Bayan?	{n} ትዕዛዞች አሁንም እየሠሩ ናቸው — Bayan ይዘጋ?
+exit code {n}	የመውጫ ኮድ {n}
+no exit code	የመውጫ ኮድ የለም
+… {n} earlier lines	… ቀዳሚ {n} መስመሮች
+The file changed and needs approval again.	ፋይሉ ተለውጧል፣ እንደገና መጽደቅ ያስፈልገዋል።
+Lua scripts and plugins are off because this window runs as administrator.	ይህ መስኮት እንደ አስተዳዳሪ ስለሚሠራ የLua ስክሪፕቶችና ተሰኪዎች ጠፍተዋል።
+The script went over its time or instruction limit.	ስክሪፕቱ የጊዜ ወይም የመመሪያ ገደቡን አልፏል።
+The script went over its memory limit.	ስክሪፕቱ የማህደረ ትውስታ ገደቡን አልፏል።
+The script has a syntax error.	ስክሪፕቱ የአገባብ ስህተት አለው።
+A symbolic link will not be run.	ተምሳሌታዊ አገናኝ አይሄድም።
+The script could not run. Details are in lua.log.	ስክሪፕቱን ማስኬድ አልተቻለም። ዝርዝሩ በlua.log ውስጥ ነው።
+Open Bayan here	Bayan እዚህ ክፈት
+More commands…	ተጨማሪ ትዕዛዞች…
+Open the session file	የክፍለ ጊዜ ፋይል ክፈት
+More settings	ተጨማሪ ቅንብሮች
+Fewer settings	ያነሱ ቅንብሮች
+All tabs	ሁሉም ትሮች
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ወደ Bayan እንኳን ደህና መጣህ። ለምናሌ ቀኝ ጠቅ · ለሁሉም ትዕዛዞች Ctrl+Shift+P · ለቅንብሮች ⚙

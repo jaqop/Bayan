@@ -474,7 +474,12 @@ fn drain_sends(plugin: &LoadedPlugin) -> Vec<PluginSend> {
 
 /// Shown in an elevated window. Scripts and plugins stay off; the JSON
 /// config is what runs. Arabic on purpose: the window's own notice.
-pub const ELEVATED_NOTICE: &str = "سكربتات لوا والإضافات متوقفة لأن النافذة تعمل كمسؤول.";
+pub fn elevated_notice() -> &'static str {
+    crate::lang::tr(
+        "سكربتات لوا والإضافات متوقفة لأن النافذة تعمل كمسؤول.",
+        "Lua scripts and plugins are off because this window runs as administrator.",
+    )
+}
 
 /// Result of loading `config.lua` and the executable plugins.
 pub struct Outcome {
@@ -515,8 +520,8 @@ pub fn load_at(cfg: &UserConfig, dir: &Path) -> Outcome {
 pub fn load_with(cfg: &UserConfig, dir: &Path, elevated: bool) -> Outcome {
     if !scripts_enabled(elevated) {
         let notice = user_has_scripts(cfg, dir).then(|| {
-            log_line(ELEVATED_NOTICE);
-            ELEVATED_NOTICE.to_string()
+            log_line(elevated_notice());
+            elevated_notice().to_string()
         });
         return Outcome {
             config: cfg.clone(),
@@ -547,7 +552,7 @@ pub fn load_with(cfg: &UserConfig, dir: &Path, elevated: bool) -> Outcome {
         ConfigLua::Failed(err) => {
             let err = format!("config.lua: {err}");
             log_line(&err);
-            shown.push(arabic_notice(&err));
+            shown.push(plain_notice(&err));
             errors.push(err);
         }
         ConfigLua::Applied(merged) => config = *merged,
@@ -666,18 +671,30 @@ fn pending_script(role: ScriptRole, path: &Path, text: &str, hash: String) -> Pe
     }
 }
 
-fn arabic_notice(technical: &str) -> String {
+fn plain_notice(technical: &str) -> String {
     let t = technical.to_ascii_lowercase();
     if t.contains("limit") {
-        "تجاوز السكربت حد الوقت أو التعليمات.".into()
+        crate::lang::tr(
+            "تجاوز السكربت حد الوقت أو التعليمات.",
+            "The script went over its time or instruction limit.",
+        )
+        .into()
     } else if t.contains("memory") || t.contains("not enough memory") {
-        "تجاوز السكربت حد الذاكرة.".into()
+        crate::lang::tr(
+            "تجاوز السكربت حد الذاكرة.",
+            "The script went over its memory limit.",
+        )
+        .into()
     } else if t.contains("syntax") || t.contains("unexpected") || t.contains("near") {
-        "في السكربت خطأ صياغة.".into()
+        crate::lang::tr("في السكربت خطأ صياغة.", "The script has a syntax error.").into()
     } else if t.contains("symlink") {
-        "لن يُشغَّل اختصار رمزي.".into()
+        crate::lang::tr("لن يُشغَّل اختصار رمزي.", "A symbolic link will not be run.").into()
     } else {
-        "تعذر تشغيل السكربت. التفاصيل في سجل lua.log.".into()
+        crate::lang::tr(
+            "تعذر تشغيل السكربت. التفاصيل في سجل lua.log.",
+            "The script could not run. Details are in lua.log.",
+        )
+        .into()
     }
 }
 
@@ -749,7 +766,7 @@ fn load_plugins(
     let Some(root) = plugins_root(cfg, bayan_dir) else {
         let msg = "lua_plugins is set but lua_plugins_dir is not; no executable plugin ran";
         log_line(msg);
-        shown.push(arabic_notice(msg));
+        shown.push(plain_notice(msg));
         errors.push(msg.into());
         return PluginSet::default();
     };
@@ -761,7 +778,7 @@ fn load_plugins(
             Err(err) => {
                 let err = format!("{}: {err}", allow.name);
                 log_line(&err);
-                shown.push(arabic_notice(&err));
+                shown.push(plain_notice(&err));
                 errors.push(err);
             }
         }
@@ -2308,12 +2325,12 @@ mod tests {
         assert_eq!(elevated.config.font_size, Some(12.0), "the JSON value");
         assert!(elevated.pending.is_empty(), "no confirm card, no later run");
         assert!(elevated.errors.is_empty());
-        assert_eq!(elevated.notice.as_deref(), Some(ELEVATED_NOTICE));
+        assert_eq!(elevated.notice.as_deref(), Some(elevated_notice()));
         assert!(
-            ELEVATED_NOTICE.chars().any(char::is_alphabetic),
+            elevated_notice().chars().any(char::is_alphabetic),
             "the notice is the Arabic sentence"
         );
-        assert!(ELEVATED_NOTICE.contains("مسؤول"));
+        assert!(elevated_notice().contains("مسؤول"));
         assert_eq!(elevated.plugins.callback_runs(), 0);
         assert!(!elevated.plugins.has_binding("ctrl+alt+g"));
         assert!(elevated.plugins.fire("ctrl+alt+g").is_empty());

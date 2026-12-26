@@ -1,0 +1,353 @@
+# English<TAB>nl. One line per string; see src/lang.rs.
+off	uit
+alt screen	alternatief scherm
+full	volledig
+scrollback for new panes	geschiedenis voor nieuwe deelvensters
+shell for new tabs	shell voor nieuwe tabbladen
+restore tabs on next launch	tabbladen herstellen bij volgende start
+plugins after restart	plug-ins na herstart
+kitty keyboard protocol for new panes	kitty-toetsenbordprotocol voor nieuwe deelvensters
+Takes effect later:	Wordt later van kracht:
+Could not read settings; keeping the last good ones	Instellingen konden niet worden gelezen; de laatste geldige blijven actief
+Copy mode: v select · y copy · Esc exit	Kopieermodus: v selecteren · y kopiëren · Esc afsluiten
+Administrator	Administrator
+Administrator window	Administratorvenster
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Plug-ins, de opgeslagen sessie, het promptthema en de ingestelde shell en editor worden niet gebruikt. De promptkiezer is niet beschikbaar.
+The prompt picker is not available in an administrator window.	De promptkiezer is niet beschikbaar in een administratorvenster.
+Group	Groep
+Minimize	Minimaliseren
+Maximize	Maximaliseren
+Close	Sluiten
+Previous tab	Vorig tabblad
+Next tab	Volgend tabblad
+New tab	Nieuw tabblad
+Shell menu	Shellmenu
+Settings	Instellingen
+Auto	Automatisch
+Default	Standaard
+New window	Nieuw venster
+Run as administrator	Uitvoeren als administrator
+Close pane	Deelvenster sluiten
+Search	Zoeken
+Copy selection	Selectie kopiëren
+Select All	Alles selecteren
+Paste	Plakken
+Split: side by side	Splitsen: naast elkaar
+Pane below	Deelvenster eronder
+Agent cockpit	Agentenoverzicht
+Previous command	Vorige opdracht
+Next command	Volgende opdracht
+Claude mode	Claude-modus
+BiDi mode	BiDi-modus
+Reset keyboard	Toetsenbord resetten
+Rename tab	Naam van tabblad wijzigen
+Type to all panes	In alle deelvensters typen
+Zoom pane	Deelvenster vergroten
+Equalize pane sizes	Deelvensters gelijk maken
+Copy last output	Laatste uitvoer kopiëren
+Pause output	Uitvoer pauzeren
+Open Quickly	Snel openen
+Search all tabs	Alle tabbladen doorzoeken
+New group	Nieuwe groep
+Next group	Volgende groep
+Previous group	Vorige groep
+Copy mode	Kopieermodus
+Search regular expression	Reguliere expressie zoeken
+Copy clean	Opgeschoond kopiëren
+Export pane history	Geschiedenis van deelvenster exporteren
+Export history with timestamps	Geschiedenis met tijden exporteren
+Full screen	Volledig scherm
+Clear scrollback	Geschiedenis wissen
+Reset terminal modes	Terminalmodi resetten
+Duplicate tab	Tabblad dupliceren
+Move tab left	Tabblad naar links
+Move tab right	Tabblad naar rechts
+Hint jump	Naar link springen
+Open links and files from a non-administrator window	Open links en bestanden vanuit een venster zonder administratorrechten
+Scheme not allowed	Schema niet toegestaan
+Contains control characters	Bevat besturingstekens
+Link is over the limit	Link is te lang
+Empty link	Lege link
+File path not accepted	Bestandspad niet geaccepteerd
+Could not open the editor	Kon de editor niet openen
+File not found	Bestand niet gevonden
+File is not on a local disk	Bestand staat niet op een lokale schijf
+Check the host	Controleer de host
+Check before opening	Controleer voor het openen
+Link refused	Link geweigerd
+Enter opens · Esc closes	Enter opent · Esc sluit
+Enter closes · Esc closes	Enter sluit · Esc sluit
+Run a Lua script	Een Lua-script uitvoeren
+bytes	bytes
+invalid pattern	ongeldig patroon
+no matches	geen resultaten
+Session file was corrupt; backed up and started fresh	Sessiebestand was beschadigd; er is een back-up gemaakt en opnieuw begonnen
+Unzoom pane	Deelvenster weer verkleinen
+Stop typing to all panes	Stoppen met typen in alle deelvensters
+New tab with shell…	Nieuw tabblad met shell…
+default	standaard
+SSH identity	SSH-identiteit
+SSH identity…	SSH-identiteit…
+current	huidige
+no key pairs in ~/.ssh	geen sleutelparen in ~/.ssh
+Default identity (agent / config)	Standaardidentiteit (agent / configuratie)
+Open ~/.ssh/config — add a Host line	~/.ssh/config openen — voeg een Host-regel toe
+Open config.json — the ssh_hosts list	config.json openen — de lijst ssh_hosts
+Add a host now… — saved to config.json	Nu een host toevoegen… — opgeslagen in config.json
+Back to the folder name	Terug naar de mapnaam
+Back to the group number	Terug naar het groepsnummer
+Move tab to a new group	Tabblad naar een nieuwe groep
+Rename group	Naam van groep wijzigen
+Plugin	Plug-in
+Snippets	Fragmenten
+Browse files (SFTP)	Bestanden bekijken (SFTP)
+Port forwards	Poortdoorsturingen
+A plugin wants to type text	Een plug-in wil tekst typen
+Clipboard is empty — copy some text first	Klembord is leeg — kopieer eerst tekst
+Pinned tab	Vastgemaakt tabblad
+Pinned command	Vastgemaakte opdracht
+Insert Claude command — claude	Claude-opdracht invoegen — claude
+Continue Claude conversation — claude --continue	Claude-gesprek voortzetten — claude --continue
+Copy	Kopiëren
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Het instellingenbestand heeft een in het paneel gewijzigde waarde aangepast; de waarde uit het bestand geldt nu.
+Home	Persoonlijke map
+Transparency	Transparantie
+Transparency applies after restart	Transparantie wordt na herstart toegepast
+Notifications on	Meldingen aan
+This is how a finished-command notification looks	Zo ziet een melding over een voltooide opdracht eruit
+No local folder to search	Geen lokale map om te doorzoeken
+Open a pane in a folder first	Open eerst een deelvenster in een map
+Could not start the search	Kon het zoeken niet starten
+No matches	Geen resultaten
+Searching…	Zoeken…
+More matches — narrow the search	Meer resultaten — verfijn de zoekopdracht
+Paste history	Plakgeschiedenis
+Paste transform	Omzetten en plakken
+Search project files	Projectbestanden doorzoeken
+Saved layouts	Opgeslagen indelingen
+Telnet connect…	Telnet-verbinding…
+Open folder	Map openen
+History	Geschiedenis
+Save as	Opslaan als
+Could not start the shell	Kon de shell niet starten
+Insert a snippet from the palette	Een fragment invoegen vanuit het palet
+Insert from paste history	Invoegen uit de plakgeschiedenis
+Insert a command from the palette	Een opdracht invoegen vanuit het palet
+Could not open a new window	Kon geen nieuw venster openen
+A shortcut needs Ctrl, Alt or an F key	Een sneltoets heeft Ctrl, Alt of een F-toets nodig
+Settings are not saved from an administrator window.	Instellingen worden niet opgeslagen vanuit een administratorvenster.
+Could not save settings	Kon de instellingen niet opslaan
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Herstel config.json. Bayan houdt de laatste geldige instellingen aan en laadt opnieuw zodra het bestand geldig is.
+Could not load settings	Kon de instellingen niet laden
+idle	inactief
+panes	deelvensters
+No saved snippets	Geen opgeslagen fragmenten
+Add a snippet in config.json	Voeg een fragment toe in config.json
+No paste history yet	Nog geen plakgeschiedenis
+Paste some text first and it is remembered here	Plak eerst tekst; die wordt hier onthouden
+Paste transform failed	Omzetten mislukt
+No saved hosts	Geen opgeslagen hosts
+Add a host in the SSH menu first	Voeg eerst een host toe in het SSH-menu
+That host name was rejected	Die hostnaam is geweigerd
+The identity file is missing	Het identiteitsbestand ontbreekt
+…working	…bezig
+.. (up)	.. (omhoog)
+Refresh	Vernieuwen
+Upload file…	Bestand uploaden…
+No local folder known	Geen lokale map bekend
+Open a folder in the pane first	Open eerst een map in het deelvenster
+That file name was rejected	Die bestandsnaam is geweigerd
+That file does not exist	Dat bestand bestaat niet
+Could not find the SFTP client	SFTP-client niet gevonden
+The client comes from the system directory	De client komt uit de systeemmap
+Timed out (30 s)	Time-out (30 s)
+Could not start the SFTP run	Kon SFTP niet starten
+The connection failed	De verbinding is mislukt
+SFTP failed	SFTP is mislukt
+Downloaded	Gedownload
+Uploaded	Geüpload
+That forward was rejected	Die doorsturing is geweigerd
+Could not find the OpenSSH client	OpenSSH-client niet gevonden
+Could not start the forward	Kon de doorsturing niet starten
+Edit forwards in config.json	Bewerk doorsturingen in config.json
+Could not find the home folder	Persoonlijke map niet gevonden
+Could not create the SSH config file	Kon het SSH-configuratiebestand niet maken
+Could not locate the session file	Sessiebestand niet gevonden
+Could not open the session file	Kon het sessiebestand niet openen
+That identity path was rejected	Dat identiteitspad is geweigerd
+Could not start the connection	Kon de verbinding niet starten
+No detached sessions	Geen losgekoppelde sessies
+timeout	time-out
+Could not save the session	Kon de sessie niet opslaan
+Command finished	Opdracht voltooid
+Bayan — test notification (M19)	Bayan — testmelding (M19)
+Session	Sessie
+Allow clipboard read?	Lezen van het klembord toestaan?
+History saved	Geschiedenis opgeslagen
+Could not export history	Kon de geschiedenis niet exporteren
+Send clipboard text to this pane once; it may reach a remote host.	Klembordtekst één keer naar dit deelvenster sturen; die kan een externe host bereiken.
+Clipboard too large	Klembord te groot
+Limit is 64 KiB; nothing was sent.	De limiet is 64 KiB; er is niets verzonden.
+ — scroll to the end	 — scrol naar het einde
+Could not approve the script	Kon het script niet goedkeuren
+Lua did not run	Lua is niet uitgevoerd
+The connection dropped	De verbinding is verbroken
+Delete	Verwijderen
+Save current layout…	Huidige indeling opslaan…
+Edit before sending	Bewerken voor verzenden
+Enter send · Esc back · Shift+Enter new line	Enter verzenden · Esc terug · Shift+Enter nieuwe regel
+Run this Lua script?	Dit Lua-script uitvoeren?
+Reconnect SSH?	SSH opnieuw verbinden?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter bevestigen · Esc annuleren · Ctrl+E bewerken
+Bayan — trigger	Bayan — trigger
+Forward ended	Doorsturing beëindigd
+Could not send input	Kon de invoer niet verzenden
+Bayan — alert	Bayan — waarschuwing
+Reconnecting	Bezig met opnieuw verbinden
+No editor under Program Files	Geen editor in Program Files
+Bayan could not run	Bayan kon niet worden gestart
+Control API	Besturings-API (Control API)
+Detach session	Sessie loskoppelen
+Reconnect	Opnieuw verbinden
+End session	Sessie beëindigen
+Base64 encode	Coderen als Base64
+Base64 decode	Base64 decoderen
+PowerShell single-quote	PowerShell: enkele aanhalingstekens
+POSIX single-quote	POSIX: enkele aanhalingstekens
+JSON string escape	Escapen als JSON-tekenreeks
+Invalid Base64 text	Ongeldige Base64-tekst
+The decoded bytes are not UTF-8 text	De gedecodeerde bytes zijn geen UTF-8-tekst
+Appearance	Uiterlijk
+Behavior	Gedrag
+Notifications	Meldingen
+System	Systeem
+Theme	Thema
+Font	Lettertype
+Font size	Lettergrootte
+Arabic font	Arabisch lettertype
+Cursor	Cursor
+Cursor blink	Knipperende cursor
+Scrollback (new tabs)	Geschiedenis (nieuwe tabbladen)
+Padding	Binnenmarge
+Window opacity	Dekking van venster
+Copy on select	Kopiëren bij selecteren
+Ligatures	Ligaturen
+Bell	Belsignaal
+Notify when commands finish	Melden als opdrachten klaar zijn
+Shell (new tabs)	Shell (nieuwe tabbladen)
+Hide the bar with one tab	Balk verbergen bij één tabblad
+Confirm close while a command runs	Sluiten bevestigen bij lopende opdracht
+Scroll speed	Scrolsnelheid
+Trim trailing space on copy	Spaties aan regeleinde weghalen bij kopiëren
+Large-paste warn limit	Waarschuwen bij plakken vanaf
+New tab position	Positie van nieuw tabblad
+Startup mode	Opstartmodus
+Always on top	Altijd op voorgrond
+Dim inactive panes	Inactieve deelvensters dimmen
+Cursor thickness	Dikte van cursor
+Cursor color	Kleur van cursor
+Unfocused cursor	Cursor zonder focus
+Pane border thickness	Randdikte van deelvensters
+Startup directory	Startmap
+Middle-click paste	Plakken met middelste knop
+Hide mouse while typing	Muis verbergen tijdens typen
+Bold as bright	Vet in heldere kleuren
+Minimum contrast	Minimaal contrast
+Alt-screen scroll	Scrollen in alternatief scherm
+Focus follows mouse	Focus volgt de muis
+Startup columns	Kolommen bij start
+Startup rows	Rijen bij start
+Tab title	Titel van tabblad
+Line height	Regelhoogte
+Bold weight	Dikte van vet
+Digit shaping	Cijfervorm
+System theme	Systeemthema
+No results · Esc close	Geen resultaten · Esc sluiten
+End	Aan het einde
+After current	Na huidige
+Normal	Normaal
+Maximized	Gemaximaliseerd
+Fullscreen	Volledig scherm
+None	Geen
+Hollow	Hol
+Folder	Map
+Command	Opdracht
+Shell	Shell
+Arabic	Arabisch
+Context	Context
+Shortcuts	Sneltoetsen
+Search settings…	Instellingen zoeken…
+Silent	Stil
+Sound	Geluid
+Alert	Melding
+Click to change · Esc closes	Klik om te wijzigen · Esc sluit
+Search…	Zoeken…
+Press the new shortcut…	Druk op de nieuwe sneltoets…
+Enter change · Delete default · Esc close	Enter wijzigen · Delete standaard · Esc sluiten
+Command palette	Opdrachtenpalet
+Search for a command or shell…	Zoek een opdracht of shell…
+Prompt style — live preview	Promptstijl — live voorbeeld
+(could not render)	(kon niet worden weergegeven)
+Enter apply · ↑↓ move · Esc close	Enter toepassen · ↑↓ verplaatsen · Esc sluiten
+Closing stops the running commands.	Sluiten stopt de lopende opdrachten.
+Close · Enter	Sluiten · Enter
+Keep · Esc	Behouden · Esc
+Enter or Esc closes	Enter of Esc sluit
+Enter confirm   ·   Esc cancel	Enter bevestigen   ·   Esc annuleren
+Tabs	Tabbladen
+Pane	Deelvenster
+Menu	Menu
+New output	Nieuwe uitvoer
+Confirm paste	Plakken bevestigen
+Command failed	Opdracht mislukt
+Command ended	Opdracht beëindigd
+Long output; review the document to read it	Lange uitvoer; bekijk het document om die te lezen
+PowerShell (fast)	PowerShell (snel)
+Open SSH	SSH openen
+Contains Enter	Bevat Enter
+Contains Enter and control characters	Bevat Enter en besturingstekens
+Text is over the limit	Tekst is te lang
+Not at the prompt	Niet bij de prompt
+A full-screen program is running	Er draait een programma op volledig scherm
+Dark	Donker
+Light	Licht
+Alert from the program	Waarschuwing van het programma
+Green	Groen
+Cyan	Cyaan
+Red	Rood
+Yellow	Geel
+Magenta	Magenta
+Orange	Oranje
+White	Wit
+BiDi mode: {which}	BiDi-modus: {which}
+Add “{token}” and connect	“{token}” toevoegen en verbinden
+Telnet to {token}	Telnet naar {token}
+Upload “{path}”	“{path}” uploaden
+Name the tab “{name}”	Tabblad “{name}” noemen
+Name the group “{name}”	Groep “{name}” noemen
+Move tab to “{label}”	Tabblad naar “{label}” verplaatsen
+ — goes to {n} panes	 — gaat naar {n} deelvensters
+“{name}” already uses this shortcut	“{name}” gebruikt deze sneltoets al
+{n} results · Enter run · ↑↓ move · Esc close	{n} resultaten · Enter uitvoeren · ↑↓ verplaatsen · Esc sluiten
+Paste {lines} ({chars})?	{lines} regels ({chars} tekens) plakken?
+Pane {n}	Deelvenster {n}
+“{cmd}” is still running — close the pane?	“{cmd}” is nog bezig — deelvenster sluiten?
+{n} command(s) still running — close the tab?	{n} opdracht(en) nog bezig — tabblad sluiten?
+{n} command(s) still running — close Bayan?	{n} opdracht(en) nog bezig — Bayan sluiten?
+exit code {n}	afsluitcode {n}
+no exit code	geen afsluitcode
+… {n} earlier lines	… {n} eerdere regels
+The file changed and needs approval again.	Het bestand is gewijzigd en moet opnieuw worden goedgekeurd.
+Lua scripts and plugins are off because this window runs as administrator.	Lua-scripts en plug-ins staan uit omdat dit venster als administrator draait.
+The script went over its time or instruction limit.	Het script overschreed de tijds- of instructielimiet.
+The script went over its memory limit.	Het script overschreed de geheugenlimiet.
+The script has a syntax error.	Het script bevat een syntaxisfout.
+A symbolic link will not be run.	Een symbolische koppeling wordt niet uitgevoerd.
+The script could not run. Details are in lua.log.	Het script kon niet worden uitgevoerd. Details staan in lua.log.
+Open Bayan here	Bayan hier openen
+More commands…	Meer opdrachten…
+Open the session file	Sessiebestand openen
+More settings	Meer instellingen
+Fewer settings	Minder instellingen
+All tabs	Alle tabbladen
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Welkom bij Bayan. Rechtsklik voor het menu · Ctrl+Shift+P voor alle opdrachten · ⚙ voor instellingen

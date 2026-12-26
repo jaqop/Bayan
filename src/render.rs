@@ -27,6 +27,7 @@ use cosmic_text::{
     Align, Attrs, Buffer, Color, Direction, Family, FontSystem, Metrics, Shaping, Style,
     SwashCache, SwashContent, Weight, Wrap,
 };
+use std::time::Instant;
 
 use crate::bidi_ctl::{base_direction_mark, ParagraphDir};
 use crate::gpu::Vertex;
@@ -464,6 +465,11 @@ fn c4((r, g, b): (u8, u8, u8), a: u8) -> [f32; 4] {
 }
 
 pub const ATLAS_SIZE: u32 = 2048;
+/// The widest values the settings steppers show, at the limits config.rs
+/// clamps them to: percentages, the contrast ratio, counts.
+const STEPPER_WIDEST: [&str; 3] = ["400%", "7.0:1", "900"];
+const COUNT_WIDEST: &str = "1000000";
+
 /// uv of the white texel block at the atlas origin: solid quads sample it.
 const WHITE_UV: f32 = 1.0 / ATLAS_SIZE as f32;
 
@@ -973,25 +979,50 @@ fn cluster_ends(chars: &[char]) -> Vec<usize> {
 /// font that has the glyphs (the bundled Amiri).
 const UI_ARABIC_FAMILY: &str = "Segoe UI";
 
-/// Byte ranges of `text` and whether each is Arabic, for the chrome's font
-/// split. Spaces and punctuation stay with the run before them, so the
-/// space between two Arabic words is the UI font's space, and a label like
-/// "حجم الخط" is one run.
-fn ui_font_runs(text: &str) -> Vec<(std::ops::Range<usize>, bool)> {
-    let mut runs: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
+/// The inbox Windows font for chrome text in a script the terminal font does
+/// not draw well or at all. `None` keeps the terminal font: Latin, Greek and
+/// Cyrillic. Han characters are shared by four languages that write some of
+/// them differently, so their font follows the interface language.
+fn ui_family(c: char) -> Option<&'static str> {
+    if is_arabic(c) {
+        return Some(UI_ARABIC_FAMILY);
+    }
+    match c as u32 {
+        // Armenian, Hebrew, Georgian
+        0x0530..=0x05ff | 0x10a0..=0x10ff => Some("Segoe UI"),
+        0x0900..=0x0dff => Some("Nirmala UI"), // Devanagari to Sinhala
+        0x0e00..=0x0eff | 0x1780..=0x17ff => Some("Leelawadee UI"), // Thai, Lao, Khmer
+        0x1200..=0x139f => Some("Ebrima"),     // Ethiopic
+        0x1100..=0x11ff | 0x3130..=0x318f | 0xac00..=0xd7af => Some("Malgun Gothic"),
+        0x3040..=0x30ff => Some("Yu Gothic UI"), // kana
+        0x2e80..=0x9fff | 0xf900..=0xfaff | 0xff00..=0xffef => {
+            Some(match crate::lang::get().id() {
+                "ja" => "Yu Gothic UI",
+                "ko" => "Malgun Gothic",
+                "zh-Hant" => "Microsoft JhengHei UI",
+                _ => "Microsoft YaHei UI",
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Byte ranges of `text` and the font family `family` gives each, `None` for
+/// the terminal font. Spaces and punctuation stay with the run before them,
+/// so the space between two Arabic words is the UI font's space, and a label
+/// like "حجم الخط" is one run.
+fn font_runs<'f>(
+    text: &str,
+    family: impl Fn(char) -> Option<&'f str>,
+) -> Vec<(std::ops::Range<usize>, Option<&'f str>)> {
+    let mut runs: Vec<(std::ops::Range<usize>, Option<&str>)> = Vec::new();
     for (i, c) in text.char_indices() {
         let end = i + c.len_utf8();
-        let class = if is_arabic(c) {
-            Some(true)
-        } else if c.is_alphanumeric() {
-            Some(false)
-        } else {
-            None // neutral: joins the current run
-        };
-        match (runs.last_mut(), class) {
-            (Some(last), None) => last.0.end = end,
-            (Some(last), Some(a)) if last.1 == a => last.0.end = end,
-            (_, a) => runs.push((i..end, a.unwrap_or(false))),
+        let own = family(c);
+        let neutral = own.is_none() && !c.is_alphanumeric();
+        match runs.last_mut() {
+            Some(last) if neutral || last.1 == own => last.0.end = end,
+            _ => runs.push((i..end, own)),
         }
     }
     runs
@@ -1173,6 +1204,8 @@ pub struct SettingsLayout {
     /// the interface-language switch, beside the shortcuts button; it
     /// names the OTHER language in that language
     pub lang_btn: Rect,
+    /// footer button: the short list of settings, or all of them
+    pub more_btn: Rect,
     pub theme_tiles: Vec<Rect>,
     pub font_label_y: i32,
     pub font_prev: Rect,
@@ -1312,58 +1345,180 @@ pub(crate) fn settings_group_label(g: usize) -> &'static str {
     }
 }
 
+/// The rows most people come for: how it looks, which shell, copying, and what
+/// happens at start and at close. Everything else is one button or one search
+/// away. -1 is the theme tile row.
+const BASIC_SETTINGS: [i32; 13] = [-1, 0, 1, 2, 3, 7, 8, 14, 11, 12, 15, 20, 27];
+
+fn settings_more_label(all: bool) -> &'static str {
+    if all {
+        crate::lang::tr("إعدادات أقل", "Fewer settings")
+    } else {
+        crate::lang::tr("إعدادات أكثر", "More settings")
+    }
+}
+
 /// UI/UX 3i: one label per settings row — the single source the search
 /// filter, the drawn label and the focus order all read. -1 is the theme row.
-pub(crate) fn settings_row_label(row: i32) -> &'static str {
+#[cfg(test)]
+fn settings_row_label(row: i32) -> &'static str {
+    settings_row_label_in(row, crate::lang::get())
+}
+
+fn settings_hint() -> &'static str {
+    crate::lang::tr("انقر للتغيير · Esc للإغلاق", "Click to change · Esc closes")
+}
+
+/// Bell segments, in `BELL_SEGMENTS` order.
+fn bell_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("صامت", "Silent"),
+        crate::lang::tr("صوت", "Sound"),
+        crate::lang::tr("تنبيه", "Alert"),
+    ]
+}
+
+/// New-tab position segments.
+fn newtab_labels() -> [&'static str; 2] {
+    [
+        crate::lang::tr("النهاية", "End"),
+        crate::lang::tr("بعد الحالي", "After current"),
+    ]
+}
+
+/// Startup-mode segments.
+fn startup_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("عادي", "Normal"),
+        crate::lang::tr("مكبّر", "Maximized"),
+        crate::lang::tr("ملء الشاشة", "Fullscreen"),
+    ]
+}
+
+/// Unfocused-cursor segments.
+fn unfocused_labels() -> [&'static str; 2] {
+    [
+        crate::lang::tr("بلا", "None"),
+        crate::lang::tr("مفرّغ", "Hollow"),
+    ]
+}
+
+/// Tab-title segments.
+fn title_mode_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("مجلد", "Folder"),
+        crate::lang::tr("أمر", "Command"),
+        crate::lang::tr("صدفة", "Shell"),
+    ]
+}
+
+/// Digit-shaping segments.
+fn digit_shaping_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("بلا", "None"),
+        crate::lang::tr("عربي", "Arabic"),
+        crate::lang::tr("سياق", "Context"),
+    ]
+}
+
+/// Windows light/dark segments, in `APPEARANCE_SEGMENTS` order.
+fn appearance_labels() -> [&'static str; 3] {
+    crate::theme::APPEARANCE_SEGMENTS.map(|mode| mode.label())
+}
+
+/// The settings header's button to the shortcuts editor.
+fn shortcuts_label() -> String {
+    crate::lang::chevron_label(crate::lang::tr("الاختصارات", "Shortcuts"))
+}
+
+/// The settings header's language button: the current language in its own
+/// words, opening the list.
+fn language_label() -> String {
+    crate::lang::chevron_label(crate::lang::get().native_name())
+}
+
+fn settings_row_label_in(row: i32, lang: crate::lang::Lang) -> &'static str {
+    use crate::lang::pick;
     match row {
-        -1 => crate::lang::tr("المظهر", "Theme"),
-        0 => crate::lang::tr("الخطّ", "Font"),
-        1 => crate::lang::tr("حجم الخطّ", "Font size"),
-        2 => crate::lang::tr("خط العربية", "Arabic font"),
-        3 => crate::lang::tr("المؤشّر", "Cursor"),
-        4 => crate::lang::tr("وميض المؤشّر", "Cursor blink"),
-        5 => crate::lang::tr("سجلّ التمرير (التبويبات الجديدة)", "Scrollback (new tabs)"),
-        6 => crate::lang::tr("الحواشي", "Padding"),
-        7 => crate::lang::tr("شفافية النافذة", "Window opacity"),
-        8 => crate::lang::tr("النسخ عند التحديد", "Copy on select"),
-        9 => crate::lang::tr("الأربطة", "Ligatures"),
-        10 => crate::lang::tr("الجرس", "Bell"),
-        11 => crate::lang::tr("إشعار عند اكتمال الأوامر", "Notify when commands finish"),
-        12 => crate::lang::tr("الصدفة (التبويبات الجديدة)", "Shell (new tabs)"),
-        13 => crate::lang::tr("إخفاء الشريط مع تبويب واحد", "Hide the bar with one tab"),
-        14 => crate::lang::tr(
+        -1 => pick(lang, "المظهر", "Theme"),
+        0 => pick(lang, "الخطّ", "Font"),
+        1 => pick(lang, "حجم الخطّ", "Font size"),
+        2 => pick(lang, "خط العربية", "Arabic font"),
+        3 => pick(lang, "المؤشّر", "Cursor"),
+        4 => pick(lang, "وميض المؤشّر", "Cursor blink"),
+        5 => pick(
+            lang,
+            "سجلّ التمرير (التبويبات الجديدة)",
+            "Scrollback (new tabs)",
+        ),
+        6 => pick(lang, "الحواشي", "Padding"),
+        7 => pick(lang, "شفافية النافذة", "Window opacity"),
+        8 => pick(lang, "النسخ عند التحديد", "Copy on select"),
+        9 => pick(lang, "الأربطة", "Ligatures"),
+        10 => pick(lang, "الجرس", "Bell"),
+        11 => pick(
+            lang,
+            "إشعار عند اكتمال الأوامر",
+            "Notify when commands finish",
+        ),
+        12 => pick(lang, "الصدفة (التبويبات الجديدة)", "Shell (new tabs)"),
+        13 => pick(
+            lang,
+            "إخفاء الشريط مع تبويب واحد",
+            "Hide the bar with one tab",
+        ),
+        14 => pick(
+            lang,
             "تأكيد الإغلاق أثناء أمر جارٍ",
             "Confirm close while a command runs",
         ),
-        16 => crate::lang::tr("سرعة التمرير", "Scroll speed"),
-        17 => crate::lang::tr("تشذيب المسافات عند النسخ", "Trim trailing space on copy"),
-        18 => crate::lang::tr("حدّ تحذير اللصق الكبير", "Large-paste warn limit"),
-        19 => crate::lang::tr("موضع التبويب الجديد", "New tab position"),
-        20 => crate::lang::tr("وضع بدء التشغيل", "Startup mode"),
-        21 => crate::lang::tr("دائمًا في المقدّمة", "Always on top"),
-        22 => crate::lang::tr("تعتيم اللوحات غير النشطة", "Dim inactive panes"),
-        23 => crate::lang::tr("سماكة المؤشّر", "Cursor thickness"),
-        24 => crate::lang::tr("لون المؤشّر", "Cursor color"),
-        25 => crate::lang::tr("مؤشّر اللوحة غير النشطة", "Unfocused cursor"),
-        26 => crate::lang::tr("سماكة حدود اللوحات", "Pane border thickness"),
-        27 => crate::lang::tr("دليل بدء التشغيل", "Startup directory"),
-        28 => crate::lang::tr("لصق بالزر الأوسط", "Middle-click paste"),
-        29 => crate::lang::tr("إخفاء المؤشر أثناء الكتابة", "Hide mouse while typing"),
-        30 => crate::lang::tr("العريض بألوان ساطعة", "Bold as bright"),
-        31 => crate::lang::tr("حدّ التباين الأدنى", "Minimum contrast"),
-        32 => crate::lang::tr("تمرير الشاشة البديلة", "Alt-screen scroll"),
-        33 => crate::lang::tr("التركيز يتبع الفأرة", "Focus follows mouse"),
-        34 => crate::lang::tr("أعمدة بدء التشغيل", "Startup columns"),
-        35 => crate::lang::tr("صفوف بدء التشغيل", "Startup rows"),
-        36 => crate::lang::tr("عنوان التبويب", "Tab title"),
-        37 => crate::lang::tr("ارتفاع السطر", "Line height"),
-        38 => crate::lang::tr("وزن الخط العريض", "Bold weight"),
-        39 => crate::lang::tr("تشكيل الأرقام", "Digit shaping"),
-        _ => crate::lang::tr("سمة النظام", "System theme"),
+        16 => pick(lang, "سرعة التمرير", "Scroll speed"),
+        17 => pick(
+            lang,
+            "تشذيب المسافات عند النسخ",
+            "Trim trailing space on copy",
+        ),
+        18 => pick(lang, "حدّ تحذير اللصق الكبير", "Large-paste warn limit"),
+        19 => pick(lang, "موضع التبويب الجديد", "New tab position"),
+        20 => pick(lang, "وضع بدء التشغيل", "Startup mode"),
+        21 => pick(lang, "دائمًا في المقدّمة", "Always on top"),
+        22 => pick(lang, "تعتيم اللوحات غير النشطة", "Dim inactive panes"),
+        23 => pick(lang, "سماكة المؤشّر", "Cursor thickness"),
+        24 => pick(lang, "لون المؤشّر", "Cursor color"),
+        25 => pick(lang, "مؤشّر اللوحة غير النشطة", "Unfocused cursor"),
+        26 => pick(lang, "سماكة حدود اللوحات", "Pane border thickness"),
+        27 => pick(lang, "دليل بدء التشغيل", "Startup directory"),
+        28 => pick(lang, "لصق بالزر الأوسط", "Middle-click paste"),
+        29 => pick(
+            lang,
+            "إخفاء المؤشر أثناء الكتابة",
+            "Hide mouse while typing",
+        ),
+        30 => pick(lang, "العريض بألوان ساطعة", "Bold as bright"),
+        31 => pick(lang, "حدّ التباين الأدنى", "Minimum contrast"),
+        32 => pick(lang, "تمرير الشاشة البديلة", "Alt-screen scroll"),
+        33 => pick(lang, "التركيز يتبع الفأرة", "Focus follows mouse"),
+        34 => pick(lang, "أعمدة بدء التشغيل", "Startup columns"),
+        35 => pick(lang, "صفوف بدء التشغيل", "Startup rows"),
+        36 => pick(lang, "عنوان التبويب", "Tab title"),
+        37 => pick(lang, "ارتفاع السطر", "Line height"),
+        38 => pick(lang, "وزن الخط العريض", "Bold weight"),
+        39 => pick(lang, "تشكيل الأرقام", "Digit shaping"),
+        _ => pick(lang, "سمة النظام", "System theme"),
     }
 }
 
 impl SettingsLayout {
+    /// The row that shows the selected theme's name: the heading right above
+    /// the tiles. `None` when either is scrolled out or a search is on.
+    fn theme_name_y(&self) -> Option<i32> {
+        let tiles = self.theme_tiles.first()?.1;
+        self.headings
+            .iter()
+            .map(|h| h.0)
+            .find(|&y| y < tiles && tiles - y < self.rowh * 2)
+    }
+
     /// Shrink the ledger from `top` when it would run past `frame_h`.
     /// A card that already fits is left byte-for-byte alone.
     fn fit_into(&mut self, top: i32, frame_h: i32) {
@@ -1399,6 +1554,7 @@ impl SettingsLayout {
         self.headings = self.headings.iter().map(|&(y, t)| (sy(y), t)).collect();
         self.shortcuts_btn = sr(self.shortcuts_btn);
         self.lang_btn = sr(self.lang_btn);
+        self.more_btn = sr(self.more_btn);
         self.theme_tiles = self.theme_tiles.iter().copied().map(sr).collect();
         self.font_label_y = sy(self.font_label_y);
         self.font_prev = sr(self.font_prev);
@@ -2582,7 +2738,14 @@ fn bidi_plan(
     } else {
         byte_cols_of(&full, &char_cols)
     };
+    // Isolates hide their letters from the first-strong rule, so a Default
+    // paragraph keeps the direction the unisolated text had.
+    let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
+    let mut dir = dir;
     if let Some(map) = technical::isolate(&mut segs) {
+        if dir == ParagraphDir::Default {
+            dir = auto;
+        }
         for (start, end, _) in &mut byte_cols {
             map.range(start, end);
         }
@@ -2906,7 +3069,7 @@ pub struct Renderer {
     /// pointer over the settings gear
     pub hover_gear: bool,
     /// pointer over the session.json quick-access button
-    pub hover_session: bool,
+    pub hover_tabs_button: bool,
     /// Optional short cursor trail, read from config when this renderer is
     /// built. A trail change rebuilds through the cursor plan.
     pub cursor_trail: bool,
@@ -2989,6 +3152,12 @@ pub struct Renderer {
     pub cell_h: f32,
     /// tab under the pointer, so a truncated title can show the rest
     pub hover_tab: Option<usize>,
+    /// Phase 3: the one hover tooltip (target + hover clock). The app
+    /// retargets it on mouse move; draw_tip paints it once the delay runs.
+    pub tip: Option<crate::tooltip::Tip>,
+    /// Phase 4f: tabs on screen, stamped by draw_chrome. One tab hides
+    /// the prev/next pair and reclaims its space.
+    pub tab_count: usize,
     /// x of the insertion caret for an engaged tab reorder drag (Phase C2)
     pub drag_tab_x: Option<i32>,
     /// rect of the pane a swap drag would drop onto, outlined (Phase C3a)
@@ -2997,13 +3166,13 @@ pub struct Renderer {
     /// set while hints are armed and cleared with them. Empty on a still
     /// frame, so the overlay costs nothing when idle (M14).
     pub hint_chips: Vec<(Rect, usize, usize, String)>,
-    /// UI/UX 3d: (anchor x, full value) tooltip while hovering a choice
-    /// button whose displayed value is elided
-    pub settings_tip: Option<(i32, String)>,
     /// Pixels the settings ledger's row region is scrolled up. The theme
     /// tile, header, search and footer stay fixed; only the rows below the
     /// theme tile move. Clamped to `settings_scroll_max` by every layout pass.
     pub settings_scroll: i32,
+    /// Every setting, or only [`BASIC_SETTINGS`]. The window starts with the
+    /// short list; a bare `Renderer` lays out everything.
+    pub settings_all: bool,
     /// The largest valid `settings_scroll` for the last layout (0 when the
     /// whole ledger fits). The wheel and page keys clamp against it.
     pub settings_scroll_max: i32,
@@ -3027,6 +3196,10 @@ pub struct Renderer {
 pub struct MenuRow {
     pub label: String,
     pub hint: String,
+    /// Phase 4a: a group divider — a hairline, never selectable.
+    pub separator: bool,
+    /// Phase 4b: a destructive action (Close pane), in the warning ink.
+    pub destructive: bool,
 }
 
 pub struct PasteCard<'a> {
@@ -3068,17 +3241,33 @@ pub fn menu_origin(anchor: (f64, f64), size: (i32, i32), frame: (i32, i32)) -> (
     } else {
         ax - w
     };
-    let y = if ay + h <= fh { ay } else { ay - h };
+    // with no room below or above, as near the pointer as the window lets it
+    let y = if ay + h > fh && ay >= h { ay - h } else { ay };
     (x.clamp(0, (fw - w).max(0)), y.clamp(0, (fh - h).max(0)))
+}
+
+/// The anchor [`menu_origin`] turns back into `origin` for a menu `w` wide.
+/// A right-to-left menu hangs from its right edge.
+pub fn menu_anchor_for(origin: (f64, f64), w: i32) -> (f64, f64) {
+    let edge = if crate::lang::rtl() { w as f64 } else { 0.0 };
+    (origin.0 + edge, origin.1)
+}
+
+/// What the all-tabs button says when `hidden` tabs do not fit in the bar. The
+/// button is three cells wide.
+fn hidden_tabs_badge(hidden: usize) -> String {
+    format!("+{}", hidden.min(99))
 }
 
 pub(crate) fn palette_hint(count: usize) -> String {
     if count == 0 {
         crate::lang::tr("لا نتائج · Esc إغلاق", "No results · Esc close").to_string()
-    } else if crate::lang::rtl() {
-        format!("{count} نتيجة · Enter تشغيل · ↑↓ تنقّل · Esc إغلاق")
     } else {
-        format!("{count} results · Enter run · ↑↓ move · Esc close")
+        crate::lang::trf(
+            "{n} نتيجة · Enter تشغيل · ↑↓ تنقّل · Esc إغلاق",
+            "{n} results · Enter run · ↑↓ move · Esc close",
+            &[("n", &count.to_string())],
+        )
     }
 }
 
@@ -3099,7 +3288,7 @@ impl Renderer {
         extra_pts: f32,
         a11y: crate::a11y::A11ySnapshot,
     ) -> Self {
-        let mut font_system = FontSystem::new();
+        let mut font_system = crate::fonts::take();
         font_system.db_mut().load_font_data(AMIRI.to_vec());
         font_system.db_mut().load_font_data(AMIRI_BOLD.to_vec());
         font_system.db_mut().load_font_data(KAWKAB_MONO.to_vec());
@@ -3214,7 +3403,7 @@ impl Renderer {
             mapping_context: None,
             hover_caption: None,
             hover_gear: false,
-            hover_session: false,
+            hover_tabs_button: false,
             cursor_trail: cfg.cursor_trail_on(),
             inactive_dim: cfg.inactive_dim_alpha(),
             cursor_thickness: cfg.cursor_thickness_pct(),
@@ -3254,9 +3443,11 @@ impl Renderer {
             cell_w,
             cell_h: metrics.line_height,
             hover_tab: None,
+            tip: None,
+            tab_count: 0,
             hint_chips: Vec::new(),
-            settings_tip: None,
             settings_scroll: 0,
+            settings_all: true,
             settings_scroll_max: 0,
             settings_rowh: 0,
             settings_page: 0,
@@ -3437,6 +3628,27 @@ impl Renderer {
         } else {
             theme
         }
+    }
+
+    /// Phase 5: the menu's shortcut hint, moved only as far as needed to
+    /// clear 4.5:1 on the menu surface in every theme.
+    fn menu_hint_ink(&self) -> (u8, u8, u8) {
+        crate::a11y::ensure_contrast(
+            self.muted_color((0x76, 0x82, 0x90)),
+            self.palette_fill((0x16, 0x1b, 0x22)),
+            4.5,
+        )
+    }
+
+    /// Phase 5: the OFF toggle track, moved only as far as needed to clear
+    /// 3:1 against the settings panel (non-text contrast). The ON track
+    /// already clears it; the knob still carries the state.
+    fn toggle_off_track(&self) -> (u8, u8, u8) {
+        crate::a11y::ensure_contrast(
+            self.surface((0x24, 0x2b, 0x34)),
+            self.surface((0x14, 0x19, 0x20)),
+            3.0,
+        )
     }
 
     fn chrome_fg(&self) -> (u8, u8, u8) {
@@ -4007,14 +4219,9 @@ impl Renderer {
             return key;
         }
         let base = Attrs::new().family(Family::Name(self.family.as_str()));
-        let ui_arabic = Attrs::new().family(Family::Name(UI_ARABIC_FAMILY));
         let ui_text = self.ui_text;
         // terminal rows: Arabic runs in the chosen Arabic font, if any
-        let term_arabic = self
-            .arabic_family
-            .as_deref()
-            .filter(|_| !ui_text)
-            .map(|f| Attrs::new().family(Family::Name(f)));
+        let term_arabic = self.arabic_family.as_deref().filter(|_| !ui_text);
         let bold_w = self.bold_weight;
         let rich: Vec<(&str, Attrs)> = segs
             .iter()
@@ -4033,20 +4240,20 @@ impl Renderer {
                 // Window chrome: Arabic runs in the proportional UI font.
                 // The terminal font's Arabic (Cascadia Code) is monospaced,
                 // so every letter is stretched to a full cell — fine on the
-                // grid, ugly in a menu. Terminal rows never take this path.
-                let runs = if ui_text || term_arabic.is_some() {
-                    ui_font_runs(&s.text)
+                // grid, ugly in a menu. Other scripts get their Windows UI
+                // font the same way. Terminal rows never take this path.
+                let runs = if ui_text {
+                    font_runs(&s.text, ui_family)
+                } else if let Some(family) = term_arabic {
+                    font_runs(&s.text, |c| is_arabic(c).then_some(family))
                 } else {
-                    vec![(0..s.text.len(), false)]
+                    vec![(0..s.text.len(), None)]
                 };
                 runs.into_iter()
-                    .map(|(r, arabic)| {
-                        let a = if arabic && ui_text {
-                            style(&ui_arabic, s, bold_w)
-                        } else if let (true, Some(t)) = (arabic, term_arabic.as_ref()) {
-                            style(t, s, bold_w)
-                        } else {
-                            style(&base, s, bold_w)
+                    .map(|(r, family)| {
+                        let a = match family {
+                            Some(f) => style(&Attrs::new().family(Family::Name(f)), s, bold_w),
+                            None => style(&base, s, bold_w),
                         };
                         (&s.text[r], a)
                     })
@@ -4100,6 +4307,50 @@ impl Renderer {
         } else {
             (self.ui_cell_h() + 18.0 * self.dpi_scale).max(42.0 * self.dpi_scale)
         }
+    }
+
+    /// The interface language changed: the same Han text may now need another
+    /// font (see [`ui_family`]), so no shaped run is reused.
+    pub fn language_changed(&mut self) {
+        self.cache_hot.clear();
+        self.cache_cold.clear();
+    }
+
+    /// Width of the widest of `labels`, bold as an active segment draws, plus
+    /// room so the text never touches the 1px border — which High Contrast
+    /// paints pure black, where a muted label would drop under 4.5:1.
+    fn segment_width(&mut self, labels: &[&str]) -> i32 {
+        let mut widest = 0;
+        for t in labels {
+            let seg = [Seg {
+                text: (*t).into(),
+                fg: (0, 0, 0),
+                style: ST_BOLD,
+            }];
+            widest = widest.max(self.ui_width(&seg));
+        }
+        widest + 16
+    }
+
+    /// Width of a run in the chrome's own font and size. A click asks for a
+    /// panel's layout while the terminal metrics are in force, and must get
+    /// the rects the panel was drawn with.
+    fn ui_width(&mut self, segs: &[Seg]) -> i32 {
+        let drawing_chrome = self.ui_text;
+        if !drawing_chrome {
+            self.use_ui_metrics(true);
+        }
+        let w = self.measure(segs, true).ceil() as i32;
+        if !drawing_chrome {
+            self.use_ui_metrics(false);
+        }
+        w
+    }
+
+    /// The horizontal scale that fits a one-line sentence into `room` pixels.
+    fn squeeze(&mut self, segs: &[Seg], room: i32) -> f32 {
+        let w = self.measure(segs, true);
+        (room.max(1) as f32 / w.max(1.0)).min(1.0)
     }
 
     /// Natural width of a run (shaping it into the cache if new).
@@ -4452,7 +4703,13 @@ impl Renderer {
                 cur_bytes = None;
             }
         }
+        // same rule as bidi_plan: isolation keeps a Default paragraph's direction
+        let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
+        let mut dir = dir;
         if let Some(map) = technical::isolate(&mut segs) {
+            if dir == ParagraphDir::Default {
+                dir = auto;
+            }
             for (_, start, finish) in &mut cell_bytes {
                 map.range(start, finish);
             }
@@ -6249,29 +6506,20 @@ impl Renderer {
         }
     }
 
-    /// UI/UX 3a: a row's control group starts 8px from its label's inner
-    /// edge, clamped inside the card — no dotted leader, no far-edge gap.
-    fn settings_group_x(&mut self, card: (i32, i32, i32), label: &str, gw: i32) -> i32 {
+    /// Every control group ends at the edge opposite its label, like the theme
+    /// tiles above and the footer button below, so the panel reads as two clean
+    /// columns whatever the label's length or language. Starting each group at
+    /// its label (UI/UX 3a), or at a shared label column, both left a ragged
+    /// edge: a long name or a wide group could not fit the column.
+    fn settings_group_x(&self, card: (i32, i32, i32), gw: i32) -> i32 {
         let (x, w, pad) = card;
-        // A cell-count estimate, not a shaped measure: the Arabic face falls
-        // back to the terminal font, and chrome must not move with it. The
-        // estimate keeps the group beside its label in both directions.
-        let lw = label.chars().count() as i32 * self.ui_cell_w() as i32;
-        let lx = crate::lang::lead_x(x, w, pad, lw);
-        let inner = if crate::lang::rtl() { lx } else { lx + lw };
-        let gx = if crate::lang::rtl() {
-            inner - 8 - gw
-        } else {
-            inner + 8
-        };
-        gx.clamp(x + pad, (x + w - pad - gw).max(x + pad))
+        crate::lang::trail_x(x, w, pad, gw).max(x + pad)
     }
 
     /// A two-button stepper row: [− value +] beside its label.
     fn settings_pair(
         &mut self,
         ry: i32,
-        row: i32,
         slot_w: i32,
         card: (i32, i32, i32),
         ctl: i32,
@@ -6280,7 +6528,7 @@ impl Renderer {
         if ry < 0 {
             return ((0, 0, 0, 0), (0, 0, 0, 0));
         }
-        let gx = self.settings_group_x(card, settings_row_label(row), ctl * 2 + slot_w);
+        let gx = self.settings_group_x(card, ctl * 2 + slot_w);
         (
             (gx, cy(ry), ctl, ctl),
             (gx + ctl + slot_w, cy(ry), ctl, ctl),
@@ -6291,7 +6539,6 @@ impl Renderer {
     fn settings_pill(
         &mut self,
         ry: i32,
-        row: i32,
         card: (i32, i32, i32),
         pill_w: i32,
         pill_h: i32,
@@ -6300,7 +6547,7 @@ impl Renderer {
         if ry < 0 {
             return (0, 0, 0, 0);
         }
-        let gx = self.settings_group_x(card, settings_row_label(row), pill_w);
+        let gx = self.settings_group_x(card, pill_w);
         (gx, pcy(ry), pill_w, pill_h)
     }
 
@@ -6309,7 +6556,6 @@ impl Renderer {
     fn settings_segs<const N: usize>(
         &mut self,
         ry: i32,
-        row: i32,
         sw: i32,
         card: (i32, i32, i32),
         ctl: i32,
@@ -6319,23 +6565,21 @@ impl Renderer {
             return [(0, 0, 0, 0); N];
         }
         let gw = sw * N as i32 + 6 * (N as i32 - 1);
-        let gx = self.settings_group_x(card, settings_row_label(row), gw);
+        let gx = self.settings_group_x(card, gw);
         std::array::from_fn(|i| (gx + i as i32 * (sw + 6), cy(ry), sw, ctl))
     }
 
     /// Geometry of every interactive element in the settings panel, computed
     /// once and shared by the renderer (draw) and the app (click hit-test) so
     /// they never disagree.
+    ///
+    /// The panel opens on [`BASIC_SETTINGS`]; the footer button shows the rest
+    /// and a search looks through every row either way.
     pub fn settings_layout(&mut self, fw: usize, fh: usize, query: &str) -> SettingsLayout {
         // UI/UX 3a/3b/3i: one row per setting, its control group placed right
         // beside its label (no dotted leader), rows grouped under headings,
         // and a search query hides every row whose label does not match.
         let pad = 24;
-        let w = span_in(
-            (self.ui_cell_w() * 52.0) as i32,
-            (430.0 * self.system_text_scale) as i32,
-            fw as i32 - 60,
-        );
         let search_h = (self.ui_cell_h() + 10.0) as i32;
         let head_h = (self.ui_cell_h() + 18.0 * self.dpi_scale) as i32 + search_h + 6;
         let foot_h = (self.ui_cell_h() + 18.0 * self.dpi_scale) as i32;
@@ -6343,7 +6587,15 @@ impl Renderer {
         let roomy = (self.ui_cell_h() + 12.0 * self.dpi_scale) as i32;
         let tight = (self.ui_cell_h() + 6.0 * self.dpi_scale) as i32;
         let q = query.trim().to_lowercase();
-        let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
+        // in any language: someone who types "font" into an Arabic panel
+        // still finds الخطّ
+        let matches = |r: i32| {
+            if q.is_empty() {
+                self.settings_all || BASIC_SETTINGS.contains(&r)
+            } else {
+                crate::lang::any_contains(|lang| settings_row_label_in(r, lang), &q)
+            }
+        };
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
         const ORDER: [i32; 41] = [
             -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
@@ -6360,22 +6612,85 @@ impl Renderer {
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
             1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0,
         ];
-        let visible: Vec<i32> = ORDER
-            .iter()
-            .copied()
-            .filter(|&r| matches(settings_row_label(r)))
-            .collect();
+        let visible: Vec<i32> = ORDER.iter().copied().filter(|&r| matches(r)).collect();
         let show_headings = q.is_empty();
-        let n_heads = if show_headings { 4 } else { 0 };
+        let group_of = |r: i32| if r < 0 { 0 } else { GROUP_OF[r as usize] };
+        let n_heads = if show_headings {
+            (0..4)
+                .filter(|g| visible.iter().any(|&r| group_of(r) == *g))
+                .count()
+        } else {
+            0
+        };
         let slots = (visible.len() + n_heads).max(1) as i32;
         let theme_h = (self.ui_cell_h() * 1.3) as i32 + 14;
         let room = fh as i32 - bar - 24 - head_h - 6 - theme_h - foot_h;
         let rowh = (room / slots).clamp(tight, roomy);
         let ctl = rowh - 4;
+        // Every segment is as wide as its widest label in this language.
+        let bell_w = self.segment_width(&bell_labels());
+        let appear_w = self.segment_width(&appearance_labels());
+        let newtab_w = self.segment_width(&newtab_labels());
+        let startup_w = self.segment_width(&startup_labels());
+        let unfocused_w = self.segment_width(&unfocused_labels());
+        let title_mode_w = self.segment_width(&title_mode_labels());
+        let digit_shaping_w = self.segment_width(&digit_shaping_labels());
+        let pill_w = (self.ui_cell_w() * 4.2) as i32;
+        let pill_h = ctl - 8;
+        let name_w = (self.ui_cell_w() * 17.0) as i32;
+        // A stepper's slot holds the widest value its row can show, measured:
+        // four cells cut the bold "100%" to "10…" in a wider UI font.
+        let size_slot = ((self.ui_cell_w() * 4.0) as i32).max(self.segment_width(&STEPPER_WIDEST));
+        let scroll_slot =
+            ((self.ui_cell_w() * 5.0) as i32).max(self.segment_width(&[COUNT_WIDEST]));
+        let pad_slot = size_slot;
+        let op_slot = ((self.ui_cell_w() * 5.0) as i32).max(size_slot);
+        let shell_w = (self.ui_cell_w() * 12.0) as i32;
+        // The panel widens until the longest label and its control fit on
+        // one line: German and Greek need far more than Arabic or English.
+        // Every row counts, searched for or not, so typing never resizes it.
+        let segs = |sw: i32, n: i32| sw * n + 6 * (n - 1);
+        let group_w = |r: i32| match r {
+            0 | 2 | 24 | 27 => name_w + ctl * 2,
+            1 | 16 | 22 | 23 | 26 | 31 | 34 | 35 | 37 | 38 => size_slot + ctl * 2,
+            3 => segs(ctl, 3),
+            5 | 18 => scroll_slot + ctl * 2,
+            6 => pad_slot + ctl * 2,
+            7 => op_slot + ctl * 2,
+            10 => segs(bell_w, 3),
+            12 => shell_w + ctl * 2,
+            15 => segs(appear_w, 3),
+            19 => segs(newtab_w, 2),
+            20 => segs(startup_w, 3),
+            25 => segs(unfocused_w, 2),
+            36 => segs(title_mode_w, 3),
+            39 => segs(digit_shaping_w, 3),
+            _ => pill_w,
+        };
+        let mut need = 0;
+        for r in 0..40 {
+            let label = self.segment_width(&[settings_row_label_in(r, crate::lang::get())]);
+            need = need.max(label + group_w(r));
+        }
+        let sb_w = self.segment_width(&[&shortcuts_label()]) + 8;
+        let lb_w = self.segment_width(&[&language_label()]) + 8;
+        let title_w = self.segment_width(&[crate::lang::tr("الإعدادات", "Settings")]);
+        let more_w = self.segment_width(&[settings_more_label(true), settings_more_label(false)]);
+        let hint_w = self.segment_width(&[settings_hint()]);
+        need = need
+            .max(title_w + sb_w + 8 + lb_w)
+            .max(hint_w + more_w + 24)
+            + pad * 2;
+        let w = span_in(
+            ((self.ui_cell_w() * 52.0) as i32).max(need),
+            (430.0 * self.system_text_scale) as i32,
+            fw as i32 - 60,
+        );
         let n_tiles = gallery().len().max(1) as i32;
         // the gallery keeps the old far-edge grammar with a FIXED label
         // reserve: its tiles must not resize with the terminal's Arabic face
-        let label_reserve = (self.ui_cell_w() * 6.0) as i32;
+        let label_reserve = ((self.ui_cell_w() * 6.0) as i32)
+            .max(self.segment_width(&[crate::lang::tr("المظهر", "Theme")]));
         let tile_w = ((w - pad * 2 - label_reserve - 6 * (n_tiles - 1)) / n_tiles).max(30);
         let tile_h = (self.ui_cell_h() * 1.3) as i32;
         // The ledger scrolls instead of shrinking: the card is capped to the
@@ -6406,8 +6721,6 @@ impl Renderer {
         let scroll = self.settings_scroll;
 
         // header: the two buttons at the reading edge, then the search field
-        let sb_w = (self.ui_cell_w() * 12.0) as i32;
-        let lb_w = (self.ui_cell_w() * 9.0) as i32;
         let hb_h = (self.ui_cell_h() + 8.0) as i32;
         // the header buttons sit at the edge OPPOSITE the title, so the two
         // never collide in either direction
@@ -6419,6 +6732,19 @@ impl Renderer {
         let shortcuts_btn = (hx, y + 10, sb_w, hb_h);
         let lang_btn = (hx + sb_w + 8, y + 10, lb_w, hb_h);
         let search = (x + pad, y + head_h - search_h - 4, w - pad * 2, search_h);
+        // the "more settings" button: the footer's far edge, gone while a
+        // search is already showing every row
+        let more_btn = if q.is_empty() {
+            let seg = [Seg::plain(
+                settings_more_label(self.settings_all),
+                (0, 0, 0),
+            )];
+            let bw = self.ui_width(&seg) + 24;
+            let bh = (foot_h - 14).min(hb_h);
+            (crate::lang::trail_x(x, w, pad, bw), y + h - bh - 7, bw, bh)
+        } else {
+            (0, 0, 0, 0)
+        };
 
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
@@ -6426,7 +6752,7 @@ impl Renderer {
         let mut row_y = [-1i32; 40];
         let mut theme_y = -1i32;
         for &r in &visible {
-            let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
+            let g = group_of(r);
             if show_headings && g != last_group {
                 let hy = y + head_h + 6 + rowh * slot - scroll;
                 // a heading scrolls with its rows and hides once it leaves the
@@ -6449,19 +6775,7 @@ impl Renderer {
             slot += 1;
         }
         let cy = |ry: i32| ry + (rowh - ctl) / 2;
-        let pill_w = (self.ui_cell_w() * 4.2) as i32;
-        let pill_h = ctl - 8;
         let pcy = |ry: i32| ry + (rowh - pill_h) / 2;
-        let name_w = (self.ui_cell_w() * 17.0) as i32;
-        let size_slot = (self.ui_cell_w() * 4.0) as i32;
-        let scroll_slot = (self.ui_cell_w() * 5.0) as i32;
-        let pad_slot = (self.ui_cell_w() * 4.0) as i32;
-        let op_slot = (self.ui_cell_w() * 5.0) as i32;
-        let shell_w = (self.ui_cell_w() * 12.0) as i32;
-        let seg_cells = if crate::lang::rtl() { 4.6 } else { 7.2 };
-        let seg_w = (self.ui_cell_w() * seg_cells) as i32;
-        let appear_cells = if crate::lang::rtl() { 6.5 } else { 8.0 };
-        let appear_w = (self.ui_cell_w() * appear_cells) as i32;
         // hidden rows keep zero rects so no hit test can reach them
         let theme_tiles: Vec<Rect> = if theme_y < 0 {
             Vec::new()
@@ -6482,137 +6796,60 @@ impl Renderer {
         // so it centers with `cy`: centering it with `pcy` left it 4px low
         // and closed the gap to the next row, which fit-scaling then rounded
         // into an overlap once the ledger grew to 24 rows.
-        let font_prev = self.settings_pill(row_y[0], 0, card, name_w + ctl * 2, ctl, cy);
+        let font_prev = self.settings_pill(row_y[0], card, name_w + ctl * 2, ctl, cy);
         let font_next = (0, 0, 0, 0);
-        let (size_minus, size_plus) = self.settings_pair(row_y[1], 1, size_slot, card, ctl, cy);
-        let arabic_prev = self.settings_pill(row_y[2], 2, card, name_w + ctl * 2, ctl, cy);
+        let (size_minus, size_plus) = self.settings_pair(row_y[1], size_slot, card, ctl, cy);
+        let arabic_prev = self.settings_pill(row_y[2], card, name_w + ctl * 2, ctl, cy);
         let arabic_next = (0, 0, 0, 0);
-        let cursor_btns = self.settings_segs(row_y[3], 3, ctl, card, ctl, cy);
-        let blink_toggle = self.settings_pill(row_y[4], 4, card, pill_w, pill_h, pcy);
-        let (scroll_minus, scroll_plus) =
-            self.settings_pair(row_y[5], 5, scroll_slot, card, ctl, cy);
-        let (pad_minus, pad_plus) = self.settings_pair(row_y[6], 6, pad_slot, card, ctl, cy);
-        let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], 7, op_slot, card, ctl, cy);
-        let copy_toggle = self.settings_pill(row_y[8], 8, card, pill_w, pill_h, pcy);
-        let liga_toggle = self.settings_pill(row_y[9], 9, card, pill_w, pill_h, pcy);
-        let bell_btns = self.settings_segs(row_y[10], 10, seg_w, card, ctl, cy);
-        let notif_toggle = self.settings_pill(row_y[11], 11, card, pill_w, pill_h, pcy);
-        let shell_prev = self.settings_pill(row_y[12], 12, card, shell_w + ctl * 2, ctl, cy);
+        let cursor_btns = self.settings_segs(row_y[3], ctl, card, ctl, cy);
+        let blink_toggle = self.settings_pill(row_y[4], card, pill_w, pill_h, pcy);
+        let (scroll_minus, scroll_plus) = self.settings_pair(row_y[5], scroll_slot, card, ctl, cy);
+        let (pad_minus, pad_plus) = self.settings_pair(row_y[6], pad_slot, card, ctl, cy);
+        let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], op_slot, card, ctl, cy);
+        let copy_toggle = self.settings_pill(row_y[8], card, pill_w, pill_h, pcy);
+        let liga_toggle = self.settings_pill(row_y[9], card, pill_w, pill_h, pcy);
+        let bell_btns = self.settings_segs(row_y[10], bell_w, card, ctl, cy);
+        let notif_toggle = self.settings_pill(row_y[11], card, pill_w, pill_h, pcy);
+        let shell_prev = self.settings_pill(row_y[12], card, shell_w + ctl * 2, ctl, cy);
         let shell_next = (0, 0, 0, 0);
-        let bar_toggle = self.settings_pill(row_y[13], 13, card, pill_w, pill_h, pcy);
-        let close_toggle = self.settings_pill(row_y[14], 14, card, pill_w, pill_h, pcy);
-        let appearance_btns = self.settings_segs(row_y[15], 15, appear_w, card, ctl, cy);
+        let bar_toggle = self.settings_pill(row_y[13], card, pill_w, pill_h, pcy);
+        let close_toggle = self.settings_pill(row_y[14], card, pill_w, pill_h, pcy);
+        let appearance_btns = self.settings_segs(row_y[15], appear_w, card, ctl, cy);
         // Tier-1 rows: steppers reuse the size/scroll slots, the new-tab and
         // startup rows reuse the segment grammar (2 and 3 wide).
         let (wheel_speed_minus, wheel_speed_plus) =
-            self.settings_pair(row_y[16], 16, size_slot, card, ctl, cy);
-        let trim_toggle = self.settings_pill(row_y[17], 17, card, pill_w, pill_h, pcy);
-        let (paste_minus, paste_plus) =
-            self.settings_pair(row_y[18], 18, scroll_slot, card, ctl, cy);
-        // Size the new-tab and startup segments to their widest label (bold,
-        // as the active segment draws) plus padding, so the text never spills
-        // onto the 1px border — which High Contrast paints pure black, where
-        // a muted label would drop under 4.5:1. Measuring the real strings
-        // covers both languages without guessed cell counts.
-        let newtab_names = [
-            crate::lang::tr("النهاية", "End"),
-            crate::lang::tr("بعد الحالي", "After current"),
-        ];
-        let mut newtab_w = 0i32;
-        for t in newtab_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            newtab_w = newtab_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let newtab_btns = self.settings_segs(row_y[19], 19, newtab_w + 16, card, ctl, cy);
-        let startup_names = [
-            crate::lang::tr("عادي", "Normal"),
-            crate::lang::tr("مكبّر", "Maximized"),
-            crate::lang::tr("ملء الشاشة", "Fullscreen"),
-        ];
-        let mut startup_w = 0i32;
-        for t in startup_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            startup_w = startup_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let startup_btns = self.settings_segs(row_y[20], 20, startup_w + 16, card, ctl, cy);
-        let topmost_toggle = self.settings_pill(row_y[21], 21, card, pill_w, pill_h, pcy);
-        let (dim_minus, dim_plus) = self.settings_pair(row_y[22], 22, size_slot, card, ctl, cy);
-        let (thick_minus, thick_plus) = self.settings_pair(row_y[23], 23, size_slot, card, ctl, cy);
+            self.settings_pair(row_y[16], size_slot, card, ctl, cy);
+        let trim_toggle = self.settings_pill(row_y[17], card, pill_w, pill_h, pcy);
+        let (paste_minus, paste_plus) = self.settings_pair(row_y[18], scroll_slot, card, ctl, cy);
+        let newtab_btns = self.settings_segs(row_y[19], newtab_w, card, ctl, cy);
+        let startup_btns = self.settings_segs(row_y[20], startup_w, card, ctl, cy);
+        let topmost_toggle = self.settings_pill(row_y[21], card, pill_w, pill_h, pcy);
+        let (dim_minus, dim_plus) = self.settings_pair(row_y[22], size_slot, card, ctl, cy);
+        let (thick_minus, thick_plus) = self.settings_pair(row_y[23], size_slot, card, ctl, cy);
         // Batch-3 rows: the colour and startup-directory rows reuse the
         // dropdown pill grammar (font/shell); the unfocused-cursor row is a
         // two-segment choice; the border row is a stepper.
-        let cursor_color_btn = self.settings_pill(row_y[24], 24, card, name_w + ctl * 2, ctl, cy);
-        let unfocused_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("مفرّغ", "Hollow"),
-        ];
-        let mut unfocused_w = 0i32;
-        for t in unfocused_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            unfocused_w = unfocused_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let unfocused_btns = self.settings_segs(row_y[25], 25, unfocused_w + 16, card, ctl, cy);
-        let (border_minus, border_plus) =
-            self.settings_pair(row_y[26], 26, size_slot, card, ctl, cy);
-        let startup_dir_btn = self.settings_pill(row_y[27], 27, card, name_w + ctl * 2, ctl, cy);
-        let mid_paste_toggle = self.settings_pill(row_y[28], 28, card, pill_w, pill_h, pcy);
-        let hide_mouse_toggle = self.settings_pill(row_y[29], 29, card, pill_w, pill_h, pcy);
-        let bold_bright_toggle = self.settings_pill(row_y[30], 30, card, pill_w, pill_h, pcy);
+        let cursor_color_btn = self.settings_pill(row_y[24], card, name_w + ctl * 2, ctl, cy);
+        let unfocused_btns = self.settings_segs(row_y[25], unfocused_w, card, ctl, cy);
+        let (border_minus, border_plus) = self.settings_pair(row_y[26], size_slot, card, ctl, cy);
+        let startup_dir_btn = self.settings_pill(row_y[27], card, name_w + ctl * 2, ctl, cy);
+        let mid_paste_toggle = self.settings_pill(row_y[28], card, pill_w, pill_h, pcy);
+        let hide_mouse_toggle = self.settings_pill(row_y[29], card, pill_w, pill_h, pcy);
+        let bold_bright_toggle = self.settings_pill(row_y[30], card, pill_w, pill_h, pcy);
         let (contrast_minus, contrast_plus) =
-            self.settings_pair(row_y[31], 31, size_slot, card, ctl, cy);
-        let alt_scroll_toggle = self.settings_pill(row_y[32], 32, card, pill_w, pill_h, pcy);
-        let focus_mouse_toggle = self.settings_pill(row_y[33], 33, card, pill_w, pill_h, pcy);
+            self.settings_pair(row_y[31], size_slot, card, ctl, cy);
+        let alt_scroll_toggle = self.settings_pill(row_y[32], card, pill_w, pill_h, pcy);
+        let focus_mouse_toggle = self.settings_pill(row_y[33], card, pill_w, pill_h, pcy);
         let (startup_cols_minus, startup_cols_plus) =
-            self.settings_pair(row_y[34], 34, size_slot, card, ctl, cy);
+            self.settings_pair(row_y[34], size_slot, card, ctl, cy);
         let (startup_rows_minus, startup_rows_plus) =
-            self.settings_pair(row_y[35], 35, size_slot, card, ctl, cy);
-        let title_mode_names = [
-            crate::lang::tr("مجلد", "Folder"),
-            crate::lang::tr("أمر", "Command"),
-            crate::lang::tr("صدفة", "Shell"),
-        ];
-        let mut title_mode_w = 0i32;
-        for t in title_mode_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            title_mode_w = title_mode_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let title_mode_btns = self.settings_segs(row_y[36], 36, title_mode_w + 16, card, ctl, cy);
+            self.settings_pair(row_y[35], size_slot, card, ctl, cy);
+        let title_mode_btns = self.settings_segs(row_y[36], title_mode_w, card, ctl, cy);
         let (line_height_minus, line_height_plus) =
-            self.settings_pair(row_y[37], 37, size_slot, card, ctl, cy);
+            self.settings_pair(row_y[37], size_slot, card, ctl, cy);
         let (bold_weight_minus, bold_weight_plus) =
-            self.settings_pair(row_y[38], 38, size_slot, card, ctl, cy);
-        let digit_shaping_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("عربي", "Arabic"),
-            crate::lang::tr("سياق", "Context"),
-        ];
-        let mut digit_shaping_w = 0i32;
-        for t in digit_shaping_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            digit_shaping_w = digit_shaping_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let digit_shaping_btns =
-            self.settings_segs(row_y[39], 39, digit_shaping_w + 16, card, ctl, cy);
+            self.settings_pair(row_y[38], size_slot, card, ctl, cy);
+        let digit_shaping_btns = self.settings_segs(row_y[39], digit_shaping_w, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6622,6 +6859,7 @@ impl Renderer {
             headings,
             shortcuts_btn,
             lang_btn,
+            more_btn,
             theme_tiles,
             font_label_y: row_y[0],
             font_prev,
@@ -6773,6 +7011,7 @@ impl Renderer {
             vec![lay.startup_dir_btn],
             vec![lay.startup_cols_minus, lay.startup_cols_plus],
             vec![lay.startup_rows_minus, lay.startup_rows_plus],
+            vec![lay.more_btn],
             vec![lay.shortcuts_btn, lay.lang_btn],
         ] {
             out.extend(rects.into_iter().filter(|r| r.2 > 0 && r.3 > 0));
@@ -6844,19 +7083,13 @@ impl Renderer {
             c4(edge_c, 255),
         );
 
-        // the shortcuts-editor and language buttons (header, far edge). The
-        // language button is written in the language it switches TO, so a
-        // reader of either one can find the way back.
-        let other = crate::lang::get().other().native_name().to_string();
+        // the shortcuts-editor and language buttons (header, far edge)
         for (rect, text) in [
-            (
-                lay.shortcuts_btn,
-                crate::lang::chevron_label(crate::lang::tr("الاختصارات", "Shortcuts")),
-            ),
-            (lay.lang_btn, other),
+            (lay.shortcuts_btn, shortcuts_label()),
+            (lay.lang_btn, language_label()),
         ] {
             let (bx, by, bw, bh) = rect;
-            // UI/UX 3g: the language switch reads as its own control, not a
+            // UI/UX 3g: the language button reads as its own control, not a
             // tab: lighter fill and a muted border than the shortcuts button
             let (fill, edge) = if rect == lay.lang_btn {
                 (self.surface((0x1c, 0x21, 0x28)), muted_c)
@@ -6934,12 +7167,26 @@ impl Renderer {
             }
         }
 
+        let controls = self.settings_focusables(fw, fh, v.query);
+        let rowh = lay.rowh;
         // row label at the reading edge; returns its INNER edge, where the
         // leader dots must stop (its left in Arabic, its right in English)
         let label = |r: &mut Self, out: &mut Vec<Vertex>, text: &str, row_top: i32| -> i32 {
             if row_top < 0 {
                 return -1; // filtered out by the search query
             }
+            // The panel is sized so every label fits beside its control. In
+            // a window too narrow for that the label is cut, never drawn
+            // over the control.
+            let group = controls
+                .iter()
+                .filter(|c| c.1 >= row_top && c.1 < row_top + rowh)
+                .fold(None, |span: Option<(i32, i32)>, c| {
+                    let (lo, hi) = span.unwrap_or((c.0, c.0 + c.2));
+                    Some((lo.min(c.0), hi.max(c.0 + c.2)))
+                })
+                .map_or(0, |(lo, hi)| hi - lo + 8);
+            let text = r.guard_label(text, (w - pad * 2 - group).max(0) as f32);
             let seg = [Seg::plain(text, muted_c)];
             let lw = r.measure(&seg, true).ceil() as i32;
             let lx = crate::lang::lead_x(x, w, pad, lw);
@@ -6950,8 +7197,7 @@ impl Renderer {
                 lx + lw
             }
         };
-        // UI/UX 3a: the dotted leader is gone — each control group now sits
-        // beside its label, so there is no gap to tie together. Kept as a
+        // UI/UX 3a: the dotted leader is gone. Kept as a
         // no-op so the row blocks read unchanged.
         let leader = |out: &mut Vec<Vertex>, group: &[Rect], label_edge: i32, row_top: i32| {
             let _ = (out, group, label_edge, row_top, dot_c);
@@ -7004,24 +7250,21 @@ impl Renderer {
                 );
             }
         }
-        // UI/UX 3h: the selected scheme's name under its tile
-        if let Some(i) = v.theme {
-            if let (Some(t), Some(&(tx, ty, tw2, th))) = (all.get(i), lay.theme_tiles.get(i)) {
-                let seg = [Seg::plain(
-                    t.name,
-                    if self.high_contrast { fg_c } else { muted_c },
-                )];
-                let lw = self.measure(&seg, true);
-                self.draw_run(
-                    &seg,
-                    true,
-                    out,
-                    whole,
-                    (tx + tw2 / 2) as f32 - lw / 2.0,
-                    ty + th + 2,
-                    1.0,
-                );
-            }
+        // The selected scheme's name, on the heading's line above the tiles.
+        // Under the tile (UI/UX 3h) it had no room of its own and was drawn
+        // over the Font row.
+        if let Some((name_y, t)) = v
+            .theme
+            .and_then(|i| all.get(i))
+            .and_then(|t| Some((lay.theme_name_y()?, t)))
+        {
+            let seg = [Seg::plain(
+                t.name,
+                if self.high_contrast { fg_c } else { muted_c },
+            )];
+            let lw = self.measure(&seg, true).ceil() as i32;
+            let nx = crate::lang::trail_x(x, w, pad, lw);
+            self.draw_run(&seg, true, out, whole, nx as f32, name_y + 2, 1.0);
         }
 
         let draw_btn = |r: &mut Self, out: &mut Vec<Vertex>, rect: Rect, glyph: &str| {
@@ -7110,12 +7353,14 @@ impl Renderer {
                 let tx = (rect.0 + 6).max(rect.0 + rect.2 - 6 - lw);
                 r.draw_run(&seg, true, out, whole, tx as f32, rect.1 + 3, 1.0);
             };
+        // Phase 5: the OFF track clears 3:1 against the panel in every theme.
+        let off_track = self.toggle_off_track();
         let draw_toggle = |out: &mut Vec<Vertex>, rect: Rect, on: bool| {
             if rect.2 == 0 || rect.3 == 0 {
                 return;
             }
             let (gx, gy, gw, gh) = rect;
-            let track = if on { focus_c } else { ctl_c };
+            let track = if on { focus_c } else { off_track };
             bordered(out, rect, track, if on { focus_c } else { edge_c });
             let knob = gh - 8;
             let kx = if on { gx + gw - knob - 4 } else { gx + 4 };
@@ -7178,6 +7423,9 @@ impl Renderer {
         );
         leader(out, &lay.cursor_btns, ll, lay.cursor_label_y);
         for (i, &(bx, by, bw, bh)) in lay.cursor_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = crate::config::CursorStyle::ALL[i] == v.cursor;
             bordered(
                 out,
@@ -7306,12 +7554,11 @@ impl Renderer {
             lay.bell_label_y,
         );
         leader(out, &lay.bell_btns, ll, lay.bell_label_y);
-        let names = [
-            crate::lang::tr("صامت", "Silent"),
-            crate::lang::tr("صوت", "Sound"),
-            crate::lang::tr("تنبيه", "Alert"),
-        ];
+        let names = bell_labels();
         for (i, &(bx, by, bw, bh)) in lay.bell_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = BELL_SEGMENTS[i] == v.bell;
             bordered(
                 out,
@@ -7394,6 +7641,9 @@ impl Renderer {
         );
         leader(out, &lay.appearance_btns, ll, lay.appearance_label_y);
         for (i, &(bx, by, bw, bh)) in lay.appearance_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let mode = crate::theme::APPEARANCE_SEGMENTS[i];
             let active = v.appearance == Some(mode);
             bordered(
@@ -7487,12 +7737,12 @@ impl Renderer {
             lay.newtab_label_y,
         );
         leader(out, &lay.newtab_btns, ll, lay.newtab_label_y);
-        let newtab_names = [
-            crate::lang::tr("النهاية", "End"),
-            crate::lang::tr("بعد الحالي", "After current"),
-        ];
+        let newtab_names = newtab_labels();
         let newtab_active = usize::from(v.new_tab_after_current);
         for (i, &(bx, by, bw, bh)) in lay.newtab_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == newtab_active;
             bordered(
                 out,
@@ -7526,12 +7776,11 @@ impl Renderer {
             lay.startup_label_y,
         );
         leader(out, &lay.startup_btns, ll, lay.startup_label_y);
-        let startup_names = [
-            crate::lang::tr("عادي", "Normal"),
-            crate::lang::tr("مكبّر", "Maximized"),
-            crate::lang::tr("ملء الشاشة", "Fullscreen"),
-        ];
+        let startup_names = startup_labels();
         for (i, &(bx, by, bw, bh)) in lay.startup_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = crate::config::StartupMode::ALL[i] == v.startup_mode;
             bordered(
                 out,
@@ -7634,12 +7883,12 @@ impl Renderer {
             lay.unfocused_label_y,
         );
         leader(out, &lay.unfocused_btns, ll, lay.unfocused_label_y);
-        let unfocused_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("مفرّغ", "Hollow"),
-        ];
+        let unfocused_names = unfocused_labels();
         let unfocused_active = usize::from(v.unfocused_hollow);
         for (i, &(bx, by, bw, bh)) in lay.unfocused_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == unfocused_active;
             bordered(
                 out,
@@ -7835,12 +8084,11 @@ impl Renderer {
             lay.title_mode_label_y,
         );
         leader(out, &lay.title_mode_btns, ll, lay.title_mode_label_y);
-        let title_mode_names = [
-            crate::lang::tr("مجلد", "Folder"),
-            crate::lang::tr("أمر", "Command"),
-            crate::lang::tr("صدفة", "Shell"),
-        ];
+        let title_mode_names = title_mode_labels();
         for (i, &(bx, by, bw, bh)) in lay.title_mode_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == v.title_mode;
             bordered(
                 out,
@@ -7922,12 +8170,11 @@ impl Renderer {
             lay.digit_shaping_label_y,
         );
         leader(out, &lay.digit_shaping_btns, ll, lay.digit_shaping_label_y);
-        let digit_shaping_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("عربي", "Arabic"),
-            crate::lang::tr("سياق", "Context"),
-        ];
+        let digit_shaping_names = digit_shaping_labels();
         for (i, &(bx, by, bw, bh)) in lay.digit_shaping_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == v.digit_shaping;
             bordered(
                 out,
@@ -7958,13 +8205,13 @@ impl Renderer {
             out,
             whole,
             x + pad,
-            y + h - (self.cell_h as i32 + 24),
+            y + h - (self.cell_h as i32 + 18),
             w - pad * 2,
             1,
             c4(edge_c, 255),
         );
         let hint = [Seg::plain(
-            crate::lang::tr("انقر للتغيير · Esc للإغلاق", "Click to change · Esc closes"),
+            settings_hint(),
             self.muted_color((0x9a, 0xa4, 0xb2)),
         )];
         let fw2 = self.measure(&hint, true);
@@ -7977,9 +8224,21 @@ impl Renderer {
             y + h - (self.cell_h as i32 + 14),
             1.0,
         );
-        // UI/UX 3d: the full shell command as a tooltip over its button
-        if let Some((tx, full)) = self.settings_tip.clone() {
-            self.draw_title_tip(out, whole, fw, tx, &full);
+        if lay.more_btn.2 > 0 {
+            let (bx, by, bw, bh) = lay.more_btn;
+            push_rect(out, whole, bx - 1, by - 1, bw + 2, bh + 2, c4(edge_c, 255));
+            push_rect(out, whole, bx, by, bw, bh, c4(ctl_c, 255));
+            let seg = [Seg::plain(settings_more_label(self.settings_all), fg_c)];
+            let lw = self.measure(&seg, true);
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                bx as f32 + (bw as f32 - lw) / 2.0,
+                by + (bh - self.cell_h as i32) / 2,
+                1.0,
+            );
         }
         // UI/UX 3c/3d: the open choice dropdown, opaque above the ledger
         if let Some(m) = &v.menu {
@@ -8298,7 +8557,8 @@ impl Renderer {
             ),
         };
         let seg = [Seg::plain(text, color)];
-        let fw2 = self.measure(&seg, true);
+        let fit = self.squeeze(&seg, w - pad * 2);
+        let fw2 = self.measure(&seg, true) * fit;
         self.draw_run(
             &seg,
             true,
@@ -8306,7 +8566,7 @@ impl Renderer {
             whole,
             crate::lang::lead_x(x, w, pad, fw2.ceil() as i32) as f32,
             y + h - (self.cell_h as i32 + 14),
-            1.0,
+            fit,
         );
         self.restore_panel(saved_panel);
     }
@@ -8445,7 +8705,7 @@ impl Renderer {
             if picked {
                 self.palette_sel_text((0xa8, 0xb8, 0xc8))
             } else {
-                self.muted_color((0x76, 0x82, 0x90))
+                self.menu_hint_ink()
             },
         )];
         self.draw_run(
@@ -8507,6 +8767,19 @@ impl Renderer {
             c4(self.palette_fill((0x16, 0x1b, 0x22)), 255),
         );
         for &(idx, rect @ (rx, ry, rw, rh)) in &layout.rows {
+            // Phase 4a: a divider is a hairline, never a selected row.
+            if rows[idx].separator {
+                push_rect(
+                    out,
+                    layout.card,
+                    rx + inset,
+                    ry + rh / 2,
+                    (rw - inset * 2).max(0),
+                    1,
+                    c4(self.edge_color((0x3d, 0x44, 0x4d)), 255),
+                );
+                continue;
+            }
             let picked = idx == sel;
             if picked {
                 push_rect(
@@ -8532,12 +8805,20 @@ impl Renderer {
             let hint_w = self.draw_row_hint(out, &rows[idx].hint, rect, hint_x, picked);
             let room = (rw - inset * 2 - hint_w).max(0) as f32;
             let label = self.guard_label(&rows[idx].label, room);
+            // Phase 4b: the destructive ink clears 4.5:1 on the menu
+            // surface in every theme (a11y::ensure_contrast moves it).
+            let ground = self.palette_fill((0x16, 0x1b, 0x22));
+            let normal = if rows[idx].destructive {
+                crate::a11y::ensure_contrast((0xf8, 0x51, 0x49), ground, 4.5)
+            } else {
+                self.chrome_fg_or((0xc9, 0xd1, 0xd9))
+            };
             let seg = [Seg {
                 text: label,
                 fg: if picked {
                     self.palette_sel_text((0xf0, 0xf6, 0xfc))
                 } else {
-                    self.chrome_fg_or((0xc9, 0xd1, 0xd9))
+                    normal
                 },
                 style: 0,
             }];
@@ -8655,19 +8936,21 @@ impl Renderer {
             format!("{query}│")
         };
         let query_text = self.guard_label(&query_text, (qw - inset * 2).max(0) as f32);
+        let query_seg = [Seg::plain(
+            query_text,
+            if query.is_empty() {
+                self.muted_color((0x8b, 0x94, 0x9e))
+            } else {
+                self.card_ink()
+            },
+        )];
+        let query_w = self.measure(&query_seg, true).ceil() as i32;
         self.draw_run(
-            &[Seg::plain(
-                query_text,
-                if query.is_empty() {
-                    self.muted_color((0x8b, 0x94, 0x9e))
-                } else {
-                    self.card_ink()
-                },
-            )],
+            &query_seg,
             true,
             out,
             layout.query,
-            (qx + inset) as f32,
+            crate::lang::lead_x(qx, qw, inset, query_w) as f32,
             qy + (qh - self.cell_h as i32) / 2,
             1.0,
         );
@@ -8683,33 +8966,36 @@ impl Renderer {
                     rh - 2,
                     c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255),
                 );
-                push_rect(out, layout.card, rx, ry + 1, 3, rh - 2, c4(accent, 255));
+                let bar = crate::lang::lead_x(rx, rw, 0, 3);
+                push_rect(out, layout.card, bar, ry + 1, 3, rh - 2, c4(accent, 255));
             }
-            // the palette lists left to right: its shortcut goes at the right
+            // the name at the reading edge, its shortcut at the other one
             let gap = (16.0 * self.dpi_scale) as i32;
             let hw = self.hint_width(&rows[idx].hint);
             let hint_w = self.draw_row_hint(
                 out,
                 &rows[idx].hint,
                 rect,
-                rx + rw - inset - hw + gap,
+                crate::lang::trail_x(rx, rw, inset, hw - gap),
                 picked,
             );
             let text = self.guard_label(&rows[idx].label, (rw - inset * 2 - hint_w).max(0) as f32);
+            let seg = [Seg {
+                text,
+                fg: if picked {
+                    self.palette_sel_text((0xf0, 0xf6, 0xfc))
+                } else {
+                    self.chrome_fg_or((0xad, 0xb7, 0xc3))
+                },
+                style: if picked { ST_BOLD } else { 0 },
+            }];
+            let label_w = self.measure(&seg, true).ceil() as i32;
             self.draw_run(
-                &[Seg {
-                    text,
-                    fg: if picked {
-                        self.palette_sel_text((0xf0, 0xf6, 0xfc))
-                    } else {
-                        self.chrome_fg_or((0xad, 0xb7, 0xc3))
-                    },
-                    style: if picked { ST_BOLD } else { 0 },
-                }],
+                &seg,
                 true,
                 out,
                 rect,
-                (rx + inset) as f32,
+                crate::lang::lead_x(rx, rw, inset, label_w) as f32,
                 ry + (rh - self.cell_h as i32) / 2,
                 1.0,
             );
@@ -8720,13 +9006,19 @@ impl Renderer {
             palette_hint(rows.len())
         };
         let hint = self.guard_label(&hint, (layout.footer.2 - inset * 2).max(0) as f32);
-        // Keep shortcut keys in reading order; Arabic labels still shape
-        // as RTL runs inside this left-to-right instruction line.
+        // In the interface's own direction, so each key sits before what it
+        // does: an Arabic line forced left to right read "تشغيل Esc إغلاق".
         let hint = [Seg::plain(hint, self.muted_color((0x9a, 0xa6, 0xb5)))];
-        let key = self.ensure_shaped_dir(&hint, true, true);
-        let hint_y = layout.footer.1 + (layout.footer.3 - self.cell_h as i32).max(0) / 2;
-        let hint_x = (layout.footer.0 + inset) as f32;
-        self.draw_key(key, out, layout.footer, hint_x, hint_y, 1.0);
+        let hint_w = self.measure(&hint, true).ceil() as i32;
+        self.draw_run(
+            &hint,
+            true,
+            out,
+            layout.footer,
+            crate::lang::lead_x(layout.footer.0, layout.footer.2, inset, hint_w) as f32,
+            layout.footer.1 + (layout.footer.3 - self.cell_h as i32).max(0) / 2,
+            1.0,
+        );
         self.metrics = saved_metrics;
         (self.cell_w, self.cell_h) = saved_cells;
     }
@@ -9196,7 +9488,9 @@ impl Renderer {
         let seg = [Seg::plain(text, (0xe6, 0xed, 0xf3))];
         let tw = self.measure(&seg, true).ceil() as i32;
         let left = crate::lang::lead_x(x, w, 12, tw);
-        self.draw_run(&seg, true, out, (x, y, w, h), left as f32, y + 4, 1.0);
+        let fit = self.squeeze(&seg, w - 24);
+        let left = left.max(x + 12);
+        self.draw_run(&seg, true, out, (x, y, w, h), left as f32, y + 4, fit);
     }
 
     /// A link card. `may_open` is the confirm card (mint bar, Enter opens).
@@ -9311,6 +9605,9 @@ impl Renderer {
             y + pad + (self.cell_h * keys_at) as i32 + 4,
             1.0,
         );
+        if en.is_empty() {
+            return;
+        }
         let keys_en = [Seg::plain(
             en.to_string(),
             self.muted_color((0x9a, 0xa4, 0xb2)),
@@ -9376,8 +9673,50 @@ impl Renderer {
         // the user was reading, and a thin strip over dense text reads as a
         // rendering glitch rather than a question
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 165));
-        let w = ((self.cell_w * 62.0) as i32).min(fw as i32 - 80);
+        let (lines, chars) = match crate::lang::get() {
+            crate::lang::Lang::Ar => (arabic_lines(card.lines), arabic_chars(card.chars)),
+            crate::lang::Lang::En => (
+                english_count(card.lines, "line"),
+                english_count(card.chars, "char"),
+            ),
+            // the sentence carries the nouns, so the counts stay bare
+            _ => (card.lines.to_string(), card.chars.to_string()),
+        };
+        let paste_title = crate::lang::trf(
+            "لصق {lines} ({chars})؟",
+            "Paste {lines} ({chars})?",
+            &[("lines", &lines), ("chars", &chars)],
+        );
+        let title = [Seg {
+            text: card.heading.unwrap_or(&paste_title).to_string(),
+            fg: self.card_ink(),
+            style: ST_BOLD,
+        }];
+        let why = [Seg::plain(
+            card.reason,
+            self.accent_color((0xf2, 0xcc, 0x60)),
+        )];
+        let keys = [Seg::plain(
+            card.hint.unwrap_or(crate::lang::tr(
+                "Enter تأكيد   ·   Esc إلغاء",
+                "Enter confirm   ·   Esc cancel",
+            )),
+            self.chrome_fg_or((0x9a, 0xa4, 0xb2)),
+        )];
         let pad = 18;
+        // The card is as wide as its longest sentence, which depends on the
+        // language; a window too narrow for that squeezes the line instead
+        // of cutting it, because this text is a warning.
+        let widest = [&title, &why, &keys]
+            .map(|line| self.measure(line, true).ceil() as i32)
+            .into_iter()
+            .max()
+            .unwrap_or(0);
+        let w = ((self.cell_w * 62.0) as i32)
+            .max(widest + pad * 2)
+            .min(fw as i32 - 80);
+        let [title_fit, why_fit, keys_fit] =
+            [&title, &why, &keys].map(|line| self.squeeze(line, w - pad * 2));
         let rows = card.preview.len().max(1);
         let h = (self.cell_h * (3 + rows) as f32) as i32 + pad * 2 + 10;
         let x = (fw as i32 - w) / 2;
@@ -9411,29 +9750,15 @@ impl Renderer {
             c4(self.accent_color((0xf2, 0xcc, 0x60)), 255),
         ); // warn accent
 
-        let paste_title = if crate::lang::rtl() {
-            format!(
-                "لصق {} ({})؟",
-                arabic_lines(card.lines),
-                arabic_chars(card.chars)
-            )
-        } else {
-            format!(
-                "Paste {} ({})?",
-                english_count(card.lines, "line"),
-                english_count(card.chars, "char")
-            )
-        };
-        let title = [Seg {
-            text: card.heading.unwrap_or(&paste_title).to_string(),
-            fg: self.card_ink(),
-            style: ST_BOLD,
-        }];
-        self.draw_run(&title, true, out, whole, (x + pad) as f32, y + pad, 1.0);
-        let why = [Seg::plain(
-            card.reason,
-            self.accent_color((0xf2, 0xcc, 0x60)),
-        )];
+        self.draw_run(
+            &title,
+            true,
+            out,
+            whole,
+            (x + pad) as f32,
+            y + pad,
+            title_fit,
+        );
         self.draw_run(
             &why,
             true,
@@ -9441,7 +9766,7 @@ impl Renderer {
             whole,
             (x + pad) as f32,
             y + pad + self.cell_h as i32,
-            1.0,
+            why_fit,
         );
         for (i, line) in card.preview.iter().enumerate() {
             let shown = [Seg::plain(
@@ -9458,13 +9783,6 @@ impl Renderer {
                 1.0,
             );
         }
-        let keys = [Seg::plain(
-            card.hint.unwrap_or(crate::lang::tr(
-                "Enter تأكيد   ·   Esc إلغاء",
-                "Enter confirm   ·   Esc cancel",
-            )),
-            self.chrome_fg_or((0x9a, 0xa4, 0xb2)),
-        )];
         self.draw_run(
             &keys,
             true,
@@ -9472,7 +9790,7 @@ impl Renderer {
             whole,
             (x + pad) as f32,
             y + pad + (self.cell_h * (2 + rows) as f32) as i32 + 6,
-            1.0,
+            keys_fit,
         );
     }
 
@@ -9492,6 +9810,8 @@ impl Renderer {
     ) {
         let oy = self.tab_bar_h().round() as i32;
         let whole: Rect = (0, 0, width as i32, height as i32);
+        // Phase 4f: the nav pair's visibility follows the tabs on screen.
+        self.tab_count = tabs.len();
 
         // search bar (or the copy-mode hint), top-right below the tab bar;
         // it widens past 34 cells for a longer text
@@ -9600,8 +9920,10 @@ impl Renderer {
         // long path can't eat the bar and a short name stays clickable.
         let titles: Vec<_> = tabs.iter().map(|t| t.title.as_str()).collect();
         let active = tabs.iter().position(|t| t.active).unwrap_or(0);
-        let mut tip: Option<(i32, String)> = None;
-        for (i, x0, tw) in self.tab_rects(width, &titles, active) {
+        let mut tip: Option<(Rect, String)> = None;
+        let shown = self.tab_rects(width, &titles, active);
+        let hidden = tabs.len() - shown.len();
+        for (i, x0, tw) in shown {
             let tab = &tabs[i];
             // The active tab takes the CONTENT background, so it reads as the
             // top of the pane below it rather than as a highlighted list row.
@@ -9682,7 +10004,7 @@ impl Renderer {
             let avail = title_avail(tabw, close_w, has_close, has_dot) as f32;
             let title = self.fit_title(&tab.title, fg, avail);
             if self.hover_tab == Some(i) && title != tab.title {
-                tip = Some((tx, tab.title.clone()));
+                tip = Some(((tx, TAB_TOP, tabw, oy - TAB_TOP), tab.title.clone()));
             }
             let segs = [Seg::plain(title, fg)];
             self.draw_run(
@@ -9806,8 +10128,10 @@ impl Renderer {
         // swap outline, anchored through the shaped cell geometry.
         self.draw_hint_chips(out, whole);
 
-        if let Some((tx, full)) = tip {
-            self.draw_title_tip(out, whole, width, tx, &full);
+        if let Some((anchor, full)) = tip {
+            // Phase 3: the truncated tab title feeds the one tooltip
+            // system; draw_tip paints it topmost after every overlay.
+            self.tip = crate::tooltip::retarget(self.tip.take(), anchor, &full, Instant::now());
         }
 
         // 4.6, not 4.5: the search stops on the threshold, and the light
@@ -9837,7 +10161,7 @@ impl Renderer {
                 )),
             )];
             let tw = self.measure(&label, false);
-            let x = self.tab_controls(width)[0].0 - tw.ceil() as i32 - 18 - elevated_w;
+            let x = self.controls_left(width) - tw.ceil() as i32 - 18 - elevated_w;
             if x >= end + 12 {
                 self.draw_run(
                     &label,
@@ -9853,7 +10177,7 @@ impl Renderer {
         if let Some(text) = elevated_label {
             let label = [Seg::plain(text, elevated_color)];
             let tw = self.measure(&label, false);
-            let x = self.tab_controls(width)[0].0 - tw.ceil() as i32 - 12;
+            let x = self.controls_left(width) - tw.ceil() as i32 - 12;
             if x >= end + 12 {
                 self.draw_run(
                     &label,
@@ -9867,13 +10191,15 @@ impl Renderer {
             }
         }
 
-        for (i, (rect, glyph)) in self
-            .tab_controls(width)
-            .iter()
-            .zip(["‹", "›", "+", ""])
-            .enumerate()
-        {
+        // the tab strip runs left to right in every language
+        let nav_glyphs = ["‹", "›", "+", ""];
+        for (i, (rect, glyph)) in self.tab_controls(width).iter().zip(nav_glyphs).enumerate() {
             let (bx, by, bw, bh) = *rect;
+            // Phase 4f: the hidden nav pair draws nothing; its space is
+            // reclaimed by the tab strip.
+            if bw == 0 || bh == 0 {
+                continue;
+            }
             push_rect(out, whole, bx, by, bw, bh, c4(bar_bg, 255));
             if i == 3 {
                 // A compact chevron independent of the terminal font's glyph metrics.
@@ -9893,7 +10219,15 @@ impl Renderer {
                 }
                 continue;
             }
-            let seg = [Seg::plain(glyph, self.chrome_fg())];
+            // Phase 4f: dim (not hide) at the first/last tab — the pair
+            // still reads as navigation, and chrome::tab_control no-ops.
+            let at_end = (i == 0 && active == 0) || (i == 1 && active + 1 >= tabs.len());
+            let ink = if at_end {
+                self.muted_color((0x6e, 0x76, 0x81))
+            } else {
+                self.chrome_fg()
+            };
+            let seg = [Seg::plain(glyph, ink)];
             let gw = self.measure(&seg, false);
             self.draw_run(
                 &seg,
@@ -9953,10 +10287,10 @@ impl Renderer {
             );
         }
 
-        // session.json quick access: the title-bar proxy icon for the file
-        // that restores this window's tabs, panes and working directories.
-        let (sx, sy, sw, sh) = self.session_button_rect(width);
-        if self.hover_session {
+        // The list of every tab. When some do not fit it says how many are
+        // out of sight, in the accent colour, instead of dropping them.
+        let (sx, sy, sw, sh) = self.tabs_button_rect(width);
+        if self.hover_tabs_button {
             push_rect(
                 out,
                 whole,
@@ -9974,10 +10308,15 @@ impl Renderer {
                 ),
             );
         }
-        let seg = [Seg::plain(
-            "▤",
-            self.chrome_fg_or(caption_glyph(self.fg, false)),
-        )];
+        let seg = [if hidden == 0 {
+            Seg::plain("▤", self.chrome_fg_or(caption_glyph(self.fg, false)))
+        } else {
+            Seg {
+                text: hidden_tabs_badge(hidden),
+                fg: self.accent_color((0xf2, 0xcc, 0x60)),
+                style: ST_BOLD,
+            }
+        }];
         let gw = self.measure(&seg, false);
         self.draw_run(
             &seg,
@@ -10033,14 +10372,36 @@ impl Renderer {
     }
 
     /// Previous tab, next tab, new tab, and shell menu; reserve before layout.
+    /// Phase 4f: with one tab the prev/next pair is hidden and its space is
+    /// RECLAIMED (the new-tab button slides right); with more tabs they
+    /// show, dimmed at the first/last tab. `tab_count` is stamped by
+    /// draw_chrome each frame, so hits and drawing agree.
     pub fn tab_controls(&self, width: usize) -> [Rect; 4] {
         // The session-file button sits between these controls and the gear.
-        let (session_x, _, bw, _) = self.session_button_rect(width);
+        let (session_x, _, bw, _) = self.tabs_button_rect(width);
         let h = self.tab_bar_h().round() as i32;
-        let mut controls = std::array::from_fn(|i| (session_x - (4 - i as i32) * bw, 0, bw, h));
-        controls[3].0 =
-            (self.shell_menu_end.max(self.tabs_x0()) + 4).min((controls[0].0 - bw).max(0));
+        let mut controls = [(0, 0, 0, 0); 4];
+        controls[2] = (session_x - 2 * bw, 0, bw, h);
+        controls[3] = (session_x - bw, 0, bw, h);
+        if self.tab_count > 1 {
+            controls[0] = (session_x - 4 * bw, 0, bw, h);
+            controls[1] = (session_x - 3 * bw, 0, bw, h);
+        }
+        let leftmost = self.controls_left(width);
+        controls[3].0 = (self.shell_menu_end.max(self.tabs_x0()) + 4).min((leftmost - bw).max(0));
         controls
+    }
+
+    /// The left edge of the visible control block: prev when the nav pair
+    /// shows, else the new-tab button. The tab strip and the bar badges
+    /// reserve up to this edge.
+    fn controls_left(&self, width: usize) -> i32 {
+        let (session_x, _, bw, _) = self.tabs_button_rect(width);
+        if self.tab_count > 1 {
+            session_x - 4 * bw
+        } else {
+            session_x - 2 * bw
+        }
     }
 
     pub fn tab_control_hit(&self, width: usize, px: f64, py: f64) -> Option<usize> {
@@ -10106,25 +10467,31 @@ impl Renderer {
         }
     }
 
-    /// Full title under a truncated tab. One line, kept inside the window.
-    fn draw_title_tip(
-        &mut self,
-        out: &mut Vec<Vertex>,
-        whole: Rect,
-        width: usize,
-        tx: i32,
-        full: &str,
-    ) {
-        let avail = (width as f32 - 24.0).max(40.0);
+    /// Phase 3: the one hover tooltip, drawn topmost after every overlay.
+    /// Opaque surface, window-clamped, reading-direction aligned; shows
+    /// only once the pure delay decision says the hover has rested.
+    pub fn draw_tip(&mut self, out: &mut Vec<Vertex>, fw: usize, fh: usize) {
+        let Some(tip) = self.tip.clone() else {
+            return;
+        };
+        if !crate::tooltip::visible(&tip, Instant::now()) {
+            return;
+        }
+        let whole: Rect = (0, 0, fw as i32, fh as i32);
         let tip_fg = self.card_ink();
-        let shown = self.fit_title(full, tip_fg, avail);
+        let avail = (fw as f32 - 24.0).max(40.0);
+        let shown = self.fit_title(&tip.text, tip_fg, avail);
         let segs = [Seg::plain(shown, tip_fg)];
         let tw = self.measure(&segs, true);
         let pad = 8;
         let w = tw.ceil() as i32 + pad * 2;
         let h = self.cell_h.ceil() as i32 + 10;
-        let x = tx.min((width as i32 - w).max(0));
-        let y = self.tab_bar_h().round() as i32 + 2;
+        let (x, y) = crate::tooltip::place(
+            tip.anchor,
+            (w, h),
+            (fw as i32, fh as i32),
+            crate::lang::rtl(),
+        );
         push_rect(
             out,
             whole,
@@ -10134,7 +10501,8 @@ impl Renderer {
             h,
             c4(self.surface((0x1c, 0x21, 0x28)), 255),
         );
-        self.draw_run(&segs, true, out, whole, (x + pad) as f32, y + 4, 1.0);
+        let tx = crate::lang::lead_x(x, w, pad, tw.ceil() as i32);
+        self.draw_run(&segs, true, out, whole, tx as f32, y + 4, 1.0);
     }
 
     /// M44: one chip per hint label at its link's first cell. The anchor comes
@@ -10227,7 +10595,7 @@ impl Renderer {
     ) -> Vec<(usize, i32, i32)> {
         let x0 = self.tabs_x0();
         let available =
-            (self.tab_controls(width)[0].0 - self.settings_button_rect(width).2 - 8 - x0).max(0);
+            (self.controls_left(width) - self.settings_button_rect(width).2 - 8 - x0).max(0);
         if titles.is_empty() || available == 0 {
             return Vec::new();
         }
@@ -10275,18 +10643,18 @@ impl Renderer {
         )
     }
 
-    /// The session-file button, immediately left of the settings gear.
-    pub fn session_button_rect(&self, width: usize) -> Rect {
+    /// The all-tabs button, immediately left of the settings gear.
+    pub fn tabs_button_rect(&self, width: usize) -> Rect {
         let (gx, _, bw, _) = self.settings_button_rect(width);
         (gx - bw - 4, 3, bw, self.tab_bar_h().round() as i32 - 6)
     }
 
-    /// Quick access to session.json, hidden together with the tab bar.
-    pub fn session_button_hit(&self, width: usize, px: f64, py: f64) -> bool {
+    /// The all-tabs button, hidden together with the tab bar.
+    pub fn tabs_button_hit(&self, width: usize, px: f64, py: f64) -> bool {
         if self.bar_hidden {
             return false;
         }
-        rect_hit(self.session_button_rect(width), px, py)
+        rect_hit(self.tabs_button_rect(width), px, py)
     }
 
     /// Is (px, py) on the settings-gear button? Never while the bar is
@@ -11498,7 +11866,8 @@ mod tests {
 
     #[test]
     fn tab_viewport_keeps_active_visible_and_clear_of_controls() {
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.tab_count = 20;
         let titles = vec!["a long terminal title"; 20];
         for width in [400, 800, 1600] {
             for active in 0..titles.len() {
@@ -11549,6 +11918,7 @@ mod tests {
     #[test]
     fn tab_controls_hit_the_drawn_buttons_and_hide_with_the_bar() {
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.tab_count = 3;
         for (i, (x, y, w, h)) in r.tab_controls(800).into_iter().enumerate() {
             assert_eq!(
                 r.tab_control_hit(800, (x + w / 2) as f64, (y + h / 2) as f64),
@@ -11562,6 +11932,59 @@ mod tests {
             r.tab_control_hit(800, (x + w / 2) as f64, (y + h / 2) as f64),
             None
         );
+    }
+
+    /// Phase 4f: one tab hides the prev/next pair and RECLAIMS its space
+    /// (the tab strip grows into it); more tabs show the pair, and the
+    /// click guard no-ops at the first/last tab (dimmed, not hidden).
+    #[test]
+    fn one_tab_hides_the_nav_pair_and_reclaims_its_space() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let w = 1000;
+        r.tab_count = 1;
+        let one = r.tab_controls(w);
+        assert_eq!(one[0], (0, 0, 0, 0), "prev hidden with one tab");
+        assert_eq!(one[1], (0, 0, 0, 0), "next hidden with one tab");
+        assert!(one[2].2 > 0 && one[3].2 > 0, "new-tab and shell menu stay");
+        assert_eq!(
+            r.tab_control_hit(w, (one[2].0 + one[2].2 / 2) as f64, 10.0),
+            Some(2)
+        );
+        r.tab_count = 3;
+        let many = r.tab_controls(w);
+        assert!(many[0].2 > 0 && many[1].2 > 0, "the pair shows with tabs");
+        // the reclaimed space moves the reserve edge right, so the tab
+        // strip may grow into it
+        r.tab_count = 1;
+        let left_one = r.controls_left(w);
+        r.tab_count = 3;
+        let left_many = r.controls_left(w);
+        assert!(
+            left_one > left_many,
+            "one tab reclaims the nav pair's space"
+        );
+        let titles = vec!["a long terminal title"; 20];
+        r.tab_count = 1;
+        let end_one = r
+            .tab_rects(w, &titles, 0)
+            .last()
+            .map(|t| t.1 + t.2)
+            .unwrap();
+        r.tab_count = 3;
+        let end_many = r
+            .tab_rects(w, &titles, 0)
+            .last()
+            .map(|t| t.1 + t.2)
+            .unwrap();
+        assert!(
+            end_one >= end_many,
+            "the strip reaches further with one tab"
+        );
+        // the click guard: dimmed arrows do nothing at the ends
+        assert_eq!(crate::chrome::tab_control(0, 0, 3), None);
+        assert_eq!(crate::chrome::tab_control(1, 2, 3), None);
+        assert!(crate::chrome::tab_control(0, 1, 3).is_some());
+        assert!(crate::chrome::tab_control(1, 1, 3).is_some());
     }
 
     #[test]
@@ -11608,8 +12031,11 @@ mod tests {
         set(Lang::En);
         let en = r.settings_layout(1400, 2400, "");
         set(Lang::Ar);
-        let (x, _, w, _) = en.card;
-        assert_eq!(ar.card, en.card, "the card itself does not move");
+        // each language may need its own width; the card stays centred
+        let (x, y, w, h) = en.card;
+        let (ax, ay, aw, ah) = ar.card;
+        assert_eq!((ay, ah), (y, h), "the card keeps its place and height");
+        assert!((ax * 2 + aw - (x * 2 + w)).abs() <= 1, "both are centred");
         let pad = 24;
         // UI/UX 3a: controls sit BESIDE their label, so in English the group
         // starts after the left-hand label and in Arabic it ends before the
@@ -11623,7 +12049,7 @@ mod tests {
         ] {
             assert!(e[0].0 > x + pad + 16, "EN group clears its label");
             assert!(
-                a[1].0 + a[1].2 < x + w - pad - 16,
+                a[1].0 + a[1].2 < ax + aw - pad - 16,
                 "AR group clears its label"
             );
             // order kept: ‹ before ›, − before +, same gap between
@@ -11631,8 +12057,10 @@ mod tests {
             assert!(a[0].0 < a[1].0);
             assert_eq!(e[1].0 - e[0].0, a[1].0 - a[0].0);
             assert_eq!((e[0].1, e[0].2, e[0].3), (a[0].1, a[0].2, a[0].3));
-            for r in a.iter().chain(e.iter()) {
-                assert!(r.0 >= x && r.0 + r.2 <= x + w, "group inside the card");
+            for (group, x, w) in [(a, ax, aw), (e, x, w)] {
+                for r in group {
+                    assert!(r.0 >= x && r.0 + r.2 <= x + w, "group inside the card");
+                }
             }
         }
         // UI/UX 3c/3d: the choice rows are single dropdown buttons beside
@@ -11643,7 +12071,7 @@ mod tests {
             (ar.shell_prev, en.shell_prev),
         ] {
             assert!(e.0 > x + pad + 16, "EN button clears its label");
-            assert!(a.0 + a.2 < x + w - pad - 16, "AR button clears its label");
+            assert!(a.0 + a.2 < ax + aw - pad - 16, "AR button clears its label");
             assert_eq!((e.1, e.2, e.3), (a.1, a.2, a.3));
             assert!(e.0 >= x && e.0 + e.2 <= x + w);
         }
@@ -11652,10 +12080,11 @@ mod tests {
         // the gallery keeps the far-edge grammar in both directions
         let last_tile = en.theme_tiles[en.theme_tiles.len() - 1];
         assert_eq!(last_tile.0 + last_tile.2, x + w - pad);
-        assert_eq!(ar.theme_tiles[0].0, x + pad);
+        assert_eq!(ar.theme_tiles[0].0, ax + pad);
         // the header buttons: left in Arabic, right in English, never on
         // top of each other
         for lay in [&ar, &en] {
+            let (x, _, w, _) = lay.card;
             let (s, l) = (lay.shortcuts_btn, lay.lang_btn);
             assert!(
                 s.0 + s.2 <= l.0 || l.0 + l.2 <= s.0,
@@ -11663,7 +12092,7 @@ mod tests {
             );
             assert!(s.0 >= x && l.0 + l.2 <= x + w);
         }
-        assert_eq!(ar.shortcuts_btn.0, x + pad);
+        assert_eq!(ar.shortcuts_btn.0, ax + pad);
         assert_eq!(en.lang_btn.0 + en.lang_btn.2, x + w - pad);
     }
 
@@ -12921,9 +13350,9 @@ mod cache_tests {
     #[test]
     fn chrome_arabic_gets_its_own_font_runs() {
         let runs = |t: &str| -> Vec<(String, bool)> {
-            ui_font_runs(t)
+            font_runs(t, ui_family)
                 .into_iter()
-                .map(|(r, a)| (t[r].to_string(), a))
+                .map(|(r, f)| (t[r].to_string(), f.is_some()))
                 .collect()
         };
         assert_eq!(runs("البحث"), vec![("البحث".into(), true)]);
@@ -12943,7 +13372,7 @@ mod cache_tests {
         assert!(runs("").is_empty());
         // every byte is covered exactly once
         let t = "إضافة — Build 2";
-        let covered: usize = ui_font_runs(t).iter().map(|(r, _)| r.len()).sum();
+        let covered: usize = font_runs(t, ui_family).iter().map(|(r, _)| r.len()).sum();
         assert_eq!(covered, t.len());
     }
 
@@ -14103,6 +14532,8 @@ mod cache_tests {
                 &[MenuRow {
                     label: "نسخ".into(),
                     hint: "Ctrl+C".into(),
+                    separator: false,
+                    destructive: false,
                 }],
                 0,
             );
@@ -14154,6 +14585,13 @@ mod cache_tests {
                 false,
                 None,
             );
+            // Phase 3: the tip paints topmost via draw_tip; age the hover
+            // past the delay so the contrast frame includes it.
+            if let Some(t) = r.tip.as_mut() {
+                t.since =
+                    Instant::now() - crate::tooltip::DELAY - std::time::Duration::from_millis(1);
+            }
+            r.draw_tip(&mut out, 1400, 800);
             frames.push(("tab tip", std::mem::take(&mut out)));
             r.hover_tab = None;
             frames
@@ -15124,6 +15562,42 @@ mod cache_tests {
         set(Lang::En);
     }
 
+    /// Phase 5: WCAG legibility across the shipped themes — popup/menu/
+    /// tooltip text ≥4.5:1 on its surface, toggle track ≥3:1 on the panel
+    /// in BOTH states (the OFF track is the one that used to sit too close
+    /// to the panel). Reads the same colors the drawers use.
+    #[test]
+    fn chrome_text_and_toggle_states_clear_wcag_on_every_theme() {
+        for theme in [None, Some("dark".to_string()), Some("light".to_string())] {
+            let cfg = crate::config::UserConfig {
+                theme: theme.clone(),
+                ..Default::default()
+            };
+            let r = Renderer::new(1.0, &cfg, 0.0);
+            let ratio = crate::theme::contrast_ratio;
+            let panel = r.surface((0x14, 0x19, 0x20));
+            let popup = r.surface((0x0d, 0x11, 0x14));
+            let menu = r.palette_fill((0x16, 0x1b, 0x22));
+            let tip = r.surface((0x1c, 0x21, 0x28));
+            assert!(ratio(r.card_ink(), popup) >= 4.5, "popup text {theme:?}");
+            assert!(
+                ratio(r.chrome_fg_or((0xc9, 0xd1, 0xd9)), menu) >= 4.5,
+                "menu text {theme:?}"
+            );
+            assert!(ratio(r.card_ink(), tip) >= 4.5, "tooltip text {theme:?}");
+            assert!(
+                ratio(r.menu_hint_ink(), menu) >= 4.5,
+                "menu shortcut hint {theme:?}"
+            );
+            let on = r.focus_color((0x2e, 0xa0, 0x43));
+            assert!(ratio(on, panel) >= 3.0, "ON track {theme:?}");
+            assert!(
+                ratio(r.toggle_off_track(), panel) >= 3.0,
+                "OFF track {theme:?}"
+            );
+        }
+    }
+
     #[test]
     fn panels_ignore_the_terminal_font_size() {
         let cfg = crate::config::UserConfig::default();
@@ -15151,6 +15625,14 @@ mod cache_tests {
         }
         assert_eq!(a.size_plus.2, b.size_plus.2, "stepper size moved");
         assert_eq!(a.bell_btns[2].0 - a.card.0, b.bell_btns[2].0 - b.card.0);
+        // a click reads the layout outside the chrome pass: same rects
+        big.use_ui_metrics(true);
+        let drawn = big.settings_layout(fw, fh, "");
+        big.use_ui_metrics(false);
+        assert_eq!(b.card, drawn.card, "clicks miss what is drawn");
+        assert_eq!(b.more_btn, drawn.more_btn);
+        assert_eq!(b.lang_btn, drawn.lang_btn);
+        assert_eq!(b.bell_btns, drawn.bell_btns);
         // the card still clears the tab bar, which DOES follow the font
         assert!(a.card.1 >= small.tab_bar_h() as i32);
         assert!(b.card.1 >= big.tab_bar_h() as i32);
@@ -15182,6 +15664,20 @@ mod cache_tests {
         // the row under a point inside it is that row
         let (_, (x, y, w, h)) = lay.rows[3];
         assert_eq!(lay.row_at((x + w / 2) as f64, (y + h / 2) as f64), Some(3));
+        // wherever the pointer is, the menu touches it: a click too low for
+        // the menu to fit below and too high for it to fit above used to
+        // send it to the top of the window
+        for l in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
+            crate::lang::set(l);
+            for py in [10.0, 250.0, 450.0, 600.0, 750.0] {
+                let lay = r.menu_layout(1100, 760, 15, (600.0, py));
+                let (x, y, w, h) = lay.card;
+                assert!(y as f64 <= py && py <= (y + h) as f64, "{py}: {y} {h}");
+                assert!(y >= 0 && y + h <= 760);
+                let again = menu_anchor_for((x as f64, y as f64), w);
+                assert_eq!(r.menu_layout(1100, 760, 15, again).card, lay.card);
+            }
+        }
         // a window too short for all of them shows the ones that fit
         let short = r.menu_layout(1400, 160, 12, (700.0, 10.0));
         assert!(short.rows.len() < 12 && !short.rows.is_empty());
@@ -15275,16 +15771,208 @@ mod cache_tests {
     }
 
     #[test]
-    fn session_file_button_is_clickable_and_does_not_overlap_other_controls() {
+    fn the_settings_panel_opens_short_and_a_search_reaches_every_row() {
+        crate::lang::set(crate::lang::Lang::Ar);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let all = r.settings_layout(1400, 2400, "");
+        r.settings_all = false;
+        let short = r.settings_layout(1400, 2400, "");
+        assert!(short.card.3 < all.card.3, "fewer rows, a smaller card");
+        assert!(short.font_label_y >= 0 && short.startup_dir_label_y >= 0);
+        assert!(short.digit_shaping_label_y < 0, "not one of the basics");
+        assert!(!short.theme_tiles.is_empty());
+        let (x, y, w, h) = short.card;
+        let (bx, by, bw, bh) = short.more_btn;
+        assert!(bw > 0 && bx >= x && bx + bw <= x + w && by > y && by + bh <= y + h);
+        assert!(r
+            .settings_focusables(1400, 2400, "")
+            .contains(&short.more_btn));
+        // hidden from the short list, found by either language's name
+        for query in ["تشكيل الأرقام", "digit shaping"] {
+            let found = r.settings_layout(1400, 2400, query);
+            assert!(found.digit_shaping_label_y >= 0, "{query}");
+            assert_eq!(found.more_btn.2, 0, "a search already shows everything");
+        }
+    }
+
+    /// Every label fits beside its control in every language: the panel
+    /// widens for the long ones instead of cutting them.
+    #[test]
+    fn settings_labels_fit_beside_their_controls_in_every_language() {
+        use crate::lang::{set, Lang};
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.settings_all = true;
+        for lang in Lang::ALL {
+            set(lang);
+            r.language_changed();
+            let lay = r.settings_layout(1600, 2400, "");
+            let (x, _, w, _) = lay.card;
+            assert!(w < 1200, "{lang:?} needs {w}px");
+            let inner = w - 48;
+            for (row, y, group) in [
+                (3, lay.cursor_label_y, &lay.cursor_btns[..]),
+                (10, lay.bell_label_y, &lay.bell_btns),
+                (14, lay.close_label_y, &[lay.close_toggle]),
+                (15, lay.appearance_label_y, &lay.appearance_btns),
+                (17, lay.trim_label_y, &[lay.trim_toggle]),
+                (20, lay.startup_label_y, &lay.startup_btns),
+                (27, lay.startup_dir_label_y, &[lay.startup_dir_btn]),
+                (36, lay.title_mode_label_y, &lay.title_mode_btns),
+                (39, lay.digit_shaping_label_y, &lay.digit_shaping_btns),
+            ] {
+                assert!(y >= 0, "{lang:?}: row {row} is off screen");
+                let left = group.iter().map(|b| b.0).min().unwrap();
+                let right = group.iter().map(|b| b.0 + b.2).max().unwrap();
+                let label = r.ui_width(&[Seg::plain(settings_row_label(row), (0, 0, 0))]);
+                assert!(
+                    label + (right - left) + 8 <= inner,
+                    "{lang:?}: {:?} meets its control",
+                    settings_row_label(row)
+                );
+            }
+            let (s, l) = (lay.shortcuts_btn, lay.lang_btn);
+            assert!(s.0 >= x && l.0 + l.2 <= x + w && s.0 + s.2 < l.0);
+        }
+        set(Lang::Ar);
+    }
+
+    /// "100%" was cut to "10…" on a real PC, whose UI font is wider than
+    /// the four cells the value had.
+    #[test]
+    fn a_stepper_shows_its_widest_value_whole() {
+        for scale in [1.0, 1.5] {
+            let mut r = Renderer::new(scale, &crate::config::UserConfig::default(), 0.0);
+            r.settings_all = true;
+            let lay = r.settings_layout(2000, 3600, "");
+            let mut fits = |minus: Rect, plus: Rect, values: &[&str]| {
+                // the room draw_settings gives the value
+                let room = plus.0 - (minus.0 + minus.2) - 8;
+                for v in values {
+                    let seg = [Seg {
+                        text: (*v).into(),
+                        fg: (0, 0, 0),
+                        style: ST_BOLD,
+                    }];
+                    let w = r.ui_width(&seg);
+                    assert!(w <= room, "{v} needs {w}px of {room} at {scale}");
+                }
+            };
+            for (minus, plus) in [
+                (lay.size_minus, lay.size_plus),
+                (lay.pad_minus, lay.pad_plus),
+                (lay.opacity_minus, lay.opacity_plus),
+                (lay.thick_minus, lay.thick_plus),
+                (lay.border_minus, lay.border_plus),
+            ] {
+                assert!(minus.2 > 0, "the row is shown");
+                fits(minus, plus, &STEPPER_WIDEST);
+            }
+            fits(lay.scroll_minus, lay.scroll_plus, &[COUNT_WIDEST]);
+            fits(lay.paste_minus, lay.paste_plus, &["100000"]);
+        }
+    }
+
+    /// A row the short list or a search hides has empty rects; its button
+    /// labels used to pile up in the window's top-left corner.
+    #[test]
+    fn hidden_settings_rows_draw_no_text() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for (all, query) in [(false, ""), (true, ""), (true, "a")] {
+            r.settings_all = all;
+            let mut v = settings_view();
+            v.query = query;
+            let (x, y, w, h) = r.settings_layout(1400, 900, query).card;
+            let mut out = Vec::new();
+            r.draw_settings(&mut out, 1400, 900, &v);
+            let glyphs = out.iter().filter(|v| v.uv != [WHITE_UV, WHITE_UV]);
+            for g in glyphs {
+                let [gx, gy] = g.pos;
+                assert!(
+                    gx >= x as f32
+                        && gx <= (x + w) as f32
+                        && gy >= y as f32
+                        && gy <= (y + h) as f32,
+                    "all {all}, query {query:?}: text at {gx},{gy}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn settings_controls_share_one_edge_and_the_theme_name_has_its_own_line() {
+        use crate::lang::{set, Lang};
+        for lang in Lang::ALL {
+            set(lang);
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            r.settings_all = false;
+            let lay = r.settings_layout(1400, 900, "");
+            let (x, _, w, _) = lay.card;
+            // the outermost rect of each group, on the side away from the label
+            let ends = if crate::lang::rtl() {
+                [
+                    lay.font_prev,
+                    lay.size_minus,
+                    lay.cursor_btns[0],
+                    lay.copy_toggle,
+                    lay.close_toggle,
+                    lay.notif_toggle,
+                    lay.startup_btns[0],
+                ]
+                .map(|b| b.0 - x)
+            } else {
+                [
+                    lay.font_prev,
+                    lay.size_plus,
+                    lay.cursor_btns[2],
+                    lay.copy_toggle,
+                    lay.close_toggle,
+                    lay.notif_toggle,
+                    lay.startup_btns[2],
+                ]
+                .map(|b| x + w - b.0 - b.2)
+            };
+            assert_eq!(ends, [24; 7], "{lang:?}");
+            // the name sits on the heading above the tiles, clear of the Font row
+            let name = lay.theme_name_y().expect("the heading shows");
+            assert!(name + lay.rowh <= lay.theme_tiles[0].1 + 2);
+            assert!(lay.font_label_y > name + lay.rowh);
+            assert!(r
+                .settings_layout(1400, 900, "theme")
+                .theme_name_y()
+                .is_none());
+        }
+        set(Lang::Ar);
+    }
+
+    #[test]
+    fn tabs_that_do_not_fit_are_counted() {
+        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let titles = ["PowerShell"; 30];
+        let shown = r.tab_rects(1100, &titles, 0).len();
+        assert!(shown > 0 && shown < titles.len());
+        assert_eq!(
+            hidden_tabs_badge(titles.len() - shown).chars().next(),
+            Some('+')
+        );
+        assert_eq!(hidden_tabs_badge(8), "+8");
+        assert_eq!(
+            hidden_tabs_badge(4000),
+            "+99",
+            "never wider than the button"
+        );
+    }
+
+    #[test]
+    fn all_tabs_button_is_clickable_and_does_not_overlap_other_controls() {
         let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         let w = 1000;
-        let (sx, sy, sw, sh) = r.session_button_rect(w);
+        let (sx, sy, sw, sh) = r.tabs_button_rect(w);
         let (gx, _, gw, _) = r.settings_button_rect(w);
         assert!(sx + sw <= gx, "session button ends before the gear");
         assert!(gx + gw <= w as i32);
-        assert!(r.session_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
+        assert!(r.tabs_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
         assert!(!r.settings_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
-        assert!(!r.session_button_hit(w, 20.0, (sy + sh / 2) as f64));
+        assert!(!r.tabs_button_hit(w, 20.0, (sy + sh / 2) as f64));
         for control in r.tab_controls(w) {
             assert!(
                 control.0 + control.2 <= sx,
