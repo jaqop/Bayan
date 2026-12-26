@@ -1088,6 +1088,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       here: live SSH/SFTP/telnet connections, a live control-API session,
       or GUI captures of the new overlays; the release binary was not
       rebuilt (a running instance holds it).
+- [x] **Startup: the cursor at 0.47 s instead of 1.1 s** — reported as "only a
+      green screen, then the cursor a second or two later". Measured
+      2026-12-24 on the reporting PC (i9-12900KS, RTX 3080 Ti, cmd, 609 font
+      faces), sampling the screen from process launch. The largest part was
+      the blink clock: it ran from `App::new`, so the "off" half fell just as
+      the window finished fading in. It now restarts when the first renderer
+      arrives and at the first shell output. Next, one wgpu instance held
+      DX12 and GL and enumerated both on every start; GL is now opened only
+      when DX12 has no adapter or only WARP. Last, `fonts.rs` starts the font
+      scan before the event loop and keeps an index in
+      `%LOCALAPPDATA%\Bayan\fonts.cache` (never for an elevated process).
+      Old and fixed builds alternated, 3 and 5 runs, focus kept: window
+      visible 336-354 ms to 280-297 ms; cursor there to stay 1086-1143 ms to
+      460-477 ms (the old build also flashed it for 20-35 ms mid-fade).
+      `renderer ready` went from about 381 to about 345 ms. Screenshots of
+      the two builds were byte-identical, Arabic at the prompt included.
+      What did not pay: the index saves about 40 ms of font loading but
+      nothing visible on that PC, because the GPU is ready later anyway.
+      Still open: DX12 adapter discovery is about 190 ms of the 345, and the
+      first launch after a reboot was not measured.
 - [x] **M42** — Workspace project search, pure Rust (`project_search.rs`):
       the palette row «بحث في ملفات المشروع» / "Search project files" opens
       a search rooted at the focused pane's folder. The walk uses the
@@ -1127,6 +1147,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       out, and the card-ink threshold was calibrated against a zero-hit
       control (~86k vs ~54k samples, gate 68k). Full local gui-smoke suite:
       14/14 PASS.
+- [x] **M47** — The PTY reader stops paying for bytes nobody wants. The perf
+      gate had been failing on and off since M41 (main red on 2026-12-21:
+      Arabic at 64% of vte against 76). Two causes. The timestamped export
+      kept one map entry per line and walked the whole map on every read; it
+      now keeps one entry per read (`line_times.rs`), because every line of a
+      read has the same arrival time. And about ten passes each looked at
+      every byte for an ESC, then took apart every colour change to find it
+      was not theirs; `esc::next_live` steps over text, SGR and cursor moves
+      with `memchr` (already in the tree through `regex`), and a read holding
+      nothing else skips the filters altogether. Measured with
+      `measure_reader_throughput`, as a share of bare vte, Windows build
+      under Wine on a shared 4-core Linux box (noisy; two runs each):
+      ASCII 60-72% to 90-97%, SGR 33-34% to 60-63%, Arabic 59-66% to 82-96%.
+      Proven the same: 2,400 random streams of split, nested and cut
+      sequences left identical grids, modes, marks, replies and carries in
+      the old and new builds, read by read (a throwaway harness, not in the
+      tree). In the tree, the fast paths are tested against the bytewise
+      filters, the scanners against a check at every position, and the line
+      times against the map they replaced.
 
 ## SSH tabs and the session multiplexer
 

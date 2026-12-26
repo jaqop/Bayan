@@ -3099,7 +3099,7 @@ impl Renderer {
         extra_pts: f32,
         a11y: crate::a11y::A11ySnapshot,
     ) -> Self {
-        let mut font_system = FontSystem::new();
+        let mut font_system = crate::fonts::take();
         font_system.db_mut().load_font_data(AMIRI.to_vec());
         font_system.db_mut().load_font_data(AMIRI_BOLD.to_vec());
         font_system.db_mut().load_font_data(KAWKAB_MONO.to_vec());
