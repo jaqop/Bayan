@@ -1799,6 +1799,13 @@ fn restored_shell(saved: Option<String>, default: &str, installed: &[shells::She
         .unwrap_or_else(|| default.to_string())
 }
 
+/// The welcome line is for the first window a person opens: not a later one,
+/// not an elevated one, not a window opened to run one command, and not a
+/// measured run, whose idle window must present nothing.
+fn shows_welcome(used_before: bool, elevated: bool, command: bool, measured: bool) -> bool {
+    !(used_before || elevated || command || measured)
+}
+
 fn state_path() -> Option<std::path::PathBuf> {
     #[cfg(test)]
     if let Some(path) = SESSION_FILE.with(|slot| slot.borrow().clone()) {
@@ -2160,6 +2167,10 @@ enum PaletteRow {
     IssueJump(String),
     /// open the named-layout list
     OpenLayouts,
+    /// open the file that remembers this window's tabs
+    OpenSessionFile,
+    /// the context menu's last row before Close: the whole command list
+    MoreCommands,
     /// spawn a new tab with this saved arrangement
     LayoutApply(String),
     /// forget this saved arrangement
@@ -2171,6 +2182,50 @@ enum PaletteRow {
     /// Phase 4a: a group divider. Never selectable, never run; arrow
     /// navigation and hit-testing skip it, and a query drops it.
     Separator,
+}
+
+/// The palette rows that open another list or a file. Their names are fixed,
+/// so a search matches them in every language.
+const LIST_ROWS: [PaletteRow; 8] = [
+    PaletteRow::OpenSsh,
+    PaletteRow::OpenSnippets,
+    PaletteRow::OpenPasteHistory,
+    PaletteRow::OpenPasteTransform,
+    PaletteRow::OpenProjectSearch,
+    PaletteRow::OpenLayouts,
+    PaletteRow::OpenTelnet,
+    PaletteRow::OpenSessionFile,
+];
+
+fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
+    use lang::pick;
+    Some(match row {
+        PaletteRow::OpenSsh => pick(lang, "فتح SSH", "Open SSH"),
+        PaletteRow::OpenSnippets => pick(lang, "قصاصات", "Snippets"),
+        PaletteRow::OpenPasteHistory => pick(lang, "سجل اللصق", "Paste history"),
+        PaletteRow::OpenPasteTransform => pick(lang, "تحويل اللصق", "Paste transform"),
+        PaletteRow::OpenProjectSearch => pick(lang, "بحث في ملفات المشروع", "Search project files"),
+        PaletteRow::OpenLayouts => pick(lang, "التخطيطات المحفوظة", "Saved layouts"),
+        PaletteRow::OpenTelnet => pick(lang, "اتصال Telnet…", "Telnet connect…"),
+        PaletteRow::OpenSessionFile => pick(lang, "فتح ملف الجلسة", "Open the session file"),
+        _ => return None,
+    })
+}
+
+/// Does the palette's lowercase query find this row? By the label on screen,
+/// and for Bayan's own rows by its name in any language: typing "settings"
+/// into an Arabic interface has to find الإعدادات.
+fn palette_row_matches(row: &PaletteRow, label: &str, q: &str) -> bool {
+    if label.to_lowercase().contains(q) {
+        return true;
+    }
+    match row {
+        PaletteRow::Builtin(a) => lang::any_contains(|l| a.label_in(l), q),
+        row => {
+            list_row_label(row, lang::get()).is_some()
+                && lang::any_contains(|l| list_row_label(row, l).unwrap_or_default(), q)
+        }
+    }
 }
 
 /// Rows of the right-click menu, most used first. Each one is a keymap
@@ -2202,7 +2257,6 @@ fn context_menu_rows(
     if clipboard_has_text {
         add(&mut rows, Paste, Paste.label());
     }
-    add(&mut rows, CopyLastOutput, CopyLastOutput.label());
     // Search
     sep(&mut rows);
     add(&mut rows, Search, Search.label());
@@ -2232,21 +2286,19 @@ fn context_menu_rows(
     }
     // Tabs
     sep(&mut rows);
-    for action in [NewTab, DuplicateTab] {
-        add(&mut rows, action, action.label());
-    }
+    add(&mut rows, NewTab, NewTab.label());
     rows.push((
         PaletteRow::OpenShellMenu,
         tr("تبويب جديد بطرفية…", "New tab with shell…").to_string(),
     ));
-    for a in [NewGroup, RenameTab] {
-        add(&mut rows, a, a.label());
-    }
-    // Settings
+    // Everything else is one row away, in the list that can be searched. The
+    // menu carried up to 23 rows, and people could not find Paste in it.
     sep(&mut rows);
-    for a in [Settings, BidiToggle] {
-        add(&mut rows, a, a.label());
-    }
+    rows.push((
+        PaletteRow::MoreCommands,
+        tr("أوامر أخرى…", "More commands…").to_string(),
+    ));
+    add(&mut rows, Settings, Settings.label());
     rows
 }
 
@@ -2468,7 +2520,7 @@ fn sftp_upload_rows(query: &str) -> Vec<(PaletteRow, String)> {
     }
     vec![(
         PaletteRow::SftpUploadPath(path.to_string()),
-        lang::trf("رفع «{path}»", "Upload “{path}”", &[("path", &path)]),
+        lang::trf("رفع «{path}»", "Upload “{path}”", &[("path", path)]),
     )]
 }
 
@@ -2620,7 +2672,7 @@ fn group_rows(groups: &[(u32, String)], active: u32) -> Vec<(PaletteRow, String)
             lang::trf(
                 "نقل التبويب إلى «{label}»",
                 "Move tab to “{label}”",
-                &[("label", &label)],
+                &[("label", label)],
             ),
         ));
     }
@@ -2803,11 +2855,6 @@ fn row_shortcut(keymap: &[(keybinds::Action, keybinds::Chord)], row: &PaletteRow
 /// row is told apart from Bayan's own at a glance (BAYAN-007).
 fn plugin_row_label(label: &str) -> String {
     format!("{} — {label}", tr("إضافة", "Plugin"))
-}
-
-/// The palette row that opens the saved-snippet list.
-fn label_snippets() -> &'static str {
-    tr("قصاصات", "Snippets")
 }
 
 /// The SSH-menu row that opens the SFTP host picker.
@@ -5034,32 +5081,14 @@ impl App {
         extras.extend(self.frecency_rows());
         extras.extend(self.history_rows());
         extras.extend(self.issue_rows());
-        extras.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
         extras.push((
             PaletteRow::OpenSshIdentity,
             ssh_identity_label(&self.ssh_identity),
         ));
-        extras.push((PaletteRow::OpenSnippets, label_snippets().to_string()));
-        extras.push((
-            PaletteRow::OpenPasteHistory,
-            tr("سجل اللصق", "Paste history").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenPasteTransform,
-            tr("تحويل اللصق", "Paste transform").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenProjectSearch,
-            tr("بحث في ملفات المشروع", "Search project files").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenLayouts,
-            tr("التخطيطات المحفوظة", "Saved layouts").to_string(),
-        ));
-        extras.push((
-            PaletteRow::OpenTelnet,
-            tr("اتصال Telnet…", "Telnet connect…").to_string(),
-        ));
+        for row in LIST_ROWS {
+            let label = list_row_label(&row, lang::get()).unwrap_or_default();
+            extras.push((row, label.to_string()));
+        }
         if self.config.mux_enabled() {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
@@ -5332,8 +5361,9 @@ impl App {
             } else {
                 a.label().to_string()
             };
-            if hit(&label) || (a == keybinds::Action::BidiToggle && hit(a.label())) {
-                rows.push((PaletteRow::Builtin(a), label));
+            let row = PaletteRow::Builtin(a);
+            if palette_row_matches(&row, &label, &q) {
+                rows.push((row, label));
             }
         }
         let group_labels: Vec<(u32, String)> = self
@@ -5352,7 +5382,12 @@ impl App {
                 rows.push((PaletteRow::Plugin(i), plugin_row_label(&act.label)));
             }
         }
-        rows.extend(extras.iter().filter(|(_, label)| hit(label)).cloned());
+        rows.extend(
+            extras
+                .iter()
+                .filter(|(row, label)| palette_row_matches(row, label, &q))
+                .cloned(),
+        );
         rows
     }
 
@@ -5366,6 +5401,8 @@ impl App {
         match row {
             // Phase 4a: a divider does nothing, ever.
             PaletteRow::Separator => {}
+            PaletteRow::OpenSessionFile => self.open_session_file(),
+            PaletteRow::MoreCommands => self.open_palette(String::new()),
             // the SAME dispatch a keybinding uses, not a parallel copy
             PaletteRow::Builtin(a) => self.perform_action(a, el),
             PaletteRow::Shell(command) => {
@@ -6468,6 +6505,13 @@ impl App {
         }
         if render::rect_hit(lay.lang_btn, px, py) {
             self.switch_language();
+        } else if render::rect_hit(lay.more_btn, px, py) {
+            if let Some(r) = self.renderer.as_mut() {
+                r.settings_all = !r.settings_all;
+                r.settings_scroll = 0;
+            }
+            self.settings_focus = None;
+            self.request_redraw();
         } else if render::rect_hit(lay.shortcuts_btn, px, py) {
             // hand the stage to the shortcuts editor (settings saves first)
             self.close_settings();
@@ -8025,8 +8069,8 @@ impl App {
         self.edit_local_file(&path);
     }
 
-    /// The title-bar session-file button. A missing session.json is first
-    /// written from the live tabs, so the proxy icon always opens something
+    /// "Open the session file" in the palette. A missing session.json is first
+    /// written from the live tabs, so the row always opens something
     /// useful; an elevated window still cannot create that file.
     fn open_session_file(&mut self) {
         let Some(path) = state_path() else {
@@ -10729,18 +10773,9 @@ impl App {
             broadcast,
             self.menu_clipboard_text,
         );
-        // SSH / sessions group
-        rows.push((PaletteRow::Separator, String::new()));
-        rows.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
-        rows.push((
-            PaletteRow::OpenSshIdentity,
-            ssh_identity_label(&self.ssh_identity),
-        ));
-        if self.config.mux_enabled() {
-            rows.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
-            if self.focused_is_mux() {
-                rows.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
-            }
+        // Leaving this one session running belongs to the pane clicked.
+        if self.config.mux_enabled() && self.focused_is_mux() {
+            rows.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
         }
         // Phase 4b: Close pane sits alone at the bottom, in the destructive
         // ink; the confirm-close guard itself is unchanged.
@@ -13028,6 +13063,9 @@ impl ApplicationHandler<UserEvent> for App {
                 // The build cloned the config when it started. A theme
                 // signal during that build has a newer sample; paint it.
                 let mut r = *r;
+                // the panel opens on the short list, and a rebuild (a font
+                // change made in that panel) keeps what the user chose
+                r.settings_all = self.renderer.as_ref().is_some_and(|old| old.settings_all);
                 let colors = render::resolved_colors(&self.config);
                 r.set_colors(colors.bg, colors.fg, colors.palette);
                 // UI/UX 2a: a rebuilt renderer must keep the content alpha
@@ -14030,6 +14068,22 @@ fn run(startup: Startup) -> Result<(), String> {
     app.start_maximized = startup.maximized;
     app.start_command = startup.command;
     app.elevated = startup.elevated;
+    if shows_welcome(
+        // Bayan writes one of these the first time it closes
+        config::config_path().exists() || state_path().is_none_or(|p| p.exists()),
+        startup.elevated,
+        app.start_command.is_some(),
+        dev_hook("BAYAN_PROFILE").is_some(),
+    ) {
+        app.config_notice = Some(ConfigNotice {
+            text: tr(
+                "أهلًا بك في بيان. الزر الأيمن للقائمة · Ctrl+Shift+P لكل الأوامر · ⚙ للإعدادات",
+                "Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings",
+            )
+            .into(),
+            until: Some(Instant::now() + std::time::Duration::from_secs(20)),
+        });
+    }
     if startup.elevated {
         // A standard user's directory history is not launch input for an
         // elevated terminal, and an elevated exit must not rewrite it.
@@ -15651,10 +15705,14 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             label(keybinds::Action::ZoomPane),
             keybinds::Action::ZoomPane.label()
         );
-        assert_eq!(
-            label(keybinds::Action::DuplicateTab),
-            keybinds::Action::DuplicateTab.label(),
-            "duplicating a tab is one click, not shortcut-only"
+        let actions = rows
+            .iter()
+            .filter(|(r, _)| *r != PaletteRow::Separator)
+            .count();
+        assert!(actions <= 13, "a short menu, even with a split: {actions}");
+        assert!(
+            rows.iter().any(|(r, _)| *r == PaletteRow::MoreCommands),
+            "and a way to everything else"
         );
         let zoomed = context_menu_rows(false, 2, true, true, true);
         let zoom = zoomed
@@ -16854,12 +16912,15 @@ mod m38_tests {
         assert!(split.iter().any(|l| l == "إلغاء تكبير اللوحة"));
         assert!(split.iter().any(|l| l == "إيقاف الكتابة في كل اللوحات"));
         // every row is a keymap action, so the menu cannot drift from the
-        // keys — except the one row that opens the shell menu, a list of
-        // shells rather than an action
+        // keys — except the two rows that open a list: the shells, and
+        // every command
         let rows = context_menu_rows(true, 3, false, false, true);
         assert!(rows.iter().all(|(r, _)| matches!(
             r,
-            PaletteRow::Builtin(_) | PaletteRow::OpenShellMenu | PaletteRow::Separator
+            PaletteRow::Builtin(_)
+                | PaletteRow::OpenShellMenu
+                | PaletteRow::MoreCommands
+                | PaletteRow::Separator
         )));
         assert_eq!(
             rows.iter()
@@ -16867,6 +16928,43 @@ mod m38_tests {
                 .count(),
             1
         );
+    }
+
+    #[test]
+    fn the_palette_finds_a_command_by_its_name_in_any_language() {
+        lang::set(lang::Lang::Ar);
+        let settings = PaletteRow::Builtin(keybinds::Action::Settings);
+        let shown = keybinds::Action::Settings.label();
+        for q in ["settings", "الإعدادات", "настройки"] {
+            assert!(palette_row_matches(&settings, shown, q), "{q}");
+        }
+        assert!(!palette_row_matches(&settings, shown, "telnet"));
+        let telnet = list_row_label(&PaletteRow::OpenTelnet, lang::Lang::Ar).unwrap();
+        assert!(palette_row_matches(
+            &PaletteRow::OpenTelnet,
+            telnet,
+            "connect"
+        ));
+        // a user's own text only ever matches as written
+        let snippet = PaletteRow::CopyText("x".into());
+        assert!(!palette_row_matches(&snippet, "x", "settings"));
+        for row in LIST_ROWS {
+            for lang in lang::Lang::ALL {
+                assert!(list_row_label(&row, lang).is_some_and(|l| !l.is_empty()));
+            }
+        }
+    }
+
+    #[test]
+    fn the_welcome_line_shows_once_and_only_to_a_person() {
+        assert!(shows_welcome(false, false, false, false));
+        assert!(!shows_welcome(true, false, false, false), "used before");
+        assert!(!shows_welcome(false, true, false, false), "elevated");
+        assert!(
+            !shows_welcome(false, false, true, false),
+            "a command was asked for"
+        );
+        assert!(!shows_welcome(false, false, false, true), "a measured run");
     }
 
     #[test]

@@ -696,7 +696,10 @@ mod backend_tests {
         use super::array_layers;
         for pages in 1..=24 {
             let gl = array_layers(wgpu::Backend::Gl, pages);
-            assert!(gl >= pages && gl > 1 && gl % 6 != 0, "{pages} -> {gl}");
+            assert!(
+                gl >= pages && gl > 1 && !gl.is_multiple_of(6),
+                "{pages} -> {gl}"
+            );
             assert_eq!(array_layers(wgpu::Backend::Dx12, pages), pages);
         }
     }

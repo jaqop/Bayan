@@ -1174,6 +1174,8 @@ pub struct SettingsLayout {
     /// the interface-language switch, beside the shortcuts button; it
     /// names the OTHER language in that language
     pub lang_btn: Rect,
+    /// footer button: the short list of settings, or all of them
+    pub more_btn: Rect,
     pub theme_tiles: Vec<Rect>,
     pub font_label_y: i32,
     pub font_prev: Rect,
@@ -1313,54 +1315,93 @@ pub(crate) fn settings_group_label(g: usize) -> &'static str {
     }
 }
 
+/// The rows most people come for: how it looks, which shell, copying, and what
+/// happens at start and at close. Everything else is one button or one search
+/// away. -1 is the theme tile row.
+const BASIC_SETTINGS: [i32; 13] = [-1, 0, 1, 2, 3, 7, 8, 14, 11, 12, 15, 20, 27];
+
+fn settings_more_label(all: bool) -> &'static str {
+    if all {
+        crate::lang::tr("إعدادات أقل", "Fewer settings")
+    } else {
+        crate::lang::tr("إعدادات أكثر", "More settings")
+    }
+}
+
 /// UI/UX 3i: one label per settings row — the single source the search
 /// filter, the drawn label and the focus order all read. -1 is the theme row.
 pub(crate) fn settings_row_label(row: i32) -> &'static str {
+    settings_row_label_in(row, crate::lang::get())
+}
+
+fn settings_row_label_in(row: i32, lang: crate::lang::Lang) -> &'static str {
+    use crate::lang::pick;
     match row {
-        -1 => crate::lang::tr("المظهر", "Theme"),
-        0 => crate::lang::tr("الخطّ", "Font"),
-        1 => crate::lang::tr("حجم الخطّ", "Font size"),
-        2 => crate::lang::tr("خط العربية", "Arabic font"),
-        3 => crate::lang::tr("المؤشّر", "Cursor"),
-        4 => crate::lang::tr("وميض المؤشّر", "Cursor blink"),
-        5 => crate::lang::tr("سجلّ التمرير (التبويبات الجديدة)", "Scrollback (new tabs)"),
-        6 => crate::lang::tr("الحواشي", "Padding"),
-        7 => crate::lang::tr("شفافية النافذة", "Window opacity"),
-        8 => crate::lang::tr("النسخ عند التحديد", "Copy on select"),
-        9 => crate::lang::tr("الأربطة", "Ligatures"),
-        10 => crate::lang::tr("الجرس", "Bell"),
-        11 => crate::lang::tr("إشعار عند اكتمال الأوامر", "Notify when commands finish"),
-        12 => crate::lang::tr("الصدفة (التبويبات الجديدة)", "Shell (new tabs)"),
-        13 => crate::lang::tr("إخفاء الشريط مع تبويب واحد", "Hide the bar with one tab"),
-        14 => crate::lang::tr(
+        -1 => pick(lang, "المظهر", "Theme"),
+        0 => pick(lang, "الخطّ", "Font"),
+        1 => pick(lang, "حجم الخطّ", "Font size"),
+        2 => pick(lang, "خط العربية", "Arabic font"),
+        3 => pick(lang, "المؤشّر", "Cursor"),
+        4 => pick(lang, "وميض المؤشّر", "Cursor blink"),
+        5 => pick(
+            lang,
+            "سجلّ التمرير (التبويبات الجديدة)",
+            "Scrollback (new tabs)",
+        ),
+        6 => pick(lang, "الحواشي", "Padding"),
+        7 => pick(lang, "شفافية النافذة", "Window opacity"),
+        8 => pick(lang, "النسخ عند التحديد", "Copy on select"),
+        9 => pick(lang, "الأربطة", "Ligatures"),
+        10 => pick(lang, "الجرس", "Bell"),
+        11 => pick(
+            lang,
+            "إشعار عند اكتمال الأوامر",
+            "Notify when commands finish",
+        ),
+        12 => pick(lang, "الصدفة (التبويبات الجديدة)", "Shell (new tabs)"),
+        13 => pick(
+            lang,
+            "إخفاء الشريط مع تبويب واحد",
+            "Hide the bar with one tab",
+        ),
+        14 => pick(
+            lang,
             "تأكيد الإغلاق أثناء أمر جارٍ",
             "Confirm close while a command runs",
         ),
-        16 => crate::lang::tr("سرعة التمرير", "Scroll speed"),
-        17 => crate::lang::tr("تشذيب المسافات عند النسخ", "Trim trailing space on copy"),
-        18 => crate::lang::tr("حدّ تحذير اللصق الكبير", "Large-paste warn limit"),
-        19 => crate::lang::tr("موضع التبويب الجديد", "New tab position"),
-        20 => crate::lang::tr("وضع بدء التشغيل", "Startup mode"),
-        21 => crate::lang::tr("دائمًا في المقدّمة", "Always on top"),
-        22 => crate::lang::tr("تعتيم اللوحات غير النشطة", "Dim inactive panes"),
-        23 => crate::lang::tr("سماكة المؤشّر", "Cursor thickness"),
-        24 => crate::lang::tr("لون المؤشّر", "Cursor color"),
-        25 => crate::lang::tr("مؤشّر اللوحة غير النشطة", "Unfocused cursor"),
-        26 => crate::lang::tr("سماكة حدود اللوحات", "Pane border thickness"),
-        27 => crate::lang::tr("دليل بدء التشغيل", "Startup directory"),
-        28 => crate::lang::tr("لصق بالزر الأوسط", "Middle-click paste"),
-        29 => crate::lang::tr("إخفاء المؤشر أثناء الكتابة", "Hide mouse while typing"),
-        30 => crate::lang::tr("العريض بألوان ساطعة", "Bold as bright"),
-        31 => crate::lang::tr("حدّ التباين الأدنى", "Minimum contrast"),
-        32 => crate::lang::tr("تمرير الشاشة البديلة", "Alt-screen scroll"),
-        33 => crate::lang::tr("التركيز يتبع الفأرة", "Focus follows mouse"),
-        34 => crate::lang::tr("أعمدة بدء التشغيل", "Startup columns"),
-        35 => crate::lang::tr("صفوف بدء التشغيل", "Startup rows"),
-        36 => crate::lang::tr("عنوان التبويب", "Tab title"),
-        37 => crate::lang::tr("ارتفاع السطر", "Line height"),
-        38 => crate::lang::tr("وزن الخط العريض", "Bold weight"),
-        39 => crate::lang::tr("تشكيل الأرقام", "Digit shaping"),
-        _ => crate::lang::tr("سمة النظام", "System theme"),
+        16 => pick(lang, "سرعة التمرير", "Scroll speed"),
+        17 => pick(
+            lang,
+            "تشذيب المسافات عند النسخ",
+            "Trim trailing space on copy",
+        ),
+        18 => pick(lang, "حدّ تحذير اللصق الكبير", "Large-paste warn limit"),
+        19 => pick(lang, "موضع التبويب الجديد", "New tab position"),
+        20 => pick(lang, "وضع بدء التشغيل", "Startup mode"),
+        21 => pick(lang, "دائمًا في المقدّمة", "Always on top"),
+        22 => pick(lang, "تعتيم اللوحات غير النشطة", "Dim inactive panes"),
+        23 => pick(lang, "سماكة المؤشّر", "Cursor thickness"),
+        24 => pick(lang, "لون المؤشّر", "Cursor color"),
+        25 => pick(lang, "مؤشّر اللوحة غير النشطة", "Unfocused cursor"),
+        26 => pick(lang, "سماكة حدود اللوحات", "Pane border thickness"),
+        27 => pick(lang, "دليل بدء التشغيل", "Startup directory"),
+        28 => pick(lang, "لصق بالزر الأوسط", "Middle-click paste"),
+        29 => pick(
+            lang,
+            "إخفاء المؤشر أثناء الكتابة",
+            "Hide mouse while typing",
+        ),
+        30 => pick(lang, "العريض بألوان ساطعة", "Bold as bright"),
+        31 => pick(lang, "حدّ التباين الأدنى", "Minimum contrast"),
+        32 => pick(lang, "تمرير الشاشة البديلة", "Alt-screen scroll"),
+        33 => pick(lang, "التركيز يتبع الفأرة", "Focus follows mouse"),
+        34 => pick(lang, "أعمدة بدء التشغيل", "Startup columns"),
+        35 => pick(lang, "صفوف بدء التشغيل", "Startup rows"),
+        36 => pick(lang, "عنوان التبويب", "Tab title"),
+        37 => pick(lang, "ارتفاع السطر", "Line height"),
+        38 => pick(lang, "وزن الخط العريض", "Bold weight"),
+        39 => pick(lang, "تشكيل الأرقام", "Digit shaping"),
+        _ => pick(lang, "سمة النظام", "System theme"),
     }
 }
 
@@ -1400,6 +1441,7 @@ impl SettingsLayout {
         self.headings = self.headings.iter().map(|&(y, t)| (sy(y), t)).collect();
         self.shortcuts_btn = sr(self.shortcuts_btn);
         self.lang_btn = sr(self.lang_btn);
+        self.more_btn = sr(self.more_btn);
         self.theme_tiles = self.theme_tiles.iter().copied().map(sr).collect();
         self.font_label_y = sy(self.font_label_y);
         self.font_prev = sr(self.font_prev);
@@ -2914,7 +2956,7 @@ pub struct Renderer {
     /// pointer over the settings gear
     pub hover_gear: bool,
     /// pointer over the session.json quick-access button
-    pub hover_session: bool,
+    pub hover_tabs_button: bool,
     /// Optional short cursor trail, read from config when this renderer is
     /// built. A trail change rebuilds through the cursor plan.
     pub cursor_trail: bool,
@@ -3015,6 +3057,9 @@ pub struct Renderer {
     /// tile, header, search and footer stay fixed; only the rows below the
     /// theme tile move. Clamped to `settings_scroll_max` by every layout pass.
     pub settings_scroll: i32,
+    /// Every setting, or only [`BASIC_SETTINGS`]. The window starts with the
+    /// short list; a bare `Renderer` lays out everything.
+    pub settings_all: bool,
     /// The largest valid `settings_scroll` for the last layout (0 when the
     /// whole ledger fits). The wheel and page keys clamp against it.
     pub settings_scroll_max: i32,
@@ -3085,6 +3130,12 @@ pub fn menu_origin(anchor: (f64, f64), size: (i32, i32), frame: (i32, i32)) -> (
     };
     let y = if ay + h <= fh { ay } else { ay - h };
     (x.clamp(0, (fw - w).max(0)), y.clamp(0, (fh - h).max(0)))
+}
+
+/// What the all-tabs button says when `hidden` tabs do not fit in the bar. The
+/// button is three cells wide.
+fn hidden_tabs_badge(hidden: usize) -> String {
+    format!("+{}", hidden.min(99))
 }
 
 pub(crate) fn palette_hint(count: usize) -> String {
@@ -3231,7 +3282,7 @@ impl Renderer {
             mapping_context: None,
             hover_caption: None,
             hover_gear: false,
-            hover_session: false,
+            hover_tabs_button: false,
             cursor_trail: cfg.cursor_trail_on(),
             inactive_dim: cfg.inactive_dim_alpha(),
             cursor_thickness: cfg.cursor_thickness_pct(),
@@ -3275,6 +3326,7 @@ impl Renderer {
             tab_count: 0,
             hint_chips: Vec::new(),
             settings_scroll: 0,
+            settings_all: true,
             settings_scroll_max: 0,
             settings_rowh: 0,
             settings_page: 0,
@@ -6371,6 +6423,9 @@ impl Renderer {
     /// Geometry of every interactive element in the settings panel, computed
     /// once and shared by the renderer (draw) and the app (click hit-test) so
     /// they never disagree.
+    ///
+    /// The panel opens on [`BASIC_SETTINGS`]; the footer button shows the rest
+    /// and a search looks through every row either way.
     pub fn settings_layout(&mut self, fw: usize, fh: usize, query: &str) -> SettingsLayout {
         // UI/UX 3a/3b/3i: one row per setting, its control group placed right
         // beside its label (no dotted leader), rows grouped under headings,
@@ -6388,7 +6443,15 @@ impl Renderer {
         let roomy = (self.ui_cell_h() + 12.0 * self.dpi_scale) as i32;
         let tight = (self.ui_cell_h() + 6.0 * self.dpi_scale) as i32;
         let q = query.trim().to_lowercase();
-        let matches = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
+        // in any language: someone who types "font" into an Arabic panel
+        // still finds الخطّ
+        let matches = |r: i32| {
+            if q.is_empty() {
+                self.settings_all || BASIC_SETTINGS.contains(&r)
+            } else {
+                crate::lang::any_contains(|lang| settings_row_label_in(r, lang), &q)
+            }
+        };
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
         const ORDER: [i32; 41] = [
             -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
@@ -6405,13 +6468,16 @@ impl Renderer {
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
             1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0,
         ];
-        let visible: Vec<i32> = ORDER
-            .iter()
-            .copied()
-            .filter(|&r| matches(settings_row_label(r)))
-            .collect();
+        let visible: Vec<i32> = ORDER.iter().copied().filter(|&r| matches(r)).collect();
         let show_headings = q.is_empty();
-        let n_heads = if show_headings { 4 } else { 0 };
+        let group_of = |r: i32| if r < 0 { 0 } else { GROUP_OF[r as usize] };
+        let n_heads = if show_headings {
+            (0..4)
+                .filter(|g| visible.iter().any(|&r| group_of(r) == *g))
+                .count()
+        } else {
+            0
+        };
         let slots = (visible.len() + n_heads).max(1) as i32;
         let theme_h = (self.ui_cell_h() * 1.3) as i32 + 14;
         let room = fh as i32 - bar - 24 - head_h - 6 - theme_h - foot_h;
@@ -6464,6 +6530,19 @@ impl Renderer {
         let shortcuts_btn = (hx, y + 10, sb_w, hb_h);
         let lang_btn = (hx + sb_w + 8, y + 10, lb_w, hb_h);
         let search = (x + pad, y + head_h - search_h - 4, w - pad * 2, search_h);
+        // the "more settings" button: the footer's far edge, gone while a
+        // search is already showing every row
+        let more_btn = if q.is_empty() {
+            let seg = [Seg::plain(
+                settings_more_label(self.settings_all),
+                (0, 0, 0),
+            )];
+            let bw = self.measure(&seg, true).ceil() as i32 + 24;
+            let bh = (foot_h - 14).min(hb_h);
+            (crate::lang::trail_x(x, w, pad, bw), y + h - bh - 7, bw, bh)
+        } else {
+            (0, 0, 0, 0)
+        };
 
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
@@ -6471,7 +6550,7 @@ impl Renderer {
         let mut row_y = [-1i32; 40];
         let mut theme_y = -1i32;
         for &r in &visible {
-            let g = if r < 0 { 0 } else { GROUP_OF[r as usize] };
+            let g = group_of(r);
             if show_headings && g != last_group {
                 let hy = y + head_h + 6 + rowh * slot - scroll;
                 // a heading scrolls with its rows and hides once it leaves the
@@ -6667,6 +6746,7 @@ impl Renderer {
             headings,
             shortcuts_btn,
             lang_btn,
+            more_btn,
             theme_tiles,
             font_label_y: row_y[0],
             font_prev,
@@ -6818,6 +6898,7 @@ impl Renderer {
             vec![lay.startup_dir_btn],
             vec![lay.startup_cols_minus, lay.startup_cols_plus],
             vec![lay.startup_rows_minus, lay.startup_rows_plus],
+            vec![lay.more_btn],
             vec![lay.shortcuts_btn, lay.lang_btn],
         ] {
             out.extend(rects.into_iter().filter(|r| r.2 > 0 && r.3 > 0));
@@ -8024,6 +8105,22 @@ impl Renderer {
             y + h - (self.cell_h as i32 + 14),
             1.0,
         );
+        if lay.more_btn.2 > 0 {
+            let (bx, by, bw, bh) = lay.more_btn;
+            push_rect(out, whole, bx - 1, by - 1, bw + 2, bh + 2, c4(edge_c, 255));
+            push_rect(out, whole, bx, by, bw, bh, c4(ctl_c, 255));
+            let seg = [Seg::plain(settings_more_label(self.settings_all), fg_c)];
+            let lw = self.measure(&seg, true);
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                whole,
+                bx as f32 + (bw as f32 - lw) / 2.0,
+                by + (bh - self.cell_h as i32) / 2,
+                1.0,
+            );
+        }
         // UI/UX 3c/3d: the open choice dropdown, opaque above the ledger
         if let Some(m) = &v.menu {
             let ml = self.settings_menu_layout(fw, fh, m.items.len(), m.scroll);
@@ -8719,19 +8816,21 @@ impl Renderer {
             format!("{query}│")
         };
         let query_text = self.guard_label(&query_text, (qw - inset * 2).max(0) as f32);
+        let query_seg = [Seg::plain(
+            query_text,
+            if query.is_empty() {
+                self.muted_color((0x8b, 0x94, 0x9e))
+            } else {
+                self.card_ink()
+            },
+        )];
+        let query_w = self.measure(&query_seg, true).ceil() as i32;
         self.draw_run(
-            &[Seg::plain(
-                query_text,
-                if query.is_empty() {
-                    self.muted_color((0x8b, 0x94, 0x9e))
-                } else {
-                    self.card_ink()
-                },
-            )],
+            &query_seg,
             true,
             out,
             layout.query,
-            (qx + inset) as f32,
+            crate::lang::lead_x(qx, qw, inset, query_w) as f32,
             qy + (qh - self.cell_h as i32) / 2,
             1.0,
         );
@@ -8747,33 +8846,36 @@ impl Renderer {
                     rh - 2,
                     c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255),
                 );
-                push_rect(out, layout.card, rx, ry + 1, 3, rh - 2, c4(accent, 255));
+                let bar = crate::lang::lead_x(rx, rw, 0, 3);
+                push_rect(out, layout.card, bar, ry + 1, 3, rh - 2, c4(accent, 255));
             }
-            // the palette lists left to right: its shortcut goes at the right
+            // the name at the reading edge, its shortcut at the other one
             let gap = (16.0 * self.dpi_scale) as i32;
             let hw = self.hint_width(&rows[idx].hint);
             let hint_w = self.draw_row_hint(
                 out,
                 &rows[idx].hint,
                 rect,
-                rx + rw - inset - hw + gap,
+                crate::lang::trail_x(rx, rw, inset, hw - gap),
                 picked,
             );
             let text = self.guard_label(&rows[idx].label, (rw - inset * 2 - hint_w).max(0) as f32);
+            let seg = [Seg {
+                text,
+                fg: if picked {
+                    self.palette_sel_text((0xf0, 0xf6, 0xfc))
+                } else {
+                    self.chrome_fg_or((0xad, 0xb7, 0xc3))
+                },
+                style: if picked { ST_BOLD } else { 0 },
+            }];
+            let label_w = self.measure(&seg, true).ceil() as i32;
             self.draw_run(
-                &[Seg {
-                    text,
-                    fg: if picked {
-                        self.palette_sel_text((0xf0, 0xf6, 0xfc))
-                    } else {
-                        self.chrome_fg_or((0xad, 0xb7, 0xc3))
-                    },
-                    style: if picked { ST_BOLD } else { 0 },
-                }],
+                &seg,
                 true,
                 out,
                 rect,
-                (rx + inset) as f32,
+                crate::lang::lead_x(rx, rw, inset, label_w) as f32,
                 ry + (rh - self.cell_h as i32) / 2,
                 1.0,
             );
@@ -8784,13 +8886,19 @@ impl Renderer {
             palette_hint(rows.len())
         };
         let hint = self.guard_label(&hint, (layout.footer.2 - inset * 2).max(0) as f32);
-        // Keep shortcut keys in reading order; Arabic labels still shape
-        // as RTL runs inside this left-to-right instruction line.
+        // In the interface's own direction, so each key sits before what it
+        // does: an Arabic line forced left to right read "تشغيل Esc إغلاق".
         let hint = [Seg::plain(hint, self.muted_color((0x9a, 0xa6, 0xb5)))];
-        let key = self.ensure_shaped_dir(&hint, true, true);
-        let hint_y = layout.footer.1 + (layout.footer.3 - self.cell_h as i32).max(0) / 2;
-        let hint_x = (layout.footer.0 + inset) as f32;
-        self.draw_key(key, out, layout.footer, hint_x, hint_y, 1.0);
+        let hint_w = self.measure(&hint, true).ceil() as i32;
+        self.draw_run(
+            &hint,
+            true,
+            out,
+            layout.footer,
+            crate::lang::lead_x(layout.footer.0, layout.footer.2, inset, hint_w) as f32,
+            layout.footer.1 + (layout.footer.3 - self.cell_h as i32).max(0) / 2,
+            1.0,
+        );
         self.metrics = saved_metrics;
         (self.cell_w, self.cell_h) = saved_cells;
     }
@@ -9671,7 +9779,9 @@ impl Renderer {
         let titles: Vec<_> = tabs.iter().map(|t| t.title.as_str()).collect();
         let active = tabs.iter().position(|t| t.active).unwrap_or(0);
         let mut tip: Option<(Rect, String)> = None;
-        for (i, x0, tw) in self.tab_rects(width, &titles, active) {
+        let shown = self.tab_rects(width, &titles, active);
+        let hidden = tabs.len() - shown.len();
+        for (i, x0, tw) in shown {
             let tab = &tabs[i];
             // The active tab takes the CONTENT background, so it reads as the
             // top of the pane below it rather than as a highlighted list row.
@@ -10035,10 +10145,10 @@ impl Renderer {
             );
         }
 
-        // session.json quick access: the title-bar proxy icon for the file
-        // that restores this window's tabs, panes and working directories.
-        let (sx, sy, sw, sh) = self.session_button_rect(width);
-        if self.hover_session {
+        // The list of every tab. When some do not fit it says how many are
+        // out of sight, in the accent colour, instead of dropping them.
+        let (sx, sy, sw, sh) = self.tabs_button_rect(width);
+        if self.hover_tabs_button {
             push_rect(
                 out,
                 whole,
@@ -10056,10 +10166,15 @@ impl Renderer {
                 ),
             );
         }
-        let seg = [Seg::plain(
-            "▤",
-            self.chrome_fg_or(caption_glyph(self.fg, false)),
-        )];
+        let seg = [if hidden == 0 {
+            Seg::plain("▤", self.chrome_fg_or(caption_glyph(self.fg, false)))
+        } else {
+            Seg {
+                text: hidden_tabs_badge(hidden),
+                fg: self.accent_color((0xf2, 0xcc, 0x60)),
+                style: ST_BOLD,
+            }
+        }];
         let gw = self.measure(&seg, false);
         self.draw_run(
             &seg,
@@ -10121,7 +10236,7 @@ impl Renderer {
     /// draw_chrome each frame, so hits and drawing agree.
     pub fn tab_controls(&self, width: usize) -> [Rect; 4] {
         // The session-file button sits between these controls and the gear.
-        let (session_x, _, bw, _) = self.session_button_rect(width);
+        let (session_x, _, bw, _) = self.tabs_button_rect(width);
         let h = self.tab_bar_h().round() as i32;
         let mut controls = [(0, 0, 0, 0); 4];
         controls[2] = (session_x - 2 * bw, 0, bw, h);
@@ -10139,7 +10254,7 @@ impl Renderer {
     /// shows, else the new-tab button. The tab strip and the bar badges
     /// reserve up to this edge.
     fn controls_left(&self, width: usize) -> i32 {
-        let (session_x, _, bw, _) = self.session_button_rect(width);
+        let (session_x, _, bw, _) = self.tabs_button_rect(width);
         if self.tab_count > 1 {
             session_x - 4 * bw
         } else {
@@ -10386,18 +10501,18 @@ impl Renderer {
         )
     }
 
-    /// The session-file button, immediately left of the settings gear.
-    pub fn session_button_rect(&self, width: usize) -> Rect {
+    /// The all-tabs button, immediately left of the settings gear.
+    pub fn tabs_button_rect(&self, width: usize) -> Rect {
         let (gx, _, bw, _) = self.settings_button_rect(width);
         (gx - bw - 4, 3, bw, self.tab_bar_h().round() as i32 - 6)
     }
 
-    /// Quick access to session.json, hidden together with the tab bar.
-    pub fn session_button_hit(&self, width: usize, px: f64, py: f64) -> bool {
+    /// The all-tabs button, hidden together with the tab bar.
+    pub fn tabs_button_hit(&self, width: usize, px: f64, py: f64) -> bool {
         if self.bar_hidden {
             return false;
         }
-        rect_hit(self.session_button_rect(width), px, py)
+        rect_hit(self.tabs_button_rect(width), px, py)
     }
 
     /// Is (px, py) on the settings-gear button? Never while the bar is
@@ -15486,16 +15601,59 @@ mod cache_tests {
     }
 
     #[test]
-    fn session_file_button_is_clickable_and_does_not_overlap_other_controls() {
+    fn the_settings_panel_opens_short_and_a_search_reaches_every_row() {
+        crate::lang::set(crate::lang::Lang::Ar);
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let all = r.settings_layout(1400, 2400, "");
+        r.settings_all = false;
+        let short = r.settings_layout(1400, 2400, "");
+        assert!(short.card.3 < all.card.3, "fewer rows, a smaller card");
+        assert!(short.font_label_y >= 0 && short.startup_dir_label_y >= 0);
+        assert!(short.digit_shaping_label_y < 0, "not one of the basics");
+        assert!(!short.theme_tiles.is_empty());
+        let (x, y, w, h) = short.card;
+        let (bx, by, bw, bh) = short.more_btn;
+        assert!(bw > 0 && bx >= x && bx + bw <= x + w && by > y && by + bh <= y + h);
+        assert!(r
+            .settings_focusables(1400, 2400, "")
+            .contains(&short.more_btn));
+        // hidden from the short list, found by either language's name
+        for query in ["تشكيل الأرقام", "digit shaping"] {
+            let found = r.settings_layout(1400, 2400, query);
+            assert!(found.digit_shaping_label_y >= 0, "{query}");
+            assert_eq!(found.more_btn.2, 0, "a search already shows everything");
+        }
+    }
+
+    #[test]
+    fn tabs_that_do_not_fit_are_counted() {
+        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let titles = ["PowerShell"; 30];
+        let shown = r.tab_rects(1100, &titles, 0).len();
+        assert!(shown > 0 && shown < titles.len());
+        assert_eq!(
+            hidden_tabs_badge(titles.len() - shown).chars().next(),
+            Some('+')
+        );
+        assert_eq!(hidden_tabs_badge(8), "+8");
+        assert_eq!(
+            hidden_tabs_badge(4000),
+            "+99",
+            "never wider than the button"
+        );
+    }
+
+    #[test]
+    fn all_tabs_button_is_clickable_and_does_not_overlap_other_controls() {
         let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         let w = 1000;
-        let (sx, sy, sw, sh) = r.session_button_rect(w);
+        let (sx, sy, sw, sh) = r.tabs_button_rect(w);
         let (gx, _, gw, _) = r.settings_button_rect(w);
         assert!(sx + sw <= gx, "session button ends before the gear");
         assert!(gx + gw <= w as i32);
-        assert!(r.session_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
+        assert!(r.tabs_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
         assert!(!r.settings_button_hit(w, (sx + sw / 2) as f64, (sy + sh / 2) as f64));
-        assert!(!r.session_button_hit(w, 20.0, (sy + sh / 2) as f64));
+        assert!(!r.tabs_button_hit(w, 20.0, (sy + sh / 2) as f64));
         for control in r.tab_controls(w) {
             assert!(
                 control.0 + control.2 <= sx,

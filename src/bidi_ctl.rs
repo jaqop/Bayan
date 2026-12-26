@@ -119,7 +119,7 @@ impl BidiReorder {
         crate::lang::trf(
             "اتجاه النص: {which}",
             "BiDi mode: {which}",
-            &[("which", &which)],
+            &[("which", which)],
         )
     }
 

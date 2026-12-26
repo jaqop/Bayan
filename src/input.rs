@@ -592,7 +592,7 @@ impl App {
             let session = self
                 .renderer
                 .as_ref()
-                .is_some_and(|r| r.session_button_hit(pw, position.x, position.y));
+                .is_some_and(|r| r.tabs_button_hit(pw, position.x, position.y));
             let tab = if edge.is_none() && !matches!(press, LeftPress::Divider(_)) {
                 self.tab_at(position)
             } else {
@@ -601,12 +601,12 @@ impl App {
             if let Some(r) = self.renderer.as_mut() {
                 if r.hover_caption != cap
                     || r.hover_gear != gear
-                    || r.hover_session != session
+                    || r.hover_tabs_button != session
                     || r.hover_tab != tab
                 {
                     r.hover_caption = cap;
                     r.hover_gear = gear;
-                    r.hover_session = session;
+                    r.hover_tabs_button = session;
                     r.hover_tab = tab;
                     self.request_redraw();
                 }
@@ -658,10 +658,10 @@ impl App {
                     r.settings_button_rect(pw),
                     crate::tr("الإعدادات", "Settings").to_string(),
                 ));
-            } else if r.session_button_hit(pw, px, py) {
+            } else if r.tabs_button_hit(pw, px, py) {
                 target = Some((
-                    r.session_button_rect(pw),
-                    crate::tr("قائمة التبويبات", "Tab list").to_string(),
+                    r.tabs_button_rect(pw),
+                    crate::tr("كل التبويبات", "All tabs").to_string(),
                 ));
             } else if let Some(i) = controls.iter().position(|&c| render::rect_hit(c, px, py)) {
                 target = Some((controls[i], ctl_labels[i].to_string()));
@@ -1220,7 +1220,7 @@ impl App {
                 self.settings = Some(0);
                 self.request_redraw();
             }
-            LeftPress::OpenSession => self.open_session_file(),
+            LeftPress::AllTabs => self.open_quick_open(),
             LeftPress::Cockpit(row) => {
                 self.cockpit = false;
                 if let Some(row) = row {
