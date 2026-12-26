@@ -4929,17 +4929,18 @@ mod tests {
     #[test]
     fn an_elevated_powershell_setup_does_not_inject_oh_my_posh() {
         let theme = r"C:\Users\me\.poshthemes\evil.omp.json";
-        let elevated = powershell_setup(true, Some(theme), true);
+        let elevated = powershell_setup(true, true, Some(theme), true);
         assert!(
             !elevated.to_ascii_lowercase().contains("oh-my-posh"),
             "{elevated}"
         );
         assert!(!elevated.contains("Invoke-Expression"), "{elevated}");
+        assert!(!elevated.contains("$PROFILE"), "{elevated}");
         assert!(
             elevated.contains("UTF8Encoding"),
             "UTF-8 still has to be set"
         );
-        let ordinary = powershell_setup(false, Some(theme), true);
+        let ordinary = powershell_setup(false, true, Some(theme), true);
         assert!(ordinary.contains("oh-my-posh"));
         assert!(ordinary.contains("Invoke-Expression"));
         assert!(ordinary.contains("evil.omp.json"));
@@ -8211,8 +8212,8 @@ mod tests {
     fn the_powershell_wrapper_carries_marks_only_when_integration_is_on() {
         // The integration gate now lives inside shellint::prepare; the
         // wrapper's own contract is asserted as data, not by scanning spawn.
-        assert!(!powershell_setup(false, None, false).contains("133;"));
-        assert!(powershell_setup(false, None, true).contains("133;"));
+        assert!(!powershell_setup(false, true, None, false).contains("133;"));
+        assert!(powershell_setup(false, true, None, true).contains("133;"));
     }
 
     fn osc7_of(url: &str) -> Vec<u8> {
