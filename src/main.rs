@@ -10822,21 +10822,24 @@ impl App {
         // and never past the monitor WORK area (taskbar included) either.
         if let Some(w) = &self.window {
             let size = w.inner_size();
-            let scale = w.scale_factor();
-            let n = self.context_rows().len().max(1) as f64;
-            let mw = 340.0 * scale;
-            let mh = (n * 30.0 + 16.0) * scale;
-            at.0 = at.0.clamp(0.0, (size.width as f64 - mw).max(0.0));
-            at.1 = at.1.clamp(0.0, (size.height as f64 - mh).max(0.0));
-            let pos = w.outer_position().unwrap_or_default();
-            let work = monitor_work_areas(&live_monitor_rects());
-            at = clamp_menu_to_work(
-                at,
-                (mw.ceil() as i32, mh.ceil() as i32),
-                (pos.x, pos.y),
-                (size.width, size.height),
-                &work,
-            );
+            let rows = self.context_rows().len();
+            // the size the menu is really drawn at: an estimate that came out
+            // short pushed the pointer up to where the real menu no longer
+            // fit below it, so it flipped to the top of the window
+            if let Some(r) = &self.renderer {
+                let (fw, fh) = (size.width as usize, size.height as usize);
+                let (x, y, mw, mh) = r.menu_layout(fw, fh, rows, at).card;
+                let pos = w.outer_position().unwrap_or_default();
+                let work = monitor_work_areas(&live_monitor_rects());
+                let origin = clamp_menu_to_work(
+                    (x as f64, y as f64),
+                    (mw, mh),
+                    (pos.x, pos.y),
+                    (size.width, size.height),
+                    &work,
+                );
+                at = render::menu_anchor_for(origin, mw);
+            }
         }
         self.open_palette_rows(PaletteMode::ContextMenu { at }, String::new(), Vec::new());
         // UI/UX 4d: nothing is pre-highlighted; hover or the first arrow

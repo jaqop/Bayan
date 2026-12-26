@@ -3236,8 +3236,16 @@ pub fn menu_origin(anchor: (f64, f64), size: (i32, i32), frame: (i32, i32)) -> (
     } else {
         ax - w
     };
-    let y = if ay + h <= fh { ay } else { ay - h };
+    // with no room below or above, as near the pointer as the window lets it
+    let y = if ay + h > fh && ay >= h { ay - h } else { ay };
     (x.clamp(0, (fw - w).max(0)), y.clamp(0, (fh - h).max(0)))
+}
+
+/// The anchor [`menu_origin`] turns back into `origin` for a menu `w` wide.
+/// A right-to-left menu hangs from its right edge.
+pub fn menu_anchor_for(origin: (f64, f64), w: i32) -> (f64, f64) {
+    let edge = if crate::lang::rtl() { w as f64 } else { 0.0 };
+    (origin.0 + edge, origin.1)
 }
 
 /// What the all-tabs button says when `hidden` tabs do not fit in the bar. The
@@ -7392,6 +7400,9 @@ impl Renderer {
         );
         leader(out, &lay.cursor_btns, ll, lay.cursor_label_y);
         for (i, &(bx, by, bw, bh)) in lay.cursor_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = crate::config::CursorStyle::ALL[i] == v.cursor;
             bordered(
                 out,
@@ -7522,6 +7533,9 @@ impl Renderer {
         leader(out, &lay.bell_btns, ll, lay.bell_label_y);
         let names = bell_labels();
         for (i, &(bx, by, bw, bh)) in lay.bell_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = BELL_SEGMENTS[i] == v.bell;
             bordered(
                 out,
@@ -7604,6 +7618,9 @@ impl Renderer {
         );
         leader(out, &lay.appearance_btns, ll, lay.appearance_label_y);
         for (i, &(bx, by, bw, bh)) in lay.appearance_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let mode = crate::theme::APPEARANCE_SEGMENTS[i];
             let active = v.appearance == Some(mode);
             bordered(
@@ -7700,6 +7717,9 @@ impl Renderer {
         let newtab_names = newtab_labels();
         let newtab_active = usize::from(v.new_tab_after_current);
         for (i, &(bx, by, bw, bh)) in lay.newtab_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == newtab_active;
             bordered(
                 out,
@@ -7735,6 +7755,9 @@ impl Renderer {
         leader(out, &lay.startup_btns, ll, lay.startup_label_y);
         let startup_names = startup_labels();
         for (i, &(bx, by, bw, bh)) in lay.startup_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = crate::config::StartupMode::ALL[i] == v.startup_mode;
             bordered(
                 out,
@@ -7840,6 +7863,9 @@ impl Renderer {
         let unfocused_names = unfocused_labels();
         let unfocused_active = usize::from(v.unfocused_hollow);
         for (i, &(bx, by, bw, bh)) in lay.unfocused_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == unfocused_active;
             bordered(
                 out,
@@ -8037,6 +8063,9 @@ impl Renderer {
         leader(out, &lay.title_mode_btns, ll, lay.title_mode_label_y);
         let title_mode_names = title_mode_labels();
         for (i, &(bx, by, bw, bh)) in lay.title_mode_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == v.title_mode;
             bordered(
                 out,
@@ -8120,6 +8149,9 @@ impl Renderer {
         leader(out, &lay.digit_shaping_btns, ll, lay.digit_shaping_label_y);
         let digit_shaping_names = digit_shaping_labels();
         for (i, &(bx, by, bw, bh)) in lay.digit_shaping_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
             let active = i == v.digit_shaping;
             bordered(
                 out,
@@ -15595,6 +15627,20 @@ mod cache_tests {
         // the row under a point inside it is that row
         let (_, (x, y, w, h)) = lay.rows[3];
         assert_eq!(lay.row_at((x + w / 2) as f64, (y + h / 2) as f64), Some(3));
+        // wherever the pointer is, the menu touches it: a click too low for
+        // the menu to fit below and too high for it to fit above used to
+        // send it to the top of the window
+        for l in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
+            crate::lang::set(l);
+            for py in [10.0, 250.0, 450.0, 600.0, 750.0] {
+                let lay = r.menu_layout(1100, 760, 15, (600.0, py));
+                let (x, y, w, h) = lay.card;
+                assert!(y as f64 <= py && py <= (y + h) as f64, "{py}: {y} {h}");
+                assert!(y >= 0 && y + h <= 760);
+                let again = menu_anchor_for((x as f64, y as f64), w);
+                assert_eq!(r.menu_layout(1100, 760, 15, again).card, lay.card);
+            }
+        }
         // a window too short for all of them shows the ones that fit
         let short = r.menu_layout(1400, 160, 12, (700.0, 10.0));
         assert!(short.rows.len() < 12 && !short.rows.is_empty());
@@ -15751,6 +15797,32 @@ mod cache_tests {
             assert!(s.0 >= x && l.0 + l.2 <= x + w && s.0 + s.2 < l.0);
         }
         set(Lang::Ar);
+    }
+
+    /// A row the short list or a search hides has empty rects; its button
+    /// labels used to pile up in the window's top-left corner.
+    #[test]
+    fn hidden_settings_rows_draw_no_text() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for (all, query) in [(false, ""), (true, ""), (true, "a")] {
+            r.settings_all = all;
+            let mut v = settings_view();
+            v.query = query;
+            let (x, y, w, h) = r.settings_layout(1400, 900, query).card;
+            let mut out = Vec::new();
+            r.draw_settings(&mut out, 1400, 900, &v);
+            let glyphs = out.iter().filter(|v| v.uv != [WHITE_UV, WHITE_UV]);
+            for g in glyphs {
+                let [gx, gy] = g.pos;
+                assert!(
+                    gx >= x as f32
+                        && gx <= (x + w) as f32
+                        && gy >= y as f32
+                        && gy <= (y + h) as f32,
+                    "all {all}, query {query:?}: text at {gx},{gy}"
+                );
+            }
+        }
     }
 
     #[test]
