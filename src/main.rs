@@ -6033,16 +6033,16 @@ impl App {
             .count()
     }
 
-    /// The settings header's language button: the next language, at once
-    /// and saved. Stepping onto the Windows display language clears the key,
-    /// so the interface follows Windows again. Every label is read from `lang` each frame, so the next
-    /// frame is wholly in the new language; the settings panel stays open,
-    /// mirrored, with the button now naming the way back.
-    fn switch_language(&mut self) {
-        let next = self.config.lang().next();
-        let saved = (next != lang::system()).then(|| next.id().to_string());
-        self.remember(saved, |c, v| c.language = v);
-        lang::set(next);
+    /// The language list's choice: the first entry follows Windows, the rest
+    /// are saved by id. Every label is read from `lang` each frame, so the
+    /// next frame is wholly in the new language; the settings panel stays
+    /// open, mirrored when the direction changes.
+    fn set_language(&mut self, choice: Option<lang::Lang>) {
+        self.remember(choice.map(|l| l.id().to_string()), |c, v| c.language = v);
+        lang::set(self.config.lang());
+        if let Some(r) = self.renderer.as_mut() {
+            r.language_changed();
+        }
         self.save_config();
         self.request_redraw();
     }
@@ -6285,7 +6285,7 @@ impl App {
     }
 
     /// UI/UX 3c/3d: the filtered choice list for a dropdown kind.
-    /// 3 = cursor colour presets, 4 = startup directory.
+    /// 3 = cursor colour presets, 4 = startup directory, 5 = language.
     fn settings_menu_items(&self, kind: u8, query: &str) -> Vec<String> {
         let all: Vec<String> = match kind {
             3 => config::CURSOR_COLOR_PRESETS
@@ -6293,6 +6293,7 @@ impl App {
                 .map(|(en, ar, _)| tr(ar, en).to_string())
                 .collect(),
             4 => self.startup_dir_choices(),
+            5 => return language_choices(query).into_iter().map(|c| c.1).collect(),
             _ => {
                 return Self::menu_choices(
                     self.renderer.as_ref(),
@@ -6323,6 +6324,7 @@ impl App {
                 .unwrap_or_else(|| "Auto".into()),
             3 => self.cursor_color_label(),
             4 => self.startup_dir_label(),
+            5 => language_choice_name(self.config.language.as_ref().map(|_| self.config.lang())),
             _ => self
                 .shell_profiles
                 .iter()
@@ -6368,6 +6370,12 @@ impl App {
                 };
                 self.remember(value, |c, v| c.startup_dir = v);
             }
+            5 => {
+                if let Some((choice, _)) = language_choices("").into_iter().find(|(_, n)| n == name)
+                {
+                    self.set_language(choice);
+                }
+            }
             _ => {
                 if let Some(p) = self.shell_profiles.iter().find(|s| s.name == name).cloned() {
                     self.remember(p.command.clone(), |c, v| c.shell = Some(v));
@@ -6375,6 +6383,20 @@ impl App {
             }
         }
         self.settings_menu = None;
+        self.request_redraw();
+    }
+
+    /// Scroll an open dropdown by whole rows; the selection stays put.
+    pub(crate) fn scroll_settings_menu(&mut self, rows: i32) {
+        let Some((kind, query, ..)) = self.settings_menu.clone() else {
+            return;
+        };
+        let n = self.settings_menu_items(kind, &query).len();
+        if let Some(m) = self.settings_menu.as_mut() {
+            m.3 =
+                m.3.saturating_add_signed(rows as isize)
+                    .min(n.saturating_sub(render::MENU_ROWS));
+        }
         self.request_redraw();
     }
 
@@ -6503,7 +6525,7 @@ impl App {
             return;
         }
         if render::rect_hit(lay.lang_btn, px, py) {
-            self.switch_language();
+            self.open_settings_menu(5);
         } else if render::rect_hit(lay.more_btn, px, py) {
             if let Some(r) = self.renderer.as_mut() {
                 r.settings_all = !r.settings_all;
@@ -14176,6 +14198,36 @@ fn osc52_pane_is_focused(tabs: &[(usize, &[u64])], active: usize, source: u64) -
     panes.get(*focused) == Some(&source)
 }
 
+/// How the language list names a choice; `None` follows Windows, and says
+/// which language that is.
+fn language_choice_name(choice: Option<lang::Lang>) -> String {
+    match choice {
+        Some(l) => l.native_name().to_string(),
+        None => format!(
+            "{} ({})",
+            tr("النظام", "System"),
+            lang::system().native_name()
+        ),
+    }
+}
+
+/// The language list filtered by `query`, which may be written in the
+/// language itself, in English, or as an id: a reader who cannot read the
+/// interface on screen still finds theirs.
+fn language_choices(query: &str) -> Vec<(Option<lang::Lang>, String)> {
+    let q = query.trim().to_lowercase();
+    std::iter::once(None)
+        .chain(lang::Lang::ALL.into_iter().map(Some))
+        .map(|choice| (choice, language_choice_name(choice)))
+        .filter(|(choice, name)| {
+            name.to_lowercase().contains(&q)
+                || choice.is_some_and(|l| {
+                    l.id().eq_ignore_ascii_case(&q) || l.english_name().to_lowercase().contains(&q)
+                })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -16952,6 +17004,24 @@ mod m38_tests {
                 assert!(list_row_label(&row, lang).is_some_and(|l| !l.is_empty()));
             }
         }
+    }
+
+    #[test]
+    fn the_language_list_is_found_by_any_of_its_names() {
+        lang::set(lang::Lang::Ar);
+        let all = language_choices("");
+        assert_eq!(all.len(), lang::Lang::ALL.len() + 1);
+        assert_eq!(all[0], (None, "النظام (العربية)".to_string()));
+        for query in ["日本", "japanese", " JA "] {
+            let found = language_choices(query);
+            assert!(
+                found.iter().any(|(l, n)| l.is_some() && n == "日本語"),
+                "{query}"
+            );
+        }
+        // both Chinese scripts, told apart by name
+        assert_eq!(language_choices("chinese").len(), 2);
+        assert!(language_choices("zzz").is_empty());
     }
 
     #[test]

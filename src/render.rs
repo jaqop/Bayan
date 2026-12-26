@@ -974,25 +974,50 @@ fn cluster_ends(chars: &[char]) -> Vec<usize> {
 /// font that has the glyphs (the bundled Amiri).
 const UI_ARABIC_FAMILY: &str = "Segoe UI";
 
-/// Byte ranges of `text` and whether each is Arabic, for the chrome's font
-/// split. Spaces and punctuation stay with the run before them, so the
-/// space between two Arabic words is the UI font's space, and a label like
-/// "حجم الخط" is one run.
-fn ui_font_runs(text: &str) -> Vec<(std::ops::Range<usize>, bool)> {
-    let mut runs: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
+/// The inbox Windows font for chrome text in a script the terminal font does
+/// not draw well or at all. `None` keeps the terminal font: Latin, Greek and
+/// Cyrillic. Han characters are shared by four languages that write some of
+/// them differently, so their font follows the interface language.
+fn ui_family(c: char) -> Option<&'static str> {
+    if is_arabic(c) {
+        return Some(UI_ARABIC_FAMILY);
+    }
+    match c as u32 {
+        // Armenian, Hebrew, Georgian
+        0x0530..=0x05ff | 0x10a0..=0x10ff => Some("Segoe UI"),
+        0x0900..=0x0dff => Some("Nirmala UI"), // Devanagari to Sinhala
+        0x0e00..=0x0eff | 0x1780..=0x17ff => Some("Leelawadee UI"), // Thai, Lao, Khmer
+        0x1200..=0x139f => Some("Ebrima"),     // Ethiopic
+        0x1100..=0x11ff | 0x3130..=0x318f | 0xac00..=0xd7af => Some("Malgun Gothic"),
+        0x3040..=0x30ff => Some("Yu Gothic UI"), // kana
+        0x2e80..=0x9fff | 0xf900..=0xfaff | 0xff00..=0xffef => {
+            Some(match crate::lang::get().id() {
+                "ja" => "Yu Gothic UI",
+                "ko" => "Malgun Gothic",
+                "zh-Hant" => "Microsoft JhengHei UI",
+                _ => "Microsoft YaHei UI",
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Byte ranges of `text` and the font family `family` gives each, `None` for
+/// the terminal font. Spaces and punctuation stay with the run before them,
+/// so the space between two Arabic words is the UI font's space, and a label
+/// like "حجم الخط" is one run.
+fn font_runs<'f>(
+    text: &str,
+    family: impl Fn(char) -> Option<&'f str>,
+) -> Vec<(std::ops::Range<usize>, Option<&'f str>)> {
+    let mut runs: Vec<(std::ops::Range<usize>, Option<&str>)> = Vec::new();
     for (i, c) in text.char_indices() {
         let end = i + c.len_utf8();
-        let class = if is_arabic(c) {
-            Some(true)
-        } else if c.is_alphanumeric() {
-            Some(false)
-        } else {
-            None // neutral: joins the current run
-        };
-        match (runs.last_mut(), class) {
-            (Some(last), None) => last.0.end = end,
-            (Some(last), Some(a)) if last.1 == a => last.0.end = end,
-            (_, a) => runs.push((i..end, a.unwrap_or(false))),
+        let own = family(c);
+        let neutral = own.is_none() && !c.is_alphanumeric();
+        match runs.last_mut() {
+            Some(last) if neutral || last.1 == own => last.0.end = end,
+            _ => runs.push((i..end, own)),
         }
     }
     runs
@@ -1333,6 +1358,78 @@ fn settings_more_label(all: bool) -> &'static str {
 #[cfg(test)]
 fn settings_row_label(row: i32) -> &'static str {
     settings_row_label_in(row, crate::lang::get())
+}
+
+fn settings_hint() -> &'static str {
+    crate::lang::tr("انقر للتغيير · Esc للإغلاق", "Click to change · Esc closes")
+}
+
+/// Bell segments, in `BELL_SEGMENTS` order.
+fn bell_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("صامت", "Silent"),
+        crate::lang::tr("صوت", "Sound"),
+        crate::lang::tr("تنبيه", "Alert"),
+    ]
+}
+
+/// New-tab position segments.
+fn newtab_labels() -> [&'static str; 2] {
+    [
+        crate::lang::tr("النهاية", "End"),
+        crate::lang::tr("بعد الحالي", "After current"),
+    ]
+}
+
+/// Startup-mode segments.
+fn startup_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("عادي", "Normal"),
+        crate::lang::tr("مكبّر", "Maximized"),
+        crate::lang::tr("ملء الشاشة", "Fullscreen"),
+    ]
+}
+
+/// Unfocused-cursor segments.
+fn unfocused_labels() -> [&'static str; 2] {
+    [
+        crate::lang::tr("بلا", "None"),
+        crate::lang::tr("مفرّغ", "Hollow"),
+    ]
+}
+
+/// Tab-title segments.
+fn title_mode_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("مجلد", "Folder"),
+        crate::lang::tr("أمر", "Command"),
+        crate::lang::tr("صدفة", "Shell"),
+    ]
+}
+
+/// Digit-shaping segments.
+fn digit_shaping_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("بلا", "None"),
+        crate::lang::tr("عربي", "Arabic"),
+        crate::lang::tr("سياق", "Context"),
+    ]
+}
+
+/// Windows light/dark segments, in `APPEARANCE_SEGMENTS` order.
+fn appearance_labels() -> [&'static str; 3] {
+    crate::theme::APPEARANCE_SEGMENTS.map(|mode| mode.label())
+}
+
+/// The settings header's button to the shortcuts editor.
+fn shortcuts_label() -> String {
+    crate::lang::chevron_label(crate::lang::tr("الاختصارات", "Shortcuts"))
+}
+
+/// The settings header's language button: the current language in its own
+/// words, opening the list.
+fn language_label() -> String {
+    crate::lang::chevron_label(crate::lang::get().native_name())
 }
 
 fn settings_row_label_in(row: i32, lang: crate::lang::Lang) -> &'static str {
@@ -4109,14 +4206,9 @@ impl Renderer {
             return key;
         }
         let base = Attrs::new().family(Family::Name(self.family.as_str()));
-        let ui_arabic = Attrs::new().family(Family::Name(UI_ARABIC_FAMILY));
         let ui_text = self.ui_text;
         // terminal rows: Arabic runs in the chosen Arabic font, if any
-        let term_arabic = self
-            .arabic_family
-            .as_deref()
-            .filter(|_| !ui_text)
-            .map(|f| Attrs::new().family(Family::Name(f)));
+        let term_arabic = self.arabic_family.as_deref().filter(|_| !ui_text);
         let bold_w = self.bold_weight;
         let rich: Vec<(&str, Attrs)> = segs
             .iter()
@@ -4135,20 +4227,20 @@ impl Renderer {
                 // Window chrome: Arabic runs in the proportional UI font.
                 // The terminal font's Arabic (Cascadia Code) is monospaced,
                 // so every letter is stretched to a full cell — fine on the
-                // grid, ugly in a menu. Terminal rows never take this path.
-                let runs = if ui_text || term_arabic.is_some() {
-                    ui_font_runs(&s.text)
+                // grid, ugly in a menu. Other scripts get their Windows UI
+                // font the same way. Terminal rows never take this path.
+                let runs = if ui_text {
+                    font_runs(&s.text, ui_family)
+                } else if let Some(family) = term_arabic {
+                    font_runs(&s.text, |c| is_arabic(c).then_some(family))
                 } else {
-                    vec![(0..s.text.len(), false)]
+                    vec![(0..s.text.len(), None)]
                 };
                 runs.into_iter()
-                    .map(|(r, arabic)| {
-                        let a = if arabic && ui_text {
-                            style(&ui_arabic, s, bold_w)
-                        } else if let (true, Some(t)) = (arabic, term_arabic.as_ref()) {
-                            style(t, s, bold_w)
-                        } else {
-                            style(&base, s, bold_w)
+                    .map(|(r, family)| {
+                        let a = match family {
+                            Some(f) => style(&Attrs::new().family(Family::Name(f)), s, bold_w),
+                            None => style(&base, s, bold_w),
                         };
                         (&s.text[r], a)
                     })
@@ -4202,6 +4294,35 @@ impl Renderer {
         } else {
             (self.ui_cell_h() + 18.0 * self.dpi_scale).max(42.0 * self.dpi_scale)
         }
+    }
+
+    /// The interface language changed: the same Han text may now need another
+    /// font (see [`ui_family`]), so no shaped run is reused.
+    pub fn language_changed(&mut self) {
+        self.cache_hot.clear();
+        self.cache_cold.clear();
+    }
+
+    /// Width of the widest of `labels`, bold as an active segment draws, plus
+    /// room so the text never touches the 1px border — which High Contrast
+    /// paints pure black, where a muted label would drop under 4.5:1.
+    fn segment_width(&mut self, labels: &[&str]) -> i32 {
+        let mut widest = 0;
+        for t in labels {
+            let seg = [Seg {
+                text: (*t).into(),
+                fg: (0, 0, 0),
+                style: ST_BOLD,
+            }];
+            widest = widest.max(self.measure(&seg, true).ceil() as i32);
+        }
+        widest + 16
+    }
+
+    /// The horizontal scale that fits a one-line sentence into `room` pixels.
+    fn squeeze(&mut self, segs: &[Seg], room: i32) -> f32 {
+        let w = self.measure(segs, true);
+        (room.max(1) as f32 / w.max(1.0)).min(1.0)
     }
 
     /// Natural width of a run (shaping it into the cache if new).
@@ -6431,11 +6552,6 @@ impl Renderer {
         // beside its label (no dotted leader), rows grouped under headings,
         // and a search query hides every row whose label does not match.
         let pad = 24;
-        let w = span_in(
-            (self.ui_cell_w() * 52.0) as i32,
-            (430.0 * self.system_text_scale) as i32,
-            fw as i32 - 60,
-        );
         let search_h = (self.ui_cell_h() + 10.0) as i32;
         let head_h = (self.ui_cell_h() + 18.0 * self.dpi_scale) as i32 + search_h + 6;
         let foot_h = (self.ui_cell_h() + 18.0 * self.dpi_scale) as i32;
@@ -6483,10 +6599,67 @@ impl Renderer {
         let room = fh as i32 - bar - 24 - head_h - 6 - theme_h - foot_h;
         let rowh = (room / slots).clamp(tight, roomy);
         let ctl = rowh - 4;
+        // Every segment is as wide as its widest label in this language.
+        let bell_w = self.segment_width(&bell_labels());
+        let appear_w = self.segment_width(&appearance_labels());
+        let newtab_w = self.segment_width(&newtab_labels());
+        let startup_w = self.segment_width(&startup_labels());
+        let unfocused_w = self.segment_width(&unfocused_labels());
+        let title_mode_w = self.segment_width(&title_mode_labels());
+        let digit_shaping_w = self.segment_width(&digit_shaping_labels());
+        let pill_w = (self.ui_cell_w() * 4.2) as i32;
+        let pill_h = ctl - 8;
+        let name_w = (self.ui_cell_w() * 17.0) as i32;
+        let size_slot = (self.ui_cell_w() * 4.0) as i32;
+        let scroll_slot = (self.ui_cell_w() * 5.0) as i32;
+        let pad_slot = (self.ui_cell_w() * 4.0) as i32;
+        let op_slot = (self.ui_cell_w() * 5.0) as i32;
+        let shell_w = (self.ui_cell_w() * 12.0) as i32;
+        // The panel widens until the longest label and its control fit on
+        // one line: German and Greek need far more than Arabic or English.
+        // Every row counts, searched for or not, so typing never resizes it.
+        let segs = |sw: i32, n: i32| sw * n + 6 * (n - 1);
+        let group_w = |r: i32| match r {
+            0 | 2 | 24 | 27 => name_w + ctl * 2,
+            1 | 16 | 22 | 23 | 26 | 31 | 34 | 35 | 37 | 38 => size_slot + ctl * 2,
+            3 => segs(ctl, 3),
+            5 | 18 => scroll_slot + ctl * 2,
+            6 => pad_slot + ctl * 2,
+            7 => op_slot + ctl * 2,
+            10 => segs(bell_w, 3),
+            12 => shell_w + ctl * 2,
+            15 => segs(appear_w, 3),
+            19 => segs(newtab_w, 2),
+            20 => segs(startup_w, 3),
+            25 => segs(unfocused_w, 2),
+            36 => segs(title_mode_w, 3),
+            39 => segs(digit_shaping_w, 3),
+            _ => pill_w,
+        };
+        let mut need = 0;
+        for r in 0..40 {
+            let label = self.segment_width(&[settings_row_label_in(r, crate::lang::get())]);
+            need = need.max(label + group_w(r));
+        }
+        let sb_w = self.segment_width(&[&shortcuts_label()]) + 8;
+        let lb_w = self.segment_width(&[&language_label()]) + 8;
+        let title_w = self.segment_width(&[crate::lang::tr("الإعدادات", "Settings")]);
+        let more_w = self.segment_width(&[settings_more_label(true), settings_more_label(false)]);
+        let hint_w = self.segment_width(&[settings_hint()]);
+        need = need
+            .max(title_w + sb_w + 8 + lb_w)
+            .max(hint_w + more_w + 24)
+            + pad * 2;
+        let w = span_in(
+            ((self.ui_cell_w() * 52.0) as i32).max(need),
+            (430.0 * self.system_text_scale) as i32,
+            fw as i32 - 60,
+        );
         let n_tiles = gallery().len().max(1) as i32;
         // the gallery keeps the old far-edge grammar with a FIXED label
         // reserve: its tiles must not resize with the terminal's Arabic face
-        let label_reserve = (self.ui_cell_w() * 6.0) as i32;
+        let label_reserve = ((self.ui_cell_w() * 6.0) as i32)
+            .max(self.segment_width(&[crate::lang::tr("المظهر", "Theme")]));
         let tile_w = ((w - pad * 2 - label_reserve - 6 * (n_tiles - 1)) / n_tiles).max(30);
         let tile_h = (self.ui_cell_h() * 1.3) as i32;
         // The ledger scrolls instead of shrinking: the card is capped to the
@@ -6517,8 +6690,6 @@ impl Renderer {
         let scroll = self.settings_scroll;
 
         // header: the two buttons at the reading edge, then the search field
-        let sb_w = (self.ui_cell_w() * 12.0) as i32;
-        let lb_w = (self.ui_cell_w() * 9.0) as i32;
         let hb_h = (self.ui_cell_h() + 8.0) as i32;
         // the header buttons sit at the edge OPPOSITE the title, so the two
         // never collide in either direction
@@ -6573,19 +6744,7 @@ impl Renderer {
             slot += 1;
         }
         let cy = |ry: i32| ry + (rowh - ctl) / 2;
-        let pill_w = (self.ui_cell_w() * 4.2) as i32;
-        let pill_h = ctl - 8;
         let pcy = |ry: i32| ry + (rowh - pill_h) / 2;
-        let name_w = (self.ui_cell_w() * 17.0) as i32;
-        let size_slot = (self.ui_cell_w() * 4.0) as i32;
-        let scroll_slot = (self.ui_cell_w() * 5.0) as i32;
-        let pad_slot = (self.ui_cell_w() * 4.0) as i32;
-        let op_slot = (self.ui_cell_w() * 5.0) as i32;
-        let shell_w = (self.ui_cell_w() * 12.0) as i32;
-        let seg_cells = if crate::lang::rtl() { 4.6 } else { 7.2 };
-        let seg_w = (self.ui_cell_w() * seg_cells) as i32;
-        let appear_cells = if crate::lang::rtl() { 6.5 } else { 8.0 };
-        let appear_w = (self.ui_cell_w() * appear_cells) as i32;
         // hidden rows keep zero rects so no hit test can reach them
         let theme_tiles: Vec<Rect> = if theme_y < 0 {
             Vec::new()
@@ -6618,7 +6777,7 @@ impl Renderer {
         let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], op_slot, card, ctl, cy);
         let copy_toggle = self.settings_pill(row_y[8], card, pill_w, pill_h, pcy);
         let liga_toggle = self.settings_pill(row_y[9], card, pill_w, pill_h, pcy);
-        let bell_btns = self.settings_segs(row_y[10], seg_w, card, ctl, cy);
+        let bell_btns = self.settings_segs(row_y[10], bell_w, card, ctl, cy);
         let notif_toggle = self.settings_pill(row_y[11], card, pill_w, pill_h, pcy);
         let shell_prev = self.settings_pill(row_y[12], card, shell_w + ctl * 2, ctl, cy);
         let shell_next = (0, 0, 0, 0);
@@ -6631,40 +6790,8 @@ impl Renderer {
             self.settings_pair(row_y[16], size_slot, card, ctl, cy);
         let trim_toggle = self.settings_pill(row_y[17], card, pill_w, pill_h, pcy);
         let (paste_minus, paste_plus) = self.settings_pair(row_y[18], scroll_slot, card, ctl, cy);
-        // Size the new-tab and startup segments to their widest label (bold,
-        // as the active segment draws) plus padding, so the text never spills
-        // onto the 1px border — which High Contrast paints pure black, where
-        // a muted label would drop under 4.5:1. Measuring the real strings
-        // covers both languages without guessed cell counts.
-        let newtab_names = [
-            crate::lang::tr("النهاية", "End"),
-            crate::lang::tr("بعد الحالي", "After current"),
-        ];
-        let mut newtab_w = 0i32;
-        for t in newtab_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            newtab_w = newtab_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let newtab_btns = self.settings_segs(row_y[19], newtab_w + 16, card, ctl, cy);
-        let startup_names = [
-            crate::lang::tr("عادي", "Normal"),
-            crate::lang::tr("مكبّر", "Maximized"),
-            crate::lang::tr("ملء الشاشة", "Fullscreen"),
-        ];
-        let mut startup_w = 0i32;
-        for t in startup_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            startup_w = startup_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let startup_btns = self.settings_segs(row_y[20], startup_w + 16, card, ctl, cy);
+        let newtab_btns = self.settings_segs(row_y[19], newtab_w, card, ctl, cy);
+        let startup_btns = self.settings_segs(row_y[20], startup_w, card, ctl, cy);
         let topmost_toggle = self.settings_pill(row_y[21], card, pill_w, pill_h, pcy);
         let (dim_minus, dim_plus) = self.settings_pair(row_y[22], size_slot, card, ctl, cy);
         let (thick_minus, thick_plus) = self.settings_pair(row_y[23], size_slot, card, ctl, cy);
@@ -6672,20 +6799,7 @@ impl Renderer {
         // dropdown pill grammar (font/shell); the unfocused-cursor row is a
         // two-segment choice; the border row is a stepper.
         let cursor_color_btn = self.settings_pill(row_y[24], card, name_w + ctl * 2, ctl, cy);
-        let unfocused_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("مفرّغ", "Hollow"),
-        ];
-        let mut unfocused_w = 0i32;
-        for t in unfocused_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            unfocused_w = unfocused_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let unfocused_btns = self.settings_segs(row_y[25], unfocused_w + 16, card, ctl, cy);
+        let unfocused_btns = self.settings_segs(row_y[25], unfocused_w, card, ctl, cy);
         let (border_minus, border_plus) = self.settings_pair(row_y[26], size_slot, card, ctl, cy);
         let startup_dir_btn = self.settings_pill(row_y[27], card, name_w + ctl * 2, ctl, cy);
         let mid_paste_toggle = self.settings_pill(row_y[28], card, pill_w, pill_h, pcy);
@@ -6699,40 +6813,12 @@ impl Renderer {
             self.settings_pair(row_y[34], size_slot, card, ctl, cy);
         let (startup_rows_minus, startup_rows_plus) =
             self.settings_pair(row_y[35], size_slot, card, ctl, cy);
-        let title_mode_names = [
-            crate::lang::tr("مجلد", "Folder"),
-            crate::lang::tr("أمر", "Command"),
-            crate::lang::tr("صدفة", "Shell"),
-        ];
-        let mut title_mode_w = 0i32;
-        for t in title_mode_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            title_mode_w = title_mode_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let title_mode_btns = self.settings_segs(row_y[36], title_mode_w + 16, card, ctl, cy);
+        let title_mode_btns = self.settings_segs(row_y[36], title_mode_w, card, ctl, cy);
         let (line_height_minus, line_height_plus) =
             self.settings_pair(row_y[37], size_slot, card, ctl, cy);
         let (bold_weight_minus, bold_weight_plus) =
             self.settings_pair(row_y[38], size_slot, card, ctl, cy);
-        let digit_shaping_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("عربي", "Arabic"),
-            crate::lang::tr("سياق", "Context"),
-        ];
-        let mut digit_shaping_w = 0i32;
-        for t in digit_shaping_names {
-            let seg = [Seg {
-                text: t.into(),
-                fg: (0, 0, 0),
-                style: ST_BOLD,
-            }];
-            digit_shaping_w = digit_shaping_w.max(self.measure(&seg, true).ceil() as i32);
-        }
-        let digit_shaping_btns = self.settings_segs(row_y[39], digit_shaping_w + 16, card, ctl, cy);
+        let digit_shaping_btns = self.settings_segs(row_y[39], digit_shaping_w, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -6966,19 +7052,13 @@ impl Renderer {
             c4(edge_c, 255),
         );
 
-        // the shortcuts-editor and language buttons (header, far edge). The
-        // language button is written in the language it switches TO, so a
-        // reader of either one can find the way back.
-        let other = crate::lang::get().next().native_name().to_string();
+        // the shortcuts-editor and language buttons (header, far edge)
         for (rect, text) in [
-            (
-                lay.shortcuts_btn,
-                crate::lang::chevron_label(crate::lang::tr("الاختصارات", "Shortcuts")),
-            ),
-            (lay.lang_btn, other),
+            (lay.shortcuts_btn, shortcuts_label()),
+            (lay.lang_btn, language_label()),
         ] {
             let (bx, by, bw, bh) = rect;
-            // UI/UX 3g: the language switch reads as its own control, not a
+            // UI/UX 3g: the language button reads as its own control, not a
             // tab: lighter fill and a muted border than the shortcuts button
             let (fill, edge) = if rect == lay.lang_btn {
                 (self.surface((0x1c, 0x21, 0x28)), muted_c)
@@ -7056,12 +7136,26 @@ impl Renderer {
             }
         }
 
+        let controls = self.settings_focusables(fw, fh, v.query);
+        let rowh = lay.rowh;
         // row label at the reading edge; returns its INNER edge, where the
         // leader dots must stop (its left in Arabic, its right in English)
         let label = |r: &mut Self, out: &mut Vec<Vertex>, text: &str, row_top: i32| -> i32 {
             if row_top < 0 {
                 return -1; // filtered out by the search query
             }
+            // The panel is sized so every label fits beside its control. In
+            // a window too narrow for that the label is cut, never drawn
+            // over the control.
+            let group = controls
+                .iter()
+                .filter(|c| c.1 >= row_top && c.1 < row_top + rowh)
+                .fold(None, |span: Option<(i32, i32)>, c| {
+                    let (lo, hi) = span.unwrap_or((c.0, c.0 + c.2));
+                    Some((lo.min(c.0), hi.max(c.0 + c.2)))
+                })
+                .map_or(0, |(lo, hi)| hi - lo + 8);
+            let text = r.guard_label(text, (w - pad * 2 - group).max(0) as f32);
             let seg = [Seg::plain(text, muted_c)];
             let lw = r.measure(&seg, true).ceil() as i32;
             let lx = crate::lang::lead_x(x, w, pad, lw);
@@ -7426,11 +7520,7 @@ impl Renderer {
             lay.bell_label_y,
         );
         leader(out, &lay.bell_btns, ll, lay.bell_label_y);
-        let names = [
-            crate::lang::tr("صامت", "Silent"),
-            crate::lang::tr("صوت", "Sound"),
-            crate::lang::tr("تنبيه", "Alert"),
-        ];
+        let names = bell_labels();
         for (i, &(bx, by, bw, bh)) in lay.bell_btns.iter().enumerate() {
             let active = BELL_SEGMENTS[i] == v.bell;
             bordered(
@@ -7607,10 +7697,7 @@ impl Renderer {
             lay.newtab_label_y,
         );
         leader(out, &lay.newtab_btns, ll, lay.newtab_label_y);
-        let newtab_names = [
-            crate::lang::tr("النهاية", "End"),
-            crate::lang::tr("بعد الحالي", "After current"),
-        ];
+        let newtab_names = newtab_labels();
         let newtab_active = usize::from(v.new_tab_after_current);
         for (i, &(bx, by, bw, bh)) in lay.newtab_btns.iter().enumerate() {
             let active = i == newtab_active;
@@ -7646,11 +7733,7 @@ impl Renderer {
             lay.startup_label_y,
         );
         leader(out, &lay.startup_btns, ll, lay.startup_label_y);
-        let startup_names = [
-            crate::lang::tr("عادي", "Normal"),
-            crate::lang::tr("مكبّر", "Maximized"),
-            crate::lang::tr("ملء الشاشة", "Fullscreen"),
-        ];
+        let startup_names = startup_labels();
         for (i, &(bx, by, bw, bh)) in lay.startup_btns.iter().enumerate() {
             let active = crate::config::StartupMode::ALL[i] == v.startup_mode;
             bordered(
@@ -7754,10 +7837,7 @@ impl Renderer {
             lay.unfocused_label_y,
         );
         leader(out, &lay.unfocused_btns, ll, lay.unfocused_label_y);
-        let unfocused_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("مفرّغ", "Hollow"),
-        ];
+        let unfocused_names = unfocused_labels();
         let unfocused_active = usize::from(v.unfocused_hollow);
         for (i, &(bx, by, bw, bh)) in lay.unfocused_btns.iter().enumerate() {
             let active = i == unfocused_active;
@@ -7955,11 +8035,7 @@ impl Renderer {
             lay.title_mode_label_y,
         );
         leader(out, &lay.title_mode_btns, ll, lay.title_mode_label_y);
-        let title_mode_names = [
-            crate::lang::tr("مجلد", "Folder"),
-            crate::lang::tr("أمر", "Command"),
-            crate::lang::tr("صدفة", "Shell"),
-        ];
+        let title_mode_names = title_mode_labels();
         for (i, &(bx, by, bw, bh)) in lay.title_mode_btns.iter().enumerate() {
             let active = i == v.title_mode;
             bordered(
@@ -8042,11 +8118,7 @@ impl Renderer {
             lay.digit_shaping_label_y,
         );
         leader(out, &lay.digit_shaping_btns, ll, lay.digit_shaping_label_y);
-        let digit_shaping_names = [
-            crate::lang::tr("بلا", "None"),
-            crate::lang::tr("عربي", "Arabic"),
-            crate::lang::tr("سياق", "Context"),
-        ];
+        let digit_shaping_names = digit_shaping_labels();
         for (i, &(bx, by, bw, bh)) in lay.digit_shaping_btns.iter().enumerate() {
             let active = i == v.digit_shaping;
             bordered(
@@ -8084,7 +8156,7 @@ impl Renderer {
             c4(edge_c, 255),
         );
         let hint = [Seg::plain(
-            crate::lang::tr("انقر للتغيير · Esc للإغلاق", "Click to change · Esc closes"),
+            settings_hint(),
             self.muted_color((0x9a, 0xa4, 0xb2)),
         )];
         let fw2 = self.measure(&hint, true);
@@ -8430,7 +8502,8 @@ impl Renderer {
             ),
         };
         let seg = [Seg::plain(text, color)];
-        let fw2 = self.measure(&seg, true);
+        let fit = self.squeeze(&seg, w - pad * 2);
+        let fw2 = self.measure(&seg, true) * fit;
         self.draw_run(
             &seg,
             true,
@@ -8438,7 +8511,7 @@ impl Renderer {
             whole,
             crate::lang::lead_x(x, w, pad, fw2.ceil() as i32) as f32,
             y + h - (self.cell_h as i32 + 14),
-            1.0,
+            fit,
         );
         self.restore_panel(saved_panel);
     }
@@ -9360,7 +9433,9 @@ impl Renderer {
         let seg = [Seg::plain(text, (0xe6, 0xed, 0xf3))];
         let tw = self.measure(&seg, true).ceil() as i32;
         let left = crate::lang::lead_x(x, w, 12, tw);
-        self.draw_run(&seg, true, out, (x, y, w, h), left as f32, y + 4, 1.0);
+        let fit = self.squeeze(&seg, w - 24);
+        let left = left.max(x + 12);
+        self.draw_run(&seg, true, out, (x, y, w, h), left as f32, y + 4, fit);
     }
 
     /// A link card. `may_open` is the confirm card (mint bar, Enter opens).
@@ -9543,8 +9618,50 @@ impl Renderer {
         // the user was reading, and a thin strip over dense text reads as a
         // rendering glitch rather than a question
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 165));
-        let w = ((self.cell_w * 62.0) as i32).min(fw as i32 - 80);
+        let (lines, chars) = match crate::lang::get() {
+            crate::lang::Lang::Ar => (arabic_lines(card.lines), arabic_chars(card.chars)),
+            crate::lang::Lang::En => (
+                english_count(card.lines, "line"),
+                english_count(card.chars, "char"),
+            ),
+            // the sentence carries the nouns, so the counts stay bare
+            _ => (card.lines.to_string(), card.chars.to_string()),
+        };
+        let paste_title = crate::lang::trf(
+            "لصق {lines} ({chars})؟",
+            "Paste {lines} ({chars})?",
+            &[("lines", &lines), ("chars", &chars)],
+        );
+        let title = [Seg {
+            text: card.heading.unwrap_or(&paste_title).to_string(),
+            fg: self.card_ink(),
+            style: ST_BOLD,
+        }];
+        let why = [Seg::plain(
+            card.reason,
+            self.accent_color((0xf2, 0xcc, 0x60)),
+        )];
+        let keys = [Seg::plain(
+            card.hint.unwrap_or(crate::lang::tr(
+                "Enter تأكيد   ·   Esc إلغاء",
+                "Enter confirm   ·   Esc cancel",
+            )),
+            self.chrome_fg_or((0x9a, 0xa4, 0xb2)),
+        )];
         let pad = 18;
+        // The card is as wide as its longest sentence, which depends on the
+        // language; a window too narrow for that squeezes the line instead
+        // of cutting it, because this text is a warning.
+        let widest = [&title, &why, &keys]
+            .map(|line| self.measure(line, true).ceil() as i32)
+            .into_iter()
+            .max()
+            .unwrap_or(0);
+        let w = ((self.cell_w * 62.0) as i32)
+            .max(widest + pad * 2)
+            .min(fw as i32 - 80);
+        let [title_fit, why_fit, keys_fit] =
+            [&title, &why, &keys].map(|line| self.squeeze(line, w - pad * 2));
         let rows = card.preview.len().max(1);
         let h = (self.cell_h * (3 + rows) as f32) as i32 + pad * 2 + 10;
         let x = (fw as i32 - w) / 2;
@@ -9578,30 +9695,15 @@ impl Renderer {
             c4(self.accent_color((0xf2, 0xcc, 0x60)), 255),
         ); // warn accent
 
-        let (lines, chars) = match crate::lang::get() {
-            crate::lang::Lang::Ar => (arabic_lines(card.lines), arabic_chars(card.chars)),
-            crate::lang::Lang::En => (
-                english_count(card.lines, "line"),
-                english_count(card.chars, "char"),
-            ),
-            // the sentence carries the nouns, so the counts stay bare
-            _ => (card.lines.to_string(), card.chars.to_string()),
-        };
-        let paste_title = crate::lang::trf(
-            "لصق {lines} ({chars})؟",
-            "Paste {lines} ({chars})?",
-            &[("lines", &lines), ("chars", &chars)],
+        self.draw_run(
+            &title,
+            true,
+            out,
+            whole,
+            (x + pad) as f32,
+            y + pad,
+            title_fit,
         );
-        let title = [Seg {
-            text: card.heading.unwrap_or(&paste_title).to_string(),
-            fg: self.card_ink(),
-            style: ST_BOLD,
-        }];
-        self.draw_run(&title, true, out, whole, (x + pad) as f32, y + pad, 1.0);
-        let why = [Seg::plain(
-            card.reason,
-            self.accent_color((0xf2, 0xcc, 0x60)),
-        )];
         self.draw_run(
             &why,
             true,
@@ -9609,7 +9711,7 @@ impl Renderer {
             whole,
             (x + pad) as f32,
             y + pad + self.cell_h as i32,
-            1.0,
+            why_fit,
         );
         for (i, line) in card.preview.iter().enumerate() {
             let shown = [Seg::plain(
@@ -9626,13 +9728,6 @@ impl Renderer {
                 1.0,
             );
         }
-        let keys = [Seg::plain(
-            card.hint.unwrap_or(crate::lang::tr(
-                "Enter تأكيد   ·   Esc إلغاء",
-                "Enter confirm   ·   Esc cancel",
-            )),
-            self.chrome_fg_or((0x9a, 0xa4, 0xb2)),
-        )];
         self.draw_run(
             &keys,
             true,
@@ -9640,7 +9735,7 @@ impl Renderer {
             whole,
             (x + pad) as f32,
             y + pad + (self.cell_h * (2 + rows) as f32) as i32 + 6,
-            1.0,
+            keys_fit,
         );
     }
 
@@ -13194,9 +13289,9 @@ mod cache_tests {
     #[test]
     fn chrome_arabic_gets_its_own_font_runs() {
         let runs = |t: &str| -> Vec<(String, bool)> {
-            ui_font_runs(t)
+            font_runs(t, ui_family)
                 .into_iter()
-                .map(|(r, a)| (t[r].to_string(), a))
+                .map(|(r, f)| (t[r].to_string(), f.is_some()))
                 .collect()
         };
         assert_eq!(runs("البحث"), vec![("البحث".into(), true)]);
@@ -13216,7 +13311,7 @@ mod cache_tests {
         assert!(runs("").is_empty());
         // every byte is covered exactly once
         let t = "إضافة — Build 2";
-        let covered: usize = ui_font_runs(t).iter().map(|(r, _)| r.len()).sum();
+        let covered: usize = font_runs(t, ui_family).iter().map(|(r, _)| r.len()).sum();
         assert_eq!(covered, t.len());
     }
 
@@ -15615,6 +15710,47 @@ mod cache_tests {
             assert!(found.digit_shaping_label_y >= 0, "{query}");
             assert_eq!(found.more_btn.2, 0, "a search already shows everything");
         }
+    }
+
+    /// Every label fits beside its control in every language: the panel
+    /// widens for the long ones instead of cutting them.
+    #[test]
+    fn settings_labels_fit_beside_their_controls_in_every_language() {
+        use crate::lang::{set, Lang};
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.settings_all = true;
+        for lang in Lang::ALL {
+            set(lang);
+            r.language_changed();
+            let lay = r.settings_layout(1600, 2400, "");
+            let (x, _, w, _) = lay.card;
+            assert!(w < 1200, "{lang:?} needs {w}px");
+            let inner = w - 48;
+            for (row, y, group) in [
+                (3, lay.cursor_label_y, &lay.cursor_btns[..]),
+                (10, lay.bell_label_y, &lay.bell_btns),
+                (14, lay.close_label_y, &[lay.close_toggle]),
+                (15, lay.appearance_label_y, &lay.appearance_btns),
+                (17, lay.trim_label_y, &[lay.trim_toggle]),
+                (20, lay.startup_label_y, &lay.startup_btns),
+                (27, lay.startup_dir_label_y, &[lay.startup_dir_btn]),
+                (36, lay.title_mode_label_y, &lay.title_mode_btns),
+                (39, lay.digit_shaping_label_y, &lay.digit_shaping_btns),
+            ] {
+                assert!(y >= 0, "{lang:?}: row {row} is off screen");
+                let left = group.iter().map(|b| b.0).min().unwrap();
+                let right = group.iter().map(|b| b.0 + b.2).max().unwrap();
+                let label = r.measure(&[Seg::plain(settings_row_label(row), (0, 0, 0))], true);
+                assert!(
+                    label.ceil() as i32 + (right - left) + 8 <= inner,
+                    "{lang:?}: {:?} meets its control",
+                    settings_row_label(row)
+                );
+            }
+            let (s, l) = (lay.shortcuts_btn, lay.lang_btn);
+            assert!(s.0 >= x && l.0 + l.2 <= x + w && s.0 + s.2 < l.0);
+        }
+        set(Lang::Ar);
     }
 
     #[test]

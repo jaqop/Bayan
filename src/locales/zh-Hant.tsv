@@ -1,0 +1,353 @@
+# English<TAB>zh-Hant. One line per string; see src/lang.rs.
+off	關閉
+alt screen	替代螢幕
+full	完整
+scrollback for new panes	新窗格的捲動緩衝
+shell for new tabs	新分頁的 Shell
+restore tabs on next launch	下次啟動時還原分頁
+plugins after restart	外掛程式(重新啟動後)
+kitty keyboard protocol for new panes	新窗格的 kitty 鍵盤協定
+Takes effect later:	稍後生效:
+Could not read settings; keeping the last good ones	無法讀取設定,繼續使用上次有效的設定
+Copy mode: v select · y copy · Esc exit	複製模式: v 選取 · y 複製 · Esc 離開
+Administrator	系統管理員
+Administrator window	系統管理員視窗
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	不會使用外掛程式、已儲存的工作階段、提示字元佈景主題,以及設定的 Shell 和編輯器。提示字元選擇器無法使用。
+The prompt picker is not available in an administrator window.	系統管理員視窗中無法使用提示字元選擇器。
+Group	群組
+Minimize	最小化
+Maximize	最大化
+Close	關閉
+Previous tab	上一個分頁
+Next tab	下一個分頁
+New tab	新增分頁
+Shell menu	Shell 選單
+Settings	設定
+Auto	自動
+Default	預設
+New window	新增視窗
+Run as administrator	以系統管理員身分執行
+Close pane	關閉窗格
+Search	搜尋
+Copy selection	複製選取內容
+Select All	全選
+Paste	貼上
+Split: side by side	分割: 左右並排
+Pane below	在下方新增窗格
+Agent cockpit	代理程式面板
+Previous command	上一個命令
+Next command	下一個命令
+Claude mode	Claude 模式
+BiDi mode	BiDi 模式
+Reset keyboard	重設鍵盤
+Rename tab	重新命名分頁
+Type to all panes	輸入到所有窗格
+Zoom pane	放大窗格
+Equalize pane sizes	平均窗格大小
+Copy last output	複製上次輸出
+Pause output	暫停輸出
+Open Quickly	快速開啟
+Search all tabs	搜尋所有分頁
+New group	新增群組
+Next group	下一個群組
+Previous group	上一個群組
+Copy mode	複製模式
+Search regular expression	搜尋規則運算式
+Copy clean	複製純淨文字
+Export pane history	匯出窗格歷程記錄
+Export history with timestamps	匯出含時間戳記的歷程記錄
+Full screen	全螢幕
+Clear scrollback	清除捲動緩衝
+Reset terminal modes	重設終端機模式
+Duplicate tab	複製分頁
+Move tab left	左移分頁
+Move tab right	右移分頁
+Hint jump	跳到連結
+Open links and files from a non-administrator window	請在非系統管理員視窗中開啟連結和檔案
+Scheme not allowed	不允許的通訊協定
+Contains control characters	包含控制字元
+Link is over the limit	連結過長
+Empty link	連結是空的
+File path not accepted	不接受該檔案路徑
+Could not open the editor	無法開啟編輯器
+File not found	找不到檔案
+File is not on a local disk	檔案不在本機磁碟上
+Check the host	請確認主機
+Check before opening	開啟前請確認
+Link refused	連結已遭拒絕
+Enter opens · Esc closes	Enter 開啟 · Esc 關閉
+Enter closes · Esc closes	Enter 關閉 · Esc 關閉
+Run a Lua script	執行 Lua 指令碼
+bytes	位元組
+invalid pattern	無效的模式
+no matches	沒有相符項目
+Session file was corrupt; backed up and started fresh	工作階段檔案已損毀;已備份並重新開始
+Unzoom pane	還原窗格大小
+Stop typing to all panes	停止輸入到所有窗格
+New tab with shell…	使用指定 Shell 新增分頁…
+default	預設
+SSH identity	SSH 身分識別
+SSH identity…	SSH 身分識別…
+current	目前
+no key pairs in ~/.ssh	~/.ssh 中沒有金鑰組
+Default identity (agent / config)	預設身分識別 (代理程式 / 設定)
+Open ~/.ssh/config — add a Host line	開啟 ~/.ssh/config — 新增一行 Host
+Open config.json — the ssh_hosts list	開啟 config.json — ssh_hosts 清單
+Add a host now… — saved to config.json	立即新增主機… — 儲存到 config.json
+Back to the folder name	恢復為資料夾名稱
+Back to the group number	恢復為群組編號
+Move tab to a new group	將分頁移到新群組
+Rename group	重新命名群組
+Plugin	外掛程式
+Snippets	程式碼片段
+Browse files (SFTP)	瀏覽檔案 (SFTP)
+Port forwards	連接埠轉送
+A plugin wants to type text	外掛程式想要輸入文字
+Clipboard is empty — copy some text first	剪貼簿是空的 — 請先複製一些文字
+Pinned tab	釘選的分頁
+Pinned command	釘選的命令
+Insert Claude command — claude	插入 Claude 命令 — claude
+Continue Claude conversation — claude --continue	繼續 Claude 對話 — claude --continue
+Copy	複製
+The settings file changed a value the panel had edited, so the file's value is now in effect.	設定檔變更了面板中編輯過的值,現在以檔案中的值為準。
+Home	主資料夾
+Transparency	透明度
+Transparency applies after restart	透明度將在重新啟動後生效
+Notifications on	通知已開啟
+This is how a finished-command notification looks	命令完成時的通知就是這個樣子
+No local folder to search	沒有可搜尋的本機資料夾
+Open a pane in a folder first	請先在某個資料夾中開啟窗格
+Could not start the search	無法開始搜尋
+No matches	沒有相符項目
+Searching…	正在搜尋…
+More matches — narrow the search	還有更多相符項目 — 請縮小搜尋範圍
+Paste history	貼上歷程記錄
+Paste transform	轉換後貼上
+Search project files	搜尋專案檔案
+Saved layouts	已儲存的版面配置
+Telnet connect…	Telnet 連線…
+Open folder	開啟資料夾
+History	歷程記錄
+Save as	另存新檔
+Could not start the shell	無法啟動 Shell
+Insert a snippet from the palette	從命令選擇區插入程式碼片段
+Insert from paste history	從貼上歷程記錄插入
+Insert a command from the palette	從命令選擇區插入命令
+Could not open a new window	無法開啟新視窗
+A shortcut needs Ctrl, Alt or an F key	快速鍵需要包含 Ctrl、Alt 或 F 鍵
+Settings are not saved from an administrator window.	系統管理員視窗中不會儲存設定。
+Could not save settings	無法儲存設定
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	請修正 config.json。Bayan 會繼續使用上次有效的設定,並在檔案有效後重新載入。
+Could not load settings	無法載入設定
+idle	閒置
+panes	窗格
+No saved snippets	沒有已儲存的程式碼片段
+Add a snippet in config.json	在 config.json 中新增程式碼片段
+No paste history yet	還沒有貼上歷程記錄
+Paste some text first and it is remembered here	貼上過的文字會記在這裡
+Paste transform failed	貼上轉換失敗
+No saved hosts	沒有已儲存的主機
+Add a host in the SSH menu first	請先在 SSH 選單中新增主機
+That host name was rejected	該主機名稱遭到拒絕
+The identity file is missing	缺少身分識別檔案
+…working	…進行中
+.. (up)	.. (上一層)
+Refresh	重新整理
+Upload file…	上傳檔案…
+No local folder known	沒有已知的本機資料夾
+Open a folder in the pane first	請先在窗格中開啟資料夾
+That file name was rejected	該檔案名稱遭到拒絕
+That file does not exist	該檔案不存在
+Could not find the SFTP client	找不到 SFTP 用戶端
+The client comes from the system directory	用戶端來自系統目錄
+Timed out (30 s)	逾時 (30 秒)
+Could not start the SFTP run	無法啟動 SFTP
+The connection failed	連線失敗
+SFTP failed	SFTP 失敗
+Downloaded	已下載
+Uploaded	已上傳
+That forward was rejected	該轉送遭到拒絕
+Could not find the OpenSSH client	找不到 OpenSSH 用戶端
+Could not start the forward	無法啟動轉送
+Edit forwards in config.json	在 config.json 中編輯轉送
+Could not find the home folder	找不到主資料夾
+Could not create the SSH config file	無法建立 SSH 設定檔
+Could not locate the session file	找不到工作階段檔案
+Could not open the session file	無法開啟工作階段檔案
+That identity path was rejected	該身分識別路徑遭到拒絕
+Could not start the connection	無法啟動連線
+No detached sessions	沒有已中斷連結的工作階段
+timeout	逾時
+Could not save the session	無法儲存工作階段
+Command finished	命令已完成
+Bayan — test notification (M19)	Bayan — 測試通知 (M19)
+Session	工作階段
+Allow clipboard read?	允許讀取剪貼簿嗎?
+History saved	歷程記錄已儲存
+Could not export history	無法匯出歷程記錄
+Send clipboard text to this pane once; it may reach a remote host.	將剪貼簿文字傳送到此窗格一次;它可能會送達遠端主機。
+Clipboard too large	剪貼簿內容過大
+Limit is 64 KiB; nothing was sent.	上限為 64 KiB;未傳送任何內容。
+ — scroll to the end	 — 捲動到結尾
+Could not approve the script	無法核准指令碼
+Lua did not run	Lua 未執行
+The connection dropped	連線已中斷
+Delete	刪除
+Save current layout…	儲存目前版面配置…
+Edit before sending	傳送前編輯
+Enter send · Esc back · Shift+Enter new line	Enter 傳送 · Esc 返回 · Shift+Enter 換行
+Run this Lua script?	要執行此 Lua 指令碼嗎?
+Reconnect SSH?	要重新連線 SSH 嗎?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter 確認 · Esc 取消 · Ctrl+E 編輯
+Bayan — trigger	Bayan — 觸發程序
+Forward ended	轉送已結束
+Could not send input	無法傳送輸入
+Bayan — alert	Bayan — 警示
+Reconnecting	正在重新連線
+No editor under Program Files	Program Files 中沒有編輯器
+Bayan could not run	無法執行 Bayan
+Control API	控制 API (Control API)
+Detach session	中斷連結工作階段
+Reconnect	重新連線
+End session	結束工作階段
+Base64 encode	Base64 編碼
+Base64 decode	Base64 解碼
+PowerShell single-quote	PowerShell 單引號
+POSIX single-quote	POSIX 單引號
+JSON string escape	JSON 字串逸出
+Invalid Base64 text	無效的 Base64 文字
+The decoded bytes are not UTF-8 text	解碼後的位元組不是 UTF-8 文字
+Appearance	外觀
+Behavior	行為
+Notifications	通知
+System	系統
+Theme	佈景主題
+Font	字型
+Font size	字型大小
+Arabic font	阿拉伯文字型
+Cursor	游標
+Cursor blink	游標閃爍
+Scrollback (new tabs)	捲動緩衝 (新分頁)
+Padding	邊距
+Window opacity	視窗不透明度
+Copy on select	選取即複製
+Ligatures	連字
+Bell	鈴聲
+Notify when commands finish	命令完成時通知
+Shell (new tabs)	Shell (新分頁)
+Hide the bar with one tab	只有一個分頁時隱藏分頁列
+Confirm close while a command runs	命令執行中關閉前確認
+Scroll speed	捲動速度
+Trim trailing space on copy	複製時移除行尾空格
+Large-paste warn limit	大量貼上警告門檻
+New tab position	新分頁位置
+Startup mode	啟動模式
+Always on top	永遠在最上層
+Dim inactive panes	將非使用中窗格變暗
+Cursor thickness	游標粗細
+Cursor color	游標色彩
+Unfocused cursor	未聚焦時的游標
+Pane border thickness	窗格框線粗細
+Startup directory	起始目錄
+Middle-click paste	按中鍵貼上
+Hide mouse while typing	輸入時隱藏滑鼠
+Bold as bright	粗體使用亮色
+Minimum contrast	最小對比
+Alt-screen scroll	替代螢幕捲動
+Focus follows mouse	焦點跟隨滑鼠
+Startup columns	啟動欄數
+Startup rows	啟動列數
+Tab title	分頁標題
+Line height	行高
+Bold weight	粗體粗細
+Digit shaping	數字字形
+System theme	系統佈景主題
+No results · Esc close	沒有結果 · Esc 關閉
+End	結尾
+After current	目前之後
+Normal	一般
+Maximized	最大化
+Fullscreen	全螢幕
+None	無
+Hollow	空心
+Folder	資料夾
+Command	命令
+Shell	Shell
+Arabic	阿拉伯文
+Context	上下文
+Shortcuts	快速鍵
+Search settings…	搜尋設定…
+Silent	靜音
+Sound	聲音
+Alert	警示
+Click to change · Esc closes	按一下以變更 · Esc 關閉
+Search…	搜尋…
+Press the new shortcut…	請按下新的快速鍵…
+Enter change · Delete default · Esc close	Enter 變更 · Delete 預設 · Esc 關閉
+Command palette	命令選擇區
+Search for a command or shell…	搜尋命令或 Shell…
+Prompt style — live preview	提示字元樣式 — 即時預覽
+(could not render)	(無法呈現)
+Enter apply · ↑↓ move · Esc close	Enter 套用 · ↑↓ 移動 · Esc 關閉
+Closing stops the running commands.	關閉會停止執行中的命令。
+Close · Enter	關閉 · Enter
+Keep · Esc	保留 · Esc
+Enter or Esc closes	Enter 或 Esc 關閉
+Enter confirm   ·   Esc cancel	Enter 確認   ·   Esc 取消
+Tabs	分頁
+Pane	窗格
+Menu	選單
+New output	新輸出
+Confirm paste	確認貼上
+Command failed	命令失敗
+Command ended	命令已結束
+Long output; review the document to read it	輸出較長,請在文件中檢視
+PowerShell (fast)	PowerShell (快速)
+Open SSH	開啟 SSH
+Contains Enter	包含 Enter
+Contains Enter and control characters	包含 Enter 和控制字元
+Text is over the limit	文字超過上限
+Not at the prompt	不在提示字元處
+A full-screen program is running	全螢幕程式正在執行
+Dark	深色
+Light	淺色
+Alert from the program	來自程式的警示
+Green	綠色
+Cyan	青色
+Red	紅色
+Yellow	黃色
+Magenta	洋紅
+Orange	橙色
+White	白色
+BiDi mode: {which}	BiDi 模式: {which}
+Add “{token}” and connect	新增「{token}」並連線
+Telnet to {token}	Telnet 到 {token}
+Upload “{path}”	上傳「{path}」
+Name the tab “{name}”	將分頁命名為「{name}」
+Name the group “{name}”	將群組命名為「{name}」
+Move tab to “{label}”	將分頁移到「{label}」
+ — goes to {n} panes	 — 傳送到 {n} 個窗格
+“{name}” already uses this shortcut	「{name}」已使用此快速鍵
+{n} results · Enter run · ↑↓ move · Esc close	{n} 個結果 · Enter 執行 · ↑↓ 移動 · Esc 關閉
+Paste {lines} ({chars})?	貼上 {lines} 行 ({chars} 個字元)?
+Pane {n}	窗格 {n}
+“{cmd}” is still running — close the pane?	「{cmd}」仍在執行 — 要關閉窗格嗎?
+{n} command(s) still running — close the tab?	{n} 個命令仍在執行 — 要關閉分頁嗎?
+{n} command(s) still running — close Bayan?	{n} 個命令仍在執行 — 要關閉 Bayan 嗎?
+exit code {n}	結束代碼 {n}
+no exit code	沒有結束代碼
+… {n} earlier lines	… 前面還有 {n} 行
+The file changed and needs approval again.	檔案已變更,需要重新核准。
+Lua scripts and plugins are off because this window runs as administrator.	此視窗以系統管理員身分執行,Lua 指令碼和外掛程式已關閉。
+The script went over its time or instruction limit.	指令碼超出時間或指令數上限。
+The script went over its memory limit.	指令碼超出記憶體上限。
+The script has a syntax error.	指令碼有語法錯誤。
+A symbolic link will not be run.	不會執行符號連結。
+The script could not run. Details are in lua.log.	無法執行指令碼。詳細資料位於 lua.log。
+Open Bayan here	在此開啟 Bayan
+More commands…	更多命令…
+Open the session file	開啟工作階段檔案
+More settings	更多設定
+Fewer settings	較少設定
+All tabs	所有分頁
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	歡迎使用 Bayan。按右鍵開啟選單 · Ctrl+Shift+P 檢視所有命令 · ⚙ 開啟設定

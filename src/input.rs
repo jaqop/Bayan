@@ -724,11 +724,13 @@ impl App {
         // The settings ledger scrolls its row region instead of the pane
         // behind it: whole rows, theme tile / header / search fixed. Uses the
         // base wheel speed, not the terminal multiplier.
-        if self.settings.is_some() && self.settings_menu.is_none() {
+        if self.settings.is_some() {
             let step = wheel_lines(delta, cell_h, 1.0);
             let (n, rest) = take_whole_lines(self.wheel_accum, step);
             self.wheel_accum = rest;
-            if n != 0 {
+            if n != 0 && self.settings_menu.is_some() {
+                self.scroll_settings_menu(-n);
+            } else if n != 0 {
                 if let Some(r) = self.renderer.as_mut() {
                     let rowh = r.settings_rowh.max(1);
                     r.settings_scroll =

@@ -24,7 +24,6 @@ Next tab	Следующая вкладка
 New tab	Новая вкладка
 Shell menu	Меню оболочек
 Settings	Настройки
-Tab list	Список вкладок
 Auto	Авто
 Default	По умолчанию
 New window	Новое окно
@@ -79,7 +78,6 @@ Check before opening	Проверьте перед открытием
 Link refused	Ссылка отклонена
 Enter opens · Esc closes	Enter — открыть · Esc — закрыть
 Enter closes · Esc closes	Enter — закрыть · Esc — закрыть
-config.lua	config.lua
 Run a Lua script	Запуск скрипта Lua
 bytes	байт
 invalid pattern	неверный шаблон
@@ -144,7 +142,6 @@ Fix config.json. Bayan is keeping the last good settings and will reload when th
 Could not load settings	Не удалось загрузить настройки
 idle	ожидание
 panes	панелей
-Bayan	Bayan
 No saved snippets	Нет сохранённых фрагментов
 Add a snippet in config.json	Добавьте фрагмент в config.json
 No paste history yet	История вставок пуста
@@ -168,7 +165,6 @@ Timed out (30 s)	Время ожидания истекло (30 с)
 Could not start the SFTP run	Не удалось запустить SFTP
 The connection failed	Не удалось подключиться
 SFTP failed	Ошибка SFTP
-Bayan — SFTP	Bayan — SFTP
 Downloaded	Скачано
 Uploaded	Загружено
 That forward was rejected	Проброс отклонён
@@ -205,7 +201,6 @@ Run this Lua script?	Запустить этот скрипт Lua?
 Reconnect SSH?	Переподключить SSH?
 Enter confirm · Esc cancel · Ctrl+E edit	Enter — подтвердить · Esc — отмена · Ctrl+E — правка
 Bayan — trigger	Bayan — триггер
-Bayan — SSH	Bayan — SSH
 Forward ended	Проброс завершён
 Could not send input	Не удалось отправить ввод
 Bayan — alert	Bayan — внимание
@@ -357,4 +352,3 @@ More settings	Больше настроек
 Fewer settings	Меньше настроек
 All tabs	Все вкладки
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Добро пожаловать в Bayan. Правый щелчок — меню · Ctrl+Shift+P — все команды · ⚙ — настройки
-Load my PowerShell profile	Загружать мой профиль PowerShell

@@ -1,6 +1,6 @@
-//! The interface language: Arabic (right to left), English or Russian. It
-//! covers Bayan's own chrome only — panels, menus, cards, toasts' fixed
-//! words. What programs print in a pane is never touched.
+//! The interface language. It covers Bayan's own chrome only — panels,
+//! menus, cards, toasts' fixed words. What programs print in a pane is
+//! never touched.
 //!
 //! With no `language` in config.json the interface follows the Windows
 //! display language ([`system`]). A display language Bayan has no
@@ -8,9 +8,10 @@
 //!
 //! Strings stay where they are used, as `tr("عربي", "English")` pairs.
 //! Every other language is a table keyed by the English text
-//! (`src/locales/*.tsv`). To add one: a [`Lang`] variant, its rows in the
-//! matches below, and the file. `every_string_is_translated` lists what a
-//! table is missing. Layout code asks `rtl()` which edge text starts from.
+//! (`src/locales/<id>.tsv`). To add one: the file and its row in
+//! [`LOCALES`]. `every_string_is_translated` lists what a table is missing.
+//! Layout code asks `rtl()` which edge text starts from, and measures its
+//! labels: no width may assume Arabic or English.
 //!
 //! The current language is process-wide in the app. Under `cfg(test)` it
 //! is per thread, because the test harness runs tests in parallel threads:
@@ -26,71 +27,182 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-/// An interface language.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lang {
-    Ar,
-    En,
-    Ru,
+/// One interface language.
+struct Locale {
+    /// The config.json value and the file name.
+    id: &'static str,
+    /// Its own name, which its reader can always find in the list.
+    native: &'static str,
+    english: &'static str,
+    /// Lowercase locale-name prefixes, matched on a `-` boundary. The
+    /// longest one across [`LOCALES`] wins, so `zh-tw` beats `zh`.
+    tags: &'static [&'static str],
+    rtl: bool,
+    /// `English<TAB>translation` lines. Empty for Arabic and English, whose
+    /// text is in the source.
+    text: &'static str,
 }
 
-const RU: &str = include_str!("locales/ru.tsv");
-
-impl Lang {
-    /// Every language, in the order the settings button steps through.
-    pub const ALL: [Lang; 3] = [Lang::Ar, Lang::En, Lang::Ru];
-
-    /// The config.json value. Nothing, `"system"` or a typo follows the
-    /// Windows display language, which its user can read.
-    pub fn from_config(value: Option<&str>) -> Lang {
-        match value.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-            Some("ar" | "arabic") => Lang::Ar,
-            Some("en" | "english") => Lang::En,
-            Some("ru" | "russian") => Lang::Ru,
-            _ => system(),
+macro_rules! ltr {
+    ($id:literal, $native:literal, $english:literal, $tags:expr) => {
+        Locale {
+            id: $id,
+            native: $native,
+            english: $english,
+            tags: &$tags,
+            rtl: false,
+            text: include_str!(concat!("locales/", $id, ".tsv")),
         }
+    };
+}
+
+macro_rules! rtl {
+    ($id:literal, $native:literal, $english:literal, $tags:expr) => {
+        Locale {
+            rtl: true,
+            ..ltr!($id, $native, $english, $tags)
+        }
+    };
+}
+
+/// Every language, in the order the settings list shows them. The first
+/// three are the constants on [`Lang`].
+const LOCALES: &[Locale] = &[
+    Locale {
+        id: "ar",
+        native: "العربية",
+        english: "Arabic",
+        tags: &["ar"],
+        rtl: true,
+        text: "",
+    },
+    Locale {
+        id: "en",
+        native: "English",
+        english: "English",
+        tags: &["en"],
+        rtl: false,
+        text: "",
+    },
+    ltr!("ru", "Русский", "Russian", ["ru"]),
+    ltr!("de", "Deutsch", "German", ["de"]),
+    ltr!("es", "Español", "Spanish", ["es"]),
+    ltr!("fr", "Français", "French", ["fr"]),
+    ltr!("it", "Italiano", "Italian", ["it"]),
+    ltr!(
+        "pt-BR",
+        "Português (Brasil)",
+        "Portuguese (Brazil)",
+        ["pt-br"]
+    ),
+    ltr!(
+        "pt-PT",
+        "Português (Portugal)",
+        "Portuguese (Portugal)",
+        ["pt"]
+    ),
+    ltr!("zh-Hans", "简体中文", "Chinese (Simplified)", ["zh"]),
+    ltr!(
+        "zh-Hant",
+        "繁體中文",
+        "Chinese (Traditional)",
+        ["zh-hant", "zh-tw", "zh-hk", "zh-mo"]
+    ),
+    ltr!("ja", "日本語", "Japanese", ["ja"]),
+    ltr!("ko", "한국어", "Korean", ["ko"]),
+];
+
+/// An interface language: an index into [`LOCALES`].
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Lang(u8);
+
+impl std::fmt::Debug for Lang {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.id())
+    }
+}
+
+#[allow(non_upper_case_globals)]
+impl Lang {
+    pub const Ar: Lang = Lang(0);
+    pub const En: Lang = Lang(1);
+
+    /// Every language, in the order the settings list shows them.
+    pub const ALL: [Lang; LOCALES.len()] = {
+        let mut all = [Lang(0); LOCALES.len()];
+        let mut i = 0;
+        while i < all.len() {
+            all[i] = Lang(i as u8);
+            i += 1;
+        }
+        all
+    };
+
+    fn locale(self) -> &'static Locale {
+        &LOCALES[self.0 as usize]
     }
 
-    /// A Windows LANGID. The low ten bits are the language, the rest the
-    /// country: `ar-SA` and `ar-EG` are both Arabic.
-    pub fn from_langid(id: u16) -> Lang {
-        match id & 0x3ff {
-            0x01 => Lang::Ar,
-            0x19 => Lang::Ru,
-            _ => Lang::En,
-        }
+    /// The config.json value: an id, an English name, or any locale name.
+    /// Nothing, `"system"` or a typo follows the Windows display language,
+    /// which its user can read.
+    pub fn from_config(value: Option<&str>) -> Lang {
+        let Some(value) = value.map(str::trim) else {
+            return system();
+        };
+        Self::ALL
+            .into_iter()
+            .find(|l| l.english_name().eq_ignore_ascii_case(value))
+            .or_else(|| Self::from_tag(value))
+            .unwrap_or_else(system)
+    }
+
+    /// A Windows locale name: `ar-EG` is Arabic, `zh-TW` is Traditional
+    /// Chinese. `None` when Bayan has no translation for it.
+    pub fn from_tag(tag: &str) -> Option<Lang> {
+        let tag = tag.trim().replace('_', "-").to_ascii_lowercase();
+        let covers = |prefix: &str| {
+            tag.strip_prefix(prefix)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+        };
+        Self::ALL
+            .into_iter()
+            .flat_map(|l| l.locale().tags.iter().map(move |t| (l, *t)))
+            .filter(|(_, prefix)| covers(prefix))
+            .max_by_key(|(_, prefix)| prefix.len())
+            .map(|(l, _)| l)
+    }
+
+    /// The user's display languages, most wanted first. The first one Bayan
+    /// has wins, and English is only for when it has none of them.
+    pub fn from_preferred<'a>(tags: impl IntoIterator<Item = &'a str>) -> Lang {
+        tags.into_iter()
+            .find_map(Self::from_tag)
+            .unwrap_or(Lang::En)
     }
 
     fn table(self) -> Option<&'static HashMap<&'static str, &'static str>> {
-        static RU_TABLE: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-        match self {
-            Lang::Ar | Lang::En => None,
-            Lang::Ru => Some(RU_TABLE.get_or_init(|| parse_table(RU))),
-        }
+        static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; LOCALES.len()] =
+            [const { OnceLock::new() }; LOCALES.len()];
+        let text = self.locale().text;
+        (!text.is_empty()).then(|| TABLES[self.0 as usize].get_or_init(|| parse_table(text)))
     }
 
     pub fn id(self) -> &'static str {
-        match self {
-            Lang::Ar => "ar",
-            Lang::En => "en",
-            Lang::Ru => "ru",
-        }
+        self.locale().id
     }
 
-    /// The language the settings button switches to.
-    pub fn next(self) -> Lang {
-        let at = Self::ALL.iter().position(|l| *l == self).unwrap_or(0);
-        Self::ALL[(at + 1) % Self::ALL.len()]
-    }
-
-    /// The language's own name, written in that language: the switch
-    /// shows the NEXT language's name, which its reader can always find.
+    /// The language's own name, written in that language.
     pub fn native_name(self) -> &'static str {
-        match self {
-            Lang::Ar => "العربية",
-            Lang::En => "English",
-            Lang::Ru => "Русский",
-        }
+        self.locale().native
+    }
+
+    pub fn english_name(self) -> &'static str {
+        self.locale().english
+    }
+
+    /// Written from the right edge.
+    pub fn is_rtl(self) -> bool {
+        self.locale().rtl
     }
 }
 
@@ -102,12 +214,49 @@ fn parse_table(text: &'static str) -> HashMap<&'static str, &'static str> {
         .collect()
 }
 
-/// The Windows display language. Tests get Arabic, so none of them depends
-/// on the machine it runs on.
+/// The language Windows shows its own interface in. Tests get Arabic, so
+/// none of them depends on the machine it runs on.
 #[cfg(all(windows, not(test)))]
 pub fn system() -> Lang {
-    // SAFETY: takes no arguments and only reads the user's UI language.
-    Lang::from_langid(unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() })
+    static SYSTEM: OnceLock<Lang> = OnceLock::new();
+    *SYSTEM.get_or_init(|| {
+        let names = preferred_ui_languages();
+        Lang::from_preferred(names.iter().map(String::as_str))
+    })
+}
+
+/// The user's display languages as locale names, most wanted first. Empty
+/// when the call fails.
+#[cfg(all(windows, not(test)))]
+fn preferred_ui_languages() -> Vec<String> {
+    use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
+    let mut count = 0u32;
+    let mut len = 0u32;
+    // SAFETY: a null buffer with a zero length only asks for the length.
+    let ok = unsafe {
+        GetUserPreferredUILanguages(
+            MUI_LANGUAGE_NAME,
+            &mut count,
+            std::ptr::null_mut(),
+            &mut len,
+        )
+    };
+    if ok == 0 || len == 0 {
+        return Vec::new();
+    }
+    let mut buf = vec![0u16; len as usize];
+    // SAFETY: `buf` holds the `len` characters the call may write.
+    let ok = unsafe {
+        GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut count, buf.as_mut_ptr(), &mut len)
+    };
+    if ok == 0 {
+        return Vec::new();
+    }
+    // names separated by NUL, with one more NUL at the end
+    buf.split(|c| *c == 0)
+        .filter(|name| !name.is_empty())
+        .map(String::from_utf16_lossy)
+        .collect()
 }
 
 #[cfg(not(all(windows, not(test))))]
@@ -118,18 +267,16 @@ pub fn system() -> Lang {
 #[cfg(not(test))]
 mod current {
     use super::Lang;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicU8, Ordering};
 
-    /// Index into [`Lang::ALL`].
-    static CURRENT: AtomicUsize = AtomicUsize::new(0);
+    static CURRENT: AtomicU8 = AtomicU8::new(0);
 
     pub fn set(lang: Lang) {
-        let at = Lang::ALL.iter().position(|l| *l == lang).unwrap_or(0);
-        CURRENT.store(at, Ordering::Relaxed);
+        CURRENT.store(lang.0, Ordering::Relaxed);
     }
 
     pub fn get() -> Lang {
-        Lang::ALL[CURRENT.load(Ordering::Relaxed)]
+        Lang(CURRENT.load(Ordering::Relaxed))
     }
 }
 
@@ -153,9 +300,10 @@ mod current {
 
 pub use current::{get, set};
 
-/// Text starts at the right edge (Arabic) rather than the left.
+/// Text starts at the right edge (Arabic, Hebrew, Persian, …) rather than
+/// the left.
 pub fn rtl() -> bool {
-    get() == Lang::Ar
+    get().is_rtl()
 }
 
 /// The string for the current language.
@@ -197,12 +345,14 @@ fn fill(template: &str, args: &[(&str, &str)]) -> String {
     out
 }
 
-/// Does lowercase `q` appear in this label in any language? Someone who
-/// types "settings" into an Arabic interface still finds الإعدادات.
+/// Does lowercase `q` appear in this label, in the current language, in
+/// English or in Arabic? Someone who types "settings" into an Arabic
+/// interface still finds الإعدادات. Not in every language: this runs per
+/// row and keystroke, and would build every table.
 pub fn any_contains(label: impl Fn(Lang) -> &'static str, q: &str) -> bool {
-    Lang::ALL
-        .iter()
-        .any(|lang| label(*lang).to_lowercase().contains(q))
+    [get(), Lang::En, Lang::Ar]
+        .into_iter()
+        .any(|lang| label(lang).to_lowercase().contains(q))
 }
 
 /// UI/UX 6b: the glyph pointing to the reading edge's NEXT page. Mirrored
@@ -251,7 +401,7 @@ mod chevron_tests {
 }
 
 /// Where a run of width `w` starts inside `(x, width)` with `pad` at the
-/// reading edge: flush right in Arabic, flush left in English.
+/// reading edge: flush right in an RTL language, flush left otherwise.
 pub fn lead_x(x: i32, width: i32, pad: i32, w: i32) -> i32 {
     if rtl() {
         x + width - pad - w
@@ -281,26 +431,63 @@ mod tests {
         assert_eq!(Lang::from_config(Some("ar")), Lang::Ar);
         // no translation, a typo, or nothing: the display language
         assert_eq!(Lang::from_config(Some("xx")), system());
+        assert_eq!(Lang::from_config(Some("system")), system());
+        assert_eq!(Lang::from_config(Some("")), system());
         assert_eq!(Lang::from_config(None), system());
         for lang in Lang::ALL {
             assert_eq!(Lang::from_config(Some(lang.id())), lang);
+            assert_eq!(Lang::from_config(Some(lang.english_name())), lang);
         }
-        // the button visits every language and comes back
-        assert_eq!(Lang::Ar.next().next().next(), Lang::Ar);
     }
 
     #[test]
     fn the_windows_display_language_picks_the_interface() {
-        assert_eq!(Lang::from_langid(0x0401), Lang::Ar, "ar-SA");
-        assert_eq!(Lang::from_langid(0x0c01), Lang::Ar, "ar-EG");
-        assert_eq!(Lang::from_langid(0x0419), Lang::Ru, "ru-RU");
-        assert_eq!(Lang::from_langid(0x0409), Lang::En, "en-US");
-        assert_eq!(Lang::from_langid(0x0809), Lang::En, "en-GB");
+        let id = |tag| Lang::from_tag(tag).map(Lang::id);
+        for (tag, want) in [
+            ("ar-SA", "ar"),
+            ("ar-EG", "ar"),
+            ("en-GB", "en"),
+            ("ru-RU", "ru"),
+            ("fr-CA", "fr"),
+            ("it-IT", "it"),
+            ("ja-JP", "ja"),
+            ("ko-KR", "ko"),
+            ("es-MX", "es"),
+            // the two Chinese scripts and the two Portuguese are different
+            // translations, whichever way the region or script is written
+            ("zh-CN", "zh-Hans"),
+            ("zh-SG", "zh-Hans"),
+            ("zh-TW", "zh-Hant"),
+            ("zh-HK", "zh-Hant"),
+            ("zh-Hant-TW", "zh-Hant"),
+            ("zh_Hant", "zh-Hant"),
+            ("pt-BR", "pt-BR"),
+            ("pt-PT", "pt-PT"),
+        ] {
+            assert_eq!(id(tag), Some(want), "{tag}");
+        }
+        // a prefix only counts up to a hyphen
+        assert_eq!(id("arn-CL"), None);
+        assert_eq!(id(""), None);
+        // the first display language Bayan has, in the user's order
         assert_eq!(
-            Lang::from_langid(0x040c),
-            Lang::En,
-            "fr-FR has no table yet"
+            Lang::from_preferred(["arn-CL", "it-IT", "en-US"]).id(),
+            "it"
         );
+        assert_eq!(Lang::from_preferred(["arn-CL"]), Lang::En);
+        assert_eq!(Lang::from_preferred([]), Lang::En);
+    }
+
+    #[test]
+    fn no_two_languages_share_an_id_a_name_or_a_tag() {
+        let mut seen = std::collections::HashSet::new();
+        for l in LOCALES {
+            for key in l.tags.iter().chain([&l.native]) {
+                assert!(seen.insert(*key), "{} twice: {key}", l.id);
+            }
+        }
+        let ids: std::collections::HashSet<_> = LOCALES.iter().map(|l| l.id).collect();
+        assert_eq!(ids.len(), LOCALES.len());
     }
 
     /// Every `tr`, `trf` and `pick` literal in the sources has a line in
@@ -333,6 +520,10 @@ mod tests {
             }
         }
         assert!(wanted.len() > 300, "the scan found {}", wanted.len());
+        // proper names, the same everywhere: `pick` falls back to English
+        wanted.retain(|(_, en)| {
+            !["Bayan", "Bayan — SFTP", "Bayan — SSH", "config.lua"].contains(&en.as_str())
+        });
         let mut missing = Vec::new();
         for lang in Lang::ALL {
             let Some(table) = lang.table() else { continue };
@@ -351,7 +542,7 @@ mod tests {
 
     #[test]
     fn placeholders_fill_once_and_russian_reads_left_to_right() {
-        set(Lang::Ru);
+        set(Lang::from_tag("ru").unwrap());
         assert_eq!(tr("الإعدادات", "Settings"), "Настройки");
         assert_eq!(tr("غير موجود", "Not in the table"), "Not in the table");
         assert_eq!(trf("اللوحة {n}", "Pane {n}", &[("n", "2")]), "Панель 2");
@@ -363,7 +554,9 @@ mod tests {
         );
         assert_eq!(fill("open { brace", &[]), "open { brace");
         assert!(any_contains(|l| pick(l, "الإعدادات", "Settings"), "sett"));
+        set(Lang::from_tag("ru").unwrap());
         assert!(any_contains(|l| pick(l, "الإعدادات", "Settings"), "настр"));
+        set(Lang::Ar);
         assert!(!any_contains(|l| pick(l, "الإعدادات", "Settings"), "zzz"));
     }
 

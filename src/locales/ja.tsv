@@ -1,0 +1,353 @@
+# English<TAB>ja. One line per string; see src/lang.rs.
+off	オフ
+alt screen	代替画面
+full	すべて
+scrollback for new panes	新しいペインのスクロールバック
+shell for new tabs	新しいタブのシェル
+restore tabs on next launch	次回起動時にタブを復元
+plugins after restart	プラグイン(再起動後)
+kitty keyboard protocol for new panes	新しいペインの kitty キーボードプロトコル
+Takes effect later:	後で反映されます:
+Could not read settings; keeping the last good ones	設定を読み込めません。最後の有効な設定を使います
+Copy mode: v select · y copy · Esc exit	コピーモード: v 選択 · y コピー · Esc 終了
+Administrator	管理者
+Administrator window	管理者ウィンドウ
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	プラグイン、保存されたセッション、プロンプトのテーマ、設定済みのシェルとエディターは使用されません。プロンプトの選択も利用できません。
+The prompt picker is not available in an administrator window.	管理者ウィンドウではプロンプトの選択を利用できません。
+Group	グループ
+Minimize	最小化
+Maximize	最大化
+Close	閉じる
+Previous tab	前のタブ
+Next tab	次のタブ
+New tab	新しいタブ
+Shell menu	シェルメニュー
+Settings	設定
+Auto	自動
+Default	既定
+New window	新しいウィンドウ
+Run as administrator	管理者として実行
+Close pane	ペインを閉じる
+Search	検索
+Copy selection	選択範囲をコピー
+Select All	すべて選択
+Paste	貼り付け
+Split: side by side	分割: 左右に並べる
+Pane below	下にペインを追加
+Agent cockpit	エージェント一覧
+Previous command	前のコマンド
+Next command	次のコマンド
+Claude mode	Claude モード
+BiDi mode	BiDi モード
+Reset keyboard	キーボードをリセット
+Rename tab	タブ名を変更
+Type to all panes	すべてのペインに入力
+Zoom pane	ペインを拡大
+Equalize pane sizes	ペインのサイズを均等にする
+Copy last output	最後の出力をコピー
+Pause output	出力を一時停止
+Open Quickly	クイックオープン
+Search all tabs	すべてのタブを検索
+New group	新しいグループ
+Next group	次のグループ
+Previous group	前のグループ
+Copy mode	コピーモード
+Search regular expression	正規表現で検索
+Copy clean	整形してコピー
+Export pane history	ペインの履歴を書き出す
+Export history with timestamps	時刻付きで履歴を書き出す
+Full screen	全画面表示
+Clear scrollback	スクロールバックを消去
+Reset terminal modes	端末モードをリセット
+Duplicate tab	タブを複製
+Move tab left	タブを左へ移動
+Move tab right	タブを右へ移動
+Hint jump	リンクへジャンプ
+Open links and files from a non-administrator window	リンクやファイルは管理者以外のウィンドウから開いてください
+Scheme not allowed	許可されていないスキームです
+Contains control characters	制御文字が含まれています
+Link is over the limit	リンクが長すぎます
+Empty link	リンクが空です
+File path not accepted	このファイルパスは使えません
+Could not open the editor	エディターを開けませんでした
+File not found	ファイルが見つかりません
+File is not on a local disk	ローカルディスク上のファイルではありません
+Check the host	ホストを確認してください
+Check before opening	開く前に確認してください
+Link refused	リンクを拒否しました
+Enter opens · Esc closes	Enter 開く · Esc 閉じる
+Enter closes · Esc closes	Enter 閉じる · Esc 閉じる
+Run a Lua script	Lua スクリプトを実行
+bytes	バイト
+invalid pattern	無効なパターン
+no matches	一致なし
+Session file was corrupt; backed up and started fresh	セッションファイルが壊れていたため、バックアップして新しく開始しました
+Unzoom pane	ペインの拡大を解除
+Stop typing to all panes	すべてのペインへの入力を停止
+New tab with shell…	シェルを選んで新しいタブ…
+default	既定
+SSH identity	SSH の ID
+SSH identity…	SSH の ID…
+current	現在
+no key pairs in ~/.ssh	~/.ssh に鍵ペアがありません
+Default identity (agent / config)	既定の ID (エージェント / 設定)
+Open ~/.ssh/config — add a Host line	~/.ssh/config を開く — Host 行を追加
+Open config.json — the ssh_hosts list	config.json を開く — ssh_hosts の一覧
+Add a host now… — saved to config.json	今すぐホストを追加… — config.json に保存
+Back to the folder name	フォルダー名に戻す
+Back to the group number	グループ番号に戻す
+Move tab to a new group	タブを新しいグループへ移動
+Rename group	グループ名を変更
+Plugin	プラグイン
+Snippets	スニペット
+Browse files (SFTP)	ファイルを参照 (SFTP)
+Port forwards	ポート転送
+A plugin wants to type text	プラグインがテキストを入力しようとしています
+Clipboard is empty — copy some text first	クリップボードが空です — 先にテキストをコピーしてください
+Pinned tab	固定したタブ
+Pinned command	固定したコマンド
+Insert Claude command — claude	Claude コマンドを挿入 — claude
+Continue Claude conversation — claude --continue	Claude の会話を続ける — claude --continue
+Copy	コピー
+The settings file changed a value the panel had edited, so the file's value is now in effect.	パネルで編集した値が設定ファイル側で変更されたため、ファイルの値を使用しています。
+Home	ホーム
+Transparency	透明度
+Transparency applies after restart	透明度は再起動後に反映されます
+Notifications on	通知はオンです
+This is how a finished-command notification looks	コマンド完了の通知はこのように表示されます
+No local folder to search	検索できるローカルフォルダーがありません
+Open a pane in a folder first	先にフォルダーでペインを開いてください
+Could not start the search	検索を開始できませんでした
+No matches	一致なし
+Searching…	検索中…
+More matches — narrow the search	ほかにも一致があります — 検索を絞り込んでください
+Paste history	貼り付け履歴
+Paste transform	変換して貼り付け
+Search project files	プロジェクトのファイルを検索
+Saved layouts	保存したレイアウト
+Telnet connect…	Telnet 接続…
+Open folder	フォルダーを開く
+History	履歴
+Save as	名前を付けて保存
+Could not start the shell	シェルを起動できませんでした
+Insert a snippet from the palette	パレットからスニペットを挿入
+Insert from paste history	貼り付け履歴から挿入
+Insert a command from the palette	パレットからコマンドを挿入
+Could not open a new window	新しいウィンドウを開けませんでした
+A shortcut needs Ctrl, Alt or an F key	ショートカットには Ctrl、Alt、または F キーが必要です
+Settings are not saved from an administrator window.	管理者ウィンドウでは設定は保存されません。
+Could not save settings	設定を保存できませんでした
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json を修正してください。Bayan は最後の有効な設定を使い、ファイルが正しくなると再読み込みします。
+Could not load settings	設定を読み込めませんでした
+idle	待機中
+panes	ペイン
+No saved snippets	保存されたスニペットはありません
+Add a snippet in config.json	config.json にスニペットを追加してください
+No paste history yet	貼り付け履歴はまだありません
+Paste some text first and it is remembered here	テキストを貼り付けると、ここに記録されます
+Paste transform failed	貼り付けの変換に失敗しました
+No saved hosts	保存されたホストはありません
+Add a host in the SSH menu first	先に SSH メニューでホストを追加してください
+That host name was rejected	このホスト名は使えません
+The identity file is missing	ID ファイルがありません
+…working	…実行中
+.. (up)	.. (上へ)
+Refresh	更新
+Upload file…	ファイルをアップロード…
+No local folder known	ローカルフォルダーが不明です
+Open a folder in the pane first	先にペインでフォルダーを開いてください
+That file name was rejected	このファイル名は使えません
+That file does not exist	このファイルは存在しません
+Could not find the SFTP client	SFTP クライアントが見つかりません
+The client comes from the system directory	クライアントはシステムフォルダーのものを使います
+Timed out (30 s)	タイムアウト (30 秒)
+Could not start the SFTP run	SFTP を開始できませんでした
+The connection failed	接続に失敗しました
+SFTP failed	SFTP に失敗しました
+Downloaded	ダウンロードしました
+Uploaded	アップロードしました
+That forward was rejected	この転送は使えません
+Could not find the OpenSSH client	OpenSSH クライアントが見つかりません
+Could not start the forward	転送を開始できませんでした
+Edit forwards in config.json	config.json で転送を編集
+Could not find the home folder	ホームフォルダーが見つかりません
+Could not create the SSH config file	SSH 設定ファイルを作成できませんでした
+Could not locate the session file	セッションファイルが見つかりません
+Could not open the session file	セッションファイルを開けませんでした
+That identity path was rejected	この ID のパスは使えません
+Could not start the connection	接続を開始できませんでした
+No detached sessions	切り離したセッションはありません
+timeout	タイムアウト
+Could not save the session	セッションを保存できませんでした
+Command finished	コマンドが完了しました
+Bayan — test notification (M19)	Bayan — テスト通知 (M19)
+Session	セッション
+Allow clipboard read?	クリップボードの読み取りを許可しますか?
+History saved	履歴を保存しました
+Could not export history	履歴を書き出せませんでした
+Send clipboard text to this pane once; it may reach a remote host.	クリップボードのテキストをこのペインに一度だけ送ります。リモートホストに届く場合があります。
+Clipboard too large	クリップボードが大きすぎます
+Limit is 64 KiB; nothing was sent.	上限は 64 KiB です。何も送信していません。
+ — scroll to the end	 — 最後までスクロール
+Could not approve the script	スクリプトを承認できませんでした
+Lua did not run	Lua は実行されませんでした
+The connection dropped	接続が切れました
+Delete	削除
+Save current layout…	現在のレイアウトを保存…
+Edit before sending	送信前に編集
+Enter send · Esc back · Shift+Enter new line	Enter 送信 · Esc 戻る · Shift+Enter 改行
+Run this Lua script?	この Lua スクリプトを実行しますか?
+Reconnect SSH?	SSH に再接続しますか?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter 確認 · Esc キャンセル · Ctrl+E 編集
+Bayan — trigger	Bayan — トリガー
+Forward ended	転送が終了しました
+Could not send input	入力を送信できませんでした
+Bayan — alert	Bayan — 警告
+Reconnecting	再接続中
+No editor under Program Files	Program Files にエディターがありません
+Bayan could not run	Bayan を実行できませんでした
+Control API	制御 API (Control API)
+Detach session	セッションを切り離す
+Reconnect	再接続
+End session	セッションを終了
+Base64 encode	Base64 エンコード
+Base64 decode	Base64 デコード
+PowerShell single-quote	PowerShell の単一引用符
+POSIX single-quote	POSIX の単一引用符
+JSON string escape	JSON 文字列エスケープ
+Invalid Base64 text	無効な Base64 テキストです
+The decoded bytes are not UTF-8 text	デコードしたバイト列は UTF-8 テキストではありません
+Appearance	外観
+Behavior	動作
+Notifications	通知
+System	システム
+Theme	テーマ
+Font	フォント
+Font size	フォントサイズ
+Arabic font	アラビア語フォント
+Cursor	カーソル
+Cursor blink	カーソルの点滅
+Scrollback (new tabs)	スクロールバック (新しいタブ)
+Padding	余白
+Window opacity	ウィンドウの不透明度
+Copy on select	選択時にコピー
+Ligatures	合字
+Bell	ベル
+Notify when commands finish	コマンド完了時に通知
+Shell (new tabs)	シェル (新しいタブ)
+Hide the bar with one tab	タブが 1 つならバーを隠す
+Confirm close while a command runs	コマンド実行中は閉じる前に確認
+Scroll speed	スクロール速度
+Trim trailing space on copy	コピー時に末尾の空白を削除
+Large-paste warn limit	貼り付け警告のサイズ
+New tab position	新しいタブの位置
+Startup mode	起動モード
+Always on top	常に手前に表示
+Dim inactive panes	非アクティブなペインを暗くする
+Cursor thickness	カーソルの太さ
+Cursor color	カーソルの色
+Unfocused cursor	非フォーカス時のカーソル
+Pane border thickness	ペインの枠の太さ
+Startup directory	開始フォルダー
+Middle-click paste	中クリックで貼り付け
+Hide mouse while typing	入力中はマウスを隠す
+Bold as bright	太字を明るい色で表示
+Minimum contrast	最小コントラスト
+Alt-screen scroll	代替画面のスクロール
+Focus follows mouse	マウスに合わせてフォーカス
+Startup columns	起動時の列数
+Startup rows	起動時の行数
+Tab title	タブのタイトル
+Line height	行の高さ
+Bold weight	太字の太さ
+Digit shaping	数字の字形
+System theme	システムのテーマ
+No results · Esc close	結果なし · Esc 閉じる
+End	末尾
+After current	現在の次
+Normal	標準
+Maximized	最大化
+Fullscreen	全画面
+None	なし
+Hollow	中抜き
+Folder	フォルダー
+Command	コマンド
+Shell	シェル
+Arabic	アラビア語
+Context	文脈
+Shortcuts	ショートカット
+Search settings…	設定を検索…
+Silent	消音
+Sound	音
+Alert	警告
+Click to change · Esc closes	クリックで変更 · Esc 閉じる
+Search…	検索…
+Press the new shortcut…	新しいショートカットを押してください…
+Enter change · Delete default · Esc close	Enter 変更 · Delete 既定 · Esc 閉じる
+Command palette	コマンドパレット
+Search for a command or shell…	コマンドまたはシェルを検索…
+Prompt style — live preview	プロンプトのスタイル — ライブプレビュー
+(could not render)	(表示できませんでした)
+Enter apply · ↑↓ move · Esc close	Enter 適用 · ↑↓ 移動 · Esc 閉じる
+Closing stops the running commands.	閉じると実行中のコマンドは停止します。
+Close · Enter	閉じる · Enter
+Keep · Esc	残す · Esc
+Enter or Esc closes	Enter または Esc で閉じる
+Enter confirm   ·   Esc cancel	Enter 確認   ·   Esc キャンセル
+Tabs	タブ
+Pane	ペイン
+Menu	メニュー
+New output	新しい出力
+Confirm paste	貼り付けの確認
+Command failed	コマンドが失敗しました
+Command ended	コマンドが終了しました
+Long output; review the document to read it	出力が長いため、文書を開いて確認してください
+PowerShell (fast)	PowerShell (高速)
+Open SSH	SSH を開く
+Contains Enter	Enter を含みます
+Contains Enter and control characters	Enter と制御文字を含みます
+Text is over the limit	テキストが上限を超えています
+Not at the prompt	プロンプトの状態ではありません
+A full-screen program is running	全画面プログラムが実行中です
+Dark	ダーク
+Light	ライト
+Alert from the program	プログラムからの警告
+Green	緑
+Cyan	シアン
+Red	赤
+Yellow	黄
+Magenta	マゼンタ
+Orange	オレンジ
+White	白
+BiDi mode: {which}	BiDi モード: {which}
+Add “{token}” and connect	「{token}」を追加して接続
+Telnet to {token}	{token} に Telnet 接続
+Upload “{path}”	「{path}」をアップロード
+Name the tab “{name}”	タブ名を「{name}」にする
+Name the group “{name}”	グループ名を「{name}」にする
+Move tab to “{label}”	タブを「{label}」へ移動
+ — goes to {n} panes	 — {n} 個のペインに送信
+“{name}” already uses this shortcut	「{name}」がこのショートカットを使用しています
+{n} results · Enter run · ↑↓ move · Esc close	{n} 件 · Enter 実行 · ↑↓ 移動 · Esc 閉じる
+Paste {lines} ({chars})?	{lines} 行 ({chars} 文字) を貼り付けますか?
+Pane {n}	ペイン {n}
+“{cmd}” is still running — close the pane?	「{cmd}」は実行中です — ペインを閉じますか?
+{n} command(s) still running — close the tab?	{n} 個のコマンドが実行中です — タブを閉じますか?
+{n} command(s) still running — close Bayan?	{n} 個のコマンドが実行中です — Bayan を閉じますか?
+exit code {n}	終了コード {n}
+no exit code	終了コードなし
+… {n} earlier lines	… 以前の {n} 行
+The file changed and needs approval again.	ファイルが変更されたため、再度承認が必要です。
+Lua scripts and plugins are off because this window runs as administrator.	このウィンドウは管理者として実行中のため、Lua スクリプトとプラグインはオフです。
+The script went over its time or instruction limit.	スクリプトが時間または命令数の上限を超えました。
+The script went over its memory limit.	スクリプトがメモリの上限を超えました。
+The script has a syntax error.	スクリプトに構文エラーがあります。
+A symbolic link will not be run.	シンボリックリンクは実行されません。
+The script could not run. Details are in lua.log.	スクリプトを実行できませんでした。詳細は lua.log にあります。
+Open Bayan here	ここで Bayan を開く
+More commands…	その他のコマンド…
+Open the session file	セッションファイルを開く
+More settings	設定をさらに表示
+Fewer settings	設定を減らす
+All tabs	すべてのタブ
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan へようこそ。右クリックでメニュー · Ctrl+Shift+P ですべてのコマンド · ⚙ で設定
