@@ -1225,7 +1225,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       hidden ones, and session.json moved to a palette row. **Less at once.**
       The right-click menu went from up to 23 rows to the common ones plus
       "More commands…"; settings open on 13 rows with "More settings" for the
-      rest, and their controls line up in one column; a first window shows one
+      rest, and every control ends at the same edge; the theme's name moved off
+      the Font row to the heading above its tiles; a first window shows one
       line saying where things are. The pictures here are the program itself,
       captured under Wine with OpenGL.
 

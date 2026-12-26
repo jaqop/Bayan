@@ -1320,10 +1320,6 @@ pub(crate) fn settings_group_label(g: usize) -> &'static str {
 /// away. -1 is the theme tile row.
 const BASIC_SETTINGS: [i32; 13] = [-1, 0, 1, 2, 3, 7, 8, 14, 11, 12, 15, 20, 27];
 
-/// The widest the settings label column gets, so a long name cannot push every
-/// control to the far edge.
-const SETTINGS_LABEL_CELLS: i32 = 24;
-
 fn settings_more_label(all: bool) -> &'static str {
     if all {
         crate::lang::tr("إعدادات أقل", "Fewer settings")
@@ -1334,7 +1330,8 @@ fn settings_more_label(all: bool) -> &'static str {
 
 /// UI/UX 3i: one label per settings row — the single source the search
 /// filter, the drawn label and the focus order all read. -1 is the theme row.
-pub(crate) fn settings_row_label(row: i32) -> &'static str {
+#[cfg(test)]
+fn settings_row_label(row: i32) -> &'static str {
     settings_row_label_in(row, crate::lang::get())
 }
 
@@ -1410,6 +1407,16 @@ fn settings_row_label_in(row: i32, lang: crate::lang::Lang) -> &'static str {
 }
 
 impl SettingsLayout {
+    /// The row that shows the selected theme's name: the heading right above
+    /// the tiles. `None` when either is scrolled out or a search is on.
+    fn theme_name_y(&self) -> Option<i32> {
+        let tiles = self.theme_tiles.first()?.1;
+        self.headings
+            .iter()
+            .map(|h| h.0)
+            .find(|&y| y < tiles && tiles - y < self.rowh * 2)
+    }
+
     /// Shrink the ledger from `top` when it would run past `frame_h`.
     /// A card that already fits is left byte-for-byte alone.
     fn fit_into(&mut self, top: i32, frame_h: i32) {
@@ -3064,8 +3071,6 @@ pub struct Renderer {
     /// Every setting, or only [`BASIC_SETTINGS`]. The window starts with the
     /// short list; a bare `Renderer` lays out everything.
     pub settings_all: bool,
-    /// Width of the settings label column, in cells, from the last layout.
-    settings_label_cells: i32,
     /// The largest valid `settings_scroll` for the last layout (0 when the
     /// whole ledger fits). The wheel and page keys clamp against it.
     pub settings_scroll_max: i32,
@@ -3333,7 +3338,6 @@ impl Renderer {
             hint_chips: Vec::new(),
             settings_scroll: 0,
             settings_all: true,
-            settings_label_cells: 0,
             settings_scroll_max: 0,
             settings_rowh: 0,
             settings_page: 0,
@@ -6353,33 +6357,20 @@ impl Renderer {
         }
     }
 
-    /// A row's control group starts 8px past the label column, which is as wide
-    /// as the longest visible label up to [`SETTINGS_LABEL_CELLS`], so the
-    /// controls line up. A longer label pushes only its own group. UI/UX 3a
-    /// started each group at its own label, which left a ragged edge that had
-    /// to be read row by row.
-    fn settings_group_x(&mut self, card: (i32, i32, i32), label: &str, gw: i32) -> i32 {
+    /// Every control group ends at the edge opposite its label, like the theme
+    /// tiles above and the footer button below, so the panel reads as two clean
+    /// columns whatever the label's length or language. Starting each group at
+    /// its label (UI/UX 3a), or at a shared label column, both left a ragged
+    /// edge: a long name or a wide group could not fit the column.
+    fn settings_group_x(&self, card: (i32, i32, i32), gw: i32) -> i32 {
         let (x, w, pad) = card;
-        // A cell-count estimate, not a shaped measure: the Arabic face falls
-        // back to the terminal font, and chrome must not move with it. The
-        // estimate keeps the group beside its label in both directions.
-        let cells = (label.chars().count() as i32).max(self.settings_label_cells);
-        let lw = cells * self.ui_cell_w() as i32;
-        let lx = crate::lang::lead_x(x, w, pad, lw);
-        let inner = if crate::lang::rtl() { lx } else { lx + lw };
-        let gx = if crate::lang::rtl() {
-            inner - 8 - gw
-        } else {
-            inner + 8
-        };
-        gx.clamp(x + pad, (x + w - pad - gw).max(x + pad))
+        crate::lang::trail_x(x, w, pad, gw).max(x + pad)
     }
 
     /// A two-button stepper row: [− value +] beside its label.
     fn settings_pair(
         &mut self,
         ry: i32,
-        row: i32,
         slot_w: i32,
         card: (i32, i32, i32),
         ctl: i32,
@@ -6388,7 +6379,7 @@ impl Renderer {
         if ry < 0 {
             return ((0, 0, 0, 0), (0, 0, 0, 0));
         }
-        let gx = self.settings_group_x(card, settings_row_label(row), ctl * 2 + slot_w);
+        let gx = self.settings_group_x(card, ctl * 2 + slot_w);
         (
             (gx, cy(ry), ctl, ctl),
             (gx + ctl + slot_w, cy(ry), ctl, ctl),
@@ -6399,7 +6390,6 @@ impl Renderer {
     fn settings_pill(
         &mut self,
         ry: i32,
-        row: i32,
         card: (i32, i32, i32),
         pill_w: i32,
         pill_h: i32,
@@ -6408,7 +6398,7 @@ impl Renderer {
         if ry < 0 {
             return (0, 0, 0, 0);
         }
-        let gx = self.settings_group_x(card, settings_row_label(row), pill_w);
+        let gx = self.settings_group_x(card, pill_w);
         (gx, pcy(ry), pill_w, pill_h)
     }
 
@@ -6417,7 +6407,6 @@ impl Renderer {
     fn settings_segs<const N: usize>(
         &mut self,
         ry: i32,
-        row: i32,
         sw: i32,
         card: (i32, i32, i32),
         ctl: i32,
@@ -6427,7 +6416,7 @@ impl Renderer {
             return [(0, 0, 0, 0); N];
         }
         let gw = sw * N as i32 + 6 * (N as i32 - 1);
-        let gx = self.settings_group_x(card, settings_row_label(row), gw);
+        let gx = self.settings_group_x(card, gw);
         std::array::from_fn(|i| (gx + i as i32 * (sw + 6), cy(ry), sw, ctl))
     }
 
@@ -6480,13 +6469,6 @@ impl Renderer {
             1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0,
         ];
         let visible: Vec<i32> = ORDER.iter().copied().filter(|&r| matches(r)).collect();
-        self.settings_label_cells = visible
-            .iter()
-            .filter(|&&r| r >= 0)
-            .map(|&r| settings_row_label(r).chars().count() as i32)
-            .filter(|&n| n <= SETTINGS_LABEL_CELLS)
-            .max()
-            .unwrap_or(0);
         let show_headings = q.is_empty();
         let group_of = |r: i32| if r < 0 { 0 } else { GROUP_OF[r as usize] };
         let n_heads = if show_headings {
@@ -6624,33 +6606,31 @@ impl Renderer {
         // so it centers with `cy`: centering it with `pcy` left it 4px low
         // and closed the gap to the next row, which fit-scaling then rounded
         // into an overlap once the ledger grew to 24 rows.
-        let font_prev = self.settings_pill(row_y[0], 0, card, name_w + ctl * 2, ctl, cy);
+        let font_prev = self.settings_pill(row_y[0], card, name_w + ctl * 2, ctl, cy);
         let font_next = (0, 0, 0, 0);
-        let (size_minus, size_plus) = self.settings_pair(row_y[1], 1, size_slot, card, ctl, cy);
-        let arabic_prev = self.settings_pill(row_y[2], 2, card, name_w + ctl * 2, ctl, cy);
+        let (size_minus, size_plus) = self.settings_pair(row_y[1], size_slot, card, ctl, cy);
+        let arabic_prev = self.settings_pill(row_y[2], card, name_w + ctl * 2, ctl, cy);
         let arabic_next = (0, 0, 0, 0);
-        let cursor_btns = self.settings_segs(row_y[3], 3, ctl, card, ctl, cy);
-        let blink_toggle = self.settings_pill(row_y[4], 4, card, pill_w, pill_h, pcy);
-        let (scroll_minus, scroll_plus) =
-            self.settings_pair(row_y[5], 5, scroll_slot, card, ctl, cy);
-        let (pad_minus, pad_plus) = self.settings_pair(row_y[6], 6, pad_slot, card, ctl, cy);
-        let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], 7, op_slot, card, ctl, cy);
-        let copy_toggle = self.settings_pill(row_y[8], 8, card, pill_w, pill_h, pcy);
-        let liga_toggle = self.settings_pill(row_y[9], 9, card, pill_w, pill_h, pcy);
-        let bell_btns = self.settings_segs(row_y[10], 10, seg_w, card, ctl, cy);
-        let notif_toggle = self.settings_pill(row_y[11], 11, card, pill_w, pill_h, pcy);
-        let shell_prev = self.settings_pill(row_y[12], 12, card, shell_w + ctl * 2, ctl, cy);
+        let cursor_btns = self.settings_segs(row_y[3], ctl, card, ctl, cy);
+        let blink_toggle = self.settings_pill(row_y[4], card, pill_w, pill_h, pcy);
+        let (scroll_minus, scroll_plus) = self.settings_pair(row_y[5], scroll_slot, card, ctl, cy);
+        let (pad_minus, pad_plus) = self.settings_pair(row_y[6], pad_slot, card, ctl, cy);
+        let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], op_slot, card, ctl, cy);
+        let copy_toggle = self.settings_pill(row_y[8], card, pill_w, pill_h, pcy);
+        let liga_toggle = self.settings_pill(row_y[9], card, pill_w, pill_h, pcy);
+        let bell_btns = self.settings_segs(row_y[10], seg_w, card, ctl, cy);
+        let notif_toggle = self.settings_pill(row_y[11], card, pill_w, pill_h, pcy);
+        let shell_prev = self.settings_pill(row_y[12], card, shell_w + ctl * 2, ctl, cy);
         let shell_next = (0, 0, 0, 0);
-        let bar_toggle = self.settings_pill(row_y[13], 13, card, pill_w, pill_h, pcy);
-        let close_toggle = self.settings_pill(row_y[14], 14, card, pill_w, pill_h, pcy);
-        let appearance_btns = self.settings_segs(row_y[15], 15, appear_w, card, ctl, cy);
+        let bar_toggle = self.settings_pill(row_y[13], card, pill_w, pill_h, pcy);
+        let close_toggle = self.settings_pill(row_y[14], card, pill_w, pill_h, pcy);
+        let appearance_btns = self.settings_segs(row_y[15], appear_w, card, ctl, cy);
         // Tier-1 rows: steppers reuse the size/scroll slots, the new-tab and
         // startup rows reuse the segment grammar (2 and 3 wide).
         let (wheel_speed_minus, wheel_speed_plus) =
-            self.settings_pair(row_y[16], 16, size_slot, card, ctl, cy);
-        let trim_toggle = self.settings_pill(row_y[17], 17, card, pill_w, pill_h, pcy);
-        let (paste_minus, paste_plus) =
-            self.settings_pair(row_y[18], 18, scroll_slot, card, ctl, cy);
+            self.settings_pair(row_y[16], size_slot, card, ctl, cy);
+        let trim_toggle = self.settings_pill(row_y[17], card, pill_w, pill_h, pcy);
+        let (paste_minus, paste_plus) = self.settings_pair(row_y[18], scroll_slot, card, ctl, cy);
         // Size the new-tab and startup segments to their widest label (bold,
         // as the active segment draws) plus padding, so the text never spills
         // onto the 1px border — which High Contrast paints pure black, where
@@ -6669,7 +6649,7 @@ impl Renderer {
             }];
             newtab_w = newtab_w.max(self.measure(&seg, true).ceil() as i32);
         }
-        let newtab_btns = self.settings_segs(row_y[19], 19, newtab_w + 16, card, ctl, cy);
+        let newtab_btns = self.settings_segs(row_y[19], newtab_w + 16, card, ctl, cy);
         let startup_names = [
             crate::lang::tr("عادي", "Normal"),
             crate::lang::tr("مكبّر", "Maximized"),
@@ -6684,14 +6664,14 @@ impl Renderer {
             }];
             startup_w = startup_w.max(self.measure(&seg, true).ceil() as i32);
         }
-        let startup_btns = self.settings_segs(row_y[20], 20, startup_w + 16, card, ctl, cy);
-        let topmost_toggle = self.settings_pill(row_y[21], 21, card, pill_w, pill_h, pcy);
-        let (dim_minus, dim_plus) = self.settings_pair(row_y[22], 22, size_slot, card, ctl, cy);
-        let (thick_minus, thick_plus) = self.settings_pair(row_y[23], 23, size_slot, card, ctl, cy);
+        let startup_btns = self.settings_segs(row_y[20], startup_w + 16, card, ctl, cy);
+        let topmost_toggle = self.settings_pill(row_y[21], card, pill_w, pill_h, pcy);
+        let (dim_minus, dim_plus) = self.settings_pair(row_y[22], size_slot, card, ctl, cy);
+        let (thick_minus, thick_plus) = self.settings_pair(row_y[23], size_slot, card, ctl, cy);
         // Batch-3 rows: the colour and startup-directory rows reuse the
         // dropdown pill grammar (font/shell); the unfocused-cursor row is a
         // two-segment choice; the border row is a stepper.
-        let cursor_color_btn = self.settings_pill(row_y[24], 24, card, name_w + ctl * 2, ctl, cy);
+        let cursor_color_btn = self.settings_pill(row_y[24], card, name_w + ctl * 2, ctl, cy);
         let unfocused_names = [
             crate::lang::tr("بلا", "None"),
             crate::lang::tr("مفرّغ", "Hollow"),
@@ -6705,21 +6685,20 @@ impl Renderer {
             }];
             unfocused_w = unfocused_w.max(self.measure(&seg, true).ceil() as i32);
         }
-        let unfocused_btns = self.settings_segs(row_y[25], 25, unfocused_w + 16, card, ctl, cy);
-        let (border_minus, border_plus) =
-            self.settings_pair(row_y[26], 26, size_slot, card, ctl, cy);
-        let startup_dir_btn = self.settings_pill(row_y[27], 27, card, name_w + ctl * 2, ctl, cy);
-        let mid_paste_toggle = self.settings_pill(row_y[28], 28, card, pill_w, pill_h, pcy);
-        let hide_mouse_toggle = self.settings_pill(row_y[29], 29, card, pill_w, pill_h, pcy);
-        let bold_bright_toggle = self.settings_pill(row_y[30], 30, card, pill_w, pill_h, pcy);
+        let unfocused_btns = self.settings_segs(row_y[25], unfocused_w + 16, card, ctl, cy);
+        let (border_minus, border_plus) = self.settings_pair(row_y[26], size_slot, card, ctl, cy);
+        let startup_dir_btn = self.settings_pill(row_y[27], card, name_w + ctl * 2, ctl, cy);
+        let mid_paste_toggle = self.settings_pill(row_y[28], card, pill_w, pill_h, pcy);
+        let hide_mouse_toggle = self.settings_pill(row_y[29], card, pill_w, pill_h, pcy);
+        let bold_bright_toggle = self.settings_pill(row_y[30], card, pill_w, pill_h, pcy);
         let (contrast_minus, contrast_plus) =
-            self.settings_pair(row_y[31], 31, size_slot, card, ctl, cy);
-        let alt_scroll_toggle = self.settings_pill(row_y[32], 32, card, pill_w, pill_h, pcy);
-        let focus_mouse_toggle = self.settings_pill(row_y[33], 33, card, pill_w, pill_h, pcy);
+            self.settings_pair(row_y[31], size_slot, card, ctl, cy);
+        let alt_scroll_toggle = self.settings_pill(row_y[32], card, pill_w, pill_h, pcy);
+        let focus_mouse_toggle = self.settings_pill(row_y[33], card, pill_w, pill_h, pcy);
         let (startup_cols_minus, startup_cols_plus) =
-            self.settings_pair(row_y[34], 34, size_slot, card, ctl, cy);
+            self.settings_pair(row_y[34], size_slot, card, ctl, cy);
         let (startup_rows_minus, startup_rows_plus) =
-            self.settings_pair(row_y[35], 35, size_slot, card, ctl, cy);
+            self.settings_pair(row_y[35], size_slot, card, ctl, cy);
         let title_mode_names = [
             crate::lang::tr("مجلد", "Folder"),
             crate::lang::tr("أمر", "Command"),
@@ -6734,11 +6713,11 @@ impl Renderer {
             }];
             title_mode_w = title_mode_w.max(self.measure(&seg, true).ceil() as i32);
         }
-        let title_mode_btns = self.settings_segs(row_y[36], 36, title_mode_w + 16, card, ctl, cy);
+        let title_mode_btns = self.settings_segs(row_y[36], title_mode_w + 16, card, ctl, cy);
         let (line_height_minus, line_height_plus) =
-            self.settings_pair(row_y[37], 37, size_slot, card, ctl, cy);
+            self.settings_pair(row_y[37], size_slot, card, ctl, cy);
         let (bold_weight_minus, bold_weight_plus) =
-            self.settings_pair(row_y[38], 38, size_slot, card, ctl, cy);
+            self.settings_pair(row_y[38], size_slot, card, ctl, cy);
         let digit_shaping_names = [
             crate::lang::tr("بلا", "None"),
             crate::lang::tr("عربي", "Arabic"),
@@ -6753,8 +6732,7 @@ impl Renderer {
             }];
             digit_shaping_w = digit_shaping_w.max(self.measure(&seg, true).ceil() as i32);
         }
-        let digit_shaping_btns =
-            self.settings_segs(row_y[39], 39, digit_shaping_w + 16, card, ctl, cy);
+        let digit_shaping_btns = self.settings_segs(row_y[39], digit_shaping_w + 16, card, ctl, cy);
 
         let mut lay = SettingsLayout {
             card: (x, y, w, h),
@@ -7094,8 +7072,7 @@ impl Renderer {
                 lx + lw
             }
         };
-        // UI/UX 3a: the dotted leader is gone — each control group now sits
-        // beside its label, so there is no gap to tie together. Kept as a
+        // UI/UX 3a: the dotted leader is gone. Kept as a
         // no-op so the row blocks read unchanged.
         let leader = |out: &mut Vec<Vertex>, group: &[Rect], label_edge: i32, row_top: i32| {
             let _ = (out, group, label_edge, row_top, dot_c);
@@ -7148,24 +7125,21 @@ impl Renderer {
                 );
             }
         }
-        // UI/UX 3h: the selected scheme's name under its tile
-        if let Some(i) = v.theme {
-            if let (Some(t), Some(&(tx, ty, tw2, th))) = (all.get(i), lay.theme_tiles.get(i)) {
-                let seg = [Seg::plain(
-                    t.name,
-                    if self.high_contrast { fg_c } else { muted_c },
-                )];
-                let lw = self.measure(&seg, true);
-                self.draw_run(
-                    &seg,
-                    true,
-                    out,
-                    whole,
-                    (tx + tw2 / 2) as f32 - lw / 2.0,
-                    ty + th + 2,
-                    1.0,
-                );
-            }
+        // The selected scheme's name, on the heading's line above the tiles.
+        // Under the tile (UI/UX 3h) it had no room of its own and was drawn
+        // over the Font row.
+        if let Some((name_y, t)) = v
+            .theme
+            .and_then(|i| all.get(i))
+            .and_then(|t| Some((lay.theme_name_y()?, t)))
+        {
+            let seg = [Seg::plain(
+                t.name,
+                if self.high_contrast { fg_c } else { muted_c },
+            )];
+            let lw = self.measure(&seg, true).ceil() as i32;
+            let nx = crate::lang::trail_x(x, w, pad, lw);
+            self.draw_run(&seg, true, out, whole, nx as f32, name_y + 2, 1.0);
         }
 
         let draw_btn = |r: &mut Self, out: &mut Vec<Vertex>, rect: Rect, glyph: &str| {
@@ -15641,6 +15615,52 @@ mod cache_tests {
             assert!(found.digit_shaping_label_y >= 0, "{query}");
             assert_eq!(found.more_btn.2, 0, "a search already shows everything");
         }
+    }
+
+    #[test]
+    fn settings_controls_share_one_edge_and_the_theme_name_has_its_own_line() {
+        use crate::lang::{set, Lang};
+        for lang in Lang::ALL {
+            set(lang);
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            r.settings_all = false;
+            let lay = r.settings_layout(1400, 900, "");
+            let (x, _, w, _) = lay.card;
+            // the outermost rect of each group, on the side away from the label
+            let ends = if crate::lang::rtl() {
+                [
+                    lay.font_prev,
+                    lay.size_minus,
+                    lay.cursor_btns[0],
+                    lay.copy_toggle,
+                    lay.close_toggle,
+                    lay.notif_toggle,
+                    lay.startup_btns[0],
+                ]
+                .map(|b| b.0 - x)
+            } else {
+                [
+                    lay.font_prev,
+                    lay.size_plus,
+                    lay.cursor_btns[2],
+                    lay.copy_toggle,
+                    lay.close_toggle,
+                    lay.notif_toggle,
+                    lay.startup_btns[2],
+                ]
+                .map(|b| x + w - b.0 - b.2)
+            };
+            assert_eq!(ends, [24; 7], "{lang:?}");
+            // the name sits on the heading above the tiles, clear of the Font row
+            let name = lay.theme_name_y().expect("the heading shows");
+            assert!(name + lay.rowh <= lay.theme_tiles[0].1 + 2);
+            assert!(lay.font_label_y > name + lay.rowh);
+            assert!(r
+                .settings_layout(1400, 900, "theme")
+                .theme_name_y()
+                .is_none());
+        }
+        set(Lang::Ar);
     }
 
     #[test]
