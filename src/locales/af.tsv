@@ -1,0 +1,353 @@
+# English<TAB>af. One line per string; see src/lang.rs.
+off	af
+alt screen	alternatiewe skerm
+full	volledig
+scrollback for new panes	geskiedenis vir nuwe panele
+shell for new tabs	dop vir nuwe oortjies
+restore tabs on next launch	oortjieherstel met die volgende begin
+plugins after restart	inproppe na herbegin
+kitty keyboard protocol for new panes	kitty-sleutelbordprotokol vir nuwe panele
+Takes effect later:	Tree later in werking:
+Could not read settings; keeping the last good ones	Kon nie instellings lees nie; die laaste geldiges bly
+Copy mode: v select · y copy · Esc exit	Kopieermodus: v kies · y kopieer · Esc verlaat
+Administrator	Administrateur
+Administrator window	Administrateurvenster
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Inproppe, die gestoorde sessie, die aansportema en die ingestelde dop en redigeerder word nie gebruik nie. Die aansporkieser is nie beskikbaar nie.
+The prompt picker is not available in an administrator window.	Die aansporkieser is nie in 'n administrateurvenster beskikbaar nie.
+Group	Groep
+Minimize	Minimeer
+Maximize	Maksimeer
+Close	Sluit
+Previous tab	Vorige oortjie
+Next tab	Volgende oortjie
+New tab	Nuwe oortjie
+Shell menu	Doppekieslys
+Settings	Instellings
+Auto	Outomaties
+Default	Verstek
+New window	Nuwe venster
+Run as administrator	Laat loop as administrateur
+Close pane	Sluit paneel
+Search	Soek
+Copy selection	Kopieer keuse
+Select All	Kies alles
+Paste	Plak
+Split: side by side	Verdeel: langs mekaar
+Pane below	Paneel onder
+Agent cockpit	Agentoorsig
+Previous command	Vorige opdrag
+Next command	Volgende opdrag
+Claude mode	Claude-modus
+BiDi mode	BiDi-modus
+Reset keyboard	Stel sleutelbord terug
+Rename tab	Hernoem oortjie
+Type to all panes	Skryf in alle panele
+Zoom pane	Vergroot paneel
+Equalize pane sizes	Maak panele gelyk
+Copy last output	Kopieer laaste afvoer
+Pause output	Onderbreek afvoer
+Open Quickly	Snel oopmaak
+Search all tabs	Soek in alle oortjies
+New group	Nuwe groep
+Next group	Volgende groep
+Previous group	Vorige groep
+Copy mode	Kopieermodus
+Search regular expression	Soek reëlmatige uitdrukking
+Copy clean	Kopieer sonder opmaak
+Export pane history	Voer paneel se geskiedenis uit
+Export history with timestamps	Voer geskiedenis met tye uit
+Full screen	Volskerm
+Clear scrollback	Vee geskiedenis uit
+Reset terminal modes	Stel terminaalmodusse terug
+Duplicate tab	Dupliseer oortjie
+Move tab left	Skuif oortjie links
+Move tab right	Skuif oortjie regs
+Hint jump	Spring na skakel
+Open links and files from a non-administrator window	Maak skakels en lêers oop in 'n venster sonder administrateurregte
+Scheme not allowed	Skema nie toegelaat nie
+Contains control characters	Bevat beheerkarakters
+Link is over the limit	Skakel is te lank
+Empty link	Leë skakel
+File path not accepted	Lêerpad nie aanvaar nie
+Could not open the editor	Kon nie die redigeerder oopmaak nie
+File not found	Lêer nie gevind nie
+File is not on a local disk	Lêer is nie op 'n plaaslike skyf nie
+Check the host	Gaan die gasheer na
+Check before opening	Gaan na voor jy oopmaak
+Link refused	Skakel geweier
+Enter opens · Esc closes	Enter maak oop · Esc sluit
+Enter closes · Esc closes	Enter sluit · Esc sluit
+Run a Lua script	Laat loop 'n Lua-skrip
+bytes	grepe
+invalid pattern	ongeldige patroon
+no matches	geen passings
+Session file was corrupt; backed up and started fresh	Die sessielêer was beskadig; 'n kopie is gemaak en daar is oor begin
+Unzoom pane	Herstel paneelgrootte
+Stop typing to all panes	Hou op om in alle panele te skryf
+New tab with shell…	Nuwe oortjie met dop…
+default	verstek
+SSH identity	SSH-identiteit
+SSH identity…	SSH-identiteit…
+current	huidig
+no key pairs in ~/.ssh	geen sleutelpare in ~/.ssh nie
+Default identity (agent / config)	Verstekidentiteit (agent / opstelling)
+Open ~/.ssh/config — add a Host line	Maak ~/.ssh/config oop — voeg 'n Host-reël by
+Open config.json — the ssh_hosts list	Maak config.json oop — die lys ssh_hosts
+Add a host now… — saved to config.json	Voeg nou 'n gasheer by… — word in config.json gestoor
+Back to the folder name	Terug na die vouer se naam
+Back to the group number	Terug na die groepnommer
+Move tab to a new group	Skuif oortjie na nuwe groep
+Rename group	Hernoem groep
+Plugin	Inprop
+Snippets	Brokkies
+Browse files (SFTP)	Blaai deur lêers (SFTP)
+Port forwards	Poortaanstuur
+A plugin wants to type text	'n Inprop wil teks intik
+Clipboard is empty — copy some text first	Knipbord is leeg — kopieer eers teks
+Pinned tab	Vasgespelde oortjie
+Pinned command	Vasgespelde opdrag
+Insert Claude command — claude	Voeg Claude-opdrag in — claude
+Continue Claude conversation — claude --continue	Gaan voort met Claude-gesprek — claude --continue
+Copy	Kopieer
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Die instellingslêer het 'n waarde verander wat in die paneel geredigeer is; die lêer se waarde geld nou.
+Home	Tuisvouer
+Transparency	Deursigtigheid
+Transparency applies after restart	Deursigtigheid geld na herbegin
+Notifications on	Kennisgewings aan
+This is how a finished-command notification looks	So lyk die kennisgewing vir 'n voltooide opdrag
+No local folder to search	Geen plaaslike vouer om te deursoek nie
+Open a pane in a folder first	Maak eers 'n paneel in 'n vouer oop
+Could not start the search	Kon nie die soektog begin nie
+No matches	Geen passings
+Searching…	Soek tans…
+More matches — narrow the search	Daar is meer passings — vernou die soektog
+Paste history	Plakgeskiedenis
+Paste transform	Omskep en plak
+Search project files	Soek in projeklêers
+Saved layouts	Gestoorde uitlegte
+Telnet connect…	Telnet-verbinding…
+Open folder	Maak vouer oop
+History	Geskiedenis
+Save as	Stoor as
+Could not start the shell	Kon nie die dop begin nie
+Insert a snippet from the palette	Voeg 'n brokkie uit die palet in
+Insert from paste history	Voeg uit die plakgeskiedenis in
+Insert a command from the palette	Voeg 'n opdrag uit die palet in
+Could not open a new window	Kon nie 'n nuwe venster oopmaak nie
+A shortcut needs Ctrl, Alt or an F key	'n Kortpad het Ctrl, Alt of 'n F-sleutel nodig
+Settings are not saved from an administrator window.	Instellings word nie uit 'n administrateurvenster gestoor nie.
+Could not save settings	Kon nie instellings stoor nie
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Maak config.json reg. Bayan hou die laaste geldige instellings en laai die lêer weer sodra dit geldig is.
+Could not load settings	Kon nie instellings laai nie
+idle	ledig
+panes	panele
+No saved snippets	Geen gestoorde brokkies nie
+Add a snippet in config.json	Voeg 'n brokkie by in config.json
+No paste history yet	Nog geen plakgeskiedenis nie
+Paste some text first and it is remembered here	Plak teks en dit word hier onthou
+Paste transform failed	Omskepping het misluk
+No saved hosts	Geen gestoorde gashere nie
+Add a host in the SSH menu first	Voeg eers 'n gasheer in die SSH-kieslys by
+That host name was rejected	Daardie gasheernaam is geweier
+The identity file is missing	Die identiteitslêer ontbreek
+…working	…besig
+.. (up)	.. (op)
+Refresh	Verfris
+Upload file…	Laai lêer op…
+No local folder known	Plaaslike vouer onbekend
+Open a folder in the pane first	Maak eers 'n vouer in die paneel oop
+That file name was rejected	Daardie lêernaam is geweier
+That file does not exist	Daardie lêer bestaan nie
+Could not find the SFTP client	SFTP-kliënt nie gevind nie
+The client comes from the system directory	Die kliënt kom uit die stelselvouer
+Timed out (30 s)	Tyd verstreke (30 s)
+Could not start the SFTP run	Kon nie SFTP begin nie
+The connection failed	Verbinding het misluk
+SFTP failed	SFTP het misluk
+Downloaded	Afgelaai
+Uploaded	Opgelaai
+That forward was rejected	Daardie aanstuur is geweier
+Could not find the OpenSSH client	OpenSSH-kliënt nie gevind nie
+Could not start the forward	Kon nie die aanstuur begin nie
+Edit forwards in config.json	Redigeer aanstuur in config.json
+Could not find the home folder	Tuisvouer nie gevind nie
+Could not create the SSH config file	Kon nie die SSH-opstellêer skep nie
+Could not locate the session file	Sessielêer nie gevind nie
+Could not open the session file	Kon nie die sessielêer oopmaak nie
+That identity path was rejected	Daardie identiteitspad is geweier
+Could not start the connection	Kon nie die verbinding begin nie
+No detached sessions	Geen ontkoppelde sessies nie
+timeout	tyd verstreke
+Could not save the session	Kon nie die sessie stoor nie
+Command finished	Opdrag voltooi
+Bayan — test notification (M19)	Bayan — toetskennisgewing (M19)
+Session	Sessie
+Allow clipboard read?	Laat toe dat die knipbord gelees word?
+History saved	Geskiedenis gestoor
+Could not export history	Kon nie geskiedenis uitvoer nie
+Send clipboard text to this pane once; it may reach a remote host.	Stuur die knipbord se teks een keer na hierdie paneel; dit kan 'n afgeleë gasheer bereik.
+Clipboard too large	Knipbord te groot
+Limit is 64 KiB; nothing was sent.	Die limiet is 64 KiB; niks is gestuur nie.
+ — scroll to the end	 — rol tot by die einde
+Could not approve the script	Kon nie die skrip goedkeur nie
+Lua did not run	Lua het nie geloop nie
+The connection dropped	Die verbinding is verbreek
+Delete	Skrap
+Save current layout…	Stoor huidige uitleg…
+Edit before sending	Redigeer voor jy stuur
+Enter send · Esc back · Shift+Enter new line	Enter stuur · Esc terug · Shift+Enter nuwe reël
+Run this Lua script?	Laat loop hierdie Lua-skrip?
+Reconnect SSH?	Koppel SSH weer?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter bevestig · Esc kanselleer · Ctrl+E redigeer
+Bayan — trigger	Bayan — sneller
+Forward ended	Aanstuur het geëindig
+Could not send input	Kon nie die invoer stuur nie
+Bayan — alert	Bayan — waarskuwing
+Reconnecting	Koppel weer
+No editor under Program Files	Geen redigeerder in Program Files nie
+Bayan could not run	Kon nie Bayan laat loop nie
+Control API	Beheer-API (Control API)
+Detach session	Ontkoppel sessie
+Reconnect	Koppel weer
+End session	Beëindig sessie
+Base64 encode	Enkodeer as Base64
+Base64 decode	Dekodeer Base64
+PowerShell single-quote	PowerShell-enkelaanhalings
+POSIX single-quote	POSIX-enkelaanhalings
+JSON string escape	Skakel om na JSON-string
+Invalid Base64 text	Ongeldige Base64-teks
+The decoded bytes are not UTF-8 text	Die gedekodeerde grepe is nie UTF-8-teks nie
+Appearance	Voorkoms
+Behavior	Gedrag
+Notifications	Kennisgewings
+System	Stelsel
+Theme	Tema
+Font	Lettertipe
+Font size	Lettergrootte
+Arabic font	Arabiese lettertipe
+Cursor	Wyser
+Cursor blink	Flikkerende wyser
+Scrollback (new tabs)	Geskiedenis (nuwe oortjies)
+Padding	Binnemarge
+Window opacity	Vensterdekking
+Copy on select	Kopieer by keuse
+Ligatures	Ligature
+Bell	Klokkie
+Notify when commands finish	Laat weet wanneer opdragte klaar is
+Shell (new tabs)	Dop (nuwe oortjies)
+Hide the bar with one tab	Versteek balk met een oortjie
+Confirm close while a command runs	Bevestig sluiting terwyl 'n opdrag loop
+Scroll speed	Rolspoed
+Trim trailing space on copy	Verwyder eindspasies by kopiëring
+Large-paste warn limit	Waarskuwingsgrens vir plak
+New tab position	Plek van nuwe oortjie
+Startup mode	Beginmodus
+Always on top	Altyd bo
+Dim inactive panes	Verdof onaktiewe panele
+Cursor thickness	Wyserdikte
+Cursor color	Wyserkleur
+Unfocused cursor	Wyser sonder fokus
+Pane border thickness	Paneel se randdikte
+Startup directory	Beginvouer
+Middle-click paste	Plak met middelklik
+Hide mouse while typing	Versteek muis tydens tik
+Bold as bright	Vetdruk in helder kleure
+Minimum contrast	Minimum kontras
+Alt-screen scroll	Rol op die alternatiewe skerm
+Focus follows mouse	Fokus volg die muis
+Startup columns	Kolomme by begin
+Startup rows	Rye by begin
+Tab title	Oortjietitel
+Line height	Reëlhoogte
+Bold weight	Vetdrukdikte
+Digit shaping	Syfervorm
+System theme	Stelseltema
+No results · Esc close	Geen resultate · Esc sluit
+End	Aan die einde
+After current	Na die huidige
+Normal	Normaal
+Maximized	Gemaksimeer
+Fullscreen	Volskerm
+None	Geen
+Hollow	Hol
+Folder	Vouer
+Command	Opdrag
+Shell	Dop
+Arabic	Arabies
+Context	Konteks
+Shortcuts	Kortpaaie
+Search settings…	Soek instellings…
+Silent	Stil
+Sound	Klank
+Alert	Waarskuwing
+Click to change · Esc closes	Klik om te verander · Esc sluit
+Search…	Soek…
+Press the new shortcut…	Druk die nuwe kortpad…
+Enter change · Delete default · Esc close	Enter verander · Delete verstek · Esc sluit
+Command palette	Opdragpalet
+Search for a command or shell…	Soek 'n opdrag of dop…
+Prompt style — live preview	Aansporstyl — lewendige voorskou
+(could not render)	(kon nie wys nie)
+Enter apply · ↑↓ move · Esc close	Enter pas toe · ↑↓ beweeg · Esc sluit
+Closing stops the running commands.	Sluiting stop die opdragte wat loop.
+Close · Enter	Sluit · Enter
+Keep · Esc	Behou · Esc
+Enter or Esc closes	Enter of Esc sluit
+Enter confirm   ·   Esc cancel	Enter bevestig   ·   Esc kanselleer
+Tabs	Oortjies
+Pane	Paneel
+Menu	Kieslys
+New output	Nuwe afvoer
+Confirm paste	Bevestig plak
+Command failed	Opdrag het misluk
+Command ended	Opdrag is klaar
+Long output; review the document to read it	Lang afvoer; lees dit in die dokument
+PowerShell (fast)	PowerShell (vinnig)
+Open SSH	Maak SSH oop
+Contains Enter	Bevat Enter
+Contains Enter and control characters	Bevat Enter en beheerkarakters
+Text is over the limit	Die teks oorskry die limiet
+Not at the prompt	Nie by die aanspoor nie
+A full-screen program is running	'n Volskermprogram loop
+Dark	Donker
+Light	Lig
+Alert from the program	Waarskuwing van die program
+Green	Groen
+Cyan	Siaan
+Red	Rooi
+Yellow	Geel
+Magenta	Magenta
+Orange	Oranje
+White	Wit
+BiDi mode: {which}	BiDi-modus: {which}
+Add “{token}” and connect	Voeg “{token}” by en koppel
+Telnet to {token}	Telnet na {token}
+Upload “{path}”	Laai “{path}” op
+Name the tab “{name}”	Noem die oortjie “{name}”
+Name the group “{name}”	Noem die groep “{name}”
+Move tab to “{label}”	Skuif oortjie na “{label}”
+ — goes to {n} panes	 — gaan na {n} panele
+“{name}” already uses this shortcut	“{name}” gebruik reeds hierdie kortpad
+{n} results · Enter run · ↑↓ move · Esc close	{n} resultate · Enter laat loop · ↑↓ beweeg · Esc sluit
+Paste {lines} ({chars})?	Plak {lines} reëls ({chars} karakters)?
+Pane {n}	Paneel {n}
+“{cmd}” is still running — close the pane?	“{cmd}” loop nog — sluit die paneel?
+{n} command(s) still running — close the tab?	{n} opdragte loop nog — sluit die oortjie?
+{n} command(s) still running — close Bayan?	{n} opdragte loop nog — sluit Bayan?
+exit code {n}	afsluitkode {n}
+no exit code	geen afsluitkode
+… {n} earlier lines	… {n} vorige reëls
+The file changed and needs approval again.	Die lêer het verander en moet weer goedgekeur word.
+Lua scripts and plugins are off because this window runs as administrator.	Lua-skripte en -inproppe is af omdat hierdie venster as administrateur loop.
+The script went over its time or instruction limit.	Die skrip het die tyd- of instruksielimiet oorskry.
+The script went over its memory limit.	Die skrip het die geheuelimiet oorskry.
+The script has a syntax error.	Die skrip het 'n sintaksfout.
+A symbolic link will not be run.	'n Simboliese skakel word nie laat loop nie.
+The script could not run. Details are in lua.log.	Kon nie die skrip laat loop nie. Besonderhede is in lua.log.
+Open Bayan here	Maak Bayan hier oop
+More commands…	Meer opdragte…
+Open the session file	Maak die sessielêer oop
+More settings	Meer instellings
+Fewer settings	Minder instellings
+All tabs	Alle oortjies
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Welkom by Bayan. Regskliek vir die kieslys · Ctrl+Shift+P vir alle opdragte · ⚙ vir instellings

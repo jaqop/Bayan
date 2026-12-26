@@ -1,0 +1,353 @@
+# English<TAB>is. One line per string; see src/lang.rs.
+off	slökkt
+alt screen	varaskjár
+full	full
+scrollback for new panes	ferill fyrir nýja gluggahluta
+shell for new tabs	skel fyrir nýja flipa
+restore tabs on next launch	endurheimt flipa við næstu ræsingu
+plugins after restart	viðbætur eftir endurræsingu
+kitty keyboard protocol for new panes	kitty-lyklaborðssamskipti fyrir nýja hluta
+Takes effect later:	Tekur gildi síðar:
+Could not read settings; keeping the last good ones	Ekki tókst að lesa stillingar; síðustu gildu eru notaðar
+Copy mode: v select · y copy · Esc exit	Afritunarhamur: v velja · y afrita · Esc hætta
+Administrator	Kerfisstjóri
+Administrator window	Kerfisstjóragluggi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Viðbætur, vistuð lota, þema kvaðningar og stillt skel og ritill eru ekki notuð. Val á kvaðningu er ekki í boði.
+The prompt picker is not available in an administrator window.	Val á kvaðningu er ekki í boði í kerfisstjóraglugga.
+Group	Hópur
+Minimize	Lágmarka
+Maximize	Hámarka
+Close	Loka
+Previous tab	Fyrri flipi
+Next tab	Næsti flipi
+New tab	Nýr flipi
+Shell menu	Skeljavalmynd
+Settings	Stillingar
+Auto	Sjálfvirkt
+Default	Sjálfgefið
+New window	Nýr gluggi
+Run as administrator	Keyra sem kerfisstjóri
+Close pane	Loka hluta
+Search	Leita
+Copy selection	Afrita val
+Select All	Velja allt
+Paste	Líma
+Split: side by side	Skipta: hlið við hlið
+Pane below	Hluti fyrir neðan
+Agent cockpit	Yfirlit umboða
+Previous command	Fyrri skipun
+Next command	Næsta skipun
+Claude mode	Claude-hamur
+BiDi mode	BiDi-hamur
+Reset keyboard	Endurstilla lyklaborð
+Rename tab	Endurnefna flipa
+Type to all panes	Skrifa í alla hluta
+Zoom pane	Stækka hluta
+Equalize pane sizes	Jafna hluta
+Copy last output	Afrita síðasta úttak
+Pause output	Gera hlé á úttaki
+Open Quickly	Flýtiopnun
+Search all tabs	Leita í öllum flipum
+New group	Nýr hópur
+Next group	Næsti hópur
+Previous group	Fyrri hópur
+Copy mode	Afritunarhamur
+Search regular expression	Leita að reglulegri segð
+Copy clean	Afrita án sniðs
+Export pane history	Flytja út feril hluta
+Export history with timestamps	Flytja út feril með tímum
+Full screen	Allur skjárinn
+Clear scrollback	Hreinsa feril
+Reset terminal modes	Endurstilla hami skjáhermis
+Duplicate tab	Tvöfalda flipa
+Move tab left	Færa flipa til vinstri
+Move tab right	Færa flipa til hægri
+Hint jump	Fara á tengil
+Open links and files from a non-administrator window	Opnaðu tengla og skrár úr glugga án kerfisstjóraréttinda
+Scheme not allowed	Óleyfilegt snið
+Contains control characters	Inniheldur stýristafi
+Link is over the limit	Tengillinn er of langur
+Empty link	Tómur tengill
+File path not accepted	Skráarslóð ekki samþykkt
+Could not open the editor	Ekki tókst að opna ritilinn
+File not found	Skrá fannst ekki
+File is not on a local disk	Skráin er ekki á staðbundnum diski
+Check the host	Athugaðu hýsilinn
+Check before opening	Athugaðu áður en þú opnar
+Link refused	Tengli hafnað
+Enter opens · Esc closes	Enter opnar · Esc lokar
+Enter closes · Esc closes	Enter lokar · Esc lokar
+Run a Lua script	Keyra Lua-skriftu
+bytes	bæti
+invalid pattern	ógilt mynstur
+no matches	ekkert fannst
+Session file was corrupt; backed up and started fresh	Lotuskráin var skemmd; afrit var tekið og byrjað upp á nýtt
+Unzoom pane	Endurheimta stærð hluta
+Stop typing to all panes	Hætta að skrifa í alla hluta
+New tab with shell…	Nýr flipi með skel…
+default	sjálfgefið
+SSH identity	SSH-auðkenni
+SSH identity…	SSH-auðkenni…
+current	núverandi
+no key pairs in ~/.ssh	engin lyklapör í ~/.ssh
+Default identity (agent / config)	Sjálfgefið auðkenni (umboð / stilling)
+Open ~/.ssh/config — add a Host line	Opna ~/.ssh/config — bættu við Host-línu
+Open config.json — the ssh_hosts list	Opna config.json — listann ssh_hosts
+Add a host now… — saved to config.json	Bæta við hýsli núna… — vistast í config.json
+Back to the folder name	Aftur í heiti möppu
+Back to the group number	Aftur í númer hóps
+Move tab to a new group	Færa flipa í nýjan hóp
+Rename group	Endurnefna hóp
+Plugin	Viðbót
+Snippets	Textabútar
+Browse files (SFTP)	Skoða skrár (SFTP)
+Port forwards	Áframsending gátta
+A plugin wants to type text	Viðbót vill slá inn texta
+Clipboard is empty — copy some text first	Klemmuspjaldið er tómt — afritaðu texta fyrst
+Pinned tab	Festur flipi
+Pinned command	Fest skipun
+Insert Claude command — claude	Setja inn Claude-skipun — claude
+Continue Claude conversation — claude --continue	Halda áfram með Claude-samtal — claude --continue
+Copy	Afrita
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Stillingaskráin breytti gildi sem var breytt á spjaldinu; gildi skrárinnar er nú í notkun.
+Home	Heimamappa
+Transparency	Gagnsæi
+Transparency applies after restart	Gagnsæi tekur gildi eftir endurræsingu
+Notifications on	Kveikt á tilkynningum
+This is how a finished-command notification looks	Svona lítur tilkynning um lokna skipun út
+No local folder to search	Engin staðbundin mappa til að leita í
+Open a pane in a folder first	Opnaðu fyrst hluta í möppu
+Could not start the search	Ekki tókst að hefja leit
+No matches	Ekkert fannst
+Searching…	Leita…
+More matches — narrow the search	Fleira fannst — þrengdu leitina
+Paste history	Ferill líminga
+Paste transform	Umbreyta og líma
+Search project files	Leita í skrám verkefnis
+Saved layouts	Vistaðar uppsetningar
+Telnet connect…	Telnet-tenging…
+Open folder	Opna möppu
+History	Ferill
+Save as	Vista sem
+Could not start the shell	Ekki tókst að ræsa skelina
+Insert a snippet from the palette	Setja inn textabút úr skipanaspjaldi
+Insert from paste history	Setja inn úr ferli líminga
+Insert a command from the palette	Setja inn skipun úr skipanaspjaldi
+Could not open a new window	Ekki tókst að opna nýjan glugga
+A shortcut needs Ctrl, Alt or an F key	Flýtilykill þarf Ctrl, Alt eða F-lykil
+Settings are not saved from an administrator window.	Stillingar eru ekki vistaðar úr kerfisstjóraglugga.
+Could not save settings	Ekki tókst að vista stillingar
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Lagaðu config.json. Bayan heldur síðustu gildu stillingum og hleður skránni aftur þegar hún er gild.
+Could not load settings	Ekki tókst að hlaða stillingum
+idle	aðgerðalaus
+panes	hlutar
+No saved snippets	Engir vistaðir textabútar
+Add a snippet in config.json	Bættu textabút við í config.json
+No paste history yet	Enginn ferill líminga enn
+Paste some text first and it is remembered here	Límdu texta og hann verður geymdur hér
+Paste transform failed	Umbreyting mistókst
+No saved hosts	Engir vistaðir hýslar
+Add a host in the SSH menu first	Bættu fyrst við hýsli í SSH-valmyndinni
+That host name was rejected	Því hýsilheiti var hafnað
+The identity file is missing	Auðkennisskrána vantar
+…working	…í gangi
+.. (up)	.. (upp)
+Refresh	Endurnýja
+Upload file…	Senda skrá upp…
+No local folder known	Staðbundin mappa er óþekkt
+Open a folder in the pane first	Opnaðu fyrst möppu í hlutanum
+That file name was rejected	Því skráarheiti var hafnað
+That file does not exist	Sú skrá er ekki til
+Could not find the SFTP client	SFTP-biðlari fannst ekki
+The client comes from the system directory	Biðlarinn kemur úr kerfismöppunni
+Timed out (30 s)	Tíminn rann út (30 s)
+Could not start the SFTP run	Ekki tókst að ræsa SFTP
+The connection failed	Tenging mistókst
+SFTP failed	SFTP mistókst
+Downloaded	Sótt
+Uploaded	Sent upp
+That forward was rejected	Þeirri áframsendingu var hafnað
+Could not find the OpenSSH client	OpenSSH-biðlari fannst ekki
+Could not start the forward	Ekki tókst að ræsa áframsendingu
+Edit forwards in config.json	Breyttu áframsendingum í config.json
+Could not find the home folder	Heimamappa fannst ekki
+Could not create the SSH config file	Ekki tókst að búa til SSH-stillingaskrá
+Could not locate the session file	Lotuskrá fannst ekki
+Could not open the session file	Ekki tókst að opna lotuskrá
+That identity path was rejected	Þeirri auðkennisslóð var hafnað
+Could not start the connection	Ekki tókst að hefja tengingu
+No detached sessions	Engar aftengdar lotur
+timeout	tíminn rann út
+Could not save the session	Ekki tókst að vista lotuna
+Command finished	Skipun lokið
+Bayan — test notification (M19)	Bayan — prufutilkynning (M19)
+Session	Lota
+Allow clipboard read?	Leyfa lestur á klemmuspjaldi?
+History saved	Ferill vistaður
+Could not export history	Ekki tókst að flytja út feril
+Send clipboard text to this pane once; it may reach a remote host.	Senda texta klemmuspjaldsins einu sinni í þennan hluta; hann gæti borist til fjarlægs hýsils.
+Clipboard too large	Klemmuspjaldið er of stórt
+Limit is 64 KiB; nothing was sent.	Hámarkið er 64 KiB; ekkert var sent.
+ — scroll to the end	 — skrunaðu til enda
+Could not approve the script	Ekki tókst að samþykkja skriftuna
+Lua did not run	Lua var ekki keyrt
+The connection dropped	Tengingin rofnaði
+Delete	Eyða
+Save current layout…	Vista núverandi uppsetningu…
+Edit before sending	Breyta fyrir sendingu
+Enter send · Esc back · Shift+Enter new line	Enter senda · Esc til baka · Shift+Enter ný lína
+Run this Lua script?	Keyra þessa Lua-skriftu?
+Reconnect SSH?	Tengja SSH aftur?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter staðfesta · Esc hætta við · Ctrl+E breyta
+Bayan — trigger	Bayan — kveikja
+Forward ended	Áframsendingu lauk
+Could not send input	Ekki tókst að senda inntak
+Bayan — alert	Bayan — viðvörun
+Reconnecting	Tengist aftur
+No editor under Program Files	Enginn ritill í Program Files
+Bayan could not run	Ekki tókst að keyra Bayan
+Control API	Stýriviðmót (Control API)
+Detach session	Aftengja lotu
+Reconnect	Tengja aftur
+End session	Ljúka lotu
+Base64 encode	Kóða sem Base64
+Base64 decode	Afkóða Base64
+PowerShell single-quote	Einfaldar gæsalappir PowerShell
+POSIX single-quote	Einfaldar gæsalappir POSIX
+JSON string escape	Breyta í JSON-streng
+Invalid Base64 text	Ógildur Base64-texti
+The decoded bytes are not UTF-8 text	Afkóðuðu bætin eru ekki UTF-8-texti
+Appearance	Útlit
+Behavior	Hegðun
+Notifications	Tilkynningar
+System	Kerfi
+Theme	Þema
+Font	Letur
+Font size	Leturstærð
+Arabic font	Arabískt letur
+Cursor	Bendill
+Cursor blink	Blikkandi bendill
+Scrollback (new tabs)	Ferill (nýir flipar)
+Padding	Innri spássía
+Window opacity	Ógagnsæi glugga
+Copy on select	Afrita við val
+Ligatures	Samlímingar
+Bell	Bjalla
+Notify when commands finish	Láta vita þegar skipunum lýkur
+Shell (new tabs)	Skel (nýir flipar)
+Hide the bar with one tab	Fela stiku þegar flipi er einn
+Confirm close while a command runs	Staðfesta lokun þegar skipun er í gangi
+Scroll speed	Skrunhraði
+Trim trailing space on copy	Fjarlægja bil aftast við afritun
+Large-paste warn limit	Viðvörunarmörk við límingu
+New tab position	Staðsetning nýs flipa
+Startup mode	Ræsihamur
+Always on top	Alltaf efst
+Dim inactive panes	Deyfa óvirka hluta
+Cursor thickness	Þykkt bendils
+Cursor color	Litur bendils
+Unfocused cursor	Bendill án fókus
+Pane border thickness	Þykkt ramma hluta
+Startup directory	Upphafsmappa
+Middle-click paste	Líma með miðjusmelli
+Hide mouse while typing	Fela mús við innslátt
+Bold as bright	Feitletrun í skærum litum
+Minimum contrast	Lágmarksbirtuskil
+Alt-screen scroll	Skrun á varaskjá
+Focus follows mouse	Fókus fylgir mús
+Startup columns	Dálkar við ræsingu
+Startup rows	Raðir við ræsingu
+Tab title	Titill flipa
+Line height	Línuhæð
+Bold weight	Þykkt feitletrunar
+Digit shaping	Lögun tölustafa
+System theme	Þema kerfis
+No results · Esc close	Engar niðurstöður · Esc loka
+End	Aftast
+After current	Á eftir núverandi
+Normal	Venjulegt
+Maximized	Hámarkað
+Fullscreen	Allur skjárinn
+None	Engin
+Hollow	Holur
+Folder	Mappa
+Command	Skipun
+Shell	Skel
+Arabic	Arabískt
+Context	Samhengi
+Shortcuts	Flýtilyklar
+Search settings…	Leita í stillingum…
+Silent	Þögn
+Sound	Hljóð
+Alert	Viðvörun
+Click to change · Esc closes	Smelltu til að breyta · Esc lokar
+Search…	Leita…
+Press the new shortcut…	Ýttu á nýja flýtilykilinn…
+Enter change · Delete default · Esc close	Enter breyta · Delete sjálfgefið · Esc loka
+Command palette	Skipanaspjald
+Search for a command or shell…	Leitaðu að skipun eða skel…
+Prompt style — live preview	Stíll kvaðningar — lifandi forskoðun
+(could not render)	(ekki tókst að birta)
+Enter apply · ↑↓ move · Esc close	Enter nota · ↑↓ færa · Esc loka
+Closing stops the running commands.	Lokun stöðvar skipanir sem eru í gangi.
+Close · Enter	Loka · Enter
+Keep · Esc	Halda · Esc
+Enter or Esc closes	Enter eða Esc lokar
+Enter confirm   ·   Esc cancel	Enter staðfesta   ·   Esc hætta við
+Tabs	Flipar
+Pane	Hluti
+Menu	Valmynd
+New output	Nýtt úttak
+Confirm paste	Staðfesta límingu
+Command failed	Skipun mistókst
+Command ended	Skipun lauk
+Long output; review the document to read it	Langt úttak; lestu það í skjalinu
+PowerShell (fast)	PowerShell (hratt)
+Open SSH	Opna SSH
+Contains Enter	Inniheldur Enter
+Contains Enter and control characters	Inniheldur Enter og stýristafi
+Text is over the limit	Textinn fer yfir mörkin
+Not at the prompt	Ekki við kvaðningu
+A full-screen program is running	Forrit á öllum skjánum er í gangi
+Dark	Dökkt
+Light	Ljóst
+Alert from the program	Viðvörun frá forriti
+Green	Grænn
+Cyan	Blágrænn
+Red	Rauður
+Yellow	Gulur
+Magenta	Blárauður
+Orange	Appelsínugulur
+White	Hvítur
+BiDi mode: {which}	BiDi-hamur: {which}
+Add “{token}” and connect	Bæta við „{token}“ og tengjast
+Telnet to {token}	Telnet við {token}
+Upload “{path}”	Senda upp „{path}“
+Name the tab “{name}”	Nefna flipann „{name}“
+Name the group “{name}”	Nefna hópinn „{name}“
+Move tab to “{label}”	Færa flipa í „{label}“
+ — goes to {n} panes	 — fer í {n} hluta
+“{name}” already uses this shortcut	„{name}“ notar þennan flýtilykil nú þegar
+{n} results · Enter run · ↑↓ move · Esc close	{n} niðurstöður · Enter keyra · ↑↓ færa · Esc loka
+Paste {lines} ({chars})?	Líma {lines} línur ({chars} stafi)?
+Pane {n}	Hluti {n}
+“{cmd}” is still running — close the pane?	„{cmd}“ er enn í gangi — loka hlutanum?
+{n} command(s) still running — close the tab?	{n} skipanir í gangi — loka flipanum?
+{n} command(s) still running — close Bayan?	{n} skipanir í gangi — loka Bayan?
+exit code {n}	lokakóði {n}
+no exit code	enginn lokakóði
+… {n} earlier lines	… {n} fyrri línur
+The file changed and needs approval again.	Skráin breyttist og þarf samþykki aftur.
+Lua scripts and plugins are off because this window runs as administrator.	Slökkt er á Lua-skriftum og viðbótum því glugginn keyrir sem kerfisstjóri.
+The script went over its time or instruction limit.	Skriftan fór yfir tíma- eða skipanamörk.
+The script went over its memory limit.	Skriftan fór yfir minnismörk.
+The script has a syntax error.	Málskipunarvilla er í skriftunni.
+A symbolic link will not be run.	Táknrænn tengill verður ekki keyrður.
+The script could not run. Details are in lua.log.	Ekki tókst að keyra skriftuna. Nánar í lua.log.
+Open Bayan here	Opna Bayan hér
+More commands…	Fleiri skipanir…
+Open the session file	Opna lotuskrá
+More settings	Fleiri stillingar
+Fewer settings	Færri stillingar
+All tabs	Allir flipar
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkomin í Bayan. Hægrismelltu fyrir valmynd · Ctrl+Shift+P fyrir allar skipanir · ⚙ fyrir stillingar

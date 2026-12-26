@@ -1,0 +1,353 @@
+# English<TAB>ca. One line per string; see src/lang.rs.
+off	desactivat
+alt screen	pantalla alternativa
+full	complet
+scrollback for new panes	historial dels panells nous
+shell for new tabs	intèrpret de les pestanyes noves
+restore tabs on next launch	restauració de pestanyes en el pròxim inici
+plugins after restart	connectors després de reiniciar
+kitty keyboard protocol for new panes	protocol de teclat kitty en panells nous
+Takes effect later:	S'aplicarà més tard:
+Could not read settings; keeping the last good ones	No s'ha pogut llegir la configuració; es manté l'última vàlida
+Copy mode: v select · y copy · Esc exit	Mode de còpia: v seleccionar · y copiar · Esc sortir
+Administrator	Administrador
+Administrator window	Finestra d'administrador
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	No es fan servir els connectors, la sessió desada, el tema de l'indicador ni l'intèrpret i l'editor configurats. El selector de l'indicador no està disponible.
+The prompt picker is not available in an administrator window.	El selector de l'indicador no està disponible en una finestra d'administrador.
+Group	Grup
+Minimize	Minimitza
+Maximize	Maximitza
+Close	Tanca
+Previous tab	Pestanya anterior
+Next tab	Pestanya següent
+New tab	Pestanya nova
+Shell menu	Menú d'intèrprets
+Settings	Configuració
+Auto	Automàtic
+Default	Per defecte
+New window	Finestra nova
+Run as administrator	Executa com a administrador
+Close pane	Tanca el panell
+Search	Cerca
+Copy selection	Copia la selecció
+Select All	Selecciona-ho tot
+Paste	Enganxa
+Split: side by side	Divideix: costat per costat
+Pane below	Panell a sota
+Agent cockpit	Tauler d'agents
+Previous command	Ordre anterior
+Next command	Ordre següent
+Claude mode	Mode Claude
+BiDi mode	Mode BiDi
+Reset keyboard	Restableix el teclat
+Rename tab	Canvia el nom de la pestanya
+Type to all panes	Escriu a tots els panells
+Zoom pane	Amplia el panell
+Equalize pane sizes	Iguala els panells
+Copy last output	Copia l'última sortida
+Pause output	Atura la sortida
+Open Quickly	Obertura ràpida
+Search all tabs	Cerca a totes les pestanyes
+New group	Grup nou
+Next group	Grup següent
+Previous group	Grup anterior
+Copy mode	Mode de còpia
+Search regular expression	Cerca una expressió regular
+Copy clean	Copia sense format
+Export pane history	Exporta l'historial del panell
+Export history with timestamps	Exporta l'historial amb hores
+Full screen	Pantalla completa
+Clear scrollback	Esborra l'historial
+Reset terminal modes	Restableix els modes del terminal
+Duplicate tab	Duplica la pestanya
+Move tab left	Mou la pestanya a l'esquerra
+Move tab right	Mou la pestanya a la dreta
+Hint jump	Salta a un enllaç
+Open links and files from a non-administrator window	Obriu enllaços i fitxers des d'una finestra sense permisos d'administrador
+Scheme not allowed	Esquema no permès
+Contains control characters	Conté caràcters de control
+Link is over the limit	L'enllaç és massa llarg
+Empty link	Enllaç buit
+File path not accepted	Camí de fitxer no acceptat
+Could not open the editor	No s'ha pogut obrir l'editor
+File not found	No s'ha trobat el fitxer
+File is not on a local disk	El fitxer no és en un disc local
+Check the host	Comproveu l'amfitrió
+Check before opening	Comproveu-ho abans d'obrir
+Link refused	Enllaç rebutjat
+Enter opens · Esc closes	Enter obre · Esc tanca
+Enter closes · Esc closes	Enter tanca · Esc tanca
+Run a Lua script	Executa un script Lua
+bytes	bytes
+invalid pattern	patró no vàlid
+no matches	cap coincidència
+Session file was corrupt; backed up and started fresh	El fitxer de sessió estava malmès; se n'ha desat una còpia i s'ha començat de nou
+Unzoom pane	Restaura la mida del panell
+Stop typing to all panes	Deixa d'escriure a tots els panells
+New tab with shell…	Pestanya nova amb intèrpret…
+default	per defecte
+SSH identity	Identitat SSH
+SSH identity…	Identitat SSH…
+current	actual
+no key pairs in ~/.ssh	no hi ha parells de claus a ~/.ssh
+Default identity (agent / config)	Identitat per defecte (agent / configuració)
+Open ~/.ssh/config — add a Host line	Obre ~/.ssh/config — afegiu una línia Host
+Open config.json — the ssh_hosts list	Obre config.json — la llista ssh_hosts
+Add a host now… — saved to config.json	Afegeix un amfitrió ara… — es desa a config.json
+Back to the folder name	Torna al nom de la carpeta
+Back to the group number	Torna al número del grup
+Move tab to a new group	Mou la pestanya a un grup nou
+Rename group	Canvia el nom del grup
+Plugin	Connector
+Snippets	Fragments
+Browse files (SFTP)	Explora fitxers (SFTP)
+Port forwards	Redireccions de ports
+A plugin wants to type text	Un connector vol escriure text
+Clipboard is empty — copy some text first	El porta-retalls és buit — copieu text primer
+Pinned tab	Pestanya fixada
+Pinned command	Ordre fixada
+Insert Claude command — claude	Insereix l'ordre de Claude — claude
+Continue Claude conversation — claude --continue	Continua la conversa de Claude — claude --continue
+Copy	Copia
+The settings file changed a value the panel had edited, so the file's value is now in effect.	El fitxer de configuració ha canviat un valor editat al tauler; ara s'aplica el del fitxer.
+Home	Carpeta personal
+Transparency	Transparència
+Transparency applies after restart	La transparència s'aplica després de reiniciar
+Notifications on	Notificacions activades
+This is how a finished-command notification looks	Així es veu la notificació d'ordre acabada
+No local folder to search	No hi ha cap carpeta local on cercar
+Open a pane in a folder first	Obriu primer un panell en una carpeta
+Could not start the search	No s'ha pogut iniciar la cerca
+No matches	Cap coincidència
+Searching…	S'està cercant…
+More matches — narrow the search	Hi ha més coincidències — acoteu la cerca
+Paste history	Historial d'enganxats
+Paste transform	Transforma i enganxa
+Search project files	Cerca als fitxers del projecte
+Saved layouts	Disposicions desades
+Telnet connect…	Connexió Telnet…
+Open folder	Obre la carpeta
+History	Historial
+Save as	Anomena i desa
+Could not start the shell	No s'ha pogut iniciar l'intèrpret
+Insert a snippet from the palette	Insereix un fragment des de la paleta
+Insert from paste history	Insereix des de l'historial d'enganxats
+Insert a command from the palette	Insereix una ordre des de la paleta
+Could not open a new window	No s'ha pogut obrir una finestra nova
+A shortcut needs Ctrl, Alt or an F key	Una drecera necessita Ctrl, Alt o una tecla F
+Settings are not saved from an administrator window.	La configuració no es desa des d'una finestra d'administrador.
+Could not save settings	No s'ha pogut desar la configuració
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Corregiu config.json. Bayan manté l'última configuració vàlida i tornarà a carregar el fitxer quan sigui vàlid.
+Could not load settings	No s'ha pogut carregar la configuració
+idle	inactiu
+panes	panells
+No saved snippets	No hi ha fragments desats
+Add a snippet in config.json	Afegiu un fragment a config.json
+No paste history yet	Encara no hi ha historial d'enganxats
+Paste some text first and it is remembered here	Enganxeu text i es recordarà aquí
+Paste transform failed	La transformació ha fallat
+No saved hosts	No hi ha amfitrions desats
+Add a host in the SSH menu first	Afegiu primer un amfitrió al menú SSH
+That host name was rejected	Aquest nom d'amfitrió s'ha rebutjat
+The identity file is missing	Falta el fitxer d'identitat
+…working	…en curs
+.. (up)	.. (amunt)
+Refresh	Actualitza
+Upload file…	Puja un fitxer…
+No local folder known	No es coneix la carpeta local
+Open a folder in the pane first	Obriu primer una carpeta al panell
+That file name was rejected	Aquest nom de fitxer s'ha rebutjat
+That file does not exist	Aquest fitxer no existeix
+Could not find the SFTP client	No s'ha trobat el client SFTP
+The client comes from the system directory	El client prové de la carpeta del sistema
+Timed out (30 s)	Temps esgotat (30 s)
+Could not start the SFTP run	No s'ha pogut iniciar SFTP
+The connection failed	La connexió ha fallat
+SFTP failed	SFTP ha fallat
+Downloaded	Baixat
+Uploaded	Pujat
+That forward was rejected	Aquesta redirecció s'ha rebutjat
+Could not find the OpenSSH client	No s'ha trobat el client OpenSSH
+Could not start the forward	No s'ha pogut iniciar la redirecció
+Edit forwards in config.json	Editeu les redireccions a config.json
+Could not find the home folder	No s'ha trobat la carpeta personal
+Could not create the SSH config file	No s'ha pogut crear el fitxer de configuració SSH
+Could not locate the session file	No s'ha trobat el fitxer de sessió
+Could not open the session file	No s'ha pogut obrir el fitxer de sessió
+That identity path was rejected	Aquest camí d'identitat s'ha rebutjat
+Could not start the connection	No s'ha pogut iniciar la connexió
+No detached sessions	No hi ha sessions separades
+timeout	temps esgotat
+Could not save the session	No s'ha pogut desar la sessió
+Command finished	Ordre acabada
+Bayan — test notification (M19)	Bayan — notificació de prova (M19)
+Session	Sessió
+Allow clipboard read?	Voleu permetre la lectura del porta-retalls?
+History saved	Historial desat
+Could not export history	No s'ha pogut exportar l'historial
+Send clipboard text to this pane once; it may reach a remote host.	Envia una vegada el text del porta-retalls a aquest panell; pot arribar a un amfitrió remot.
+Clipboard too large	Porta-retalls massa gran
+Limit is 64 KiB; nothing was sent.	El límit és 64 KiB; no s'ha enviat res.
+ — scroll to the end	 — desplaceu-vos fins al final
+Could not approve the script	No s'ha pogut aprovar l'script
+Lua did not run	Lua no s'ha executat
+The connection dropped	La connexió s'ha tallat
+Delete	Suprimeix
+Save current layout…	Desa la disposició actual…
+Edit before sending	Edita abans d'enviar
+Enter send · Esc back · Shift+Enter new line	Enter envia · Esc enrere · Shift+Enter línia nova
+Run this Lua script?	Voleu executar aquest script Lua?
+Reconnect SSH?	Voleu reconnectar SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter confirma · Esc canceŀla · Ctrl+E edita
+Bayan — trigger	Bayan — activador
+Forward ended	Redirecció acabada
+Could not send input	No s'ha pogut enviar l'entrada
+Bayan — alert	Bayan — alerta
+Reconnecting	S'està reconnectant
+No editor under Program Files	No hi ha cap editor a Program Files
+Bayan could not run	No s'ha pogut executar Bayan
+Control API	API de control (Control API)
+Detach session	Separa la sessió
+Reconnect	Reconnecta
+End session	Finalitza la sessió
+Base64 encode	Codifica en Base64
+Base64 decode	Descodifica Base64
+PowerShell single-quote	Cometes simples de PowerShell
+POSIX single-quote	Cometes simples de POSIX
+JSON string escape	Converteix en cadena JSON
+Invalid Base64 text	Text Base64 no vàlid
+The decoded bytes are not UTF-8 text	Els bytes descodificats no són text UTF-8
+Appearance	Aparença
+Behavior	Comportament
+Notifications	Notificacions
+System	Sistema
+Theme	Tema
+Font	Lletra
+Font size	Mida de la lletra
+Arabic font	Lletra àrab
+Cursor	Cursor
+Cursor blink	Parpelleig del cursor
+Scrollback (new tabs)	Historial (pestanyes noves)
+Padding	Marge interior
+Window opacity	Opacitat de la finestra
+Copy on select	Copia en seleccionar
+Ligatures	Lligadures
+Bell	Timbre
+Notify when commands finish	Avisa quan acabin les ordres
+Shell (new tabs)	Intèrpret (pestanyes noves)
+Hide the bar with one tab	Amaga la barra amb una sola pestanya
+Confirm close while a command runs	Confirma el tancament amb una ordre en curs
+Scroll speed	Velocitat de desplaçament
+Trim trailing space on copy	Treu els espais finals en copiar
+Large-paste warn limit	Límit d'avís en enganxar
+New tab position	Posició de la pestanya nova
+Startup mode	Mode d'inici
+Always on top	Sempre visible
+Dim inactive panes	Enfosqueix els panells inactius
+Cursor thickness	Gruix del cursor
+Cursor color	Color del cursor
+Unfocused cursor	Cursor sense focus
+Pane border thickness	Gruix de la vora dels panells
+Startup directory	Carpeta inicial
+Middle-click paste	Enganxa amb el clic central
+Hide mouse while typing	Amaga el ratolí en escriure
+Bold as bright	Negreta amb colors vius
+Minimum contrast	Contrast mínim
+Alt-screen scroll	Desplaçament en pantalla alternativa
+Focus follows mouse	El focus segueix el ratolí
+Startup columns	Columnes a l'inici
+Startup rows	Files a l'inici
+Tab title	Títol de la pestanya
+Line height	Alçada de línia
+Bold weight	Gruix de la negreta
+Digit shaping	Forma dels dígits
+System theme	Tema del sistema
+No results · Esc close	Cap resultat · Esc tanca
+End	Al final
+After current	Després de l'actual
+Normal	Normal
+Maximized	Maximitzada
+Fullscreen	Pantalla completa
+None	Cap
+Hollow	Buit
+Folder	Carpeta
+Command	Ordre
+Shell	Intèrpret
+Arabic	Àrab
+Context	Context
+Shortcuts	Dreceres
+Search settings…	Cerca a la configuració…
+Silent	Silenci
+Sound	So
+Alert	Alerta
+Click to change · Esc closes	Feu clic per canviar · Esc tanca
+Search…	Cerca…
+Press the new shortcut…	Premeu la drecera nova…
+Enter change · Delete default · Esc close	Enter canvia · Delete per defecte · Esc tanca
+Command palette	Paleta d'ordres
+Search for a command or shell…	Cerqueu una ordre o un intèrpret…
+Prompt style — live preview	Estil de l'indicador — previsualització en viu
+(could not render)	(no s'ha pogut mostrar)
+Enter apply · ↑↓ move · Esc close	Enter aplica · ↑↓ mou · Esc tanca
+Closing stops the running commands.	En tancar s'aturen les ordres en curs.
+Close · Enter	Tanca · Enter
+Keep · Esc	Mantén · Esc
+Enter or Esc closes	Enter o Esc tanca
+Enter confirm   ·   Esc cancel	Enter confirma   ·   Esc canceŀla
+Tabs	Pestanyes
+Pane	Panell
+Menu	Menú
+New output	Sortida nova
+Confirm paste	Confirma l'enganxat
+Command failed	L'ordre ha fallat
+Command ended	L'ordre ha acabat
+Long output; review the document to read it	Sortida llarga; llegiu-la al document
+PowerShell (fast)	PowerShell (ràpid)
+Open SSH	Obre SSH
+Contains Enter	Conté Enter
+Contains Enter and control characters	Conté Enter i caràcters de control
+Text is over the limit	El text supera el límit
+Not at the prompt	No és a l'indicador
+A full-screen program is running	S'està executant un programa a pantalla completa
+Dark	Fosc
+Light	Clar
+Alert from the program	Alerta del programa
+Green	Verd
+Cyan	Cian
+Red	Vermell
+Yellow	Groc
+Magenta	Magenta
+Orange	Taronja
+White	Blanc
+BiDi mode: {which}	Mode BiDi: {which}
+Add “{token}” and connect	Afegeix «{token}» i connecta
+Telnet to {token}	Telnet a {token}
+Upload “{path}”	Puja «{path}»
+Name the tab “{name}”	Anomena la pestanya «{name}»
+Name the group “{name}”	Anomena el grup «{name}»
+Move tab to “{label}”	Mou la pestanya a «{label}»
+ — goes to {n} panes	 — va a {n} panells
+“{name}” already uses this shortcut	«{name}» ja fa servir aquesta drecera
+{n} results · Enter run · ↑↓ move · Esc close	{n} resultats · Enter executa · ↑↓ mou · Esc tanca
+Paste {lines} ({chars})?	Voleu enganxar {lines} línies ({chars} caràcters)?
+Pane {n}	Panell {n}
+“{cmd}” is still running — close the pane?	«{cmd}» encara s'executa — voleu tancar el panell?
+{n} command(s) still running — close the tab?	{n} ordre(s) en curs — voleu tancar la pestanya?
+{n} command(s) still running — close Bayan?	{n} ordre(s) en curs — voleu tancar Bayan?
+exit code {n}	codi de sortida {n}
+no exit code	sense codi de sortida
+… {n} earlier lines	… {n} línies anteriors
+The file changed and needs approval again.	El fitxer ha canviat i s'ha de tornar a aprovar.
+Lua scripts and plugins are off because this window runs as administrator.	Els scripts i connectors Lua estan desactivats perquè la finestra s'executa com a administrador.
+The script went over its time or instruction limit.	L'script ha superat el límit de temps o d'instruccions.
+The script went over its memory limit.	L'script ha superat el límit de memòria.
+The script has a syntax error.	L'script té un error de sintaxi.
+A symbolic link will not be run.	Un enllaç simbòlic no s'executarà.
+The script could not run. Details are in lua.log.	No s'ha pogut executar l'script. Els detalls són a lua.log.
+Open Bayan here	Obre Bayan aquí
+More commands…	Més ordres…
+Open the session file	Obre el fitxer de sessió
+More settings	Més opcions
+Fewer settings	Menys opcions
+All tabs	Totes les pestanyes
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Us donem la benvinguda a Bayan. Clic dret per al menú · Ctrl+Shift+P per a totes les ordres · ⚙ per a la configuració
