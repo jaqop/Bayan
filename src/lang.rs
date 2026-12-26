@@ -131,6 +131,23 @@ const LOCALES: &[Locale] = &[
     ltr!("zh-Hant", "繁體中文", "Chinese (Traditional)", ["zh-hant", "zh-tw", "zh-hk", "zh-mo"]),
     ltr!("ja", "日本語", "Japanese", ["ja"]),
     ltr!("ko", "한국어", "Korean", ["ko"]),
+    ltr!("vi", "Tiếng Việt", "Vietnamese", ["vi"]),
+    ltr!("th", "ไทย", "Thai", ["th"]),
+    ltr!("lo", "ລາວ", "Lao", ["lo"]),
+    ltr!("km", "ខ្មែរ", "Khmer", ["km"]),
+    ltr!("id", "Bahasa Indonesia", "Indonesian", ["id"]),
+    ltr!("ms", "Bahasa Melayu", "Malay", ["ms"]),
+    ltr!("fil", "Filipino", "Filipino", ["fil", "tl"]),
+    ltr!("hi", "हिन्दी", "Hindi", ["hi"]),
+    ltr!("mr", "मराठी", "Marathi", ["mr"]),
+    ltr!("ne", "नेपाली", "Nepali", ["ne"]),
+    ltr!("bn", "বাংলা", "Bangla", ["bn"]),
+    ltr!("pa", "ਪੰਜਾਬੀ", "Punjabi", ["pa"]),
+    ltr!("gu", "ગુજરાતી", "Gujarati", ["gu"]),
+    ltr!("ta", "தமிழ்", "Tamil", ["ta"]),
+    ltr!("te", "తెలుగు", "Telugu", ["te"]),
+    ltr!("kn", "ಕನ್ನಡ", "Kannada", ["kn"]),
+    ltr!("ml", "മലയാളം", "Malayalam", ["ml"]),
 ];
 
 /// An interface language: an index into [`LOCALES`].

@@ -1,0 +1,353 @@
+# English<TAB>ne. One line per string; see src/lang.rs.
+off	बन्द
+alt screen	वैकल्पिक स्क्रिन
+full	पूर्ण
+scrollback for new panes	नयाँ प्यानको इतिहास
+shell for new tabs	नयाँ ट्याबको शेल
+restore tabs on next launch	अर्को सुरुवातमा ट्याब पुनर्स्थापना
+plugins after restart	पुनः सुरु गरेपछि प्लगइन
+kitty keyboard protocol for new panes	नयाँ प्यानका लागि kitty किबोर्ड प्रोटोकल
+Takes effect later:	पछि लागू हुन्छ:
+Could not read settings; keeping the last good ones	सेटिङ पढ्न सकिएन; पछिल्लो सही सेटिङ कायम छ
+Copy mode: v select · y copy · Esc exit	कपी मोड: v छान्नुहोस् · y कपी गर्नुहोस् · Esc बाहिर निस्कनुहोस्
+Administrator	प्रशासक
+Administrator window	प्रशासक विन्डो
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	प्लगइन, सुरक्षित सत्र, प्रम्प्ट थिम र तोकिएको शेल तथा सम्पादक प्रयोग हुँदैनन्। प्रम्प्ट छनोटकर्ता उपलब्ध छैन।
+The prompt picker is not available in an administrator window.	प्रशासक विन्डोमा प्रम्प्ट छनोटकर्ता उपलब्ध छैन।
+Group	समूह
+Minimize	सानो बनाउनुहोस्
+Maximize	ठूलो बनाउनुहोस्
+Close	बन्द गर्नुहोस्
+Previous tab	अघिल्लो ट्याब
+Next tab	अर्को ट्याब
+New tab	नयाँ ट्याब
+Shell menu	शेल मेनु
+Settings	सेटिङ
+Auto	स्वचालित
+Default	पूर्वनिर्धारित
+New window	नयाँ विन्डो
+Run as administrator	प्रशासकका रूपमा चलाउनुहोस्
+Close pane	प्यान बन्द गर्नुहोस्
+Search	खोज्नुहोस्
+Copy selection	छानिएको कपी गर्नुहोस्
+Select All	सबै छान्नुहोस्
+Paste	टाँस्नुहोस्
+Split: side by side	बाँड्नुहोस्: छेउछेउमा
+Pane below	तल प्यान
+Agent cockpit	एजेन्ट ड्यासबोर्ड
+Previous command	अघिल्लो आदेश
+Next command	अर्को आदेश
+Claude mode	Claude मोड
+BiDi mode	BiDi मोड
+Reset keyboard	किबोर्ड रिसेट गर्नुहोस्
+Rename tab	ट्याबको नाम फेर्नुहोस्
+Type to all panes	सबै प्यानमा लेख्नुहोस्
+Zoom pane	प्यान ठूलो बनाउनुहोस्
+Equalize pane sizes	प्यान बराबर बनाउनुहोस्
+Copy last output	पछिल्लो आउटपुट कपी गर्नुहोस्
+Pause output	आउटपुट रोक्नुहोस्
+Open Quickly	छिटो खोल्नुहोस्
+Search all tabs	सबै ट्याबमा खोज्नुहोस्
+New group	नयाँ समूह
+Next group	अर्को समूह
+Previous group	अघिल्लो समूह
+Copy mode	कपी मोड
+Search regular expression	रेगुलर एक्सप्रेसन खोज्नुहोस्
+Copy clean	ढाँचाबिना कपी गर्नुहोस्
+Export pane history	प्यानको इतिहास निर्यात गर्नुहोस्
+Export history with timestamps	समयसहित इतिहास निर्यात गर्नुहोस्
+Full screen	पूर्ण स्क्रिन
+Clear scrollback	इतिहास खाली गर्नुहोस्
+Reset terminal modes	टर्मिनल मोड रिसेट गर्नुहोस्
+Duplicate tab	ट्याबको प्रति बनाउनुहोस्
+Move tab left	ट्याब बायाँ सार्नुहोस्
+Move tab right	ट्याब दायाँ सार्नुहोस्
+Hint jump	लिङ्कमा जानुहोस्
+Open links and files from a non-administrator window	लिङ्क र फाइल प्रशासक अधिकार नभएको विन्डोबाट खोल्नुहोस्
+Scheme not allowed	यो स्किम अनुमति छैन
+Contains control characters	यसमा नियन्त्रण वर्ण छन्
+Link is over the limit	लिङ्क धेरै लामो छ
+Empty link	लिङ्क खाली छ
+File path not accepted	फाइलको मार्ग स्वीकार भएन
+Could not open the editor	सम्पादक खोल्न सकिएन
+File not found	फाइल भेटिएन
+File is not on a local disk	फाइल स्थानीय डिस्कमा छैन
+Check the host	होस्ट जाँच्नुहोस्
+Check before opening	खोल्नुअघि जाँच्नुहोस्
+Link refused	लिङ्क अस्वीकार गरियो
+Enter opens · Esc closes	Enter ले खोल्छ · Esc ले बन्द गर्छ
+Enter closes · Esc closes	Enter ले बन्द गर्छ · Esc ले बन्द गर्छ
+Run a Lua script	Lua स्क्रिप्ट चलाउनुहोस्
+bytes	बाइट
+invalid pattern	अमान्य ढाँचा
+no matches	कुनै मेल छैन
+Session file was corrupt; backed up and started fresh	सत्र फाइल बिग्रेको थियो; एक प्रति राखेर नयाँ सिराबाट सुरु गरियो
+Unzoom pane	प्यानको आकार फर्काउनुहोस्
+Stop typing to all panes	सबै प्यानमा लेख्न रोक्नुहोस्
+New tab with shell…	यो शेलसहित नयाँ ट्याब…
+default	पूर्वनिर्धारित
+SSH identity	SSH पहिचान
+SSH identity…	SSH पहिचान…
+current	हालको
+no key pairs in ~/.ssh	~/.ssh मा कुञ्जी जोडी छैन
+Default identity (agent / config)	पूर्वनिर्धारित पहिचान (एजेन्ट / कन्फिग)
+Open ~/.ssh/config — add a Host line	~/.ssh/config खोल्नुहोस् — Host पङ्क्ति थप्नुहोस्
+Open config.json — the ssh_hosts list	config.json खोल्नुहोस् — ssh_hosts सूची
+Add a host now… — saved to config.json	अहिले होस्ट थप्नुहोस्… — config.json मा सुरक्षित हुन्छ
+Back to the folder name	फोल्डरको नाममा फर्कनुहोस्
+Back to the group number	समूहको नम्बरमा फर्कनुहोस्
+Move tab to a new group	ट्याब नयाँ समूहमा सार्नुहोस्
+Rename group	समूहको नाम फेर्नुहोस्
+Plugin	प्लगइन
+Snippets	स्निपेट
+Browse files (SFTP)	फाइलहरू हेर्नुहोस् (SFTP)
+Port forwards	पोर्ट फर्वार्डिङ
+A plugin wants to type text	एउटा प्लगइन पाठ लेख्न चाहन्छ
+Clipboard is empty — copy some text first	क्लिपबोर्ड खाली छ — पहिले पाठ कपी गर्नुहोस्
+Pinned tab	पिन गरिएको ट्याब
+Pinned command	पिन गरिएको आदेश
+Insert Claude command — claude	Claude आदेश राख्नुहोस् — claude
+Continue Claude conversation — claude --continue	Claude कुराकानी जारी राख्नुहोस् — claude --continue
+Copy	कपी गर्नुहोस्
+The settings file changed a value the panel had edited, so the file's value is now in effect.	सेटिङ फाइलले प्यानलमा बदलिएको मान फेर्‍यो; अब फाइलको मान लागू छ।
+Home	गृह फोल्डर
+Transparency	पारदर्शिता
+Transparency applies after restart	पारदर्शिता पुनः सुरु गरेपछि लागू हुन्छ
+Notifications on	सूचनाहरू खुला छन्
+This is how a finished-command notification looks	सकिएको आदेशको सूचना यस्तो देखिन्छ
+No local folder to search	खोज्नका लागि स्थानीय फोल्डर छैन
+Open a pane in a folder first	पहिले कुनै फोल्डरमा प्यान खोल्नुहोस्
+Could not start the search	खोज सुरु गर्न सकिएन
+No matches	कुनै मेल छैन
+Searching…	खोज्दै…
+More matches — narrow the search	अझै मेलहरू छन् — खोज साँघुरो पार्नुहोस्
+Paste history	टाँसेको इतिहास
+Paste transform	बदलेर टाँस्नुहोस्
+Search project files	परियोजनाका फाइलमा खोज्नुहोस्
+Saved layouts	सुरक्षित लेआउट
+Telnet connect…	Telnet जडान…
+Open folder	फोल्डर खोल्नुहोस्
+History	इतिहास
+Save as	यस रूपमा सुरक्षित गर्नुहोस्
+Could not start the shell	शेल सुरु गर्न सकिएन
+Insert a snippet from the palette	प्यालेटबाट स्निपेट राख्नुहोस्
+Insert from paste history	टाँसेको इतिहासबाट राख्नुहोस्
+Insert a command from the palette	प्यालेटबाट आदेश राख्नुहोस्
+Could not open a new window	नयाँ विन्डो खोल्न सकिएन
+A shortcut needs Ctrl, Alt or an F key	सर्टकटमा Ctrl, Alt वा F कुञ्जी चाहिन्छ
+Settings are not saved from an administrator window.	प्रशासक विन्डोबाट सेटिङ सुरक्षित हुँदैन।
+Could not save settings	सेटिङ सुरक्षित गर्न सकिएन
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json सच्याउनुहोस्। Bayan ले पछिल्लो सही सेटिङ राख्छ र फाइल सही भएपछि फेरि लोड गर्छ।
+Could not load settings	सेटिङ लोड गर्न सकिएन
+idle	निष्क्रिय
+panes	प्यान
+No saved snippets	सुरक्षित स्निपेट छैन
+Add a snippet in config.json	config.json मा स्निपेट थप्नुहोस्
+No paste history yet	अहिलेसम्म टाँसेको इतिहास छैन
+Paste some text first and it is remembered here	पाठ टाँस्नुहोस्, यहाँ सम्झिनेछ
+Paste transform failed	रूपान्तरण असफल भयो
+No saved hosts	सुरक्षित होस्ट छैन
+Add a host in the SSH menu first	पहिले SSH मेनुमा होस्ट थप्नुहोस्
+That host name was rejected	त्यो होस्टको नाम अस्वीकार गरियो
+The identity file is missing	पहिचान फाइल छैन
+…working	…चलिरहेको छ
+.. (up)	.. (माथि)
+Refresh	ताजा गर्नुहोस्
+Upload file…	फाइल अपलोड गर्नुहोस्…
+No local folder known	स्थानीय फोल्डर थाहा छैन
+Open a folder in the pane first	पहिले प्यानमा फोल्डर खोल्नुहोस्
+That file name was rejected	त्यो फाइलको नाम अस्वीकार गरियो
+That file does not exist	त्यो फाइल छैन
+Could not find the SFTP client	SFTP क्लाइन्ट भेटिएन
+The client comes from the system directory	क्लाइन्ट प्रणाली फोल्डरबाट आउँछ
+Timed out (30 s)	समय सकियो (30 से.)
+Could not start the SFTP run	SFTP सुरु गर्न सकिएन
+The connection failed	जडान असफल भयो
+SFTP failed	SFTP असफल भयो
+Downloaded	डाउनलोड भयो
+Uploaded	अपलोड भयो
+That forward was rejected	त्यो फर्वार्डिङ अस्वीकार गरियो
+Could not find the OpenSSH client	OpenSSH क्लाइन्ट भेटिएन
+Could not start the forward	फर्वार्डिङ सुरु गर्न सकिएन
+Edit forwards in config.json	config.json मा फर्वार्डिङ सम्पादन गर्नुहोस्
+Could not find the home folder	गृह फोल्डर भेटिएन
+Could not create the SSH config file	SSH कन्फिग फाइल बनाउन सकिएन
+Could not locate the session file	सत्र फाइल भेटिएन
+Could not open the session file	सत्र फाइल खोल्न सकिएन
+That identity path was rejected	त्यो पहिचान मार्ग अस्वीकार गरियो
+Could not start the connection	जडान सुरु गर्न सकिएन
+No detached sessions	छुट्याइएको सत्र छैन
+timeout	समय सकियो
+Could not save the session	सत्र सुरक्षित गर्न सकिएन
+Command finished	आदेश सकियो
+Bayan — test notification (M19)	Bayan — परीक्षण सूचना (M19)
+Session	सत्र
+Allow clipboard read?	क्लिपबोर्ड पढ्न अनुमति दिने?
+History saved	इतिहास सुरक्षित भयो
+Could not export history	इतिहास निर्यात गर्न सकिएन
+Send clipboard text to this pane once; it may reach a remote host.	क्लिपबोर्डको पाठ यो प्यानमा एक पटक पठाउनुहोस्; यो टाढाको होस्टमा पुग्न सक्छ।
+Clipboard too large	क्लिपबोर्ड धेरै ठूलो छ
+Limit is 64 KiB; nothing was sent.	सीमा 64 KiB हो; केही पठाइएन।
+ — scroll to the end	 — अन्त्यसम्म स्क्रोल गर्नुहोस्
+Could not approve the script	स्क्रिप्ट स्वीकृत गर्न सकिएन
+Lua did not run	Lua चलेन
+The connection dropped	जडान टुट्यो
+Delete	मेटाउनुहोस्
+Save current layout…	हालको लेआउट सुरक्षित गर्नुहोस्…
+Edit before sending	पठाउनुअघि सम्पादन गर्नुहोस्
+Enter send · Esc back · Shift+Enter new line	Enter पठाउनुहोस् · Esc पछाडि · Shift+Enter नयाँ पङ्क्ति
+Run this Lua script?	यो Lua स्क्रिप्ट चलाउने?
+Reconnect SSH?	SSH फेरि जोड्ने?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter पुष्टि गर्नुहोस् · Esc रद्द गर्नुहोस् · Ctrl+E सम्पादन गर्नुहोस्
+Bayan — trigger	Bayan — ट्रिगर
+Forward ended	फर्वार्डिङ सकियो
+Could not send input	इनपुट पठाउन सकिएन
+Bayan — alert	Bayan — चेतावनी
+Reconnecting	फेरि जोड्दै
+No editor under Program Files	Program Files मा सम्पादक छैन
+Bayan could not run	Bayan चलाउन सकिएन
+Control API	नियन्त्रण API (Control API)
+Detach session	सत्र छुट्याउनुहोस्
+Reconnect	फेरि जोड्नुहोस्
+End session	सत्र अन्त्य गर्नुहोस्
+Base64 encode	Base64 मा इन्कोड गर्नुहोस्
+Base64 decode	Base64 डिकोड गर्नुहोस्
+PowerShell single-quote	PowerShell एकल उद्धरण
+POSIX single-quote	POSIX एकल उद्धरण
+JSON string escape	JSON स्ट्रिङमा बदल्नुहोस्
+Invalid Base64 text	अमान्य Base64 पाठ
+The decoded bytes are not UTF-8 text	डिकोड गरिएका बाइट UTF-8 पाठ होइनन्
+Appearance	रूप
+Behavior	व्यवहार
+Notifications	सूचनाहरू
+System	प्रणाली
+Theme	थिम
+Font	फन्ट
+Font size	फन्टको आकार
+Arabic font	अरबी फन्ट
+Cursor	कर्सर
+Cursor blink	कर्सर झिम्किने
+Scrollback (new tabs)	इतिहास (नयाँ ट्याब)
+Padding	भित्री किनारा
+Window opacity	विन्डोको अपारदर्शिता
+Copy on select	छान्नेबित्तिकै कपी गर्नुहोस्
+Ligatures	संयुक्त अक्षर
+Bell	घण्टी
+Notify when commands finish	आदेश सकिँदा जानकारी दिनुहोस्
+Shell (new tabs)	शेल (नयाँ ट्याब)
+Hide the bar with one tab	एउटै ट्याब हुँदा पट्टी लुकाउनुहोस्
+Confirm close while a command runs	आदेश चलिरहँदा बन्द गर्ने पुष्टि
+Scroll speed	स्क्रोल गति
+Trim trailing space on copy	कपी गर्दा अन्त्यका खाली ठाउँ हटाउनुहोस्
+Large-paste warn limit	टाँस्ने चेतावनीको सीमा
+New tab position	नयाँ ट्याबको स्थान
+Startup mode	सुरु हुने तरिका
+Always on top	सधैँ माथि
+Dim inactive panes	निष्क्रिय प्यान मधुरो पार्नुहोस्
+Cursor thickness	कर्सरको मोटाइ
+Cursor color	कर्सरको रङ
+Unfocused cursor	फोकस नभएको कर्सर
+Pane border thickness	प्यान किनाराको मोटाइ
+Startup directory	सुरुवाती फोल्डर
+Middle-click paste	बीचको क्लिकले टाँस्नुहोस्
+Hide mouse while typing	लेख्दा माउस लुकाउनुहोस्
+Bold as bright	चम्किलो रङमा बाक्लो अक्षर
+Minimum contrast	न्यूनतम कन्ट्रास्ट
+Alt-screen scroll	वैकल्पिक स्क्रिनमा स्क्रोल
+Focus follows mouse	फोकस माउससँगै जाने
+Startup columns	सुरुवाती स्तम्भ
+Startup rows	सुरुवाती पङ्क्ति
+Tab title	ट्याबको शीर्षक
+Line height	पङ्क्तिको उचाइ
+Bold weight	बाक्लो अक्षरको मोटाइ
+Digit shaping	अङ्कको रूप
+System theme	प्रणाली थिम
+No results · Esc close	नतिजा छैन · Esc बन्द गर्नुहोस्
+End	अन्त्यमा
+After current	हालको पछि
+Normal	सामान्य
+Maximized	ठूलो
+Fullscreen	पूर्ण स्क्रिन
+None	कुनै पनि होइन
+Hollow	खोक्रो
+Folder	फोल्डर
+Command	आदेश
+Shell	शेल
+Arabic	अरबी
+Context	सन्दर्भ
+Shortcuts	सर्टकट
+Search settings…	सेटिङ खोज्नुहोस्…
+Silent	मौन
+Sound	ध्वनि
+Alert	चेतावनी
+Click to change · Esc closes	बदल्न क्लिक गर्नुहोस् · Esc ले बन्द गर्छ
+Search…	खोज्नुहोस्…
+Press the new shortcut…	नयाँ सर्टकट थिच्नुहोस्…
+Enter change · Delete default · Esc close	Enter बदल्नुहोस् · Delete पूर्वनिर्धारित · Esc बन्द गर्नुहोस्
+Command palette	आदेश प्यालेट
+Search for a command or shell…	आदेश वा शेल खोज्नुहोस्…
+Prompt style — live preview	प्रम्प्ट शैली — प्रत्यक्ष पूर्वावलोकन
+(could not render)	(देखाउन सकिएन)
+Enter apply · ↑↓ move · Esc close	Enter लागू गर्नुहोस् · ↑↓ सार्नुहोस् · Esc बन्द गर्नुहोस्
+Closing stops the running commands.	बन्द गर्दा चलिरहेका आदेश रोकिन्छन्।
+Close · Enter	बन्द गर्नुहोस् · Enter
+Keep · Esc	राख्नुहोस् · Esc
+Enter or Esc closes	Enter वा Esc ले बन्द गर्छ
+Enter confirm   ·   Esc cancel	Enter पुष्टि गर्नुहोस्   ·   Esc रद्द गर्नुहोस्
+Tabs	ट्याब
+Pane	प्यान
+Menu	मेनु
+New output	नयाँ आउटपुट
+Confirm paste	टाँस्ने पुष्टि गर्नुहोस्
+Command failed	आदेश असफल भयो
+Command ended	आदेश सकियो
+Long output; review the document to read it	लामो आउटपुट; कागजातमा पढ्नुहोस्
+PowerShell (fast)	PowerShell (छिटो)
+Open SSH	SSH खोल्नुहोस्
+Contains Enter	यसमा Enter छ
+Contains Enter and control characters	यसमा Enter र नियन्त्रण वर्ण छन्
+Text is over the limit	पाठ सीमाभन्दा बढी छ
+Not at the prompt	प्रम्प्टमा छैन
+A full-screen program is running	पूर्ण स्क्रिन प्रोग्राम चलिरहेको छ
+Dark	गाढा
+Light	हल्का
+Alert from the program	प्रोग्रामको चेतावनी
+Green	हरियो
+Cyan	सायन
+Red	रातो
+Yellow	पहेँलो
+Magenta	म्याजेन्टा
+Orange	सुन्तला
+White	सेतो
+BiDi mode: {which}	BiDi मोड: {which}
+Add “{token}” and connect	“{token}” थपेर जोड्नुहोस्
+Telnet to {token}	{token} मा Telnet
+Upload “{path}”	“{path}” अपलोड गर्नुहोस्
+Name the tab “{name}”	ट्याबको नाम “{name}” राख्नुहोस्
+Name the group “{name}”	समूहको नाम “{name}” राख्नुहोस्
+Move tab to “{label}”	ट्याब “{label}” मा सार्नुहोस्
+ — goes to {n} panes	 — {n} प्यानमा जान्छ
+“{name}” already uses this shortcut	“{name}” ले यो सर्टकट पहिले नै प्रयोग गर्छ
+{n} results · Enter run · ↑↓ move · Esc close	{n} नतिजा · Enter चलाउनुहोस् · ↑↓ सार्नुहोस् · Esc बन्द गर्नुहोस्
+Paste {lines} ({chars})?	{lines} पङ्क्ति ({chars} वर्ण) टाँस्ने?
+Pane {n}	प्यान {n}
+“{cmd}” is still running — close the pane?	“{cmd}” अझै चलिरहेको छ — प्यान बन्द गर्ने?
+{n} command(s) still running — close the tab?	{n} आदेश अझै चलिरहेका छन् — ट्याब बन्द गर्ने?
+{n} command(s) still running — close Bayan?	{n} आदेश अझै चलिरहेका छन् — Bayan बन्द गर्ने?
+exit code {n}	निकास कोड {n}
+no exit code	निकास कोड छैन
+… {n} earlier lines	… {n} अघिल्ला पङ्क्ति
+The file changed and needs approval again.	फाइल बदलिएको छ र फेरि स्वीकृति चाहिन्छ।
+Lua scripts and plugins are off because this window runs as administrator.	यो विन्डो प्रशासकका रूपमा चलिरहेकाले Lua स्क्रिप्ट र प्लगइन बन्द छन्।
+The script went over its time or instruction limit.	स्क्रिप्टले समय वा निर्देशनको सीमा नाघ्यो।
+The script went over its memory limit.	स्क्रिप्टले मेमोरीको सीमा नाघ्यो।
+The script has a syntax error.	स्क्रिप्टमा वाक्यरचना त्रुटि छ।
+A symbolic link will not be run.	साङ्केतिक लिङ्क चलाइने छैन।
+The script could not run. Details are in lua.log.	स्क्रिप्ट चलाउन सकिएन। विवरण lua.log मा छ।
+Open Bayan here	Bayan यहाँ खोल्नुहोस्
+More commands…	थप आदेश…
+Open the session file	सत्र फाइल खोल्नुहोस्
+More settings	थप सेटिङ
+Fewer settings	कम सेटिङ
+All tabs	सबै ट्याब
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan मा स्वागत छ। मेनुका लागि दायाँ क्लिक · सबै आदेशका लागि Ctrl+Shift+P · सेटिङका लागि ⚙
