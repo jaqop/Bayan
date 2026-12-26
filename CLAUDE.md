@@ -28,7 +28,7 @@ selection and BiDi paths must do.
 | `mouse.rs` | mouse tracking modes 1000/1002/1003, SGR vs X10, focus events (1004), who owns a right-click (menu, paste, program) |
 | `keybinds.rs` | action registry + chord map |
 | `copymode.rs` | copy mode: keys → alacritty vi-mode motions and selections; horizontal keys swap on RTL cells |
-| `lang.rs` | interface language: the Windows display language unless config.json names one, English when it has no translation. `tr("عربي", "English")` pairs at the point of use, `trf` with `{name}` slots; other languages are `locales/<id>.tsv` keyed by the English text, and `every_string_is_translated` fails on a missing one. `rtl()`, `lead_x`/`trail_x` for which edge text starts from |
+| `lang.rs` | interface language: the Windows display language unless config.json names one, English when it has no translation. `tr("عربي", "English")` pairs at the point of use, `trf` with `{name}` slots. Every other language is a row in `LOCALES` and `locales/<id>.tsv` keyed by the English text; `every_string_is_translated` fails on a missing one in any of them, so a new string needs all of them. The longest matching locale tag wins (`zh-tw` over `zh`). `rtl()`, `lead_x`/`trail_x` for which edge text starts from. Never give a label a fixed width measured in Arabic or English |
 | `tooltip.rs` | the one hover-tooltip system: delay and placement, pure and tested |
 | `keys.rs` | keyboard → VT byte sequences (ported from EasyTer) |
 | `kitty.rs` | kitty keyboard protocol encoder, layout-aware alternate keys |
@@ -402,7 +402,7 @@ key identity or typed text:
 | `BAYAN_PICK_THEME=<n>` | open settings and apply theme *n*, so a click's live effect is screenshot-verifiable |
 | `BAYAN_SPLIT=1` | start with the first tab pre-split (pane machinery) |
 | `BAYAN_ARABIC_FONT=<family>` | draw terminal Arabic in that font for this run (config.json untouched) — with `BAYAN_TYPE`, compare Arabic fonts side by side |
-| `BAYAN_LANG=en` | start in English without touching `config.json` (the English, left-to-right layout) |
+| `BAYAN_LANG=<id>` | start in that language (`en`, `ja`, `de`…, an id from `LOCALES`) without touching `config.json` |
 | `BAYAN_SHELLS=1` | open the tab bar's shell menu at startup, as a right-click on the bar would (it fills in when shell detection reports) |
 | `BAYAN_GROUPS=1` | add a second tab to the first group, then open a second group of one tab: the group chip and the per-group tab bar |
 | `BAYAN_COCKPIT=1` | open the agent cockpit |

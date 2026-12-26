@@ -14066,7 +14066,7 @@ fn run(startup: Startup) -> Result<(), String> {
             eprintln!("bayan: jump list: {error}");
         }
     }
-    // debug hook: BAYAN_LANG=en starts in English without touching
+    // debug hook: BAYAN_LANG=<id> starts in that language without touching
     // config.json, so the English layout can be screenshot-verified
     if let Some(v) = dev_hook("BAYAN_LANG") {
         lang::set(lang::Lang::from_config(v.to_str()));

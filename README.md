@@ -25,19 +25,21 @@ yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
 | To | Do |
 |---|---|
 | See the menu | right-click anywhere |
-| Find any command | **Ctrl+Shift+P**, then type its name in Arabic, English or Russian |
+| Find any command | **Ctrl+Shift+P**, then type its name in your language, English or Arabic |
 | Change the look | click ⚙ in the tab bar |
 | See every tab | click ▤ beside it; it reads **+8** when eight tabs do not fit |
 | Open a tab, close a pane | **Ctrl+T**, **Ctrl+Shift+W** |
 
-The interface follows the Windows display language: Arabic, English or Russian,
-and English for any other. The button at the top of the settings panel changes
-it. A new language is one file, `src/locales/<id>.tsv`, and one entry in
+The interface follows the Windows display language, in 99 languages. The button
+at the top of the settings panel lists them all, with a search. The
+translations have not been read by native speakers yet: a correction is one line
+in `src/locales/<id>.tsv`. Cherokee, K'iche', Quechua and Wolof are not
+translated and get English. A new language is that one file and one entry in
 `src/lang.rs`; a test names every string still missing.
 
-| العربية | English | Русский |
-|---|---|---|
-| ![](docs/images/palette-ar.png) | ![](docs/images/settings-en.png) | ![](docs/images/settings-ru.png) |
+| العربية | English | Русский | 日本語 |
+|---|---|---|---|
+| ![](docs/images/palette-ar.png) | ![](docs/images/settings-en.png) | ![](docs/images/settings-ru.png) | ![](docs/images/settings-ja.png) |
 
 Bayan is the Rust successor to [EasyTer](https://github.com/jaqop/EasyTer): same mission — a
 terminal where Arabic is a first-class citizen and AI agents (Claude Code)
@@ -1216,18 +1218,30 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       2D one while the shader samples an array. GL now gets two layers and
       never a multiple of six, which it would read as a cube map. Reproduced
       and fixed under Wine on Mesa. **Device language.** With no `language` in
-      config.json the interface follows the Windows display language, and
-      Russian joins Arabic and English. **Keys.** F2, F6, F7 and F9 go back to
+      config.json the interface follows the Windows display language, whatever
+      it is. The first version of this knew Arabic, English and Russian only,
+      which missed the point; there are now 99 languages, one table each, and
+      a searchable list instead of a button that cycled. `every_string_is_translated`
+      checks every table, and another test lays the settings panel out in every
+      language and fails when a label meets its control, because German and
+      Tamil labels are not the length of Arabic ones. Labels too long for a
+      fixed place are compressed to fit. Limit: no native speaker has read the
+      translations, and Cherokee, K'iche', Quechua and Wolof are not written.
+      **Keys.** F2, F6, F7 and F9 go back to
       the program; Bayan's are Ctrl+ the same key. **Search.** The palette and
-      the settings search match a name in any language ("settings" finds
-      الإعدادات), and the palette reads right to left in Arabic. **Tabs.** Tabs
+      the settings search match a name in the shown language,
+      English or Arabic ("settings" finds الإعدادات), and the palette reads right to left in Arabic. **Tabs.** Tabs
       that do not fit were simply gone: ▤ now lists every tab and counts the
       hidden ones, and session.json moved to a palette row. **Less at once.**
       The right-click menu went from up to 23 rows to the common ones plus
       "More commands…"; settings open on 13 rows with "More settings" for the
       rest, and every control ends at the same edge; the theme's name moved off
       the Font row to the heading above its tiles; a first window shows one
-      line saying where things are. The pictures here are the program itself,
+      line saying where things are. **Two bugs the screenshots found.** The
+      right-click menu was placed with an estimated height, so a click in the
+      lower half of the window sent it to the top edge; it now opens at the
+      pointer. Settings rows that are not shown drew their button labels on
+      top of each other in the window's corner. The pictures here are the program itself,
       captured under Wine with OpenGL.
 
 ## SSH tabs and the session multiplexer
