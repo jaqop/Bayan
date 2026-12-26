@@ -1,0 +1,353 @@
+# English<TAB>cs. One line per string; see src/lang.rs.
+off	vypnuto
+alt screen	alternativní obrazovka
+full	úplný
+scrollback for new panes	historie pro nové panely
+shell for new tabs	shell pro nové karty
+restore tabs on next launch	obnovení karet při příštím spuštění
+plugins after restart	moduly plug-in po restartu
+kitty keyboard protocol for new panes	klávesnicový protokol kitty pro nové panely
+Takes effect later:	Projeví se později:
+Could not read settings; keeping the last good ones	Nastavení nelze přečíst; zůstává poslední platné
+Copy mode: v select · y copy · Esc exit	Režim kopírování: v vybrat · y kopírovat · Esc konec
+Administrator	Správce
+Administrator window	Okno správce
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Moduly plug-in, uložená relace, motiv výzvy ani nastavený shell a editor se nepoužívají. Výběr výzvy není dostupný.
+The prompt picker is not available in an administrator window.	Výběr výzvy není v okně správce dostupný.
+Group	Skupina
+Minimize	Minimalizovat
+Maximize	Maximalizovat
+Close	Zavřít
+Previous tab	Předchozí karta
+Next tab	Další karta
+New tab	Nová karta
+Shell menu	Nabídka shellů
+Settings	Nastavení
+Auto	Automaticky
+Default	Výchozí
+New window	Nové okno
+Run as administrator	Spustit jako správce
+Close pane	Zavřít panel
+Search	Hledat
+Copy selection	Kopírovat výběr
+Select All	Vybrat vše
+Paste	Vložit
+Split: side by side	Rozdělit: vedle sebe
+Pane below	Panel dole
+Agent cockpit	Přehled agentů
+Previous command	Předchozí příkaz
+Next command	Další příkaz
+Claude mode	Režim Claude
+BiDi mode	Režim BiDi
+Reset keyboard	Obnovit klávesnici
+Rename tab	Přejmenovat kartu
+Type to all panes	Psát do všech panelů
+Zoom pane	Zvětšit panel
+Equalize pane sizes	Srovnat velikost panelů
+Copy last output	Kopírovat poslední výstup
+Pause output	Pozastavit výstup
+Open Quickly	Rychle otevřít
+Search all tabs	Hledat ve všech kartách
+New group	Nová skupina
+Next group	Další skupina
+Previous group	Předchozí skupina
+Copy mode	Režim kopírování
+Search regular expression	Hledat regulární výraz
+Copy clean	Kopírovat bez formátování
+Export pane history	Exportovat historii panelu
+Export history with timestamps	Exportovat historii s časy
+Full screen	Celá obrazovka
+Clear scrollback	Vymazat historii
+Reset terminal modes	Obnovit režimy terminálu
+Duplicate tab	Duplikovat kartu
+Move tab left	Posunout kartu doleva
+Move tab right	Posunout kartu doprava
+Hint jump	Přejít na odkaz
+Open links and files from a non-administrator window	Odkazy a soubory otevírejte z okna bez oprávnění správce
+Scheme not allowed	Nepovolené schéma
+Contains control characters	Obsahuje řídicí znaky
+Link is over the limit	Odkaz je příliš dlouhý
+Empty link	Prázdný odkaz
+File path not accepted	Cesta k souboru nebyla přijata
+Could not open the editor	Editor nelze otevřít
+File not found	Soubor nebyl nalezen
+File is not on a local disk	Soubor není na místním disku
+Check the host	Zkontrolujte hostitele
+Check before opening	Před otevřením zkontrolujte
+Link refused	Odkaz odmítnut
+Enter opens · Esc closes	Enter otevře · Esc zavře
+Enter closes · Esc closes	Enter zavře · Esc zavře
+Run a Lua script	Spustit skript Lua
+bytes	bajty
+invalid pattern	neplatný vzor
+no matches	žádné shody
+Session file was corrupt; backed up and started fresh	Soubor relace byl poškozen; byl zálohován a začíná se znovu
+Unzoom pane	Obnovit velikost panelu
+Stop typing to all panes	Přestat psát do všech panelů
+New tab with shell…	Nová karta se shellem…
+default	výchozí
+SSH identity	Identita SSH
+SSH identity…	Identita SSH…
+current	aktuální
+no key pairs in ~/.ssh	žádné páry klíčů v ~/.ssh
+Default identity (agent / config)	Výchozí identita (agent / konfigurace)
+Open ~/.ssh/config — add a Host line	Otevřít ~/.ssh/config — přidejte řádek Host
+Open config.json — the ssh_hosts list	Otevřít config.json — seznam ssh_hosts
+Add a host now… — saved to config.json	Přidat hostitele… — uloží se do config.json
+Back to the folder name	Zpět na název složky
+Back to the group number	Zpět na číslo skupiny
+Move tab to a new group	Přesunout kartu do nové skupiny
+Rename group	Přejmenovat skupinu
+Plugin	Plug-in
+Snippets	Úryvky
+Browse files (SFTP)	Procházet soubory (SFTP)
+Port forwards	Přesměrování portů
+A plugin wants to type text	Modul plug-in chce napsat text
+Clipboard is empty — copy some text first	Schránka je prázdná — nejprve zkopírujte text
+Pinned tab	Připnutá karta
+Pinned command	Připnutý příkaz
+Insert Claude command — claude	Vložit příkaz Claude — claude
+Continue Claude conversation — claude --continue	Pokračovat v konverzaci Claude — claude --continue
+Copy	Kopírovat
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Soubor nastavení změnil hodnotu upravenou v panelu; nyní platí hodnota ze souboru.
+Home	Domovská složka
+Transparency	Průhlednost
+Transparency applies after restart	Průhlednost se použije po restartu
+Notifications on	Oznámení zapnuta
+This is how a finished-command notification looks	Takto vypadá oznámení o dokončeném příkazu
+No local folder to search	Žádná místní složka k prohledání
+Open a pane in a folder first	Nejprve otevřete panel ve složce
+Could not start the search	Hledání nelze spustit
+No matches	Žádné shody
+Searching…	Hledání…
+More matches — narrow the search	Další shody — upřesněte hledání
+Paste history	Historie vkládání
+Paste transform	Převést a vložit
+Search project files	Hledat v souborech projektu
+Saved layouts	Uložená rozložení
+Telnet connect…	Připojení Telnet…
+Open folder	Otevřít složku
+History	Historie
+Save as	Uložit jako
+Could not start the shell	Shell nelze spustit
+Insert a snippet from the palette	Vložit úryvek z palety
+Insert from paste history	Vložit z historie vkládání
+Insert a command from the palette	Vložit příkaz z palety
+Could not open a new window	Nové okno nelze otevřít
+A shortcut needs Ctrl, Alt or an F key	Zkratka vyžaduje Ctrl, Alt nebo klávesu F
+Settings are not saved from an administrator window.	Nastavení se z okna správce neukládá.
+Could not save settings	Nastavení nelze uložit
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Opravte config.json. Bayan používá poslední platné nastavení a soubor znovu načte, až bude platný.
+Could not load settings	Nastavení nelze načíst
+idle	nečinné
+panes	panely
+No saved snippets	Žádné uložené úryvky
+Add a snippet in config.json	Přidejte úryvek do config.json
+No paste history yet	Zatím žádná historie vkládání
+Paste some text first and it is remembered here	Vložte text a zůstane zde zapamatován
+Paste transform failed	Převod se nezdařil
+No saved hosts	Žádní uložení hostitelé
+Add a host in the SSH menu first	Nejprve přidejte hostitele v nabídce SSH
+That host name was rejected	Tento název hostitele byl odmítnut
+The identity file is missing	Chybí soubor identity
+…working	…probíhá
+.. (up)	.. (nahoru)
+Refresh	Aktualizovat
+Upload file…	Nahrát soubor…
+No local folder known	Místní složka není známa
+Open a folder in the pane first	Nejprve otevřete složku v panelu
+That file name was rejected	Tento název souboru byl odmítnut
+That file does not exist	Tento soubor neexistuje
+Could not find the SFTP client	Klient SFTP nebyl nalezen
+The client comes from the system directory	Klient pochází ze systémové složky
+Timed out (30 s)	Vypršel čas (30 s)
+Could not start the SFTP run	SFTP nelze spustit
+The connection failed	Připojení se nezdařilo
+SFTP failed	SFTP selhalo
+Downloaded	Staženo
+Uploaded	Nahráno
+That forward was rejected	Toto přesměrování bylo odmítnuto
+Could not find the OpenSSH client	Klient OpenSSH nebyl nalezen
+Could not start the forward	Přesměrování nelze spustit
+Edit forwards in config.json	Přesměrování upravte v config.json
+Could not find the home folder	Domovská složka nebyla nalezena
+Could not create the SSH config file	Konfigurační soubor SSH nelze vytvořit
+Could not locate the session file	Soubor relace nebyl nalezen
+Could not open the session file	Soubor relace nelze otevřít
+That identity path was rejected	Tato cesta k identitě byla odmítnuta
+Could not start the connection	Připojení nelze zahájit
+No detached sessions	Žádné odpojené relace
+timeout	vypršel čas
+Could not save the session	Relaci nelze uložit
+Command finished	Příkaz dokončen
+Bayan — test notification (M19)	Bayan — zkušební oznámení (M19)
+Session	Relace
+Allow clipboard read?	Povolit čtení schránky?
+History saved	Historie uložena
+Could not export history	Historii nelze exportovat
+Send clipboard text to this pane once; it may reach a remote host.	Jednou odeslat text schránky do tohoto panelu; může se dostat ke vzdálenému hostiteli.
+Clipboard too large	Schránka je příliš velká
+Limit is 64 KiB; nothing was sent.	Limit je 64 KiB; nic nebylo odesláno.
+ — scroll to the end	 — posuňte na konec
+Could not approve the script	Skript nelze schválit
+Lua did not run	Lua se nespustila
+The connection dropped	Připojení bylo přerušeno
+Delete	Odstranit
+Save current layout…	Uložit aktuální rozložení…
+Edit before sending	Před odesláním upravit
+Enter send · Esc back · Shift+Enter new line	Enter odeslat · Esc zpět · Shift+Enter nový řádek
+Run this Lua script?	Spustit tento skript Lua?
+Reconnect SSH?	Znovu připojit SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter potvrdit · Esc zrušit · Ctrl+E upravit
+Bayan — trigger	Bayan — spouštěč
+Forward ended	Přesměrování skončilo
+Could not send input	Vstup nelze odeslat
+Bayan — alert	Bayan — upozornění
+Reconnecting	Obnovování připojení
+No editor under Program Files	V Program Files není žádný editor
+Bayan could not run	Bayan nelze spustit
+Control API	Ovládací rozhraní (Control API)
+Detach session	Odpojit relaci
+Reconnect	Znovu připojit
+End session	Ukončit relaci
+Base64 encode	Zakódovat do Base64
+Base64 decode	Dekódovat Base64
+PowerShell single-quote	Jednoduché uvozovky PowerShell
+POSIX single-quote	Jednoduché uvozovky POSIX
+JSON string escape	Převést na řetězec JSON
+Invalid Base64 text	Neplatný text Base64
+The decoded bytes are not UTF-8 text	Dekódované bajty nejsou text UTF-8
+Appearance	Vzhled
+Behavior	Chování
+Notifications	Oznámení
+System	Systém
+Theme	Motiv
+Font	Písmo
+Font size	Velikost písma
+Arabic font	Arabské písmo
+Cursor	Kurzor
+Cursor blink	Blikání kurzoru
+Scrollback (new tabs)	Historie (nové karty)
+Padding	Vnitřní okraj
+Window opacity	Krytí okna
+Copy on select	Kopírovat při výběru
+Ligatures	Ligatury
+Bell	Zvonek
+Notify when commands finish	Oznámit dokončení příkazů
+Shell (new tabs)	Shell (nové karty)
+Hide the bar with one tab	Skrýt lištu s jednou kartou
+Confirm close while a command runs	Potvrdit zavření při běžícím příkazu
+Scroll speed	Rychlost posouvání
+Trim trailing space on copy	Při kopírování odstranit koncové mezery
+Large-paste warn limit	Mez pro varování při vkládání
+New tab position	Umístění nové karty
+Startup mode	Režim spuštění
+Always on top	Vždy navrchu
+Dim inactive panes	Ztlumit neaktivní panely
+Cursor thickness	Tloušťka kurzoru
+Cursor color	Barva kurzoru
+Unfocused cursor	Kurzor bez fokusu
+Pane border thickness	Tloušťka okraje panelů
+Startup directory	Výchozí složka
+Middle-click paste	Vložit prostředním tlačítkem
+Hide mouse while typing	Při psaní skrýt myš
+Bold as bright	Tučné jasnými barvami
+Minimum contrast	Minimální kontrast
+Alt-screen scroll	Posouvání na alternativní obrazovce
+Focus follows mouse	Fokus sleduje myš
+Startup columns	Sloupce při spuštění
+Startup rows	Řádky při spuštění
+Tab title	Název karty
+Line height	Výška řádku
+Bold weight	Tloušťka tučného písma
+Digit shaping	Tvar číslic
+System theme	Motiv systému
+No results · Esc close	Žádné výsledky · Esc zavřít
+End	Na konci
+After current	Za aktuální
+Normal	Normální
+Maximized	Maximalizované
+Fullscreen	Celá obrazovka
+None	Žádný
+Hollow	Dutý
+Folder	Složka
+Command	Příkaz
+Shell	Shell
+Arabic	Arabské
+Context	Kontext
+Shortcuts	Zkratky
+Search settings…	Hledat v nastavení…
+Silent	Ticho
+Sound	Zvuk
+Alert	Výstraha
+Click to change · Esc closes	Kliknutím změníte · Esc zavře
+Search…	Hledat…
+Press the new shortcut…	Stiskněte novou zkratku…
+Enter change · Delete default · Esc close	Enter změnit · Delete výchozí · Esc zavřít
+Command palette	Paleta příkazů
+Search for a command or shell…	Najděte příkaz nebo shell…
+Prompt style — live preview	Styl výzvy — živý náhled
+(could not render)	(nelze zobrazit)
+Enter apply · ↑↓ move · Esc close	Enter použít · ↑↓ pohyb · Esc zavřít
+Closing stops the running commands.	Zavřením se zastaví běžící příkazy.
+Close · Enter	Zavřít · Enter
+Keep · Esc	Ponechat · Esc
+Enter or Esc closes	Enter nebo Esc zavře
+Enter confirm   ·   Esc cancel	Enter potvrdit   ·   Esc zrušit
+Tabs	Karty
+Pane	Panel
+Menu	Nabídka
+New output	Nový výstup
+Confirm paste	Potvrdit vložení
+Command failed	Příkaz selhal
+Command ended	Příkaz skončil
+Long output; review the document to read it	Dlouhý výstup; přečtete si ho v dokumentu
+PowerShell (fast)	PowerShell (rychlý)
+Open SSH	Otevřít SSH
+Contains Enter	Obsahuje Enter
+Contains Enter and control characters	Obsahuje Enter a řídicí znaky
+Text is over the limit	Text překračuje limit
+Not at the prompt	Není u výzvy
+A full-screen program is running	Běží program na celou obrazovku
+Dark	Tmavý
+Light	Světlý
+Alert from the program	Upozornění programu
+Green	Zelená
+Cyan	Azurová
+Red	Červená
+Yellow	Žlutá
+Magenta	Purpurová
+Orange	Oranžová
+White	Bílá
+BiDi mode: {which}	Režim BiDi: {which}
+Add “{token}” and connect	Přidat „{token}“ a připojit
+Telnet to {token}	Telnet na {token}
+Upload “{path}”	Nahrát „{path}“
+Name the tab “{name}”	Pojmenovat kartu „{name}“
+Name the group “{name}”	Pojmenovat skupinu „{name}“
+Move tab to “{label}”	Přesunout kartu do „{label}“
+ — goes to {n} panes	 — odešle se do panelů: {n}
+“{name}” already uses this shortcut	„{name}“ už tuto zkratku používá
+{n} results · Enter run · ↑↓ move · Esc close	Výsledky: {n} · Enter spustit · ↑↓ pohyb · Esc zavřít
+Paste {lines} ({chars})?	Vložit řádky: {lines} (znaky: {chars})?
+Pane {n}	Panel {n}
+“{cmd}” is still running — close the pane?	„{cmd}“ stále běží — zavřít panel?
+{n} command(s) still running — close the tab?	Běžící příkazy: {n} — zavřít kartu?
+{n} command(s) still running — close Bayan?	Běžící příkazy: {n} — zavřít Bayan?
+exit code {n}	kód ukončení {n}
+no exit code	bez kódu ukončení
+… {n} earlier lines	… předchozí řádky: {n}
+The file changed and needs approval again.	Soubor se změnil a je třeba ho znovu schválit.
+Lua scripts and plugins are off because this window runs as administrator.	Skripty a moduly Lua jsou vypnuté, protože toto okno běží jako správce.
+The script went over its time or instruction limit.	Skript překročil limit času nebo instrukcí.
+The script went over its memory limit.	Skript překročil limit paměti.
+The script has a syntax error.	Skript obsahuje syntaktickou chybu.
+A symbolic link will not be run.	Symbolický odkaz se nespustí.
+The script could not run. Details are in lua.log.	Skript nelze spustit. Podrobnosti jsou v lua.log.
+Open Bayan here	Otevřít Bayan zde
+More commands…	Další příkazy…
+Open the session file	Otevřít soubor relace
+More settings	Více nastavení
+Fewer settings	Méně nastavení
+All tabs	Všechny karty
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Vítejte v Bayan. Pravým tlačítkem otevřete nabídku · Ctrl+Shift+P všechny příkazy · ⚙ nastavení

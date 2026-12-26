@@ -89,25 +89,25 @@ const LOCALES: &[Locale] = &[
     ltr!("es", "Español", "Spanish", ["es"]),
     ltr!("fr", "Français", "French", ["fr"]),
     ltr!("it", "Italiano", "Italian", ["it"]),
-    ltr!(
-        "pt-BR",
-        "Português (Brasil)",
-        "Portuguese (Brazil)",
-        ["pt-br"]
-    ),
-    ltr!(
-        "pt-PT",
-        "Português (Portugal)",
-        "Portuguese (Portugal)",
-        ["pt"]
-    ),
+    ltr!("pt-BR", "Português (Brasil)", "Portuguese (Brazil)", ["pt-br"]),
+    ltr!("pt-PT", "Português (Portugal)", "Portuguese (Portugal)", ["pt"]),
+    ltr!("nl", "Nederlands", "Dutch", ["nl"]),
+    ltr!("pl", "Polski", "Polish", ["pl"]),
+    ltr!("uk", "Українська", "Ukrainian", ["uk"]),
+    ltr!("tr", "Türkçe", "Turkish", ["tr"]),
+    ltr!("cs", "Čeština", "Czech", ["cs"]),
+    ltr!("sk", "Slovenčina", "Slovak", ["sk"]),
+    ltr!("hu", "Magyar", "Hungarian", ["hu"]),
+    ltr!("ro", "Română", "Romanian", ["ro"]),
+    ltr!("bg", "Български", "Bulgarian", ["bg"]),
+    ltr!("el", "Ελληνικά", "Greek", ["el"]),
+    ltr!("sv", "Svenska", "Swedish", ["sv"]),
+    ltr!("nb", "Norsk bokmål", "Norwegian Bokmål", ["nb", "no"]),
+    ltr!("nn", "Norsk nynorsk", "Norwegian Nynorsk", ["nn"]),
+    ltr!("da", "Dansk", "Danish", ["da"]),
+    ltr!("fi", "Suomi", "Finnish", ["fi"]),
     ltr!("zh-Hans", "简体中文", "Chinese (Simplified)", ["zh"]),
-    ltr!(
-        "zh-Hant",
-        "繁體中文",
-        "Chinese (Traditional)",
-        ["zh-hant", "zh-tw", "zh-hk", "zh-mo"]
-    ),
+    ltr!("zh-Hant", "繁體中文", "Chinese (Traditional)", ["zh-hant", "zh-tw", "zh-hk", "zh-mo"]),
     ltr!("ja", "日本語", "Japanese", ["ja"]),
     ltr!("ko", "한국어", "Korean", ["ko"]),
 ];
