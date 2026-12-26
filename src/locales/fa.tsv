@@ -1,0 +1,353 @@
+# English<TAB>fa. One line per string; see src/lang.rs.
+off	خاموش
+alt screen	صفحهٔ جایگزین
+full	کامل
+scrollback for new panes	تاریخچهٔ بخش‌های جدید
+shell for new tabs	پوستهٔ زبانه‌های جدید
+restore tabs on next launch	بازیابی زبانه‌ها در اجرای بعدی
+plugins after restart	افزونه‌ها پس از راه‌اندازی دوباره
+kitty keyboard protocol for new panes	پروتکل صفحه‌کلید kitty برای بخش‌های جدید
+Takes effect later:	بعداً اعمال می‌شود:
+Could not read settings; keeping the last good ones	تنظیمات خوانده نشد؛ آخرین تنظیمات معتبر حفظ شد
+Copy mode: v select · y copy · Esc exit	حالت رونوشت: v انتخاب · y رونوشت · Esc خروج
+Administrator	مدیر سیستم
+Administrator window	پنجرهٔ مدیر سیستم
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	افزونه‌ها، نشست ذخیره‌شده، تم اعلان و پوسته و ویرایشگر تنظیم‌شده به کار نمی‌روند. انتخاب‌گر اعلان در دسترس نیست.
+The prompt picker is not available in an administrator window.	انتخاب‌گر اعلان در پنجرهٔ مدیر سیستم در دسترس نیست.
+Group	گروه
+Minimize	کوچک کردن
+Maximize	بزرگ کردن
+Close	بستن
+Previous tab	زبانهٔ قبلی
+Next tab	زبانهٔ بعدی
+New tab	زبانهٔ جدید
+Shell menu	منوی پوسته‌ها
+Settings	تنظیمات
+Auto	خودکار
+Default	پیش‌فرض
+New window	پنجرهٔ جدید
+Run as administrator	اجرا به عنوان مدیر سیستم
+Close pane	بستن بخش
+Search	جستجو
+Copy selection	رونوشت از انتخاب
+Select All	انتخاب همه
+Paste	چسباندن
+Split: side by side	تقسیم: کنار هم
+Pane below	بخش در پایین
+Agent cockpit	داشبورد عامل‌ها
+Previous command	فرمان قبلی
+Next command	فرمان بعدی
+Claude mode	حالت Claude
+BiDi mode	حالت BiDi
+Reset keyboard	بازنشانی صفحه‌کلید
+Rename tab	تغییر نام زبانه
+Type to all panes	نوشتن در همهٔ بخش‌ها
+Zoom pane	بزرگ‌نمایی بخش
+Equalize pane sizes	یکسان کردن بخش‌ها
+Copy last output	رونوشت از آخرین خروجی
+Pause output	مکث خروجی
+Open Quickly	باز کردن سریع
+Search all tabs	جستجو در همهٔ زبانه‌ها
+New group	گروه جدید
+Next group	گروه بعدی
+Previous group	گروه قبلی
+Copy mode	حالت رونوشت
+Search regular expression	جستجوی عبارت منظم
+Copy clean	رونوشت بدون قالب‌بندی
+Export pane history	برون‌بری تاریخچهٔ بخش
+Export history with timestamps	برون‌بری تاریخچه با زمان
+Full screen	تمام‌صفحه
+Clear scrollback	پاک کردن تاریخچه
+Reset terminal modes	بازنشانی حالت‌های پایانه
+Duplicate tab	تکثیر زبانه
+Move tab left	بردن زبانه به چپ
+Move tab right	بردن زبانه به راست
+Hint jump	پرش به پیوند
+Open links and files from a non-administrator window	پیوندها و پرونده‌ها را از پنجره‌ای بدون دسترسی مدیر سیستم باز کنید
+Scheme not allowed	طرح غیرمجاز
+Contains control characters	نویسه‌های کنترلی دارد
+Link is over the limit	پیوند بیش از حد طولانی است
+Empty link	پیوند خالی
+File path not accepted	مسیر پرونده پذیرفته نشد
+Could not open the editor	ویرایشگر باز نشد
+File not found	پرونده پیدا نشد
+File is not on a local disk	پرونده روی دیسک محلی نیست
+Check the host	میزبان را بررسی کنید
+Check before opening	پیش از باز کردن بررسی کنید
+Link refused	پیوند رد شد
+Enter opens · Esc closes	Enter باز می‌کند · Esc می‌بندد
+Enter closes · Esc closes	Enter می‌بندد · Esc می‌بندد
+Run a Lua script	اجرای اسکریپت Lua
+bytes	بایت
+invalid pattern	الگوی نامعتبر
+no matches	موردی یافت نشد
+Session file was corrupt; backed up and started fresh	پروندهٔ نشست خراب بود؛ یک نسخه نگه داشته شد و از نو شروع شد
+Unzoom pane	بازگرداندن اندازهٔ بخش
+Stop typing to all panes	توقف نوشتن در همهٔ بخش‌ها
+New tab with shell…	زبانهٔ جدید با پوستهٔ…
+default	پیش‌فرض
+SSH identity	هویت SSH
+SSH identity…	هویت SSH…
+current	فعلی
+no key pairs in ~/.ssh	هیچ جفت کلیدی در ~/.ssh نیست
+Default identity (agent / config)	هویت پیش‌فرض (عامل / پیکربندی)
+Open ~/.ssh/config — add a Host line	باز کردن ~/.ssh/config — یک خط Host اضافه کنید
+Open config.json — the ssh_hosts list	باز کردن config.json — فهرست ssh_hosts
+Add a host now… — saved to config.json	افزودن میزبان… — در config.json ذخیره می‌شود
+Back to the folder name	بازگشت به نام پوشه
+Back to the group number	بازگشت به شمارهٔ گروه
+Move tab to a new group	بردن زبانه به گروه جدید
+Rename group	تغییر نام گروه
+Plugin	افزونه
+Snippets	قطعه‌ها
+Browse files (SFTP)	مرور پرونده‌ها (SFTP)
+Port forwards	هدایت درگاه‌ها
+A plugin wants to type text	یک افزونه می‌خواهد متن بنویسد
+Clipboard is empty — copy some text first	بریده‌دان خالی است — ابتدا متنی را رونوشت کنید
+Pinned tab	زبانهٔ سنجاق‌شده
+Pinned command	فرمان سنجاق‌شده
+Insert Claude command — claude	درج فرمان Claude — claude
+Continue Claude conversation — claude --continue	ادامهٔ گفتگوی Claude — claude --continue
+Copy	رونوشت
+The settings file changed a value the panel had edited, so the file's value is now in effect.	پروندهٔ تنظیمات مقداری را که در این صفحه ویرایش شده بود تغییر داد؛ اکنون مقدار پرونده اعمال می‌شود.
+Home	پوشهٔ خانه
+Transparency	شفافیت
+Transparency applies after restart	شفافیت پس از راه‌اندازی دوباره اعمال می‌شود
+Notifications on	اعلان‌ها روشن است
+This is how a finished-command notification looks	اعلان پایان فرمان این شکلی است
+No local folder to search	پوشهٔ محلی برای جستجو نیست
+Open a pane in a folder first	ابتدا بخشی را در یک پوشه باز کنید
+Could not start the search	جستجو شروع نشد
+No matches	موردی یافت نشد
+Searching…	در حال جستجو…
+More matches — narrow the search	موارد بیشتری هست — جستجو را محدودتر کنید
+Paste history	تاریخچهٔ چسباندن
+Paste transform	تبدیل و چسباندن
+Search project files	جستجو در پرونده‌های پروژه
+Saved layouts	چیدمان‌های ذخیره‌شده
+Telnet connect…	اتصال Telnet…
+Open folder	باز کردن پوشه
+History	تاریخچه
+Save as	ذخیره با نام
+Could not start the shell	پوسته اجرا نشد
+Insert a snippet from the palette	درج قطعه از پالت
+Insert from paste history	درج از تاریخچهٔ چسباندن
+Insert a command from the palette	درج فرمان از پالت
+Could not open a new window	پنجرهٔ جدید باز نشد
+A shortcut needs Ctrl, Alt or an F key	میان‌بر به Ctrl, Alt یا یک کلید F نیاز دارد
+Settings are not saved from an administrator window.	تنظیمات از پنجرهٔ مدیر سیستم ذخیره نمی‌شود.
+Could not save settings	تنظیمات ذخیره نشد
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json را اصلاح کنید. Bayan آخرین تنظیمات معتبر را نگه می‌دارد و وقتی پرونده معتبر شود دوباره آن را می‌خواند.
+Could not load settings	تنظیمات بارگیری نشد
+idle	بیکار
+panes	بخش
+No saved snippets	قطعهٔ ذخیره‌شده‌ای نیست
+Add a snippet in config.json	یک قطعه در config.json اضافه کنید
+No paste history yet	هنوز تاریخچهٔ چسباندنی نیست
+Paste some text first and it is remembered here	متنی بچسبانید تا اینجا به یاد بماند
+Paste transform failed	تبدیل ناموفق بود
+No saved hosts	میزبان ذخیره‌شده‌ای نیست
+Add a host in the SSH menu first	ابتدا یک میزبان در منوی SSH اضافه کنید
+That host name was rejected	آن نام میزبان رد شد
+The identity file is missing	پروندهٔ هویت وجود ندارد
+…working	…در حال اجرا
+.. (up)	.. (بالا)
+Refresh	تازه‌سازی
+Upload file…	بارگذاری پرونده…
+No local folder known	پوشهٔ محلی مشخص نیست
+Open a folder in the pane first	ابتدا پوشه‌ای را در بخش باز کنید
+That file name was rejected	آن نام پرونده رد شد
+That file does not exist	آن پرونده وجود ندارد
+Could not find the SFTP client	کارخواه SFTP پیدا نشد
+The client comes from the system directory	کارخواه از پوشهٔ سیستم می‌آید
+Timed out (30 s)	زمان تمام شد (30 ثانیه)
+Could not start the SFTP run	راه‌اندازی SFTP ممکن نشد
+The connection failed	اتصال ناموفق بود
+SFTP failed	SFTP ناموفق بود
+Downloaded	بارگیری شد
+Uploaded	بارگذاری شد
+That forward was rejected	آن هدایت رد شد
+Could not find the OpenSSH client	کارخواه OpenSSH پیدا نشد
+Could not start the forward	هدایت شروع نشد
+Edit forwards in config.json	هدایت‌ها را در config.json ویرایش کنید
+Could not find the home folder	پوشهٔ خانه پیدا نشد
+Could not create the SSH config file	پروندهٔ پیکربندی SSH ساخته نشد
+Could not locate the session file	پروندهٔ نشست پیدا نشد
+Could not open the session file	پروندهٔ نشست باز نشد
+That identity path was rejected	آن مسیر هویت رد شد
+Could not start the connection	اتصال شروع نشد
+No detached sessions	نشست جداشده‌ای نیست
+timeout	زمان تمام شد
+Could not save the session	نشست ذخیره نشد
+Command finished	فرمان پایان یافت
+Bayan — test notification (M19)	Bayan — اعلان آزمایشی (M19)
+Session	نشست
+Allow clipboard read?	خواندن بریده‌دان مجاز باشد؟
+History saved	تاریخچه ذخیره شد
+Could not export history	برون‌بری تاریخچه ناموفق بود
+Send clipboard text to this pane once; it may reach a remote host.	متن بریده‌دان یک بار به این بخش فرستاده شود؛ ممکن است به میزبان دور برسد.
+Clipboard too large	بریده‌دان بیش از حد بزرگ است
+Limit is 64 KiB; nothing was sent.	حد مجاز 64 KiB است؛ چیزی فرستاده نشد.
+ — scroll to the end	 — تا پایان پیمایش کنید
+Could not approve the script	اسکریپت تأیید نشد
+Lua did not run	Lua اجرا نشد
+The connection dropped	اتصال قطع شد
+Delete	حذف
+Save current layout…	ذخیرهٔ چیدمان فعلی…
+Edit before sending	ویرایش پیش از فرستادن
+Enter send · Esc back · Shift+Enter new line	Enter فرستادن · Esc بازگشت · Shift+Enter خط جدید
+Run this Lua script?	این اسکریپت Lua اجرا شود؟
+Reconnect SSH?	اتصال دوبارهٔ SSH؟
+Enter confirm · Esc cancel · Ctrl+E edit	Enter تأیید · Esc لغو · Ctrl+E ویرایش
+Bayan — trigger	Bayan — ماشه
+Forward ended	هدایت پایان یافت
+Could not send input	ورودی فرستاده نشد
+Bayan — alert	Bayan — هشدار
+Reconnecting	در حال اتصال دوباره
+No editor under Program Files	ویرایشگری در Program Files نیست
+Bayan could not run	Bayan اجرا نشد
+Control API	رابط کنترل (Control API)
+Detach session	جدا کردن نشست
+Reconnect	اتصال دوباره
+End session	پایان نشست
+Base64 encode	کدگذاری به Base64
+Base64 decode	کدگشایی Base64
+PowerShell single-quote	نقل‌قول تکی PowerShell
+POSIX single-quote	نقل‌قول تکی POSIX
+JSON string escape	تبدیل به رشتهٔ JSON
+Invalid Base64 text	متن Base64 نامعتبر
+The decoded bytes are not UTF-8 text	بایت‌های کدگشایی‌شده متن UTF-8 نیستند
+Appearance	ظاهر
+Behavior	رفتار
+Notifications	اعلان‌ها
+System	سیستم
+Theme	تم
+Font	قلم
+Font size	اندازهٔ قلم
+Arabic font	قلم عربی
+Cursor	مکان‌نما
+Cursor blink	چشمک زدن مکان‌نما
+Scrollback (new tabs)	تاریخچه (زبانه‌های جدید)
+Padding	حاشیهٔ داخلی
+Window opacity	کدری پنجره
+Copy on select	رونوشت هنگام انتخاب
+Ligatures	حروف پیوسته
+Bell	زنگ
+Notify when commands finish	آگاهی هنگام پایان فرمان‌ها
+Shell (new tabs)	پوسته (زبانه‌های جدید)
+Hide the bar with one tab	پنهان کردن نوار با یک زبانه
+Confirm close while a command runs	تأیید بستن هنگام اجرای فرمان
+Scroll speed	سرعت پیمایش
+Trim trailing space on copy	حذف فاصله‌های پایانی هنگام رونوشت
+Large-paste warn limit	حد هشدار چسباندن
+New tab position	جای زبانهٔ جدید
+Startup mode	حالت آغاز
+Always on top	همیشه روی همه
+Dim inactive panes	تیره کردن بخش‌های غیرفعال
+Cursor thickness	ضخامت مکان‌نما
+Cursor color	رنگ مکان‌نما
+Unfocused cursor	مکان‌نمای بدون تمرکز
+Pane border thickness	ضخامت لبهٔ بخش
+Startup directory	پوشهٔ آغاز
+Middle-click paste	چسباندن با کلیک میانی
+Hide mouse while typing	پنهان کردن ماوس هنگام تایپ
+Bold as bright	حروف ضخیم با رنگ روشن
+Minimum contrast	کمترین تضاد
+Alt-screen scroll	پیمایش در صفحهٔ جایگزین
+Focus follows mouse	تمرکز همراه ماوس
+Startup columns	ستون‌ها در آغاز
+Startup rows	سطرها در آغاز
+Tab title	عنوان زبانه
+Line height	ارتفاع خط
+Bold weight	ضخامت حروف ضخیم
+Digit shaping	شکل رقم‌ها
+System theme	تم سیستم
+No results · Esc close	نتیجه‌ای نیست · Esc بستن
+End	در پایان
+After current	پس از زبانهٔ فعلی
+Normal	عادی
+Maximized	بزرگ
+Fullscreen	تمام‌صفحه
+None	هیچ
+Hollow	توخالی
+Folder	پوشه
+Command	فرمان
+Shell	پوسته
+Arabic	عربی
+Context	بافت
+Shortcuts	میان‌برها
+Search settings…	جستجوی تنظیمات…
+Silent	بی‌صدا
+Sound	صدا
+Alert	هشدار
+Click to change · Esc closes	برای تغییر کلیک کنید · Esc می‌بندد
+Search…	جستجو…
+Press the new shortcut…	میان‌بر جدید را فشار دهید…
+Enter change · Delete default · Esc close	Enter تغییر · Delete پیش‌فرض · Esc بستن
+Command palette	پالت فرمان‌ها
+Search for a command or shell…	فرمان یا پوسته‌ای را جستجو کنید…
+Prompt style — live preview	سبک اعلان — پیش‌نمایش زنده
+(could not render)	(نمایش داده نشد)
+Enter apply · ↑↓ move · Esc close	Enter اعمال · ↑↓ جابه‌جایی · Esc بستن
+Closing stops the running commands.	با بستن، فرمان‌های در حال اجرا متوقف می‌شوند.
+Close · Enter	بستن · Enter
+Keep · Esc	نگه داشتن · Esc
+Enter or Esc closes	Enter یا Esc می‌بندد
+Enter confirm   ·   Esc cancel	Enter تأیید   ·   Esc لغو
+Tabs	زبانه‌ها
+Pane	بخش
+Menu	منو
+New output	خروجی جدید
+Confirm paste	تأیید چسباندن
+Command failed	فرمان ناموفق بود
+Command ended	فرمان پایان یافت
+Long output; review the document to read it	خروجی طولانی است؛ آن را در سند بخوانید
+PowerShell (fast)	PowerShell (سریع)
+Open SSH	باز کردن SSH
+Contains Enter	Enter دارد
+Contains Enter and control characters	Enter و نویسه‌های کنترلی دارد
+Text is over the limit	متن از حد مجاز بیشتر است
+Not at the prompt	در محل اعلان نیست
+A full-screen program is running	برنامه‌ای تمام‌صفحه در حال اجراست
+Dark	تیره
+Light	روشن
+Alert from the program	هشدار برنامه
+Green	سبز
+Cyan	فیروزه‌ای
+Red	قرمز
+Yellow	زرد
+Magenta	سرخابی
+Orange	نارنجی
+White	سفید
+BiDi mode: {which}	حالت BiDi: {which}
+Add “{token}” and connect	افزودن «{token}» و اتصال
+Telnet to {token}	Telnet به {token}
+Upload “{path}”	بارگذاری «{path}»
+Name the tab “{name}”	نام زبانه بشود «{name}»
+Name the group “{name}”	نام گروه بشود «{name}»
+Move tab to “{label}”	بردن زبانه به «{label}»
+ — goes to {n} panes	 — به {n} بخش می‌رود
+“{name}” already uses this shortcut	«{name}» از قبل از این میان‌بر استفاده می‌کند
+{n} results · Enter run · ↑↓ move · Esc close	{n} نتیجه · Enter اجرا · ↑↓ جابه‌جایی · Esc بستن
+Paste {lines} ({chars})?	{lines} خط ({chars} نویسه) چسبانده شود؟
+Pane {n}	بخش {n}
+“{cmd}” is still running — close the pane?	«{cmd}» هنوز در حال اجراست — بخش بسته شود؟
+{n} command(s) still running — close the tab?	{n} فرمان هنوز در حال اجراست — زبانه بسته شود؟
+{n} command(s) still running — close Bayan?	{n} فرمان هنوز در حال اجراست — Bayan بسته شود؟
+exit code {n}	کد خروج {n}
+no exit code	بدون کد خروج
+… {n} earlier lines	… {n} خط قبلی
+The file changed and needs approval again.	پرونده تغییر کرده و به تأیید دوباره نیاز دارد.
+Lua scripts and plugins are off because this window runs as administrator.	اسکریپت‌ها و افزونه‌های Lua خاموش‌اند چون این پنجره با دسترسی مدیر سیستم اجرا می‌شود.
+The script went over its time or instruction limit.	اسکریپت از حد زمان یا تعداد دستور گذشت.
+The script went over its memory limit.	اسکریپت از حد حافظه گذشت.
+The script has a syntax error.	اسکریپت خطای نحوی دارد.
+A symbolic link will not be run.	پیوند نمادین اجرا نمی‌شود.
+The script could not run. Details are in lua.log.	اسکریپت اجرا نشد. جزئیات در lua.log است.
+Open Bayan here	باز کردن Bayan در اینجا
+More commands…	فرمان‌های بیشتر…
+Open the session file	باز کردن پروندهٔ نشست
+More settings	تنظیمات بیشتر
+Fewer settings	تنظیمات کمتر
+All tabs	همهٔ زبانه‌ها
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	به Bayan خوش آمدید. کلیک راست برای منو · Ctrl+Shift+P برای همهٔ فرمان‌ها · ⚙ برای تنظیمات

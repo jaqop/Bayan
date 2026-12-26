@@ -1,0 +1,353 @@
+# English<TAB>mn. One line per string; see src/lang.rs.
+off	унтраалттай
+alt screen	нэмэлт дэлгэц
+full	бүтэн
+scrollback for new panes	шинэ самбаруудын түүх
+shell for new tabs	шинэ табуудын бүрхүүл
+restore tabs on next launch	дараагийн эхлэлд табуудыг сэргээх
+plugins after restart	дахин эхлүүлсний дараах залгаасууд
+kitty keyboard protocol for new panes	шинэ самбаруудад зориулсан kitty гарын протокол
+Takes effect later:	Дараа хүчин төгөлдөр болно:
+Could not read settings; keeping the last good ones	Тохиргоог уншиж чадсангүй; сүүлийн зөв тохиргоо хэвээр байна
+Copy mode: v select · y copy · Esc exit	Хуулах горим: v сонгох · y хуулах · Esc гарах
+Administrator	Администратор
+Administrator window	Администраторын цонх
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Залгаасууд, хадгалсан сесс, мөрийн загвар, тохируулсан бүрхүүл болон засварлагч ашиглагдахгүй. Мөрийн загвар сонгогч боломжгүй.
+The prompt picker is not available in an administrator window.	Мөрийн загвар сонгогч администраторын цонхонд боломжгүй.
+Group	Бүлэг
+Minimize	Жижигрүүлэх
+Maximize	Томруулах
+Close	Хаах
+Previous tab	Өмнөх таб
+Next tab	Дараагийн таб
+New tab	Шинэ таб
+Shell menu	Бүрхүүлийн цэс
+Settings	Тохиргоо
+Auto	Автомат
+Default	Анхдагч
+New window	Шинэ цонх
+Run as administrator	Администратороор ажиллуулах
+Close pane	Самбар хаах
+Search	Хайх
+Copy selection	Сонгосныг хуулах
+Select All	Бүгдийг сонгох
+Paste	Буулгах
+Split: side by side	Хуваах: зэрэгцүүлэн
+Pane below	Доор самбар
+Agent cockpit	Агентуудын самбар
+Previous command	Өмнөх команд
+Next command	Дараагийн команд
+Claude mode	Claude горим
+BiDi mode	BiDi горим
+Reset keyboard	Гарыг дахин тохируулах
+Rename tab	Табын нэр солих
+Type to all panes	Бүх самбарт бичих
+Zoom pane	Самбар томруулах
+Equalize pane sizes	Самбаруудыг тэнцүүлэх
+Copy last output	Сүүлийн гаралтыг хуулах
+Pause output	Гаралтыг түр зогсоох
+Open Quickly	Шуурхай нээх
+Search all tabs	Бүх табаас хайх
+New group	Шинэ бүлэг
+Next group	Дараагийн бүлэг
+Previous group	Өмнөх бүлэг
+Copy mode	Хуулах горим
+Search regular expression	Тогтмол илэрхийлэл хайх
+Copy clean	Форматгүй хуулах
+Export pane history	Самбарын түүхийг экспортлох
+Export history with timestamps	Түүхийг цагтай нь экспортлох
+Full screen	Бүтэн дэлгэц
+Clear scrollback	Түүхийг цэвэрлэх
+Reset terminal modes	Терминалын горимыг дахин тохируулах
+Duplicate tab	Табыг хувилах
+Move tab left	Табыг зүүн тийш зөөх
+Move tab right	Табыг баруун тийш зөөх
+Hint jump	Холбоос руу очих
+Open links and files from a non-administrator window	Холбоос, файлыг администраторын эрхгүй цонхноос нээнэ үү
+Scheme not allowed	Зөвшөөрөгдөөгүй схем
+Contains control characters	Удирдлагын тэмдэгт агуулсан
+Link is over the limit	Холбоос хэт урт байна
+Empty link	Хоосон холбоос
+File path not accepted	Файлын зам зөвшөөрөгдсөнгүй
+Could not open the editor	Засварлагчийг нээж чадсангүй
+File not found	Файл олдсонгүй
+File is not on a local disk	Файл дотоод дискэнд байхгүй
+Check the host	Хостыг шалгана уу
+Check before opening	Нээхээс өмнө шалгана уу
+Link refused	Холбоосоос татгалзлаа
+Enter opens · Esc closes	Enter нээнэ · Esc хаана
+Enter closes · Esc closes	Enter хаана · Esc хаана
+Run a Lua script	Lua скрипт ажиллуулах
+bytes	байт
+invalid pattern	буруу загвар
+no matches	тохирол алга
+Session file was corrupt; backed up and started fresh	Сессийн файл гэмтсэн байсан; хуулбарыг хадгалж, шинээр эхлүүллээ
+Unzoom pane	Самбарын хэмжээг сэргээх
+Stop typing to all panes	Бүх самбарт бичихийг зогсоох
+New tab with shell…	Энэ бүрхүүлтэй шинэ таб…
+default	анхдагч
+SSH identity	SSH таниулбар
+SSH identity…	SSH таниулбар…
+current	одоогийн
+no key pairs in ~/.ssh	~/.ssh дотор түлхүүрийн хос алга
+Default identity (agent / config)	Анхдагч таниулбар (агент / тохируулга)
+Open ~/.ssh/config — add a Host line	~/.ssh/config нээх — Host мөр нэмнэ үү
+Open config.json — the ssh_hosts list	config.json нээх — ssh_hosts жагсаалт
+Add a host now… — saved to config.json	Одоо хост нэмэх… — config.json дотор хадгалагдана
+Back to the folder name	Хавтасны нэр рүү буцах
+Back to the group number	Бүлгийн дугаар руу буцах
+Move tab to a new group	Табыг шинэ бүлэгт зөөх
+Rename group	Бүлгийн нэр солих
+Plugin	Залгаас
+Snippets	Бичвэрийн хэсгүүд
+Browse files (SFTP)	Файл үзэх (SFTP)
+Port forwards	Порт дамжуулалт
+A plugin wants to type text	Залгаас бичвэр оруулах гэж байна
+Clipboard is empty — copy some text first	Түр санах ой хоосон — эхлээд бичвэр хуулна уу
+Pinned tab	Тогтоосон таб
+Pinned command	Тогтоосон команд
+Insert Claude command — claude	Claude команд оруулах — claude
+Continue Claude conversation — claude --continue	Claude яриаг үргэлжлүүлэх — claude --continue
+Copy	Хуулах
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Тохиргооны файл самбарт зассан утгыг өөрчиллөө; одоо файлын утга үйлчилнэ.
+Home	Гэрийн хавтас
+Transparency	Тунгалаг байдал
+Transparency applies after restart	Тунгалаг байдал дахин эхлүүлсний дараа үйлчилнэ
+Notifications on	Мэдэгдэл асаалттай
+This is how a finished-command notification looks	Дууссан командын мэдэгдэл ийм харагдана
+No local folder to search	Хайх дотоод хавтас алга
+Open a pane in a folder first	Эхлээд хавтас дотор самбар нээнэ үү
+Could not start the search	Хайлтыг эхлүүлж чадсангүй
+No matches	Тохирол алга
+Searching…	Хайж байна…
+More matches — narrow the search	Өөр үр дүн байна — хайлтаа нарийсгана уу
+Paste history	Буулгалтын түүх
+Paste transform	Хувиргаж буулгах
+Search project files	Төслийн файлаас хайх
+Saved layouts	Хадгалсан байрлалууд
+Telnet connect…	Telnet холболт…
+Open folder	Хавтас нээх
+History	Түүх
+Save as	Өөр нэрээр хадгалах
+Could not start the shell	Бүрхүүлийг эхлүүлж чадсангүй
+Insert a snippet from the palette	Палитраас бичвэрийн хэсэг оруулах
+Insert from paste history	Буулгалтын түүхээс оруулах
+Insert a command from the palette	Палитраас команд оруулах
+Could not open a new window	Шинэ цонх нээж чадсангүй
+A shortcut needs Ctrl, Alt or an F key	Товчлолд Ctrl, Alt эсвэл F товч хэрэгтэй
+Settings are not saved from an administrator window.	Администраторын цонхноос тохиргоо хадгалагдахгүй.
+Could not save settings	Тохиргоог хадгалж чадсангүй
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json файлыг засна уу. Bayan сүүлийн зөв тохиргоог хадгалж, файл зөв болоход дахин ачаална.
+Could not load settings	Тохиргоог ачаалж чадсангүй
+idle	сул
+panes	самбар
+No saved snippets	Хадгалсан бичвэрийн хэсэг алга
+Add a snippet in config.json	config.json дотор бичвэрийн хэсэг нэмнэ үү
+No paste history yet	Буулгалтын түүх одоогоор алга
+Paste some text first and it is remembered here	Бичвэр буулгавал энд хадгалагдана
+Paste transform failed	Хувиргаж чадсангүй
+No saved hosts	Хадгалсан хост алга
+Add a host in the SSH menu first	Эхлээд SSH цэсэнд хост нэмнэ үү
+That host name was rejected	Тэр хостын нэрээс татгалзлаа
+The identity file is missing	Таниулбарын файл алга
+…working	…ажиллаж байна
+.. (up)	.. (дээш)
+Refresh	Шинэчлэх
+Upload file…	Файл байршуулах…
+No local folder known	Дотоод хавтас тодорхойгүй
+Open a folder in the pane first	Эхлээд самбарт хавтас нээнэ үү
+That file name was rejected	Тэр файлын нэрээс татгалзлаа
+That file does not exist	Тийм файл байхгүй
+Could not find the SFTP client	SFTP клиент олдсонгүй
+The client comes from the system directory	Клиентийг системийн хавтаснаас авна
+Timed out (30 s)	Хугацаа дууслаа (30 с)
+Could not start the SFTP run	SFTP эхлүүлж чадсангүй
+The connection failed	Холбогдож чадсангүй
+SFTP failed	SFTP амжилтгүй боллоо
+Downloaded	Татаж авлаа
+Uploaded	Байршууллаа
+That forward was rejected	Тэр дамжуулалтаас татгалзлаа
+Could not find the OpenSSH client	OpenSSH клиент олдсонгүй
+Could not start the forward	Дамжуулалтыг эхлүүлж чадсангүй
+Edit forwards in config.json	Дамжуулалтыг config.json дотор засна уу
+Could not find the home folder	Гэрийн хавтас олдсонгүй
+Could not create the SSH config file	SSH тохируулгын файл үүсгэж чадсангүй
+Could not locate the session file	Сессийн файл олдсонгүй
+Could not open the session file	Сессийн файлыг нээж чадсангүй
+That identity path was rejected	Тэр таниулбарын замаас татгалзлаа
+Could not start the connection	Холболтыг эхлүүлж чадсангүй
+No detached sessions	Салгасан сесс алга
+timeout	хугацаа дууслаа
+Could not save the session	Сессийг хадгалж чадсангүй
+Command finished	Команд дууслаа
+Bayan — test notification (M19)	Bayan — туршилтын мэдэгдэл (M19)
+Session	Сесс
+Allow clipboard read?	Түр санах ойг уншихыг зөвшөөрөх үү?
+History saved	Түүхийг хадгаллаа
+Could not export history	Түүхийг экспортолж чадсангүй
+Send clipboard text to this pane once; it may reach a remote host.	Түр санах ойн бичвэрийг энэ самбарт нэг удаа илгээнэ; алсын хост руу хүрч болзошгүй.
+Clipboard too large	Түр санах ой хэт том байна
+Limit is 64 KiB; nothing was sent.	Хязгаар нь 64 KiB; юу ч илгээгээгүй.
+ — scroll to the end	 — төгсгөл хүртэл гүйлгэнэ үү
+Could not approve the script	Скриптийг зөвшөөрч чадсангүй
+Lua did not run	Lua ажиллаагүй
+The connection dropped	Холболт тасарлаа
+Delete	Устгах
+Save current layout…	Одоогийн байрлалыг хадгалах…
+Edit before sending	Илгээхээс өмнө засах
+Enter send · Esc back · Shift+Enter new line	Enter илгээх · Esc буцах · Shift+Enter шинэ мөр
+Run this Lua script?	Энэ Lua скриптийг ажиллуулах уу?
+Reconnect SSH?	SSH-д дахин холбогдох уу?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter батлах · Esc цуцлах · Ctrl+E засах
+Bayan — trigger	Bayan — өдөөгч
+Forward ended	Дамжуулалт дууслаа
+Could not send input	Оролтыг илгээж чадсангүй
+Bayan — alert	Bayan — анхааруулга
+Reconnecting	Дахин холбогдож байна
+No editor under Program Files	Program Files дотор засварлагч алга
+Bayan could not run	Bayan ажиллуулж чадсангүй
+Control API	Удирдлагын интерфейс (Control API)
+Detach session	Сессийг салгах
+Reconnect	Дахин холбогдох
+End session	Сессийг дуусгах
+Base64 encode	Base64 болгон кодлох
+Base64 decode	Base64 тайлах
+PowerShell single-quote	PowerShell дан хашилт
+POSIX single-quote	POSIX дан хашилт
+JSON string escape	JSON мөр болгох
+Invalid Base64 text	Буруу Base64 бичвэр
+The decoded bytes are not UTF-8 text	Тайлсан байтууд UTF-8 бичвэр биш
+Appearance	Харагдац
+Behavior	Ажиллагаа
+Notifications	Мэдэгдэл
+System	Систем
+Theme	Загвар
+Font	Фонт
+Font size	Фонтын хэмжээ
+Arabic font	Араб фонт
+Cursor	Курсор
+Cursor blink	Курсор анивчих
+Scrollback (new tabs)	Түүх (шинэ табууд)
+Padding	Дотор зах
+Window opacity	Цонхны тунгалаг бус байдал
+Copy on select	Сонгоход хуулах
+Ligatures	Нийлмэл үсэг
+Bell	Хонх
+Notify when commands finish	Команд дуусахад мэдэгдэх
+Shell (new tabs)	Бүрхүүл (шинэ табууд)
+Hide the bar with one tab	Ганц табтай үед мөрийг нуух
+Confirm close while a command runs	Команд ажиллаж байхад хаахыг батлуулах
+Scroll speed	Гүйлгэх хурд
+Trim trailing space on copy	Хуулахдаа төгсгөлийн зайг хасах
+Large-paste warn limit	Буулгах анхааруулгын хязгаар
+New tab position	Шинэ табын байр
+Startup mode	Эхлэх горим
+Always on top	Үргэлж дээр
+Dim inactive panes	Идэвхгүй самбарыг бүдгэрүүлэх
+Cursor thickness	Курсорын зузаан
+Cursor color	Курсорын өнгө
+Unfocused cursor	Фокусгүй курсор
+Pane border thickness	Самбарын хүрээний зузаан
+Startup directory	Эхлэх хавтас
+Middle-click paste	Дунд товчоор буулгах
+Hide mouse while typing	Бичихэд хулгана нуух
+Bold as bright	Тод үсгийг гэгээтэй өнгөөр
+Minimum contrast	Хамгийн бага ялгарал
+Alt-screen scroll	Нэмэлт дэлгэцэд гүйлгэх
+Focus follows mouse	Фокус хулганыг дагах
+Startup columns	Эхлэх үеийн багана
+Startup rows	Эхлэх үеийн мөр
+Tab title	Табын гарчиг
+Line height	Мөрийн өндөр
+Bold weight	Тод үсгийн зузаан
+Digit shaping	Цифрийн хэлбэр
+System theme	Системийн загвар
+No results · Esc close	Үр дүн алга · Esc хаах
+End	Төгсгөлд
+After current	Одоогийнхын дараа
+Normal	Энгийн
+Maximized	Томруулсан
+Fullscreen	Бүтэн дэлгэц
+None	Байхгүй
+Hollow	Хөндий
+Folder	Хавтас
+Command	Команд
+Shell	Бүрхүүл
+Arabic	Араб
+Context	Нөхцөл
+Shortcuts	Товчлолууд
+Search settings…	Тохиргооноос хайх…
+Silent	Чимээгүй
+Sound	Дуу
+Alert	Анхааруулга
+Click to change · Esc closes	Өөрчлөхийн тулд дарна уу · Esc хаана
+Search…	Хайх…
+Press the new shortcut…	Шинэ товчлолоо дарна уу…
+Enter change · Delete default · Esc close	Enter өөрчлөх · Delete анхдагч · Esc хаах
+Command palette	Командын палитр
+Search for a command or shell…	Команд эсвэл бүрхүүл хайна уу…
+Prompt style — live preview	Мөрийн загвар — шууд урьдчилан харах
+(could not render)	(харуулж чадсангүй)
+Enter apply · ↑↓ move · Esc close	Enter хэрэглэх · ↑↓ шилжих · Esc хаах
+Closing stops the running commands.	Хаавал ажиллаж буй командууд зогсоно.
+Close · Enter	Хаах · Enter
+Keep · Esc	Үлдээх · Esc
+Enter or Esc closes	Enter эсвэл Esc хаана
+Enter confirm   ·   Esc cancel	Enter батлах   ·   Esc цуцлах
+Tabs	Табууд
+Pane	Самбар
+Menu	Цэс
+New output	Шинэ гаралт
+Confirm paste	Буулгахыг батлах
+Command failed	Команд амжилтгүй боллоо
+Command ended	Команд дууслаа
+Long output; review the document to read it	Урт гаралт; баримтаас уншина уу
+PowerShell (fast)	PowerShell (хурдан)
+Open SSH	SSH нээх
+Contains Enter	Enter агуулсан
+Contains Enter and control characters	Enter болон удирдлагын тэмдэгт агуулсан
+Text is over the limit	Бичвэр хязгаараас хэтэрсэн
+Not at the prompt	Командын мөрөнд биш
+A full-screen program is running	Бүтэн дэлгэцийн программ ажиллаж байна
+Dark	Бараан
+Light	Цайвар
+Alert from the program	Программын анхааруулга
+Green	Ногоон
+Cyan	Номин ногоон
+Red	Улаан
+Yellow	Шар
+Magenta	Ягаан
+Orange	Улбар шар
+White	Цагаан
+BiDi mode: {which}	BiDi горим: {which}
+Add “{token}” and connect	“{token}” нэмээд холбогдох
+Telnet to {token}	{token} руу Telnet
+Upload “{path}”	“{path}” байршуулах
+Name the tab “{name}”	Табыг “{name}” гэж нэрлэх
+Name the group “{name}”	Бүлгийг “{name}” гэж нэрлэх
+Move tab to “{label}”	Табыг “{label}” руу зөөх
+ — goes to {n} panes	 — {n} самбарт очно
+“{name}” already uses this shortcut	“{name}” энэ товчлолыг ашиглаж байна
+{n} results · Enter run · ↑↓ move · Esc close	{n} үр дүн · Enter ажиллуулах · ↑↓ шилжих · Esc хаах
+Paste {lines} ({chars})?	{lines} мөр ({chars} тэмдэгт) буулгах уу?
+Pane {n}	Самбар {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ажилласаар байна — самбарыг хаах уу?
+{n} command(s) still running — close the tab?	{n} команд ажилласаар байна — табыг хаах уу?
+{n} command(s) still running — close Bayan?	{n} команд ажилласаар байна — Bayan хаах уу?
+exit code {n}	гарах код {n}
+no exit code	гарах код алга
+… {n} earlier lines	… өмнөх {n} мөр
+The file changed and needs approval again.	Файл өөрчлөгдсөн тул дахин зөвшөөрөл хэрэгтэй.
+Lua scripts and plugins are off because this window runs as administrator.	Энэ цонх администратороор ажиллаж байгаа тул Lua скрипт, залгаасууд унтраалттай.
+The script went over its time or instruction limit.	Скрипт хугацаа эсвэл зааврын хязгаараас хэтэрлээ.
+The script went over its memory limit.	Скрипт санах ойн хязгаараас хэтэрлээ.
+The script has a syntax error.	Скриптэд синтаксийн алдаа байна.
+A symbolic link will not be run.	Симбол холбоосыг ажиллуулахгүй.
+The script could not run. Details are in lua.log.	Скриптийг ажиллуулж чадсангүй. Дэлгэрэнгүй нь lua.log дотор.
+Open Bayan here	Bayan энд нээх
+More commands…	Өөр командууд…
+Open the session file	Сессийн файл нээх
+More settings	Илүү тохиргоо
+Fewer settings	Цөөн тохиргоо
+All tabs	Бүх таб
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan-д тавтай морил. Цэс: баруун товч · Бүх команд: Ctrl+Shift+P · Тохиргоо: ⚙

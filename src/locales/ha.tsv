@@ -1,0 +1,353 @@
+# English<TAB>ha. One line per string; see src/lang.rs.
+off	a kashe
+alt screen	allon madadi
+full	cikakke
+scrollback for new panes	tarihin sabbin sassa
+shell for new tabs	harsashin sabbin shafuka
+restore tabs on next launch	dawo da shafuka a farawa ta gaba
+plugins after restart	kari bayan sake farawa
+kitty keyboard protocol for new panes	ƙa'idar madannai ta kitty don sabbin sassa
+Takes effect later:	Zai fara aiki daga baya:
+Could not read settings; keeping the last good ones	Ba a iya karanta saituna ba; an riƙe saituna masu kyau na ƙarshe
+Copy mode: v select · y copy · Esc exit	Yanayin kwafi: v zaɓi · y kwafi · Esc fita
+Administrator	Mai gudanarwa
+Administrator window	Tagar mai gudanarwa
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Ba a amfani da kari, zaman da aka ajiye, jigon alamar umarni, da harsashi da edita da aka saita. Babu mai zaɓen alamar umarni.
+The prompt picker is not available in an administrator window.	Babu mai zaɓen alamar umarni a tagar mai gudanarwa.
+Group	Rukuni
+Minimize	Rage
+Maximize	Faɗaɗa
+Close	Rufe
+Previous tab	Shafin baya
+Next tab	Shafi na gaba
+New tab	Sabon shafi
+Shell menu	Menun harsashi
+Settings	Saituna
+Auto	Da kansa
+Default	Na asali
+New window	Sabuwar taga
+Run as administrator	Gudanar a matsayin mai gudanarwa
+Close pane	Rufe sashe
+Search	Nema
+Copy selection	Kwafi abin da aka zaɓa
+Select All	Zaɓi duka
+Paste	Manna
+Split: side by side	Raba: gefe da gefe
+Pane below	Sashe a ƙasa
+Agent cockpit	Allon wakilai
+Previous command	Umarnin baya
+Next command	Umarni na gaba
+Claude mode	Yanayin Claude
+BiDi mode	Yanayin BiDi
+Reset keyboard	Sake saita madannai
+Rename tab	Canja sunan shafi
+Type to all panes	Rubuta a duk sassa
+Zoom pane	Faɗaɗa sashe
+Equalize pane sizes	Daidaita sassa
+Copy last output	Kwafi fitarwa ta ƙarshe
+Pause output	Dakatar da fitarwa
+Open Quickly	Buɗewa da sauri
+Search all tabs	Nema a duk shafuka
+New group	Sabon rukuni
+Next group	Rukuni na gaba
+Previous group	Rukunin baya
+Copy mode	Yanayin kwafi
+Search regular expression	Nema da tsarin regex
+Copy clean	Kwafi ba tare da tsari ba
+Export pane history	Fitar da tarihin sashe
+Export history with timestamps	Fitar da tarihi da lokaci
+Full screen	Cikakken allo
+Clear scrollback	Share tarihi
+Reset terminal modes	Sake saita yanayin tasha
+Duplicate tab	Kwafin shafi
+Move tab left	Matsar da shafi hagu
+Move tab right	Matsar da shafi dama
+Hint jump	Je zuwa mahaɗi
+Open links and files from a non-administrator window	Buɗe mahaɗai da fayiloli daga tagar da ba ta mai gudanarwa ba
+Scheme not allowed	Ba a yarda da wannan tsarin ba
+Contains control characters	Yana ɗauke da haruffan sarrafawa
+Link is over the limit	Mahaɗin ya yi tsawo da yawa
+Empty link	Mahaɗi mara komai
+File path not accepted	Ba a karɓi hanyar fayil ba
+Could not open the editor	Ba a iya buɗe edita ba
+File not found	Ba a samu fayil ba
+File is not on a local disk	Fayil ba ya kan faifan gida
+Check the host	Duba mai masauki
+Check before opening	Duba kafin buɗewa
+Link refused	An ƙi mahaɗin
+Enter opens · Esc closes	Enter yana buɗewa · Esc yana rufewa
+Enter closes · Esc closes	Enter yana rufewa · Esc yana rufewa
+Run a Lua script	Gudanar da rubutun Lua
+bytes	bayit
+invalid pattern	tsari mara inganci
+no matches	babu abin da ya dace
+Session file was corrupt; backed up and started fresh	Fayil ɗin zama ya lalace; an ajiye kwafi kuma an fara sabo
+Unzoom pane	Mayar da girman sashe
+Stop typing to all panes	Daina rubutu a duk sassa
+New tab with shell…	Sabon shafi da harsashin…
+default	na asali
+SSH identity	Shaidar SSH
+SSH identity…	Shaidar SSH…
+current	na yanzu
+no key pairs in ~/.ssh	Babu nau'in maɓallai a ~/.ssh
+Default identity (agent / config)	Shaidar asali (wakili / tsari)
+Open ~/.ssh/config — add a Host line	Buɗe ~/.ssh/config — ƙara layin Host
+Open config.json — the ssh_hosts list	Buɗe config.json — jerin ssh_hosts
+Add a host now… — saved to config.json	Ƙara mai masauki yanzu… — ana ajiyewa a config.json
+Back to the folder name	Koma sunan babban fayil
+Back to the group number	Koma lambar rukuni
+Move tab to a new group	Matsar da shafi zuwa sabon rukuni
+Rename group	Canja sunan rukuni
+Plugin	Kari
+Snippets	Guntayen rubutu
+Browse files (SFTP)	Duba fayiloli (SFTP)
+Port forwards	Tura tashoshi
+A plugin wants to type text	Wani kari yana son rubuta rubutu
+Clipboard is empty — copy some text first	Allon kwafi babu komai — fara kwafin rubutu
+Pinned tab	Shafin da aka liƙa
+Pinned command	Umarnin da aka liƙa
+Insert Claude command — claude	Saka umarnin Claude — claude
+Continue Claude conversation — claude --continue	Ci gaba da hirar Claude — claude --continue
+Copy	Kwafi
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Fayil ɗin saituna ya canja ƙimar da aka gyara a allon; yanzu ƙimar fayil ce ke aiki.
+Home	Babban fayil na gida
+Transparency	Bayyanawa
+Transparency applies after restart	Bayyanawa tana aiki bayan sake farawa
+Notifications on	Sanarwa a kunne
+This is how a finished-command notification looks	Haka sanarwar gama umarni take
+No local folder to search	Babu babban fayil na gida da za a nema
+Open a pane in a folder first	Fara buɗe sashe a babban fayil
+Could not start the search	Ba a iya fara nema ba
+No matches	Babu abin da ya dace
+Searching…	Ana nema…
+More matches — narrow the search	Akwai ƙarin sakamako — taƙaita neman
+Paste history	Tarihin mannawa
+Paste transform	Juya ka manna
+Search project files	Nema a fayilolin aiki
+Saved layouts	Tsare-tsaren da aka ajiye
+Telnet connect…	Haɗin Telnet…
+Open folder	Buɗe babban fayil
+History	Tarihi
+Save as	Ajiye a matsayin
+Could not start the shell	Ba a iya fara harsashi ba
+Insert a snippet from the palette	Saka gunta daga faleti
+Insert from paste history	Saka daga tarihin mannawa
+Insert a command from the palette	Saka umarni daga faleti
+Could not open a new window	Ba a iya buɗe sabuwar taga ba
+A shortcut needs Ctrl, Alt or an F key	Gajeren maɓalli yana buƙatar Ctrl, Alt ko maɓallin F
+Settings are not saved from an administrator window.	Ba a ajiye saituna daga tagar mai gudanarwa.
+Could not save settings	Ba a iya ajiye saituna ba
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Gyara config.json. Bayan yana riƙe saituna masu kyau na ƙarshe kuma zai sake loda fayil idan ya gyaru.
+Could not load settings	Ba a iya loda saituna ba
+idle	a zaune
+panes	sashe
+No saved snippets	Babu guntayen da aka ajiye
+Add a snippet in config.json	Ƙara gunta a config.json
+No paste history yet	Babu tarihin mannawa tukuna
+Paste some text first and it is remembered here	Manna rubutu, za a tuna da shi a nan
+Paste transform failed	Juyawa ta gaza
+No saved hosts	Babu masu masauki da aka ajiye
+Add a host in the SSH menu first	Fara ƙara mai masauki a menun SSH
+That host name was rejected	An ƙi wannan sunan mai masauki
+The identity file is missing	Babu fayil ɗin shaida
+…working	…yana gudana
+.. (up)	.. (sama)
+Refresh	Sabunta
+Upload file…	Loda fayil…
+No local folder known	Ba a san babban fayil na gida ba
+Open a folder in the pane first	Fara buɗe babban fayil a sashe
+That file name was rejected	An ƙi wannan sunan fayil
+That file does not exist	Babu wannan fayil
+Could not find the SFTP client	Ba a samu abokin SFTP ba
+The client comes from the system directory	Abokin yana zuwa daga babban fayil na tsarin
+Timed out (30 s)	Lokaci ya ƙare (30 s)
+Could not start the SFTP run	Ba a iya fara SFTP ba
+The connection failed	Haɗawa ta gaza
+SFTP failed	SFTP ya gaza
+Downloaded	An sauke
+Uploaded	An loda
+That forward was rejected	An ƙi wannan turawa
+Could not find the OpenSSH client	Ba a samu abokin OpenSSH ba
+Could not start the forward	Ba a iya fara turawa ba
+Edit forwards in config.json	Gyara turawa a config.json
+Could not find the home folder	Ba a samu babban fayil na gida ba
+Could not create the SSH config file	Ba a iya ƙirƙirar fayil ɗin tsarin SSH ba
+Could not locate the session file	Ba a samu fayil ɗin zama ba
+Could not open the session file	Ba a iya buɗe fayil ɗin zama ba
+That identity path was rejected	An ƙi wannan hanyar shaida
+Could not start the connection	Ba a iya fara haɗi ba
+No detached sessions	Babu zaman da aka raba
+timeout	lokaci ya ƙare
+Could not save the session	Ba a iya ajiye zama ba
+Command finished	Umarni ya kammala
+Bayan — test notification (M19)	Bayan — sanarwar gwaji (M19)
+Session	Zama
+Allow clipboard read?	A bari a karanta allon kwafi?
+History saved	An ajiye tarihi
+Could not export history	Ba a iya fitar da tarihi ba
+Send clipboard text to this pane once; it may reach a remote host.	Aika rubutun allon kwafi zuwa wannan sashe sau ɗaya; yana iya kaiwa mai masauki na nesa.
+Clipboard too large	Allon kwafi ya yi girma da yawa
+Limit is 64 KiB; nothing was sent.	Iyaka 64 KiB ce; ba a aika komai ba.
+ — scroll to the end	 — gungura zuwa ƙarshe
+Could not approve the script	Ba a iya amincewa da rubutun ba
+Lua did not run	Lua bai gudana ba
+The connection dropped	Haɗi ya yanke
+Delete	Share
+Save current layout…	Ajiye tsarin yanzu…
+Edit before sending	Gyara kafin aikawa
+Enter send · Esc back · Shift+Enter new line	Enter aika · Esc baya · Shift+Enter sabon layi
+Run this Lua script?	A gudanar da wannan rubutun Lua?
+Reconnect SSH?	A sake haɗa SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter tabbatar · Esc soke · Ctrl+E gyara
+Bayan — trigger	Bayan — mai kunnawa
+Forward ended	Turawa ta ƙare
+Could not send input	Ba a iya aika shigarwa ba
+Bayan — alert	Bayan — gargaɗi
+Reconnecting	Ana sake haɗawa
+No editor under Program Files	Babu edita a Program Files
+Bayan could not run	Ba a iya fara Bayan ba
+Control API	Hanyar sarrafawa (Control API)
+Detach session	Raba zama
+Reconnect	Sake haɗawa
+End session	Ƙare zama
+Base64 encode	Mayar da shi Base64
+Base64 decode	Warware Base64
+PowerShell single-quote	Alamar magana ɗaya ta PowerShell
+POSIX single-quote	Alamar magana ɗaya ta POSIX
+JSON string escape	Mayar da shi rubutun JSON
+Invalid Base64 text	Rubutun Base64 mara inganci
+The decoded bytes are not UTF-8 text	Bayit da aka warware ba rubutun UTF-8 ba ne
+Appearance	Kamanni
+Behavior	Ɗabi'a
+Notifications	Sanarwa
+System	Tsari
+Theme	Jigo
+Font	Nau'in rubutu
+Font size	Girman rubutu
+Arabic font	Nau'in rubutun Larabci
+Cursor	Siginan
+Cursor blink	Ƙyaftawar siginan
+Scrollback (new tabs)	Tarihi (sabbin shafuka)
+Padding	Tazarar ciki
+Window opacity	Duhun taga
+Copy on select	Kwafi yayin zaɓe
+Ligatures	Haɗaɗɗun haruffa
+Bell	Ƙararrawa
+Notify when commands finish	Sanar idan umarni ya gama
+Shell (new tabs)	Harsashi (sabbin shafuka)
+Hide the bar with one tab	Ɓoye sandar idan shafi ɗaya ne
+Confirm close while a command runs	Tabbatar da rufewa yayin da umarni ke gudana
+Scroll speed	Saurin gungura
+Trim trailing space on copy	Cire tazarar ƙarshe yayin kwafi
+Large-paste warn limit	Iyakar gargaɗin mannawa
+New tab position	Wurin sabon shafi
+Startup mode	Yanayin farawa
+Always on top	A sama koyaushe
+Dim inactive panes	Rage hasken sassan da ba a amfani
+Cursor thickness	Kaurin siginan
+Cursor color	Launin siginan
+Unfocused cursor	Siginan ba tare da mayar da hankali ba
+Pane border thickness	Kaurin gefen sashe
+Startup directory	Babban fayil na farawa
+Middle-click paste	Manna da maɓallin tsakiya
+Hide mouse while typing	Ɓoye linzami yayin rubutu
+Bold as bright	Rubutu mai kauri da launi mai haske
+Minimum contrast	Mafi ƙarancin bambanci
+Alt-screen scroll	Gungura a allon madadi
+Focus follows mouse	Hankali yana bin linzami
+Startup columns	Ginshiƙai a farawa
+Startup rows	Layuka a farawa
+Tab title	Taken shafi
+Line height	Tsayin layi
+Bold weight	Kaurin rubutu mai kauri
+Digit shaping	Siffar lambobi
+System theme	Jigon tsari
+No results · Esc close	Babu sakamako · Esc rufe
+End	A ƙarshe
+After current	Bayan na yanzu
+Normal	Na al'ada
+Maximized	Mai faɗi
+Fullscreen	Cikakken allo
+None	Babu
+Hollow	Mai rami
+Folder	Babban fayil
+Command	Umarni
+Shell	Harsashi
+Arabic	Larabci
+Context	Mahallin
+Shortcuts	Gajerun maɓallai
+Search settings…	Nemi saituna…
+Silent	Shiru
+Sound	Sauti
+Alert	Gargaɗi
+Click to change · Esc closes	Danna don canjawa · Esc yana rufewa
+Search…	Nema…
+Press the new shortcut…	Danna sabon gajeren maɓalli…
+Enter change · Delete default · Esc close	Enter canja · Delete na asali · Esc rufe
+Command palette	Faletin umarni
+Search for a command or shell…	Nemi umarni ko harsashi…
+Prompt style — live preview	Salon alamar umarni — dubawa kai tsaye
+(could not render)	(ba a iya nunawa ba)
+Enter apply · ↑↓ move · Esc close	Enter yi amfani · ↑↓ motsa · Esc rufe
+Closing stops the running commands.	Rufewa tana dakatar da umarnin da ke gudana.
+Close · Enter	Rufe · Enter
+Keep · Esc	Bari · Esc
+Enter or Esc closes	Enter ko Esc yana rufewa
+Enter confirm   ·   Esc cancel	Enter tabbatar   ·   Esc soke
+Tabs	Shafuka
+Pane	Sashe
+Menu	Menu
+New output	Sabuwar fitarwa
+Confirm paste	Tabbatar da mannawa
+Command failed	Umarni ya gaza
+Command ended	Umarni ya ƙare
+Long output; review the document to read it	Fitarwa mai tsawo; karanta ta a takarda
+PowerShell (fast)	PowerShell (mai sauri)
+Open SSH	Buɗe SSH
+Contains Enter	Yana ɗauke da Enter
+Contains Enter and control characters	Yana ɗauke da Enter da haruffan sarrafawa
+Text is over the limit	Rubutun ya wuce iyaka
+Not at the prompt	Ba ya kan alamar umarni
+A full-screen program is running	Shirin cikakken allo yana gudana
+Dark	Mai duhu
+Light	Mai haske
+Alert from the program	Gargaɗin shiri
+Green	Kore
+Cyan	Shuɗi-kore
+Red	Ja
+Yellow	Rawaya
+Magenta	Ruwan hoda
+Orange	Ruwan lemo
+White	Fari
+BiDi mode: {which}	Yanayin BiDi: {which}
+Add “{token}” and connect	Ƙara “{token}” ka haɗa
+Telnet to {token}	Telnet zuwa {token}
+Upload “{path}”	Loda “{path}”
+Name the tab “{name}”	Sa wa shafi suna “{name}”
+Name the group “{name}”	Sa wa rukuni suna “{name}”
+Move tab to “{label}”	Matsar da shafi zuwa “{label}”
+ — goes to {n} panes	 — zuwa sassa {n}
+“{name}” already uses this shortcut	“{name}” yana amfani da wannan gajeren maɓalli
+{n} results · Enter run · ↑↓ move · Esc close	Sakamako {n} · Enter gudanar · ↑↓ motsa · Esc rufe
+Paste {lines} ({chars})?	A manna layuka {lines} (haruffa {chars})?
+Pane {n}	Sashe {n}
+“{cmd}” is still running — close the pane?	“{cmd}” har yanzu yana gudana — a rufe sashe?
+{n} command(s) still running — close the tab?	Umarni {n} har yanzu suna gudana — a rufe shafi?
+{n} command(s) still running — close Bayan?	Umarni {n} har yanzu suna gudana — a rufe Bayan?
+exit code {n}	lambar fita {n}
+no exit code	babu lambar fita
+… {n} earlier lines	… layuka {n} na baya
+The file changed and needs approval again.	Fayil ya canja kuma yana buƙatar sabuwar amincewa.
+Lua scripts and plugins are off because this window runs as administrator.	Rubutu da karin Lua a kashe suke domin wannan taga tana gudana a matsayin mai gudanarwa.
+The script went over its time or instruction limit.	Rubutun ya wuce iyakar lokaci ko umarni.
+The script went over its memory limit.	Rubutun ya wuce iyakar ƙwaƙwalwa.
+The script has a syntax error.	Rubutun yana da kuskuren tsari.
+A symbolic link will not be run.	Ba za a gudanar da mahaɗin alama ba.
+The script could not run. Details are in lua.log.	Ba a iya gudanar da rubutun ba. Bayani yana cikin lua.log.
+Open Bayan here	Buɗe Bayan a nan
+More commands…	Ƙarin umarni…
+Open the session file	Buɗe fayil ɗin zama
+More settings	Ƙarin saituna
+Fewer settings	Rage saituna
+All tabs	Duk shafuka
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Barka da zuwa Bayan. Danna dama don menu · Ctrl+Shift+P don duk umarni · ⚙ don saituna

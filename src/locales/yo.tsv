@@ -1,0 +1,353 @@
+# English<TAB>yo. One line per string; see src/lang.rs.
+off	pípa
+alt screen	ojú ìwòye míràn
+full	kíkún
+scrollback for new panes	ìtàn àwọn pánẹ́ẹ̀lì tuntun
+shell for new tabs	ṣẹ́ẹ̀lì àwọn táàbù tuntun
+restore tabs on next launch	ìdápadà táàbù ní ìbẹ̀rẹ̀ tó ń bọ̀
+plugins after restart	àwọn àfikún lẹ́yìn àtúnbẹ̀rẹ̀
+kitty keyboard protocol for new panes	ìlànà bọ́tìnnì kitty fún àwọn pánẹ́ẹ̀lì tuntun
+Takes effect later:	Yóò ṣiṣẹ́ nígbà míì:
+Could not read settings; keeping the last good ones	A kò lè ka ètò; ètò tó tọ́ kẹ́yìn ni a pa mọ́
+Copy mode: v select · y copy · Esc exit	Ipò ẹ̀dà: v yàn · y ṣẹ̀dà · Esc jáde
+Administrator	Alábòójútó
+Administrator window	Fèrèsé alábòójútó
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	A kì í lo àwọn àfikún, ìjókòó tí a fipamọ́, àkòrí atọ́ka, ṣẹ́ẹ̀lì àti olóòtú tí a yàn. Olùyàn atọ́ka kò sí.
+The prompt picker is not available in an administrator window.	Olùyàn atọ́ka kò sí nínú fèrèsé alábòójútó.
+Group	Ẹgbẹ́
+Minimize	Dín kù
+Maximize	Mú tóbi
+Close	Tì
+Previous tab	Táàbù ìṣáájú
+Next tab	Táàbù tó kàn
+New tab	Táàbù tuntun
+Shell menu	Àkójọ ṣẹ́ẹ̀lì
+Settings	Ètò
+Auto	Aládàáṣe
+Default	Ìpilẹ̀
+New window	Fèrèsé tuntun
+Run as administrator	Ṣiṣẹ́ bí alábòójútó
+Close pane	Ti pánẹ́ẹ̀lì
+Search	Wá
+Copy selection	Ṣẹ̀dà ohun tí a yàn
+Select All	Yan gbogbo rẹ̀
+Paste	Lẹ̀ mọ́
+Split: side by side	Pín: ẹ̀gbẹ́ sí ẹ̀gbẹ́
+Pane below	Pánẹ́ẹ̀lì nísàlẹ̀
+Agent cockpit	Pátákó àwọn aṣojú
+Previous command	Àṣẹ ìṣáájú
+Next command	Àṣẹ tó kàn
+Claude mode	Ipò Claude
+BiDi mode	Ipò BiDi
+Reset keyboard	Tún bọ́tìnnì tò
+Rename tab	Yí orúkọ táàbù padà
+Type to all panes	Kọ sínú gbogbo pánẹ́ẹ̀lì
+Zoom pane	Mú pánẹ́ẹ̀lì tóbi
+Equalize pane sizes	Mú pánẹ́ẹ̀lì dọ́gba
+Copy last output	Ṣẹ̀dà àbájáde ìkẹyìn
+Pause output	Dá àbájáde dúró
+Open Quickly	Ṣíṣí kíákíá
+Search all tabs	Wá nínú gbogbo táàbù
+New group	Ẹgbẹ́ tuntun
+Next group	Ẹgbẹ́ tó kàn
+Previous group	Ẹgbẹ́ ìṣáájú
+Copy mode	Ipò ẹ̀dà
+Search regular expression	Fi regex wá
+Copy clean	Ṣẹ̀dà láìsí ìrísí
+Export pane history	Gbé ìtàn pánẹ́ẹ̀lì jáde
+Export history with timestamps	Gbé ìtàn jáde pẹ̀lú àkókò
+Full screen	Ojú ìwòye kíkún
+Clear scrollback	Pa ìtàn rẹ́
+Reset terminal modes	Tún àwọn ipò tẹ́mínà tò
+Duplicate tab	Ṣe ẹ̀dà táàbù
+Move tab left	Gbé táàbù sí òsì
+Move tab right	Gbé táàbù sí ọ̀tún
+Hint jump	Lọ sí ìjápọ̀
+Open links and files from a non-administrator window	Ṣí ìjápọ̀ àti fáìlì láti inú fèrèsé tí kò ní àṣẹ alábòójútó
+Scheme not allowed	A kò gba irú èyí láàyè
+Contains control characters	Ó ní àwọn àmì ìdarí
+Link is over the limit	Ìjápọ̀ náà gùn jù
+Empty link	Ìjápọ̀ òfìfo
+File path not accepted	A kò gba ọ̀nà fáìlì
+Could not open the editor	A kò lè ṣí olóòtú
+File not found	A kò rí fáìlì
+File is not on a local disk	Fáìlì kò sí lórí díìsìkì àdúgbò
+Check the host	Yẹ agbàlejò wò
+Check before opening	Yẹ̀ ẹ́ wò kí o tó ṣí i
+Link refused	A kọ ìjápọ̀ náà
+Enter opens · Esc closes	Enter ń ṣí · Esc ń tì
+Enter closes · Esc closes	Enter ń tì · Esc ń tì
+Run a Lua script	Ṣiṣẹ́ ìwé àṣẹ Lua
+bytes	báìtì
+invalid pattern	àpẹẹrẹ tí kò tọ́
+no matches	kò sí ìbámu
+Session file was corrupt; backed up and started fresh	Fáìlì ìjókòó bàjẹ́; a pa ẹ̀dà mọ́ a sì bẹ̀rẹ̀ ọ̀tun
+Unzoom pane	Dá ìwọ̀n pánẹ́ẹ̀lì padà
+Stop typing to all panes	Dá kíkọ sínú gbogbo pánẹ́ẹ̀lì dúró
+New tab with shell…	Táàbù tuntun pẹ̀lú ṣẹ́ẹ̀lì…
+default	ìpilẹ̀
+SSH identity	Ìdánimọ̀ SSH
+SSH identity…	Ìdánimọ̀ SSH…
+current	ti ìsinsìnyí
+no key pairs in ~/.ssh	Kò sí àwọn kọ́kọ́rọ́ méjì nínú ~/.ssh
+Default identity (agent / config)	Ìdánimọ̀ ìpilẹ̀ (aṣojú / ìṣètò)
+Open ~/.ssh/config — add a Host line	Ṣí ~/.ssh/config — fi ìlà Host kún un
+Open config.json — the ssh_hosts list	Ṣí config.json — àkójọ ssh_hosts
+Add a host now… — saved to config.json	Fi agbàlejò kún un nísinsìnyí… — a fipamọ́ sínú config.json
+Back to the folder name	Padà sí orúkọ àpò
+Back to the group number	Padà sí nọ́ńbà ẹgbẹ́
+Move tab to a new group	Gbé táàbù lọ sí ẹgbẹ́ tuntun
+Rename group	Yí orúkọ ẹgbẹ́ padà
+Plugin	Àfikún
+Snippets	Àwọn ègé ọ̀rọ̀
+Browse files (SFTP)	Wo àwọn fáìlì (SFTP)
+Port forwards	Ìdarí àwọn èbúté
+A plugin wants to type text	Àfikún kan fẹ́ tẹ ọ̀rọ̀
+Clipboard is empty — copy some text first	Pátákó ẹ̀dà ṣófo — kọ́kọ́ ṣẹ̀dà ọ̀rọ̀
+Pinned tab	Táàbù tí a kàn mọ́lẹ̀
+Pinned command	Àṣẹ tí a kàn mọ́lẹ̀
+Insert Claude command — claude	Fi àṣẹ Claude sí i — claude
+Continue Claude conversation — claude --continue	Tẹ̀síwájú nínú ìjíròrò Claude — claude --continue
+Copy	Ṣẹ̀dà
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Fáìlì ètò yí iye tí a ṣàtúnṣe nínú pánẹ́ẹ̀lì padà; iye inú fáìlì ló ń ṣiṣẹ́ báyìí.
+Home	Àpò ilé
+Transparency	Híhàn-gbangba
+Transparency applies after restart	Híhàn-gbangba ń ṣiṣẹ́ lẹ́yìn àtúnbẹ̀rẹ̀
+Notifications on	Ìfitónilétí wà ní títàn
+This is how a finished-command notification looks	Báyìí ni ìfitónilétí àṣẹ tó parí ṣe rí
+No local folder to search	Kò sí àpò àdúgbò láti wá inú rẹ̀
+Open a pane in a folder first	Kọ́kọ́ ṣí pánẹ́ẹ̀lì nínú àpò kan
+Could not start the search	A kò lè bẹ̀rẹ̀ ìwákiri
+No matches	Kò sí ìbámu
+Searching…	Ó ń wá…
+More matches — narrow the search	Èsì míì wà — dín ìwákiri kù
+Paste history	Ìtàn ìlẹ̀mọ́
+Paste transform	Yí i padà kí o sì lẹ̀ ẹ́
+Search project files	Wá nínú àwọn fáìlì iṣẹ́
+Saved layouts	Àwọn ìtò tí a fipamọ́
+Telnet connect…	Ìsopọ̀ Telnet…
+Open folder	Ṣí àpò
+History	Ìtàn
+Save as	Fipamọ́ bí
+Could not start the shell	A kò lè bẹ̀rẹ̀ ṣẹ́ẹ̀lì
+Insert a snippet from the palette	Fi ègé sí i láti inú páálẹ́ẹ̀tì
+Insert from paste history	Fi sí i láti inú ìtàn ìlẹ̀mọ́
+Insert a command from the palette	Fi àṣẹ sí i láti inú páálẹ́ẹ̀tì
+Could not open a new window	A kò lè ṣí fèrèsé tuntun
+A shortcut needs Ctrl, Alt or an F key	Ọ̀nà àbùjá nílò Ctrl, Alt tàbí bọ́tìnnì F
+Settings are not saved from an administrator window.	A kì í fi ètò pamọ́ láti inú fèrèsé alábòójútó.
+Could not save settings	A kò lè fi ètò pamọ́
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Tún config.json ṣe. Bayan ń pa ètò tó tọ́ kẹ́yìn mọ́, yóò sì tún fáìlì náà gbé wọlé nígbà tó bá tọ́.
+Could not load settings	A kò lè gbé ètò wọlé
+idle	ó dúró
+panes	pánẹ́ẹ̀lì
+No saved snippets	Kò sí ègé tí a fipamọ́
+Add a snippet in config.json	Fi ègé kan kún config.json
+No paste history yet	Kò tíì sí ìtàn ìlẹ̀mọ́
+Paste some text first and it is remembered here	Lẹ ọ̀rọ̀ mọ́, a óò rántí rẹ̀ níbí
+Paste transform failed	Ìyípadà kùnà
+No saved hosts	Kò sí agbàlejò tí a fipamọ́
+Add a host in the SSH menu first	Kọ́kọ́ fi agbàlejò kún àkójọ SSH
+That host name was rejected	A kọ orúkọ agbàlejò yẹn
+The identity file is missing	Fáìlì ìdánimọ̀ kò sí
+…working	…ó ń ṣiṣẹ́
+.. (up)	.. (òkè)
+Refresh	Sọ di tuntun
+Upload file…	Gbé fáìlì sókè…
+No local folder known	A kò mọ àpò àdúgbò
+Open a folder in the pane first	Kọ́kọ́ ṣí àpò nínú pánẹ́ẹ̀lì
+That file name was rejected	A kọ orúkọ fáìlì yẹn
+That file does not exist	Fáìlì yẹn kò sí
+Could not find the SFTP client	A kò rí oníbàárà SFTP
+The client comes from the system directory	Oníbàárà ń wá láti inú àpò ètò
+Timed out (30 s)	Àkókò ti parí (30 s)
+Could not start the SFTP run	A kò lè bẹ̀rẹ̀ SFTP
+The connection failed	Ìsopọ̀ kùnà
+SFTP failed	SFTP kùnà
+Downloaded	A ti gbà á wálẹ̀
+Uploaded	A ti gbé e sókè
+That forward was rejected	A kọ ìdarí yẹn
+Could not find the OpenSSH client	A kò rí oníbàárà OpenSSH
+Could not start the forward	A kò lè bẹ̀rẹ̀ ìdarí
+Edit forwards in config.json	Ṣàtúnṣe ìdarí nínú config.json
+Could not find the home folder	A kò rí àpò ilé
+Could not create the SSH config file	A kò lè ṣẹ̀dá fáìlì ìṣètò SSH
+Could not locate the session file	A kò rí fáìlì ìjókòó
+Could not open the session file	A kò lè ṣí fáìlì ìjókòó
+That identity path was rejected	A kọ ọ̀nà ìdánimọ̀ yẹn
+Could not start the connection	A kò lè bẹ̀rẹ̀ ìsopọ̀
+No detached sessions	Kò sí ìjókòó tí a yọ
+timeout	àkókò ti parí
+Could not save the session	A kò lè fi ìjókòó pamọ́
+Command finished	Àṣẹ ti parí
+Bayan — test notification (M19)	Bayan — ìfitónilétí ìdánwò (M19)
+Session	Ìjókòó
+Allow clipboard read?	Ṣé kí a gba kíka pátákó ẹ̀dà láàyè?
+History saved	A ti fi ìtàn pamọ́
+Could not export history	A kò lè gbé ìtàn jáde
+Send clipboard text to this pane once; it may reach a remote host.	Fi ọ̀rọ̀ pátákó ránṣẹ́ sí pánẹ́ẹ̀lì yìí lẹ́ẹ̀kan; ó lè dé ọ̀dọ̀ agbàlejò jíjìnnà.
+Clipboard too large	Pátákó ẹ̀dà tóbi jù
+Limit is 64 KiB; nothing was sent.	Òpin rẹ̀ ni 64 KiB; a kò fi ohunkóhun ránṣẹ́.
+ — scroll to the end	 — yí i dé òpin
+Could not approve the script	A kò lè fọwọ́ sí ìwé àṣẹ
+Lua did not run	Lua kò ṣiṣẹ́
+The connection dropped	Ìsopọ̀ ti já
+Delete	Pa rẹ́
+Save current layout…	Fi ìtò ìsinsìnyí pamọ́…
+Edit before sending	Ṣàtúnṣe kí o tó fi ránṣẹ́
+Enter send · Esc back · Shift+Enter new line	Enter fi ránṣẹ́ · Esc padà · Shift+Enter ìlà tuntun
+Run this Lua script?	Ṣé kí a ṣiṣẹ́ ìwé àṣẹ Lua yìí?
+Reconnect SSH?	Ṣé kí a tún SSH so pọ̀?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter jẹ́rìísí · Esc fagi lé · Ctrl+E ṣàtúnṣe
+Bayan — trigger	Bayan — olùfà
+Forward ended	Ìdarí ti parí
+Could not send input	A kò lè fi ìtẹ̀wọlé ránṣẹ́
+Bayan — alert	Bayan — ìkìlọ̀
+Reconnecting	Ó ń tún so pọ̀
+No editor under Program Files	Kò sí olóòtú nínú Program Files
+Bayan could not run	A kò lè bẹ̀rẹ̀ Bayan
+Control API	Ojú ìdarí (Control API)
+Detach session	Yọ ìjókòó
+Reconnect	Tún so pọ̀
+End session	Parí ìjókòó
+Base64 encode	Sọ di Base64
+Base64 decode	Tú Base64
+PowerShell single-quote	Àmì àyọlò ẹyọ kan ti PowerShell
+POSIX single-quote	Àmì àyọlò ẹyọ kan ti POSIX
+JSON string escape	Yí i sí okùn JSON
+Invalid Base64 text	Ọ̀rọ̀ Base64 tí kò tọ́
+The decoded bytes are not UTF-8 text	Àwọn báìtì tí a tú kì í ṣe ọ̀rọ̀ UTF-8
+Appearance	Ìrísí
+Behavior	Ìhùwàsí
+Notifications	Ìfitónilétí
+System	Ètò ẹ̀rọ
+Theme	Àkòrí
+Font	Fọ́ǹtì
+Font size	Ìwọ̀n fọ́ǹtì
+Arabic font	Fọ́ǹtì Lárúbáwá
+Cursor	Atọ́ka-ibi
+Cursor blink	Ìṣẹ́jú atọ́ka-ibi
+Scrollback (new tabs)	Ìtàn (táàbù tuntun)
+Padding	Àyè inú
+Window opacity	Ìṣúdùdù fèrèsé
+Copy on select	Ṣẹ̀dà nígbà yíyàn
+Ligatures	Àwọn lẹ́tà àsopọ̀
+Bell	Agogo
+Notify when commands finish	Sọ fún mi nígbà tí àṣẹ bá parí
+Shell (new tabs)	Ṣẹ́ẹ̀lì (táàbù tuntun)
+Hide the bar with one tab	Fi ọ̀pá pamọ́ nígbà tí táàbù kan bá wà
+Confirm close while a command runs	Jẹ́rìísí títì nígbà tí àṣẹ ń ṣiṣẹ́
+Scroll speed	Ìyára yíyí
+Trim trailing space on copy	Yọ àyè ìparí nígbà ẹ̀dà
+Large-paste warn limit	Ààlà ìkìlọ̀ ìlẹ̀mọ́
+New tab position	Ipò táàbù tuntun
+Startup mode	Ipò ìbẹ̀rẹ̀
+Always on top	Lókè nígbà gbogbo
+Dim inactive panes	Dín ìmọ́lẹ̀ pánẹ́ẹ̀lì tí kò ṣiṣẹ́ kù
+Cursor thickness	Sísanra atọ́ka-ibi
+Cursor color	Àwọ̀ atọ́ka-ibi
+Unfocused cursor	Atọ́ka-ibi láìsí àfojúsùn
+Pane border thickness	Sísanra etí pánẹ́ẹ̀lì
+Startup directory	Àpò ìbẹ̀rẹ̀
+Middle-click paste	Fi bọ́tìnnì àárín lẹ̀ mọ́
+Hide mouse while typing	Fi eku pamọ́ nígbà títẹ̀
+Bold as bright	Ọ̀rọ̀ dúdú ní àwọ̀ títàn
+Minimum contrast	Ìyàtọ̀ tó kéré jù
+Alt-screen scroll	Yíyí ní ojú ìwòye míràn
+Focus follows mouse	Àfojúsùn ń tẹ̀lé eku
+Startup columns	Òpó ní ìbẹ̀rẹ̀
+Startup rows	Ìlà ní ìbẹ̀rẹ̀
+Tab title	Àkọlé táàbù
+Line height	Gíga ìlà
+Bold weight	Sísanra ọ̀rọ̀ dúdú
+Digit shaping	Ìrísí nọ́ńbà
+System theme	Àkòrí ètò ẹ̀rọ
+No results · Esc close	Kò sí èsì · Esc tì
+End	Ní ìparí
+After current	Lẹ́yìn ti ìsinsìnyí
+Normal	Déédéé
+Maximized	Títóbi
+Fullscreen	Ojú ìwòye kíkún
+None	Kò sí
+Hollow	Oníhò
+Folder	Àpò
+Command	Àṣẹ
+Shell	Ṣẹ́ẹ̀lì
+Arabic	Lárúbáwá
+Context	Àyíká ọ̀rọ̀
+Shortcuts	Àwọn ọ̀nà àbùjá
+Search settings…	Wá ètò…
+Silent	Dákẹ́
+Sound	Ìró
+Alert	Ìkìlọ̀
+Click to change · Esc closes	Tẹ̀ láti yí i padà · Esc ń tì
+Search…	Wá…
+Press the new shortcut…	Tẹ ọ̀nà àbùjá tuntun…
+Enter change · Delete default · Esc close	Enter yí padà · Delete ìpilẹ̀ · Esc tì
+Command palette	Páálẹ́ẹ̀tì àṣẹ
+Search for a command or shell…	Wá àṣẹ tàbí ṣẹ́ẹ̀lì…
+Prompt style — live preview	Ọ̀nà atọ́ka — ìwòye lójú ẹsẹ̀
+(could not render)	(a kò lè fi hàn)
+Enter apply · ↑↓ move · Esc close	Enter lò ó · ↑↓ rìn · Esc tì
+Closing stops the running commands.	Títì ń dá àwọn àṣẹ tó ń ṣiṣẹ́ dúró.
+Close · Enter	Tì í · Enter
+Keep · Esc	Pa á mọ́ · Esc
+Enter or Esc closes	Enter tàbí Esc ń tì
+Enter confirm   ·   Esc cancel	Enter jẹ́rìísí   ·   Esc fagi lé
+Tabs	Àwọn táàbù
+Pane	Pánẹ́ẹ̀lì
+Menu	Àkójọ
+New output	Àbájáde tuntun
+Confirm paste	Jẹ́rìísí ìlẹ̀mọ́
+Command failed	Àṣẹ kùnà
+Command ended	Àṣẹ ti parí
+Long output; review the document to read it	Àbájáde gígùn; kà á nínú ìwé
+PowerShell (fast)	PowerShell (yíyára)
+Open SSH	Ṣí SSH
+Contains Enter	Ó ní Enter
+Contains Enter and control characters	Ó ní Enter àti àwọn àmì ìdarí
+Text is over the limit	Ọ̀rọ̀ náà kọjá òpin
+Not at the prompt	Kò sí ní atọ́ka
+A full-screen program is running	Ètò ojú ìwòye kíkún ń ṣiṣẹ́
+Dark	Dúdú
+Light	Mímọ́lẹ̀
+Alert from the program	Ìkìlọ̀ ètò
+Green	Àwọ̀ ewé
+Cyan	Àwọ̀ omi
+Red	Pupa
+Yellow	Ofeefee
+Magenta	Aró pupa
+Orange	Ọsàn
+White	Funfun
+BiDi mode: {which}	Ipò BiDi: {which}
+Add “{token}” and connect	Fi “{token}” kún un kí o sì so pọ̀
+Telnet to {token}	Telnet sí {token}
+Upload “{path}”	Gbé “{path}” sókè
+Name the tab “{name}”	Pe táàbù ní “{name}”
+Name the group “{name}”	Pe ẹgbẹ́ ní “{name}”
+Move tab to “{label}”	Gbé táàbù lọ sí “{label}”
+ — goes to {n} panes	 — ó ń lọ sí pánẹ́ẹ̀lì {n}
+“{name}” already uses this shortcut	“{name}” ti ń lo ọ̀nà àbùjá yìí
+{n} results · Enter run · ↑↓ move · Esc close	Èsì {n} · Enter ṣiṣẹ́ · ↑↓ rìn · Esc tì
+Paste {lines} ({chars})?	Ṣé kí a lẹ ìlà {lines} (àmì {chars}) mọ́?
+Pane {n}	Pánẹ́ẹ̀lì {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ṣì ń ṣiṣẹ́ — ṣé kí a ti pánẹ́ẹ̀lì?
+{n} command(s) still running — close the tab?	Àṣẹ {n} ṣì ń ṣiṣẹ́ — ṣé kí a ti táàbù?
+{n} command(s) still running — close Bayan?	Àṣẹ {n} ṣì ń ṣiṣẹ́ — ṣé kí a ti Bayan?
+exit code {n}	kóòdù ìjáde {n}
+no exit code	kò sí kóòdù ìjáde
+… {n} earlier lines	… ìlà {n} ìṣáájú
+The file changed and needs approval again.	Fáìlì ti yí padà, ó sì nílò ìfọwọ́sí tuntun.
+Lua scripts and plugins are off because this window runs as administrator.	Àwọn ìwé àṣẹ àti àfikún Lua wà ní pípa torí fèrèsé yìí ń ṣiṣẹ́ bí alábòójútó.
+The script went over its time or instruction limit.	Ìwé àṣẹ kọjá òpin àkókò tàbí ìtọ́nisọ́nà.
+The script went over its memory limit.	Ìwé àṣẹ kọjá òpin ìrántí.
+The script has a syntax error.	Ìwé àṣẹ ní àṣìṣe gírámà.
+A symbolic link will not be run.	A kò ní ṣiṣẹ́ ìjápọ̀ àmì.
+The script could not run. Details are in lua.log.	A kò lè ṣiṣẹ́ ìwé àṣẹ. Àlàyé wà nínú lua.log.
+Open Bayan here	Ṣí Bayan níbí
+More commands…	Àwọn àṣẹ míì…
+Open the session file	Ṣí fáìlì ìjókòó
+More settings	Ètò púpọ̀ sí i
+Fewer settings	Ètò díẹ̀
+All tabs	Gbogbo táàbù
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Káàbọ̀ sí Bayan. Tẹ ọ̀tún fún àkójọ · Ctrl+Shift+P fún gbogbo àṣẹ · ⚙ fún ètò

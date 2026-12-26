@@ -1,0 +1,353 @@
+# English<TAB>he. One line per string; see src/lang.rs.
+off	כבוי
+alt screen	מסך חלופי
+full	מלא
+scrollback for new panes	היסטוריה לחלוניות חדשות
+shell for new tabs	מעטפת ללשוניות חדשות
+restore tabs on next launch	שחזור לשוניות בהפעלה הבאה
+plugins after restart	תוספים לאחר הפעלה מחדש
+kitty keyboard protocol for new panes	פרוטוקול המקלדת של kitty לחלוניות חדשות
+Takes effect later:	ייכנס לתוקף מאוחר יותר:
+Could not read settings; keeping the last good ones	לא ניתן לקרוא את ההגדרות; ההגדרות התקינות האחרונות נשמרות
+Copy mode: v select · y copy · Esc exit	מצב העתקה: v בחירה · y העתקה · Esc יציאה
+Administrator	מנהל מערכת
+Administrator window	חלון מנהל מערכת
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	התוספים, ההפעלה השמורה, ערכת הנושא של שורת הפקודה והמעטפת והעורך שהוגדרו אינם בשימוש. בורר שורת הפקודה אינו זמין.
+The prompt picker is not available in an administrator window.	בורר שורת הפקודה אינו זמין בחלון מנהל מערכת.
+Group	קבוצה
+Minimize	מזעור
+Maximize	הגדלה
+Close	סגירה
+Previous tab	הלשונית הקודמת
+Next tab	הלשונית הבאה
+New tab	לשונית חדשה
+Shell menu	תפריט מעטפות
+Settings	הגדרות
+Auto	אוטומטי
+Default	ברירת מחדל
+New window	חלון חדש
+Run as administrator	הפעלה כמנהל מערכת
+Close pane	סגירת חלונית
+Search	חיפוש
+Copy selection	העתקת הבחירה
+Select All	בחירת הכול
+Paste	הדבקה
+Split: side by side	פיצול: זה לצד זה
+Pane below	חלונית למטה
+Agent cockpit	לוח סוכנים
+Previous command	הפקודה הקודמת
+Next command	הפקודה הבאה
+Claude mode	מצב Claude
+BiDi mode	מצב BiDi
+Reset keyboard	איפוס מקלדת
+Rename tab	שינוי שם לשונית
+Type to all panes	כתיבה לכל החלוניות
+Zoom pane	הגדלת חלונית
+Equalize pane sizes	השוואת חלוניות
+Copy last output	העתקת הפלט האחרון
+Pause output	השהיית פלט
+Open Quickly	פתיחה מהירה
+Search all tabs	חיפוש בכל הלשוניות
+New group	קבוצה חדשה
+Next group	הקבוצה הבאה
+Previous group	הקבוצה הקודמת
+Copy mode	מצב העתקה
+Search regular expression	חיפוש ביטוי רגולרי
+Copy clean	העתקה ללא עיצוב
+Export pane history	ייצוא היסטוריית החלונית
+Export history with timestamps	ייצוא היסטוריה עם זמנים
+Full screen	מסך מלא
+Clear scrollback	ניקוי היסטוריה
+Reset terminal modes	איפוס מצבי מסוף
+Duplicate tab	שכפול לשונית
+Move tab left	הזזת לשונית שמאלה
+Move tab right	הזזת לשונית ימינה
+Hint jump	קפיצה לקישור
+Open links and files from a non-administrator window	יש לפתוח קישורים וקבצים מחלון ללא הרשאות מנהל
+Scheme not allowed	סכמה לא מותרת
+Contains control characters	מכיל תווי בקרה
+Link is over the limit	הקישור ארוך מדי
+Empty link	קישור ריק
+File path not accepted	נתיב הקובץ לא התקבל
+Could not open the editor	לא ניתן לפתוח את העורך
+File not found	הקובץ לא נמצא
+File is not on a local disk	הקובץ אינו בדיסק מקומי
+Check the host	יש לבדוק את המארח
+Check before opening	יש לבדוק לפני הפתיחה
+Link refused	הקישור נדחה
+Enter opens · Esc closes	Enter פותח · Esc סוגר
+Enter closes · Esc closes	Enter סוגר · Esc סוגר
+Run a Lua script	הרצת סקריפט Lua
+bytes	בתים
+invalid pattern	תבנית לא תקינה
+no matches	אין התאמות
+Session file was corrupt; backed up and started fresh	קובץ ההפעלה היה פגום; נשמר עותק והתחלנו מחדש
+Unzoom pane	שחזור גודל החלונית
+Stop typing to all panes	הפסקת כתיבה לכל החלוניות
+New tab with shell…	לשונית חדשה עם מעטפת…
+default	ברירת מחדל
+SSH identity	זהות SSH
+SSH identity…	זהות SSH…
+current	נוכחית
+no key pairs in ~/.ssh	אין זוגות מפתחות ב־~/.ssh
+Default identity (agent / config)	זהות ברירת מחדל (סוכן / תצורה)
+Open ~/.ssh/config — add a Host line	פתיחת ~/.ssh/config — יש להוסיף שורת Host
+Open config.json — the ssh_hosts list	פתיחת config.json — הרשימה ssh_hosts
+Add a host now… — saved to config.json	הוספת מארח עכשיו… — נשמר ב־config.json
+Back to the folder name	חזרה לשם התיקייה
+Back to the group number	חזרה למספר הקבוצה
+Move tab to a new group	העברת לשונית לקבוצה חדשה
+Rename group	שינוי שם קבוצה
+Plugin	תוסף
+Snippets	קטעי טקסט
+Browse files (SFTP)	עיון בקבצים (SFTP)
+Port forwards	הפניות יציאות
+A plugin wants to type text	תוסף רוצה להקליד טקסט
+Clipboard is empty — copy some text first	הלוח ריק — יש להעתיק טקסט תחילה
+Pinned tab	לשונית נעוצה
+Pinned command	פקודה נעוצה
+Insert Claude command — claude	הוספת פקודת Claude — claude
+Continue Claude conversation — claude --continue	המשך שיחת Claude — claude --continue
+Copy	העתקה
+The settings file changed a value the panel had edited, so the file's value is now in effect.	קובץ ההגדרות שינה ערך שנערך בלוח; הערך שבקובץ תקף עכשיו.
+Home	תיקיית הבית
+Transparency	שקיפות
+Transparency applies after restart	השקיפות חלה לאחר הפעלה מחדש
+Notifications on	ההתראות פועלות
+This is how a finished-command notification looks	כך נראית התראה על פקודה שהסתיימה
+No local folder to search	אין תיקייה מקומית לחיפוש
+Open a pane in a folder first	יש לפתוח תחילה חלונית בתיקייה
+Could not start the search	לא ניתן להתחיל בחיפוש
+No matches	אין התאמות
+Searching…	מחפש…
+More matches — narrow the search	יש התאמות נוספות — יש לצמצם את החיפוש
+Paste history	היסטוריית הדבקות
+Paste transform	המרה והדבקה
+Search project files	חיפוש בקובצי הפרויקט
+Saved layouts	פריסות שמורות
+Telnet connect…	חיבור Telnet…
+Open folder	פתיחת תיקייה
+History	היסטוריה
+Save as	שמירה בשם
+Could not start the shell	לא ניתן להפעיל את המעטפת
+Insert a snippet from the palette	הוספת קטע מהלוח
+Insert from paste history	הוספה מהיסטוריית ההדבקות
+Insert a command from the palette	הוספת פקודה מהלוח
+Could not open a new window	לא ניתן לפתוח חלון חדש
+A shortcut needs Ctrl, Alt or an F key	קיצור צריך Ctrl, Alt או מקש F
+Settings are not saved from an administrator window.	הגדרות אינן נשמרות מחלון מנהל מערכת.
+Could not save settings	לא ניתן לשמור את ההגדרות
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	יש לתקן את config.json. Bayan שומר את ההגדרות התקינות האחרונות ויטען את הקובץ מחדש כשיהיה תקין.
+Could not load settings	לא ניתן לטעון את ההגדרות
+idle	לא פעיל
+panes	חלונית
+No saved snippets	אין קטעים שמורים
+Add a snippet in config.json	יש להוסיף קטע ב־config.json
+No paste history yet	עדיין אין היסטוריית הדבקות
+Paste some text first and it is remembered here	טקסט שיודבק יישמר כאן
+Paste transform failed	ההמרה נכשלה
+No saved hosts	אין מארחים שמורים
+Add a host in the SSH menu first	יש להוסיף תחילה מארח בתפריט SSH
+That host name was rejected	שם המארח הזה נדחה
+The identity file is missing	קובץ הזהות חסר
+…working	…פועל
+.. (up)	.. (למעלה)
+Refresh	רענון
+Upload file…	העלאת קובץ…
+No local folder known	התיקייה המקומית אינה ידועה
+Open a folder in the pane first	יש לפתוח תחילה תיקייה בחלונית
+That file name was rejected	שם הקובץ הזה נדחה
+That file does not exist	הקובץ הזה אינו קיים
+Could not find the SFTP client	לקוח SFTP לא נמצא
+The client comes from the system directory	הלקוח מגיע מתיקיית המערכת
+Timed out (30 s)	הזמן תם (30 שניות)
+Could not start the SFTP run	לא ניתן להפעיל SFTP
+The connection failed	החיבור נכשל
+SFTP failed	SFTP נכשל
+Downloaded	הורד
+Uploaded	הועלה
+That forward was rejected	ההפניה הזאת נדחתה
+Could not find the OpenSSH client	לקוח OpenSSH לא נמצא
+Could not start the forward	לא ניתן להפעיל את ההפניה
+Edit forwards in config.json	יש לערוך הפניות ב־config.json
+Could not find the home folder	תיקיית הבית לא נמצאה
+Could not create the SSH config file	לא ניתן ליצור קובץ תצורה של SSH
+Could not locate the session file	קובץ ההפעלה לא נמצא
+Could not open the session file	לא ניתן לפתוח את קובץ ההפעלה
+That identity path was rejected	נתיב הזהות הזה נדחה
+Could not start the connection	לא ניתן להתחיל בחיבור
+No detached sessions	אין הפעלות מנותקות
+timeout	הזמן תם
+Could not save the session	לא ניתן לשמור את ההפעלה
+Command finished	הפקודה הסתיימה
+Bayan — test notification (M19)	Bayan — התראת ניסיון (M19)
+Session	הפעלה
+Allow clipboard read?	לאפשר קריאה של הלוח?
+History saved	ההיסטוריה נשמרה
+Could not export history	לא ניתן לייצא את ההיסטוריה
+Send clipboard text to this pane once; it may reach a remote host.	שליחת טקסט הלוח לחלונית הזאת פעם אחת; הוא עשוי להגיע למארח מרוחק.
+Clipboard too large	הלוח גדול מדי
+Limit is 64 KiB; nothing was sent.	המגבלה היא 64 KiB; דבר לא נשלח.
+ — scroll to the end	 — יש לגלול עד הסוף
+Could not approve the script	לא ניתן לאשר את הסקריפט
+Lua did not run	Lua לא רץ
+The connection dropped	החיבור נותק
+Delete	מחיקה
+Save current layout…	שמירת הפריסה הנוכחית…
+Edit before sending	עריכה לפני שליחה
+Enter send · Esc back · Shift+Enter new line	Enter שליחה · Esc חזרה · Shift+Enter שורה חדשה
+Run this Lua script?	להריץ את סקריפט Lua הזה?
+Reconnect SSH?	להתחבר מחדש ל־SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter אישור · Esc ביטול · Ctrl+E עריכה
+Bayan — trigger	Bayan — מפעיל
+Forward ended	ההפניה הסתיימה
+Could not send input	לא ניתן לשלוח את הקלט
+Bayan — alert	Bayan — אזהרה
+Reconnecting	מתחבר מחדש
+No editor under Program Files	אין עורך ב־Program Files
+Bayan could not run	לא ניתן להפעיל את Bayan
+Control API	ממשק שליטה (Control API)
+Detach session	ניתוק הפעלה
+Reconnect	התחברות מחדש
+End session	סיום הפעלה
+Base64 encode	קידוד ל־Base64
+Base64 decode	פענוח Base64
+PowerShell single-quote	מירכאות יחידות של PowerShell
+POSIX single-quote	מירכאות יחידות של POSIX
+JSON string escape	המרה למחרוזת JSON
+Invalid Base64 text	טקסט Base64 לא תקין
+The decoded bytes are not UTF-8 text	הבתים שפוענחו אינם טקסט UTF-8
+Appearance	מראה
+Behavior	התנהגות
+Notifications	התראות
+System	מערכת
+Theme	ערכת נושא
+Font	גופן
+Font size	גודל גופן
+Arabic font	גופן ערבי
+Cursor	סמן
+Cursor blink	הבהוב סמן
+Scrollback (new tabs)	היסטוריה (לשוניות חדשות)
+Padding	שוליים פנימיים
+Window opacity	אטימות החלון
+Copy on select	העתקה בעת בחירה
+Ligatures	ליגטורות
+Bell	פעמון
+Notify when commands finish	הודעה בסיום פקודות
+Shell (new tabs)	מעטפת (לשוניות חדשות)
+Hide the bar with one tab	הסתרת הסרגל כשיש לשונית אחת
+Confirm close while a command runs	אישור סגירה כשפקודה רצה
+Scroll speed	מהירות גלילה
+Trim trailing space on copy	הסרת רווחים בסוף בעת העתקה
+Large-paste warn limit	סף אזהרת הדבקה
+New tab position	מיקום לשונית חדשה
+Startup mode	מצב הפעלה
+Always on top	תמיד למעלה
+Dim inactive panes	עמעום חלוניות לא פעילות
+Cursor thickness	עובי סמן
+Cursor color	צבע סמן
+Unfocused cursor	סמן ללא מיקוד
+Pane border thickness	עובי מסגרת החלונית
+Startup directory	תיקיית התחלה
+Middle-click paste	הדבקה בלחיצה אמצעית
+Hide mouse while typing	הסתרת העכבר בהקלדה
+Bold as bright	מודגש בצבעים בהירים
+Minimum contrast	ניגודיות מזערית
+Alt-screen scroll	גלילה במסך החלופי
+Focus follows mouse	המיקוד עוקב אחר העכבר
+Startup columns	עמודות בהפעלה
+Startup rows	שורות בהפעלה
+Tab title	כותרת לשונית
+Line height	גובה שורה
+Bold weight	עובי הדגשה
+Digit shaping	צורת הספרות
+System theme	ערכת המערכת
+No results · Esc close	אין תוצאות · Esc סגירה
+End	בסוף
+After current	אחרי הנוכחית
+Normal	רגיל
+Maximized	מוגדל
+Fullscreen	מסך מלא
+None	ללא
+Hollow	חלול
+Folder	תיקייה
+Command	פקודה
+Shell	מעטפת
+Arabic	ערביות
+Context	לפי הקשר
+Shortcuts	קיצורים
+Search settings…	חיפוש בהגדרות…
+Silent	שקט
+Sound	צליל
+Alert	אזהרה
+Click to change · Esc closes	לחיצה לשינוי · Esc סוגר
+Search…	חיפוש…
+Press the new shortcut…	יש ללחוץ על הקיצור החדש…
+Enter change · Delete default · Esc close	Enter שינוי · Delete ברירת מחדל · Esc סגירה
+Command palette	לוח פקודות
+Search for a command or shell…	חיפוש פקודה או מעטפת…
+Prompt style — live preview	סגנון שורת הפקודה — תצוגה מקדימה חיה
+(could not render)	(לא ניתן להציג)
+Enter apply · ↑↓ move · Esc close	Enter החלה · ↑↓ תנועה · Esc סגירה
+Closing stops the running commands.	סגירה עוצרת את הפקודות הרצות.
+Close · Enter	סגירה · Enter
+Keep · Esc	השארה · Esc
+Enter or Esc closes	Enter או Esc סוגר
+Enter confirm   ·   Esc cancel	Enter אישור   ·   Esc ביטול
+Tabs	לשוניות
+Pane	חלונית
+Menu	תפריט
+New output	פלט חדש
+Confirm paste	אישור הדבקה
+Command failed	הפקודה נכשלה
+Command ended	הפקודה הסתיימה
+Long output; review the document to read it	פלט ארוך; אפשר לקרוא אותו במסמך
+PowerShell (fast)	PowerShell (מהיר)
+Open SSH	פתיחת SSH
+Contains Enter	מכיל Enter
+Contains Enter and control characters	מכיל Enter ותווי בקרה
+Text is over the limit	הטקסט חורג מהמגבלה
+Not at the prompt	לא בשורת הפקודה
+A full-screen program is running	תוכנית במסך מלא פועלת
+Dark	כהה
+Light	בהירה
+Alert from the program	אזהרה מהתוכנית
+Green	ירוק
+Cyan	ציאן
+Red	אדום
+Yellow	צהוב
+Magenta	מגנטה
+Orange	כתום
+White	לבן
+BiDi mode: {which}	מצב BiDi: {which}
+Add “{token}” and connect	הוספת “{token}” והתחברות
+Telnet to {token}	Telnet אל {token}
+Upload “{path}”	העלאת “{path}”
+Name the tab “{name}”	מתן השם “{name}” ללשונית
+Name the group “{name}”	מתן השם “{name}” לקבוצה
+Move tab to “{label}”	העברת לשונית אל “{label}”
+ — goes to {n} panes	 — נשלח אל {n} חלוניות
+“{name}” already uses this shortcut	“{name}” כבר משתמש בקיצור הזה
+{n} results · Enter run · ↑↓ move · Esc close	{n} תוצאות · Enter הרצה · ↑↓ תנועה · Esc סגירה
+Paste {lines} ({chars})?	להדביק {lines} שורות ({chars} תווים)?
+Pane {n}	חלונית {n}
+“{cmd}” is still running — close the pane?	“{cmd}” עדיין רץ — לסגור את החלונית?
+{n} command(s) still running — close the tab?	{n} פקודות עדיין רצות — לסגור את הלשונית?
+{n} command(s) still running — close Bayan?	{n} פקודות עדיין רצות — לסגור את Bayan?
+exit code {n}	קוד יציאה {n}
+no exit code	אין קוד יציאה
+… {n} earlier lines	… {n} שורות קודמות
+The file changed and needs approval again.	הקובץ השתנה ודורש אישור מחדש.
+Lua scripts and plugins are off because this window runs as administrator.	סקריפטים ותוספים של Lua כבויים כי החלון רץ כמנהל מערכת.
+The script went over its time or instruction limit.	הסקריפט חרג ממגבלת הזמן או ההוראות.
+The script went over its memory limit.	הסקריפט חרג ממגבלת הזיכרון.
+The script has a syntax error.	יש בסקריפט שגיאת תחביר.
+A symbolic link will not be run.	קישור סמלי לא יורץ.
+The script could not run. Details are in lua.log.	לא ניתן להריץ את הסקריפט. הפרטים ב־lua.log.
+Open Bayan here	פתיחת Bayan כאן
+More commands…	פקודות נוספות…
+Open the session file	פתיחת קובץ ההפעלה
+More settings	הגדרות נוספות
+Fewer settings	פחות הגדרות
+All tabs	כל הלשוניות
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ברוכים הבאים אל Bayan. לחיצה ימנית לתפריט · Ctrl+Shift+P לכל הפקודות · ⚙ להגדרות

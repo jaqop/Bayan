@@ -1,0 +1,353 @@
+# English<TAB>kok. One line per string; see src/lang.rs.
+off	बंद
+alt screen	पर्यायी पडदो
+full	पुराय
+scrollback for new panes	नव्या पॅनांचो इतिहास
+shell for new tabs	नव्या टॅबांचें शेल
+restore tabs on next launch	फुडल्या सुरवातेक टॅब परत हाडप
+plugins after restart	परत सुरू केल्या उपरांत प्लगीन
+kitty keyboard protocol for new panes	नव्या पॅनां खातीर kitty कीबोर्ड प्रोटोकॉल
+Takes effect later:	उपरांत लागू जातलें:
+Could not read settings; keeping the last good ones	मांडणी वाचूंक जाली ना; निमाणी बरोबर मांडणी सांबाळ्ळ्या
+Copy mode: v select · y copy · Esc exit	नक्कल मोड: v वेंचात · y नक्कल करात · Esc भायर सरात
+Administrator	प्रशासक
+Administrator window	प्रशासक विंडो
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	प्लगीन, सांबाळिल्लें सत्र, प्रॉम्प्ट थीम आनी थारायिल्लें शेल आनी संपादक वापरनात. प्रॉम्प्ट निवड उपलब्ध ना.
+The prompt picker is not available in an administrator window.	प्रशासक विंडोंत प्रॉम्प्ट निवड उपलब्ध ना.
+Group	चोमो
+Minimize	ल्हान करात
+Maximize	व्हड करात
+Close	बंद करात
+Previous tab	फाटलो टॅब
+Next tab	फुडलो टॅब
+New tab	नवो टॅब
+Shell menu	शेल मेनू
+Settings	मांडणी
+Auto	आपोआप
+Default	मूळ
+New window	नवी विंडो
+Run as administrator	प्रशासक म्हणून चलयात
+Close pane	पॅन बंद करात
+Search	सोदात
+Copy selection	वेंचिल्लें नक्कल करात
+Select All	सगळें वेंचात
+Paste	दसयात
+Split: side by side	विभागणी: कुशीक कूस
+Pane below	सकयल पॅन
+Agent cockpit	एजंट फळो
+Previous command	फाटली आज्ञा
+Next command	फुडली आज्ञा
+Claude mode	Claude मोड
+BiDi mode	BiDi मोड
+Reset keyboard	कीबोर्ड परत थारायात
+Rename tab	टॅबाचें नांव बदलात
+Type to all panes	सगळ्या पॅनांत बरयात
+Zoom pane	पॅन व्हड करात
+Equalize pane sizes	पॅनां समान करात
+Copy last output	निमाणें आउटपुट नक्कल करात
+Pause output	आउटपुट थांबयात
+Open Quickly	बेगीन उगडात
+Search all tabs	सगळ्या टॅबांनी सोदात
+New group	नवो चोमो
+Next group	फुडलो चोमो
+Previous group	फाटलो चोमो
+Copy mode	नक्कल मोड
+Search regular expression	regex वरवीं सोदात
+Copy clean	स्वरूपा बगर नक्कल करात
+Export pane history	पॅनाचो इतिहास निर्यात करात
+Export history with timestamps	वेळा सयत इतिहास निर्यात करात
+Full screen	पुराय पडदो
+Clear scrollback	इतिहास पुसात
+Reset terminal modes	टर्मिनल मोड परत थारायात
+Duplicate tab	टॅबाची प्रत करात
+Move tab left	टॅब दावेकडेन व्हरात
+Move tab right	टॅब उजवेकडेन व्हरात
+Hint jump	लिंकाचेर वचात
+Open links and files from a non-administrator window	प्रशासक हक्क नाशिल्ले विंडोंतल्यान लिंको आनी फायली उगडात
+Scheme not allowed	ह्या प्रकाराक परवानगी ना
+Contains control characters	नियंत्रण अक्षरां आसात
+Link is over the limit	लिंक खूब लांब आसा
+Empty link	रिती लिंक
+File path not accepted	फायलीची वाट मान्य जाली ना
+Could not open the editor	संपादक उगडूंक जालो ना
+File not found	फायल मेळ्ळी ना
+File is not on a local disk	फायल थळाव्या डिस्काचेर ना
+Check the host	होस्ट तपासात
+Check before opening	उगडचे पयलीं तपासात
+Link refused	लिंक न्हयकारली
+Enter opens · Esc closes	Enter उगडटा · Esc बंद करता
+Enter closes · Esc closes	Enter बंद करता · Esc बंद करता
+Run a Lua script	Lua स्क्रिप्ट चलयात
+bytes	बायट
+invalid pattern	अवैध नमुनो
+no matches	कांयच जुळना
+Session file was corrupt; backed up and started fresh	सत्र फायल इबाडिल्ली; प्रत दवरून नव्यान सुरवात केली
+Unzoom pane	पॅनाचो आकार परत हाडात
+Stop typing to all panes	सगळ्या पॅनांनी बरोवप थांबयात
+New tab with shell…	ह्या शेला वांगडा नवो टॅब…
+default	मूळ
+SSH identity	SSH वळख
+SSH identity…	SSH वळख…
+current	सद्याचें
+no key pairs in ~/.ssh	~/.ssh त चावयांची जोडी ना
+Default identity (agent / config)	मूळ वळख (एजंट / संरचना)
+Open ~/.ssh/config — add a Host line	~/.ssh/config उगडात — Host वळ जोडात
+Open config.json — the ssh_hosts list	config.json उगडात — ssh_hosts वळेरी
+Add a host now… — saved to config.json	आतां होस्ट जोडात… — config.json त सांबाळटा
+Back to the folder name	फोल्डराच्या नांवाचेर परत
+Back to the group number	चोम्याच्या क्रमांकाचेर परत
+Move tab to a new group	टॅब नव्या चोम्यांत व्हरात
+Rename group	चोम्याचें नांव बदलात
+Plugin	प्लगीन
+Snippets	मजकूर कुडके
+Browse files (SFTP)	फायली पळयात (SFTP)
+Port forwards	पोर्ट फुडें धाडप
+A plugin wants to type text	प्लगीनाक मजकूर बरोवपाचो आसा
+Clipboard is empty — copy some text first	क्लिपबोर्ड रितो आसा — पयलीं मजकूर नक्कल करात
+Pinned tab	पिन केल्लो टॅब
+Pinned command	पिन केल्ली आज्ञा
+Insert Claude command — claude	Claude आज्ञा घालात — claude
+Continue Claude conversation — claude --continue	Claude संवाद चालू दवरात — claude --continue
+Copy	नक्कल करात
+The settings file changed a value the panel had edited, so the file's value is now in effect.	पॅनलांत संपादन केल्लें मोल मांडणी फायलीन बदल्लें; आतां फायलीचें मोल लागू आसा.
+Home	घर फोल्डर
+Transparency	पारदर्शकताय
+Transparency applies after restart	परत सुरू केल्या उपरांत पारदर्शकताय लागू जाता
+Notifications on	सुचोवण्यो चालू आसात
+This is how a finished-command notification looks	सोंपिल्ले आज्ञेची सुचोवणी अशी दिसता
+No local folder to search	सोदपाक थळावो फोल्डर ना
+Open a pane in a folder first	पयलीं एका फोल्डरांत पॅन उगडात
+Could not start the search	सोद सुरू जालो ना
+No matches	कांयच जुळना
+Searching…	सोदता…
+More matches — narrow the search	आनीक निकाल आसात — सोद अशीर करात
+Paste history	दसयिल्ल्याचो इतिहास
+Paste transform	बदलून दसयात
+Search project files	प्रकल्पाच्या फायलींनी सोदात
+Saved layouts	सांबाळिल्ली मांडावळ
+Telnet connect…	Telnet जोडणी…
+Open folder	फोल्डर उगडात
+History	इतिहास
+Save as	ह्या नांवान सांबाळात
+Could not start the shell	शेल सुरू जालें ना
+Insert a snippet from the palette	पॅलेटांतल्यान कुडको घालात
+Insert from paste history	दसयिल्ल्या इतिहासांतल्यान घालात
+Insert a command from the palette	पॅलेटांतल्यान आज्ञा घालात
+Could not open a new window	नवी विंडो उगडूंक जाली ना
+A shortcut needs Ctrl, Alt or an F key	शॉर्टकटाक Ctrl, Alt वा F की जाय
+Settings are not saved from an administrator window.	प्रशासक विंडोंतल्यान मांडणी सांबाळना.
+Could not save settings	मांडणी सांबाळूंक जाली ना
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json सारकें करात. Bayan निमाणी बरोबर मांडणी दवरता आनी फायल बरोबर जातकच परत लोड करतलें.
+Could not load settings	मांडणी लोड जाली ना
+idle	निवांत
+panes	पॅन
+No saved snippets	सांबाळिल्ले कुडके नात
+Add a snippet in config.json	config.json त कुडको जोडात
+No paste history yet	अजून दसयिल्ल्याचो इतिहास ना
+Paste some text first and it is remembered here	मजकूर दसयात, तो हांगा याद दवरतले
+Paste transform failed	बदलप फसलें
+No saved hosts	सांबाळिल्ले होस्ट नात
+Add a host in the SSH menu first	पयलीं SSH मेनूंत होस्ट जोडात
+That host name was rejected	तें होस्ट नांव न्हयकारलें
+The identity file is missing	वळख फायल ना
+…working	…चालू आसा
+.. (up)	.. (वयर)
+Refresh	ताजें करात
+Upload file…	फायल अपलोड करात…
+No local folder known	थळावो फोल्डर खबर ना
+Open a folder in the pane first	पयलीं पॅनांत फोल्डर उगडात
+That file name was rejected	तें फायल नांव न्हयकारलें
+That file does not exist	ती फायल अस्तित्वांत ना
+Could not find the SFTP client	SFTP क्लायंट मेळ्ळो ना
+The client comes from the system directory	क्लायंट प्रणाली फोल्डरांतल्यान येता
+Timed out (30 s)	वेळ सोंपलो (30 से)
+Could not start the SFTP run	SFTP सुरू जालें ना
+The connection failed	जोडणी फसली
+SFTP failed	SFTP फसलें
+Downloaded	डाउनलोड जालें
+Uploaded	अपलोड जालें
+That forward was rejected	तें फुडें धाडप न्हयकारलें
+Could not find the OpenSSH client	OpenSSH क्लायंट मेळ्ळो ना
+Could not start the forward	फुडें धाडप सुरू जालें ना
+Edit forwards in config.json	config.json त फुडें धाडप संपादन करात
+Could not find the home folder	घर फोल्डर मेळ्ळो ना
+Could not create the SSH config file	SSH संरचना फायल तयार जाली ना
+Could not locate the session file	सत्र फायल मेळ्ळी ना
+Could not open the session file	सत्र फायल उगडूंक जाली ना
+That identity path was rejected	ती वळख वाट न्हयकारली
+Could not start the connection	जोडणी सुरू जाली ना
+No detached sessions	वेगळीं केल्लीं सत्रां नात
+timeout	वेळ सोंपलो
+Could not save the session	सत्र सांबाळूंक जालें ना
+Command finished	आज्ञा पुराय जाली
+Bayan — test notification (M19)	Bayan — चांचणी सुचोवणी (M19)
+Session	सत्र
+Allow clipboard read?	क्लिपबोर्ड वाचपाक परवानगी दिवची?
+History saved	इतिहास सांबाळ्ळो
+Could not export history	इतिहास निर्यात जालो ना
+Send clipboard text to this pane once; it may reach a remote host.	क्लिपबोर्डाचो मजकूर एक फावट ह्या पॅनाक धाडात; तो पयसुल्ल्या होस्टाक पावूं येता.
+Clipboard too large	क्लिपबोर्ड खूब व्हड आसा
+Limit is 64 KiB; nothing was sent.	मर्यादा 64 KiB; कांयच धाडलें ना.
+ — scroll to the end	 — शेवटा मेरेन स्क्रोल करात
+Could not approve the script	स्क्रिप्ट मान्य करूंक जाली ना
+Lua did not run	Lua चल्लें ना
+The connection dropped	जोडणी तुटली
+Delete	काडून उडयात
+Save current layout…	सद्याची मांडावळ सांबाळात…
+Edit before sending	धाडचे पयलीं संपादन
+Enter send · Esc back · Shift+Enter new line	Enter धाडात · Esc फाटीं · Shift+Enter नवी वळ
+Run this Lua script?	ही Lua स्क्रिप्ट चलोवची?
+Reconnect SSH?	SSH परत जोडचें?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter निश्चित · Esc रद्द · Ctrl+E संपादन
+Bayan — trigger	Bayan — ट्रिगर
+Forward ended	फुडें धाडप सोंपलें
+Could not send input	इनपुट धाडूंक जालें ना
+Bayan — alert	Bayan — शिटकावणी
+Reconnecting	परत जोडटा
+No editor under Program Files	Program Files त संपादक ना
+Bayan could not run	Bayan सुरू जालें ना
+Control API	नियंत्रण इंटरफेस (Control API)
+Detach session	सत्र वेगळें करात
+Reconnect	परत जोडात
+End session	सत्र सोंपयात
+Base64 encode	Base64 त एन्कोड
+Base64 decode	Base64 डीकोड
+PowerShell single-quote	PowerShell एकेरी अवतरणां
+POSIX single-quote	POSIX एकेरी अवतरणां
+JSON string escape	JSON स्ट्रिंगांत बदलात
+Invalid Base64 text	अवैध Base64 मजकूर
+The decoded bytes are not UTF-8 text	डीकोड केल्लीं बायटां UTF-8 मजकूर न्हय
+Appearance	रूप
+Behavior	वागणूक
+Notifications	सुचोवण्यो
+System	प्रणाली
+Theme	थीम
+Font	फॉन्ट
+Font size	फॉन्टाचो आकार
+Arabic font	अरबी फॉन्ट
+Cursor	कर्सर
+Cursor blink	कर्सर लुकलुकप
+Scrollback (new tabs)	इतिहास (नवे टॅब)
+Padding	भितरली सुवात
+Window opacity	विंडोची अपारदर्शकताय
+Copy on select	वेंचतना नक्कल करात
+Ligatures	जोडाक्षरां
+Bell	घांट
+Notify when commands finish	आज्ञा सोंपतकच कळयात
+Shell (new tabs)	शेल (नवे टॅब)
+Hide the bar with one tab	एकूच टॅब आसल्यार पटी लिपयात
+Confirm close while a command runs	आज्ञा चालू आसतना बंद निश्चित करात
+Scroll speed	स्क्रोलाची गती
+Trim trailing space on copy	नक्कल करतना शेवटची रिती सुवात काडात
+Large-paste warn limit	दसोवप शिटकावणीची मर्यादा
+New tab position	नव्या टॅबाची सुवात
+Startup mode	सुरवातेचो मोड
+Always on top	सदांच वयर
+Dim inactive panes	निश्क्रिय पॅनां मंद करात
+Cursor thickness	कर्सराची दाटाय
+Cursor color	कर्सराचो रंग
+Unfocused cursor	फोकसा बगर कर्सर
+Pane border thickness	पॅनाच्या कांठाची दाटाय
+Startup directory	सुरवातेचो फोल्डर
+Middle-click paste	मदल्या बटणान दसयात
+Hide mouse while typing	बरयतना माउस लिपयात
+Bold as bright	दाट अक्षरां उजळ रंगांनी
+Minimum contrast	उण्यांत उणो कॉन्ट्रास्ट
+Alt-screen scroll	पर्यायी पडद्यार स्क्रोल
+Focus follows mouse	फोकस माउसा फाटल्यान
+Startup columns	सुरवातेक स्तंभ
+Startup rows	सुरवातेक वळी
+Tab title	टॅबाचो माथाळो
+Line height	वळीची ऊंचाय
+Bold weight	दाट अक्षरांची दाटाय
+Digit shaping	आंकड्यांचो आकार
+System theme	प्रणाली थीम
+No results · Esc close	निकाल ना · Esc बंद
+End	शेवटाक
+After current	सद्याच्या उपरांत
+Normal	सादें
+Maximized	व्हड
+Fullscreen	पुराय पडदो
+None	कांयच ना
+Hollow	पोकळ
+Folder	फोल्डर
+Command	आज्ञा
+Shell	शेल
+Arabic	अरबी
+Context	संदर्भ
+Shortcuts	शॉर्टकट
+Search settings…	मांडणी सोदात…
+Silent	ओगी
+Sound	आवाज
+Alert	शिटकावणी
+Click to change · Esc closes	बदलपाक क्लिक करात · Esc बंद करता
+Search…	सोदात…
+Press the new shortcut…	नवो शॉर्टकट दामात…
+Enter change · Delete default · Esc close	Enter बदलात · Delete मूळ · Esc बंद
+Command palette	आज्ञा पॅलेट
+Search for a command or shell…	आज्ञा वा शेल सोदात…
+Prompt style — live preview	प्रॉम्प्ट शैली — थेट पूर्वदर्शन
+(could not render)	(दाखोवूंक जालें ना)
+Enter apply · ↑↓ move · Esc close	Enter लागू · ↑↓ हालचाल · Esc बंद
+Closing stops the running commands.	बंद केल्यार चालू आशिल्ल्यो आज्ञा थांबतात.
+Close · Enter	बंद करात · Enter
+Keep · Esc	दवरात · Esc
+Enter or Esc closes	Enter वा Esc बंद करता
+Enter confirm   ·   Esc cancel	Enter निश्चित   ·   Esc रद्द
+Tabs	टॅब
+Pane	पॅन
+Menu	मेनू
+New output	नवें आउटपुट
+Confirm paste	दसोवप निश्चित करात
+Command failed	आज्ञा फसली
+Command ended	आज्ञा सोंपली
+Long output; review the document to read it	लांब आउटपुट; तें दस्तऐवजांत वाचात
+PowerShell (fast)	PowerShell (बेगीन)
+Open SSH	SSH उगडात
+Contains Enter	Enter आसा
+Contains Enter and control characters	Enter आनी नियंत्रण अक्षरां आसात
+Text is over the limit	मजकूर मर्यादे परस चड आसा
+Not at the prompt	प्रॉम्प्टाचेर ना
+A full-screen program is running	पुराय पडद्याची कार्यावळ चालू आसा
+Dark	काळोखी
+Light	उजळ
+Alert from the program	कार्यावळीची शिटकावणी
+Green	पाचवो
+Cyan	निळसर पाचवो
+Red	तांबडो
+Yellow	हळदुवो
+Magenta	मजेंटा
+Orange	नारंगी
+White	धवो
+BiDi mode: {which}	BiDi मोड: {which}
+Add “{token}” and connect	“{token}” जोडून संपर्क करात
+Telnet to {token}	{token} क Telnet
+Upload “{path}”	“{path}” अपलोड करात
+Name the tab “{name}”	टॅबाक “{name}” नांव दियात
+Name the group “{name}”	चोम्याक “{name}” नांव दियात
+Move tab to “{label}”	टॅब “{label}” हांगा व्हरात
+ — goes to {n} panes	 — {n} पॅनांक वता
+“{name}” already uses this shortcut	“{name}” हो शॉर्टकट पयलींच वापरता
+{n} results · Enter run · ↑↓ move · Esc close	{n} निकाल · Enter चलयात · ↑↓ हालचाल · Esc बंद
+Paste {lines} ({chars})?	{lines} वळी ({chars} अक्षरां) दसोवच्यो?
+Pane {n}	पॅन {n}
+“{cmd}” is still running — close the pane?	“{cmd}” अजून चालू आसा — पॅन बंद करचें?
+{n} command(s) still running — close the tab?	{n} आज्ञा अजून चालू आसात — टॅब बंद करचो?
+{n} command(s) still running — close Bayan?	{n} आज्ञा अजून चालू आसात — Bayan बंद करचें?
+exit code {n}	भायर सरपाचो कोड {n}
+no exit code	भायर सरपाचो कोड ना
+… {n} earlier lines	… फाटल्यो {n} वळी
+The file changed and needs approval again.	फायल बदल्ल्या आनी परत मान्यताय जाय.
+Lua scripts and plugins are off because this window runs as administrator.	ही विंडो प्रशासक म्हणून चलता देखून Lua स्क्रिप्ट आनी प्लगीन बंद आसात.
+The script went over its time or instruction limit.	स्क्रिप्टीन वेळ वा सुचोवण्यांची मर्यादा हुपली.
+The script went over its memory limit.	स्क्रिप्टीन मेमरीची मर्यादा हुपली.
+The script has a syntax error.	स्क्रिप्टींत वाक्यरचणूक चूक आसा.
+A symbolic link will not be run.	प्रतीकात्मक लिंक चलोवचे नात.
+The script could not run. Details are in lua.log.	स्क्रिप्ट चलोवंक जाली ना. तपशील lua.log त आसा.
+Open Bayan here	Bayan हांगा उगडात
+More commands…	आनीक आज्ञा…
+Open the session file	सत्र फायल उगडात
+More settings	चड मांडणी
+Fewer settings	उणी मांडणी
+All tabs	सगळे टॅब
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan त येवकार. मेनू खातीर उजवो क्लिक · सगळ्या आज्ञां खातीर Ctrl+Shift+P · मांडणी खातीर ⚙

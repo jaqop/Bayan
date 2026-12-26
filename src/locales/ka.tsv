@@ -1,0 +1,353 @@
+# English<TAB>ka. One line per string; see src/lang.rs.
+off	გამორთული
+alt screen	ალტერნატიული ეკრანი
+full	სრული
+scrollback for new panes	ახალი პანელების ისტორია
+shell for new tabs	ახალი ჩანართების გარსი
+restore tabs on next launch	ჩანართების აღდგენა შემდეგ გაშვებაზე
+plugins after restart	დანამატები ხელახლა გაშვების შემდეგ
+kitty keyboard protocol for new panes	kitty კლავიატურის პროტოკოლი ახალი პანელებისთვის
+Takes effect later:	მოგვიანებით ამოქმედდება:
+Could not read settings; keeping the last good ones	პარამეტრების წაკითხვა ვერ მოხერხდა; რჩება ბოლო სწორი
+Copy mode: v select · y copy · Esc exit	კოპირების რეჟიმი: v მონიშვნა · y კოპირება · Esc გასვლა
+Administrator	ადმინისტრატორი
+Administrator window	ადმინისტრატორის ფანჯარა
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	დანამატები, შენახული სესია, მოსაწვევის თემა და მითითებული გარსი და რედაქტორი არ გამოიყენება. მოსაწვევის ამრჩევი მიუწვდომელია.
+The prompt picker is not available in an administrator window.	მოსაწვევის ამრჩევი მიუწვდომელია ადმინისტრატორის ფანჯარაში.
+Group	ჯგუფი
+Minimize	ჩაკეცვა
+Maximize	გადიდება
+Close	დახურვა
+Previous tab	წინა ჩანართი
+Next tab	შემდეგი ჩანართი
+New tab	ახალი ჩანართი
+Shell menu	გარსების მენიუ
+Settings	პარამეტრები
+Auto	ავტომატური
+Default	ნაგულისხმევი
+New window	ახალი ფანჯარა
+Run as administrator	ადმინისტრატორად გაშვება
+Close pane	პანელის დახურვა
+Search	ძებნა
+Copy selection	მონიშნულის კოპირება
+Select All	ყველას მონიშვნა
+Paste	ჩასმა
+Split: side by side	გაყოფა: გვერდიგვერდ
+Pane below	პანელი ქვემოთ
+Agent cockpit	აგენტების დაფა
+Previous command	წინა ბრძანება
+Next command	შემდეგი ბრძანება
+Claude mode	Claude რეჟიმი
+BiDi mode	BiDi რეჟიმი
+Reset keyboard	კლავიატურის ჩამოყრა
+Rename tab	ჩანართის გადარქმევა
+Type to all panes	ყველა პანელში წერა
+Zoom pane	პანელის გადიდება
+Equalize pane sizes	პანელების გათანაბრება
+Copy last output	ბოლო გამონატანის კოპირება
+Pause output	გამონატანის შეჩერება
+Open Quickly	სწრაფი გახსნა
+Search all tabs	ყველა ჩანართში ძებნა
+New group	ახალი ჯგუფი
+Next group	შემდეგი ჯგუფი
+Previous group	წინა ჯგუფი
+Copy mode	კოპირების რეჟიმი
+Search regular expression	რეგულარული გამოსახულების ძებნა
+Copy clean	კოპირება ფორმატის გარეშე
+Export pane history	პანელის ისტორიის ექსპორტი
+Export history with timestamps	ისტორიის ექსპორტი დროით
+Full screen	სრული ეკრანი
+Clear scrollback	ისტორიის გასუფთავება
+Reset terminal modes	ტერმინალის რეჟიმების ჩამოყრა
+Duplicate tab	ჩანართის დუბლირება
+Move tab left	ჩანართის მარცხნივ გადატანა
+Move tab right	ჩანართის მარჯვნივ გადატანა
+Hint jump	ბმულზე გადასვლა
+Open links and files from a non-administrator window	ბმულები და ფაილები გახსენით ადმინისტრატორის უფლებების გარეშე ფანჯრიდან
+Scheme not allowed	დაუშვებელი სქემა
+Contains control characters	შეიცავს მართვის სიმბოლოებს
+Link is over the limit	ბმული ძალიან გრძელია
+Empty link	ცარიელი ბმული
+File path not accepted	ფაილის ბილიკი არ იქნა მიღებული
+Could not open the editor	რედაქტორის გახსნა ვერ მოხერხდა
+File not found	ფაილი ვერ მოიძებნა
+File is not on a local disk	ფაილი ლოკალურ დისკზე არ არის
+Check the host	შეამოწმეთ ჰოსტი
+Check before opening	შეამოწმეთ გახსნამდე
+Link refused	ბმული უარყოფილია
+Enter opens · Esc closes	Enter ხსნის · Esc ხურავს
+Enter closes · Esc closes	Enter ხურავს · Esc ხურავს
+Run a Lua script	Lua სკრიპტის გაშვება
+bytes	ბაიტი
+invalid pattern	არასწორი შაბლონი
+no matches	დამთხვევა არ არის
+Session file was corrupt; backed up and started fresh	სესიის ფაილი დაზიანებული იყო; შენახულია ასლი და დაიწყო თავიდან
+Unzoom pane	პანელის ზომის აღდგენა
+Stop typing to all panes	ყველა პანელში წერის შეწყვეტა
+New tab with shell…	ახალი ჩანართი ამ გარსით…
+default	ნაგულისხმევი
+SSH identity	SSH იდენტობა
+SSH identity…	SSH იდენტობა…
+current	მიმდინარე
+no key pairs in ~/.ssh	~/.ssh-ში გასაღებების წყვილი არ არის
+Default identity (agent / config)	ნაგულისხმევი იდენტობა (აგენტი / კონფიგურაცია)
+Open ~/.ssh/config — add a Host line	~/.ssh/config-ის გახსნა — დაამატეთ Host სტრიქონი
+Open config.json — the ssh_hosts list	config.json-ის გახსნა — სია ssh_hosts
+Add a host now… — saved to config.json	ჰოსტის დამატება… — ინახება config.json-ში
+Back to the folder name	საქაღალდის სახელზე დაბრუნება
+Back to the group number	ჯგუფის ნომერზე დაბრუნება
+Move tab to a new group	ჩანართის ახალ ჯგუფში გადატანა
+Rename group	ჯგუფის გადარქმევა
+Plugin	დანამატი
+Snippets	ტექსტის ნაწყვეტები
+Browse files (SFTP)	ფაილების დათვალიერება (SFTP)
+Port forwards	პორტების გადამისამართება
+A plugin wants to type text	დანამატს ტექსტის აკრეფა სურს
+Clipboard is empty — copy some text first	ბუფერი ცარიელია — ჯერ დააკოპირეთ ტექსტი
+Pinned tab	მიმაგრებული ჩანართი
+Pinned command	მიმაგრებული ბრძანება
+Insert Claude command — claude	Claude ბრძანების ჩასმა — claude
+Continue Claude conversation — claude --continue	Claude საუბრის გაგრძელება — claude --continue
+Copy	კოპირება
+The settings file changed a value the panel had edited, so the file's value is now in effect.	პარამეტრების ფაილმა შეცვალა პანელში ჩასწორებული მნიშვნელობა; ახლა ფაილის მნიშვნელობა მოქმედებს.
+Home	საწყისი საქაღალდე
+Transparency	გამჭვირვალობა
+Transparency applies after restart	გამჭვირვალობა ამოქმედდება ხელახლა გაშვების შემდეგ
+Notifications on	შეტყობინებები ჩართულია
+This is how a finished-command notification looks	ასე გამოიყურება დასრულებული ბრძანების შეტყობინება
+No local folder to search	საძებნად ლოკალური საქაღალდე არ არის
+Open a pane in a folder first	ჯერ გახსენით პანელი რომელიმე საქაღალდეში
+Could not start the search	ძებნის დაწყება ვერ მოხერხდა
+No matches	დამთხვევა არ არის
+Searching…	მიმდინარეობს ძებნა…
+More matches — narrow the search	კიდევ არის შედეგები — დააზუსტეთ ძებნა
+Paste history	ჩასმების ისტორია
+Paste transform	გარდაქმნა და ჩასმა
+Search project files	პროექტის ფაილებში ძებნა
+Saved layouts	შენახული განლაგებები
+Telnet connect…	Telnet კავშირი…
+Open folder	საქაღალდის გახსნა
+History	ისტორია
+Save as	შენახვა როგორც
+Could not start the shell	გარსის გაშვება ვერ მოხერხდა
+Insert a snippet from the palette	ნაწყვეტის ჩასმა პალიტრიდან
+Insert from paste history	ჩასმა ჩასმების ისტორიიდან
+Insert a command from the palette	ბრძანების ჩასმა პალიტრიდან
+Could not open a new window	ახალი ფანჯრის გახსნა ვერ მოხერხდა
+A shortcut needs Ctrl, Alt or an F key	მალსახმობს სჭირდება Ctrl, Alt ან F კლავიში
+Settings are not saved from an administrator window.	ადმინისტრატორის ფანჯრიდან პარამეტრები არ ინახება.
+Could not save settings	პარამეტრების შენახვა ვერ მოხერხდა
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	გაასწორეთ config.json. Bayan ინახავს ბოლო სწორ პარამეტრებს და ფაილს თავიდან ჩატვირთავს, როცა ის გასწორდება.
+Could not load settings	პარამეტრების ჩატვირთვა ვერ მოხერხდა
+idle	უქმი
+panes	პანელი
+No saved snippets	შენახული ნაწყვეტები არ არის
+Add a snippet in config.json	დაამატეთ ნაწყვეტი config.json-ში
+No paste history yet	ჩასმების ისტორია ჯერ არ არის
+Paste some text first and it is remembered here	ჩასვით ტექსტი და ის აქ დაიმახსოვრება
+Paste transform failed	გარდაქმნა ვერ მოხერხდა
+No saved hosts	შენახული ჰოსტები არ არის
+Add a host in the SSH menu first	ჯერ დაამატეთ ჰოსტი SSH მენიუში
+That host name was rejected	ეს ჰოსტის სახელი უარყოფილია
+The identity file is missing	იდენტობის ფაილი არ არსებობს
+…working	…მიმდინარეობს
+.. (up)	.. (ზემოთ)
+Refresh	განახლება
+Upload file…	ფაილის ატვირთვა…
+No local folder known	ლოკალური საქაღალდე უცნობია
+Open a folder in the pane first	ჯერ გახსენით საქაღალდე პანელში
+That file name was rejected	ეს ფაილის სახელი უარყოფილია
+That file does not exist	ეს ფაილი არ არსებობს
+Could not find the SFTP client	SFTP კლიენტი ვერ მოიძებნა
+The client comes from the system directory	კლიენტი სისტემური საქაღალდიდან მოდის
+Timed out (30 s)	დრო ამოიწურა (30 წმ)
+Could not start the SFTP run	SFTP-ის გაშვება ვერ მოხერხდა
+The connection failed	დაკავშირება ვერ მოხერხდა
+SFTP failed	SFTP ვერ შესრულდა
+Downloaded	ჩამოტვირთულია
+Uploaded	ატვირთულია
+That forward was rejected	ეს გადამისამართება უარყოფილია
+Could not find the OpenSSH client	OpenSSH კლიენტი ვერ მოიძებნა
+Could not start the forward	გადამისამართების დაწყება ვერ მოხერხდა
+Edit forwards in config.json	გადამისამართებები ჩაასწორეთ config.json-ში
+Could not find the home folder	საწყისი საქაღალდე ვერ მოიძებნა
+Could not create the SSH config file	SSH კონფიგურაციის ფაილის შექმნა ვერ მოხერხდა
+Could not locate the session file	სესიის ფაილი ვერ მოიძებნა
+Could not open the session file	სესიის ფაილის გახსნა ვერ მოხერხდა
+That identity path was rejected	იდენტობის ეს ბილიკი უარყოფილია
+Could not start the connection	კავშირის დაწყება ვერ მოხერხდა
+No detached sessions	გამოყოფილი სესიები არ არის
+timeout	დრო ამოიწურა
+Could not save the session	სესიის შენახვა ვერ მოხერხდა
+Command finished	ბრძანება დასრულდა
+Bayan — test notification (M19)	Bayan — სატესტო შეტყობინება (M19)
+Session	სესია
+Allow clipboard read?	დაიშვას ბუფერის წაკითხვა?
+History saved	ისტორია შენახულია
+Could not export history	ისტორიის ექსპორტი ვერ მოხერხდა
+Send clipboard text to this pane once; it may reach a remote host.	ბუფერის ტექსტის ერთხელ გაგზავნა ამ პანელში; ის შეიძლება დაშორებულ ჰოსტამდე მივიდეს.
+Clipboard too large	ბუფერი ძალიან დიდია
+Limit is 64 KiB; nothing was sent.	ზღვარი არის 64 KiB; არაფერი გაგზავნილა.
+ — scroll to the end	 — გადაახვიეთ ბოლომდე
+Could not approve the script	სკრიპტის დამტკიცება ვერ მოხერხდა
+Lua did not run	Lua არ გაშვებულა
+The connection dropped	კავშირი გაწყდა
+Delete	წაშლა
+Save current layout…	მიმდინარე განლაგების შენახვა…
+Edit before sending	ჩასწორება გაგზავნამდე
+Enter send · Esc back · Shift+Enter new line	Enter გაგზავნა · Esc უკან · Shift+Enter ახალი სტრიქონი
+Run this Lua script?	გაეშვას ეს Lua სკრიპტი?
+Reconnect SSH?	ხელახლა დაუკავშირდეს SSH-ს?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter დადასტურება · Esc გაუქმება · Ctrl+E ჩასწორება
+Bayan — trigger	Bayan — ტრიგერი
+Forward ended	გადამისამართება დასრულდა
+Could not send input	შენატანის გაგზავნა ვერ მოხერხდა
+Bayan — alert	Bayan — გაფრთხილება
+Reconnecting	ხელახლა უკავშირდება
+No editor under Program Files	Program Files-ში რედაქტორი არ არის
+Bayan could not run	Bayan-ის გაშვება ვერ მოხერხდა
+Control API	მართვის ინტერფეისი (Control API)
+Detach session	სესიის გამოყოფა
+Reconnect	ხელახლა დაკავშირება
+End session	სესიის დასრულება
+Base64 encode	Base64-ად კოდირება
+Base64 decode	Base64-ის გაშიფვრა
+PowerShell single-quote	PowerShell-ის ერთმაგი ბრჭყალები
+POSIX single-quote	POSIX-ის ერთმაგი ბრჭყალები
+JSON string escape	JSON სტრიქონად გარდაქმნა
+Invalid Base64 text	არასწორი Base64 ტექსტი
+The decoded bytes are not UTF-8 text	გაშიფრული ბაიტები UTF-8 ტექსტი არ არის
+Appearance	იერსახე
+Behavior	ქცევა
+Notifications	შეტყობინებები
+System	სისტემა
+Theme	თემა
+Font	შრიფტი
+Font size	შრიფტის ზომა
+Arabic font	არაბული შრიფტი
+Cursor	კურსორი
+Cursor blink	კურსორის ციმციმი
+Scrollback (new tabs)	ისტორია (ახალი ჩანართები)
+Padding	შიდა ველი
+Window opacity	ფანჯრის გაუმჭვირვალობა
+Copy on select	კოპირება მონიშვნისას
+Ligatures	ლიგატურები
+Bell	ზარი
+Notify when commands finish	შეტყობინება ბრძანებების დასრულებისას
+Shell (new tabs)	გარსი (ახალი ჩანართები)
+Hide the bar with one tab	ზოლის დამალვა ერთი ჩანართისას
+Confirm close while a command runs	დახურვის დადასტურება ბრძანების მსვლელობისას
+Scroll speed	გადახვევის სიჩქარე
+Trim trailing space on copy	კოპირებისას ბოლო ჰარეების მოცილება
+Large-paste warn limit	ჩასმის გაფრთხილების ზღვარი
+New tab position	ახალი ჩანართის ადგილი
+Startup mode	გაშვების რეჟიმი
+Always on top	ყოველთვის ზემოდან
+Dim inactive panes	უმოქმედო პანელების ჩამუქება
+Cursor thickness	კურსორის სისქე
+Cursor color	კურსორის ფერი
+Unfocused cursor	კურსორი ფოკუსის გარეშე
+Pane border thickness	პანელის ჩარჩოს სისქე
+Startup directory	საწყისი საქაღალდე
+Middle-click paste	ჩასმა შუა ღილაკით
+Hide mouse while typing	თაგვის დამალვა აკრეფისას
+Bold as bright	მუქი შრიფტი კაშკაშა ფერებით
+Minimum contrast	მინიმალური კონტრასტი
+Alt-screen scroll	გადახვევა ალტერნატიულ ეკრანზე
+Focus follows mouse	ფოკუსი მიჰყვება თაგვს
+Startup columns	სვეტები გაშვებისას
+Startup rows	სტრიქონები გაშვებისას
+Tab title	ჩანართის სათაური
+Line height	სტრიქონის სიმაღლე
+Bold weight	მუქი შრიფტის სისქე
+Digit shaping	ციფრების ფორმა
+System theme	სისტემის თემა
+No results · Esc close	შედეგი არ არის · Esc დახურვა
+End	ბოლოში
+After current	მიმდინარის შემდეგ
+Normal	ჩვეულებრივი
+Maximized	გადიდებული
+Fullscreen	სრული ეკრანი
+None	არცერთი
+Hollow	ღრუ
+Folder	საქაღალდე
+Command	ბრძანება
+Shell	გარსი
+Arabic	არაბული
+Context	კონტექსტი
+Shortcuts	მალსახმობები
+Search settings…	პარამეტრების ძებნა…
+Silent	ჩუმი
+Sound	ხმა
+Alert	გაფრთხილება
+Click to change · Esc closes	შესაცვლელად დააწკაპუნეთ · Esc ხურავს
+Search…	ძებნა…
+Press the new shortcut…	დააჭირეთ ახალ მალსახმობს…
+Enter change · Delete default · Esc close	Enter შეცვლა · Delete ნაგულისხმევი · Esc დახურვა
+Command palette	ბრძანებების პალიტრა
+Search for a command or shell…	მოძებნეთ ბრძანება ან გარსი…
+Prompt style — live preview	მოსაწვევის სტილი — ცოცხალი გადახედვა
+(could not render)	(ჩვენება ვერ მოხერხდა)
+Enter apply · ↑↓ move · Esc close	Enter გამოყენება · ↑↓ გადაადგილება · Esc დახურვა
+Closing stops the running commands.	დახურვა აჩერებს მიმდინარე ბრძანებებს.
+Close · Enter	დახურვა · Enter
+Keep · Esc	დატოვება · Esc
+Enter or Esc closes	Enter ან Esc ხურავს
+Enter confirm   ·   Esc cancel	Enter დადასტურება   ·   Esc გაუქმება
+Tabs	ჩანართები
+Pane	პანელი
+Menu	მენიუ
+New output	ახალი გამონატანი
+Confirm paste	ჩასმის დადასტურება
+Command failed	ბრძანება ვერ შესრულდა
+Command ended	ბრძანება დასრულდა
+Long output; review the document to read it	გრძელი გამონატანი; წაიკითხეთ დოკუმენტში
+PowerShell (fast)	PowerShell (სწრაფი)
+Open SSH	SSH-ის გახსნა
+Contains Enter	შეიცავს Enter-ს
+Contains Enter and control characters	შეიცავს Enter-ს და მართვის სიმბოლოებს
+Text is over the limit	ტექსტი ზღვარს აჭარბებს
+Not at the prompt	მოსაწვევზე არ არის
+A full-screen program is running	გაშვებულია სრულეკრანიანი პროგრამა
+Dark	მუქი
+Light	ღია
+Alert from the program	პროგრამის გაფრთხილება
+Green	მწვანე
+Cyan	ცისფერი
+Red	წითელი
+Yellow	ყვითელი
+Magenta	მეწამული
+Orange	ნარინჯისფერი
+White	თეთრი
+BiDi mode: {which}	BiDi რეჟიმი: {which}
+Add “{token}” and connect	„{token}“ — დამატება და დაკავშირება
+Telnet to {token}	Telnet: {token}
+Upload “{path}”	„{path}“ — ატვირთვა
+Name the tab “{name}”	ჩანართს დაერქვას „{name}“
+Name the group “{name}”	ჯგუფს დაერქვას „{name}“
+Move tab to “{label}”	ჩანართის გადატანა: „{label}“
+ — goes to {n} panes	 — მიდის {n} პანელში
+“{name}” already uses this shortcut	„{name}“ უკვე იყენებს ამ მალსახმობს
+{n} results · Enter run · ↑↓ move · Esc close	{n} შედეგი · Enter გაშვება · ↑↓ გადაადგილება · Esc დახურვა
+Paste {lines} ({chars})?	ჩაისვას {lines} სტრიქონი ({chars} სიმბოლო)?
+Pane {n}	პანელი {n}
+“{cmd}” is still running — close the pane?	„{cmd}“ ჯერ კიდევ მუშაობს — დაიხუროს პანელი?
+{n} command(s) still running — close the tab?	{n} ბრძანება ჯერ კიდევ მუშაობს — დაიხუროს ჩანართი?
+{n} command(s) still running — close Bayan?	{n} ბრძანება ჯერ კიდევ მუშაობს — დაიხუროს Bayan?
+exit code {n}	გასვლის კოდი {n}
+no exit code	გასვლის კოდი არ არის
+… {n} earlier lines	… წინა {n} სტრიქონი
+The file changed and needs approval again.	ფაილი შეიცვალა და ხელახლა დამტკიცება სჭირდება.
+Lua scripts and plugins are off because this window runs as administrator.	Lua სკრიპტები და დანამატები გამორთულია, რადგან ფანჯარა ადმინისტრატორად მუშაობს.
+The script went over its time or instruction limit.	სკრიპტმა გადააჭარბა დროის ან ინსტრუქციების ზღვარს.
+The script went over its memory limit.	სკრიპტმა გადააჭარბა მეხსიერების ზღვარს.
+The script has a syntax error.	სკრიპტში სინტაქსური შეცდომაა.
+A symbolic link will not be run.	სიმბოლური ბმული არ გაეშვება.
+The script could not run. Details are in lua.log.	სკრიპტის გაშვება ვერ მოხერხდა. დეტალები lua.log-შია.
+Open Bayan here	Bayan-ის გახსნა აქ
+More commands…	სხვა ბრძანებები…
+Open the session file	სესიის ფაილის გახსნა
+More settings	მეტი პარამეტრი
+Fewer settings	ნაკლები პარამეტრი
+All tabs	ყველა ჩანართი
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	კეთილი იყოს თქვენი მობრძანება Bayan-ში. მარჯვენა ღილაკი მენიუსთვის · Ctrl+Shift+P ყველა ბრძანებისთვის · ⚙ პარამეტრებისთვის

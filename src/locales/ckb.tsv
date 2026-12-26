@@ -1,0 +1,353 @@
+# English<TAB>ckb. One line per string; see src/lang.rs.
+off	کوژاوە
+alt screen	شاشەی جێگرەوە
+full	تەواو
+scrollback for new panes	مێژووی بەشە نوێیەکان
+shell for new tabs	شێڵی تابە نوێیەکان
+restore tabs on next launch	گەڕاندنەوەی تابەکان لە دەستپێکی داهاتوو
+plugins after restart	پێوەکراوەکان دوای دەستپێکردنەوە
+kitty keyboard protocol for new panes	پرۆتۆکۆڵی تەختەکلیلی kitty بۆ بەشە نوێیەکان
+Takes effect later:	دواتر کار دەکات:
+Could not read settings; keeping the last good ones	ڕێکخستنەکان نەخوێندرانەوە؛ دوایین ڕێکخستنی دروست هێڵرایەوە
+Copy mode: v select · y copy · Esc exit	دۆخی کۆپی: v هەڵبژاردن · y کۆپی · Esc دەرچوون
+Administrator	بەڕێوەبەر
+Administrator window	پەنجەرەی بەڕێوەبەر
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	پێوەکراوەکان، دانیشتنی پاشەکەوتکراو، ڕووکاری داواکار و ئەو شێڵ و دەستکاریکەرەی دیاری کراون بەکار نایەن. هەڵبژێری داواکار بەردەست نییە.
+The prompt picker is not available in an administrator window.	هەڵبژێری داواکار لە پەنجەرەی بەڕێوەبەر بەردەست نییە.
+Group	گرووپ
+Minimize	بچووککردنەوە
+Maximize	گەورەکردن
+Close	داخستن
+Previous tab	تابی پێشوو
+Next tab	تابی دواتر
+New tab	تابی نوێ
+Shell menu	پێڕستی شێڵەکان
+Settings	ڕێکخستنەکان
+Auto	خۆکار
+Default	بنەڕەت
+New window	پەنجەرەی نوێ
+Run as administrator	کارپێکردن وەک بەڕێوەبەر
+Close pane	داخستنی بەش
+Search	گەڕان
+Copy selection	کۆپیکردنی هەڵبژێردراو
+Select All	هەڵبژاردنی هەموو
+Paste	لکاندن
+Split: side by side	دابەشکردن: تەنیشت یەک
+Pane below	بەش لە خوارەوە
+Agent cockpit	داشبۆردی بریکارەکان
+Previous command	فەرمانی پێشوو
+Next command	فەرمانی دواتر
+Claude mode	دۆخی Claude
+BiDi mode	دۆخی BiDi
+Reset keyboard	ڕێکخستنەوەی تەختەکلیل
+Rename tab	گۆڕینی ناوی تاب
+Type to all panes	نووسین لە هەموو بەشەکان
+Zoom pane	گەورەکردنی بەش
+Equalize pane sizes	یەکسانکردنی بەشەکان
+Copy last output	کۆپیکردنی دوایین دەرچوو
+Pause output	ڕاگرتنی دەرچوو
+Open Quickly	کردنەوەی خێرا
+Search all tabs	گەڕان لە هەموو تابەکان
+New group	گرووپی نوێ
+Next group	گرووپی دواتر
+Previous group	گرووپی پێشوو
+Copy mode	دۆخی کۆپی
+Search regular expression	گەڕان بە regex
+Copy clean	کۆپی بەبێ شێواز
+Export pane history	هەناردەکردنی مێژووی بەش
+Export history with timestamps	هەناردەکردنی مێژوو لەگەڵ کات
+Full screen	پڕ بە شاشە
+Clear scrollback	پاککردنەوەی مێژوو
+Reset terminal modes	ڕێکخستنەوەی دۆخەکانی تێرمیناڵ
+Duplicate tab	دووبارەکردنەوەی تاب
+Move tab left	بردنی تاب بۆ چەپ
+Move tab right	بردنی تاب بۆ ڕاست
+Hint jump	چوون بۆ بەستەر
+Open links and files from a non-administrator window	بەستەر و پەڕگەکان لە پەنجەرەیەکی بێ مافی بەڕێوەبەر بکەرەوە
+Scheme not allowed	جۆری ڕێپێنەدراو
+Contains control characters	پیتی کۆنتڕۆڵی تێدایە
+Link is over the limit	بەستەرەکە زۆر درێژە
+Empty link	بەستەری بەتاڵ
+File path not accepted	ڕێڕەوی پەڕگە پەسەند نەکرا
+Could not open the editor	دەستکاریکەر نەکرایەوە
+File not found	پەڕگە نەدۆزرایەوە
+File is not on a local disk	پەڕگە لەسەر دیسکی ناوخۆیی نییە
+Check the host	خانەخوێ بپشکنە
+Check before opening	پێش کردنەوە بپشکنە
+Link refused	بەستەرەکە ڕەت کرایەوە
+Enter opens · Esc closes	Enter دەیکاتەوە · Esc دایدەخات
+Enter closes · Esc closes	Enter دایدەخات · Esc دایدەخات
+Run a Lua script	کارپێکردنی سکریپتی Lua
+bytes	بایت
+invalid pattern	شێوازی نادروست
+no matches	هیچ هاوتایەک نییە
+Session file was corrupt; backed up and started fresh	پەڕگەی دانیشتن تێکچووبوو؛ کۆپییەک هێڵرایەوە و لە نوێوە دەستی پێکرد
+Unzoom pane	گەڕاندنەوەی قەبارەی بەش
+Stop typing to all panes	وەستاندنی نووسین لە هەموو بەشەکان
+New tab with shell…	تابی نوێ بە شێڵی…
+default	بنەڕەت
+SSH identity	ناسنامەی SSH
+SSH identity…	ناسنامەی SSH…
+current	ئێستا
+no key pairs in ~/.ssh	هیچ جووتە کلیلێک لە ~/.ssh نییە
+Default identity (agent / config)	ناسنامەی بنەڕەت (بریکار / ڕێکخستن)
+Open ~/.ssh/config — add a Host line	کردنەوەی ~/.ssh/config — هێڵێکی Host زیاد بکە
+Open config.json — the ssh_hosts list	کردنەوەی config.json — لیستی ssh_hosts
+Add a host now… — saved to config.json	زیادکردنی خانەخوێ… — لە config.json پاشەکەوت دەکرێت
+Back to the folder name	گەڕانەوە بۆ ناوی بوخچە
+Back to the group number	گەڕانەوە بۆ ژمارەی گرووپ
+Move tab to a new group	بردنی تاب بۆ گرووپی نوێ
+Rename group	گۆڕینی ناوی گرووپ
+Plugin	پێوەکراو
+Snippets	پارچە دەقەکان
+Browse files (SFTP)	گەڕان بە پەڕگەکاندا (SFTP)
+Port forwards	ناردنی دەرگاکان
+A plugin wants to type text	پێوەکراوێک دەیەوێت دەق بنووسێت
+Clipboard is empty — copy some text first	تەختەی کۆپی بەتاڵە — سەرەتا دەقێک کۆپی بکە
+Pinned tab	تابی چەسپاو
+Pinned command	فەرمانی چەسپاو
+Insert Claude command — claude	دانانی فەرمانی Claude — claude
+Continue Claude conversation — claude --continue	بەردەوامبوونی گفتوگۆی Claude — claude --continue
+Copy	کۆپی
+The settings file changed a value the panel had edited, so the file's value is now in effect.	پەڕگەی ڕێکخستن ئەو نرخەی گۆڕی کە لە تەختەکە دەستکاری کرابوو؛ ئێستا نرخی پەڕگەکە کار دەکات.
+Home	بوخچەی ماڵ
+Transparency	ڕوونی
+Transparency applies after restart	ڕوونی دوای دەستپێکردنەوە کار دەکات
+Notifications on	ئاگادارکردنەوەکان کارا کراون
+This is how a finished-command notification looks	ئاگادارکردنەوەی فەرمانی تەواوبوو وەها دەردەکەوێت
+No local folder to search	هیچ بوخچەیەکی ناوخۆیی بۆ گەڕان نییە
+Open a pane in a folder first	سەرەتا بەشێک لە بوخچەیەک بکەرەوە
+Could not start the search	گەڕان دەستی پێ نەکرد
+No matches	هیچ هاوتایەک نییە
+Searching…	دەگەڕێت…
+More matches — narrow the search	ئەنجامی زیاتر هەیە — گەڕانەکە تەسک بکەرەوە
+Paste history	مێژووی لکاندن
+Paste transform	گۆڕین و لکاندن
+Search project files	گەڕان لە پەڕگەکانی پرۆژە
+Saved layouts	ڕیزبەندییە پاشەکەوتکراوەکان
+Telnet connect…	پەیوەندی Telnet…
+Open folder	کردنەوەی بوخچە
+History	مێژوو
+Save as	پاشەکەوتکردن وەک
+Could not start the shell	شێڵ دەستی پێ نەکرد
+Insert a snippet from the palette	دانانی پارچە لە پالێت
+Insert from paste history	دانان لە مێژووی لکاندن
+Insert a command from the palette	دانانی فەرمان لە پالێت
+Could not open a new window	پەنجەرەی نوێ نەکرایەوە
+A shortcut needs Ctrl, Alt or an F key	کورتبڕ پێویستی بە Ctrl, Alt یان کلیلی F هەیە
+Settings are not saved from an administrator window.	ڕێکخستنەکان لە پەنجەرەی بەڕێوەبەر پاشەکەوت ناکرێن.
+Could not save settings	ڕێکخستنەکان پاشەکەوت نەکران
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json چاک بکە. Bayan دوایین ڕێکخستنی دروست دەهێڵێتەوە و کاتێک پەڕگەکە دروست بوو دووبارە باری دەکات.
+Could not load settings	ڕێکخستنەکان بار نەکران
+idle	بێکار
+panes	بەش
+No saved snippets	هیچ پارچەیەکی پاشەکەوتکراو نییە
+Add a snippet in config.json	پارچەیەک لە config.json زیاد بکە
+No paste history yet	هێشتا مێژووی لکاندن نییە
+Paste some text first and it is remembered here	دەقێک بلکێنە، لێرە دەهێڵرێتەوە
+Paste transform failed	گۆڕین سەرکەوتوو نەبوو
+No saved hosts	هیچ خانەخوێیەکی پاشەکەوتکراو نییە
+Add a host in the SSH menu first	سەرەتا لە پێڕستی SSH خانەخوێیەک زیاد بکە
+That host name was rejected	ئەو ناوی خانەخوێیە ڕەت کرایەوە
+The identity file is missing	پەڕگەی ناسنامە نییە
+…working	…کار دەکات
+.. (up)	.. (سەرەوە)
+Refresh	نوێکردنەوە
+Upload file…	بارکردنی پەڕگە…
+No local folder known	بوخچەی ناوخۆیی نەزانراوە
+Open a folder in the pane first	سەرەتا بوخچەیەک لە بەشەکە بکەرەوە
+That file name was rejected	ئەو ناوی پەڕگەیە ڕەت کرایەوە
+That file does not exist	ئەو پەڕگەیە بوونی نییە
+Could not find the SFTP client	ڕاژەخوازی SFTP نەدۆزرایەوە
+The client comes from the system directory	ڕاژەخواز لە بوخچەی سیستەمەوە دێت
+Timed out (30 s)	کات تەواو بوو (30 چرکە)
+Could not start the SFTP run	SFTP دەستی پێ نەکرد
+The connection failed	پەیوەندی سەرکەوتوو نەبوو
+SFTP failed	SFTP سەرکەوتوو نەبوو
+Downloaded	داگیرا
+Uploaded	بار کرا
+That forward was rejected	ئەو ناردنە ڕەت کرایەوە
+Could not find the OpenSSH client	ڕاژەخوازی OpenSSH نەدۆزرایەوە
+Could not start the forward	ناردن دەستی پێ نەکرد
+Edit forwards in config.json	ناردنەکان لە config.json دەستکاری بکە
+Could not find the home folder	بوخچەی ماڵ نەدۆزرایەوە
+Could not create the SSH config file	پەڕگەی ڕێکخستنی SSH دروست نەکرا
+Could not locate the session file	پەڕگەی دانیشتن نەدۆزرایەوە
+Could not open the session file	پەڕگەی دانیشتن نەکرایەوە
+That identity path was rejected	ئەو ڕێڕەوی ناسنامەیە ڕەت کرایەوە
+Could not start the connection	پەیوەندی دەستی پێ نەکرد
+No detached sessions	هیچ دانیشتنێکی جیاکراوە نییە
+timeout	کات تەواو بوو
+Could not save the session	دانیشتن پاشەکەوت نەکرا
+Command finished	فەرمان تەواو بوو
+Bayan — test notification (M19)	Bayan — ئاگادارکردنەوەی تاقیکاری (M19)
+Session	دانیشتن
+Allow clipboard read?	ڕێگە بدرێت تەختەی کۆپی بخوێنرێتەوە؟
+History saved	مێژوو پاشەکەوت کرا
+Could not export history	مێژوو هەناردە نەکرا
+Send clipboard text to this pane once; it may reach a remote host.	ناردنی دەقی تەختەی کۆپی بۆ ئەم بەشە بۆ یەک جار؛ لەوانەیە بگاتە خانەخوێیەکی دوور.
+Clipboard too large	تەختەی کۆپی زۆر گەورەیە
+Limit is 64 KiB; nothing was sent.	سنوور 64 KiB ە؛ هیچ نەنێردرا.
+ — scroll to the end	 — تا کۆتایی بیخشێنە
+Could not approve the script	سکریپت پەسەند نەکرا
+Lua did not run	Lua کاری نەکرد
+The connection dropped	پەیوەندی پچڕا
+Delete	سڕینەوە
+Save current layout…	پاشەکەوتکردنی ڕیزبەندی ئێستا…
+Edit before sending	دەستکاری پێش ناردن
+Enter send · Esc back · Shift+Enter new line	Enter ناردن · Esc گەڕانەوە · Shift+Enter هێڵی نوێ
+Run this Lua script?	ئەم سکریپتەی Lua کار پێ بکرێت؟
+Reconnect SSH?	SSH دووبارە پەیوەست بکرێت؟
+Enter confirm · Esc cancel · Ctrl+E edit	Enter پشتڕاستکردنەوە · Esc هەڵوەشاندنەوە · Ctrl+E دەستکاری
+Bayan — trigger	Bayan — هاندەر
+Forward ended	ناردن کۆتایی هات
+Could not send input	تێکردن نەنێردرا
+Bayan — alert	Bayan — ئاگاداری
+Reconnecting	دووبارە پەیوەست دەبێت
+No editor under Program Files	هیچ دەستکاریکەرێک لە Program Files نییە
+Bayan could not run	Bayan دەستی پێ نەکرد
+Control API	ڕووکاری کۆنتڕۆڵ (Control API)
+Detach session	جیاکردنەوەی دانیشتن
+Reconnect	پەیوەستکردنەوە
+End session	کۆتاییهێنان بە دانیشتن
+Base64 encode	کۆدکردن بە Base64
+Base64 decode	کردنەوەی کۆدی Base64
+PowerShell single-quote	تاکە جووتکەوانەی PowerShell
+POSIX single-quote	تاکە جووتکەوانەی POSIX
+JSON string escape	گۆڕین بۆ ڕیزەی JSON
+Invalid Base64 text	دەقی Base64 ی نادروست
+The decoded bytes are not UTF-8 text	بایتە کراوەکان دەقی UTF-8 نین
+Appearance	ڕواڵەت
+Behavior	ڕەفتار
+Notifications	ئاگادارکردنەوەکان
+System	سیستەم
+Theme	ڕووکار
+Font	فۆنت
+Font size	قەبارەی فۆنت
+Arabic font	فۆنتی عەرەبی
+Cursor	نیشاندەر
+Cursor blink	چاوترووکانی نیشاندەر
+Scrollback (new tabs)	مێژوو (تابە نوێیەکان)
+Padding	پەراوێزی ناوەوە
+Window opacity	ناڕوونی پەنجەرە
+Copy on select	کۆپی لەکاتی هەڵبژاردن
+Ligatures	پیتی لێکدراو
+Bell	زەنگ
+Notify when commands finish	ئاگادارکردنەوە کاتێک فەرمان تەواو دەبێت
+Shell (new tabs)	شێڵ (تابە نوێیەکان)
+Hide the bar with one tab	شاردنەوەی شریت کاتێک یەک تاب هەیە
+Confirm close while a command runs	پشتڕاستکردنەوەی داخستن کاتێک فەرمان کار دەکات
+Scroll speed	خێرایی خشاندن
+Trim trailing space on copy	لابردنی بۆشایی کۆتایی لەکاتی کۆپی
+Large-paste warn limit	سنووری ئاگاداری لکاندن
+New tab position	شوێنی تابی نوێ
+Startup mode	دۆخی دەستپێک
+Always on top	هەمیشە لەسەرەوە
+Dim inactive panes	تاریککردنی بەشە ناچالاکەکان
+Cursor thickness	ئەستووری نیشاندەر
+Cursor color	ڕەنگی نیشاندەر
+Unfocused cursor	نیشاندەر بەبێ فۆکەس
+Pane border thickness	ئەستووری لێواری بەش
+Startup directory	بوخچەی دەستپێک
+Middle-click paste	لکاندن بە کرتەی ناوەڕاست
+Hide mouse while typing	شاردنەوەی ماوس لەکاتی نووسین
+Bold as bright	پیتی تۆخ بە ڕەنگی گەش
+Minimum contrast	کەمترین جیاوازی
+Alt-screen scroll	خشاندن لە شاشەی جێگرەوە
+Focus follows mouse	فۆکەس بەدوای ماوس دەکەوێت
+Startup columns	ستوونەکان لە دەستپێک
+Startup rows	ڕیزەکان لە دەستپێک
+Tab title	سەردێڕی تاب
+Line height	بەرزی هێڵ
+Bold weight	ئەستووری پیتی تۆخ
+Digit shaping	شێوەی ژمارەکان
+System theme	ڕووکاری سیستەم
+No results · Esc close	ئەنجام نییە · Esc داخستن
+End	لە کۆتایی
+After current	دوای ئێستا
+Normal	ئاسایی
+Maximized	گەورە
+Fullscreen	پڕ بە شاشە
+None	هیچ
+Hollow	ناوبەتاڵ
+Folder	بوخچە
+Command	فەرمان
+Shell	شێڵ
+Arabic	عەرەبی
+Context	دەوروبەر
+Shortcuts	کورتبڕەکان
+Search settings…	گەڕان لە ڕێکخستنەکان…
+Silent	بێدەنگ
+Sound	دەنگ
+Alert	ئاگاداری
+Click to change · Esc closes	بۆ گۆڕین کرتە بکە · Esc دایدەخات
+Search…	گەڕان…
+Press the new shortcut…	کورتبڕی نوێ دابگرە…
+Enter change · Delete default · Esc close	Enter گۆڕین · Delete بنەڕەت · Esc داخستن
+Command palette	پالێتی فەرمان
+Search for a command or shell…	بۆ فەرمان یان شێڵ بگەڕێ…
+Prompt style — live preview	شێوازی داواکار — پێشبینینی زیندوو
+(could not render)	(پیشان نەدرا)
+Enter apply · ↑↓ move · Esc close	Enter جێبەجێکردن · ↑↓ جووڵە · Esc داخستن
+Closing stops the running commands.	داخستن فەرمانە کارپێکراوەکان ڕادەگرێت.
+Close · Enter	داخستن · Enter
+Keep · Esc	هێشتنەوە · Esc
+Enter or Esc closes	Enter یان Esc دایدەخات
+Enter confirm   ·   Esc cancel	Enter پشتڕاستکردنەوە   ·   Esc هەڵوەشاندنەوە
+Tabs	تابەکان
+Pane	بەش
+Menu	پێڕست
+New output	دەرچووی نوێ
+Confirm paste	پشتڕاستکردنەوەی لکاندن
+Command failed	فەرمان سەرکەوتوو نەبوو
+Command ended	فەرمان کۆتایی هات
+Long output; review the document to read it	دەرچووی درێژ؛ لە بەڵگەنامەکە بیخوێنەرەوە
+PowerShell (fast)	PowerShell (خێرا)
+Open SSH	کردنەوەی SSH
+Contains Enter	Enter ی تێدایە
+Contains Enter and control characters	Enter و پیتی کۆنتڕۆڵی تێدایە
+Text is over the limit	دەق لە سنوور زیاترە
+Not at the prompt	لەسەر داواکار نییە
+A full-screen program is running	بەرنامەیەکی پڕ بە شاشە کار دەکات
+Dark	تاریک
+Light	ڕووناک
+Alert from the program	ئاگاداری بەرنامە
+Green	سەوز
+Cyan	شینی ئاوی
+Red	سوور
+Yellow	زەرد
+Magenta	ئەرخەوانی
+Orange	پرتەقاڵی
+White	سپی
+BiDi mode: {which}	دۆخی BiDi: {which}
+Add “{token}” and connect	زیادکردنی «{token}» و پەیوەستبوون
+Telnet to {token}	Telnet بۆ {token}
+Upload “{path}”	بارکردنی «{path}»
+Name the tab “{name}”	ناوی تاب بکە بە «{name}»
+Name the group “{name}”	ناوی گرووپ بکە بە «{name}»
+Move tab to “{label}”	بردنی تاب بۆ «{label}»
+ — goes to {n} panes	 — دەچێتە {n} بەش
+“{name}” already uses this shortcut	«{name}» پێشتر ئەم کورتبڕە بەکار دەهێنێت
+{n} results · Enter run · ↑↓ move · Esc close	{n} ئەنجام · Enter کارپێکردن · ↑↓ جووڵە · Esc داخستن
+Paste {lines} ({chars})?	{lines} هێڵ ({chars} پیت) بلکێنرێت؟
+Pane {n}	بەشی {n}
+“{cmd}” is still running — close the pane?	«{cmd}» هێشتا کار دەکات — بەشەکە دابخرێت؟
+{n} command(s) still running — close the tab?	{n} فەرمان هێشتا کار دەکەن — تابەکە دابخرێت؟
+{n} command(s) still running — close Bayan?	{n} فەرمان هێشتا کار دەکەن — Bayan دابخرێت؟
+exit code {n}	کۆدی دەرچوون {n}
+no exit code	کۆدی دەرچوون نییە
+… {n} earlier lines	… {n} هێڵی پێشوو
+The file changed and needs approval again.	پەڕگەکە گۆڕاوە و پێویستی بە پەسەندکردنەوە هەیە.
+Lua scripts and plugins are off because this window runs as administrator.	سکریپت و پێوەکراوەکانی Lua کوژاونەتەوە چونکە ئەم پەنجەرەیە وەک بەڕێوەبەر کار دەکات.
+The script went over its time or instruction limit.	سکریپت لە سنووری کات یان ڕێنمایی تێپەڕی.
+The script went over its memory limit.	سکریپت لە سنووری بیرگە تێپەڕی.
+The script has a syntax error.	سکریپت هەڵەی ڕستەسازی تێدایە.
+A symbolic link will not be run.	بەستەری هێمایی کار پێ ناکرێت.
+The script could not run. Details are in lua.log.	سکریپت کار پێ نەکرا. وردەکاری لە lua.log ە.
+Open Bayan here	کردنەوەی Bayan لێرە
+More commands…	فەرمانی زیاتر…
+Open the session file	کردنەوەی پەڕگەی دانیشتن
+More settings	ڕێکخستنی زیاتر
+Fewer settings	ڕێکخستنی کەمتر
+All tabs	هەموو تابەکان
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	بەخێربێیت بۆ Bayan. کرتەی ڕاست بۆ پێڕست · Ctrl+Shift+P بۆ هەموو فەرمانەکان · ⚙ بۆ ڕێکخستنەکان

@@ -1,0 +1,353 @@
+# English<TAB>az. One line per string; see src/lang.rs.
+off	sönülü
+alt screen	alternativ ekran
+full	tam
+scrollback for new panes	yeni panellərin tarixçəsi
+shell for new tabs	yeni vərəqlərin qabığı
+restore tabs on next launch	növbəti açılışda vərəqlərin bərpası
+plugins after restart	yenidən başlatdıqdan sonra plaginlər
+kitty keyboard protocol for new panes	yeni panellər üçün kitty klaviatura protokolu
+Takes effect later:	Sonra qüvvəyə minəcək:
+Could not read settings; keeping the last good ones	Ayarları oxumaq olmadı; son düzgün ayarlar saxlanılır
+Copy mode: v select · y copy · Esc exit	Kopyalama rejimi: v seç · y kopyala · Esc çıx
+Administrator	Administrator
+Administrator window	Administrator pəncərəsi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Plaginlər, saxlanmış sessiya, sorğu teması, təyin edilmiş qabıq və redaktor istifadə olunmur. Sorğu seçicisi əlçatan deyil.
+The prompt picker is not available in an administrator window.	Sorğu seçicisi administrator pəncərəsində əlçatan deyil.
+Group	Qrup
+Minimize	Kiçilt
+Maximize	Böyüt
+Close	Bağla
+Previous tab	Əvvəlki vərəq
+Next tab	Növbəti vərəq
+New tab	Yeni vərəq
+Shell menu	Qabıq menyusu
+Settings	Ayarlar
+Auto	Avtomatik
+Default	Standart
+New window	Yeni pəncərə
+Run as administrator	Administrator kimi işlət
+Close pane	Paneli bağla
+Search	Axtar
+Copy selection	Seçimi kopyala
+Select All	Hamısını seç
+Paste	Yapışdır
+Split: side by side	Böl: yan-yana
+Pane below	Aşağıda panel
+Agent cockpit	Agent paneli
+Previous command	Əvvəlki əmr
+Next command	Növbəti əmr
+Claude mode	Claude rejimi
+BiDi mode	BiDi rejimi
+Reset keyboard	Klaviaturanı sıfırla
+Rename tab	Vərəqin adını dəyiş
+Type to all panes	Bütün panellərə yaz
+Zoom pane	Paneli böyüt
+Equalize pane sizes	Panelləri bərabərləşdir
+Copy last output	Son çıxışı kopyala
+Pause output	Çıxışı dayandır
+Open Quickly	Sürətli aç
+Search all tabs	Bütün vərəqlərdə axtar
+New group	Yeni qrup
+Next group	Növbəti qrup
+Previous group	Əvvəlki qrup
+Copy mode	Kopyalama rejimi
+Search regular expression	Müntəzəm ifadə axtar
+Copy clean	Formatsız kopyala
+Export pane history	Panel tarixçəsini ixrac et
+Export history with timestamps	Tarixçəni vaxtla ixrac et
+Full screen	Tam ekran
+Clear scrollback	Tarixçəni təmizlə
+Reset terminal modes	Terminal rejimlərini sıfırla
+Duplicate tab	Vərəqin surətini yarat
+Move tab left	Vərəqi sola köçür
+Move tab right	Vərəqi sağa köçür
+Hint jump	Keçidə get
+Open links and files from a non-administrator window	Keçidləri və faylları administrator hüququ olmayan pəncərədən açın
+Scheme not allowed	İcazəsiz sxem
+Contains control characters	İdarəetmə simvolları var
+Link is over the limit	Keçid çox uzundur
+Empty link	Boş keçid
+File path not accepted	Fayl yolu qəbul edilmədi
+Could not open the editor	Redaktoru açmaq olmadı
+File not found	Fayl tapılmadı
+File is not on a local disk	Fayl yerli diskdə deyil
+Check the host	Hostu yoxlayın
+Check before opening	Açmazdan əvvəl yoxlayın
+Link refused	Keçid rədd edildi
+Enter opens · Esc closes	Enter açır · Esc bağlayır
+Enter closes · Esc closes	Enter bağlayır · Esc bağlayır
+Run a Lua script	Lua skripti işlət
+bytes	bayt
+invalid pattern	yanlış şablon
+no matches	uyğunluq yoxdur
+Session file was corrupt; backed up and started fresh	Sessiya faylı zədəli idi; surəti saxlanıldı və yenidən başlandı
+Unzoom pane	Panelin ölçüsünü bərpa et
+Stop typing to all panes	Bütün panellərə yazmağı dayandır
+New tab with shell…	Bu qabıqla yeni vərəq…
+default	standart
+SSH identity	SSH kimliyi
+SSH identity…	SSH kimliyi…
+current	cari
+no key pairs in ~/.ssh	~/.ssh içində açar cütü yoxdur
+Default identity (agent / config)	Standart kimlik (agent / konfiqurasiya)
+Open ~/.ssh/config — add a Host line	~/.ssh/config aç — Host sətri əlavə edin
+Open config.json — the ssh_hosts list	config.json aç — ssh_hosts siyahısı
+Add a host now… — saved to config.json	İndi host əlavə et… — config.json faylında saxlanır
+Back to the folder name	Qovluğun adına qayıt
+Back to the group number	Qrup nömrəsinə qayıt
+Move tab to a new group	Vərəqi yeni qrupa köçür
+Rename group	Qrupun adını dəyiş
+Plugin	Plagin
+Snippets	Mətn parçaları
+Browse files (SFTP)	Fayllara bax (SFTP)
+Port forwards	Port yönləndirmələri
+A plugin wants to type text	Plagin mətn yazmaq istəyir
+Clipboard is empty — copy some text first	Mübadilə buferi boşdur — əvvəlcə mətn kopyalayın
+Pinned tab	Bərkidilmiş vərəq
+Pinned command	Bərkidilmiş əmr
+Insert Claude command — claude	Claude əmrini daxil et — claude
+Continue Claude conversation — claude --continue	Claude söhbətinə davam et — claude --continue
+Copy	Kopyala
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Ayarlar faylı paneldə dəyişdirilən dəyəri dəyişdi; indi fayldakı dəyər qüvvədədir.
+Home	Ev qovluğu
+Transparency	Şəffaflıq
+Transparency applies after restart	Şəffaflıq yenidən başlatdıqdan sonra tətbiq olunur
+Notifications on	Bildirişlər açıqdır
+This is how a finished-command notification looks	Bitmiş əmrin bildirişi belə görünür
+No local folder to search	Axtarış üçün yerli qovluq yoxdur
+Open a pane in a folder first	Əvvəlcə bir qovluqda panel açın
+Could not start the search	Axtarışa başlamaq olmadı
+No matches	Uyğunluq yoxdur
+Searching…	Axtarılır…
+More matches — narrow the search	Daha çox nəticə var — axtarışı daraldın
+Paste history	Yapışdırma tarixçəsi
+Paste transform	Çevir və yapışdır
+Search project files	Layihə fayllarında axtar
+Saved layouts	Saxlanmış düzülüşlər
+Telnet connect…	Telnet bağlantısı…
+Open folder	Qovluğu aç
+History	Tarixçə
+Save as	Fərqli saxla
+Could not start the shell	Qabığı başlatmaq olmadı
+Insert a snippet from the palette	Palitradan mətn parçası daxil et
+Insert from paste history	Yapışdırma tarixçəsindən daxil et
+Insert a command from the palette	Palitradan əmr daxil et
+Could not open a new window	Yeni pəncərə açmaq olmadı
+A shortcut needs Ctrl, Alt or an F key	Qısayola Ctrl, Alt və ya F düyməsi lazımdır
+Settings are not saved from an administrator window.	Administrator pəncərəsindən ayarlar saxlanmır.
+Could not save settings	Ayarları saxlamaq olmadı
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json faylını düzəldin. Bayan son düzgün ayarları saxlayır və fayl düzələndə onu yenidən yükləyəcək.
+Could not load settings	Ayarları yükləmək olmadı
+idle	boş
+panes	panel
+No saved snippets	Saxlanmış mətn parçası yoxdur
+Add a snippet in config.json	config.json faylına mətn parçası əlavə edin
+No paste history yet	Hələ yapışdırma tarixçəsi yoxdur
+Paste some text first and it is remembered here	Mətn yapışdırın, burada yadda qalacaq
+Paste transform failed	Çevirmə alınmadı
+No saved hosts	Saxlanmış host yoxdur
+Add a host in the SSH menu first	Əvvəlcə SSH menyusunda host əlavə edin
+That host name was rejected	Bu host adı rədd edildi
+The identity file is missing	Kimlik faylı yoxdur
+…working	…icra olunur
+.. (up)	.. (yuxarı)
+Refresh	Yenilə
+Upload file…	Fayl yüklə…
+No local folder known	Yerli qovluq məlum deyil
+Open a folder in the pane first	Əvvəlcə paneldə qovluq açın
+That file name was rejected	Bu fayl adı rədd edildi
+That file does not exist	Belə fayl yoxdur
+Could not find the SFTP client	SFTP müştərisi tapılmadı
+The client comes from the system directory	Müştəri sistem qovluğundan götürülür
+Timed out (30 s)	Vaxt bitdi (30 san)
+Could not start the SFTP run	SFTP başlatmaq olmadı
+The connection failed	Bağlantı alınmadı
+SFTP failed	SFTP alınmadı
+Downloaded	Endirildi
+Uploaded	Yükləndi
+That forward was rejected	Bu yönləndirmə rədd edildi
+Could not find the OpenSSH client	OpenSSH müştərisi tapılmadı
+Could not start the forward	Yönləndirməni başlatmaq olmadı
+Edit forwards in config.json	Yönləndirmələri config.json faylında dəyişin
+Could not find the home folder	Ev qovluğu tapılmadı
+Could not create the SSH config file	SSH konfiqurasiya faylını yaratmaq olmadı
+Could not locate the session file	Sessiya faylı tapılmadı
+Could not open the session file	Sessiya faylını açmaq olmadı
+That identity path was rejected	Bu kimlik yolu rədd edildi
+Could not start the connection	Bağlantıya başlamaq olmadı
+No detached sessions	Ayrılmış sessiya yoxdur
+timeout	vaxt bitdi
+Could not save the session	Sessiyanı saxlamaq olmadı
+Command finished	Əmr bitdi
+Bayan — test notification (M19)	Bayan — sınaq bildirişi (M19)
+Session	Sessiya
+Allow clipboard read?	Mübadilə buferini oxumağa icazə verilsin?
+History saved	Tarixçə saxlanıldı
+Could not export history	Tarixçəni ixrac etmək olmadı
+Send clipboard text to this pane once; it may reach a remote host.	Buferdəki mətni bu panelə bir dəfə göndər; o, uzaq hosta çata bilər.
+Clipboard too large	Mübadilə buferi çox böyükdür
+Limit is 64 KiB; nothing was sent.	Hədd 64 KiB-dır; heç nə göndərilmədi.
+ — scroll to the end	 — sona qədər sürüşdürün
+Could not approve the script	Skripti təsdiqləmək olmadı
+Lua did not run	Lua işləmədi
+The connection dropped	Bağlantı kəsildi
+Delete	Sil
+Save current layout…	Cari düzülüşü saxla…
+Edit before sending	Göndərməzdən əvvəl düzəlt
+Enter send · Esc back · Shift+Enter new line	Enter göndər · Esc geri · Shift+Enter yeni sətir
+Run this Lua script?	Bu Lua skripti işlədilsin?
+Reconnect SSH?	SSH yenidən qoşulsun?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter təsdiqlə · Esc ləğv et · Ctrl+E düzəlt
+Bayan — trigger	Bayan — tətik
+Forward ended	Yönləndirmə bitdi
+Could not send input	Daxiletməni göndərmək olmadı
+Bayan — alert	Bayan — xəbərdarlıq
+Reconnecting	Yenidən qoşulur
+No editor under Program Files	Program Files içində redaktor yoxdur
+Bayan could not run	Bayanı işlətmək olmadı
+Control API	İdarəetmə interfeysi (Control API)
+Detach session	Sessiyanı ayır
+Reconnect	Yenidən qoşul
+End session	Sessiyanı bitir
+Base64 encode	Base64 ilə kodla
+Base64 decode	Base64 kodunu aç
+PowerShell single-quote	PowerShell tək dırnaqları
+POSIX single-quote	POSIX tək dırnaqları
+JSON string escape	JSON sətrinə çevir
+Invalid Base64 text	Yanlış Base64 mətni
+The decoded bytes are not UTF-8 text	Açılmış baytlar UTF-8 mətni deyil
+Appearance	Görünüş
+Behavior	Davranış
+Notifications	Bildirişlər
+System	Sistem
+Theme	Tema
+Font	Şrift
+Font size	Şrift ölçüsü
+Arabic font	Ərəb şrifti
+Cursor	Kursor
+Cursor blink	Kursorun yanıb-sönməsi
+Scrollback (new tabs)	Tarixçə (yeni vərəqlər)
+Padding	Daxili kənar
+Window opacity	Pəncərənin qeyri-şəffaflığı
+Copy on select	Seçəndə kopyala
+Ligatures	Liqaturalar
+Bell	Zəng
+Notify when commands finish	Əmrlər bitəndə bildir
+Shell (new tabs)	Qabıq (yeni vərəqlər)
+Hide the bar with one tab	Tək vərəq olanda zolağı gizlət
+Confirm close while a command runs	Əmr işləyərkən bağlamanı təsdiqlə
+Scroll speed	Sürüşdürmə sürəti
+Trim trailing space on copy	Kopyalayanda son boşluqları sil
+Large-paste warn limit	Yapışdırma xəbərdarlığının həddi
+New tab position	Yeni vərəqin yeri
+Startup mode	Başlama rejimi
+Always on top	Həmişə üstdə
+Dim inactive panes	Qeyri-aktiv panelləri tündləşdir
+Cursor thickness	Kursorun qalınlığı
+Cursor color	Kursorun rəngi
+Unfocused cursor	Fokussuz kursor
+Pane border thickness	Panel kənarının qalınlığı
+Startup directory	Başlanğıc qovluğu
+Middle-click paste	Orta düymə ilə yapışdır
+Hide mouse while typing	Yazarkən siçanı gizlət
+Bold as bright	Qalın yazı parlaq rənglərlə
+Minimum contrast	Ən az kontrast
+Alt-screen scroll	Alternativ ekranda sürüşdürmə
+Focus follows mouse	Fokus siçanı izləyir
+Startup columns	Başlayanda sütunlar
+Startup rows	Başlayanda sətirlər
+Tab title	Vərəqin başlığı
+Line height	Sətir hündürlüyü
+Bold weight	Qalın yazının qalınlığı
+Digit shaping	Rəqəmlərin forması
+System theme	Sistem teması
+No results · Esc close	Nəticə yoxdur · Esc bağla
+End	Sonda
+After current	Caridən sonra
+Normal	Adi
+Maximized	Böyüdülmüş
+Fullscreen	Tam ekran
+None	Heç biri
+Hollow	İçi boş
+Folder	Qovluq
+Command	Əmr
+Shell	Qabıq
+Arabic	Ərəb
+Context	Kontekst
+Shortcuts	Qısayollar
+Search settings…	Ayarlarda axtar…
+Silent	Səssiz
+Sound	Səs
+Alert	Xəbərdarlıq
+Click to change · Esc closes	Dəyişmək üçün klikləyin · Esc bağlayır
+Search…	Axtar…
+Press the new shortcut…	Yeni qısayolu basın…
+Enter change · Delete default · Esc close	Enter dəyiş · Delete standart · Esc bağla
+Command palette	Əmr palitrası
+Search for a command or shell…	Əmr və ya qabıq axtarın…
+Prompt style — live preview	Sorğu üslubu — canlı önbaxış
+(could not render)	(göstərmək olmadı)
+Enter apply · ↑↓ move · Esc close	Enter tətbiq et · ↑↓ hərəkət · Esc bağla
+Closing stops the running commands.	Bağlamaq işləyən əmrləri dayandırır.
+Close · Enter	Bağla · Enter
+Keep · Esc	Saxla · Esc
+Enter or Esc closes	Enter və ya Esc bağlayır
+Enter confirm   ·   Esc cancel	Enter təsdiqlə   ·   Esc ləğv et
+Tabs	Vərəqlər
+Pane	Panel
+Menu	Menyu
+New output	Yeni çıxış
+Confirm paste	Yapışdırmanı təsdiqlə
+Command failed	Əmr alınmadı
+Command ended	Əmr bitdi
+Long output; review the document to read it	Uzun çıxış; onu sənəddə oxuyun
+PowerShell (fast)	PowerShell (sürətli)
+Open SSH	SSH aç
+Contains Enter	Enter var
+Contains Enter and control characters	Enter və idarəetmə simvolları var
+Text is over the limit	Mətn həddi aşır
+Not at the prompt	Sorğu sətrində deyil
+A full-screen program is running	Tam ekran proqramı işləyir
+Dark	Tünd
+Light	Açıq
+Alert from the program	Proqramın xəbərdarlığı
+Green	Yaşıl
+Cyan	Mavi-yaşıl
+Red	Qırmızı
+Yellow	Sarı
+Magenta	Al-qırmızı
+Orange	Narıncı
+White	Ağ
+BiDi mode: {which}	BiDi rejimi: {which}
+Add “{token}” and connect	“{token}” əlavə et və qoşul
+Telnet to {token}	{token} ilə Telnet
+Upload “{path}”	“{path}” yüklə
+Name the tab “{name}”	Vərəqə “{name}” adı ver
+Name the group “{name}”	Qrupa “{name}” adı ver
+Move tab to “{label}”	Vərəqi “{label}” qrupuna köçür
+ — goes to {n} panes	 — {n} panelə gedir
+“{name}” already uses this shortcut	“{name}” artıq bu qısayolu istifadə edir
+{n} results · Enter run · ↑↓ move · Esc close	{n} nəticə · Enter işlət · ↑↓ hərəkət · Esc bağla
+Paste {lines} ({chars})?	{lines} sətir ({chars} simvol) yapışdırılsın?
+Pane {n}	Panel {n}
+“{cmd}” is still running — close the pane?	“{cmd}” hələ işləyir — panel bağlansın?
+{n} command(s) still running — close the tab?	{n} əmr hələ işləyir — vərəq bağlansın?
+{n} command(s) still running — close Bayan?	{n} əmr hələ işləyir — Bayan bağlansın?
+exit code {n}	çıxış kodu {n}
+no exit code	çıxış kodu yoxdur
+… {n} earlier lines	… əvvəlki {n} sətir
+The file changed and needs approval again.	Fayl dəyişib və yenidən təsdiq tələb edir.
+Lua scripts and plugins are off because this window runs as administrator.	Bu pəncərə administrator kimi işlədiyi üçün Lua skriptləri və plaginləri sönülüdür.
+The script went over its time or instruction limit.	Skript vaxt və ya təlimat həddini aşdı.
+The script went over its memory limit.	Skript yaddaş həddini aşdı.
+The script has a syntax error.	Skriptdə sintaksis xətası var.
+A symbolic link will not be run.	Simvolik keçid işlədilməyəcək.
+The script could not run. Details are in lua.log.	Skripti işlətmək olmadı. Təfərrüatlar lua.log faylındadır.
+Open Bayan here	Bayanı burada aç
+More commands…	Daha çox əmr…
+Open the session file	Sessiya faylını aç
+More settings	Daha çox ayar
+Fewer settings	Daha az ayar
+All tabs	Bütün vərəqlər
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayana xoş gəlmisiniz. Menyu üçün sağ klik · Bütün əmrlər üçün Ctrl+Shift+P · Ayarlar üçün ⚙
