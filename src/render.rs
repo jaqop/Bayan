@@ -4322,9 +4322,24 @@ impl Renderer {
                 fg: (0, 0, 0),
                 style: ST_BOLD,
             }];
-            widest = widest.max(self.measure(&seg, true).ceil() as i32);
+            widest = widest.max(self.ui_width(&seg));
         }
         widest + 16
+    }
+
+    /// Width of a run in the chrome's own font and size. A click asks for a
+    /// panel's layout while the terminal metrics are in force, and must get
+    /// the rects the panel was drawn with.
+    fn ui_width(&mut self, segs: &[Seg]) -> i32 {
+        let drawing_chrome = self.ui_text;
+        if !drawing_chrome {
+            self.use_ui_metrics(true);
+        }
+        let w = self.measure(segs, true).ceil() as i32;
+        if !drawing_chrome {
+            self.use_ui_metrics(false);
+        }
+        w
     }
 
     /// The horizontal scale that fits a one-line sentence into `room` pixels.
@@ -6716,7 +6731,7 @@ impl Renderer {
                 settings_more_label(self.settings_all),
                 (0, 0, 0),
             )];
-            let bw = self.measure(&seg, true).ceil() as i32 + 24;
+            let bw = self.ui_width(&seg) + 24;
             let bh = (foot_h - 14).min(hb_h);
             (crate::lang::trail_x(x, w, pad, bw), y + h - bh - 7, bw, bh)
         } else {
@@ -12008,8 +12023,11 @@ mod tests {
         set(Lang::En);
         let en = r.settings_layout(1400, 2400, "");
         set(Lang::Ar);
-        let (x, _, w, _) = en.card;
-        assert_eq!(ar.card, en.card, "the card itself does not move");
+        // each language may need its own width; the card stays centred
+        let (x, y, w, h) = en.card;
+        let (ax, ay, aw, ah) = ar.card;
+        assert_eq!((ay, ah), (y, h), "the card keeps its place and height");
+        assert!((ax * 2 + aw - (x * 2 + w)).abs() <= 1, "both are centred");
         let pad = 24;
         // UI/UX 3a: controls sit BESIDE their label, so in English the group
         // starts after the left-hand label and in Arabic it ends before the
@@ -12023,7 +12041,7 @@ mod tests {
         ] {
             assert!(e[0].0 > x + pad + 16, "EN group clears its label");
             assert!(
-                a[1].0 + a[1].2 < x + w - pad - 16,
+                a[1].0 + a[1].2 < ax + aw - pad - 16,
                 "AR group clears its label"
             );
             // order kept: ‹ before ›, − before +, same gap between
@@ -12031,8 +12049,10 @@ mod tests {
             assert!(a[0].0 < a[1].0);
             assert_eq!(e[1].0 - e[0].0, a[1].0 - a[0].0);
             assert_eq!((e[0].1, e[0].2, e[0].3), (a[0].1, a[0].2, a[0].3));
-            for r in a.iter().chain(e.iter()) {
-                assert!(r.0 >= x && r.0 + r.2 <= x + w, "group inside the card");
+            for (group, x, w) in [(a, ax, aw), (e, x, w)] {
+                for r in group {
+                    assert!(r.0 >= x && r.0 + r.2 <= x + w, "group inside the card");
+                }
             }
         }
         // UI/UX 3c/3d: the choice rows are single dropdown buttons beside
@@ -12043,7 +12063,7 @@ mod tests {
             (ar.shell_prev, en.shell_prev),
         ] {
             assert!(e.0 > x + pad + 16, "EN button clears its label");
-            assert!(a.0 + a.2 < x + w - pad - 16, "AR button clears its label");
+            assert!(a.0 + a.2 < ax + aw - pad - 16, "AR button clears its label");
             assert_eq!((e.1, e.2, e.3), (a.1, a.2, a.3));
             assert!(e.0 >= x && e.0 + e.2 <= x + w);
         }
@@ -12052,10 +12072,11 @@ mod tests {
         // the gallery keeps the far-edge grammar in both directions
         let last_tile = en.theme_tiles[en.theme_tiles.len() - 1];
         assert_eq!(last_tile.0 + last_tile.2, x + w - pad);
-        assert_eq!(ar.theme_tiles[0].0, x + pad);
+        assert_eq!(ar.theme_tiles[0].0, ax + pad);
         // the header buttons: left in Arabic, right in English, never on
         // top of each other
         for lay in [&ar, &en] {
+            let (x, _, w, _) = lay.card;
             let (s, l) = (lay.shortcuts_btn, lay.lang_btn);
             assert!(
                 s.0 + s.2 <= l.0 || l.0 + l.2 <= s.0,
@@ -12063,7 +12084,7 @@ mod tests {
             );
             assert!(s.0 >= x && l.0 + l.2 <= x + w);
         }
-        assert_eq!(ar.shortcuts_btn.0, x + pad);
+        assert_eq!(ar.shortcuts_btn.0, ax + pad);
         assert_eq!(en.lang_btn.0 + en.lang_btn.2, x + w - pad);
     }
 
@@ -15596,6 +15617,14 @@ mod cache_tests {
         }
         assert_eq!(a.size_plus.2, b.size_plus.2, "stepper size moved");
         assert_eq!(a.bell_btns[2].0 - a.card.0, b.bell_btns[2].0 - b.card.0);
+        // a click reads the layout outside the chrome pass: same rects
+        big.use_ui_metrics(true);
+        let drawn = big.settings_layout(fw, fh, "");
+        big.use_ui_metrics(false);
+        assert_eq!(b.card, drawn.card, "clicks miss what is drawn");
+        assert_eq!(b.more_btn, drawn.more_btn);
+        assert_eq!(b.lang_btn, drawn.lang_btn);
+        assert_eq!(b.bell_btns, drawn.bell_btns);
         // the card still clears the tab bar, which DOES follow the font
         assert!(a.card.1 >= small.tab_bar_h() as i32);
         assert!(b.card.1 >= big.tab_bar_h() as i32);
@@ -15786,9 +15815,9 @@ mod cache_tests {
                 assert!(y >= 0, "{lang:?}: row {row} is off screen");
                 let left = group.iter().map(|b| b.0).min().unwrap();
                 let right = group.iter().map(|b| b.0 + b.2).max().unwrap();
-                let label = r.measure(&[Seg::plain(settings_row_label(row), (0, 0, 0))], true);
+                let label = r.ui_width(&[Seg::plain(settings_row_label(row), (0, 0, 0))]);
                 assert!(
-                    label.ceil() as i32 + (right - left) + 8 <= inner,
+                    label + (right - left) + 8 <= inner,
                     "{lang:?}: {:?} meets its control",
                     settings_row_label(row)
                 );
