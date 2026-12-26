@@ -89,8 +89,18 @@ const LOCALES: &[Locale] = &[
     ltr!("es", "Español", "Spanish", ["es"]),
     ltr!("fr", "Français", "French", ["fr"]),
     ltr!("it", "Italiano", "Italian", ["it"]),
-    ltr!("pt-BR", "Português (Brasil)", "Portuguese (Brazil)", ["pt-br"]),
-    ltr!("pt-PT", "Português (Portugal)", "Portuguese (Portugal)", ["pt"]),
+    ltr!(
+        "pt-BR",
+        "Português (Brasil)",
+        "Portuguese (Brazil)",
+        ["pt-br"]
+    ),
+    ltr!(
+        "pt-PT",
+        "Português (Portugal)",
+        "Portuguese (Portugal)",
+        ["pt"]
+    ),
     ltr!("nl", "Nederlands", "Dutch", ["nl"]),
     ltr!("pl", "Polski", "Polish", ["pl"]),
     ltr!("uk", "Українська", "Ukrainian", ["uk"]),
@@ -128,7 +138,12 @@ const LOCALES: &[Locale] = &[
     ltr!("af", "Afrikaans", "Afrikaans", ["af"]),
     ltr!("be", "Беларуская", "Belarusian", ["be"]),
     ltr!("zh-Hans", "简体中文", "Chinese (Simplified)", ["zh"]),
-    ltr!("zh-Hant", "繁體中文", "Chinese (Traditional)", ["zh-hant", "zh-tw", "zh-hk", "zh-mo"]),
+    ltr!(
+        "zh-Hant",
+        "繁體中文",
+        "Chinese (Traditional)",
+        ["zh-hant", "zh-tw", "zh-hk", "zh-mo"]
+    ),
     ltr!("ja", "日本語", "Japanese", ["ja"]),
     ltr!("ko", "한국어", "Korean", ["ko"]),
     ltr!("vi", "Tiếng Việt", "Vietnamese", ["vi"]),
@@ -167,6 +182,12 @@ const LOCALES: &[Locale] = &[
     rtl!("ur", "اردو", "Urdu", ["ur"]),
     rtl!("ug", "ئۇيغۇرچە", "Uyghur", ["ug"]),
     rtl!("ckb", "کوردیی ناوەندی", "Central Kurdish", ["ku", "ckb"]),
+    rtl!(
+        "pa-Arab",
+        "پنجابی",
+        "Punjabi (Pakistan)",
+        ["pa-arab", "pa-pk", "pnb"]
+    ),
     rtl!("sd", "سنڌي", "Sindhi", ["sd"]),
     ltr!("am", "አማርኛ", "Amharic", ["am"]),
     ltr!("sw", "Kiswahili", "Swahili", ["sw"]),
@@ -174,6 +195,9 @@ const LOCALES: &[Locale] = &[
     ltr!("ig", "Igbo", "Igbo", ["ig"]),
     ltr!("yo", "Yorùbá", "Yoruba", ["yo"]),
     ltr!("rw", "Ikinyarwanda", "Kinyarwanda", ["rw"]),
+    ltr!("ti", "ትግርኛ", "Tigrinya", ["ti"]),
+    ltr!("tn", "Setswana", "Setswana", ["tn"]),
+    ltr!("nso", "Sesotho sa Leboa", "Sesotho sa Leboa", ["nso"]),
     ltr!("xh", "isiXhosa", "Xhosa", ["xh"]),
     ltr!("zu", "isiZulu", "Zulu", ["zu"]),
     ltr!("mi", "Te reo Māori", "Māori", ["mi"]),
@@ -528,6 +552,11 @@ mod tests {
             ("zh-HK", "zh-Hant"),
             ("zh-Hant-TW", "zh-Hant"),
             ("zh_Hant", "zh-Hant"),
+            ("pa-IN", "pa"),
+            ("pa-Arab-PK", "pa-Arab"),
+            ("prs-AF", "fa"),
+            ("ku-Arab-IQ", "ckb"),
+            ("he-IL", "he"),
             ("pt-BR", "pt-BR"),
             ("pt-PT", "pt-PT"),
         ] {

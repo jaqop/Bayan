@@ -16982,13 +16982,20 @@ mod m38_tests {
     }
 
     #[test]
-    fn the_palette_finds_a_command_by_its_name_in_any_language() {
+    fn the_palette_finds_a_command_by_its_shown_english_or_arabic_name() {
         lang::set(lang::Lang::Ar);
         let settings = PaletteRow::Builtin(keybinds::Action::Settings);
         let shown = keybinds::Action::Settings.label();
-        for q in ["settings", "الإعدادات", "настройки"] {
+        for q in ["settings", "الإعدادات"] {
             assert!(palette_row_matches(&settings, shown, q), "{q}");
         }
+        // any other language finds its own names, and English still works
+        lang::set(lang::Lang::from_tag("ru").unwrap());
+        let russian = keybinds::Action::Settings.label();
+        for q in ["settings", "الإعدادات", "настройки"] {
+            assert!(palette_row_matches(&settings, russian, q), "{q}");
+        }
+        lang::set(lang::Lang::Ar);
         assert!(!palette_row_matches(&settings, shown, "telnet"));
         let telnet = list_row_label(&PaletteRow::OpenTelnet, lang::Lang::Ar).unwrap();
         assert!(palette_row_matches(

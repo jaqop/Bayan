@@ -1,0 +1,353 @@
+# English<TAB>nso. One line per string; see src/lang.rs.
+off	e timilwe
+alt screen	sekirini se sengwe
+full	ka botlalo
+scrollback for new panes	histori ya diphane tše diswa
+shell for new tabs	shele ya dithepe tše diswa
+restore tabs on next launch	go bušetša dithepe ge e thoma gape
+plugins after restart	ditlaleletšo ka morago ga go thoma lefsa
+kitty keyboard protocol for new panes	protokholo ya khiipoto ya kitty ya diphane tše diswa
+Takes effect later:	E tla šoma ka morago:
+Could not read settings; keeping the last good ones	Dipeakanyo ga se tša balega; go bolokilwe tša mafelelo tše di nepagetšego
+Copy mode: v select · y copy · Esc exit	Mokgwa wa go kopiša: v kgetha · y kopiša · Esc tšwa
+Administrator	Molaodi
+Administrator window	Lefasetere la molaodi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Ditlaleletšo, lenaneo le le bolokilwego, sehlogo sa taetšo, le shele le mongwadi tše di beilwego ga di šomišwe. Sekgethi sa taetšo ga se gona.
+The prompt picker is not available in an administrator window.	Sekgethi sa taetšo ga se gona lefasetereng la molaodi.
+Group	Sehlopha
+Minimize	Fokotša
+Maximize	Godiša
+Close	Tswalela
+Previous tab	Thepe ya go feta
+Next tab	Thepe ye e latelago
+New tab	Thepe ye mpsha
+Shell menu	Menyu ya dishele
+Settings	Dipeakanyo
+Auto	Ka boyona
+Default	Tlwaelo
+New window	Lefasetere le leswa
+Run as administrator	Diriša bjalo ka molaodi
+Close pane	Tswalela phane
+Search	Nyaka
+Copy selection	Kopiša tše di kgethilwego
+Select All	Kgetha ka moka
+Paste	Kgomaretša
+Split: side by side	Arola: go bapa
+Pane below	Phane ka tlase
+Agent cockpit	Boto ya baemedi
+Previous command	Taelo ya go feta
+Next command	Taelo ye e latelago
+Claude mode	Mokgwa wa Claude
+BiDi mode	Mokgwa wa BiDi
+Reset keyboard	Beakanya khiipoto lefsa
+Rename tab	Fetola leina la thepe
+Type to all panes	Ngwala diphaneng ka moka
+Zoom pane	Godiša phane
+Equalize pane sizes	Lekanya diphane
+Copy last output	Kopiša dipoelo tša mafelelo
+Pause output	Emiša dipoelo nakwana
+Open Quickly	Bula ka pela
+Search all tabs	Nyaka dithepeng ka moka
+New group	Sehlopha se seswa
+Next group	Sehlopha se se latelago
+Previous group	Sehlopha sa go feta
+Copy mode	Mokgwa wa go kopiša
+Search regular expression	Nyaka ka regex
+Copy clean	Kopiša ka ntle le sebopego
+Export pane history	Ntšhetša histori ya phane
+Export history with timestamps	Ntšhetša histori le dinako
+Full screen	Sekirini se se tletšego
+Clear scrollback	Phumola histori
+Reset terminal modes	Beakanya mekgwa ya theminale lefsa
+Duplicate tab	Boeletša thepe
+Move tab left	Šuthišetša thepe go la nngele
+Move tab right	Šuthišetša thepe go la go ja
+Hint jump	Eya go kgokaganyo
+Open links and files from a non-administrator window	Bula dikgokaganyo le difaele lefasetereng la go hloka ditokelo tša molaodi
+Scheme not allowed	Mohuta wo ga se wa dumelelwa
+Contains control characters	E na le ditlhaka tša taolo
+Link is over the limit	Kgokaganyo e telele kudu
+Empty link	Kgokaganyo ga e na selo
+File path not accepted	Tsela ya faele ga se ya amogelwa
+Could not open the editor	Mongwadi ga se a bulega
+File not found	Faele ga se ya hwetšwa
+File is not on a local disk	Faele ga e disiking ya mo
+Check the host	Lekola moamogedi
+Check before opening	Lekola pele o bula
+Link refused	Kgokaganyo e gannwe
+Enter opens · Esc closes	Enter e a bula · Esc e a tswalela
+Enter closes · Esc closes	Enter e a tswalela · Esc e a tswalela
+Run a Lua script	Diriša sengwalwa sa Lua
+bytes	dipaete
+invalid pattern	paterone ye e sa nepagalago
+no matches	ga go se se nyalelanago
+Session file was corrupt; backed up and started fresh	Faele ya lenaneo e be e senyegile; go bolokilwe khopi gomme go thomilwe lefsa
+Unzoom pane	Bušetša bogolo bja phane
+Stop typing to all panes	Kgaotša go ngwala diphaneng ka moka
+New tab with shell…	Thepe ye mpsha ka shele ya…
+default	tlwaelo
+SSH identity	Boitsebišo bja SSH
+SSH identity…	Boitsebišo bja SSH…
+current	ya bjale
+no key pairs in ~/.ssh	Ga go na dipara tša dinotlelo go ~/.ssh
+Default identity (agent / config)	Boitsebišo bja tlwaelo (moemedi / peakanyo)
+Open ~/.ssh/config — add a Host line	Bula ~/.ssh/config — oketša mothaladi wa Host
+Open config.json — the ssh_hosts list	Bula config.json — lelokelelo la ssh_hosts
+Add a host now… — saved to config.json	Oketša moamogedi bjale… — e bolokwa go config.json
+Back to the folder name	Boela leineng la foltara
+Back to the group number	Boela nomorong ya sehlopha
+Move tab to a new group	Iša thepe sehlopheng se seswa
+Rename group	Fetola leina la sehlopha
+Plugin	Tlaleletšo
+Snippets	Dikarolwana tša sengwalwa
+Browse files (SFTP)	Lebelela difaele (SFTP)
+Port forwards	Phetišetšo ya diphoto
+A plugin wants to type text	Tlaleletšo e nyaka go ngwala sengwalwa
+Clipboard is empty — copy some text first	Boto ya go kopiša ga e na selo — kopiša sengwalwa pele
+Pinned tab	Thepe ye e kgomareditšwego
+Pinned command	Taelo ye e kgomareditšwego
+Insert Claude command — claude	Tsenya taelo ya Claude — claude
+Continue Claude conversation — claude --continue	Tšwetša poledišano ya Claude pele — claude --continue
+Copy	Kopiša
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Faele ya dipeakanyo e fetotše boleng bjo bo rulagantšwego phaneleng; bjale go šoma boleng bja faele.
+Home	Foltara ya gae
+Transparency	Go bonagala ka gare
+Transparency applies after restart	Go bonagala ka gare go šoma ka morago ga go thoma lefsa
+Notifications on	Ditsebišo di buletšwe
+This is how a finished-command notification looks	Tsebišo ya taelo ye e fedilego e bonagala ka tsela ye
+No local folder to search	Ga go na foltara ya mo ye e ka nyakwago
+Open a pane in a folder first	Bula phane foltareng pele
+Could not start the search	Go nyaka ga se gwa thoma
+No matches	Ga go se se nyalelanago
+Searching…	E a nyaka…
+More matches — narrow the search	Go na le dipoelo tše dingwe — fokotša nyakišišo
+Paste history	Histori ya go kgomaretša
+Paste transform	Fetola gomme o kgomaretše
+Search project files	Nyaka difaeleng tša projeke
+Saved layouts	Dipeakanyo tša diphane tše di bolokilwego
+Telnet connect…	Kgokagano ya Telnet…
+Open folder	Bula foltara
+History	Histori
+Save as	Boloka bjalo ka
+Could not start the shell	Shele ga se ya thoma
+Insert a snippet from the palette	Tsenya karolwana go tšwa phaleteng
+Insert from paste history	Tsenya go tšwa historing ya go kgomaretša
+Insert a command from the palette	Tsenya taelo go tšwa phaleteng
+Could not open a new window	Lefasetere le leswa ga se la bulega
+A shortcut needs Ctrl, Alt or an F key	Kgaoletšo e nyaka Ctrl, Alt goba konope ya F
+Settings are not saved from an administrator window.	Dipeakanyo ga di bolokwe go tšwa lefasetereng la molaodi.
+Could not save settings	Dipeakanyo ga se tša bolokwa
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Lokiša config.json. Bayan e boloka dipeakanyo tša mafelelo tše di nepagetšego gomme e tla laiša faele gape ge e nepagetše.
+Could not load settings	Dipeakanyo ga se tša laišwa
+idle	ga e dire selo
+panes	phane
+No saved snippets	Ga go na dikarolwana tše di bolokilwego
+Add a snippet in config.json	Oketša karolwana go config.json
+No paste history yet	Ga go ešo gwa ba le histori ya go kgomaretša
+Paste some text first and it is remembered here	Kgomaretša sengwalwa, se tla gopolwa mo
+Paste transform failed	Phetolo e paletšwe
+No saved hosts	Ga go na baamogedi ba ba bolokilwego
+Add a host in the SSH menu first	Oketša moamogedi menyung ya SSH pele
+That host name was rejected	Leina leo la moamogedi le gannwe
+The identity file is missing	Faele ya boitsebišo ga e gona
+…working	…e a šoma
+.. (up)	.. (godimo)
+Refresh	Mpshafatša
+Upload file…	Laiša faele…
+No local folder known	Foltara ya mo ga e tsebje
+Open a folder in the pane first	Bula foltara phaneng pele
+That file name was rejected	Leina leo la faele le gannwe
+That file does not exist	Faele yeo ga e gona
+Could not find the SFTP client	Modiriši wa SFTP ga se a hwetšwa
+The client comes from the system directory	Modiriši o tšwa foltareng ya tshepedišo
+Timed out (30 s)	Nako e fedile (30 s)
+Could not start the SFTP run	SFTP ga se ya thoma
+The connection failed	Kgokagano e paletšwe
+SFTP failed	SFTP e paletšwe
+Downloaded	E taonelotilwe
+Uploaded	E laišitšwe
+That forward was rejected	Phetišetšo yeo e gannwe
+Could not find the OpenSSH client	Modiriši wa OpenSSH ga se a hwetšwa
+Could not start the forward	Phetišetšo ga se ya thoma
+Edit forwards in config.json	Rulaganya diphetišetšo go config.json
+Could not find the home folder	Foltara ya gae ga se ya hwetšwa
+Could not create the SSH config file	Faele ya peakanyo ya SSH ga se ya hlolwa
+Could not locate the session file	Faele ya lenaneo ga se ya hwetšwa
+Could not open the session file	Faele ya lenaneo ga se ya bulega
+That identity path was rejected	Tsela yeo ya boitsebišo e gannwe
+Could not start the connection	Kgokagano ga se ya thoma
+No detached sessions	Ga go na mananeo a a arogantšwego
+timeout	nako e fedile
+Could not save the session	Lenaneo ga se la bolokwa
+Command finished	Taelo e phethilwe
+Bayan — test notification (M19)	Bayan — tsebišo ya teko (M19)
+Session	Lenaneo
+Allow clipboard read?	Dumelela go balwa ga boto ya go kopiša?
+History saved	Histori e bolokilwe
+Could not export history	Histori ga se ya ntšhetšwa
+Send clipboard text to this pane once; it may reach a remote host.	Romela sengwalwa sa boto phaneng ye gatee; se ka fihla go moamogedi wa kgole.
+Clipboard too large	Boto ya go kopiša e kgolo kudu
+Limit is 64 KiB; nothing was sent.	Tekanyetšo ke 64 KiB; ga go selo se se rometšwego.
+ — scroll to the end	 — sekorolela mafelelong
+Could not approve the script	Sengwalwa ga se sa dumelelwa
+Lua did not run	Lua ga se ya šoma
+The connection dropped	Kgokagano e kgaogile
+Delete	Phumola
+Save current layout…	Boloka peakanyo ya bjale…
+Edit before sending	Rulaganya pele o romela
+Enter send · Esc back · Shift+Enter new line	Enter romela · Esc morago · Shift+Enter mothaladi wo moswa
+Run this Lua script?	Diriša sengwalwa se sa Lua?
+Reconnect SSH?	Kgokaganya SSH gape?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter netefatša · Esc khansela · Ctrl+E rulaganya
+Bayan — trigger	Bayan — sehlohleletši
+Forward ended	Phetišetšo e fedile
+Could not send input	Tseno ga se ya romelwa
+Bayan — alert	Bayan — temošo
+Reconnecting	E kgokagana gape
+No editor under Program Files	Ga go na mongwadi go Program Files
+Bayan could not run	Bayan ga se ya thoma
+Control API	Segokaganyi sa taolo (Control API)
+Detach session	Aroganya lenaneo
+Reconnect	Kgokaganya gape
+End session	Fetša lenaneo
+Base64 encode	Fetolela go Base64
+Base64 decode	Ntšha go Base64
+PowerShell single-quote	Maswao a tsopolo a tee a PowerShell
+POSIX single-quote	Maswao a tsopolo a tee a POSIX
+JSON string escape	Fetolela go mothalo wa JSON
+Invalid Base64 text	Sengwalwa sa Base64 se se sa nepagalago
+The decoded bytes are not UTF-8 text	Dipaete tše di ntšhitšwego ga se sengwalwa sa UTF-8
+Appearance	Tebelelego
+Behavior	Maitshwaro
+Notifications	Ditsebišo
+System	Tshepedišo
+Theme	Sehlogo
+Font	Fonte
+Font size	Bogolo bja fonte
+Arabic font	Fonte ya Searabia
+Cursor	Khesara
+Cursor blink	Go panya ga khesara
+Scrollback (new tabs)	Histori (dithepe tše diswa)
+Padding	Sekgoba sa ka gare
+Window opacity	Bokoto bja lefasetere
+Copy on select	Kopiša ge o kgetha
+Ligatures	Ditlhaka tše di kopanego
+Bell	Tšepe
+Notify when commands finish	Tsebiša ge ditaelo di fela
+Shell (new tabs)	Shele (dithepe tše diswa)
+Hide the bar with one tab	Fihla bara ge go na le thepe e tee
+Confirm close while a command runs	Netefatša go tswalela ge taelo e šoma
+Scroll speed	Lebelo la go sekorola
+Trim trailing space on copy	Tloša dikgoba tša mafelelo ge o kopiša
+Large-paste warn limit	Tekanyetšo ya temošo ya go kgomaretša
+New tab position	Lefelo la thepe ye mpsha
+Startup mode	Mokgwa wa go thoma
+Always on top	Ka godimo ka mehla
+Dim inactive panes	Fifatša diphane tše di sa šomego
+Cursor thickness	Bokoto bja khesara
+Cursor color	Mmala wa khesara
+Unfocused cursor	Khesara ya go se tsepame
+Pane border thickness	Bokoto bja mollwane wa phane
+Startup directory	Foltara ya go thoma
+Middle-click paste	Kgomaretša ka konope ya magareng
+Hide mouse while typing	Fihla legotlo ge o thaepa
+Bold as bright	Bokoto ka mebala ye e phadimago
+Minimum contrast	Phapano ye nnyane
+Alt-screen scroll	Go sekorola sekirining se sengwe
+Focus follows mouse	Tsepamo e latela legotlo
+Startup columns	Dikholomo ge e thoma
+Startup rows	Methaladi ge e thoma
+Tab title	Hlogo ya thepe
+Line height	Bogodimo bja mothaladi
+Bold weight	Bokoto bja ditlhaka tše koto
+Digit shaping	Sebopego sa dinomoro
+System theme	Sehlogo sa tshepedišo
+No results · Esc close	Ga go na dipoelo · Esc tswalela
+End	Mafelelong
+After current	Ka morago ga ya bjale
+Normal	Tlwaelegilego
+Maximized	Ye kgolo
+Fullscreen	Sekirini se se tletšego
+None	Ga go na
+Hollow	Ga e na selo
+Folder	Foltara
+Command	Taelo
+Shell	Shele
+Arabic	Searabia
+Context	Kamano
+Shortcuts	Dikgaoletšo
+Search settings…	Nyaka dipeakanyo…
+Silent	Setu
+Sound	Modumo
+Alert	Temošo
+Click to change · Esc closes	Kgotla go fetola · Esc e a tswalela
+Search…	Nyaka…
+Press the new shortcut…	Kgotla kgaoletšo ye mpsha…
+Enter change · Delete default · Esc close	Enter fetola · Delete tlwaelo · Esc tswalela
+Command palette	Phalete ya ditaelo
+Search for a command or shell…	Nyaka taelo goba shele…
+Prompt style — live preview	Setaele sa taetšo — ponelopele ya thwii
+(could not render)	(ga se ya bontšhwa)
+Enter apply · ↑↓ move · Esc close	Enter diriša · ↑↓ sepela · Esc tswalela
+Closing stops the running commands.	Go tswalela go emiša ditaelo tše di šomago.
+Close · Enter	Tswalela · Enter
+Keep · Esc	Boloka · Esc
+Enter or Esc closes	Enter goba Esc e a tswalela
+Enter confirm   ·   Esc cancel	Enter netefatša   ·   Esc khansela
+Tabs	Dithepe
+Pane	Phane
+Menu	Menyu
+New output	Dipoelo tše diswa
+Confirm paste	Netefatša go kgomaretša
+Command failed	Taelo e paletšwe
+Command ended	Taelo e fedile
+Long output; review the document to read it	Dipoelo tše telele; di bale tokumenteng
+PowerShell (fast)	PowerShell (ka pela)
+Open SSH	Bula SSH
+Contains Enter	E na le Enter
+Contains Enter and control characters	E na le Enter le ditlhaka tša taolo
+Text is over the limit	Sengwalwa se feta tekanyetšo
+Not at the prompt	Ga e taetšong
+A full-screen program is running	Lenaneo la sekirini se se tletšego le a šoma
+Dark	Leswiswi
+Light	Seetša
+Alert from the program	Temošo ya lenaneo
+Green	Tala
+Cyan	Saeane
+Red	Khubedu
+Yellow	Serolwane
+Magenta	Majenta
+Orange	Namune
+White	Tšhweu
+BiDi mode: {which}	Mokgwa wa BiDi: {which}
+Add “{token}” and connect	Oketša “{token}” gomme o kgokagane
+Telnet to {token}	Telnet go {token}
+Upload “{path}”	Laiša “{path}”
+Name the tab “{name}”	Bitša thepe “{name}”
+Name the group “{name}”	Bitša sehlopha “{name}”
+Move tab to “{label}”	Iša thepe go “{label}”
+ — goes to {n} panes	 — e ya diphaneng tše {n}
+“{name}” already uses this shortcut	“{name}” e šetše e diriša kgaoletšo ye
+{n} results · Enter run · ↑↓ move · Esc close	Dipoelo tše {n} · Enter diriša · ↑↓ sepela · Esc tswalela
+Paste {lines} ({chars})?	Kgomaretša methaladi ye {lines} (ditlhaka tše {chars})?
+Pane {n}	Phane {n}
+“{cmd}” is still running — close the pane?	“{cmd}” e sa šoma — tswalela phane?
+{n} command(s) still running — close the tab?	Ditaelo tše {n} di sa šoma — tswalela thepe?
+{n} command(s) still running — close Bayan?	Ditaelo tše {n} di sa šoma — tswalela Bayan?
+exit code {n}	khoutu ya go tšwa {n}
+no exit code	ga go na khoutu ya go tšwa
+… {n} earlier lines	… methaladi ye {n} ya go feta
+The file changed and needs approval again.	Faele e fetogile gomme e nyaka go dumelelwa gape.
+Lua scripts and plugins are off because this window runs as administrator.	Dingwalwa le ditlaleletšo tša Lua di timilwe ka gobane lefasetere le le šoma bjalo ka molaodi.
+The script went over its time or instruction limit.	Sengwalwa se fetile tekanyetšo ya nako goba ditaelo.
+The script went over its memory limit.	Sengwalwa se fetile tekanyetšo ya kgopolo.
+The script has a syntax error.	Sengwalwa se na le phošo ya popafoko.
+A symbolic link will not be run.	Kgokaganyo ya seswantšho e ka se dirišwe.
+The script could not run. Details are in lua.log.	Sengwalwa ga se sa šoma. Dintlha di go lua.log.
+Open Bayan here	Bula Bayan mo
+More commands…	Ditaelo tše dingwe…
+Open the session file	Bula faele ya lenaneo
+More settings	Dipeakanyo tše ntši
+Fewer settings	Dipeakanyo tše nnyane
+All tabs	Dithepe ka moka
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	O amogetšwe go Bayan. Kgotla ka go ja go bona menyu · Ctrl+Shift+P ditaelo ka moka · ⚙ dipeakanyo
