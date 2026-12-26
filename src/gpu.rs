@@ -83,7 +83,9 @@ pub struct Gpu {
     sampler: wgpu::Sampler,
     globals_buf: wgpu::Buffer,
     atlas_tex: wgpu::Texture,
+    /// Atlas pages in use. The texture can hold more: see [`array_layers`].
     layers: u32,
+    backend: wgpu::Backend,
     /// Inline-image textures, keyed by the store's cookie. Dropped when the
     /// frame's panes no longer hold that image; one scrolled out of view
     /// arrives with no verts and keeps its texture.
@@ -240,7 +242,8 @@ impl Gpu {
         surface.configure(&device, &config);
 
         let layers = 1u32;
-        let atlas_tex = Self::make_atlas(&device, layers);
+        let backend = adapter.get_info().backend;
+        let atlas_tex = Self::make_atlas(&device, array_layers(backend, layers));
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Nearest,
             min_filter: wgpu::FilterMode::Nearest,
@@ -342,6 +345,7 @@ impl Gpu {
             globals_buf,
             atlas_tex,
             layers,
+            backend,
             images: HashMap::new(),
         })
     }
@@ -412,7 +416,7 @@ impl Gpu {
         let n = atlas.pages.len() as u32;
         let recreated = n != self.layers;
         if recreated {
-            self.atlas_tex = Self::make_atlas(&self.device, n);
+            self.atlas_tex = Self::make_atlas(&self.device, array_layers(self.backend, n));
             self.layers = n;
             self.bind_group = Self::bind_group(
                 &self.device,
@@ -486,7 +490,7 @@ impl Gpu {
             size: wgpu::Extent3d {
                 width: img.width,
                 height: img.height,
-                depth_or_array_layers: 1,
+                depth_or_array_layers: array_layers(self.backend, 1),
             },
             mip_level_count: 1,
             sample_count: 1,
@@ -654,6 +658,26 @@ impl Gpu {
     }
 }
 
+/// How many layers to allocate for `wanted` pages.
+///
+/// The shader samples a 2D array. wgpu's OpenGL backend picks the texture
+/// target from the size alone: one layer becomes a plain 2D texture, and a
+/// square texture whose layer count divides by six becomes a cube map. Either
+/// one samples as nothing through the array view, so a machine that falls back
+/// to OpenGL drew every rectangle and not one letter. DX12 keeps the exact
+/// count, because a spare 2048x2048 page is 16 MB.
+fn array_layers(backend: wgpu::Backend, wanted: u32) -> u32 {
+    if backend != wgpu::Backend::Gl {
+        return wanted;
+    }
+    let n = wanted.max(2);
+    if n.is_multiple_of(6) {
+        n + 1
+    } else {
+        n
+    }
+}
+
 fn pad_rows(rgba: &[u8], width: u32, height: u32, bpr: u32) -> Vec<u8> {
     let tight = width as usize * 4;
     let mut buf = vec![0u8; bpr as usize * height as usize];
@@ -667,6 +691,16 @@ fn pad_rows(rgba: &[u8], width: u32, height: u32, bpr: u32) -> Vec<u8> {
 
 #[cfg(test)]
 mod backend_tests {
+    #[test]
+    fn opengl_never_gets_a_layer_count_it_reads_as_another_kind_of_texture() {
+        use super::array_layers;
+        for pages in 1..=24 {
+            let gl = array_layers(wgpu::Backend::Gl, pages);
+            assert!(gl >= pages && gl > 1 && gl % 6 != 0, "{pages} -> {gl}");
+            assert_eq!(array_layers(wgpu::Backend::Dx12, pages), pages);
+        }
+    }
+
     use super::{opengl_wins, opengl_worth_trying};
     use wgpu::DeviceType::{Cpu, DiscreteGpu, IntegratedGpu, Other};
 
