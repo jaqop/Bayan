@@ -1125,7 +1125,8 @@ mod backend_tests {
     #[test]
     fn both_painters_draw_the_same_picture() {
         let Some((shader, processor)) = both_painters() else {
-            eprintln!("no software adapter on this machine: nothing to compare");
+            // the runners have one; a test that compares nothing is no test
+            assert!(std::env::var_os("CI").is_none(), "no software adapter");
             return;
         };
         let worst = shader

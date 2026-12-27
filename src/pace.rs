@@ -15,9 +15,12 @@
 //!
 //! **Waking** ([`Wake`], [`Gate`]) is limited separately. The console host
 //! hands over a flood one line at a time, 200,000 reads for a 16 MB file, and
-//! waking the window for each one costs more than reading it: measured on a
-//! four-core machine, the host itself ran at half speed. So once a pane
-//! floods, the window looks at it on a timer instead.
+//! the window has no use for being woken by each. So once a pane floods, the
+//! window looks at it on a timer instead.
+//!
+//! **Reading** ([`Reads`]) lets the same flood pile up for two milliseconds
+//! between reads. Measured on two four-core machines with no GPU, that took 12
+//! to 20% off a 16 MB file; slowing the wakeups alone changed nothing there.
 
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::time::{Duration, Instant};
@@ -75,9 +78,6 @@ impl Pacer {
     }
 
     fn rest(&self) -> Duration {
-        if let Some(ms) = crate::dev_hook("BAYAN_X_REST").and_then(|v| v.to_str()?.parse().ok()) {
-            return Duration::from_millis(ms);
-        }
         match self.cost {
             Some(cost) if cost > CHEAP => cost.min(LONGEST_REST),
             _ => Duration::ZERO,

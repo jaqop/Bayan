@@ -26,10 +26,10 @@
     "first frame / gpu ready": 1.08
   },
   "latency": {
-    "key->frame p95": 155
+    "key->frame p95": 10
   },
   "idle_memory": {
-    "private": 291.3
+    "private": 114.7
   },
   "idle_redraw": {
     "visible presents": 0,
@@ -40,12 +40,12 @@
     "tabs10 redraws": 0
   },
   "tabs_memory": {
-    "private 10 tabs": 313.8
+    "private 10 tabs": 137.5
   },
   "cat_time": {
-    "16 MB seconds": 64.11
+    "16 MB seconds": 25.1
   },
   "cat_memory": {
-    "16 MB peak private": 597.5
+    "16 MB peak private": 398.7
   }
 }

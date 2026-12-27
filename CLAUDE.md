@@ -16,7 +16,10 @@ selection and BiDi paths must do.
 | `scroll.rs` | smooth scrollback: sub-line pixel offset, wheel easing, and when that offset is cleared |
 | `keyroute.rs` | keyboard routing: which overlay owns a press, then the window chords before `keys.rs` encodes it |
 | `render.rs` | the dual text engine + shaped-run cache (see below) |
-| `gpu.rs` | wgpu: one pipeline, one 2048² atlas, one draw call per frame |
+| `gpu.rs` | wgpu: one pipeline, one 2048² atlas, one draw call per frame. On a CPU adapter (WARP) it only shows what `paint.rs` drew |
+| `paint.rs` | the same quads painted on the processor, for a PC with no usable GPU |
+| `damage.rs` | which rows of the window changed: a hash per 16 px band, for `paint.rs` |
+| `pace.rs` | how often output may read, wake and draw: rests as long as an expensive frame took, never for a key's echo |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
@@ -101,9 +104,9 @@ worse, and a 10% improvement is reported so the baseline can be raised.
 Startup milliseconds are a backstop at twice the slowest job seen. The
 tighter check is `first frame presented` over `gpu ready` within one
 start, which held at 1.07 to 1.09 and fails above 1.24. Key-to-frame p95
-is gated too, from `BAYAN_TAP` (not SendInput): baseline 155 ms, fail
-above 310 ms, and fewer than 40 samples fails. Idle private memory fails
-above 320.4 MB. A visible idle window must present and redraw zero times.
+is gated too, from `BAYAN_TAP` (not SendInput): baseline 10 ms, fail
+above 20 ms, and fewer than 40 samples fails. Idle private memory fails
+above 126.2 MB. A visible idle window must present and redraw zero times.
 The minimized window is measured and report-only until
 `MINIMIZED_REDRAW_REQUIRED` is set. `perf/README.md` has the hosted runs.
 
@@ -245,6 +248,14 @@ profile starts. Never when elevated, nor when the user's command says
 
 **An OpenGL texture array needs two layers.** `gpu::array_layers` is why text
 draws on the GL fallback; DX12 keeps the exact count for the memory gate.
+
+**With no GPU, the shader does not run.** WARP needs 110 to 210 ms for one
+1100x700 screen of text, and 70 ms even when the shader samples nothing, so
+`paint.rs` draws instead. Two painters, one picture: a change to `SHADER`, the
+blend state or `Vertex` has to be made in both, and
+`both_painters_draw_the_same_picture` compares them on WARP. Hosted runners
+have no GPU, so CI runs the live pixel proofs a second time with
+`BAYAN_SHADER=1`; that is the only cover the shader gets.
 
 **Bare F-keys belong to the program.** Bayan's defaults are Ctrl+F2, F3, F6,
 F7, F9. F11 is the one exception.
@@ -412,6 +423,7 @@ key identity or typed text:
 | `BAYAN_IDLE_BUSY=1` | open a second tab, leave it in the background, and keep pumping output so the minimized redraw probe has a busy tab |
 | `BAYAN_TABS=<n>` | open tabs until there are `n` (capped at 32), each running this start's `-- argv` when there is one, then switch back to the first. The many-tabs memory probe |
 | `BAYAN_FRAME_COUNTERS=1` | with `BAYAN_PROFILE`, atomically replace `%TEMP%\bayan_frame_counters.txt` (`redraws=N presents=M`) on each redraw entry and successful present. The latency probe leaves this unset |
+| `BAYAN_SHADER=1` | draw through the shader even where there is no GPU, which otherwise uses `paint.rs` |
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
