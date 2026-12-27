@@ -424,6 +424,13 @@ pub fn idle(args: &[String]) -> i32 {
             return Err("large cat: private memory rose too little; the file's output did not arrive".into());
         }
         emit(format!("PROBE cat mb=16 seconds={seconds:.2} peak_private={} MB", mb(peak)));
+        // Running totals from the profile log: which side the time was on.
+        let text = fs::read_to_string(&r.log).unwrap_or_default();
+        for kind in [" graphics: ", " reader reads=", " ui redraws="] {
+            if let Some(line) = text.lines().rfind(|l| l.contains(kind)) {
+                println!("  {}", line.trim());
+            }
+        }
         Ok(())
     })();
     stop(&mut r);

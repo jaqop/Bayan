@@ -1,0 +1,44 @@
+# Temporary: before/after on one runner. Removed before merge.
+name: perf-ab
+on:
+  push:
+    branches: [claude/project-thread-gbqnvf]
+permissions:
+  contents: read
+jobs:
+  ab:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - name: Build both
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --manifest-path tools/perf-gate/Cargo.toml
+          cp tools/perf-gate/target/debug/perf-gate.exe gate.exe
+          cargo build --locked --release --features dev-hooks
+          cp target/release/bayan.exe new.exe
+          git checkout -q --detach origin/main
+          cargo build --locked --release --features dev-hooks
+          cp target/release/bayan.exe old.exe
+      - name: Measure old, new, new, old
+        shell: bash
+        run: |
+          powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name; (Get-CimInstance Win32_VideoController | Select Name,CurrentRefreshRate,CurrentHorizontalResolution | Out-String)"
+          i=0
+          for v in old new new old; do
+            i=$((i+1))
+            echo "=== $i $v"
+            ./gate.exe latency --binary $v.exe --output lat$i.log
+            ./gate.exe idle --binary $v.exe --output idle$i.log
+          done
