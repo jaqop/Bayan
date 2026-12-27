@@ -31,14 +31,20 @@ jobs:
           git checkout -q --detach origin/main
           cargo build --locked --release --features dev-hooks
           cp target/release/bayan.exe old.exe
-      - name: Measure old, new, new, old
+      - name: Measure the flood
         shell: bash
         run: |
-          powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name; (Get-CimInstance Win32_VideoController | Select Name,CurrentRefreshRate,CurrentHorizontalResolution | Out-String)"
+          powershell -NoProfile -Command "(Get-CimInstance Win32_Processor).Name"
           i=0
-          for v in old new new old; do
+          run() {
             i=$((i+1))
-            echo "=== $i $v"
-            ./gate.exe latency --binary $v.exe --output lat$i.log
-            ./gate.exe idle --binary $v.exe --output idle$i.log
-          done
+            echo "=== $i $1 ${2:-}"
+            env ${2:-X=1} ./gate.exe idle --cat-only --binary $1.exe --output idle$i.log
+          }
+          run old
+          run new
+          run new BAYAN_X_NOREST=1
+          run new BAYAN_X_NOBATCH=1
+          run new
+          run old
+          ./gate.exe latency --binary new.exe --output lat.log

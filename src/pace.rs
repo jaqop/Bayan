@@ -75,6 +75,9 @@ impl Pacer {
     }
 
     fn rest(&self) -> Duration {
+        if crate::dev_hook("BAYAN_X_NOREST").is_some() {
+            return Duration::ZERO;
+        }
         match self.cost {
             Some(cost) if cost > CHEAP => cost.min(LONGEST_REST),
             _ => Duration::ZERO,
@@ -155,6 +158,45 @@ impl Gate {
             wake.fresh.store(false, SeqCst);
             self.until = Some(now + every);
             true
+        }
+    }
+}
+
+/// Small reads inside one [`BURST`] before the reader starts to batch.
+const PROMPT_READS: u32 = 8;
+/// A read this large is already a batch; the source is fast, keep going.
+const BATCH: usize = 16 * 1024;
+/// How long a flood of small reads is left to pile up in the pipe.
+const PILE_UP: Duration = Duration::from_millis(2);
+
+/// The reader thread's pace. The console host writes a flood line by line, and
+/// a reader that is asleep in `read` has to be woken for every one of them, at
+/// the host's expense. One that pauses between reads takes many lines at once.
+#[derive(Debug, Default)]
+pub struct Reads {
+    burst: Option<(Instant, u32)>,
+}
+
+impl Reads {
+    /// After a read of `bytes`: how long to wait before the next one.
+    pub fn pause(&mut self, now: Instant, bytes: usize) -> Option<Duration> {
+        if bytes >= BATCH {
+            return None;
+        }
+        match &mut self.burst {
+            Some((since, n)) if now.saturating_duration_since(*since) < BURST => {
+                *n += 1;
+                if *n <= PROMPT_READS {
+                    return None;
+                }
+                // stay in the flood: the next window starts already counted
+                *since = now;
+                Some(PILE_UP)
+            }
+            _ => {
+                self.burst = Some((now, 1));
+                None
+            }
         }
     }
 }
@@ -252,6 +294,32 @@ mod tests {
     }
 
     const EVERY: Duration = Duration::from_millis(8);
+
+    #[test]
+    fn a_flood_of_lines_is_read_in_batches_and_typing_is_not() {
+        let mut reads = Reads::default();
+        let mut now = Instant::now();
+        // 40 keys a second, three reads each
+        for _ in 0..40 {
+            for _ in 0..3 {
+                assert_eq!(reads.pause(now, 80), None);
+            }
+            now += 25 * MS;
+        }
+        let paused = (0..100)
+            .filter(|_| {
+                now += Duration::from_micros(100);
+                reads.pause(now, 80).is_some()
+            })
+            .count();
+        assert_eq!(paused, 100 - PROMPT_READS as usize);
+        // batching goes on while the batches keep coming
+        assert_eq!(reads.pause(now + 3 * MS, 4000), Some(PILE_UP));
+        // a source that fills the buffer is never slowed
+        assert_eq!(reads.pause(now + 4 * MS, BATCH), None);
+        // and a quiet moment ends it
+        assert_eq!(reads.pause(now + 100 * MS, 80), None);
+    }
 
     #[test]
     fn a_keys_echo_wakes_the_window_for_every_read() {

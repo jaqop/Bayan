@@ -3406,6 +3406,8 @@ impl Session {
         std::thread::spawn(move || {
             let mut carry: Vec<u8> = Vec::new();
             let mut buf = [0u8; PTY_READ];
+            let mut reads = crate::pace::Reads::default();
+            let batch_reads = crate::dev_hook("BAYAN_X_NOBATCH").is_none();
             loop {
                 // Do not read while paused. The PTY keeps the bytes, and a
                 // chatty child eventually blocks on its own write rather than
@@ -3505,6 +3507,11 @@ impl Session {
                                 && proxy.send_event(UserEvent::Wakeup(id)).is_err())
                         {
                             break; // the event loop is gone; still reset below
+                        }
+                        if let Some(pause) = reads.pause(std::time::Instant::now(), n) {
+                            if batch_reads {
+                                std::thread::sleep(pause);
+                            }
                         }
                     }
                 }

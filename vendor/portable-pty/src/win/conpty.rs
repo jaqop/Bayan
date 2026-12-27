@@ -3,8 +3,31 @@ use crate::win::psuedocon::PsuedoCon;
 use crate::{Child, MasterPty, PtyPair, PtySize, PtySystem, SlavePty};
 use anyhow::Error;
 use filedescriptor::{FileDescriptor, Pipe};
+use std::os::windows::io::FromRawHandle;
 use std::sync::{Arc, Mutex};
+use winapi::um::namedpipeapi::CreatePipe;
 use winapi::um::wincon::COORD;
+
+/// Bayan: how much output the console host can hand over before it has to wait
+/// for the reader. `CreatePipe`'s default is 4 KB, about fifty lines.
+const OUTPUT_PIPE: u32 = 128 * 1024;
+
+fn output_pipe() -> anyhow::Result<Pipe> {
+    let mut read = std::ptr::null_mut();
+    let mut write = std::ptr::null_mut();
+    // SAFETY: both out-pointers are valid for the call, and null security
+    // attributes mean handles that are not inherited, as `Pipe::new` makes.
+    if unsafe { CreatePipe(&mut read, &mut write, std::ptr::null_mut(), OUTPUT_PIPE) } == 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    // SAFETY: the call succeeded, so both handles are open and owned here.
+    unsafe {
+        Ok(Pipe {
+            read: FileDescriptor::from_raw_handle(read as _),
+            write: FileDescriptor::from_raw_handle(write as _),
+        })
+    }
+}
 
 #[derive(Default)]
 pub struct ConPtySystem {}
@@ -12,7 +35,7 @@ pub struct ConPtySystem {}
 impl PtySystem for ConPtySystem {
     fn openpty(&self, size: PtySize) -> anyhow::Result<PtyPair> {
         let stdin = Pipe::new()?;
-        let stdout = Pipe::new()?;
+        let stdout = output_pipe()?;
 
         let con = PsuedoCon::new(
             COORD {
