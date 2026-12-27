@@ -28,8 +28,6 @@ jobs:
           cp tools/perf-gate/target/debug/perf-gate.exe gate.exe
           cargo build --locked --release --features dev-hooks
           cp target/release/bayan.exe new.exe
-          (cd tools/ab-bench && cargo build --release)
-          cp tools/ab-bench/target/release/ab-bench.exe bench.exe
           git checkout -q --detach origin/main
           cargo build --locked --release --features dev-hooks
           cp target/release/bayan.exe old.exe
@@ -43,13 +41,11 @@ jobs:
             echo "=== $i $1 ${2:-}"
             env ${2:-X=1} ./gate.exe idle --cat-only --binary $1.exe --output idle$i.log
           }
-          ./bench.exe | grep -a BENCH
           run old
           run old
           run new
-          run new BAYAN_X_NOVSYNC=1
-          run new BAYAN_X_LAT1=1
+          run new BAYAN_X_REST=50
+          run new BAYAN_X_REST=150
           run new BAYAN_X_REST=400
-          run new BAYAN_X_REST=1000
-          run new BAYAN_X_REST=60000
+          run new
           run old

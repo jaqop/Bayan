@@ -75,9 +75,6 @@ impl Pacer {
     }
 
     fn rest(&self) -> Duration {
-        if crate::dev_hook("BAYAN_X_NOREST").is_some() {
-            return Duration::ZERO;
-        }
         if let Some(ms) = crate::dev_hook("BAYAN_X_REST").and_then(|v| v.to_str()?.parse().ok()) {
             return Duration::from_millis(ms);
         }

@@ -1,9 +1,0 @@
-[package]
-name = "ab-bench"
-version = "0.1.0"
-edition = "2021"
-[workspace]
-[dependencies]
-wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "dx12", "wgsl", "vulkan"] }
-pollster = "1"
-bytemuck = { version = "1", features = ["derive"] }

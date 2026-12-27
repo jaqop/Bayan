@@ -67,6 +67,7 @@ mod mru;
 mod mux;
 mod osc7;
 mod pace;
+mod paint;
 mod pane_frame;
 mod passlock;
 mod paste;
@@ -12602,6 +12603,7 @@ impl App {
             gpu.render(
                 &verts,
                 &quads,
+                self.renderer.as_ref().map_or(&[], |r| &r.atlas.pages),
                 bg,
                 self.renderer.as_ref().map_or(255, |r| r.content_alpha),
             )
@@ -13193,6 +13195,10 @@ impl ApplicationHandler<UserEvent> for App {
                     self.restart_blink();
                 }
                 self.renderer = Some(r);
+                if let Some(gpu) = self.gpu.as_mut() {
+                    // the same slots of a new atlas hold other glyphs
+                    gpu.redraw_whole();
+                }
                 self.renderer_building = false;
                 self.apply_window_frame();
                 // now that cell metrics exist, snap every pane to its rect
