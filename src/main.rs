@@ -11889,6 +11889,9 @@ impl App {
     /// front of that count.
     fn redraw(&mut self) {
         crate::prof::note_redraw();
+        if let Some(gpu) = self.gpu.as_mut() {
+            gpu.waited = Default::default();
+        }
         let _span = crate::prof::span(0);
         // One photograph per pane per frame: the active tab's panes get the
         // full frame (draw, screen reader, scrollbar); every other tab's
@@ -12647,12 +12650,48 @@ impl App {
         }
     }
 
-    /// One PTY read. A live wheel or a touch still inside [`scroll::WHEEL_MS`]
+    /// How often a flooding pane is read: every other frame's worth for the
+    /// tab on screen, and as often as a tab-bar dot needs for the others.
+    fn look_every(&self, id: u64) -> std::time::Duration {
+        let seen = self.shown() && self.pane_on_active_tab(id);
+        std::time::Duration::from_millis(if seen { 8 } else { 50 })
+    }
+
+    /// Read the flooding panes whose time has come, or the pane `id` at once
+    /// because it is about to report something that follows its output. Returns when
+    /// the next is due.
+    fn look_at_floods(&mut self, id: Option<u64>) -> Option<Instant> {
+        let now = Instant::now();
+        let due: Vec<u64> = self
+            .tabs
+            .iter()
+            .flat_map(|t| &t.panes)
+            .filter(|p| match id {
+                Some(id) => p.id == id && p.session.look_again_at().is_some(),
+                None => p.session.look_again_at().is_some_and(|at| now >= at),
+            })
+            .map(|p| p.id)
+            .collect();
+        for id in due {
+            let every = self.look_every(id);
+            let Some((ti, pi)) = self.find_pane(id) else {
+                continue;
+            };
+            if self.tabs[ti].panes[pi].session.look_again(now, every) {
+                self.bump_reader();
+                self.wakeup(id);
+            }
+        }
+        self.tabs
+            .iter()
+            .flat_map(|t| &t.panes)
+            .filter_map(|p| p.session.look_again_at())
+            .min()
+    }
+
+    /// New output on a pane. A live wheel or a touch still inside [`scroll::WHEEL_MS`]
     /// is kept; only a stale fraction at the bottom is dropped.
     fn wakeup(&mut self, id: u64) {
-        if let Some((ti, pi)) = self.find_pane(id) {
-            self.tabs[ti].panes[pi].session.wake_seen();
-        }
         self.link_cache.invalidate_pane(id);
         // The row that was hovered may have moved. Drop the tooltip
         // and the click target together, or they can disagree.
@@ -12965,6 +13004,10 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Wakeup(id) => {
+                let every = self.look_every(id);
+                if let Some((ti, pi)) = self.find_pane(id) {
+                    self.tabs[ti].panes[pi].session.look(Instant::now(), every);
+                }
                 self.bump_reader();
                 self.wakeup(id);
             }
@@ -13076,6 +13119,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::CommandFinished(id, ok) => {
+                self.look_at_floods(Some(id));
                 // a long command ended while nobody was looking: flash the
                 // taskbar + the amber tab dot, and (M19) a native toast
                 // when the whole WINDOW is unfocused — a background tab
@@ -13166,6 +13210,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.request_redraw();
             }
             UserEvent::Exit(id) => {
+                self.look_at_floods(Some(id));
                 // that pane's shell ended: close it; the last pane of the
                 // last tab closes Bayan. A dropped SSH session reconnects
                 // instead of vanishing (`ssh::ssh_exit_choice`).
@@ -13321,6 +13366,8 @@ impl ApplicationHandler<UserEvent> for App {
         }
         self.observe_window();
         self.release_minimized_if_restored();
+        // Not a paint: triggers and the busy dot follow a hidden pane too.
+        let flood_wake = self.look_at_floods(None);
         // Busy dots, blink, smooth scroll, and the scrollbar are paints.
         // None of them are scheduled while the window is not showing, so
         // the loop can Wait. The screen reader is not a paint and still
@@ -13426,7 +13473,10 @@ impl ApplicationHandler<UserEvent> for App {
         // The idle pump and the latency tap are not paints: they wake even
         // while the window is hidden, which is what the minimized probe needs.
         let pump_at = if self.idle_busy { self.busy_at } else { None };
-        let wake = [plan.wake, tap_wake, pump_at].into_iter().flatten().min();
+        let wake = [plan.wake, tap_wake, pump_at, flood_wake]
+            .into_iter()
+            .flatten()
+            .min();
         match wake {
             Some(t) => el.set_control_flow(ControlFlow::WaitUntil(t)),
             None => el.set_control_flow(ControlFlow::Wait),
@@ -13487,7 +13537,11 @@ impl ApplicationHandler<UserEvent> for App {
                 if self.shown() {
                     let started = Instant::now();
                     self.redraw();
-                    self.pace.drew(started, Instant::now());
+                    let waited = self
+                        .gpu
+                        .as_ref()
+                        .map_or_else(Default::default, |g| g.waited);
+                    self.pace.drew(started, Instant::now(), waited);
                 }
             }
             WindowEvent::ThemeChanged(theme) => {

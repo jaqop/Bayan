@@ -2641,13 +2641,6 @@ fn expire_sync_update<T: EventListener>(
     None
 }
 
-/// Claims the pane's one queued `Wakeup`. Called after the bytes are on the
-/// grid; [`Session::wake_seen`] releases it before the window reads them, so
-/// output that lands in between posts another.
-fn first_wakeup(woken: &AtomicBool) -> bool {
-    !woken.swap(true, Ordering::AcqRel)
-}
-
 /// The timer for [`expire_sync_update`]. The reader blocks in `read`, so a
 /// program that begins an update and never ends it (or ends it after a
 /// long pause) froze the pane, typing included, until 2 MiB piled up. The
@@ -3017,12 +3010,11 @@ pub struct Session {
     /// in the pipe and applies backpressure instead of being dropped or
     /// accumulated in an unbounded Bayan-side queue.
     output_paused: Arc<AtomicBool>,
-    /// A `Wakeup` for this pane is in the event queue. One is enough however
-    /// many reads it covers: the window looks at the grid, not at the event.
-    /// Without this a flood posts an event per read, and Windows delivers a
-    /// paint only once the queue is empty, so a slow machine drew almost
-    /// nothing until the output ended.
-    woken: Arc<AtomicBool>,
+    /// One queued `Wakeup` is enough however many reads it covers: the window
+    /// looks at the grid, not at the event. Windows delivers a paint only
+    /// once the event queue is empty, so an event per read starved it.
+    wake: Arc<crate::pace::Wake>,
+    gate: crate::pace::Gate,
 }
 
 /// BAYAN-015: `meta` and `parser` are shared between the reader thread and
@@ -3392,8 +3384,8 @@ impl Session {
         let parser2 = Arc::clone(&parser);
         let input_proxy = proxy.clone();
         let sync_proxy = proxy.clone();
-        let woken = Arc::new(AtomicBool::new(false));
-        let (reader_woken, sync_woken) = (Arc::clone(&woken), Arc::clone(&woken));
+        let wake = Arc::new(crate::pace::Wake::default());
+        let (reader_wake, sync_wake) = (Arc::clone(&wake), Arc::clone(&wake));
         let (sync_tx, _) = spawn_sync_watchdog(
             Arc::clone(&term),
             Arc::clone(&meta),
@@ -3406,7 +3398,7 @@ impl Session {
                 if out.bell {
                     let _ = sync_proxy.send_event(UserEvent::Bell(id));
                 }
-                if first_wakeup(&sync_woken) {
+                if sync_wake.announce() {
                     let _ = sync_proxy.send_event(UserEvent::Wakeup(id));
                 }
             },
@@ -3509,7 +3501,7 @@ impl Session {
                             let _ = proxy.send_event(UserEvent::Progress(id, p));
                         }
                         if loop_gone
-                            || (first_wakeup(&reader_woken)
+                            || (reader_wake.announce()
                                 && proxy.send_event(UserEvent::Wakeup(id)).is_err())
                         {
                             break; // the event loop is gone; still reset below
@@ -3549,7 +3541,8 @@ impl Session {
             integration_dir: integration.disarm(),
             parser,
             output_paused,
-            woken,
+            wake,
+            gate: Default::default(),
         })
     }
 
@@ -3598,15 +3591,26 @@ impl Session {
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
             output_paused: Arc::new(AtomicBool::new(false)),
-            woken: Arc::new(AtomicBool::new(false)),
+            wake: Default::default(),
+            gate: Default::default(),
         };
         (session, HeadlessWrite(written))
     }
 
-    /// The window is about to look at this pane: later output needs a new
-    /// `Wakeup`.
-    pub fn wake_seen(&self) {
-        self.woken.swap(false, Ordering::AcqRel);
+    /// The window is about to read this pane for a queued `Wakeup`. In a flood
+    /// it reads again every `every` instead of once per read.
+    pub fn look(&mut self, now: std::time::Instant, every: std::time::Duration) {
+        self.gate.look(&self.wake, now, every);
+    }
+
+    /// When a flooding pane is due to be read again.
+    pub fn look_again_at(&self) -> Option<std::time::Instant> {
+        self.gate.until()
+    }
+
+    /// That time has come: is there output to read?
+    pub fn look_again(&mut self, now: std::time::Instant, every: std::time::Duration) -> bool {
+        self.gate.reopen(&self.wake, now, every)
     }
 
     /// The command line passed to [`Session::spawn`], for shell-specific quoting.
@@ -4817,16 +4821,6 @@ mod tests {
         expand_env, is_powershell, nonce_capture_ps, powershell_setup, shell_family,
         shell_integration_ps, ShellFamily, NONCE_PS_EXPR,
     };
-
-    #[test]
-    fn a_flood_queues_one_wakeup_until_the_window_looks() {
-        let (session, _written) =
-            Session::headless(TermSize { cols: 20, rows: 10 }, crate::test_proxy(), 0);
-        assert!(first_wakeup(&session.woken));
-        assert!(!first_wakeup(&session.woken), "one is already queued");
-        session.wake_seen();
-        assert!(first_wakeup(&session.woken), "later output is announced");
-    }
 
     #[test]
     fn spawn_directory_falls_back_without_faking_a_shell_report() {

@@ -93,6 +93,8 @@ pub struct Gpu {
     /// The frame's quads. Kept between frames and only ever grown, so a frame
     /// does not allocate GPU memory.
     vbuf: wgpu::Buffer,
+    /// How long the last `render` waited for a buffer to draw into.
+    pub waited: std::time::Duration,
     /// Present only where the processor draws the window.
     partial: Option<Partial>,
 }
@@ -398,6 +400,7 @@ impl Gpu {
             backend,
             images: HashMap::new(),
             vbuf,
+            waited: Default::default(),
             partial,
         })
     }
@@ -648,6 +651,7 @@ impl Gpu {
         // dropping the frame, or a resize would blink.
         use wgpu::CurrentSurfaceTexture as Cst;
         let waited = crate::prof::span(2);
+        let wait_from = std::time::Instant::now();
         let frame = match self.surface.get_current_texture() {
             Cst::Success(f) | Cst::Suboptimal(f) => f,
             Cst::Outdated | Cst::Lost => {
@@ -661,6 +665,7 @@ impl Gpu {
             _ => return false,
         };
         drop(waited);
+        self.waited = wait_from.elapsed();
         let globals = Globals {
             screen: [self.config.width as f32, self.config.height as f32],
             _pad: [0.0; 2],
