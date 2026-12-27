@@ -265,7 +265,11 @@ impl Gpu {
             color_space: wgpu::SurfaceColorSpace::default(),
             width: width.max(1),
             height: height.max(1),
-            present_mode: wgpu::PresentMode::AutoVsync,
+            present_mode: if crate::dev_hook("BAYAN_X_NOVSYNC").is_some() {
+                wgpu::PresentMode::Mailbox
+            } else {
+                wgpu::PresentMode::AutoVsync
+            },
             // UI/UX 2a/2b: premultiplied per-pixel alpha only when the HWND
             // was created without a redirection bitmap; otherwise the
             // historical opaque mode (M10 pixel-identical look).
@@ -279,7 +283,11 @@ impl Gpu {
                 caps.alpha_modes[0]
             },
             view_formats: vec![],
-            desired_maximum_frame_latency: 2,
+            desired_maximum_frame_latency: if crate::dev_hook("BAYAN_X_LAT1").is_some() {
+                1
+            } else {
+                2
+            },
         };
         surface.configure(&device, &config);
 

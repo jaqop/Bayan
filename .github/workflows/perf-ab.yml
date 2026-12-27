@@ -41,10 +41,10 @@ jobs:
             echo "=== $i $1 ${2:-}"
             env ${2:-X=1} ./gate.exe idle --cat-only --binary $1.exe --output idle$i.log
           }
+          (cd tools/ab-bench && cargo run --release 2>&1 | grep -a BENCH)
           run old
           run new
-          run new BAYAN_X_NOREST=1
-          run new BAYAN_X_NOBATCH=1
-          run new
+          run new BAYAN_X_NOVSYNC=1
+          run new BAYAN_X_LAT1=1
+          run new BAYAN_X_REST=1
           run old
-          ./gate.exe latency --binary new.exe --output lat.log

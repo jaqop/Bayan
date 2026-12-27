@@ -78,6 +78,9 @@ impl Pacer {
         if crate::dev_hook("BAYAN_X_NOREST").is_some() {
             return Duration::ZERO;
         }
+        if crate::dev_hook("BAYAN_X_REST").is_some() {
+            return Duration::from_millis(400);
+        }
         match self.cost {
             Some(cost) if cost > CHEAP => cost.min(LONGEST_REST),
             _ => Duration::ZERO,
