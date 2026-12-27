@@ -32,6 +32,7 @@ selection and BiDi paths must do.
 | `keybinds.rs` | action registry + chord map |
 | `copymode.rs` | copy mode: keys → alacritty vi-mode motions and selections; horizontal keys swap on RTL cells |
 | `lang.rs` | interface language: the Windows display language unless config.json names one, English when it has no translation. `tr("عربي", "English")` pairs at the point of use, `trf` with `{name}` slots. Every other language is a row in `LOCALES` and `locales/<id>.tsv` keyed by the English text; `every_string_is_translated` fails on a missing one in any of them, so a new string needs all of them. The longest matching locale tag wins (`zh-tw` over `zh`). `rtl()`, `lead_x`/`trail_x` for which edge text starts from. Never give a label a fixed width measured in Arabic or English |
+| `icon.rs` | the app icon's letter: ب for languages in the Arabic script, B for the rest; window, taskbar and tray follow the interface language live. The exe file and pins made from it stay ب |
 | `tooltip.rs` | the one hover-tooltip system: delay and placement, pure and tested |
 | `keys.rs` | keyboard → VT byte sequences (ported from EasyTer) |
 | `kitty.rs` | kitty keyboard protocol encoder, layout-aware alternate keys |

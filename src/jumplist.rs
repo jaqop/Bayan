@@ -27,6 +27,10 @@ pub const APP_USER_MODEL_PREFIX: &str = "Bayan.Terminal";
 pub struct JumpTask {
     pub title: String,
     pub arguments: String,
+    /// The icon's index in the exe. A stamp from before there were two
+    /// reads as 0, which is what those lists show.
+    #[serde(default)]
+    pub icon: u8,
 }
 
 /// A detected profile as the jump list needs it: the stable name (`-p`)
@@ -60,6 +64,7 @@ pub fn app_user_model_id(exe: &str) -> String {
 /// A name [`elevate::elevation_profile_name`] refuses is left out. The admin
 /// task is `--elevated` alone, so it cannot carry a folder or a command.
 pub fn jump_tasks(profiles: &[ProfileTask]) -> Vec<JumpTask> {
+    let icon = crate::icon::Letter::of(crate::lang::get()).index();
     let mut tasks = Vec::new();
     let mut seen = Vec::new();
     for profile in profiles {
@@ -75,15 +80,21 @@ pub fn jump_tasks(profiles: &[ProfileTask]) -> Vec<JumpTask> {
         } else {
             profile.title.clone()
         };
-        tasks.push(JumpTask { title, arguments });
+        tasks.push(JumpTask {
+            title,
+            arguments,
+            icon,
+        });
     }
     tasks.push(JumpTask {
         title: crate::lang::tr("نافذة جديدة", "New window").to_string(),
         arguments: "--new-window".to_string(),
+        icon,
     });
     tasks.push(JumpTask {
         title: crate::lang::tr("تشغيل كمسؤول", "Run as administrator").to_string(),
         arguments: "--elevated".to_string(),
+        icon,
     });
     tasks
 }
@@ -282,7 +293,7 @@ fn commit_destinations(exe: &str, app_id: &str, tasks: &[JumpTask]) -> Result<()
             let args = wide(&task.arguments);
             link.SetArguments(PCWSTR(args.as_ptr()))
                 .map_err(|error| error.to_string())?;
-            link.SetIconLocation(PCWSTR(exe_w.as_ptr()), 0)
+            link.SetIconLocation(PCWSTR(exe_w.as_ptr()), i32::from(task.icon))
                 .map_err(|error| error.to_string())?;
             let store: IPropertyStore = link.cast().map_err(|error| error.to_string())?;
             let mut title_value = lpwstr_variant(&task.title)?;
@@ -413,6 +424,18 @@ mod tests {
         assert!(apply(&mut store, &first, &changed, &id).unwrap());
         assert_eq!(store.commits.len(), 2);
         assert_eq!(store.commits[1].1, changed);
+    }
+
+    #[test]
+    fn tasks_show_the_letter_of_the_interface_language() {
+        use crate::lang::{set, Lang};
+        set(Lang::En);
+        assert!(jump_tasks(&[]).iter().all(|task| task.icon == 1));
+        set(Lang::Ar);
+        assert!(jump_tasks(&[]).iter().all(|task| task.icon == 0));
+        // a list committed before there were two icons shows the first
+        let old: JumpTask = serde_json::from_str(r#"{"title":"t","arguments":"-p x"}"#).unwrap();
+        assert_eq!(old.icon, 0);
     }
 
     #[test]

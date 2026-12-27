@@ -574,6 +574,28 @@ mod tests {
         assert_eq!(Lang::from_preferred([]), Lang::En);
     }
 
+    /// The name Windows gives each display language, in the order of
+    /// [`LOCALES`]: a language nobody can reach by default is a bug.
+    #[test]
+    fn every_language_is_the_default_on_its_own_windows() {
+        let windows = "\
+            ar-SA en-US ru-RU de-DE es-ES fr-FR it-IT pt-BR pt-PT nl-NL pl-PL \
+            uk-UA tr-TR cs-CZ sk-SK hu-HU ro-RO bg-BG el-GR sv-SE nb-NO nn-NO \
+            da-DK fi-FI et-EE lv-LV lt-LT hr-HR sr-Latn-RS sr-Cyrl-RS bs-Latn-BA \
+            sl-SI mk-MK sq-AL ca-ES eu-ES gl-ES is-IS ga-IE gd-GB cy-GB mt-MT \
+            lb-LU af-ZA be-BY zh-CN zh-TW ja-JP ko-KR vi-VN th-TH lo-LA km-KH \
+            id-ID ms-MY fil-PH hi-IN mr-IN ne-NP kok-IN bn-BD as-IN pa-IN gu-IN \
+            or-IN ta-IN te-IN kn-IN ml-IN si-LK hy-AM ka-GE az-Latn-AZ kk-KZ ky-KG \
+            uz-Latn-UZ tk-TM tt-RU tg-Cyrl-TJ mn-MN he-IL fa-IR ur-PK ug-CN \
+            ku-Arab-IQ pa-Arab-PK sd-Arab-PK am-ET sw-KE ha-Latn-NG ig-NG yo-NG \
+            rw-RW ti-ET tn-ZA nso-ZA xh-ZA zu-ZA mi-NZ";
+        let windows: Vec<_> = windows.split_whitespace().collect();
+        assert_eq!(windows.len(), LOCALES.len());
+        for (tag, lang) in windows.into_iter().zip(Lang::ALL) {
+            assert_eq!(Lang::from_preferred([tag, "en-US"]), lang, "{tag}");
+        }
+    }
+
     #[test]
     fn no_two_languages_share_an_id_a_name_or_a_tag() {
         let mut seen = std::collections::HashSet::new();

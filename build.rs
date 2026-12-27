@@ -4,6 +4,7 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=assets/bayan.ico");
+    println!("cargo:rerun-if-changed=assets/bayan-latin.ico");
     println!("cargo:rerun-if-changed=build.rs");
 
     // wgpu-hal imports opengl32.dll and may import dxgi.dll as raw-dylibs,
@@ -29,7 +30,9 @@ fn main() {
     #[cfg(windows)]
     {
         let mut res = winresource::WindowsResource::new();
-        res.set_icon("assets/bayan.ico");
+        // Index 0 is what the file shows; `icon::Letter` names both.
+        res.set_icon_with_id("assets/bayan.ico", "1");
+        res.set_icon_with_id("assets/bayan-latin.ico", "2");
         // Shown in the file's Properties → Details pane.
         res.set("ProductName", "Bayan");
         res.set("FileDescription", "Bayan (بيان) — an Arabic-first terminal");
