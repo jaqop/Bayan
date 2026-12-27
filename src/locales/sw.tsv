@@ -1,0 +1,353 @@
+# English<TAB>sw. One line per string; see src/lang.rs.
+off	imezimwa
+alt screen	skrini mbadala
+full	kamili
+scrollback for new panes	historia ya paneli mpya
+shell for new tabs	sheli ya vichupo vipya
+restore tabs on next launch	kurejesha vichupo wakati wa kuanza tena
+plugins after restart	programu-jalizi baada ya kuwasha upya
+kitty keyboard protocol for new panes	itifaki ya kibodi ya kitty kwa paneli mpya
+Takes effect later:	Itatumika baadaye:
+Could not read settings; keeping the last good ones	Mipangilio haikusomeka; mipangilio sahihi ya mwisho imebaki
+Copy mode: v select · y copy · Esc exit	Hali ya kunakili: v chagua · y nakili · Esc toka
+Administrator	Msimamizi
+Administrator window	Dirisha la msimamizi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Programu-jalizi, kipindi kilichohifadhiwa, mandhari ya kidokezo na sheli na kihariri vilivyowekwa havitumiki. Kichagua kidokezo hakipatikani.
+The prompt picker is not available in an administrator window.	Kichagua kidokezo hakipatikani katika dirisha la msimamizi.
+Group	Kikundi
+Minimize	Punguza
+Maximize	Kuza
+Close	Funga
+Previous tab	Kichupo kilichotangulia
+Next tab	Kichupo kinachofuata
+New tab	Kichupo kipya
+Shell menu	Menyu ya sheli
+Settings	Mipangilio
+Auto	Otomatiki
+Default	Chaguomsingi
+New window	Dirisha jipya
+Run as administrator	Endesha kama msimamizi
+Close pane	Funga paneli
+Search	Tafuta
+Copy selection	Nakili uteuzi
+Select All	Chagua zote
+Paste	Bandika
+Split: side by side	Gawa: kando kwa kando
+Pane below	Paneli chini
+Agent cockpit	Dashibodi ya mawakala
+Previous command	Amri iliyotangulia
+Next command	Amri inayofuata
+Claude mode	Hali ya Claude
+BiDi mode	Hali ya BiDi
+Reset keyboard	Weka upya kibodi
+Rename tab	Badilisha jina la kichupo
+Type to all panes	Andika katika paneli zote
+Zoom pane	Kuza paneli
+Equalize pane sizes	Sawazisha paneli
+Copy last output	Nakili matokeo ya mwisho
+Pause output	Sitisha matokeo
+Open Quickly	Fungua haraka
+Search all tabs	Tafuta katika vichupo vyote
+New group	Kikundi kipya
+Next group	Kikundi kinachofuata
+Previous group	Kikundi kilichotangulia
+Copy mode	Hali ya kunakili
+Search regular expression	Tafuta kwa usemi wa kawaida
+Copy clean	Nakili bila umbizo
+Export pane history	Hamisha historia ya paneli
+Export history with timestamps	Hamisha historia pamoja na saa
+Full screen	Skrini nzima
+Clear scrollback	Futa historia
+Reset terminal modes	Weka upya hali za terminali
+Duplicate tab	Rudufu kichupo
+Move tab left	Sogeza kichupo kushoto
+Move tab right	Sogeza kichupo kulia
+Hint jump	Nenda kwenye kiungo
+Open links and files from a non-administrator window	Fungua viungo na faili kutoka dirisha lisilo na haki za msimamizi
+Scheme not allowed	Aina ya kiungo hairuhusiwi
+Contains control characters	Ina herufi za udhibiti
+Link is over the limit	Kiungo ni kirefu mno
+Empty link	Kiungo tupu
+File path not accepted	Njia ya faili haikukubaliwa
+Could not open the editor	Kihariri hakikufunguka
+File not found	Faili haikupatikana
+File is not on a local disk	Faili haiko kwenye diski ya ndani
+Check the host	Kagua seva
+Check before opening	Kagua kabla ya kufungua
+Link refused	Kiungo kimekataliwa
+Enter opens · Esc closes	Enter hufungua · Esc hufunga
+Enter closes · Esc closes	Enter hufunga · Esc hufunga
+Run a Lua script	Endesha hati ya Lua
+bytes	baiti
+invalid pattern	mchoro batili
+no matches	hakuna kinacholingana
+Session file was corrupt; backed up and started fresh	Faili ya kipindi iliharibika; nakala imehifadhiwa na tumeanza upya
+Unzoom pane	Rejesha ukubwa wa paneli
+Stop typing to all panes	Acha kuandika katika paneli zote
+New tab with shell…	Kichupo kipya chenye sheli…
+default	chaguomsingi
+SSH identity	Utambulisho wa SSH
+SSH identity…	Utambulisho wa SSH…
+current	ya sasa
+no key pairs in ~/.ssh	Hakuna jozi za funguo katika ~/.ssh
+Default identity (agent / config)	Utambulisho chaguomsingi (wakala / usanidi)
+Open ~/.ssh/config — add a Host line	Fungua ~/.ssh/config — ongeza mstari wa Host
+Open config.json — the ssh_hosts list	Fungua config.json — orodha ya ssh_hosts
+Add a host now… — saved to config.json	Ongeza seva sasa… — huhifadhiwa katika config.json
+Back to the folder name	Rudi kwa jina la folda
+Back to the group number	Rudi kwa nambari ya kikundi
+Move tab to a new group	Hamisha kichupo hadi kikundi kipya
+Rename group	Badilisha jina la kikundi
+Plugin	Programu-jalizi
+Snippets	Vipande vya maandishi
+Browse files (SFTP)	Vinjari faili (SFTP)
+Port forwards	Uelekezaji wa milango
+A plugin wants to type text	Programu-jalizi inataka kuandika maandishi
+Clipboard is empty — copy some text first	Ubao wa kunakili ni tupu — nakili maandishi kwanza
+Pinned tab	Kichupo kilichobanwa
+Pinned command	Amri iliyobanwa
+Insert Claude command — claude	Weka amri ya Claude — claude
+Continue Claude conversation — claude --continue	Endeleza mazungumzo ya Claude — claude --continue
+Copy	Nakili
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Faili ya mipangilio imebadilisha thamani iliyohaririwa kwenye paneli; sasa thamani ya faili inatumika.
+Home	Folda ya nyumbani
+Transparency	Uwazi
+Transparency applies after restart	Uwazi hutumika baada ya kuwasha upya
+Notifications on	Arifa zimewashwa
+This is how a finished-command notification looks	Arifa ya amri iliyokamilika huonekana hivi
+No local folder to search	Hakuna folda ya ndani ya kutafuta
+Open a pane in a folder first	Fungua kwanza paneli katika folda
+Could not start the search	Utafutaji haukuanza
+No matches	Hakuna kinacholingana
+Searching…	Inatafuta…
+More matches — narrow the search	Kuna matokeo zaidi — punguza utafutaji
+Paste history	Historia ya kubandika
+Paste transform	Geuza na ubandike
+Search project files	Tafuta katika faili za mradi
+Saved layouts	Mipangilio ya paneli iliyohifadhiwa
+Telnet connect…	Muunganisho wa Telnet…
+Open folder	Fungua folda
+History	Historia
+Save as	Hifadhi kama
+Could not start the shell	Sheli haikuanza
+Insert a snippet from the palette	Weka kipande kutoka kwenye paleti
+Insert from paste history	Weka kutoka historia ya kubandika
+Insert a command from the palette	Weka amri kutoka kwenye paleti
+Could not open a new window	Dirisha jipya halikufunguka
+A shortcut needs Ctrl, Alt or an F key	Njia ya mkato inahitaji Ctrl, Alt au kitufe cha F
+Settings are not saved from an administrator window.	Mipangilio haihifadhiwi kutoka dirisha la msimamizi.
+Could not save settings	Mipangilio haikuhifadhiwa
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Rekebisha config.json. Bayan hubakiza mipangilio sahihi ya mwisho na itapakia faili tena ikishakuwa sahihi.
+Could not load settings	Mipangilio haikupakiwa
+idle	imetulia
+panes	paneli
+No saved snippets	Hakuna vipande vilivyohifadhiwa
+Add a snippet in config.json	Ongeza kipande katika config.json
+No paste history yet	Bado hakuna historia ya kubandika
+Paste some text first and it is remembered here	Bandika maandishi na yatakumbukwa hapa
+Paste transform failed	Ugeuzaji umeshindikana
+No saved hosts	Hakuna seva zilizohifadhiwa
+Add a host in the SSH menu first	Ongeza kwanza seva katika menyu ya SSH
+That host name was rejected	Jina hilo la seva limekataliwa
+The identity file is missing	Faili ya utambulisho haipo
+…working	…inaendelea
+.. (up)	.. (juu)
+Refresh	Onyesha upya
+Upload file…	Pakia faili…
+No local folder known	Folda ya ndani haijulikani
+Open a folder in the pane first	Fungua kwanza folda katika paneli
+That file name was rejected	Jina hilo la faili limekataliwa
+That file does not exist	Faili hiyo haipo
+Could not find the SFTP client	Programu ya SFTP haikupatikana
+The client comes from the system directory	Programu hutoka kwenye folda ya mfumo
+Timed out (30 s)	Muda umeisha (30 s)
+Could not start the SFTP run	SFTP haikuanza
+The connection failed	Muunganisho umeshindikana
+SFTP failed	SFTP imeshindikana
+Downloaded	Imepakuliwa
+Uploaded	Imepakiwa
+That forward was rejected	Uelekezaji huo umekataliwa
+Could not find the OpenSSH client	Programu ya OpenSSH haikupatikana
+Could not start the forward	Uelekezaji haukuanza
+Edit forwards in config.json	Hariri uelekezaji katika config.json
+Could not find the home folder	Folda ya nyumbani haikupatikana
+Could not create the SSH config file	Faili ya usanidi wa SSH haikuundwa
+Could not locate the session file	Faili ya kipindi haikupatikana
+Could not open the session file	Faili ya kipindi haikufunguka
+That identity path was rejected	Njia hiyo ya utambulisho imekataliwa
+Could not start the connection	Muunganisho haukuanza
+No detached sessions	Hakuna vipindi vilivyotenganishwa
+timeout	muda umeisha
+Could not save the session	Kipindi hakikuhifadhiwa
+Command finished	Amri imekamilika
+Bayan — test notification (M19)	Bayan — arifa ya majaribio (M19)
+Session	Kipindi
+Allow clipboard read?	Ruhusu kusoma ubao wa kunakili?
+History saved	Historia imehifadhiwa
+Could not export history	Historia haikuhamishwa
+Send clipboard text to this pane once; it may reach a remote host.	Tuma maandishi ya ubao kwa paneli hii mara moja; yanaweza kufika kwenye seva ya mbali.
+Clipboard too large	Ubao wa kunakili ni mkubwa mno
+Limit is 64 KiB; nothing was sent.	Kikomo ni 64 KiB; hakuna kilichotumwa.
+ — scroll to the end	 — sogeza hadi mwisho
+Could not approve the script	Hati haikuidhinishwa
+Lua did not run	Lua haikuendeshwa
+The connection dropped	Muunganisho umekatika
+Delete	Futa
+Save current layout…	Hifadhi mpangilio wa sasa…
+Edit before sending	Hariri kabla ya kutuma
+Enter send · Esc back · Shift+Enter new line	Enter tuma · Esc rudi · Shift+Enter mstari mpya
+Run this Lua script?	Endesha hati hii ya Lua?
+Reconnect SSH?	Unganisha SSH tena?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter thibitisha · Esc ghairi · Ctrl+E hariri
+Bayan — trigger	Bayan — kichochezi
+Forward ended	Uelekezaji umeisha
+Could not send input	Ingizo halikutumwa
+Bayan — alert	Bayan — onyo
+Reconnecting	Inaunganisha tena
+No editor under Program Files	Hakuna kihariri katika Program Files
+Bayan could not run	Bayan haikuanza
+Control API	Kiolesura cha udhibiti (Control API)
+Detach session	Tenganisha kipindi
+Reconnect	Unganisha tena
+End session	Maliza kipindi
+Base64 encode	Simba kwa Base64
+Base64 decode	Simbua Base64
+PowerShell single-quote	Alama moja za nukuu za PowerShell
+POSIX single-quote	Alama moja za nukuu za POSIX
+JSON string escape	Geuza kuwa mfuatano wa JSON
+Invalid Base64 text	Maandishi batili ya Base64
+The decoded bytes are not UTF-8 text	Baiti zilizosimbuliwa si maandishi ya UTF-8
+Appearance	Mwonekano
+Behavior	Tabia
+Notifications	Arifa
+System	Mfumo
+Theme	Mandhari
+Font	Fonti
+Font size	Ukubwa wa fonti
+Arabic font	Fonti ya Kiarabu
+Cursor	Kishale
+Cursor blink	Kishale kumeta
+Scrollback (new tabs)	Historia (vichupo vipya)
+Padding	Nafasi ya ndani
+Window opacity	Upevu wa dirisha
+Copy on select	Nakili unapochagua
+Ligatures	Herufi zilizounganishwa
+Bell	Kengele
+Notify when commands finish	Arifu amri zinapokamilika
+Shell (new tabs)	Sheli (vichupo vipya)
+Hide the bar with one tab	Ficha upau kukiwa na kichupo kimoja
+Confirm close while a command runs	Thibitisha kufunga amri ikiendelea
+Scroll speed	Kasi ya kusogeza
+Trim trailing space on copy	Ondoa nafasi za mwisho unaponakili
+Large-paste warn limit	Kiwango cha onyo la kubandika
+New tab position	Mahali pa kichupo kipya
+Startup mode	Hali ya kuanza
+Always on top	Juu daima
+Dim inactive panes	Fifisha paneli zisizotumika
+Cursor thickness	Unene wa kishale
+Cursor color	Rangi ya kishale
+Unfocused cursor	Kishale bila umakini
+Pane border thickness	Unene wa ukingo wa paneli
+Startup directory	Folda ya kuanzia
+Middle-click paste	Bandika kwa kitufe cha kati
+Hide mouse while typing	Ficha kipanya unapoandika
+Bold as bright	Koza kwa rangi angavu
+Minimum contrast	Utofautishaji wa chini
+Alt-screen scroll	Kusogeza katika skrini mbadala
+Focus follows mouse	Umakini hufuata kipanya
+Startup columns	Safu wima wakati wa kuanza
+Startup rows	Safu mlalo wakati wa kuanza
+Tab title	Kichwa cha kichupo
+Line height	Kimo cha mstari
+Bold weight	Unene wa koza
+Digit shaping	Umbo la tarakimu
+System theme	Mandhari ya mfumo
+No results · Esc close	Hakuna matokeo · Esc funga
+End	Mwishoni
+After current	Baada ya cha sasa
+Normal	Kawaida
+Maximized	Kubwa
+Fullscreen	Skrini nzima
+None	Hakuna
+Hollow	Tupu ndani
+Folder	Folda
+Command	Amri
+Shell	Sheli
+Arabic	Kiarabu
+Context	Muktadha
+Shortcuts	Njia za mkato
+Search settings…	Tafuta mipangilio…
+Silent	Kimya
+Sound	Sauti
+Alert	Onyo
+Click to change · Esc closes	Bofya ili ubadilishe · Esc hufunga
+Search…	Tafuta…
+Press the new shortcut…	Bonyeza njia mpya ya mkato…
+Enter change · Delete default · Esc close	Enter badilisha · Delete chaguomsingi · Esc funga
+Command palette	Paleti ya amri
+Search for a command or shell…	Tafuta amri au sheli…
+Prompt style — live preview	Mtindo wa kidokezo — onyesho la moja kwa moja
+(could not render)	(haikuonyeshwa)
+Enter apply · ↑↓ move · Esc close	Enter tumia · ↑↓ sogea · Esc funga
+Closing stops the running commands.	Kufunga kunasimamisha amri zinazoendelea.
+Close · Enter	Funga · Enter
+Keep · Esc	Bakisha · Esc
+Enter or Esc closes	Enter au Esc hufunga
+Enter confirm   ·   Esc cancel	Enter thibitisha   ·   Esc ghairi
+Tabs	Vichupo
+Pane	Paneli
+Menu	Menyu
+New output	Matokeo mapya
+Confirm paste	Thibitisha kubandika
+Command failed	Amri imeshindikana
+Command ended	Amri imeisha
+Long output; review the document to read it	Matokeo marefu; yasome katika hati
+PowerShell (fast)	PowerShell (haraka)
+Open SSH	Fungua SSH
+Contains Enter	Ina Enter
+Contains Enter and control characters	Ina Enter na herufi za udhibiti
+Text is over the limit	Maandishi yamezidi kikomo
+Not at the prompt	Haiko kwenye kidokezo
+A full-screen program is running	Programu ya skrini nzima inaendelea
+Dark	Nyeusi
+Light	Nyeupe
+Alert from the program	Onyo la programu
+Green	Kijani
+Cyan	Samawati-kijani
+Red	Nyekundu
+Yellow	Manjano
+Magenta	Magenta
+Orange	Chungwa
+White	Nyeupe
+BiDi mode: {which}	Hali ya BiDi: {which}
+Add “{token}” and connect	Ongeza “{token}” na uunganishe
+Telnet to {token}	Telnet kwa {token}
+Upload “{path}”	Pakia “{path}”
+Name the tab “{name}”	Kiite kichupo “{name}”
+Name the group “{name}”	Kiite kikundi “{name}”
+Move tab to “{label}”	Hamisha kichupo hadi “{label}”
+ — goes to {n} panes	 — inaenda kwa paneli {n}
+“{name}” already uses this shortcut	“{name}” tayari inatumia njia hii ya mkato
+{n} results · Enter run · ↑↓ move · Esc close	Matokeo {n} · Enter endesha · ↑↓ sogea · Esc funga
+Paste {lines} ({chars})?	Bandika mistari {lines} (herufi {chars})?
+Pane {n}	Paneli {n}
+“{cmd}” is still running — close the pane?	“{cmd}” bado inaendelea — funga paneli?
+{n} command(s) still running — close the tab?	Amri {n} bado zinaendelea — funga kichupo?
+{n} command(s) still running — close Bayan?	Amri {n} bado zinaendelea — funga Bayan?
+exit code {n}	msimbo wa kutoka {n}
+no exit code	hakuna msimbo wa kutoka
+… {n} earlier lines	… mistari {n} iliyotangulia
+The file changed and needs approval again.	Faili imebadilika na inahitaji idhini tena.
+Lua scripts and plugins are off because this window runs as administrator.	Hati na programu-jalizi za Lua zimezimwa kwa sababu dirisha hili linaendeshwa kama msimamizi.
+The script went over its time or instruction limit.	Hati imezidi kikomo cha muda au maagizo.
+The script went over its memory limit.	Hati imezidi kikomo cha kumbukumbu.
+The script has a syntax error.	Hati ina hitilafu ya sintaksia.
+A symbolic link will not be run.	Kiungo cha ishara hakitaendeshwa.
+The script could not run. Details are in lua.log.	Hati haikuendeshwa. Maelezo yako katika lua.log.
+Open Bayan here	Fungua Bayan hapa
+More commands…	Amri zaidi…
+Open the session file	Fungua faili ya kipindi
+More settings	Mipangilio zaidi
+Fewer settings	Mipangilio michache
+All tabs	Vichupo vyote
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Karibu Bayan. Bofya kulia kwa menyu · Ctrl+Shift+P kwa amri zote · ⚙ kwa mipangilio

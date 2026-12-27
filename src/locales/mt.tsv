@@ -1,0 +1,353 @@
+# English<TAB>mt. One line per string; see src/lang.rs.
+off	mitfi
+alt screen	skrin alternattiv
+full	sħiħ
+scrollback for new panes	storja għal pannelli ġodda
+shell for new tabs	shell għal tabs ġodda
+restore tabs on next launch	irkupru tat-tabs fil-bidu li jmiss
+plugins after restart	plugins wara li terġa' tibda
+kitty keyboard protocol for new panes	protokoll tat-tastiera kitty għal pannelli ġodda
+Takes effect later:	Jidħol fis-seħħ aktar tard:
+Could not read settings; keeping the last good ones	Is-settings ma setgħux jinqraw; jinżammu l-aħħar validi
+Copy mode: v select · y copy · Esc exit	Modalità ta' kkopjar: v agħżel · y ikkopja · Esc oħroġ
+Administrator	Amministratur
+Administrator window	Tieqa tal-amministratur
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Il-plugins, is-sessjoni salvata, it-tema tal-prompt u x-shell u l-editur issettjati ma jintużawx. L-għażla tal-prompt mhix disponibbli.
+The prompt picker is not available in an administrator window.	L-għażla tal-prompt mhix disponibbli f'tieqa tal-amministratur.
+Group	Grupp
+Minimize	Imminimizza
+Maximize	Immassimizza
+Close	Agħlaq
+Previous tab	It-tab ta' qabel
+Next tab	It-tab li jmiss
+New tab	Tab ġdida
+Shell menu	Menu tax-shells
+Settings	Settings
+Auto	Awtomatiku
+Default	Predefinit
+New window	Tieqa ġdida
+Run as administrator	Ħaddem bħala amministratur
+Close pane	Agħlaq il-pannell
+Search	Fittex
+Copy selection	Ikkopja l-għażla
+Select All	Agħżel kollox
+Paste	Waħħal
+Split: side by side	Aqsam: ħdejn xulxin
+Pane below	Pannell taħt
+Agent cockpit	Ħarsa lejn l-aġenti
+Previous command	Kmand ta' qabel
+Next command	Kmand li jmiss
+Claude mode	Modalità Claude
+BiDi mode	Modalità BiDi
+Reset keyboard	Irrisettja t-tastiera
+Rename tab	Biddel l-isem tat-tab
+Type to all panes	Ikteb fil-pannelli kollha
+Zoom pane	Kabbar il-pannell
+Equalize pane sizes	Indaqs il-pannelli
+Copy last output	Ikkopja l-aħħar output
+Pause output	Waqqaf l-output
+Open Quickly	Ftuħ malajr
+Search all tabs	Fittex fit-tabs kollha
+New group	Grupp ġdid
+Next group	Grupp li jmiss
+Previous group	Grupp ta' qabel
+Copy mode	Modalità ta' kkopjar
+Search regular expression	Fittex espressjoni regolari
+Copy clean	Ikkopja bla format
+Export pane history	Esporta l-istorja tal-pannell
+Export history with timestamps	Esporta l-istorja bil-ħinijiet
+Full screen	Skrin sħiħ
+Clear scrollback	Ħassar l-istorja
+Reset terminal modes	Irrisettja l-modalitajiet tat-terminal
+Duplicate tab	Idduplika t-tab
+Move tab left	Mexxi t-tab lejn ix-xellug
+Move tab right	Mexxi t-tab lejn il-lemin
+Hint jump	Aqbeż għal link
+Open links and files from a non-administrator window	Iftaħ links u fajls minn tieqa mingħajr drittijiet ta' amministratur
+Scheme not allowed	Skema mhux permessa
+Contains control characters	Fih karattri ta' kontroll
+Link is over the limit	Il-link twil wisq
+Empty link	Link vojt
+File path not accepted	Il-mogħdija tal-fajl ma ġietx aċċettata
+Could not open the editor	L-editur ma setax jinfetaħ
+File not found	Il-fajl ma nstabx
+File is not on a local disk	Il-fajl mhux fuq diska lokali
+Check the host	Iċċekkja l-host
+Check before opening	Iċċekkja qabel tiftaħ
+Link refused	Link miċħud
+Enter opens · Esc closes	Enter jiftaħ · Esc jagħlaq
+Enter closes · Esc closes	Enter jagħlaq · Esc jagħlaq
+Run a Lua script	Ħaddem script Lua
+bytes	bytes
+invalid pattern	mudell mhux validu
+no matches	l-ebda riżultat
+Session file was corrupt; backed up and started fresh	Il-fajl tas-sessjoni kien bil-ħsara; inżammet kopja u nbeda mill-ġdid
+Unzoom pane	Irrestawra d-daqs tal-pannell
+Stop typing to all panes	Ieqaf tikteb fil-pannelli kollha
+New tab with shell…	Tab ġdida b'shell…
+default	predefinit
+SSH identity	Identità SSH
+SSH identity…	Identità SSH…
+current	attwali
+no key pairs in ~/.ssh	l-ebda par ta' ċwievet f'~/.ssh
+Default identity (agent / config)	Identità predefinita (aġent / konfigurazzjoni)
+Open ~/.ssh/config — add a Host line	Iftaħ ~/.ssh/config — żid linja Host
+Open config.json — the ssh_hosts list	Iftaħ config.json — il-lista ssh_hosts
+Add a host now… — saved to config.json	Żid host issa… — jiġi salvat f'config.json
+Back to the folder name	Erġa' lura għall-isem tal-folder
+Back to the group number	Erġa' lura għan-numru tal-grupp
+Move tab to a new group	Mexxi t-tab għal grupp ġdid
+Rename group	Biddel l-isem tal-grupp
+Plugin	Plugin
+Snippets	Biċċiet ta' test
+Browse files (SFTP)	Ibbrawżja l-fajls (SFTP)
+Port forwards	Port forwardings
+A plugin wants to type text	Plugin irid jikteb it-test
+Clipboard is empty — copy some text first	Il-clipboard hija vojta — l-ewwel ikkopja t-test
+Pinned tab	Tab imwaħħla
+Pinned command	Kmand imwaħħal
+Insert Claude command — claude	Daħħal il-kmand ta' Claude — claude
+Continue Claude conversation — claude --continue	Kompli l-konversazzjoni ta' Claude — claude --continue
+Copy	Ikkopja
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Il-fajl tas-settings biddel valur editjat fil-pannell; issa japplika dak tal-fajl.
+Home	Folder personali
+Transparency	Trasparenza
+Transparency applies after restart	It-trasparenza tapplika wara li terġa' tibda
+Notifications on	Notifiki mixgħula
+This is how a finished-command notification looks	Hekk tidher in-notifika ta' kmand lest
+No local folder to search	M'hemmx folder lokali fejn tfittex
+Open a pane in a folder first	L-ewwel iftaħ pannell f'folder
+Could not start the search	It-tfittxija ma setgħetx tibda
+No matches	L-ebda riżultat
+Searching…	Qed ifittex…
+More matches — narrow the search	Hemm aktar riżultati — dejjaq it-tfittxija
+Paste history	Storja tat-twaħħil
+Paste transform	Ittrasforma u waħħal
+Search project files	Fittex fil-fajls tal-proġett
+Saved layouts	Arranġamenti salvati
+Telnet connect…	Konnessjoni Telnet…
+Open folder	Iftaħ folder
+History	Storja
+Save as	Salva bħala
+Could not start the shell	Ix-shell ma setgħetx tibda
+Insert a snippet from the palette	Daħħal biċċa test mill-paletta
+Insert from paste history	Daħħal mill-istorja tat-twaħħil
+Insert a command from the palette	Daħħal kmand mill-paletta
+Could not open a new window	Tieqa ġdida ma setgħetx tinfetaħ
+A shortcut needs Ctrl, Alt or an F key	Shortcut teħtieġ Ctrl, Alt jew buttuna F
+Settings are not saved from an administrator window.	Is-settings ma jiġux salvati minn tieqa tal-amministratur.
+Could not save settings	Is-settings ma setgħux jiġu salvati
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Irranġa config.json. Bayan iżomm l-aħħar settings validi u jerġa' jgħabbi l-fajl meta jkun validu.
+Could not load settings	Is-settings ma setgħux jitgħabbew
+idle	wieqaf
+panes	pannelli
+No saved snippets	L-ebda biċċa test salvata
+Add a snippet in config.json	Żid biċċa test f'config.json
+No paste history yet	Għad m'hemmx storja tat-twaħħil
+Paste some text first and it is remembered here	Waħħal it-test u jinżamm hawn
+Paste transform failed	It-trasformazzjoni falliet
+No saved hosts	L-ebda host salvat
+Add a host in the SSH menu first	L-ewwel żid host fil-menu SSH
+That host name was rejected	Dak l-isem tal-host inċaħad
+The identity file is missing	Il-fajl tal-identità nieqes
+…working	…għaddej
+.. (up)	.. (’il fuq)
+Refresh	Aġġorna
+Upload file…	Tella' fajl…
+No local folder known	Il-folder lokali mhux magħruf
+Open a folder in the pane first	L-ewwel iftaħ folder fil-pannell
+That file name was rejected	Dak l-isem tal-fajl inċaħad
+That file does not exist	Dak il-fajl ma jeżistix
+Could not find the SFTP client	Il-klijent SFTP ma nstabx
+The client comes from the system directory	Il-klijent ġej mill-folder tas-sistema
+Timed out (30 s)	Skada l-ħin (30 s)
+Could not start the SFTP run	Ma setax jinbeda SFTP
+The connection failed	Il-konnessjoni falliet
+SFTP failed	Falla SFTP
+Downloaded	Imniżżel
+Uploaded	Imtella'
+That forward was rejected	Dak il-forwarding inċaħad
+Could not find the OpenSSH client	Il-klijent OpenSSH ma nstabx
+Could not start the forward	Il-forwarding ma setax jinbeda
+Edit forwards in config.json	Editja l-forwardings f'config.json
+Could not find the home folder	Il-folder personali ma nstabx
+Could not create the SSH config file	Il-fajl tal-konfigurazzjoni SSH ma setax jinħoloq
+Could not locate the session file	Il-fajl tas-sessjoni ma nstabx
+Could not open the session file	Il-fajl tas-sessjoni ma setax jinfetaħ
+That identity path was rejected	Dik il-mogħdija tal-identità nċaħdet
+Could not start the connection	Il-konnessjoni ma setgħetx tinbeda
+No detached sessions	L-ebda sessjoni maqtugħa
+timeout	skada l-ħin
+Could not save the session	Is-sessjoni ma setgħetx tiġi salvata
+Command finished	Kmand lest
+Bayan — test notification (M19)	Bayan — notifika ta' prova (M19)
+Session	Sessjoni
+Allow clipboard read?	Tħalli l-qari tal-clipboard?
+History saved	L-istorja ġiet salvata
+Could not export history	L-istorja ma setgħetx tiġi esportata
+Send clipboard text to this pane once; it may reach a remote host.	Ibgħat it-test tal-clipboard lil dan il-pannell darba; jista' jasal għand host remot.
+Clipboard too large	Il-clipboard kbira wisq
+Limit is 64 KiB; nothing was sent.	Il-limitu huwa 64 KiB; ma ntbagħat xejn.
+ — scroll to the end	 — skrollja sal-aħħar
+Could not approve the script	L-iscript ma setax jiġi approvat
+Lua did not run	Lua ma tħaddimx
+The connection dropped	Il-konnessjoni nqatgħet
+Delete	Ħassar
+Save current layout…	Salva l-arranġament attwali…
+Edit before sending	Editja qabel tibgħat
+Enter send · Esc back · Shift+Enter new line	Enter ibgħat · Esc lura · Shift+Enter linja ġdida
+Run this Lua script?	Tħaddem dan l-iscript Lua?
+Reconnect SSH?	Terġa' tikkonnettja SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter ikkonferma · Esc ikkanċella · Ctrl+E editja
+Bayan — trigger	Bayan — skattatur
+Forward ended	Il-forwarding intemm
+Could not send input	L-input ma setax jintbagħat
+Bayan — alert	Bayan — twissija
+Reconnecting	Qed jerġa' jikkonnettja
+No editor under Program Files	M'hemmx editur fi Program Files
+Bayan could not run	Bayan ma setax jitħaddem
+Control API	API ta' kontroll (Control API)
+Detach session	Aqta' s-sessjoni
+Reconnect	Erġa' kkonnettja
+End session	Temm is-sessjoni
+Base64 encode	Ikkodifika f'Base64
+Base64 decode	Iddekodifika Base64
+PowerShell single-quote	Virgoletti waħdiena PowerShell
+POSIX single-quote	Virgoletti waħdiena POSIX
+JSON string escape	Aqleb fi string JSON
+Invalid Base64 text	Test Base64 mhux validu
+The decoded bytes are not UTF-8 text	Il-bytes iddekodifikati mhumiex test UTF-8
+Appearance	Dehra
+Behavior	Imġiba
+Notifications	Notifiki
+System	Sistema
+Theme	Tema
+Font	Tipa
+Font size	Daqs tat-tipa
+Arabic font	Tipa Għarbija
+Cursor	Cursor
+Cursor blink	Cursor iteptep
+Scrollback (new tabs)	Storja (tabs ġodda)
+Padding	Marġni ta' ġewwa
+Window opacity	Opaċità tat-tieqa
+Copy on select	Ikkopja meta tagħżel
+Ligatures	Ligaturi
+Bell	Qanpiena
+Notify when commands finish	Avża meta jispiċċaw il-kmandi
+Shell (new tabs)	Shell (tabs ġodda)
+Hide the bar with one tab	Aħbi l-bar b'tab waħda
+Confirm close while a command runs	Ikkonferma l-għeluq waqt li jaħdem kmand
+Scroll speed	Veloċità tal-iskrolljar
+Trim trailing space on copy	Neħħi l-ispazji finali meta tikkopja
+Large-paste warn limit	Limitu ta' twissija għat-twaħħil
+New tab position	Post tat-tab il-ġdida
+Startup mode	Modalità tal-bidu
+Always on top	Dejjem fuq
+Dim inactive panes	Dallam il-pannelli mhux attivi
+Cursor thickness	Ħxuna tal-cursor
+Cursor color	Kulur tal-cursor
+Unfocused cursor	Cursor mingħajr fokus
+Pane border thickness	Ħxuna tal-bordura tal-pannelli
+Startup directory	Folder tal-bidu
+Middle-click paste	Waħħal bil-klikk tan-nofs
+Hide mouse while typing	Aħbi l-maws waqt it-tajpjar
+Bold as bright	Grassett b'kuluri jgħajtu
+Minimum contrast	Kuntrast minimu
+Alt-screen scroll	Skrolljar fl-iskrin alternattiv
+Focus follows mouse	Il-fokus isegwi l-maws
+Startup columns	Kolonni fil-bidu
+Startup rows	Ringieli fil-bidu
+Tab title	Titlu tat-tab
+Line height	Għoli tal-linja
+Bold weight	Ħxuna tal-grassett
+Digit shaping	Għamla taċ-ċifri
+System theme	Tema tas-sistema
+No results · Esc close	L-ebda riżultat · Esc agħlaq
+End	Fl-aħħar
+After current	Wara dik attwali
+Normal	Normali
+Maximized	Immassimizzata
+Fullscreen	Skrin sħiħ
+None	Xejn
+Hollow	Vojt
+Folder	Folder
+Command	Kmand
+Shell	Shell
+Arabic	Għarbi
+Context	Kuntest
+Shortcuts	Shortcuts
+Search settings…	Fittex fis-settings…
+Silent	Sieket
+Sound	Ħoss
+Alert	Twissija
+Click to change · Esc closes	Ikklikkja biex tbiddel · Esc jagħlaq
+Search…	Fittex…
+Press the new shortcut…	Agħfas ix-shortcut il-ġdida…
+Enter change · Delete default · Esc close	Enter biddel · Delete predefinit · Esc agħlaq
+Command palette	Paletta tal-kmandi
+Search for a command or shell…	Fittex kmand jew shell…
+Prompt style — live preview	Stil tal-prompt — previżjoni ħajja
+(could not render)	(ma setax jintwera)
+Enter apply · ↑↓ move · Esc close	Enter applika · ↑↓ mexxi · Esc agħlaq
+Closing stops the running commands.	L-għeluq iwaqqaf il-kmandi għaddejjin.
+Close · Enter	Agħlaq · Enter
+Keep · Esc	Żomm · Esc
+Enter or Esc closes	Enter jew Esc jagħlaq
+Enter confirm   ·   Esc cancel	Enter ikkonferma   ·   Esc ikkanċella
+Tabs	Tabs
+Pane	Pannell
+Menu	Menu
+New output	Output ġdid
+Confirm paste	Ikkonferma t-twaħħil
+Command failed	Il-kmand falla
+Command ended	Il-kmand spiċċa
+Long output; review the document to read it	Output twil; aqrah fid-dokument
+PowerShell (fast)	PowerShell (mgħaġġel)
+Open SSH	Iftaħ SSH
+Contains Enter	Fih Enter
+Contains Enter and control characters	Fih Enter u karattri ta' kontroll
+Text is over the limit	It-test jaqbeż il-limitu
+Not at the prompt	Mhux fil-prompt
+A full-screen program is running	Għaddej programm fuq skrin sħiħ
+Dark	Skur
+Light	Ċar
+Alert from the program	Twissija mill-programm
+Green	Aħdar
+Cyan	Ċjan
+Red	Aħmar
+Yellow	Isfar
+Magenta	Maġenta
+Orange	Oranġjo
+White	Abjad
+BiDi mode: {which}	Modalità BiDi: {which}
+Add “{token}” and connect	Żid “{token}” u kkonnettja
+Telnet to {token}	Telnet lejn {token}
+Upload “{path}”	Tella' “{path}”
+Name the tab “{name}”	Semmi t-tab “{name}”
+Name the group “{name}”	Semmi l-grupp “{name}”
+Move tab to “{label}”	Mexxi t-tab għal “{label}”
+ — goes to {n} panes	 — imur għal {n} pannelli
+“{name}” already uses this shortcut	“{name}” diġà juża din ix-shortcut
+{n} results · Enter run · ↑↓ move · Esc close	{n} riżultati · Enter ħaddem · ↑↓ mexxi · Esc agħlaq
+Paste {lines} ({chars})?	Twaħħal {lines} linji ({chars} karattri)?
+Pane {n}	Pannell {n}
+“{cmd}” is still running — close the pane?	“{cmd}” għadu għaddej — tagħlaq il-pannell?
+{n} command(s) still running — close the tab?	{n} kmandi għaddejjin — tagħlaq it-tab?
+{n} command(s) still running — close Bayan?	{n} kmandi għaddejjin — tagħlaq Bayan?
+exit code {n}	kodiċi tal-ħruġ {n}
+no exit code	l-ebda kodiċi tal-ħruġ
+… {n} earlier lines	… {n} linji ta' qabel
+The file changed and needs approval again.	Il-fajl inbidel u jeħtieġ approvazzjoni mill-ġdid.
+Lua scripts and plugins are off because this window runs as administrator.	L-iscripts u l-plugins Lua mitfija għax din it-tieqa taħdem bħala amministratur.
+The script went over its time or instruction limit.	L-iscript qabeż il-limitu tal-ħin jew tal-istruzzjonijiet.
+The script went over its memory limit.	L-iscript qabeż il-limitu tal-memorja.
+The script has a syntax error.	L-iscript fih żball ta' sintassi.
+A symbolic link will not be run.	Link simboliku mhux se jitħaddem.
+The script could not run. Details are in lua.log.	L-iscript ma setax jitħaddem. Id-dettalji qegħdin f'lua.log.
+Open Bayan here	Iftaħ Bayan hawn
+More commands…	Aktar kmandi…
+Open the session file	Iftaħ il-fajl tas-sessjoni
+More settings	Aktar settings
+Fewer settings	Inqas settings
+All tabs	It-tabs kollha
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Merħba f'Bayan. Klikk tal-lemin għall-menu · Ctrl+Shift+P għall-kmandi kollha · ⚙ għas-settings

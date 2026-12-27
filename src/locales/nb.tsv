@@ -1,0 +1,353 @@
+# English<TAB>nb. One line per string; see src/lang.rs.
+off	av
+alt screen	alternativ skjerm
+full	full
+scrollback for new panes	historikk for nye ruter
+shell for new tabs	skall for nye faner
+restore tabs on next launch	gjenoppretting av faner ved neste start
+plugins after restart	programtillegg etter omstart
+kitty keyboard protocol for new panes	kitty-tastaturprotokoll for nye ruter
+Takes effect later:	Trer i kraft senere:
+Could not read settings; keeping the last good ones	Kunne ikke lese innstillingene; de siste gyldige beholdes
+Copy mode: v select · y copy · Esc exit	Kopimodus: v merk · y kopier · Esc avslutt
+Administrator	Administrator
+Administrator window	Administratorvindu
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Programtillegg, den lagrede økten, ledetekst-temaet og valgt skall og redigeringsprogram brukes ikke. Ledetekstvelgeren er ikke tilgjengelig.
+The prompt picker is not available in an administrator window.	Ledetekstvelgeren er ikke tilgjengelig i et administratorvindu.
+Group	Gruppe
+Minimize	Minimer
+Maximize	Maksimer
+Close	Lukk
+Previous tab	Forrige fane
+Next tab	Neste fane
+New tab	Ny fane
+Shell menu	Skallmeny
+Settings	Innstillinger
+Auto	Automatisk
+Default	Standard
+New window	Nytt vindu
+Run as administrator	Kjør som administrator
+Close pane	Lukk rute
+Search	Søk
+Copy selection	Kopier merket tekst
+Select All	Merk alt
+Paste	Lim inn
+Split: side by side	Del: side ved side
+Pane below	Rute under
+Agent cockpit	Agentoversikt
+Previous command	Forrige kommando
+Next command	Neste kommando
+Claude mode	Claude-modus
+BiDi mode	BiDi-modus
+Reset keyboard	Tilbakestill tastaturet
+Rename tab	Gi fanen nytt navn
+Type to all panes	Skriv i alle ruter
+Zoom pane	Forstørr rute
+Equalize pane sizes	Gjør rutene like store
+Copy last output	Kopier siste utdata
+Pause output	Sett utdata på pause
+Open Quickly	Hurtigåpne
+Search all tabs	Søk i alle faner
+New group	Ny gruppe
+Next group	Neste gruppe
+Previous group	Forrige gruppe
+Copy mode	Kopimodus
+Search regular expression	Søk med regulært uttrykk
+Copy clean	Kopier uten formatering
+Export pane history	Eksporter rutens historikk
+Export history with timestamps	Eksporter historikk med klokkeslett
+Full screen	Fullskjerm
+Clear scrollback	Tøm historikk
+Reset terminal modes	Tilbakestill terminalmoduser
+Duplicate tab	Dupliser fane
+Move tab left	Flytt fane til venstre
+Move tab right	Flytt fane til høyre
+Hint jump	Hopp til kobling
+Open links and files from a non-administrator window	Åpne koblinger og filer fra et vindu uten administratorrettigheter
+Scheme not allowed	Skjemaet er ikke tillatt
+Contains control characters	Inneholder kontrolltegn
+Link is over the limit	Koblingen er for lang
+Empty link	Tom kobling
+File path not accepted	Filbanen godtas ikke
+Could not open the editor	Kunne ikke åpne redigeringsprogrammet
+File not found	Finner ikke filen
+File is not on a local disk	Filen ligger ikke på en lokal disk
+Check the host	Kontroller verten
+Check before opening	Kontroller før du åpner
+Link refused	Koblingen ble avvist
+Enter opens · Esc closes	Enter åpner · Esc lukker
+Enter closes · Esc closes	Enter lukker · Esc lukker
+Run a Lua script	Kjør et Lua-skript
+bytes	byte
+invalid pattern	ugyldig mønster
+no matches	ingen treff
+Session file was corrupt; backed up and started fresh	Øktfilen var skadet; den ble sikkerhetskopiert og en ny ble startet
+Unzoom pane	Gjenopprett rutens størrelse
+Stop typing to all panes	Slutt å skrive i alle ruter
+New tab with shell…	Ny fane med skall…
+default	standard
+SSH identity	SSH-identitet
+SSH identity…	SSH-identitet…
+current	gjeldende
+no key pairs in ~/.ssh	ingen nøkkelpar i ~/.ssh
+Default identity (agent / config)	Standardidentitet (agent / konfigurasjon)
+Open ~/.ssh/config — add a Host line	Åpne ~/.ssh/config — legg til en Host-linje
+Open config.json — the ssh_hosts list	Åpne config.json — listen ssh_hosts
+Add a host now… — saved to config.json	Legg til en vert nå… — lagres i config.json
+Back to the folder name	Tilbake til mappenavnet
+Back to the group number	Tilbake til gruppenummeret
+Move tab to a new group	Flytt fane til en ny gruppe
+Rename group	Gi gruppen nytt navn
+Plugin	Programtillegg
+Snippets	Tekstbiter
+Browse files (SFTP)	Bla gjennom filer (SFTP)
+Port forwards	Portvideresendinger
+A plugin wants to type text	Et programtillegg vil skrive inn tekst
+Clipboard is empty — copy some text first	Utklippstavlen er tom — kopier tekst først
+Pinned tab	Festet fane
+Pinned command	Festet kommando
+Insert Claude command — claude	Sett inn Claude-kommando — claude
+Continue Claude conversation — claude --continue	Fortsett Claude-samtale — claude --continue
+Copy	Kopier
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Innstillingsfilen endret en verdi som var redigert i panelet; nå gjelder verdien i filen.
+Home	Hjemmemappe
+Transparency	Gjennomsiktighet
+Transparency applies after restart	Gjennomsiktighet trer i kraft etter omstart
+Notifications on	Varsler på
+This is how a finished-command notification looks	Slik ser et varsel om fullført kommando ut
+No local folder to search	Ingen lokal mappe å søke i
+Open a pane in a folder first	Åpne først en rute i en mappe
+Could not start the search	Kunne ikke starte søket
+No matches	Ingen treff
+Searching…	Søker…
+More matches — narrow the search	Flere treff — begrens søket
+Paste history	Innlimingshistorikk
+Paste transform	Omform og lim inn
+Search project files	Søk i prosjektfiler
+Saved layouts	Lagrede oppsett
+Telnet connect…	Telnet-tilkobling…
+Open folder	Åpne mappe
+History	Historikk
+Save as	Lagre som
+Could not start the shell	Kunne ikke starte skallet
+Insert a snippet from the palette	Sett inn en tekstbit fra paletten
+Insert from paste history	Sett inn fra innlimingshistorikken
+Insert a command from the palette	Sett inn en kommando fra paletten
+Could not open a new window	Kunne ikke åpne et nytt vindu
+A shortcut needs Ctrl, Alt or an F key	En snarvei krever Ctrl, Alt eller en F-tast
+Settings are not saved from an administrator window.	Innstillinger lagres ikke fra et administratorvindu.
+Could not save settings	Kunne ikke lagre innstillingene
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Rett config.json. Bayan beholder de siste gyldige innstillingene og laster filen på nytt når den er gyldig.
+Could not load settings	Kunne ikke laste innstillingene
+idle	inaktiv
+panes	ruter
+No saved snippets	Ingen lagrede tekstbiter
+Add a snippet in config.json	Legg til en tekstbit i config.json
+No paste history yet	Ingen innlimingshistorikk ennå
+Paste some text first and it is remembered here	Lim inn tekst, så huskes den her
+Paste transform failed	Omformingen mislyktes
+No saved hosts	Ingen lagrede verter
+Add a host in the SSH menu first	Legg først til en vert i SSH-menyen
+That host name was rejected	Vertsnavnet ble avvist
+The identity file is missing	Identitetsfilen mangler
+…working	…pågår
+.. (up)	.. (opp)
+Refresh	Oppdater
+Upload file…	Last opp fil…
+No local folder known	Ingen kjent lokal mappe
+Open a folder in the pane first	Åpne først en mappe i ruten
+That file name was rejected	Filnavnet ble avvist
+That file does not exist	Filen finnes ikke
+Could not find the SFTP client	Finner ikke SFTP-klienten
+The client comes from the system directory	Klienten kommer fra systemmappen
+Timed out (30 s)	Tidsavbrudd (30 s)
+Could not start the SFTP run	Kunne ikke starte SFTP
+The connection failed	Tilkoblingen mislyktes
+SFTP failed	SFTP mislyktes
+Downloaded	Lastet ned
+Uploaded	Lastet opp
+That forward was rejected	Videresendingen ble avvist
+Could not find the OpenSSH client	Finner ikke OpenSSH-klienten
+Could not start the forward	Kunne ikke starte videresendingen
+Edit forwards in config.json	Rediger videresendinger i config.json
+Could not find the home folder	Finner ikke hjemmemappen
+Could not create the SSH config file	Kunne ikke opprette SSH-konfigurasjonsfilen
+Could not locate the session file	Finner ikke øktfilen
+Could not open the session file	Kunne ikke åpne øktfilen
+That identity path was rejected	Identitetsbanen ble avvist
+Could not start the connection	Kunne ikke starte tilkoblingen
+No detached sessions	Ingen frakoblede økter
+timeout	tidsavbrudd
+Could not save the session	Kunne ikke lagre økten
+Command finished	Kommandoen er ferdig
+Bayan — test notification (M19)	Bayan — testvarsel (M19)
+Session	Økt
+Allow clipboard read?	Tillate lesing av utklippstavlen?
+History saved	Historikken er lagret
+Could not export history	Kunne ikke eksportere historikken
+Send clipboard text to this pane once; it may reach a remote host.	Send utklippsteksten til denne ruten én gang; den kan nå en ekstern vert.
+Clipboard too large	Utklippstavlen er for stor
+Limit is 64 KiB; nothing was sent.	Grensen er 64 KiB; ingenting ble sendt.
+ — scroll to the end	 — rull til slutten
+Could not approve the script	Kunne ikke godkjenne skriptet
+Lua did not run	Lua ble ikke kjørt
+The connection dropped	Tilkoblingen ble brutt
+Delete	Slett
+Save current layout…	Lagre gjeldende oppsett…
+Edit before sending	Rediger før sending
+Enter send · Esc back · Shift+Enter new line	Enter send · Esc tilbake · Shift+Enter ny linje
+Run this Lua script?	Kjøre dette Lua-skriptet?
+Reconnect SSH?	Koble til SSH på nytt?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter bekreft · Esc avbryt · Ctrl+E rediger
+Bayan — trigger	Bayan — utløser
+Forward ended	Videresendingen er avsluttet
+Could not send input	Kunne ikke sende inndata
+Bayan — alert	Bayan — varsel
+Reconnecting	Kobler til på nytt
+No editor under Program Files	Ingen redigeringsprogram i Program Files
+Bayan could not run	Kunne ikke kjøre Bayan
+Control API	Kontroll-API (Control API)
+Detach session	Koble fra økt
+Reconnect	Koble til på nytt
+End session	Avslutt økt
+Base64 encode	Kod som Base64
+Base64 decode	Dekod Base64
+PowerShell single-quote	PowerShell: enkle anførselstegn
+POSIX single-quote	POSIX: enkle anførselstegn
+JSON string escape	Kod som JSON-streng
+Invalid Base64 text	Ugyldig Base64-tekst
+The decoded bytes are not UTF-8 text	De dekodede bytene er ikke UTF-8-tekst
+Appearance	Utseende
+Behavior	Virkemåte
+Notifications	Varsler
+System	System
+Theme	Tema
+Font	Skrift
+Font size	Skriftstørrelse
+Arabic font	Arabisk skrift
+Cursor	Markør
+Cursor blink	Blinkende markør
+Scrollback (new tabs)	Historikk (nye faner)
+Padding	Marg
+Window opacity	Vinduets dekkevne
+Copy on select	Kopier ved merking
+Ligatures	Ligaturer
+Bell	Lydsignal
+Notify when commands finish	Varsle når kommandoer er ferdige
+Shell (new tabs)	Skall (nye faner)
+Hide the bar with one tab	Skjul linjen med én fane
+Confirm close while a command runs	Bekreft lukking når en kommando kjører
+Scroll speed	Rullehastighet
+Trim trailing space on copy	Fjern mellomrom på slutten ved kopiering
+Large-paste warn limit	Varselgrense for innliming
+New tab position	Plassering av ny fane
+Startup mode	Oppstartsmodus
+Always on top	Alltid øverst
+Dim inactive panes	Demp inaktive ruter
+Cursor thickness	Markørens tykkelse
+Cursor color	Markørens farge
+Unfocused cursor	Markør uten fokus
+Pane border thickness	Tykkelse på ruteramme
+Startup directory	Startmappe
+Middle-click paste	Lim inn med midtknappen
+Hide mouse while typing	Skjul musen mens du skriver
+Bold as bright	Fet skrift i klare farger
+Minimum contrast	Minste kontrast
+Alt-screen scroll	Rulling på alternativ skjerm
+Focus follows mouse	Fokus følger musen
+Startup columns	Kolonner ved start
+Startup rows	Rader ved start
+Tab title	Fanetittel
+Line height	Linjehøyde
+Bold weight	Vekt på fet skrift
+Digit shaping	Sifferform
+System theme	Systemtema
+No results · Esc close	Ingen resultater · Esc lukk
+End	Til slutt
+After current	Etter gjeldende
+Normal	Normal
+Maximized	Maksimert
+Fullscreen	Fullskjerm
+None	Ingen
+Hollow	Hul
+Folder	Mappe
+Command	Kommando
+Shell	Skall
+Arabic	Arabisk
+Context	Kontekst
+Shortcuts	Snarveier
+Search settings…	Søk i innstillinger…
+Silent	Stille
+Sound	Lyd
+Alert	Varsel
+Click to change · Esc closes	Klikk for å endre · Esc lukker
+Search…	Søk…
+Press the new shortcut…	Trykk den nye snarveien…
+Enter change · Delete default · Esc close	Enter endre · Delete standard · Esc lukk
+Command palette	Kommandopalett
+Search for a command or shell…	Søk etter kommando eller skall…
+Prompt style — live preview	Ledetekststil — direkte forhåndsvisning
+(could not render)	(kunne ikke vises)
+Enter apply · ↑↓ move · Esc close	Enter bruk · ↑↓ flytt · Esc lukk
+Closing stops the running commands.	Lukking stopper kommandoene som kjører.
+Close · Enter	Lukk · Enter
+Keep · Esc	Behold · Esc
+Enter or Esc closes	Enter eller Esc lukker
+Enter confirm   ·   Esc cancel	Enter bekreft   ·   Esc avbryt
+Tabs	Faner
+Pane	Rute
+Menu	Meny
+New output	Nye utdata
+Confirm paste	Bekreft innliming
+Command failed	Kommandoen mislyktes
+Command ended	Kommandoen ble avsluttet
+Long output; review the document to read it	Lange utdata; les dem i dokumentet
+PowerShell (fast)	PowerShell (rask)
+Open SSH	Åpne SSH
+Contains Enter	Inneholder Enter
+Contains Enter and control characters	Inneholder Enter og kontrolltegn
+Text is over the limit	Teksten er over grensen
+Not at the prompt	Ikke ved ledeteksten
+A full-screen program is running	Et fullskjermsprogram kjører
+Dark	Mørkt
+Light	Lyst
+Alert from the program	Varsel fra programmet
+Green	Grønn
+Cyan	Cyan
+Red	Rød
+Yellow	Gul
+Magenta	Magenta
+Orange	Oransje
+White	Hvit
+BiDi mode: {which}	BiDi-modus: {which}
+Add “{token}” and connect	Legg til «{token}» og koble til
+Telnet to {token}	Telnet til {token}
+Upload “{path}”	Last opp «{path}»
+Name the tab “{name}”	Kall fanen «{name}»
+Name the group “{name}”	Kall gruppen «{name}»
+Move tab to “{label}”	Flytt fane til «{label}»
+ — goes to {n} panes	 — går til {n} ruter
+“{name}” already uses this shortcut	«{name}» bruker allerede denne snarveien
+{n} results · Enter run · ↑↓ move · Esc close	{n} resultater · Enter kjør · ↑↓ flytt · Esc lukk
+Paste {lines} ({chars})?	Lime inn {lines} linjer ({chars} tegn)?
+Pane {n}	Rute {n}
+“{cmd}” is still running — close the pane?	«{cmd}» kjører fortsatt — lukke ruten?
+{n} command(s) still running — close the tab?	{n} kommando(er) kjører — lukke fanen?
+{n} command(s) still running — close Bayan?	{n} kommando(er) kjører — lukke Bayan?
+exit code {n}	avslutningskode {n}
+no exit code	ingen avslutningskode
+… {n} earlier lines	… {n} tidligere linjer
+The file changed and needs approval again.	Filen er endret og må godkjennes på nytt.
+Lua scripts and plugins are off because this window runs as administrator.	Lua-skript og programtillegg er av fordi vinduet kjører som administrator.
+The script went over its time or instruction limit.	Skriptet overskred tids- eller instruksjonsgrensen.
+The script went over its memory limit.	Skriptet overskred minnegrensen.
+The script has a syntax error.	Skriptet har en syntaksfeil.
+A symbolic link will not be run.	En symbolsk kobling kjøres ikke.
+The script could not run. Details are in lua.log.	Kunne ikke kjøre skriptet. Detaljer finnes i lua.log.
+Open Bayan here	Åpne Bayan her
+More commands…	Flere kommandoer…
+Open the session file	Åpne øktfilen
+More settings	Flere innstillinger
+Fewer settings	Færre innstillinger
+All tabs	Alle faner
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkommen til Bayan. Høyreklikk for menyen · Ctrl+Shift+P for alle kommandoer · ⚙ for innstillinger

@@ -1,0 +1,353 @@
+# English<TAB>km. One line per string; see src/lang.rs.
+off	បិទ
+alt screen	អេក្រង់ជំនួស
+full	ពេញ
+scrollback for new panes	ប្រវត្តិរបស់ផ្ទាំងថ្មី
+shell for new tabs	សែលរបស់ថេបថ្មី
+restore tabs on next launch	ការស្ដារថេបនៅពេលបើកលើកក្រោយ
+plugins after restart	កម្មវិធីជំនួយក្រោយចាប់ផ្ដើមឡើងវិញ
+kitty keyboard protocol for new panes	ពិធីការក្ដារចុច kitty សម្រាប់ផ្ទាំងថ្មី
+Takes effect later:	នឹងមានប្រសិទ្ធភាពពេលក្រោយ៖
+Could not read settings; keeping the last good ones	មិនអាចអានការកំណត់បានទេ នៅតែប្រើការកំណត់ត្រឹមត្រូវចុងក្រោយ
+Copy mode: v select · y copy · Esc exit	របៀបចម្លង៖ v ជ្រើស · y ចម្លង · Esc ចេញ
+Administrator	អ្នកគ្រប់គ្រង
+Administrator window	បង្អួចអ្នកគ្រប់គ្រង
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	មិនប្រើកម្មវិធីជំនួយ សម័យដែលបានរក្សាទុក រូបរាងប្រអប់បញ្ចូល និងសែលព្រមទាំងកម្មវិធីកែដែលបានកំណត់ទេ។ ឧបករណ៍ជ្រើសប្រអប់បញ្ចូលមិនអាចប្រើបានទេ។
+The prompt picker is not available in an administrator window.	ឧបករណ៍ជ្រើសប្រអប់បញ្ចូលមិនអាចប្រើក្នុងបង្អួចអ្នកគ្រប់គ្រងបានទេ។
+Group	ក្រុម
+Minimize	បង្រួមអប្បបរមា
+Maximize	ពង្រីកអតិបរមា
+Close	បិទ
+Previous tab	ថេបមុន
+Next tab	ថេបបន្ទាប់
+New tab	ថេបថ្មី
+Shell menu	ម៉ឺនុយសែល
+Settings	ការកំណត់
+Auto	ស្វ័យប្រវត្តិ
+Default	លំនាំដើម
+New window	បង្អួចថ្មី
+Run as administrator	ដំណើរការជាអ្នកគ្រប់គ្រង
+Close pane	បិទផ្ទាំង
+Search	ស្វែងរក
+Copy selection	ចម្លងអ្វីដែលបានជ្រើស
+Select All	ជ្រើសទាំងអស់
+Paste	បិទភ្ជាប់
+Split: side by side	បំបែក៖ ចំហៀងគ្នា
+Pane below	ផ្ទាំងខាងក្រោម
+Agent cockpit	ផ្ទាំងគ្រប់គ្រងភ្នាក់ងារ
+Previous command	ពាក្យបញ្ជាមុន
+Next command	ពាក្យបញ្ជាបន្ទាប់
+Claude mode	របៀប Claude
+BiDi mode	របៀប BiDi
+Reset keyboard	កំណត់ក្ដារចុចឡើងវិញ
+Rename tab	ប្ដូរឈ្មោះថេប
+Type to all panes	វាយចូលគ្រប់ផ្ទាំង
+Zoom pane	ពង្រីកផ្ទាំង
+Equalize pane sizes	ធ្វើឱ្យផ្ទាំងស្មើគ្នា
+Copy last output	ចម្លងលទ្ធផលចុងក្រោយ
+Pause output	ផ្អាកលទ្ធផល
+Open Quickly	បើករហ័ស
+Search all tabs	ស្វែងរកក្នុងគ្រប់ថេប
+New group	ក្រុមថ្មី
+Next group	ក្រុមបន្ទាប់
+Previous group	ក្រុមមុន
+Copy mode	របៀបចម្លង
+Search regular expression	ស្វែងរកកន្សោមធម្មតា
+Copy clean	ចម្លងដោយគ្មានទម្រង់
+Export pane history	នាំចេញប្រវត្តិផ្ទាំង
+Export history with timestamps	នាំចេញប្រវត្តិជាមួយម៉ោង
+Full screen	ពេញអេក្រង់
+Clear scrollback	សម្អាតប្រវត្តិ
+Reset terminal modes	កំណត់របៀបស្ថានីយឡើងវិញ
+Duplicate tab	ស្ទួនថេប
+Move tab left	ផ្លាស់ថេបទៅឆ្វេង
+Move tab right	ផ្លាស់ថេបទៅស្ដាំ
+Hint jump	លោតទៅតំណ
+Open links and files from a non-administrator window	បើកតំណ និងឯកសារពីបង្អួចដែលគ្មានសិទ្ធិអ្នកគ្រប់គ្រង
+Scheme not allowed	គ្រោងការណ៍មិនត្រូវបានអនុញ្ញាត
+Contains control characters	មានតួអក្សរបញ្ជា
+Link is over the limit	តំណវែងពេក
+Empty link	តំណទទេ
+File path not accepted	មិនទទួលយកផ្លូវឯកសារនេះទេ
+Could not open the editor	មិនអាចបើកកម្មវិធីកែបានទេ
+File not found	រកមិនឃើញឯកសារ
+File is not on a local disk	ឯកសារមិននៅលើថាសក្នុងម៉ាស៊ីនទេ
+Check the host	ពិនិត្យម៉ាស៊ីនមេ
+Check before opening	ពិនិត្យមុនពេលបើក
+Link refused	បានបដិសេធតំណ
+Enter opens · Esc closes	Enter បើក · Esc បិទ
+Enter closes · Esc closes	Enter បិទ · Esc បិទ
+Run a Lua script	ដំណើរការស្គ្រីប Lua
+bytes	បៃ
+invalid pattern	លំនាំមិនត្រឹមត្រូវ
+no matches	គ្មានលទ្ធផល
+Session file was corrupt; backed up and started fresh	ឯកសារសម័យខូច បានរក្សាទុកច្បាប់ចម្លង ហើយចាប់ផ្ដើមថ្មី
+Unzoom pane	ស្ដារទំហំផ្ទាំង
+Stop typing to all panes	ឈប់វាយចូលគ្រប់ផ្ទាំង
+New tab with shell…	ថេបថ្មីជាមួយសែល…
+default	លំនាំដើម
+SSH identity	អត្តសញ្ញាណ SSH
+SSH identity…	អត្តសញ្ញាណ SSH…
+current	បច្ចុប្បន្ន
+no key pairs in ~/.ssh	គ្មានគូសោក្នុង ~/.ssh
+Default identity (agent / config)	អត្តសញ្ញាណលំនាំដើម (ភ្នាក់ងារ / ការកំណត់រចនាសម្ព័ន្ធ)
+Open ~/.ssh/config — add a Host line	បើក ~/.ssh/config — បន្ថែមបន្ទាត់ Host
+Open config.json — the ssh_hosts list	បើក config.json — បញ្ជី ssh_hosts
+Add a host now… — saved to config.json	បន្ថែមម៉ាស៊ីនមេឥឡូវ… — រក្សាទុកក្នុង config.json
+Back to the folder name	ត្រឡប់ទៅឈ្មោះថត
+Back to the group number	ត្រឡប់ទៅលេខក្រុម
+Move tab to a new group	ផ្លាស់ថេបទៅក្រុមថ្មី
+Rename group	ប្ដូរឈ្មោះក្រុម
+Plugin	កម្មវិធីជំនួយ
+Snippets	អត្ថបទខ្លីៗ
+Browse files (SFTP)	រកមើលឯកសារ (SFTP)
+Port forwards	ការបញ្ជូនច្រក
+A plugin wants to type text	កម្មវិធីជំនួយចង់វាយអត្ថបទ
+Clipboard is empty — copy some text first	ក្ដារតម្បៀតខ្ទាស់ទទេ — ចម្លងអត្ថបទជាមុនសិន
+Pinned tab	ថេបដែលបានខ្ទាស់
+Pinned command	ពាក្យបញ្ជាដែលបានខ្ទាស់
+Insert Claude command — claude	បញ្ចូលពាក្យបញ្ជា Claude — claude
+Continue Claude conversation — claude --continue	បន្តការសន្ទនា Claude — claude --continue
+Copy	ចម្លង
+The settings file changed a value the panel had edited, so the file's value is now in effect.	ឯកសារការកំណត់បានប្ដូរតម្លៃដែលកែក្នុងផ្ទាំងនេះ ឥឡូវប្រើតម្លៃក្នុងឯកសារ។
+Home	ថតដើម
+Transparency	ភាពថ្លា
+Transparency applies after restart	ភាពថ្លាអនុវត្តក្រោយចាប់ផ្ដើមឡើងវិញ
+Notifications on	បានបើកការជូនដំណឹង
+This is how a finished-command notification looks	ការជូនដំណឹងពេលពាក្យបញ្ជាចប់មានរូបរាងបែបនេះ
+No local folder to search	គ្មានថតក្នុងម៉ាស៊ីនដើម្បីស្វែងរក
+Open a pane in a folder first	បើកផ្ទាំងក្នុងថតមួយជាមុនសិន
+Could not start the search	មិនអាចចាប់ផ្ដើមស្វែងរកបានទេ
+No matches	គ្មានលទ្ធផល
+Searching…	កំពុងស្វែងរក…
+More matches — narrow the search	មានលទ្ធផលច្រើនទៀត — បង្រួមការស្វែងរក
+Paste history	ប្រវត្តិបិទភ្ជាប់
+Paste transform	បំប្លែង ហើយបិទភ្ជាប់
+Search project files	ស្វែងរកក្នុងឯកសារគម្រោង
+Saved layouts	ប្លង់ដែលបានរក្សាទុក
+Telnet connect…	ការតភ្ជាប់ Telnet…
+Open folder	បើកថត
+History	ប្រវត្តិ
+Save as	រក្សាទុកជា
+Could not start the shell	មិនអាចចាប់ផ្ដើមសែលបានទេ
+Insert a snippet from the palette	បញ្ចូលអត្ថបទខ្លីពីបញ្ជីពាក្យបញ្ជា
+Insert from paste history	បញ្ចូលពីប្រវត្តិបិទភ្ជាប់
+Insert a command from the palette	បញ្ចូលពាក្យបញ្ជាពីបញ្ជី
+Could not open a new window	មិនអាចបើកបង្អួចថ្មីបានទេ
+A shortcut needs Ctrl, Alt or an F key	ផ្លូវកាត់ត្រូវការ Ctrl, Alt ឬគ្រាប់ចុច F
+Settings are not saved from an administrator window.	ការកំណត់មិនត្រូវបានរក្សាទុកពីបង្អួចអ្នកគ្រប់គ្រងទេ។
+Could not save settings	មិនអាចរក្សាទុកការកំណត់បានទេ
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	កែ config.json។ Bayan រក្សាការកំណត់ត្រឹមត្រូវចុងក្រោយ ហើយនឹងផ្ទុកឯកសារឡើងវិញពេលវាត្រឹមត្រូវ។
+Could not load settings	មិនអាចផ្ទុកការកំណត់បានទេ
+idle	ទំនេរ
+panes	ផ្ទាំង
+No saved snippets	គ្មានអត្ថបទខ្លីដែលបានរក្សាទុក
+Add a snippet in config.json	បន្ថែមអត្ថបទខ្លីក្នុង config.json
+No paste history yet	មិនទាន់មានប្រវត្តិបិទភ្ជាប់
+Paste some text first and it is remembered here	បិទភ្ជាប់អត្ថបទ នោះវានឹងត្រូវចងចាំនៅទីនេះ
+Paste transform failed	ការបំប្លែងបានបរាជ័យ
+No saved hosts	គ្មានម៉ាស៊ីនមេដែលបានរក្សាទុក
+Add a host in the SSH menu first	បន្ថែមម៉ាស៊ីនមេក្នុងម៉ឺនុយ SSH ជាមុនសិន
+That host name was rejected	ឈ្មោះម៉ាស៊ីនមេនោះត្រូវបានបដិសេធ
+The identity file is missing	បាត់ឯកសារអត្តសញ្ញាណ
+…working	…កំពុងដំណើរការ
+.. (up)	.. (ឡើងលើ)
+Refresh	ផ្ទុកឡើងវិញ
+Upload file…	បង្ហោះឯកសារ…
+No local folder known	មិនស្គាល់ថតក្នុងម៉ាស៊ីន
+Open a folder in the pane first	បើកថតក្នុងផ្ទាំងជាមុនសិន
+That file name was rejected	ឈ្មោះឯកសារនោះត្រូវបានបដិសេធ
+That file does not exist	គ្មានឯកសារនោះទេ
+Could not find the SFTP client	រកមិនឃើញកម្មវិធីភ្ញៀវ SFTP
+The client comes from the system directory	កម្មវិធីភ្ញៀវមកពីថតប្រព័ន្ធ
+Timed out (30 s)	អស់ពេល (30 វិនាទី)
+Could not start the SFTP run	មិនអាចចាប់ផ្ដើម SFTP បានទេ
+The connection failed	ការតភ្ជាប់បានបរាជ័យ
+SFTP failed	SFTP បានបរាជ័យ
+Downloaded	បានទាញយក
+Uploaded	បានបង្ហោះ
+That forward was rejected	ការបញ្ជូននោះត្រូវបានបដិសេធ
+Could not find the OpenSSH client	រកមិនឃើញកម្មវិធីភ្ញៀវ OpenSSH
+Could not start the forward	មិនអាចចាប់ផ្ដើមការបញ្ជូនបានទេ
+Edit forwards in config.json	កែការបញ្ជូនក្នុង config.json
+Could not find the home folder	រកមិនឃើញថតដើម
+Could not create the SSH config file	មិនអាចបង្កើតឯកសារកំណត់ SSH បានទេ
+Could not locate the session file	រកមិនឃើញឯកសារសម័យ
+Could not open the session file	មិនអាចបើកឯកសារសម័យបានទេ
+That identity path was rejected	ផ្លូវអត្តសញ្ញាណនោះត្រូវបានបដិសេធ
+Could not start the connection	មិនអាចចាប់ផ្ដើមការតភ្ជាប់បានទេ
+No detached sessions	គ្មានសម័យដែលបានផ្ដាច់
+timeout	អស់ពេល
+Could not save the session	មិនអាចរក្សាទុកសម័យបានទេ
+Command finished	ពាក្យបញ្ជាបានចប់
+Bayan — test notification (M19)	Bayan — ការជូនដំណឹងសាកល្បង (M19)
+Session	សម័យ
+Allow clipboard read?	អនុញ្ញាតឱ្យអានក្ដារតម្បៀតខ្ទាស់ឬ?
+History saved	បានរក្សាទុកប្រវត្តិ
+Could not export history	មិនអាចនាំចេញប្រវត្តិបានទេ
+Send clipboard text to this pane once; it may reach a remote host.	ផ្ញើអត្ថបទក្នុងក្ដារតម្បៀតខ្ទាស់ទៅផ្ទាំងនេះម្ដង វាអាចទៅដល់ម៉ាស៊ីនមេពីចម្ងាយ។
+Clipboard too large	ក្ដារតម្បៀតខ្ទាស់ធំពេក
+Limit is 64 KiB; nothing was sent.	ដែនកំណត់គឺ 64 KiB មិនបានផ្ញើអ្វីទេ។
+ — scroll to the end	 — រមូរដល់ចុងបញ្ចប់
+Could not approve the script	មិនអាចអនុម័តស្គ្រីបបានទេ
+Lua did not run	Lua មិនបានដំណើរការ
+The connection dropped	ការតភ្ជាប់បានដាច់
+Delete	លុប
+Save current layout…	រក្សាទុកប្លង់បច្ចុប្បន្ន…
+Edit before sending	កែមុនពេលផ្ញើ
+Enter send · Esc back · Shift+Enter new line	Enter ផ្ញើ · Esc ត្រឡប់ · Shift+Enter បន្ទាត់ថ្មី
+Run this Lua script?	ដំណើរការស្គ្រីប Lua នេះឬ?
+Reconnect SSH?	តភ្ជាប់ SSH ឡើងវិញឬ?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter បញ្ជាក់ · Esc បោះបង់ · Ctrl+E កែ
+Bayan — trigger	Bayan — គន្លឹះបង្ក
+Forward ended	ការបញ្ជូនបានបញ្ចប់
+Could not send input	មិនអាចផ្ញើការបញ្ចូលបានទេ
+Bayan — alert	Bayan — ការព្រមាន
+Reconnecting	កំពុងតភ្ជាប់ឡើងវិញ
+No editor under Program Files	គ្មានកម្មវិធីកែក្នុង Program Files
+Bayan could not run	មិនអាចដំណើរការ Bayan បានទេ
+Control API	API បញ្ជា (Control API)
+Detach session	ផ្ដាច់សម័យ
+Reconnect	តភ្ជាប់ឡើងវិញ
+End session	បញ្ចប់សម័យ
+Base64 encode	អ៊ិនកូដជា Base64
+Base64 decode	ឌិកូដ Base64
+PowerShell single-quote	សញ្ញាសម្រង់ទោល PowerShell
+POSIX single-quote	សញ្ញាសម្រង់ទោល POSIX
+JSON string escape	បំប្លែងជាខ្សែអក្សរ JSON
+Invalid Base64 text	អត្ថបទ Base64 មិនត្រឹមត្រូវ
+The decoded bytes are not UTF-8 text	បៃដែលបានឌិកូដមិនមែនជាអត្ថបទ UTF-8 ទេ
+Appearance	រូបរាង
+Behavior	ដំណើរការ
+Notifications	ការជូនដំណឹង
+System	ប្រព័ន្ធ
+Theme	រចនាបថ
+Font	ពុម្ពអក្សរ
+Font size	ទំហំអក្សរ
+Arabic font	ពុម្ពអក្សរអារ៉ាប់
+Cursor	ទស្សន៍ទ្រនិច
+Cursor blink	ទស្សន៍ទ្រនិចភ្លិបភ្លែត
+Scrollback (new tabs)	ប្រវត្តិ (ថេបថ្មី)
+Padding	រឹមខាងក្នុង
+Window opacity	ភាពស្រអាប់របស់បង្អួច
+Copy on select	ចម្លងពេលជ្រើស
+Ligatures	អក្សរផ្សំ
+Bell	កណ្ដឹង
+Notify when commands finish	ជូនដំណឹងពេលពាក្យបញ្ជាចប់
+Shell (new tabs)	សែល (ថេបថ្មី)
+Hide the bar with one tab	លាក់របារពេលមានថេបតែមួយ
+Confirm close while a command runs	បញ្ជាក់ការបិទពេលពាក្យបញ្ជាកំពុងដំណើរការ
+Scroll speed	ល្បឿនរមូរ
+Trim trailing space on copy	លុបដកឃ្លាខាងចុងពេលចម្លង
+Large-paste warn limit	កម្រិតព្រមានពេលបិទភ្ជាប់
+New tab position	ទីតាំងថេបថ្មី
+Startup mode	របៀបចាប់ផ្ដើម
+Always on top	នៅលើគេជានិច្ច
+Dim inactive panes	បន្ថយពន្លឺផ្ទាំងអសកម្ម
+Cursor thickness	កម្រាស់ទស្សន៍ទ្រនិច
+Cursor color	ពណ៌ទស្សន៍ទ្រនិច
+Unfocused cursor	ទស្សន៍ទ្រនិចពេលគ្មានការផ្ដោត
+Pane border thickness	កម្រាស់ស៊ុមផ្ទាំង
+Startup directory	ថតចាប់ផ្ដើម
+Middle-click paste	បិទភ្ជាប់ដោយចុចកណ្ដាល
+Hide mouse while typing	លាក់កណ្ដុរពេលវាយ
+Bold as bright	អក្សរដិតប្រើពណ៌ភ្លឺ
+Minimum contrast	កម្រិតពណ៌ផ្ទុយអប្បបរមា
+Alt-screen scroll	ការរមូរលើអេក្រង់ជំនួស
+Focus follows mouse	ការផ្ដោតតាមកណ្ដុរ
+Startup columns	ជួរឈរពេលចាប់ផ្ដើម
+Startup rows	ជួរដេកពេលចាប់ផ្ដើម
+Tab title	ចំណងជើងថេប
+Line height	កម្ពស់បន្ទាត់
+Bold weight	កម្រាស់អក្សរដិត
+Digit shaping	រូបរាងលេខ
+System theme	រចនាបថប្រព័ន្ធ
+No results · Esc close	គ្មានលទ្ធផល · Esc បិទ
+End	នៅចុងបញ្ចប់
+After current	ក្រោយថេបបច្ចុប្បន្ន
+Normal	ធម្មតា
+Maximized	ពង្រីកអតិបរមា
+Fullscreen	ពេញអេក្រង់
+None	គ្មាន
+Hollow	ប្រហោង
+Folder	ថត
+Command	ពាក្យបញ្ជា
+Shell	សែល
+Arabic	អារ៉ាប់
+Context	តាមបរិបទ
+Shortcuts	ផ្លូវកាត់
+Search settings…	ស្វែងរកការកំណត់…
+Silent	ស្ងាត់
+Sound	សំឡេង
+Alert	ការព្រមាន
+Click to change · Esc closes	ចុចដើម្បីប្ដូរ · Esc បិទ
+Search…	ស្វែងរក…
+Press the new shortcut…	ចុចផ្លូវកាត់ថ្មី…
+Enter change · Delete default · Esc close	Enter ប្ដូរ · Delete លំនាំដើម · Esc បិទ
+Command palette	បញ្ជីពាក្យបញ្ជា
+Search for a command or shell…	ស្វែងរកពាក្យបញ្ជា ឬសែល…
+Prompt style — live preview	រចនាប័ទ្មប្រអប់បញ្ចូល — មើលជាមុនផ្ទាល់
+(could not render)	(មិនអាចបង្ហាញបានទេ)
+Enter apply · ↑↓ move · Esc close	Enter អនុវត្ត · ↑↓ ផ្លាស់ទី · Esc បិទ
+Closing stops the running commands.	ការបិទនឹងបញ្ឈប់ពាក្យបញ្ជាដែលកំពុងដំណើរការ។
+Close · Enter	បិទ · Enter
+Keep · Esc	រក្សាទុក · Esc
+Enter or Esc closes	Enter ឬ Esc ដើម្បីបិទ
+Enter confirm   ·   Esc cancel	Enter បញ្ជាក់   ·   Esc បោះបង់
+Tabs	ថេប
+Pane	ផ្ទាំង
+Menu	ម៉ឺនុយ
+New output	លទ្ធផលថ្មី
+Confirm paste	បញ្ជាក់ការបិទភ្ជាប់
+Command failed	ពាក្យបញ្ជាបានបរាជ័យ
+Command ended	ពាក្យបញ្ជាបានចប់
+Long output; review the document to read it	លទ្ធផលវែង សូមអានក្នុងឯកសារ
+PowerShell (fast)	PowerShell (លឿន)
+Open SSH	បើក SSH
+Contains Enter	មាន Enter
+Contains Enter and control characters	មាន Enter និងតួអក្សរបញ្ជា
+Text is over the limit	អត្ថបទលើសដែនកំណត់
+Not at the prompt	មិននៅត្រង់ប្រអប់បញ្ចូល
+A full-screen program is running	កម្មវិធីពេញអេក្រង់កំពុងដំណើរការ
+Dark	ងងឹត
+Light	ភ្លឺ
+Alert from the program	ការព្រមានពីកម្មវិធី
+Green	បៃតង
+Cyan	ខៀវបៃតង
+Red	ក្រហម
+Yellow	លឿង
+Magenta	ស្វាយក្រហម
+Orange	ទឹកក្រូច
+White	ស
+BiDi mode: {which}	របៀប BiDi៖ {which}
+Add “{token}” and connect	បន្ថែម “{token}” ហើយតភ្ជាប់
+Telnet to {token}	Telnet ទៅ {token}
+Upload “{path}”	បង្ហោះ “{path}”
+Name the tab “{name}”	ដាក់ឈ្មោះថេបថា “{name}”
+Name the group “{name}”	ដាក់ឈ្មោះក្រុមថា “{name}”
+Move tab to “{label}”	ផ្លាស់ថេបទៅ “{label}”
+ — goes to {n} panes	 — ទៅ {n} ផ្ទាំង
+“{name}” already uses this shortcut	“{name}” ប្រើផ្លូវកាត់នេះរួចហើយ
+{n} results · Enter run · ↑↓ move · Esc close	{n} លទ្ធផល · Enter ដំណើរការ · ↑↓ ផ្លាស់ទី · Esc បិទ
+Paste {lines} ({chars})?	បិទភ្ជាប់ {lines} បន្ទាត់ ({chars} តួអក្សរ) ឬ?
+Pane {n}	ផ្ទាំង {n}
+“{cmd}” is still running — close the pane?	“{cmd}” នៅតែដំណើរការ — បិទផ្ទាំងឬ?
+{n} command(s) still running — close the tab?	{n} ពាក្យបញ្ជានៅតែដំណើរការ — បិទថេបឬ?
+{n} command(s) still running — close Bayan?	{n} ពាក្យបញ្ជានៅតែដំណើរការ — បិទ Bayan ឬ?
+exit code {n}	កូដចេញ {n}
+no exit code	គ្មានកូដចេញ
+… {n} earlier lines	… {n} បន្ទាត់មុន
+The file changed and needs approval again.	ឯកសារបានផ្លាស់ប្ដូរ ហើយត្រូវអនុម័តម្ដងទៀត។
+Lua scripts and plugins are off because this window runs as administrator.	ស្គ្រីប និងកម្មវិធីជំនួយ Lua ត្រូវបានបិទ ព្រោះបង្អួចនេះដំណើរការជាអ្នកគ្រប់គ្រង។
+The script went over its time or instruction limit.	ស្គ្រីបលើសដែនកំណត់ពេលវេលា ឬចំនួនបញ្ជា។
+The script went over its memory limit.	ស្គ្រីបលើសដែនកំណត់អង្គចងចាំ។
+The script has a syntax error.	ស្គ្រីបមានកំហុសវាក្យសម្ព័ន្ធ។
+A symbolic link will not be run.	តំណនិមិត្តសញ្ញានឹងមិនត្រូវបានដំណើរការទេ។
+The script could not run. Details are in lua.log.	មិនអាចដំណើរការស្គ្រីបបានទេ។ ព័ត៌មានលម្អិតនៅក្នុង lua.log។
+Open Bayan here	បើក Bayan នៅទីនេះ
+More commands…	ពាក្យបញ្ជាច្រើនទៀត…
+Open the session file	បើកឯកសារសម័យ
+More settings	ការកំណត់ច្រើនទៀត
+Fewer settings	ការកំណត់តិចជាងនេះ
+All tabs	ថេបទាំងអស់
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	សូមស្វាគមន៍មកកាន់ Bayan។ ចុចស្ដាំសម្រាប់ម៉ឺនុយ · Ctrl+Shift+P សម្រាប់ពាក្យបញ្ជាទាំងអស់ · ⚙ សម្រាប់ការកំណត់

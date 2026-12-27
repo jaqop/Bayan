@@ -1,0 +1,353 @@
+# English<TAB>cy. One line per string; see src/lang.rs.
+off	i ffwrdd
+alt screen	sgrin arall
+full	llawn
+scrollback for new panes	hanes paneli newydd
+shell for new tabs	cragen tabiau newydd
+restore tabs on next launch	adfer tabiau y tro nesaf
+plugins after restart	ategion ar ôl ailgychwyn
+kitty keyboard protocol for new panes	protocol bysellfwrdd kitty mewn paneli newydd
+Takes effect later:	Daw i rym yn nes ymlaen:
+Could not read settings; keeping the last good ones	Methwyd darllen y gosodiadau; cedwir y rhai dilys diwethaf
+Copy mode: v select · y copy · Esc exit	Modd copïo: v dewis · y copïo · Esc gadael
+Administrator	Gweinyddwr
+Administrator window	Ffenestr gweinyddwr
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Ni ddefnyddir ategion, y sesiwn a gadwyd, thema'r anogwr na'r gragen a'r golygydd a osodwyd. Nid yw dewisydd yr anogwr ar gael.
+The prompt picker is not available in an administrator window.	Nid yw dewisydd yr anogwr ar gael mewn ffenestr gweinyddwr.
+Group	Grŵp
+Minimize	Lleihau
+Maximize	Mwyhau
+Close	Cau
+Previous tab	Tab blaenorol
+Next tab	Tab nesaf
+New tab	Tab newydd
+Shell menu	Dewislen cregyn
+Settings	Gosodiadau
+Auto	Awtomatig
+Default	Rhagosodiad
+New window	Ffenestr newydd
+Run as administrator	Rhedeg fel gweinyddwr
+Close pane	Cau'r panel
+Search	Chwilio
+Copy selection	Copïo'r dewis
+Select All	Dewis popeth
+Paste	Gludo
+Split: side by side	Hollti: ochr yn ochr
+Pane below	Panel oddi tano
+Agent cockpit	Dangosfwrdd asiantau
+Previous command	Gorchymyn blaenorol
+Next command	Gorchymyn nesaf
+Claude mode	Modd Claude
+BiDi mode	Modd BiDi
+Reset keyboard	Ailosod y bysellfwrdd
+Rename tab	Ailenwi'r tab
+Type to all panes	Ysgrifennu ym mhob panel
+Zoom pane	Chwyddo'r panel
+Equalize pane sizes	Cydraddoli'r paneli
+Copy last output	Copïo'r allbwn diwethaf
+Pause output	Seibio'r allbwn
+Open Quickly	Agor cyflym
+Search all tabs	Chwilio pob tab
+New group	Grŵp newydd
+Next group	Grŵp nesaf
+Previous group	Grŵp blaenorol
+Copy mode	Modd copïo
+Search regular expression	Chwilio mynegiad rheolaidd
+Copy clean	Copïo heb fformat
+Export pane history	Allforio hanes y panel
+Export history with timestamps	Allforio'r hanes gydag amseroedd
+Full screen	Sgrin lawn
+Clear scrollback	Clirio'r hanes
+Reset terminal modes	Ailosod moddau'r derfynell
+Duplicate tab	Dyblygu'r tab
+Move tab left	Symud y tab i'r chwith
+Move tab right	Symud y tab i'r dde
+Hint jump	Neidio i ddolen
+Open links and files from a non-administrator window	Agorwch ddolenni a ffeiliau o ffenestr heb hawliau gweinyddwr
+Scheme not allowed	Cynllun heb ei ganiatáu
+Contains control characters	Yn cynnwys nodau rheoli
+Link is over the limit	Mae'r ddolen yn rhy hir
+Empty link	Dolen wag
+File path not accepted	Ni dderbyniwyd llwybr y ffeil
+Could not open the editor	Methwyd agor y golygydd
+File not found	Heb ganfod y ffeil
+File is not on a local disk	Nid yw'r ffeil ar ddisg leol
+Check the host	Gwiriwch y gwesteiwr
+Check before opening	Gwiriwch cyn agor
+Link refused	Gwrthodwyd y ddolen
+Enter opens · Esc closes	Enter agor · Esc cau
+Enter closes · Esc closes	Enter cau · Esc cau
+Run a Lua script	Rhedeg sgript Lua
+bytes	beit
+invalid pattern	patrwm annilys
+no matches	dim canlyniadau
+Session file was corrupt; backed up and started fresh	Roedd ffeil y sesiwn wedi'i difrodi; cadwyd copi a dechreuwyd o'r newydd
+Unzoom pane	Adfer maint y panel
+Stop typing to all panes	Peidio ag ysgrifennu ym mhob panel
+New tab with shell…	Tab newydd gyda chragen…
+default	rhagosodiad
+SSH identity	Hunaniaeth SSH
+SSH identity…	Hunaniaeth SSH…
+current	cyfredol
+no key pairs in ~/.ssh	dim parau allweddi yn ~/.ssh
+Default identity (agent / config)	Hunaniaeth ragosodedig (asiant / ffurfweddiad)
+Open ~/.ssh/config — add a Host line	Agor ~/.ssh/config — ychwanegwch linell Host
+Open config.json — the ssh_hosts list	Agor config.json — y rhestr ssh_hosts
+Add a host now… — saved to config.json	Ychwanegu gwesteiwr nawr… — cedwir yn config.json
+Back to the folder name	Yn ôl i enw'r ffolder
+Back to the group number	Yn ôl i rif y grŵp
+Move tab to a new group	Symud y tab i grŵp newydd
+Rename group	Ailenwi'r grŵp
+Plugin	Ategyn
+Snippets	Pytiau
+Browse files (SFTP)	Pori ffeiliau (SFTP)
+Port forwards	Blaenyrru pyrth
+A plugin wants to type text	Mae ategyn am deipio testun
+Clipboard is empty — copy some text first	Mae'r clipfwrdd yn wag — copïwch destun yn gyntaf
+Pinned tab	Tab wedi'i binio
+Pinned command	Gorchymyn wedi'i binio
+Insert Claude command — claude	Mewnosod gorchymyn Claude — claude
+Continue Claude conversation — claude --continue	Parhau â sgwrs Claude — claude --continue
+Copy	Copïo
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Newidiodd y ffeil gosodiadau werth a olygwyd yn y panel; gwerth y ffeil sydd mewn grym nawr.
+Home	Ffolder cartref
+Transparency	Tryloywder
+Transparency applies after restart	Daw tryloywder i rym ar ôl ailgychwyn
+Notifications on	Hysbysiadau ymlaen
+This is how a finished-command notification looks	Dyma sut mae hysbysiad gorchymyn gorffenedig yn edrych
+No local folder to search	Dim ffolder leol i'w chwilio
+Open a pane in a folder first	Agorwch banel mewn ffolder yn gyntaf
+Could not start the search	Methwyd dechrau'r chwiliad
+No matches	Dim canlyniadau
+Searching…	Yn chwilio…
+More matches — narrow the search	Mae rhagor o ganlyniadau — culhewch y chwiliad
+Paste history	Hanes gludo
+Paste transform	Trawsnewid a gludo
+Search project files	Chwilio ffeiliau'r prosiect
+Saved layouts	Cynlluniau a gadwyd
+Telnet connect…	Cysylltiad Telnet…
+Open folder	Agor ffolder
+History	Hanes
+Save as	Cadw fel
+Could not start the shell	Methwyd cychwyn y gragen
+Insert a snippet from the palette	Mewnosod pwt o'r palet
+Insert from paste history	Mewnosod o'r hanes gludo
+Insert a command from the palette	Mewnosod gorchymyn o'r palet
+Could not open a new window	Methwyd agor ffenestr newydd
+A shortcut needs Ctrl, Alt or an F key	Mae llwybr byr angen Ctrl, Alt neu fysell F
+Settings are not saved from an administrator window.	Ni chedwir gosodiadau o ffenestr gweinyddwr.
+Could not save settings	Methwyd cadw'r gosodiadau
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Cywirwch config.json. Mae Bayan yn cadw'r gosodiadau dilys diwethaf a bydd yn ail-lwytho'r ffeil pan fydd yn ddilys.
+Could not load settings	Methwyd llwytho'r gosodiadau
+idle	segur
+panes	panel
+No saved snippets	Dim pytiau wedi'u cadw
+Add a snippet in config.json	Ychwanegwch bwt yn config.json
+No paste history yet	Dim hanes gludo eto
+Paste some text first and it is remembered here	Gludwch destun a chaiff ei gofio yma
+Paste transform failed	Methodd y trawsnewid
+No saved hosts	Dim gwesteiwyr wedi'u cadw
+Add a host in the SSH menu first	Ychwanegwch westeiwr yn y ddewislen SSH yn gyntaf
+That host name was rejected	Gwrthodwyd enw'r gwesteiwr
+The identity file is missing	Mae'r ffeil hunaniaeth ar goll
+…working	…ar waith
+.. (up)	.. (i fyny)
+Refresh	Adnewyddu
+Upload file…	Uwchlwytho ffeil…
+No local folder known	Nid yw'r ffolder leol yn hysbys
+Open a folder in the pane first	Agorwch ffolder yn y panel yn gyntaf
+That file name was rejected	Gwrthodwyd enw'r ffeil
+That file does not exist	Nid yw'r ffeil yn bodoli
+Could not find the SFTP client	Heb ganfod cleient SFTP
+The client comes from the system directory	Daw'r cleient o ffolder y system
+Timed out (30 s)	Daeth yr amser i ben (30 s)
+Could not start the SFTP run	Methwyd cychwyn SFTP
+The connection failed	Methodd y cysylltiad
+SFTP failed	Methodd SFTP
+Downloaded	Lawrlwythwyd
+Uploaded	Uwchlwythwyd
+That forward was rejected	Gwrthodwyd y blaenyrru
+Could not find the OpenSSH client	Heb ganfod cleient OpenSSH
+Could not start the forward	Methwyd cychwyn y blaenyrru
+Edit forwards in config.json	Golygwch y blaenyrru yn config.json
+Could not find the home folder	Heb ganfod y ffolder cartref
+Could not create the SSH config file	Methwyd creu ffeil ffurfweddu SSH
+Could not locate the session file	Heb ganfod ffeil y sesiwn
+Could not open the session file	Methwyd agor ffeil y sesiwn
+That identity path was rejected	Gwrthodwyd llwybr yr hunaniaeth
+Could not start the connection	Methwyd dechrau'r cysylltiad
+No detached sessions	Dim sesiynau wedi'u datgysylltu
+timeout	daeth yr amser i ben
+Could not save the session	Methwyd cadw'r sesiwn
+Command finished	Gorchymyn wedi gorffen
+Bayan — test notification (M19)	Bayan — hysbysiad prawf (M19)
+Session	Sesiwn
+Allow clipboard read?	Caniatáu darllen y clipfwrdd?
+History saved	Cadwyd yr hanes
+Could not export history	Methwyd allforio'r hanes
+Send clipboard text to this pane once; it may reach a remote host.	Anfon testun y clipfwrdd i'r panel hwn unwaith; gall gyrraedd gwesteiwr pell.
+Clipboard too large	Mae'r clipfwrdd yn rhy fawr
+Limit is 64 KiB; nothing was sent.	Y terfyn yw 64 KiB; ni anfonwyd dim.
+ — scroll to the end	 — sgroliwch i'r diwedd
+Could not approve the script	Methwyd cymeradwyo'r sgript
+Lua did not run	Ni redwyd Lua
+The connection dropped	Torrwyd y cysylltiad
+Delete	Dileu
+Save current layout…	Cadw'r cynllun cyfredol…
+Edit before sending	Golygu cyn anfon
+Enter send · Esc back · Shift+Enter new line	Enter anfon · Esc yn ôl · Shift+Enter llinell newydd
+Run this Lua script?	Rhedeg y sgript Lua hon?
+Reconnect SSH?	Ailgysylltu SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter cadarnhau · Esc canslo · Ctrl+E golygu
+Bayan — trigger	Bayan — sbardun
+Forward ended	Daeth y blaenyrru i ben
+Could not send input	Methwyd anfon y mewnbwn
+Bayan — alert	Bayan — rhybudd
+Reconnecting	Yn ailgysylltu
+No editor under Program Files	Dim golygydd yn Program Files
+Bayan could not run	Methwyd rhedeg Bayan
+Control API	API rheoli (Control API)
+Detach session	Datgysylltu'r sesiwn
+Reconnect	Ailgysylltu
+End session	Gorffen y sesiwn
+Base64 encode	Amgodio fel Base64
+Base64 decode	Dadgodio Base64
+PowerShell single-quote	Dyfynodau sengl PowerShell
+POSIX single-quote	Dyfynodau sengl POSIX
+JSON string escape	Trosi'n llinyn JSON
+Invalid Base64 text	Testun Base64 annilys
+The decoded bytes are not UTF-8 text	Nid testun UTF-8 yw'r beitiau
+Appearance	Golwg
+Behavior	Ymddygiad
+Notifications	Hysbysiadau
+System	System
+Theme	Thema
+Font	Ffont
+Font size	Maint y ffont
+Arabic font	Ffont Arabeg
+Cursor	Cyrchwr
+Cursor blink	Cyrchwr yn fflachio
+Scrollback (new tabs)	Hanes (tabiau newydd)
+Padding	Ymyl fewnol
+Window opacity	Didreiddedd y ffenestr
+Copy on select	Copïo wrth ddewis
+Ligatures	Rhwymiadau
+Bell	Cloch
+Notify when commands finish	Hysbysu pan fydd gorchmynion yn gorffen
+Shell (new tabs)	Cragen (tabiau newydd)
+Hide the bar with one tab	Cuddio'r bar gydag un tab
+Confirm close while a command runs	Cadarnhau cau pan fydd gorchymyn ar waith
+Scroll speed	Cyflymder sgrolio
+Trim trailing space on copy	Tynnu bylchau olaf wrth gopïo
+Large-paste warn limit	Terfyn rhybudd gludo
+New tab position	Lleoliad tab newydd
+Startup mode	Modd cychwyn
+Always on top	Bob amser ar y brig
+Dim inactive panes	Pylu paneli anweithredol
+Cursor thickness	Trwch y cyrchwr
+Cursor color	Lliw'r cyrchwr
+Unfocused cursor	Cyrchwr heb ffocws
+Pane border thickness	Trwch ymyl y paneli
+Startup directory	Ffolder gychwyn
+Middle-click paste	Gludo â chlic canol
+Hide mouse while typing	Cuddio'r llygoden wrth deipio
+Bold as bright	Trwm mewn lliwiau llachar
+Minimum contrast	Cyferbyniad lleiaf
+Alt-screen scroll	Sgrolio ar y sgrin arall
+Focus follows mouse	Ffocws yn dilyn y llygoden
+Startup columns	Colofnau wrth gychwyn
+Startup rows	Rhesi wrth gychwyn
+Tab title	Teitl y tab
+Line height	Uchder llinell
+Bold weight	Trwch y trwm
+Digit shaping	Ffurf digidau
+System theme	Thema'r system
+No results · Esc close	Dim canlyniadau · Esc cau
+End	Ar y diwedd
+After current	Ar ôl yr un cyfredol
+Normal	Arferol
+Maximized	Wedi'i mwyhau
+Fullscreen	Sgrin lawn
+None	Dim
+Hollow	Gwag
+Folder	Ffolder
+Command	Gorchymyn
+Shell	Cragen
+Arabic	Arabeg
+Context	Cyd-destun
+Shortcuts	Llwybrau byr
+Search settings…	Chwilio'r gosodiadau…
+Silent	Tawel
+Sound	Sain
+Alert	Rhybudd
+Click to change · Esc closes	Cliciwch i newid · Esc cau
+Search…	Chwilio…
+Press the new shortcut…	Pwyswch y llwybr byr newydd…
+Enter change · Delete default · Esc close	Enter newid · Delete rhagosodiad · Esc cau
+Command palette	Palet gorchmynion
+Search for a command or shell…	Chwiliwch am orchymyn neu gragen…
+Prompt style — live preview	Arddull yr anogwr — rhagolwg byw
+(could not render)	(methwyd dangos)
+Enter apply · ↑↓ move · Esc close	Enter gosod · ↑↓ symud · Esc cau
+Closing stops the running commands.	Mae cau yn atal y gorchmynion sydd ar waith.
+Close · Enter	Cau · Enter
+Keep · Esc	Cadw · Esc
+Enter or Esc closes	Enter neu Esc i gau
+Enter confirm   ·   Esc cancel	Enter cadarnhau   ·   Esc canslo
+Tabs	Tabiau
+Pane	Panel
+Menu	Dewislen
+New output	Allbwn newydd
+Confirm paste	Cadarnhau gludo
+Command failed	Methodd y gorchymyn
+Command ended	Gorffennodd y gorchymyn
+Long output; review the document to read it	Allbwn hir; darllenwch ef yn y ddogfen
+PowerShell (fast)	PowerShell (cyflym)
+Open SSH	Agor SSH
+Contains Enter	Yn cynnwys Enter
+Contains Enter and control characters	Yn cynnwys Enter a nodau rheoli
+Text is over the limit	Mae'r testun dros y terfyn
+Not at the prompt	Ddim wrth yr anogwr
+A full-screen program is running	Mae rhaglen sgrin lawn ar waith
+Dark	Tywyll
+Light	Golau
+Alert from the program	Rhybudd gan y rhaglen
+Green	Gwyrdd
+Cyan	Gwyrddlas
+Red	Coch
+Yellow	Melyn
+Magenta	Majenta
+Orange	Oren
+White	Gwyn
+BiDi mode: {which}	Modd BiDi: {which}
+Add “{token}” and connect	Ychwanegu “{token}” a chysylltu
+Telnet to {token}	Telnet i {token}
+Upload “{path}”	Uwchlwytho “{path}”
+Name the tab “{name}”	Enwi'r tab yn “{name}”
+Name the group “{name}”	Enwi'r grŵp yn “{name}”
+Move tab to “{label}”	Symud y tab i “{label}”
+ — goes to {n} panes	 — yn mynd i {n} panel
+“{name}” already uses this shortcut	Mae “{name}” eisoes yn defnyddio'r llwybr byr hwn
+{n} results · Enter run · ↑↓ move · Esc close	{n} canlyniad · Enter rhedeg · ↑↓ symud · Esc cau
+Paste {lines} ({chars})?	Gludo {lines} llinell ({chars} nod)?
+Pane {n}	Panel {n}
+“{cmd}” is still running — close the pane?	Mae “{cmd}” yn dal ar waith — cau'r panel?
+{n} command(s) still running — close the tab?	{n} gorchymyn ar waith — cau'r tab?
+{n} command(s) still running — close Bayan?	{n} gorchymyn ar waith — cau Bayan?
+exit code {n}	cod gadael {n}
+no exit code	dim cod gadael
+… {n} earlier lines	… {n} llinell flaenorol
+The file changed and needs approval again.	Newidiodd y ffeil ac mae angen ei chymeradwyo eto.
+Lua scripts and plugins are off because this window runs as administrator.	Mae sgriptiau ac ategion Lua i ffwrdd am fod y ffenestr yn rhedeg fel gweinyddwr.
+The script went over its time or instruction limit.	Aeth y sgript dros y terfyn amser neu gyfarwyddiadau.
+The script went over its memory limit.	Aeth y sgript dros y terfyn cof.
+The script has a syntax error.	Mae gwall cystrawen yn y sgript.
+A symbolic link will not be run.	Ni chaiff dolen symbolaidd ei rhedeg.
+The script could not run. Details are in lua.log.	Methwyd rhedeg y sgript. Mae'r manylion yn lua.log.
+Open Bayan here	Agor Bayan yma
+More commands…	Rhagor o orchmynion…
+Open the session file	Agor ffeil y sesiwn
+More settings	Rhagor o osodiadau
+Fewer settings	Llai o osodiadau
+All tabs	Pob tab
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Croeso i Bayan. De-gliciwch am y ddewislen · Ctrl+Shift+P am bob gorchymyn · ⚙ am y gosodiadau

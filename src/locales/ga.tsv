@@ -1,0 +1,353 @@
+# English<TAB>ga. One line per string; see src/lang.rs.
+off	as
+alt screen	scáileán malartach
+full	iomlán
+scrollback for new panes	stair do phánaí nua
+shell for new tabs	blaosc do chluaisíní nua
+restore tabs on next launch	athchóiriú cluaisíní ag an gcéad tosú eile
+plugins after restart	forlíontáin tar éis atosú
+kitty keyboard protocol for new panes	prótacal méarchláir kitty do phánaí nua
+Takes effect later:	I bhfeidhm níos déanaí:
+Could not read settings; keeping the last good ones	Níorbh fhéidir na socruithe a léamh; coinnítear na cinn bhailí dheireanacha
+Copy mode: v select · y copy · Esc exit	Mód cóipeála: v roghnaigh · y cóipeáil · Esc scoir
+Administrator	Riarthóir
+Administrator window	Fuinneog riarthóra
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Ní úsáidtear forlíontáin, an seisiún sábháilte, téama an leide ná an bhlaosc agus an t-eagarthóir socraithe. Níl roghnóir an leide ar fáil.
+The prompt picker is not available in an administrator window.	Níl roghnóir an leide ar fáil i bhfuinneog riarthóra.
+Group	Grúpa
+Minimize	Íoslaghdaigh
+Maximize	Uasmhéadaigh
+Close	Dún
+Previous tab	An cluaisín roimhe
+Next tab	An chéad chluaisín eile
+New tab	Cluaisín nua
+Shell menu	Roghchlár blaoscanna
+Settings	Socruithe
+Auto	Uathoibríoch
+Default	Réamhshocrú
+New window	Fuinneog nua
+Run as administrator	Rith mar riarthóir
+Close pane	Dún an pána
+Search	Cuardaigh
+Copy selection	Cóipeáil an roghnú
+Select All	Roghnaigh uile
+Paste	Greamaigh
+Split: side by side	Scoilt: taobh le taobh
+Pane below	Pána thíos
+Agent cockpit	Deais na ngníomhairí
+Previous command	An t-ordú roimhe
+Next command	An chéad ordú eile
+Claude mode	Mód Claude
+BiDi mode	Mód BiDi
+Reset keyboard	Athshocraigh an méarchlár
+Rename tab	Athainmnigh an cluaisín
+Type to all panes	Scríobh i ngach pána
+Zoom pane	Méadaigh an pána
+Equalize pane sizes	Cothromaigh na pánaí
+Copy last output	Cóipeáil an t-aschur deiridh
+Pause output	Cuir an t-aschur ar sos
+Open Quickly	Oscailt thapa
+Search all tabs	Cuardaigh gach cluaisín
+New group	Grúpa nua
+Next group	An chéad ghrúpa eile
+Previous group	An grúpa roimhe
+Copy mode	Mód cóipeála
+Search regular expression	Cuardaigh slonn ionadaíochta
+Copy clean	Cóipeáil gan fhormáidiú
+Export pane history	Easpórtáil stair an phána
+Export history with timestamps	Easpórtáil an stair le hamanna
+Full screen	Lánscáileán
+Clear scrollback	Glan an stair
+Reset terminal modes	Athshocraigh móid an teirminéil
+Duplicate tab	Dúblaigh an cluaisín
+Move tab left	Bog an cluaisín ar chlé
+Move tab right	Bog an cluaisín ar dheis
+Hint jump	Léim chuig nasc
+Open links and files from a non-administrator window	Oscail naisc agus comhaid ó fhuinneog gan chearta riarthóra
+Scheme not allowed	Scéim nach gceadaítear
+Contains control characters	Tá carachtair rialaithe ann
+Link is over the limit	Tá an nasc rófhada
+Empty link	Nasc folamh
+File path not accepted	Níor glacadh le conair an chomhaid
+Could not open the editor	Níorbh fhéidir an t-eagarthóir a oscailt
+File not found	Níor aimsíodh an comhad
+File is not on a local disk	Níl an comhad ar dhiosca logánta
+Check the host	Seiceáil an t-óstach
+Check before opening	Seiceáil roimh oscailt
+Link refused	Diúltaíodh don nasc
+Enter opens · Esc closes	Enter oscail · Esc dún
+Enter closes · Esc closes	Enter dún · Esc dún
+Run a Lua script	Rith script Lua
+bytes	beart
+invalid pattern	patrún neamhbhailí
+no matches	gan toradh
+Session file was corrupt; backed up and started fresh	Bhí comhad an tseisiúin truaillithe; rinneadh cóip de agus tosaíodh as an nua
+Unzoom pane	Athchóirigh méid an phána
+Stop typing to all panes	Stop de scríobh i ngach pána
+New tab with shell…	Cluaisín nua le blaosc…
+default	réamhshocrú
+SSH identity	Aitheantas SSH
+SSH identity…	Aitheantas SSH…
+current	reatha
+no key pairs in ~/.ssh	níl aon phéire eochracha in ~/.ssh
+Default identity (agent / config)	Aitheantas réamhshocraithe (gníomhaire / cumraíocht)
+Open ~/.ssh/config — add a Host line	Oscail ~/.ssh/config — cuir líne Host leis
+Open config.json — the ssh_hosts list	Oscail config.json — an liosta ssh_hosts
+Add a host now… — saved to config.json	Cuir óstach leis anois… — sábháiltear in config.json
+Back to the folder name	Fill ar ainm an fhillteáin
+Back to the group number	Fill ar uimhir an ghrúpa
+Move tab to a new group	Bog an cluaisín go grúpa nua
+Rename group	Athainmnigh an grúpa
+Plugin	Forlíontán
+Snippets	Blúirí
+Browse files (SFTP)	Brabhsáil comhaid (SFTP)
+Port forwards	Seolta ar aghaidh port
+A plugin wants to type text	Tá forlíontán ag iarraidh téacs a scríobh
+Clipboard is empty — copy some text first	Tá an ghearrthaisce folamh — cóipeáil téacs ar dtús
+Pinned tab	Cluaisín pionnáilte
+Pinned command	Ordú pionnáilte
+Insert Claude command — claude	Cuir isteach ordú Claude — claude
+Continue Claude conversation — claude --continue	Lean den chomhrá le Claude — claude --continue
+Copy	Cóipeáil
+The settings file changed a value the panel had edited, so the file's value is now in effect.	D'athraigh an comhad socruithe luach a cuireadh in eagar sa phainéal; tá luach an chomhaid i bhfeidhm anois.
+Home	Fillteán baile
+Transparency	Trédhearcacht
+Transparency applies after restart	Cuirtear trédhearcacht i bhfeidhm tar éis atosú
+Notifications on	Fógraí ar siúl
+This is how a finished-command notification looks	Seo an chuma atá ar fhógra faoi ordú críochnaithe
+No local folder to search	Níl aon fhillteán logánta le cuardach
+Open a pane in a folder first	Oscail pána i bhfillteán ar dtús
+Could not start the search	Níorbh fhéidir an cuardach a thosú
+No matches	Gan toradh
+Searching…	Ag cuardach…
+More matches — narrow the search	Tá tuilleadh torthaí ann — cúngaigh an cuardach
+Paste history	Stair ghreamaithe
+Paste transform	Athraigh agus greamaigh
+Search project files	Cuardaigh comhaid an tionscadail
+Saved layouts	Leagain amach shábháilte
+Telnet connect…	Ceangal Telnet…
+Open folder	Oscail fillteán
+History	Stair
+Save as	Sábháil mar
+Could not start the shell	Níorbh fhéidir an bhlaosc a thosú
+Insert a snippet from the palette	Cuir isteach blúire ón bpailéad
+Insert from paste history	Cuir isteach ón stair ghreamaithe
+Insert a command from the palette	Cuir isteach ordú ón bpailéad
+Could not open a new window	Níorbh fhéidir fuinneog nua a oscailt
+A shortcut needs Ctrl, Alt or an F key	Tá Ctrl, Alt nó eochair F de dhíth ar aicearra
+Settings are not saved from an administrator window.	Ní shábháiltear socruithe ó fhuinneog riarthóra.
+Could not save settings	Níorbh fhéidir na socruithe a shábháil
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Ceartaigh config.json. Coinníonn Bayan na socruithe bailí deireanacha agus athlódálfaidh sé an comhad nuair a bheidh sé bailí.
+Could not load settings	Níorbh fhéidir na socruithe a lódáil
+idle	díomhaoin
+panes	pánaí
+No saved snippets	Níl aon bhlúire sábháilte
+Add a snippet in config.json	Cuir blúire le config.json
+No paste history yet	Níl stair ghreamaithe ann fós
+Paste some text first and it is remembered here	Greamaigh téacs agus cuimhneofar air anseo
+Paste transform failed	Theip ar an athrú
+No saved hosts	Níl aon óstach sábháilte
+Add a host in the SSH menu first	Cuir óstach leis sa roghchlár SSH ar dtús
+That host name was rejected	Diúltaíodh don ainm óstaigh sin
+The identity file is missing	Tá an comhad aitheantais ar iarraidh
+…working	…ar siúl
+.. (up)	.. (suas)
+Refresh	Athnuaigh
+Upload file…	Uaslódáil comhad…
+No local folder known	Ní fios an fillteán logánta
+Open a folder in the pane first	Oscail fillteán sa phána ar dtús
+That file name was rejected	Diúltaíodh don ainm comhaid sin
+That file does not exist	Níl an comhad sin ann
+Could not find the SFTP client	Níor aimsíodh an cliant SFTP
+The client comes from the system directory	Is ó fhillteán an chórais a thagann an cliant
+Timed out (30 s)	Am istigh (30 s)
+Could not start the SFTP run	Níorbh fhéidir SFTP a thosú
+The connection failed	Theip ar an gceangal
+SFTP failed	Theip ar SFTP
+Downloaded	Íoslódáilte
+Uploaded	Uaslódáilte
+That forward was rejected	Diúltaíodh don seoladh ar aghaidh sin
+Could not find the OpenSSH client	Níor aimsíodh an cliant OpenSSH
+Could not start the forward	Níorbh fhéidir an seoladh ar aghaidh a thosú
+Edit forwards in config.json	Cuir na seolta ar aghaidh in eagar in config.json
+Could not find the home folder	Níor aimsíodh an fillteán baile
+Could not create the SSH config file	Níorbh fhéidir comhad cumraíochta SSH a chruthú
+Could not locate the session file	Níor aimsíodh comhad an tseisiúin
+Could not open the session file	Níorbh fhéidir comhad an tseisiúin a oscailt
+That identity path was rejected	Diúltaíodh don chonair aitheantais sin
+Could not start the connection	Níorbh fhéidir an ceangal a thosú
+No detached sessions	Níl aon seisiún dícheangailte
+timeout	am istigh
+Could not save the session	Níorbh fhéidir an seisiún a shábháil
+Command finished	Ordú críochnaithe
+Bayan — test notification (M19)	Bayan — fógra tástála (M19)
+Session	Seisiún
+Allow clipboard read?	An gceadaítear an ghearrthaisce a léamh?
+History saved	Sábháladh an stair
+Could not export history	Níorbh fhéidir an stair a easpórtáil
+Send clipboard text to this pane once; it may reach a remote host.	Seol téacs na gearrthaisce chuig an bpána seo uair amháin; d'fhéadfadh sé óstach cianda a shroicheadh.
+Clipboard too large	Tá an ghearrthaisce rómhór
+Limit is 64 KiB; nothing was sent.	64 KiB an teorainn; níor seoladh aon rud.
+ — scroll to the end	 — scrollaigh go dtí an deireadh
+Could not approve the script	Níorbh fhéidir an script a cheadú
+Lua did not run	Níor ritheadh Lua
+The connection dropped	Briseadh an ceangal
+Delete	Scrios
+Save current layout…	Sábháil an leagan amach reatha…
+Edit before sending	Cuir in eagar roimh sheoladh
+Enter send · Esc back · Shift+Enter new line	Enter seol · Esc siar · Shift+Enter líne nua
+Run this Lua script?	An rithfear an script Lua seo?
+Reconnect SSH?	An athcheanglófar SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter deimhnigh · Esc cealaigh · Ctrl+E cuir in eagar
+Bayan — trigger	Bayan — truicear
+Forward ended	Seoladh ar aghaidh críochnaithe
+Could not send input	Níorbh fhéidir an t-ionchur a sheoladh
+Bayan — alert	Bayan — foláireamh
+Reconnecting	Ag athcheangal
+No editor under Program Files	Níl aon eagarthóir in Program Files
+Bayan could not run	Níorbh fhéidir Bayan a rith
+Control API	API rialaithe (Control API)
+Detach session	Dícheangail an seisiún
+Reconnect	Athcheangail
+End session	Cuir deireadh leis an seisiún
+Base64 encode	Ionchódaigh mar Base64
+Base64 decode	Díchódaigh Base64
+PowerShell single-quote	Comharthaí singile PowerShell
+POSIX single-quote	Comharthaí singile POSIX
+JSON string escape	Tiontaigh ina theaghrán JSON
+Invalid Base64 text	Téacs Base64 neamhbhailí
+The decoded bytes are not UTF-8 text	Ní téacs UTF-8 na bearta díchódaithe
+Appearance	Cuma
+Behavior	Iompar
+Notifications	Fógraí
+System	Córas
+Theme	Téama
+Font	Cló
+Font size	Clómhéid
+Arabic font	Cló Arabach
+Cursor	Cúrsóir
+Cursor blink	Cúrsóir caochta
+Scrollback (new tabs)	Stair (cluaisíní nua)
+Padding	Imeall istigh
+Window opacity	Teimhneacht na fuinneoige
+Copy on select	Cóipeáil ar roghnú
+Ligatures	Nascáin
+Bell	Clog
+Notify when commands finish	Cuir in iúl nuair a chríochnaíonn orduithe
+Shell (new tabs)	Blaosc (cluaisíní nua)
+Hide the bar with one tab	Folaigh an barra le cluaisín amháin
+Confirm close while a command runs	Deimhnigh dúnadh le linn ordaithe
+Scroll speed	Luas scrollaithe
+Trim trailing space on copy	Bain spásanna deiridh agus cóipeáil ar siúl
+Large-paste warn limit	Teorainn rabhaidh greamaithe
+New tab position	Áit an chluaisín nua
+Startup mode	Mód tosaithe
+Always on top	Ar barr i gcónaí
+Dim inactive panes	Doiléirigh pánaí neamhghníomhacha
+Cursor thickness	Tiús an chúrsóra
+Cursor color	Dath an chúrsóra
+Unfocused cursor	Cúrsóir gan fócas
+Pane border thickness	Tiús imeall na bpánaí
+Startup directory	Fillteán tosaigh
+Middle-click paste	Greamaigh le cnaipe láir
+Hide mouse while typing	Folaigh an luch agus tú ag scríobh
+Bold as bright	Cló trom i ndathanna geala
+Minimum contrast	Codarsnacht íosta
+Alt-screen scroll	Scrollú sa scáileán malartach
+Focus follows mouse	Leanann an fócas an luch
+Startup columns	Colúin ag tosú
+Startup rows	Rónna ag tosú
+Tab title	Teideal an chluaisín
+Line height	Airde líne
+Bold weight	Tiús an chló throm
+Digit shaping	Cruth na ndigití
+System theme	Téama an chórais
+No results · Esc close	Gan toradh · Esc dún
+End	Ag an deireadh
+After current	I ndiaidh an chinn reatha
+Normal	Gnáth
+Maximized	Uasmhéadaithe
+Fullscreen	Lánscáileán
+None	Dada
+Hollow	Folamh
+Folder	Fillteán
+Command	Ordú
+Shell	Blaosc
+Arabic	Arabach
+Context	Comhthéacs
+Shortcuts	Aicearraí
+Search settings…	Cuardaigh socruithe…
+Silent	Ciúin
+Sound	Fuaim
+Alert	Foláireamh
+Click to change · Esc closes	Cliceáil chun athrú · Esc dún
+Search…	Cuardaigh…
+Press the new shortcut…	Brúigh an t-aicearra nua…
+Enter change · Delete default · Esc close	Enter athraigh · Delete réamhshocrú · Esc dún
+Command palette	Pailéad orduithe
+Search for a command or shell…	Cuardaigh ordú nó blaosc…
+Prompt style — live preview	Stíl an leide — réamhamharc beo
+(could not render)	(níorbh fhéidir a thaispeáint)
+Enter apply · ↑↓ move · Esc close	Enter cuir i bhfeidhm · ↑↓ bog · Esc dún
+Closing stops the running commands.	Stopann dúnadh na horduithe atá ar siúl.
+Close · Enter	Dún · Enter
+Keep · Esc	Coinnigh · Esc
+Enter or Esc closes	Dúnann Enter nó Esc é
+Enter confirm   ·   Esc cancel	Enter deimhnigh   ·   Esc cealaigh
+Tabs	Cluaisíní
+Pane	Pána
+Menu	Roghchlár
+New output	Aschur nua
+Confirm paste	Deimhnigh an greamú
+Command failed	Theip ar an ordú
+Command ended	Chríochnaigh an t-ordú
+Long output; review the document to read it	Aschur fada; léigh sa doiciméad é
+PowerShell (fast)	PowerShell (tapa)
+Open SSH	Oscail SSH
+Contains Enter	Tá Enter ann
+Contains Enter and control characters	Tá Enter agus carachtair rialaithe ann
+Text is over the limit	Tá an téacs thar an teorainn
+Not at the prompt	Níl sé ag an leid
+A full-screen program is running	Tá clár lánscáileáin ar siúl
+Dark	Dorcha
+Light	Geal
+Alert from the program	Foláireamh ón gclár
+Green	Glas
+Cyan	Cian
+Red	Dearg
+Yellow	Buí
+Magenta	Maigeanta
+Orange	Oráiste
+White	Bán
+BiDi mode: {which}	Mód BiDi: {which}
+Add “{token}” and connect	Cuir “{token}” leis agus ceangail
+Telnet to {token}	Telnet chuig {token}
+Upload “{path}”	Uaslódáil “{path}”
+Name the tab “{name}”	Tabhair “{name}” ar an gcluaisín
+Name the group “{name}”	Tabhair “{name}” ar an ngrúpa
+Move tab to “{label}”	Bog an cluaisín go “{label}”
+ — goes to {n} panes	 — téann sé chuig {n} pána
+“{name}” already uses this shortcut	Tá an t-aicearra seo in úsáid ag “{name}” cheana
+{n} results · Enter run · ↑↓ move · Esc close	{n} toradh · Enter rith · ↑↓ bog · Esc dún
+Paste {lines} ({chars})?	An ngreamófar {lines} líne ({chars} carachtar)?
+Pane {n}	Pána {n}
+“{cmd}” is still running — close the pane?	Tá “{cmd}” ar siúl fós — an ndúnfar an pána?
+{n} command(s) still running — close the tab?	{n} ordú ar siúl — an ndúnfar an cluaisín?
+{n} command(s) still running — close Bayan?	{n} ordú ar siúl — an ndúnfar Bayan?
+exit code {n}	cód scortha {n}
+no exit code	gan chód scortha
+… {n} earlier lines	… {n} líne roimhe seo
+The file changed and needs approval again.	D'athraigh an comhad agus tá cead nua de dhíth.
+Lua scripts and plugins are off because this window runs as administrator.	Tá scripteanna agus forlíontáin Lua as mar go bhfuil an fhuinneog ag rith mar riarthóir.
+The script went over its time or instruction limit.	Chuaigh an script thar an teorainn ama nó treoracha.
+The script went over its memory limit.	Chuaigh an script thar an teorainn chuimhne.
+The script has a syntax error.	Tá earráid chomhréire sa script.
+A symbolic link will not be run.	Ní rithfear nasc siombalach.
+The script could not run. Details are in lua.log.	Níorbh fhéidir an script a rith. Tá sonraí in lua.log.
+Open Bayan here	Oscail Bayan anseo
+More commands…	Tuilleadh orduithe…
+Open the session file	Oscail comhad an tseisiúin
+More settings	Tuilleadh socruithe
+Fewer settings	Níos lú socruithe
+All tabs	Gach cluaisín
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Fáilte go Bayan. Deaschliceáil don roghchlár · Ctrl+Shift+P do gach ordú · ⚙ do na socruithe

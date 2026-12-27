@@ -116,11 +116,11 @@ impl BidiReorder {
             Self::AltOff => crate::lang::tr("الشاشة البديلة", "alt screen"),
             Self::Full => crate::lang::tr("كامل", "full"),
         };
-        if crate::lang::rtl() {
-            format!("اتجاه النص: {which}")
-        } else {
-            format!("BiDi mode: {which}")
-        }
+        crate::lang::trf(
+            "اتجاه النص: {which}",
+            "BiDi mode: {which}",
+            &[("which", which)],
+        )
     }
 
     pub fn is_full(self) -> bool {
@@ -305,8 +305,30 @@ impl AltScreenTrack {
         self.on
     }
 
+    /// No sequence is open, so a read with nothing live in it changes nothing.
+    pub(crate) fn at_ground(&self) -> bool {
+        self.phase == AltPhase::Ground
+    }
+
     /// Watch one PTY read. The slice is not modified.
     pub fn observe(&mut self, bytes: &[u8]) {
+        let mut i = 0;
+        while i < bytes.len() {
+            // Ground leaves only at an ESC, and an inert CSI returns to it.
+            if self.phase == AltPhase::Ground {
+                i = crate::esc::next_live(bytes, i);
+                if i == bytes.len() {
+                    break;
+                }
+            }
+            self.byte(bytes[i]);
+            i += 1;
+        }
+    }
+
+    /// Every byte through `byte`: the reference `observe` is tested against.
+    #[cfg(test)]
+    fn observe_bytewise(&mut self, bytes: &[u8]) {
         for &b in bytes {
             self.byte(b);
         }
@@ -437,10 +459,15 @@ pub struct StreamFilter {
 const CSI_CAP: usize = 64;
 
 impl StreamFilter {
+    /// Nothing is held, so a read with nothing live in it comes out as is.
+    pub(crate) fn at_ground(&self) -> bool {
+        self.phase == Phase::Ground
+    }
+
     pub fn pull(&mut self, input: &[u8]) -> Vec<StreamItem> {
-        // Most PTY reads are plain text. Skip the state machine when we are
-        // not holding a sequence and the chunk has no ESC.
-        if self.phase == Phase::Ground && !input.contains(&0x1b) {
+        // Most PTY reads are text and colours. Skip the state machine when we
+        // are not holding a sequence and nothing here can be one of ours.
+        if self.phase == Phase::Ground && crate::esc::next_live(input, 0) == input.len() {
             if input.is_empty() {
                 return Vec::new();
             }
@@ -451,14 +478,12 @@ impl StreamFilter {
         let mut i = 0;
         while i < input.len() {
             if self.phase == Phase::Ground {
-                // In Ground only ESC changes state; `step` would push every
-                // other byte to `out` one at a time.
-                let run = input[i..]
-                    .iter()
-                    .position(|&b| b == 0x1b)
-                    .unwrap_or(input.len() - i);
-                out.extend_from_slice(&input[i..i + run]);
-                i += run;
+                // In Ground only ESC changes state, and an inert CSI comes
+                // out as it went in; `step` would push those bytes to `out`
+                // one at a time.
+                let stop = crate::esc::next_live(input, i);
+                out.extend_from_slice(&input[i..stop]);
+                i = stop;
                 if i == input.len() {
                     break;
                 }
@@ -1518,6 +1543,15 @@ mod tests {
             b"\x1b\x1bc",
             b"\x1b[31m",
             b"\x1b[?1049h",
+            b"\x1b[?1049l",
+            b"\x1b[?47",
+            b"\x1b[38;5;196m",
+            b"\x1b[10;20H",
+            b"\x1b[2J",
+            b"\x1b[K",
+            b"\x1b[?u",
+            b"h",
+            b"1;2",
             b"\x1b]0;title\x07",
             b"\x1b]8;;https://a\x1b\\",
             b"\x1b]52;c;",
@@ -1544,6 +1578,7 @@ mod tests {
                 .flat_map(|_| pieces[next(pieces.len())].iter().copied())
                 .collect();
             let (mut fast, mut slow) = (StreamFilter::default(), StreamFilter::default());
+            let (mut alt, mut alt_slow) = (AltScreenTrack::default(), AltScreenTrack::default());
             let mut at = 0;
             while at < stream.len() {
                 let end = (at + 1 + next(48)).min(stream.len());
@@ -1554,6 +1589,10 @@ mod tests {
                     "case {case}, read {at}..{end} of {stream:?}"
                 );
                 assert_eq!(fast.phase, slow.phase, "case {case}: phase after {end}");
+                assert_eq!(fast.osc_open, slow.osc_open, "case {case}: osc after {end}");
+                alt.observe(read);
+                alt_slow.observe_bytewise(read);
+                assert_eq!(alt, alt_slow, "case {case}: alt screen after {end}");
                 compared += 1;
                 at = end;
             }

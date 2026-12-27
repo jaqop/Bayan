@@ -1,0 +1,353 @@
+# English<TAB>si. One line per string; see src/lang.rs.
+off	අක්‍රියයි
+alt screen	විකල්ප තිරය
+full	සම්පූර්ණ
+scrollback for new panes	නව කවුළු කොටස්වල ඉතිහාසය
+shell for new tabs	නව පටිතිවල කවචය
+restore tabs on next launch	ඊළඟ ඇරඹුමේදී පටිති යළි පිහිටුවීම
+plugins after restart	නැවත ඇරඹීමෙන් පසු ප්ලගින
+kitty keyboard protocol for new panes	නව කොටස් සඳහා kitty යතුරුපුවරු නියමාවලිය
+Takes effect later:	පසුව බලපැවැත්වේ:
+Could not read settings; keeping the last good ones	සැකසුම් කියවිය නොහැකි විය; අවසන් වලංගු සැකසුම් තබා ඇත
+Copy mode: v select · y copy · Esc exit	පිටපත් ප්‍රකාරය: v තෝරන්න · y පිටපත් · Esc පිටවන්න
+Administrator	පරිපාලක
+Administrator window	පරිපාලක කවුළුව
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	ප්ලගින, සුරැකි සැසිය, විමසුම් තේමාව සහ සකසා ඇති කවචය හා සංස්කාරකය භාවිත නොවේ. විමසුම් තෝරනය නොමැත.
+The prompt picker is not available in an administrator window.	පරිපාලක කවුළුවේ විමසුම් තෝරනය නොමැත.
+Group	සමූහය
+Minimize	හකුළන්න
+Maximize	විහිදන්න
+Close	වසන්න
+Previous tab	පෙර පටිත්ත
+Next tab	ඊළඟ පටිත්ත
+New tab	නව පටිත්ත
+Shell menu	කවච මෙනුව
+Settings	සැකසුම්
+Auto	ස්වයංක්‍රීය
+Default	පෙරනිමි
+New window	නව කවුළුව
+Run as administrator	පරිපාලක ලෙස ධාවනය
+Close pane	කොටස වසන්න
+Search	සොයන්න
+Copy selection	තේරූ දේ පිටපත් කරන්න
+Select All	සියල්ල තෝරන්න
+Paste	අලවන්න
+Split: side by side	බෙදන්න: පැත්තෙන් පැත්තට
+Pane below	පහළින් කොටසක්
+Agent cockpit	නියෝජිත පුවරුව
+Previous command	පෙර විධානය
+Next command	ඊළඟ විධානය
+Claude mode	Claude ප්‍රකාරය
+BiDi mode	BiDi ප්‍රකාරය
+Reset keyboard	යතුරුපුවරුව යළි සකසන්න
+Rename tab	පටිත්ත නම වෙනස් කරන්න
+Type to all panes	සියලු කොටස්වල ලියන්න
+Zoom pane	කොටස විශාල කරන්න
+Equalize pane sizes	කොටස් සමාන කරන්න
+Copy last output	අවසන් ප්‍රතිදානය පිටපත් කරන්න
+Pause output	ප්‍රතිදානය නවතන්න
+Open Quickly	ඉක්මන් විවෘත කිරීම
+Search all tabs	සියලු පටිතිවල සොයන්න
+New group	නව සමූහය
+Next group	ඊළඟ සමූහය
+Previous group	පෙර සමූහය
+Copy mode	පිටපත් ප්‍රකාරය
+Search regular expression	regex මගින් සොයන්න
+Copy clean	හැඩතල නැතිව පිටපත් කරන්න
+Export pane history	කොටසේ ඉතිහාසය නිර්යාත කරන්න
+Export history with timestamps	වේලාවන් සමඟ ඉතිහාසය නිර්යාත කරන්න
+Full screen	පූර්ණ තිරය
+Clear scrollback	ඉතිහාසය මකන්න
+Reset terminal modes	ටර්මිනල් ප්‍රකාර යළි සකසන්න
+Duplicate tab	පටිත්ත අනුපිටපත් කරන්න
+Move tab left	පටිත්ත වමට ගෙනයන්න
+Move tab right	පටිත්ත දකුණට ගෙනයන්න
+Hint jump	සබැඳියට යන්න
+Open links and files from a non-administrator window	සබැඳි සහ ගොනු පරිපාලක අයිතිය නැති කවුළුවකින් විවෘත කරන්න
+Scheme not allowed	අවසර නැති ක්‍රමයකි
+Contains control characters	පාලන අක්ෂර අඩංගුයි
+Link is over the limit	සබැඳිය ඉතා දිගයි
+Empty link	හිස් සබැඳියකි
+File path not accepted	ගොනු පෙත පිළිගත්තේ නැත
+Could not open the editor	සංස්කාරකය විවෘත කළ නොහැකි විය
+File not found	ගොනුව හමු නොවීය
+File is not on a local disk	ගොනුව ස්ථානීය තැටියේ නැත
+Check the host	සත්කාරකය පරීක්ෂා කරන්න
+Check before opening	විවෘත කිරීමට පෙර පරීක්ෂා කරන්න
+Link refused	සබැඳිය ප්‍රතික්ෂේප විය
+Enter opens · Esc closes	Enter විවෘත කරයි · Esc වසයි
+Enter closes · Esc closes	Enter වසයි · Esc වසයි
+Run a Lua script	Lua ස්ක්‍රිප්ටය ධාවනය කරන්න
+bytes	බයිට
+invalid pattern	වලංගු නොවන රටාවකි
+no matches	ගැළපීම් නැත
+Session file was corrupt; backed up and started fresh	සැසි ගොනුව දූෂිත විය; පිටපතක් තබා අලුතින් ඇරඹුවා
+Unzoom pane	කොටසේ ප්‍රමාණය යළි පිහිටුවන්න
+Stop typing to all panes	සියලු කොටස්වල ලිවීම නවත්වන්න
+New tab with shell…	මේ කවචය සමඟ නව පටිත්ත…
+default	පෙරනිමි
+SSH identity	SSH අනන්‍යතාව
+SSH identity…	SSH අනන්‍යතාව…
+current	වත්මන්
+no key pairs in ~/.ssh	~/.ssh හි යතුරු යුගල නැත
+Default identity (agent / config)	පෙරනිමි අනන්‍යතාව (නියෝජිත / වින්‍යාස)
+Open ~/.ssh/config — add a Host line	~/.ssh/config විවෘත කරන්න — Host පේළියක් එක් කරන්න
+Open config.json — the ssh_hosts list	config.json විවෘත කරන්න — ssh_hosts ලැයිස්තුව
+Add a host now… — saved to config.json	දැන් සත්කාරකයක් එක් කරන්න… — config.json හි සුරැකේ
+Back to the folder name	බහාලුමේ නමට ආපසු
+Back to the group number	සමූහයේ අංකයට ආපසු
+Move tab to a new group	පටිත්ත නව සමූහයකට ගෙනයන්න
+Rename group	සමූහයේ නම වෙනස් කරන්න
+Plugin	ප්ලගිනය
+Snippets	පෙළ කොටස්
+Browse files (SFTP)	ගොනු පිරික්සන්න (SFTP)
+Port forwards	කෙවෙනි යොමු කිරීම්
+A plugin wants to type text	ප්ලගිනයකට පෙළ ලිවීමට අවශ්‍යයි
+Clipboard is empty — copy some text first	පසුරු පුවරුව හිස් — පළමුව පෙළක් පිටපත් කරන්න
+Pinned tab	ඇමිණූ පටිත්ත
+Pinned command	ඇමිණූ විධානය
+Insert Claude command — claude	Claude විධානය ඇතුළු කරන්න — claude
+Continue Claude conversation — claude --continue	Claude සංවාදය දිගටම — claude --continue
+Copy	පිටපත් කරන්න
+The settings file changed a value the panel had edited, so the file's value is now in effect.	පුවරුවේ සංස්කරණය කළ අගය සැකසුම් ගොනුව වෙනස් කළේය; දැන් ගොනුවේ අගය බලපැවැත්වේ.
+Home	නිවාස බහාලුම
+Transparency	විනිවිදභාවය
+Transparency applies after restart	නැවත ඇරඹීමෙන් පසු විනිවිදභාවය යෙදේ
+Notifications on	දැනුම්දීම් සක්‍රියයි
+This is how a finished-command notification looks	අවසන් වූ විධානයක දැනුම්දීම මෙසේ පෙනේ
+No local folder to search	සෙවීමට ස්ථානීය බහාලුමක් නැත
+Open a pane in a folder first	පළමුව බහාලුමක කොටසක් විවෘත කරන්න
+Could not start the search	සෙවීම ඇරඹිය නොහැකි විය
+No matches	ගැළපීම් නැත
+Searching…	සොයමින්…
+More matches — narrow the search	තවත් ප්‍රතිඵල ඇත — සෙවීම පටු කරන්න
+Paste history	ඇලවීම් ඉතිහාසය
+Paste transform	පරිවර්තනය කර අලවන්න
+Search project files	ව්‍යාපෘති ගොනුවල සොයන්න
+Saved layouts	සුරැකි පිරිසැලසුම්
+Telnet connect…	Telnet සම්බන්ධතාව…
+Open folder	බහාලුම විවෘත කරන්න
+History	ඉතිහාසය
+Save as	නව නමින් සුරකින්න
+Could not start the shell	කවචය ඇරඹිය නොහැකි විය
+Insert a snippet from the palette	පැලටයෙන් කොටසක් ඇතුළු කරන්න
+Insert from paste history	ඇලවීම් ඉතිහාසයෙන් ඇතුළු කරන්න
+Insert a command from the palette	පැලටයෙන් විධානයක් ඇතුළු කරන්න
+Could not open a new window	නව කවුළුවක් විවෘත කළ නොහැකි විය
+A shortcut needs Ctrl, Alt or an F key	කෙටිමඟකට Ctrl, Alt හෝ F යතුරක් අවශ්‍යයි
+Settings are not saved from an administrator window.	පරිපාලක කවුළුවෙන් සැකසුම් සුරැකෙන්නේ නැත.
+Could not save settings	සැකසුම් සුරැකිය නොහැකි විය
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json නිවැරදි කරන්න. Bayan අවසන් වලංගු සැකසුම් තබාගෙන ගොනුව වලංගු වූ විට යළි පූරණය කරයි.
+Could not load settings	සැකසුම් පූරණය කළ නොහැකි විය
+idle	නිෂ්ක්‍රියයි
+panes	කොටස
+No saved snippets	සුරැකි පෙළ කොටස් නැත
+Add a snippet in config.json	config.json හි පෙළ කොටසක් එක් කරන්න
+No paste history yet	තවම ඇලවීම් ඉතිහාසයක් නැත
+Paste some text first and it is remembered here	පෙළක් අලවන්න, එය මෙහි මතක තබා ගැනේ
+Paste transform failed	පරිවර්තනය අසාර්ථකයි
+No saved hosts	සුරැකි සත්කාරක නැත
+Add a host in the SSH menu first	පළමුව SSH මෙනුවේ සත්කාරකයක් එක් කරන්න
+That host name was rejected	එම සත්කාරක නම ප්‍රතික්ෂේප විය
+The identity file is missing	අනන්‍යතා ගොනුව නැත
+…working	…ධාවනය වේ
+.. (up)	.. (ඉහළට)
+Refresh	නැවුම් කරන්න
+Upload file…	ගොනුවක් උඩුගත කරන්න…
+No local folder known	ස්ථානීය බහාලුම නොදනී
+Open a folder in the pane first	පළමුව කොටසේ බහාලුමක් විවෘත කරන්න
+That file name was rejected	එම ගොනු නම ප්‍රතික්ෂේප විය
+That file does not exist	එම ගොනුව නොපවතී
+Could not find the SFTP client	SFTP සේවාලාභියා හමු නොවීය
+The client comes from the system directory	සේවාලාභියා පද්ධති බහාලුමෙන් පැමිණේ
+Timed out (30 s)	කාලය ඉකුත් විය (තත්පර 30)
+Could not start the SFTP run	SFTP ඇරඹිය නොහැකි විය
+The connection failed	සම්බන්ධ වීම අසාර්ථකයි
+SFTP failed	SFTP අසාර්ථකයි
+Downloaded	බාගත කළා
+Uploaded	උඩුගත කළා
+That forward was rejected	එම යොමු කිරීම ප්‍රතික්ෂේප විය
+Could not find the OpenSSH client	OpenSSH සේවාලාභියා හමු නොවීය
+Could not start the forward	යොමු කිරීම ඇරඹිය නොහැකි විය
+Edit forwards in config.json	config.json හි යොමු කිරීම් සංස්කරණය කරන්න
+Could not find the home folder	නිවාස බහාලුම හමු නොවීය
+Could not create the SSH config file	SSH වින්‍යාස ගොනුව තැනිය නොහැකි විය
+Could not locate the session file	සැසි ගොනුව හමු නොවීය
+Could not open the session file	සැසි ගොනුව විවෘත කළ නොහැකි විය
+That identity path was rejected	එම අනන්‍යතා පෙත ප්‍රතික්ෂේප විය
+Could not start the connection	සම්බන්ධතාව ඇරඹිය නොහැකි විය
+No detached sessions	වෙන් කළ සැසි නැත
+timeout	කාලය ඉකුත් විය
+Could not save the session	සැසිය සුරැකිය නොහැකි විය
+Command finished	විධානය සම්පූර්ණයි
+Bayan — test notification (M19)	Bayan — පරීක්ෂණ දැනුම්දීම (M19)
+Session	සැසිය
+Allow clipboard read?	පසුරු පුවරුව කියවීමට ඉඩ දෙන්නද?
+History saved	ඉතිහාසය සුරැකිණි
+Could not export history	ඉතිහාසය නිර්යාත කළ නොහැකි විය
+Send clipboard text to this pane once; it may reach a remote host.	පසුරු පුවරුවේ පෙළ එක් වරක් මෙම කොටසට යවන්න; එය දුරස්ථ සත්කාරකයකට ළඟා විය හැකියි.
+Clipboard too large	පසුරු පුවරුව ඉතා විශාලයි
+Limit is 64 KiB; nothing was sent.	සීමාව 64 KiB; කිසිවක් යැව්වේ නැත.
+ — scroll to the end	 — අවසානය දක්වා අනුචලනය කරන්න
+Could not approve the script	ස්ක්‍රිප්ටය අනුමත කළ නොහැකි විය
+Lua did not run	Lua ධාවනය වූයේ නැත
+The connection dropped	සම්බන්ධතාව බිඳිණි
+Delete	මකන්න
+Save current layout…	වත්මන් පිරිසැලසුම සුරකින්න…
+Edit before sending	යැවීමට පෙර සංස්කරණය
+Enter send · Esc back · Shift+Enter new line	Enter යවන්න · Esc ආපසු · Shift+Enter නව පේළිය
+Run this Lua script?	මෙම Lua ස්ක්‍රිප්ටය ධාවනය කරන්නද?
+Reconnect SSH?	SSH යළි සම්බන්ධ කරන්නද?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter තහවුරු · Esc අවලංගු · Ctrl+E සංස්කරණය
+Bayan — trigger	Bayan — ප්‍රේරකය
+Forward ended	යොමු කිරීම අවසන්
+Could not send input	ආදානය යැවිය නොහැකි විය
+Bayan — alert	Bayan — අනතුරු ඇඟවීම
+Reconnecting	යළි සම්බන්ධ වෙමින්
+No editor under Program Files	Program Files හි සංස්කාරකයක් නැත
+Bayan could not run	Bayan ඇරඹිය නොහැකි විය
+Control API	පාලන අතුරුමුහුණත (Control API)
+Detach session	සැසිය වෙන් කරන්න
+Reconnect	යළි සම්බන්ධ කරන්න
+End session	සැසිය අවසන් කරන්න
+Base64 encode	Base64 ලෙස කේතනය
+Base64 decode	Base64 විකේතනය
+PowerShell single-quote	PowerShell තනි උද්ධෘත
+POSIX single-quote	POSIX තනි උද්ධෘත
+JSON string escape	JSON පෙළක් බවට හරවන්න
+Invalid Base64 text	වලංගු නොවන Base64 පෙළ
+The decoded bytes are not UTF-8 text	විකේතනය කළ බයිට UTF-8 පෙළ නොවේ
+Appearance	පෙනුම
+Behavior	හැසිරීම
+Notifications	දැනුම්දීම්
+System	පද්ධතිය
+Theme	තේමාව
+Font	අකුරු
+Font size	අකුරු ප්‍රමාණය
+Arabic font	අරාබි අකුරු
+Cursor	කර්සරය
+Cursor blink	කර්සරය නිවි නිවී දැල්වීම
+Scrollback (new tabs)	ඉතිහාසය (නව පටිති)
+Padding	ඇතුළත හිස්තැන
+Window opacity	කවුළුවේ පාරාන්ධතාව
+Copy on select	තේරීමේදී පිටපත් කරන්න
+Ligatures	බැඳි අකුරු
+Bell	සීනුව
+Notify when commands finish	විධාන අවසන් වූ විට දන්වන්න
+Shell (new tabs)	කවචය (නව පටිති)
+Hide the bar with one tab	එක් පටිත්තක් විට තීරුව සඟවන්න
+Confirm close while a command runs	විධානයක් ධාවනයේදී වැසීම තහවුරු කරන්න
+Scroll speed	අනුචලන වේගය
+Trim trailing space on copy	පිටපත් කිරීමේදී අග හිස්තැන් ඉවත් කරන්න
+Large-paste warn limit	ඇලවීම් අනතුරු ඇඟවීමේ සීමාව
+New tab position	නව පටිත්තේ ස්ථානය
+Startup mode	ඇරඹුම් ප්‍රකාරය
+Always on top	සැමවිට ඉහළින්
+Dim inactive panes	අක්‍රිය කොටස් අඳුරු කරන්න
+Cursor thickness	කර්සරයේ ඝනකම
+Cursor color	කර්සරයේ වර්ණය
+Unfocused cursor	නාභිය නැති කර්සරය
+Pane border thickness	කොටසේ දාරයේ ඝනකම
+Startup directory	ඇරඹුම් බහාලුම
+Middle-click paste	මැද බොත්තමෙන් අලවන්න
+Hide mouse while typing	ලිවීමේදී මූසිකය සඟවන්න
+Bold as bright	තද අකුරු දීප්ත වර්ණයෙන්
+Minimum contrast	අවම වෙනස
+Alt-screen scroll	විකල්ප තිරයේ අනුචලනය
+Focus follows mouse	නාභිය මූසිකය අනුව
+Startup columns	ඇරඹුමේ තීරු
+Startup rows	ඇරඹුමේ පේළි
+Tab title	පටිත්තේ මාතෘකාව
+Line height	පේළියේ උස
+Bold weight	තද අකුරුවල ඝනකම
+Digit shaping	ඉලක්කම් හැඩය
+System theme	පද්ධති තේමාව
+No results · Esc close	ප්‍රතිඵල නැත · Esc වසන්න
+End	අවසානයේ
+After current	වත්මන් එකට පසු
+Normal	සාමාන්‍ය
+Maximized	විශාල
+Fullscreen	පූර්ණ තිරය
+None	කිසිවක් නැත
+Hollow	කුහර
+Folder	බහාලුම
+Command	විධානය
+Shell	කවචය
+Arabic	අරාබි
+Context	සන්දර්භය
+Shortcuts	කෙටිමං
+Search settings…	සැකසුම් සොයන්න…
+Silent	නිහඬ
+Sound	හඬ
+Alert	අනතුරු ඇඟවීම
+Click to change · Esc closes	වෙනස් කිරීමට ක්ලික් කරන්න · Esc වසයි
+Search…	සොයන්න…
+Press the new shortcut…	නව කෙටිමඟ ඔබන්න…
+Enter change · Delete default · Esc close	Enter වෙනස් · Delete පෙරනිමි · Esc වසන්න
+Command palette	විධාන පැලටය
+Search for a command or shell…	විධානයක් හෝ කවචයක් සොයන්න…
+Prompt style — live preview	විමසුම් විලාසය — සජීවී පෙරදසුන
+(could not render)	(පෙන්විය නොහැකි විය)
+Enter apply · ↑↓ move · Esc close	Enter යොදන්න · ↑↓ චලනය · Esc වසන්න
+Closing stops the running commands.	වැසීමෙන් ධාවනය වන විධාන නවතී.
+Close · Enter	වසන්න · Enter
+Keep · Esc	තබාගන්න · Esc
+Enter or Esc closes	Enter හෝ Esc වසයි
+Enter confirm   ·   Esc cancel	Enter තහවුරු   ·   Esc අවලංගු
+Tabs	පටිති
+Pane	කොටස
+Menu	මෙනුව
+New output	නව ප්‍රතිදානය
+Confirm paste	ඇලවීම තහවුරු කරන්න
+Command failed	විධානය අසාර්ථකයි
+Command ended	විධානය අවසන්
+Long output; review the document to read it	දිගු ප්‍රතිදානයකි; එය ලේඛනයෙන් කියවන්න
+PowerShell (fast)	PowerShell (වේගවත්)
+Open SSH	SSH විවෘත කරන්න
+Contains Enter	Enter අඩංගුයි
+Contains Enter and control characters	Enter සහ පාලන අක්ෂර අඩංගුයි
+Text is over the limit	පෙළ සීමාව ඉක්මවයි
+Not at the prompt	විමසුමේ නැත
+A full-screen program is running	පූර්ණ තිර වැඩසටහනක් ධාවනය වේ
+Dark	අඳුරු
+Light	දීප්ත
+Alert from the program	වැඩසටහන් අනතුරු ඇඟවීම
+Green	කොළ
+Cyan	නිල් කොළ
+Red	රතු
+Yellow	කහ
+Magenta	දම් රෝස
+Orange	තැඹිලි
+White	සුදු
+BiDi mode: {which}	BiDi ප්‍රකාරය: {which}
+Add “{token}” and connect	“{token}” එක් කර සම්බන්ධ වන්න
+Telnet to {token}	{token} වෙත Telnet
+Upload “{path}”	“{path}” උඩුගත කරන්න
+Name the tab “{name}”	පටිත්ත “{name}” ලෙස නම් කරන්න
+Name the group “{name}”	සමූහය “{name}” ලෙස නම් කරන්න
+Move tab to “{label}”	පටිත්ත “{label}” වෙත ගෙනයන්න
+ — goes to {n} panes	 — කොටස් {n} කට යයි
+“{name}” already uses this shortcut	“{name}” දැනටමත් මෙම කෙටිමඟ භාවිත කරයි
+{n} results · Enter run · ↑↓ move · Esc close	ප්‍රතිඵල {n} · Enter ධාවනය · ↑↓ චලනය · Esc වසන්න
+Paste {lines} ({chars})?	පේළි {lines} (අක්ෂර {chars}) අලවන්නද?
+Pane {n}	කොටස {n}
+“{cmd}” is still running — close the pane?	“{cmd}” තවම ධාවනය වේ — කොටස වසන්නද?
+{n} command(s) still running — close the tab?	විධාන {n} තවම ධාවනය වේ — පටිත්ත වසන්නද?
+{n} command(s) still running — close Bayan?	විධාන {n} තවම ධාවනය වේ — Bayan වසන්නද?
+exit code {n}	පිටවීමේ කේතය {n}
+no exit code	පිටවීමේ කේතයක් නැත
+… {n} earlier lines	… පෙර පේළි {n}
+The file changed and needs approval again.	ගොනුව වෙනස් වී ඇති අතර යළි අනුමැතිය අවශ්‍යයි.
+Lua scripts and plugins are off because this window runs as administrator.	මෙම කවුළුව පරිපාලක ලෙස ධාවනය වන නිසා Lua ස්ක්‍රිප්ට සහ ප්ලගින අක්‍රියයි.
+The script went over its time or instruction limit.	ස්ක්‍රිප්ටය කාල හෝ උපදෙස් සීමාව ඉක්මවීය.
+The script went over its memory limit.	ස්ක්‍රිප්ටය මතක සීමාව ඉක්මවීය.
+The script has a syntax error.	ස්ක්‍රිප්ටයේ කාරක රීති දෝෂයක් ඇත.
+A symbolic link will not be run.	සංකේතාත්මක සබැඳියක් ධාවනය නොකෙරේ.
+The script could not run. Details are in lua.log.	ස්ක්‍රිප්ටය ධාවනය කළ නොහැකි විය. විස්තර lua.log හි ඇත.
+Open Bayan here	Bayan මෙතැන විවෘත කරන්න
+More commands…	තවත් විධාන…
+Open the session file	සැසි ගොනුව විවෘත කරන්න
+More settings	තවත් සැකසුම්
+Fewer settings	අඩු සැකසුම්
+All tabs	සියලු පටිති
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan වෙත සාදරයෙන් පිළිගනිමු. මෙනුවට දකුණු ක්ලික් · සියලු විධාන සඳහා Ctrl+Shift+P · සැකසුම් සඳහා ⚙

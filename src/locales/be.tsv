@@ -1,0 +1,353 @@
+# English<TAB>be. One line per string; see src/lang.rs.
+off	выключана
+alt screen	альтэрнатыўны экран
+full	поўная
+scrollback for new panes	гісторыя новых панэляў
+shell for new tabs	абалонка новых укладак
+restore tabs on next launch	аднаўленне ўкладак пры наступным запуску
+plugins after restart	плагіны пасля перазапуску
+kitty keyboard protocol for new panes	пратакол клавіятуры kitty для новых панэляў
+Takes effect later:	Пачне дзейнічаць пазней:
+Could not read settings; keeping the last good ones	Не ўдалося прачытаць налады; захаваны апошнія правільныя
+Copy mode: v select · y copy · Esc exit	Рэжым капіявання: v вылучыць · y капіяваць · Esc выйсці
+Administrator	Адміністратар
+Administrator window	Акно адміністратара
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Плагіны, захаваны сеанс, тэма запрашэння, а таксама зададзеныя абалонка і рэдактар не выкарыстоўваюцца. Выбар запрашэння недаступны.
+The prompt picker is not available in an administrator window.	Выбар запрашэння недаступны ў акне адміністратара.
+Group	Група
+Minimize	Згарнуць
+Maximize	Разгарнуць
+Close	Закрыць
+Previous tab	Папярэдняя ўкладка
+Next tab	Наступная ўкладка
+New tab	Новая ўкладка
+Shell menu	Меню абалонак
+Settings	Налады
+Auto	Аўтаматычна
+Default	Прадвызначана
+New window	Новае акно
+Run as administrator	Запусціць ад імя адміністратара
+Close pane	Закрыць панэль
+Search	Знайсці
+Copy selection	Капіяваць вылучанае
+Select All	Вылучыць усё
+Paste	Уставіць
+Split: side by side	Падзяліць: побач
+Pane below	Панэль ніжэй
+Agent cockpit	Агляд агентаў
+Previous command	Папярэдняя каманда
+Next command	Наступная каманда
+Claude mode	Рэжым Claude
+BiDi mode	Рэжым BiDi
+Reset keyboard	Скінуць клавіятуру
+Rename tab	Перайменаваць укладку
+Type to all panes	Пісаць ва ўсе панэлі
+Zoom pane	Павялічыць панэль
+Equalize pane sizes	Выраўнаваць панэлі
+Copy last output	Капіяваць апошні вывад
+Pause output	Прыпыніць вывад
+Open Quickly	Хуткае адкрыццё
+Search all tabs	Шукаць ва ўсіх укладках
+New group	Новая група
+Next group	Наступная група
+Previous group	Папярэдняя група
+Copy mode	Рэжым капіявання
+Search regular expression	Шукаць рэгулярны выраз
+Copy clean	Капіяваць без фармату
+Export pane history	Экспартаваць гісторыю панэлі
+Export history with timestamps	Экспартаваць гісторыю з часам
+Full screen	На ўвесь экран
+Clear scrollback	Ачысціць гісторыю
+Reset terminal modes	Скінуць рэжымы тэрмінала
+Duplicate tab	Дубляваць укладку
+Move tab left	Перасунуць укладку ўлева
+Move tab right	Перасунуць укладку ўправа
+Hint jump	Перайсці да спасылкі
+Open links and files from a non-administrator window	Адкрывайце спасылкі і файлы з акна без правоў адміністратара
+Scheme not allowed	Недазволеная схема
+Contains control characters	Змяшчае кіравальныя сімвалы
+Link is over the limit	Спасылка занадта доўгая
+Empty link	Пустая спасылка
+File path not accepted	Шлях да файла не прыняты
+Could not open the editor	Не ўдалося адкрыць рэдактар
+File not found	Файл не знойдзены
+File is not on a local disk	Файл не на лакальным дыску
+Check the host	Праверце хост
+Check before opening	Праверце перад адкрыццём
+Link refused	Спасылка адхілена
+Enter opens · Esc closes	Enter адкрывае · Esc закрывае
+Enter closes · Esc closes	Enter закрывае · Esc закрывае
+Run a Lua script	Запусціць скрыпт Lua
+bytes	байтаў
+invalid pattern	няправільны шаблон
+no matches	няма супадзенняў
+Session file was corrupt; backed up and started fresh	Файл сеанса быў пашкоджаны; зроблена копія і пачата нанова
+Unzoom pane	Аднавіць памер панэлі
+Stop typing to all panes	Спыніць запіс ва ўсе панэлі
+New tab with shell…	Новая ўкладка з абалонкай…
+default	прадвызначана
+SSH identity	Ідэнтычнасць SSH
+SSH identity…	Ідэнтычнасць SSH…
+current	бягучая
+no key pairs in ~/.ssh	няма пар ключоў у ~/.ssh
+Default identity (agent / config)	Прадвызначаная ідэнтычнасць (агент / канфігурацыя)
+Open ~/.ssh/config — add a Host line	Адкрыць ~/.ssh/config — дадайце радок Host
+Open config.json — the ssh_hosts list	Адкрыць config.json — спіс ssh_hosts
+Add a host now… — saved to config.json	Дадаць хост зараз… — захоўваецца ў config.json
+Back to the folder name	Вярнуць назву папкі
+Back to the group number	Вярнуць нумар групы
+Move tab to a new group	Перамясціць укладку ў новую групу
+Rename group	Перайменаваць групу
+Plugin	Плагін
+Snippets	Фрагменты
+Browse files (SFTP)	Праглядзець файлы (SFTP)
+Port forwards	Перанакіраванні партоў
+A plugin wants to type text	Плагін хоча ўвесці тэкст
+Clipboard is empty — copy some text first	Буфер абмену пусты — спачатку скапіруйце тэкст
+Pinned tab	Замацаваная ўкладка
+Pinned command	Замацаваная каманда
+Insert Claude command — claude	Уставіць каманду Claude — claude
+Continue Claude conversation — claude --continue	Працягнуць размову Claude — claude --continue
+Copy	Капіяваць
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Файл налад змяніў значэнне, адрэдагаванае на панэлі; цяпер дзейнічае значэнне з файла.
+Home	Хатняя папка
+Transparency	Празрыстасць
+Transparency applies after restart	Празрыстасць ужываецца пасля перазапуску
+Notifications on	Апавяшчэнні ўключаны
+This is how a finished-command notification looks	Так выглядае апавяшчэнне пра завершаную каманду
+No local folder to search	Няма лакальнай папкі для пошуку
+Open a pane in a folder first	Спачатку адкрыйце панэль у папцы
+Could not start the search	Не ўдалося пачаць пошук
+No matches	Няма супадзенняў
+Searching…	Пошук…
+More matches — narrow the search	Супадзенняў больш — удакладніце пошук
+Paste history	Гісторыя ўстаўкі
+Paste transform	Пераўтварыць і ўставіць
+Search project files	Шукаць у файлах праекта
+Saved layouts	Захаваныя раскладкі
+Telnet connect…	Злучэнне Telnet…
+Open folder	Адкрыць папку
+History	Гісторыя
+Save as	Захаваць як
+Could not start the shell	Не ўдалося запусціць абалонку
+Insert a snippet from the palette	Уставіць фрагмент з палітры
+Insert from paste history	Уставіць з гісторыі ўстаўкі
+Insert a command from the palette	Уставіць каманду з палітры
+Could not open a new window	Не ўдалося адкрыць новае акно
+A shortcut needs Ctrl, Alt or an F key	Спалучэнню патрэбны Ctrl, Alt або клавіша F
+Settings are not saved from an administrator window.	З акна адміністратара налады не захоўваюцца.
+Could not save settings	Не ўдалося захаваць налады
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Выпраўце config.json. Bayan захоўвае апошнія правільныя налады і перачытае файл, калі ён стане правільным.
+Could not load settings	Не ўдалося загрузіць налады
+idle	бяздзейнічае
+panes	панэлі
+No saved snippets	Няма захаваных фрагментаў
+Add a snippet in config.json	Дадайце фрагмент у config.json
+No paste history yet	Гісторыі ўстаўкі пакуль няма
+Paste some text first and it is remembered here	Устаўце тэкст, і ён захаваецца тут
+Paste transform failed	Пераўтварэнне не ўдалося
+No saved hosts	Няма захаваных хостаў
+Add a host in the SSH menu first	Спачатку дадайце хост у меню SSH
+That host name was rejected	Гэта імя хоста адхілена
+The identity file is missing	Няма файла ідэнтычнасці
+…working	…выконваецца
+.. (up)	.. (уверх)
+Refresh	Абнавіць
+Upload file…	Запампаваць файл на сервер…
+No local folder known	Лакальная папка невядомая
+Open a folder in the pane first	Спачатку адкрыйце папку ў панэлі
+That file name was rejected	Гэта імя файла адхілена
+That file does not exist	Такога файла няма
+Could not find the SFTP client	Кліент SFTP не знойдзены
+The client comes from the system directory	Кліент узяты з сістэмнай папкі
+Timed out (30 s)	Час скончыўся (30 с)
+Could not start the SFTP run	Не ўдалося запусціць SFTP
+The connection failed	Не ўдалося злучыцца
+SFTP failed	Памылка SFTP
+Downloaded	Спампавана
+Uploaded	Запампавана
+That forward was rejected	Гэта перанакіраванне адхілена
+Could not find the OpenSSH client	Кліент OpenSSH не знойдзены
+Could not start the forward	Не ўдалося запусціць перанакіраванне
+Edit forwards in config.json	Рэдагуйце перанакіраванні ў config.json
+Could not find the home folder	Хатняя папка не знойдзена
+Could not create the SSH config file	Не ўдалося стварыць файл канфігурацыі SSH
+Could not locate the session file	Файл сеанса не знойдзены
+Could not open the session file	Не ўдалося адкрыць файл сеанса
+That identity path was rejected	Гэты шлях ідэнтычнасці адхілены
+Could not start the connection	Не ўдалося пачаць злучэнне
+No detached sessions	Няма адлучаных сеансаў
+timeout	час скончыўся
+Could not save the session	Не ўдалося захаваць сеанс
+Command finished	Каманда завершана
+Bayan — test notification (M19)	Bayan — пробнае апавяшчэнне (M19)
+Session	Сеанс
+Allow clipboard read?	Дазволіць чытанне буфера абмену?
+History saved	Гісторыя захавана
+Could not export history	Не ўдалося экспартаваць гісторыю
+Send clipboard text to this pane once; it may reach a remote host.	Адзін раз адправіць тэкст з буфера ў гэту панэль; ён можа трапіць на аддалены хост.
+Clipboard too large	Буфер абмену занадта вялікі
+Limit is 64 KiB; nothing was sent.	Ліміт 64 KiB; нічога не адпраўлена.
+ — scroll to the end	 — прагартайце да канца
+Could not approve the script	Не ўдалося ўхваліць скрыпт
+Lua did not run	Lua не запушчана
+The connection dropped	Злучэнне перарвана
+Delete	Выдаліць
+Save current layout…	Захаваць бягучую раскладку…
+Edit before sending	Змяніць перад адпраўкай
+Enter send · Esc back · Shift+Enter new line	Enter адправіць · Esc назад · Shift+Enter новы радок
+Run this Lua script?	Запусціць гэты скрыпт Lua?
+Reconnect SSH?	Злучыцца з SSH зноў?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter пацвердзіць · Esc скасаваць · Ctrl+E змяніць
+Bayan — trigger	Bayan — трыгер
+Forward ended	Перанакіраванне скончылася
+Could not send input	Не ўдалося адправіць увод
+Bayan — alert	Bayan — папярэджанне
+Reconnecting	Паўторнае злучэнне
+No editor under Program Files	У Program Files няма рэдактара
+Bayan could not run	Не ўдалося запусціць Bayan
+Control API	Інтэрфейс кіравання (Control API)
+Detach session	Адлучыць сеанс
+Reconnect	Злучыцца зноў
+End session	Завяршыць сеанс
+Base64 encode	Закадаваць у Base64
+Base64 decode	Дэкадаваць Base64
+PowerShell single-quote	Адзінарныя двукоссі PowerShell
+POSIX single-quote	Адзінарныя двукоссі POSIX
+JSON string escape	Пераўтварыць у радок JSON
+Invalid Base64 text	Няправільны тэкст Base64
+The decoded bytes are not UTF-8 text	Дэкадаваныя байты не з'яўляюцца тэкстам UTF-8
+Appearance	Выгляд
+Behavior	Паводзіны
+Notifications	Апавяшчэнні
+System	Сістэма
+Theme	Тэма
+Font	Шрыфт
+Font size	Памер шрыфту
+Arabic font	Арабскі шрыфт
+Cursor	Курсор
+Cursor blink	Мігценне курсора
+Scrollback (new tabs)	Гісторыя (новыя ўкладкі)
+Padding	Унутраны водступ
+Window opacity	Непразрыстасць акна
+Copy on select	Капіяваць пры вылучэнні
+Ligatures	Лігатуры
+Bell	Званок
+Notify when commands finish	Паведамляць пра завяршэнне каманд
+Shell (new tabs)	Абалонка (новыя ўкладкі)
+Hide the bar with one tab	Хаваць панэль з адной укладкай
+Confirm close while a command runs	Пацвярджаць закрыццё, калі ідзе каманда
+Scroll speed	Хуткасць пракруткі
+Trim trailing space on copy	Прыбіраць канцавыя прабелы пры капіяванні
+Large-paste warn limit	Мяжа папярэджання пры ўстаўцы
+New tab position	Месца новай укладкі
+Startup mode	Рэжым запуску
+Always on top	Заўсёды зверху
+Dim inactive panes	Зацямняць неактыўныя панэлі
+Cursor thickness	Таўшчыня курсора
+Cursor color	Колер курсора
+Unfocused cursor	Курсор без фокуса
+Pane border thickness	Таўшчыня рамкі панэляў
+Startup directory	Пачатковая папка
+Middle-click paste	Устаўка сярэдняй кнопкай
+Hide mouse while typing	Хаваць мыш пры наборы
+Bold as bright	Тлусты яркімі колерамі
+Minimum contrast	Найменшы кантраст
+Alt-screen scroll	Пракрутка на альтэрнатыўным экране
+Focus follows mouse	Фокус ідзе за мышшу
+Startup columns	Слупкі пры запуску
+Startup rows	Радкі пры запуску
+Tab title	Назва ўкладкі
+Line height	Вышыня радка
+Bold weight	Таўшчыня тлустага
+Digit shaping	Форма лічбаў
+System theme	Тэма сістэмы
+No results · Esc close	Няма вынікаў · Esc закрыць
+End	У канцы
+After current	Пасля бягучай
+Normal	Звычайны
+Maximized	Разгорнуты
+Fullscreen	На ўвесь экран
+None	Няма
+Hollow	Пусты
+Folder	Папка
+Command	Каманда
+Shell	Абалонка
+Arabic	Арабскія
+Context	Кантэкст
+Shortcuts	Спалучэнні
+Search settings…	Пошук налад…
+Silent	Ціха
+Sound	Гук
+Alert	Папярэджанне
+Click to change · Esc closes	Націсніце, каб змяніць · Esc закрывае
+Search…	Пошук…
+Press the new shortcut…	Націсніце новае спалучэнне…
+Enter change · Delete default · Esc close	Enter змяніць · Delete прадвызначана · Esc закрыць
+Command palette	Палітра каманд
+Search for a command or shell…	Шукайце каманду або абалонку…
+Prompt style — live preview	Стыль запрашэння — жывы прагляд
+(could not render)	(не ўдалося паказаць)
+Enter apply · ↑↓ move · Esc close	Enter ужыць · ↑↓ рухацца · Esc закрыць
+Closing stops the running commands.	Закрыццё спыняе запушчаныя каманды.
+Close · Enter	Закрыць · Enter
+Keep · Esc	Пакінуць · Esc
+Enter or Esc closes	Enter або Esc закрывае
+Enter confirm   ·   Esc cancel	Enter пацвердзіць   ·   Esc скасаваць
+Tabs	Укладкі
+Pane	Панэль
+Menu	Меню
+New output	Новы вывад
+Confirm paste	Пацвердзіць устаўку
+Command failed	Каманда не ўдалася
+Command ended	Каманда завяршылася
+Long output; review the document to read it	Доўгі вывад; прачытайце яго ў дакуменце
+PowerShell (fast)	PowerShell (хуткі)
+Open SSH	Адкрыць SSH
+Contains Enter	Змяшчае Enter
+Contains Enter and control characters	Змяшчае Enter і кіравальныя сімвалы
+Text is over the limit	Тэкст перавышае ліміт
+Not at the prompt	Не ў запрашэнні
+A full-screen program is running	Працуе поўнаэкранная праграма
+Dark	Цёмная
+Light	Светлая
+Alert from the program	Папярэджанне праграмы
+Green	Зялёны
+Cyan	Блакітны
+Red	Чырвоны
+Yellow	Жоўты
+Magenta	Пурпурны
+Orange	Аранжавы
+White	Белы
+BiDi mode: {which}	Рэжым BiDi: {which}
+Add “{token}” and connect	Дадаць «{token}» і злучыцца
+Telnet to {token}	Telnet да {token}
+Upload “{path}”	Запампаваць «{path}»
+Name the tab “{name}”	Назваць укладку «{name}»
+Name the group “{name}”	Назваць групу «{name}»
+Move tab to “{label}”	Перамясціць укладку ў «{label}»
+ — goes to {n} panes	 — ідзе ў панэлі: {n}
+“{name}” already uses this shortcut	«{name}» ужо выкарыстоўвае гэта спалучэнне
+{n} results · Enter run · ↑↓ move · Esc close	Вынікі: {n} · Enter запусціць · ↑↓ рухацца · Esc закрыць
+Paste {lines} ({chars})?	Уставіць радкі: {lines} (сімвалы: {chars})?
+Pane {n}	Панэль {n}
+“{cmd}” is still running — close the pane?	«{cmd}» яшчэ працуе — закрыць панэль?
+{n} command(s) still running — close the tab?	Запушчана каманд: {n} — закрыць укладку?
+{n} command(s) still running — close Bayan?	Запушчана каманд: {n} — закрыць Bayan?
+exit code {n}	код выхаду {n}
+no exit code	няма кода выхаду
+… {n} earlier lines	… папярэднія радкі: {n}
+The file changed and needs approval again.	Файл змяніўся, і яго трэба ўхваліць зноў.
+Lua scripts and plugins are off because this window runs as administrator.	Скрыпты і плагіны Lua выключаны, бо гэта акно працуе ад імя адміністратара.
+The script went over its time or instruction limit.	Скрыпт перавысіў ліміт часу або інструкцый.
+The script went over its memory limit.	Скрыпт перавысіў ліміт памяці.
+The script has a syntax error.	У скрыпце сінтаксічная памылка.
+A symbolic link will not be run.	Сімвалічная спасылка не запускаецца.
+The script could not run. Details are in lua.log.	Не ўдалося запусціць скрыпт. Падрабязнасці ў lua.log.
+Open Bayan here	Адкрыць Bayan тут
+More commands…	Больш каманд…
+Open the session file	Адкрыць файл сеанса
+More settings	Больш налад
+Fewer settings	Менш налад
+All tabs	Усе ўкладкі
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Вітаем у Bayan. Правы клік для меню · Ctrl+Shift+P для ўсіх каманд · ⚙ для налад

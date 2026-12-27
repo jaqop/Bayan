@@ -1,0 +1,353 @@
+# English<TAB>zu. One line per string; see src/lang.rs.
+off	kuvaliwe
+alt screen	isikrini esihlukile
+full	okugcwele
+scrollback for new panes	umlando wamaphaneli amasha
+shell for new tabs	igobolondo lamathebhu amasha
+restore tabs on next launch	ukubuyisela amathebhu ekuqaleni okulandelayo
+plugins after restart	ama-plugin ngemva kokuqala kabusha
+kitty keyboard protocol for new panes	iphrothokholi yekhibhodi ye-kitty yamaphaneli amasha
+Takes effect later:	Kuzosebenza kamuva:
+Could not read settings; keeping the last good ones	Izilungiselelo azifundekanga; kugcinwe zokugcina ezilungile
+Copy mode: v select · y copy · Esc exit	Imodi yokukopisha: v khetha · y kopisha · Esc phuma
+Administrator	Umlawuli
+Administrator window	Iwindi lomlawuli
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Ama-plugin, iseshini elondoloziwe, itimu yomyalezo, negobolondo nomhleli omisiwe akusetshenziswa. Isikhethi somyalezo asitholakali.
+The prompt picker is not available in an administrator window.	Isikhethi somyalezo asitholakali ewindini lomlawuli.
+Group	Iqembu
+Minimize	Nciphisa
+Maximize	Khulisa
+Close	Vala
+Previous tab	Ithebhu edlule
+Next tab	Ithebhu elandelayo
+New tab	Ithebhu entsha
+Shell menu	Imenyu yamagobolondo
+Settings	Izilungiselelo
+Auto	Okuzenzakalelayo
+Default	Okumisiwe
+New window	Iwindi elisha
+Run as administrator	Qalisa njengomlawuli
+Close pane	Vala iphaneli
+Search	Sesha
+Copy selection	Kopisha okukhethiwe
+Select All	Khetha konke
+Paste	Namathisela
+Split: side by side	Hlukanisa: eceleni kwelinye
+Pane below	Iphaneli ngezansi
+Agent cockpit	Ideshibhodi yama-ejenti
+Previous command	Umyalo odlule
+Next command	Umyalo olandelayo
+Claude mode	Imodi ye-Claude
+BiDi mode	Imodi ye-BiDi
+Reset keyboard	Setha kabusha ikhibhodi
+Rename tab	Qamba kabusha ithebhu
+Type to all panes	Bhala kuwo wonke amaphaneli
+Zoom pane	Khulisa iphaneli
+Equalize pane sizes	Linganisa amaphaneli
+Copy last output	Kopisha okuphumayo kokugcina
+Pause output	Misa okwesikhashana okuphumayo
+Open Quickly	Ukuvula okusheshayo
+Search all tabs	Sesha kuwo wonke amathebhu
+New group	Iqembu elisha
+Next group	Iqembu elilandelayo
+Previous group	Iqembu elidlule
+Copy mode	Imodi yokukopisha
+Search regular expression	Sesha nge-regex
+Copy clean	Kopisha ngaphandle kwefomethi
+Export pane history	Thekelisa umlando wephaneli
+Export history with timestamps	Thekelisa umlando nezikhathi
+Full screen	Isikrini esigcwele
+Clear scrollback	Sula umlando
+Reset terminal modes	Setha kabusha izimodi zetheminali
+Duplicate tab	Phinda ithebhu
+Move tab left	Hambisa ithebhu kwesobunxele
+Move tab right	Hambisa ithebhu kwesokudla
+Hint jump	Iya kusixhumanisi
+Open links and files from a non-administrator window	Vula izixhumanisi namafayela ewindini elingenawo amalungelo omlawuli
+Scheme not allowed	Uhlelo alugunyaziwe
+Contains control characters	Kunezinhlamvu zokulawula
+Link is over the limit	Isixhumanisi side kakhulu
+Empty link	Isixhumanisi asinalutho
+File path not accepted	Indlela yefayela ayamukelwanga
+Could not open the editor	Umhleli akavulekanga
+File not found	Ifayela alitholakalanga
+File is not on a local disk	Ifayela alikho kudiski yendawo
+Check the host	Hlola umsingathi
+Check before opening	Hlola ngaphambi kokuvula
+Link refused	Isixhumanisi senqatshiwe
+Enter opens · Esc closes	Enter iyavula · Esc iyavala
+Enter closes · Esc closes	Enter iyavala · Esc iyavala
+Run a Lua script	Qalisa iskripthi se-Lua
+bytes	amabhayithi
+invalid pattern	iphethini engalungile
+no matches	akukho okufanayo
+Session file was corrupt; backed up and started fresh	Ifayela leseshini belonakele; kugcinwe ikhophi kwaqalwa kabusha
+Unzoom pane	Buyisela usayizi wephaneli
+Stop typing to all panes	Yeka ukubhala kuwo wonke amaphaneli
+New tab with shell…	Ithebhu entsha enegobolondo…
+default	okumisiwe
+SSH identity	Ubunikazi be-SSH
+SSH identity…	Ubunikazi be-SSH…
+current	kwamanje
+no key pairs in ~/.ssh	Awekho amapheya okhiye ku-~/.ssh
+Default identity (agent / config)	Ubunikazi obumisiwe (i-ejenti / ukulungiselela)
+Open ~/.ssh/config — add a Host line	Vula ~/.ssh/config — engeza umugqa we-Host
+Open config.json — the ssh_hosts list	Vula config.json — uhlu lwe-ssh_hosts
+Add a host now… — saved to config.json	Engeza umsingathi manje… — kulondolozwa ku-config.json
+Back to the folder name	Buyela egameni lefolda
+Back to the group number	Buyela enombolweni yeqembu
+Move tab to a new group	Hambisa ithebhu eqenjini elisha
+Rename group	Qamba kabusha iqembu
+Plugin	I-plugin
+Snippets	Izingcezu zombhalo
+Browse files (SFTP)	Phequlula amafayela (SFTP)
+Port forwards	Ukudlulisa izimbobo
+A plugin wants to type text	I-plugin ifuna ukubhala umbhalo
+Clipboard is empty — copy some text first	Ibhodi yokunamathisela ayinalutho — qala ukopishe umbhalo
+Pinned tab	Ithebhu ephiniwe
+Pinned command	Umyalo ophiniwe
+Insert Claude command — claude	Faka umyalo we-Claude — claude
+Continue Claude conversation — claude --continue	Qhubeka nengxoxo ye-Claude — claude --continue
+Copy	Kopisha
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Ifayela lezilungiselelo lishintshe inani elihlelwe kuphaneli; manje kusebenza inani lefayela.
+Home	Ifolda yasekhaya
+Transparency	Ukubonakala ngale
+Transparency applies after restart	Ukubonakala ngale kusebenza ngemva kokuqala kabusha
+Notifications on	Izaziso zivuliwe
+This is how a finished-command notification looks	Isaziso somyalo oqediwe sibukeka kanje
+No local folder to search	Ayikho ifolda yendawo yokusesha
+Open a pane in a folder first	Qala uvule iphaneli kufolda
+Could not start the search	Ukusesha akuqalanga
+No matches	Akukho okufanayo
+Searching…	Iyasesha…
+More matches — narrow the search	Kunemiphumela eminingi — nciphisa ukusesha
+Paste history	Umlando wokunamathisela
+Paste transform	Guqula bese unamathisela
+Search project files	Sesha emafayeleni ephrojekthi
+Saved layouts	Izakhiwo ezilondoloziwe
+Telnet connect…	Uxhumo lwe-Telnet…
+Open folder	Vula ifolda
+History	Umlando
+Save as	Londoloza njenge
+Could not start the shell	Igobolondo aliqalanga
+Insert a snippet from the palette	Faka ucezu olusuka kuphalethi
+Insert from paste history	Faka okusuka emlandweni wokunamathisela
+Insert a command from the palette	Faka umyalo osuka kuphalethi
+Could not open a new window	Iwindi elisha alivulekanga
+A shortcut needs Ctrl, Alt or an F key	Isinqamuleli sidinga u-Ctrl, Alt noma ukhiye we-F
+Settings are not saved from an administrator window.	Izilungiselelo azilondolozwa ewindini lomlawuli.
+Could not save settings	Izilungiselelo azilondolozwanga
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Lungisa config.json. I-Bayan igcina izilungiselelo zokugcina ezilungile futhi izolayisha ifayela kabusha uma selilungile.
+Could not load settings	Izilungiselelo azilayishwanga
+idle	akwenzi lutho
+panes	iphaneli
+No saved snippets	Azikho izingcezu ezilondoloziwe
+Add a snippet in config.json	Engeza ucezu ku-config.json
+No paste history yet	Awukho umlando wokunamathisela okwamanje
+Paste some text first and it is remembered here	Namathisela umbhalo uzokhunjulwa lapha
+Paste transform failed	Ukuguqula kuhlulekile
+No saved hosts	Abekho abasingathi abalondoloziwe
+Add a host in the SSH menu first	Qala wengeze umsingathi kumenyu ye-SSH
+That host name was rejected	Lelo gama lomsingathi lenqatshiwe
+The identity file is missing	Ifayela lobunikazi alikho
+…working	…iyasebenza
+.. (up)	.. (phezulu)
+Refresh	Vuselela
+Upload file…	Layisha ifayela…
+No local folder known	Ifolda yendawo ayaziwa
+Open a folder in the pane first	Qala uvule ifolda kuphaneli
+That file name was rejected	Lelo gama lefayela lenqatshiwe
+That file does not exist	Lelo fayela alikho
+Could not find the SFTP client	Iklayenti le-SFTP alitholakalanga
+The client comes from the system directory	Iklayenti livela kufolda yesistimu
+Timed out (30 s)	Isikhathi siphelile (30 s)
+Could not start the SFTP run	I-SFTP ayiqalanga
+The connection failed	Uxhumo luhlulekile
+SFTP failed	I-SFTP ihlulekile
+Downloaded	Kulandiwe
+Uploaded	Kulayishiwe
+That forward was rejected	Lokho kudlulisa kwenqatshiwe
+Could not find the OpenSSH client	Iklayenti le-OpenSSH alitholakalanga
+Could not start the forward	Ukudlulisa akuqalanga
+Edit forwards in config.json	Hlela ukudlulisa ku-config.json
+Could not find the home folder	Ifolda yasekhaya ayitholakalanga
+Could not create the SSH config file	Ifayela lokulungiselela i-SSH alidalekanga
+Could not locate the session file	Ifayela leseshini alitholakalanga
+Could not open the session file	Ifayela leseshini alivulekanga
+That identity path was rejected	Leyo ndlela yobunikazi yenqatshiwe
+Could not start the connection	Uxhumo aluqalanga
+No detached sessions	Awekho amaseshini ahlukanisiwe
+timeout	isikhathi siphelile
+Could not save the session	Iseshini ayilondolozwanga
+Command finished	Umyalo uqediwe
+Bayan — test notification (M19)	Bayan — isaziso sokuhlola (M19)
+Session	Iseshini
+Allow clipboard read?	Vumela ukufundwa kwebhodi yokunamathisela?
+History saved	Umlando ulondoloziwe
+Could not export history	Umlando awuthekeliswanga
+Send clipboard text to this pane once; it may reach a remote host.	Thumela umbhalo webhodi kule phaneli kanye; ungafinyelela kumsingathi okude.
+Clipboard too large	Ibhodi yokunamathisela inkulu kakhulu
+Limit is 64 KiB; nothing was sent.	Umkhawulo u-64 KiB; akukho okuthunyelwe.
+ — scroll to the end	 — skrolela ekugcineni
+Could not approve the script	Iskripthi asigunyazwanga
+Lua did not run	I-Lua ayisebenzanga
+The connection dropped	Uxhumo lunqamukile
+Delete	Susa
+Save current layout…	Londoloza isakhiwo samanje…
+Edit before sending	Hlela ngaphambi kokuthumela
+Enter send · Esc back · Shift+Enter new line	Enter thumela · Esc emuva · Shift+Enter umugqa omusha
+Run this Lua script?	Qalisa lesi skripthi se-Lua?
+Reconnect SSH?	Xhuma i-SSH kabusha?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter qinisekisa · Esc khansela · Ctrl+E hlela
+Bayan — trigger	Bayan — isibangeli
+Forward ended	Ukudlulisa kuphelile
+Could not send input	Okufakiwe akuthunyelwanga
+Bayan — alert	Bayan — isexwayiso
+Reconnecting	Iyaxhuma kabusha
+No editor under Program Files	Akekho umhleli ku-Program Files
+Bayan could not run	I-Bayan ayiqalanga
+Control API	Isixhumi esibonakalayo sokulawula (Control API)
+Detach session	Hlukanisa iseshini
+Reconnect	Xhuma kabusha
+End session	Qeda iseshini
+Base64 encode	Bhala ngekhodi ye-Base64
+Base64 decode	Qaqa i-Base64
+PowerShell single-quote	Izimpawu zokucaphuna ezingazodwa ze-PowerShell
+POSIX single-quote	Izimpawu zokucaphuna ezingazodwa ze-POSIX
+JSON string escape	Guqula ibe umbhalo we-JSON
+Invalid Base64 text	Umbhalo we-Base64 ongalungile
+The decoded bytes are not UTF-8 text	Amabhayithi aqaqiwe awawona umbhalo we-UTF-8
+Appearance	Ukubukeka
+Behavior	Ukuziphatha
+Notifications	Izaziso
+System	Isistimu
+Theme	Itimu
+Font	Ifonti
+Font size	Usayizi wefonti
+Arabic font	Ifonti yesi-Arabhu
+Cursor	Ikhesa
+Cursor blink	Ukucwayiza kwekhesa
+Scrollback (new tabs)	Umlando (amathebhu amasha)
+Padding	Isikhala sangaphakathi
+Window opacity	Ukufiphala kwewindi
+Copy on select	Kopisha lapho ukhetha
+Ligatures	Izinhlamvu ezihlanganisiwe
+Bell	Insimbi
+Notify when commands finish	Azisa lapho imiyalo iphela
+Shell (new tabs)	Igobolondo (amathebhu amasha)
+Hide the bar with one tab	Fihla ibha uma kunethebhu eyodwa
+Confirm close while a command runs	Qinisekisa ukuvala umyalo usasebenza
+Scroll speed	Isivinini sokuskrola
+Trim trailing space on copy	Susa izikhala zokugcina lapho ukopisha
+Large-paste warn limit	Umkhawulo wesexwayiso sokunamathisela
+New tab position	Indawo yethebhu entsha
+Startup mode	Imodi yokuqala
+Always on top	Phezulu njalo
+Dim inactive panes	Fiphaza amaphaneli angasebenzi
+Cursor thickness	Ukujiya kwekhesa
+Cursor color	Umbala wekhesa
+Unfocused cursor	Ikhesa engagxilisiwe
+Pane border thickness	Ukujiya komngcele wephaneli
+Startup directory	Ifolda yokuqala
+Middle-click paste	Namathisela ngenkinobho ephakathi
+Hide mouse while typing	Fihla igundane lapho uthayipha
+Bold as bright	Okugqamile ngemibala ekhanyayo
+Minimum contrast	Ukugqama okuncane
+Alt-screen scroll	Ukuskrola esikrinini esihlukile
+Focus follows mouse	Ukugxila kulandela igundane
+Startup columns	Amakholomu ekuqaleni
+Startup rows	Imigqa ekuqaleni
+Tab title	Isihloko sethebhu
+Line height	Ukuphakama komugqa
+Bold weight	Ukujiya kokugqamile
+Digit shaping	Ukuma kwezinombolo
+System theme	Itimu yesistimu
+No results · Esc close	Ayikho imiphumela · Esc vala
+End	Ekugcineni
+After current	Ngemva kweyamanje
+Normal	Okuvamile
+Maximized	Okukhulisiwe
+Fullscreen	Isikrini esigcwele
+None	Lutho
+Hollow	Okungenalutho
+Folder	Ifolda
+Command	Umyalo
+Shell	Igobolondo
+Arabic	Isi-Arabhu
+Context	Umongo
+Shortcuts	Izinqamuleli
+Search settings…	Sesha izilungiselelo…
+Silent	Thulile
+Sound	Umsindo
+Alert	Isexwayiso
+Click to change · Esc closes	Chofoza ukuze ushintshe · Esc iyavala
+Search…	Sesha…
+Press the new shortcut…	Cindezela isinqamuleli esisha…
+Enter change · Delete default · Esc close	Enter shintsha · Delete okumisiwe · Esc vala
+Command palette	Iphalethi yemiyalo
+Search for a command or shell…	Sesha umyalo noma igobolondo…
+Prompt style — live preview	Isitayela somyalezo — ukubuka bukhoma
+(could not render)	(akubonisekanga)
+Enter apply · ↑↓ move · Esc close	Enter sebenzisa · ↑↓ hamba · Esc vala
+Closing stops the running commands.	Ukuvala kumisa imiyalo esebenzayo.
+Close · Enter	Vala · Enter
+Keep · Esc	Gcina · Esc
+Enter or Esc closes	Enter noma Esc iyavala
+Enter confirm   ·   Esc cancel	Enter qinisekisa   ·   Esc khansela
+Tabs	Amathebhu
+Pane	Iphaneli
+Menu	Imenyu
+New output	Okuphumayo okusha
+Confirm paste	Qinisekisa ukunamathisela
+Command failed	Umyalo uhlulekile
+Command ended	Umyalo uphelile
+Long output; review the document to read it	Okuphumayo okude; kufunde kudokhumenti
+PowerShell (fast)	PowerShell (okusheshayo)
+Open SSH	Vula i-SSH
+Contains Enter	Kune-Enter
+Contains Enter and control characters	Kune-Enter nezinhlamvu zokulawula
+Text is over the limit	Umbhalo udlula umkhawulo
+Not at the prompt	Akukho emyalezweni
+A full-screen program is running	Kusebenza uhlelo lwesikrini esigcwele
+Dark	Okumnyama
+Light	Okukhanyayo
+Alert from the program	Isexwayiso sohlelo
+Green	Okuluhlaza
+Cyan	Isiyani
+Red	Okubomvu
+Yellow	Okuphuzi
+Magenta	Imajenta
+Orange	Okuwolintshi
+White	Okumhlophe
+BiDi mode: {which}	Imodi ye-BiDi: {which}
+Add “{token}” and connect	Engeza “{token}” bese uxhuma
+Telnet to {token}	Telnet ku-{token}
+Upload “{path}”	Layisha “{path}”
+Name the tab “{name}”	Qamba ithebhu “{name}”
+Name the group “{name}”	Qamba iqembu “{name}”
+Move tab to “{label}”	Hambisa ithebhu ku-“{label}”
+ — goes to {n} panes	 — iya kumaphaneli angu-{n}
+“{name}” already uses this shortcut	“{name}” isivele isebenzisa lesi sinqamuleli
+{n} results · Enter run · ↑↓ move · Esc close	Imiphumela engu-{n} · Enter qalisa · ↑↓ hamba · Esc vala
+Paste {lines} ({chars})?	Namathisela imigqa engu-{lines} (izinhlamvu ezingu-{chars})?
+Pane {n}	Iphaneli {n}
+“{cmd}” is still running — close the pane?	“{cmd}” isasebenza — vala iphaneli?
+{n} command(s) still running — close the tab?	Imiyalo engu-{n} isasebenza — vala ithebhu?
+{n} command(s) still running — close Bayan?	Imiyalo engu-{n} isasebenza — vala i-Bayan?
+exit code {n}	ikhodi yokuphuma {n}
+no exit code	ayikho ikhodi yokuphuma
+… {n} earlier lines	… imigqa engu-{n} edlule
+The file changed and needs approval again.	Ifayela lishintshile futhi lidinga ukugunyazwa kabusha.
+Lua scripts and plugins are off because this window runs as administrator.	Izikripthi nama-plugin e-Lua kuvaliwe ngoba leli windi lisebenza njengomlawuli.
+The script went over its time or instruction limit.	Iskripthi sidlule umkhawulo wesikhathi noma wemiyalelo.
+The script went over its memory limit.	Iskripthi sidlule umkhawulo wememori.
+The script has a syntax error.	Iskripthi sinephutha lesintaksi.
+A symbolic link will not be run.	Isixhumanisi esingumfanekiso ngeke siqaliswe.
+The script could not run. Details are in lua.log.	Iskripthi asiqalisekanga. Imininingwane iku-lua.log.
+Open Bayan here	Vula i-Bayan lapha
+More commands…	Eminye imiyalo…
+Open the session file	Vula ifayela leseshini
+More settings	Izilungiselelo eziningi
+Fewer settings	Izilungiselelo ezimbalwa
+All tabs	Wonke amathebhu
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Siyakwamukela ku-Bayan. Chofoza kwesokudla ukuze uthole imenyu · Ctrl+Shift+P imiyalo yonke · ⚙ izilungiselelo

@@ -1,0 +1,353 @@
+# English<TAB>hy. One line per string; see src/lang.rs.
+off	անջատված
+alt screen	այլընտրանքային էկրան
+full	լրիվ
+scrollback for new panes	նոր վահանակների պատմություն
+shell for new tabs	նոր ներդիրների թաղանթ
+restore tabs on next launch	ներդիրների վերականգնում հաջորդ մեկնարկին
+plugins after restart	պլագիններ վերագործարկումից հետո
+kitty keyboard protocol for new panes	kitty ստեղնաշարի արձանագրություն նոր վահանակների համար
+Takes effect later:	Ուժի մեջ կմտնի ավելի ուշ՝
+Could not read settings; keeping the last good ones	Հնարավոր չէ կարդալ կարգավորումները. պահպանվում են վերջին ճիշտերը
+Copy mode: v select · y copy · Esc exit	Պատճենման ռեժիմ՝ v ընտրել · y պատճենել · Esc դուրս գալ
+Administrator	Ադմինիստրատոր
+Administrator window	Ադմինիստրատորի պատուհան
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Պլագինները, պահված աշխատաշրջանը, հուշման թեման և նշված թաղանթն ու խմբագրիչը չեն օգտագործվում։ Հուշման ընտրիչը հասանելի չէ։
+The prompt picker is not available in an administrator window.	Հուշման ընտրիչը հասանելի չէ ադմինիստրատորի պատուհանում։
+Group	Խումբ
+Minimize	Ծալել
+Maximize	Մեծացնել
+Close	Փակել
+Previous tab	Նախորդ ներդիր
+Next tab	Հաջորդ ներդիր
+New tab	Նոր ներդիր
+Shell menu	Թաղանթների ցանկ
+Settings	Կարգավորումներ
+Auto	Ավտոմատ
+Default	Լռելյայն
+New window	Նոր պատուհան
+Run as administrator	Գործարկել որպես ադմինիստրատոր
+Close pane	Փակել վահանակը
+Search	Որոնել
+Copy selection	Պատճենել ընտրվածը
+Select All	Ընտրել բոլորը
+Paste	Տեղադրել
+Split: side by side	Բաժանել՝ կողք կողքի
+Pane below	Վահանակ ներքևում
+Agent cockpit	Գործակալների վահանակ
+Previous command	Նախորդ հրաման
+Next command	Հաջորդ հրաման
+Claude mode	Claude ռեժիմ
+BiDi mode	BiDi ռեժիմ
+Reset keyboard	Վերակայել ստեղնաշարը
+Rename tab	Վերանվանել ներդիրը
+Type to all panes	Գրել բոլոր վահանակներում
+Zoom pane	Մեծացնել վահանակը
+Equalize pane sizes	Հավասարեցնել վահանակները
+Copy last output	Պատճենել վերջին ելքը
+Pause output	Դադարեցնել ելքը
+Open Quickly	Արագ բացում
+Search all tabs	Որոնել բոլոր ներդիրներում
+New group	Նոր խումբ
+Next group	Հաջորդ խումբ
+Previous group	Նախորդ խումբ
+Copy mode	Պատճենման ռեժիմ
+Search regular expression	Որոնել կանոնավոր արտահայտություն
+Copy clean	Պատճենել առանց ձևաչափի
+Export pane history	Արտահանել վահանակի պատմությունը
+Export history with timestamps	Արտահանել պատմությունը ժամերով
+Full screen	Լիաէկրան
+Clear scrollback	Մաքրել պատմությունը
+Reset terminal modes	Վերակայել տերմինալի ռեժիմները
+Duplicate tab	Կրկնօրինակել ներդիրը
+Move tab left	Տեղափոխել ներդիրը ձախ
+Move tab right	Տեղափոխել ներդիրը աջ
+Hint jump	Անցնել հղմանը
+Open links and files from a non-administrator window	Հղումներն ու ֆայլերը բացեք առանց ադմինիստրատորի իրավունքների պատուհանից
+Scheme not allowed	Չթույլատրված սխեմա
+Contains control characters	Պարունակում է կառավարման նիշեր
+Link is over the limit	Հղումը չափազանց երկար է
+Empty link	Դատարկ հղում
+File path not accepted	Ֆայլի ուղին չի ընդունվել
+Could not open the editor	Հնարավոր չէ բացել խմբագրիչը
+File not found	Ֆայլը չի գտնվել
+File is not on a local disk	Ֆայլը տեղային սկավառակի վրա չէ
+Check the host	Ստուգեք հոսթը
+Check before opening	Ստուգեք նախքան բացելը
+Link refused	Հղումը մերժվեց
+Enter opens · Esc closes	Enter բացում է · Esc փակում է
+Enter closes · Esc closes	Enter փակում է · Esc փակում է
+Run a Lua script	Գործարկել Lua սկրիպտ
+bytes	բայթ
+invalid pattern	անվավեր ձևանմուշ
+no matches	համընկնումներ չկան
+Session file was corrupt; backed up and started fresh	Աշխատաշրջանի ֆայլը վնասված էր. պահվեց պատճենը և սկսվեց նորից
+Unzoom pane	Վերականգնել վահանակի չափը
+Stop typing to all panes	Դադարեցնել գրելը բոլոր վահանակներում
+New tab with shell…	Նոր ներդիր այս թաղանթով…
+default	լռելյայն
+SSH identity	SSH ինքնություն
+SSH identity…	SSH ինքնություն…
+current	ընթացիկ
+no key pairs in ~/.ssh	~/.ssh պանակում բանալիների զույգեր չկան
+Default identity (agent / config)	Լռելյայն ինքնություն (գործակալ / կազմաձև)
+Open ~/.ssh/config — add a Host line	Բացել ~/.ssh/config — ավելացրեք Host տող
+Open config.json — the ssh_hosts list	Բացել config.json — ssh_hosts ցանկը
+Add a host now… — saved to config.json	Ավելացնել հոսթ հիմա… — պահվում է config.json ֆայլում
+Back to the folder name	Վերադառնալ պանակի անվանը
+Back to the group number	Վերադառնալ խմբի համարին
+Move tab to a new group	Տեղափոխել ներդիրը նոր խումբ
+Rename group	Վերանվանել խումբը
+Plugin	Պլագին
+Snippets	Տեքստի հատվածներ
+Browse files (SFTP)	Դիտել ֆայլերը (SFTP)
+Port forwards	Պորտերի վերահղումներ
+A plugin wants to type text	Պլագինն ուզում է տեքստ գրել
+Clipboard is empty — copy some text first	Սեղմատախտակը դատարկ է — նախ պատճենեք տեքստ
+Pinned tab	Ամրացված ներդիր
+Pinned command	Ամրացված հրաման
+Insert Claude command — claude	Տեղադրել Claude հրամանը — claude
+Continue Claude conversation — claude --continue	Շարունակել Claude զրույցը — claude --continue
+Copy	Պատճենել
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Կարգավորումների ֆայլը փոխեց վահանակում խմբագրված արժեքը. այժմ գործում է ֆայլի արժեքը։
+Home	Տնային պանակ
+Transparency	Թափանցիկություն
+Transparency applies after restart	Թափանցիկությունը կիրառվում է վերագործարկումից հետո
+Notifications on	Ծանուցումները միացված են
+This is how a finished-command notification looks	Ավարտված հրամանի ծանուցումն այսպիսին է
+No local folder to search	Որոնելու տեղային պանակ չկա
+Open a pane in a folder first	Նախ վահանակ բացեք որևէ պանակում
+Could not start the search	Հնարավոր չէ սկսել որոնումը
+No matches	Համընկնումներ չկան
+Searching…	Որոնում է…
+More matches — narrow the search	Կան այլ համընկնումներ — նեղացրեք որոնումը
+Paste history	Տեղադրումների պատմություն
+Paste transform	Փոխակերպել և տեղադրել
+Search project files	Որոնել նախագծի ֆայլերում
+Saved layouts	Պահված դասավորություններ
+Telnet connect…	Telnet կապ…
+Open folder	Բացել պանակը
+History	Պատմություն
+Save as	Պահել որպես
+Could not start the shell	Հնարավոր չէ գործարկել թաղանթը
+Insert a snippet from the palette	Տեղադրել հատված ներկապնակից
+Insert from paste history	Տեղադրել տեղադրումների պատմությունից
+Insert a command from the palette	Տեղադրել հրաման ներկապնակից
+Could not open a new window	Հնարավոր չէ բացել նոր պատուհան
+A shortcut needs Ctrl, Alt or an F key	Դյուրանցմանը պետք է Ctrl, Alt կամ F ստեղն
+Settings are not saved from an administrator window.	Ադմինիստրատորի պատուհանից կարգավորումները չեն պահվում։
+Could not save settings	Հնարավոր չէ պահել կարգավորումները
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Ուղղեք config.json ֆայլը։ Bayan-ը պահում է վերջին ճիշտ կարգավորումները և կվերաբեռնի ֆայլը, երբ այն ճիշտ լինի։
+Could not load settings	Հնարավոր չէ բեռնել կարգավորումները
+idle	պարապ
+panes	վահանակ
+No saved snippets	Պահված հատվածներ չկան
+Add a snippet in config.json	Հատված ավելացրեք config.json ֆայլում
+No paste history yet	Տեղադրումների պատմություն դեռ չկա
+Paste some text first and it is remembered here	Տեղադրեք տեքստ, և այն կպահվի այստեղ
+Paste transform failed	Փոխակերպումը ձախողվեց
+No saved hosts	Պահված հոսթեր չկան
+Add a host in the SSH menu first	Նախ հոսթ ավելացրեք SSH ցանկում
+That host name was rejected	Այդ հոսթի անունը մերժվեց
+The identity file is missing	Ինքնության ֆայլը բացակայում է
+…working	…ընթացքում է
+.. (up)	.. (վեր)
+Refresh	Թարմացնել
+Upload file…	Վերբեռնել ֆայլ…
+No local folder known	Տեղային պանակն անհայտ է
+Open a folder in the pane first	Նախ պանակ բացեք վահանակում
+That file name was rejected	Այդ ֆայլի անունը մերժվեց
+That file does not exist	Այդ ֆայլը գոյություն չունի
+Could not find the SFTP client	SFTP հաճախորդը չի գտնվել
+The client comes from the system directory	Հաճախորդը վերցվում է համակարգային պանակից
+Timed out (30 s)	Ժամանակը սպառվեց (30 վ)
+Could not start the SFTP run	Հնարավոր չէ գործարկել SFTP
+The connection failed	Կապը ձախողվեց
+SFTP failed	SFTP ձախողվեց
+Downloaded	Ներբեռնվեց
+Uploaded	Վերբեռնվեց
+That forward was rejected	Այդ վերահղումը մերժվեց
+Could not find the OpenSSH client	OpenSSH հաճախորդը չի գտնվել
+Could not start the forward	Հնարավոր չէ սկսել վերահղումը
+Edit forwards in config.json	Վերահղումները խմբագրեք config.json ֆայլում
+Could not find the home folder	Տնային պանակը չի գտնվել
+Could not create the SSH config file	Հնարավոր չէ ստեղծել SSH կազմաձևի ֆայլը
+Could not locate the session file	Աշխատաշրջանի ֆայլը չի գտնվել
+Could not open the session file	Հնարավոր չէ բացել աշխատաշրջանի ֆայլը
+That identity path was rejected	Ինքնության այդ ուղին մերժվեց
+Could not start the connection	Հնարավոր չէ սկսել կապը
+No detached sessions	Անջատված աշխատաշրջաններ չկան
+timeout	ժամանակը սպառվեց
+Could not save the session	Հնարավոր չէ պահել աշխատաշրջանը
+Command finished	Հրամանն ավարտվեց
+Bayan — test notification (M19)	Bayan — փորձնական ծանուցում (M19)
+Session	Աշխատաշրջան
+Allow clipboard read?	Թույլատրե՞լ սեղմատախտակի ընթերցումը
+History saved	Պատմությունը պահվեց
+Could not export history	Հնարավոր չէ արտահանել պատմությունը
+Send clipboard text to this pane once; it may reach a remote host.	Մեկ անգամ ուղարկել սեղմատախտակի տեքստն այս վահանակին. այն կարող է հասնել հեռավոր հոսթի։
+Clipboard too large	Սեղմատախտակը չափազանց մեծ է
+Limit is 64 KiB; nothing was sent.	Սահմանը 64 KiB է. ոչինչ չի ուղարկվել։
+ — scroll to the end	 — ոլորեք մինչև վերջ
+Could not approve the script	Հնարավոր չէ հաստատել սկրիպտը
+Lua did not run	Lua-ն չի գործարկվել
+The connection dropped	Կապն ընդհատվեց
+Delete	Ջնջել
+Save current layout…	Պահել ընթացիկ դասավորությունը…
+Edit before sending	Խմբագրել նախքան ուղարկելը
+Enter send · Esc back · Shift+Enter new line	Enter ուղարկել · Esc հետ · Shift+Enter նոր տող
+Run this Lua script?	Գործարկե՞լ այս Lua սկրիպտը
+Reconnect SSH?	Վերամիացնե՞լ SSH-ը
+Enter confirm · Esc cancel · Ctrl+E edit	Enter հաստատել · Esc չեղարկել · Ctrl+E խմբագրել
+Bayan — trigger	Bayan — գործարկիչ
+Forward ended	Վերահղումն ավարտվեց
+Could not send input	Հնարավոր չէ ուղարկել մուտքը
+Bayan — alert	Bayan — զգուշացում
+Reconnecting	Վերամիանում է
+No editor under Program Files	Program Files պանակում խմբագրիչ չկա
+Bayan could not run	Հնարավոր չէ գործարկել Bayan-ը
+Control API	Կառավարման միջերես (Control API)
+Detach session	Անջատել աշխատաշրջանը
+Reconnect	Վերամիանալ
+End session	Ավարտել աշխատաշրջանը
+Base64 encode	Կոդավորել Base64-ով
+Base64 decode	Ապակոդավորել Base64-ը
+PowerShell single-quote	PowerShell միակի չակերտներ
+POSIX single-quote	POSIX միակի չակերտներ
+JSON string escape	Վերածել JSON տողի
+Invalid Base64 text	Անվավեր Base64 տեքստ
+The decoded bytes are not UTF-8 text	Ապակոդավորված բայթերը UTF-8 տեքստ չեն
+Appearance	Տեսք
+Behavior	Վարք
+Notifications	Ծանուցումներ
+System	Համակարգ
+Theme	Թեմա
+Font	Տառատեսակ
+Font size	Տառաչափ
+Arabic font	Արաբերեն տառատեսակ
+Cursor	Նշորդ
+Cursor blink	Նշորդի թարթում
+Scrollback (new tabs)	Պատմություն (նոր ներդիրներ)
+Padding	Ներքին լուսանցք
+Window opacity	Պատուհանի անթափանցություն
+Copy on select	Պատճենել ընտրելիս
+Ligatures	Կցագրեր
+Bell	Զանգ
+Notify when commands finish	Ծանուցել, երբ հրամաններն ավարտվեն
+Shell (new tabs)	Թաղանթ (նոր ներդիրներ)
+Hide the bar with one tab	Թաքցնել գոտին մեկ ներդիրի դեպքում
+Confirm close while a command runs	Հաստատել փակումը հրամանի ընթացքում
+Scroll speed	Ոլորման արագություն
+Trim trailing space on copy	Պատճենելիս հեռացնել վերջի բացատները
+Large-paste warn limit	Տեղադրման զգուշացման շեմ
+New tab position	Նոր ներդիրի տեղը
+Startup mode	Մեկնարկի ռեժիմ
+Always on top	Միշտ վերևում
+Dim inactive panes	Մթնեցնել ոչ ակտիվ վահանակները
+Cursor thickness	Նշորդի հաստություն
+Cursor color	Նշորդի գույն
+Unfocused cursor	Նշորդն առանց ֆոկուսի
+Pane border thickness	Վահանակի եզրի հաստություն
+Startup directory	Սկզբնական պանակ
+Middle-click paste	Տեղադրել միջին կոճակով
+Hide mouse while typing	Թաքցնել մկնիկը գրելիս
+Bold as bright	Թավը՝ վառ գույներով
+Minimum contrast	Նվազագույն կոնտրաստ
+Alt-screen scroll	Ոլորում այլընտրանքային էկրանում
+Focus follows mouse	Ֆոկուսը հետևում է մկնիկին
+Startup columns	Սյունակներ մեկնարկին
+Startup rows	Տողեր մեկնարկին
+Tab title	Ներդիրի վերնագիր
+Line height	Տողի բարձրություն
+Bold weight	Թավի հաստություն
+Digit shaping	Թվանշանների ձև
+System theme	Համակարգի թեմա
+No results · Esc close	Արդյունքներ չկան · Esc փակել
+End	Վերջում
+After current	Ընթացիկից հետո
+Normal	Սովորական
+Maximized	Մեծացված
+Fullscreen	Լիաէկրան
+None	Չկա
+Hollow	Սնամեջ
+Folder	Պանակ
+Command	Հրաման
+Shell	Թաղանթ
+Arabic	Արաբական
+Context	Համատեքստ
+Shortcuts	Դյուրանցումներ
+Search settings…	Որոնել կարգավորումներում…
+Silent	Լուռ
+Sound	Ձայն
+Alert	Զգուշացում
+Click to change · Esc closes	Սեղմեք՝ փոխելու համար · Esc փակում է
+Search…	Որոնել…
+Press the new shortcut…	Սեղմեք նոր դյուրանցումը…
+Enter change · Delete default · Esc close	Enter փոխել · Delete լռելյայն · Esc փակել
+Command palette	Հրամանների ներկապնակ
+Search for a command or shell…	Որոնեք հրաման կամ թաղանթ…
+Prompt style — live preview	Հուշման ոճ — ուղիղ նախադիտում
+(could not render)	(հնարավոր չէ ցուցադրել)
+Enter apply · ↑↓ move · Esc close	Enter կիրառել · ↑↓ շարժվել · Esc փակել
+Closing stops the running commands.	Փակելը կանգնեցնում է ընթացող հրամանները։
+Close · Enter	Փակել · Enter
+Keep · Esc	Պահել · Esc
+Enter or Esc closes	Enter կամ Esc փակում է
+Enter confirm   ·   Esc cancel	Enter հաստատել   ·   Esc չեղարկել
+Tabs	Ներդիրներ
+Pane	Վահանակ
+Menu	Ցանկ
+New output	Նոր ելք
+Confirm paste	Հաստատել տեղադրումը
+Command failed	Հրամանը ձախողվեց
+Command ended	Հրամանն ավարտվեց
+Long output; review the document to read it	Երկար ելք. կարդացեք այն փաստաթղթում
+PowerShell (fast)	PowerShell (արագ)
+Open SSH	Բացել SSH
+Contains Enter	Պարունակում է Enter
+Contains Enter and control characters	Պարունակում է Enter և կառավարման նիշեր
+Text is over the limit	Տեքստը գերազանցում է սահմանը
+Not at the prompt	Հուշման տողում չէ
+A full-screen program is running	Աշխատում է լիաէկրան ծրագիր
+Dark	Մուգ
+Light	Բաց
+Alert from the program	Ծրագրի զգուշացում
+Green	Կանաչ
+Cyan	Երկնագույն
+Red	Կարմիր
+Yellow	Դեղին
+Magenta	Մանուշակագույն
+Orange	Նարնջագույն
+White	Սպիտակ
+BiDi mode: {which}	BiDi ռեժիմ՝ {which}
+Add “{token}” and connect	Ավելացնել «{token}» և միանալ
+Telnet to {token}	Telnet դեպի {token}
+Upload “{path}”	Վերբեռնել «{path}»
+Name the tab “{name}”	Անվանել ներդիրը «{name}»
+Name the group “{name}”	Անվանել խումբը «{name}»
+Move tab to “{label}”	Տեղափոխել ներդիրը «{label}»
+ — goes to {n} panes	 — գնում է {n} վահանակ
+“{name}” already uses this shortcut	«{name}» արդեն օգտագործում է այս դյուրանցումը
+{n} results · Enter run · ↑↓ move · Esc close	{n} արդյունք · Enter գործարկել · ↑↓ շարժվել · Esc փակել
+Paste {lines} ({chars})?	Տեղադրե՞լ {lines} տող ({chars} նիշ)
+Pane {n}	Վահանակ {n}
+“{cmd}” is still running — close the pane?	«{cmd}» դեռ ընթացքում է — փակե՞լ վահանակը
+{n} command(s) still running — close the tab?	{n} հրաման դեռ ընթացքում է — փակե՞լ ներդիրը
+{n} command(s) still running — close Bayan?	{n} հրաման դեռ ընթացքում է — փակե՞լ Bayan-ը
+exit code {n}	ելքի կոդ {n}
+no exit code	ելքի կոդ չկա
+… {n} earlier lines	… {n} նախորդ տող
+The file changed and needs approval again.	Ֆայլը փոխվել է և կրկին հաստատման կարիք ունի։
+Lua scripts and plugins are off because this window runs as administrator.	Lua սկրիպտներն ու պլագիններն անջատված են, քանի որ պատուհանն աշխատում է որպես ադմինիստրատոր։
+The script went over its time or instruction limit.	Սկրիպտը գերազանցեց ժամանակի կամ հրահանգների սահմանը։
+The script went over its memory limit.	Սկրիպտը գերազանցեց հիշողության սահմանը։
+The script has a syntax error.	Սկրիպտում շարահյուսական սխալ կա։
+A symbolic link will not be run.	Խորհրդանշական հղումը չի գործարկվի։
+The script could not run. Details are in lua.log.	Հնարավոր չէ գործարկել սկրիպտը։ Մանրամասները lua.log ֆայլում են։
+Open Bayan here	Բացել Bayan-ն այստեղ
+More commands…	Այլ հրամաններ…
+Open the session file	Բացել աշխատաշրջանի ֆայլը
+More settings	Ավելի շատ կարգավորումներ
+Fewer settings	Ավելի քիչ կարգավորումներ
+All tabs	Բոլոր ներդիրները
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Բարի գալուստ Bayan։ Աջ կոճակը՝ ցանկի համար · Ctrl+Shift+P՝ բոլոր հրամանների · ⚙՝ կարգավորումների համար

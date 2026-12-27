@@ -279,6 +279,7 @@ dependencies = [
  "cosmic-text",
  "ignore",
  "image",
+ "memchr",
  "mlua",
  "notify",
  "notify-types",

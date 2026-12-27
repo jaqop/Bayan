@@ -1,0 +1,353 @@
+# English<TAB>lo. One line per string; see src/lang.rs.
+off	ປິດ
+alt screen	ໜ້າຈໍສຳຮອງ
+full	ເຕັມ
+scrollback for new panes	ປະຫວັດຂອງແຜງໃໝ່
+shell for new tabs	ເຊລຂອງແທັບໃໝ່
+restore tabs on next launch	ການກູ້ຄືນແທັບເມື່ອເປີດຄັ້ງຕໍ່ໄປ
+plugins after restart	ປລັກອິນຫຼັງເປີດໃໝ່
+kitty keyboard protocol for new panes	ໂປຣໂຕຄອນແປ້ນພິມ kitty ສຳລັບແຜງໃໝ່
+Takes effect later:	ຈະມີຜົນພາຍຫຼັງ:
+Could not read settings; keeping the last good ones	ອ່ານການຕັ້ງຄ່າບໍ່ໄດ້ ຍັງໃຊ້ຄ່າຫຼ້າສຸດທີ່ຖືກຕ້ອງ
+Copy mode: v select · y copy · Esc exit	ໂໝດສຳເນົາ: v ເລືອກ · y ສຳເນົາ · Esc ອອກ
+Administrator	ຜູ້ເບິ່ງແຍງລະບົບ
+Administrator window	ໜ້າຕ່າງຜູ້ເບິ່ງແຍງລະບົບ
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	ບໍ່ໃຊ້ປລັກອິນ ເຊສຊັນທີ່ບັນທຶກໄວ້ ທີມພຣອມ ແລະ ເຊລກັບໂປຣແກຣມແກ້ໄຂທີ່ຕັ້ງໄວ້. ຕົວເລືອກພຣອມໃຊ້ບໍ່ໄດ້.
+The prompt picker is not available in an administrator window.	ຕົວເລືອກພຣອມໃຊ້ບໍ່ໄດ້ໃນໜ້າຕ່າງຜູ້ເບິ່ງແຍງລະບົບ.
+Group	ກຸ່ມ
+Minimize	ຫຍໍ້ນ້ອຍສຸດ
+Maximize	ຂະຫຍາຍໃຫຍ່ສຸດ
+Close	ປິດ
+Previous tab	ແທັບກ່ອນໜ້າ
+Next tab	ແທັບຕໍ່ໄປ
+New tab	ແທັບໃໝ່
+Shell menu	ເມນູເຊລ
+Settings	ການຕັ້ງຄ່າ
+Auto	ອັດຕະໂນມັດ
+Default	ຄ່າເລີ່ມຕົ້ນ
+New window	ໜ້າຕ່າງໃໝ່
+Run as administrator	ເປີດໃນນາມຜູ້ເບິ່ງແຍງລະບົບ
+Close pane	ປິດແຜງ
+Search	ຄົ້ນຫາ
+Copy selection	ສຳເນົາສ່ວນທີ່ເລືອກ
+Select All	ເລືອກທັງໝົດ
+Paste	ວາງ
+Split: side by side	ແບ່ງ: ຄຽງຂ້າງກັນ
+Pane below	ແຜງດ້ານລຸ່ມ
+Agent cockpit	ແຜງຄວບຄຸມເອເຈນ
+Previous command	ຄຳສັ່ງກ່ອນໜ້າ
+Next command	ຄຳສັ່ງຕໍ່ໄປ
+Claude mode	ໂໝດ Claude
+BiDi mode	ໂໝດ BiDi
+Reset keyboard	ຣີເຊັດແປ້ນພິມ
+Rename tab	ປ່ຽນຊື່ແທັບ
+Type to all panes	ພິມໃສ່ທຸກແຜງ
+Zoom pane	ຂະຫຍາຍແຜງ
+Equalize pane sizes	ປັບແຜງໃຫ້ເທົ່າກັນ
+Copy last output	ສຳເນົາຜົນຫຼ້າສຸດ
+Pause output	ຢຸດຜົນຊົ່ວຄາວ
+Open Quickly	ເປີດດ່ວນ
+Search all tabs	ຄົ້ນຫາໃນທຸກແທັບ
+New group	ກຸ່ມໃໝ່
+Next group	ກຸ່ມຕໍ່ໄປ
+Previous group	ກຸ່ມກ່ອນໜ້າ
+Copy mode	ໂໝດສຳເນົາ
+Search regular expression	ຄົ້ນຫານິພົດປົກກະຕິ
+Copy clean	ສຳເນົາແບບບໍ່ມີຮູບແບບ
+Export pane history	ສົ່ງອອກປະຫວັດແຜງ
+Export history with timestamps	ສົ່ງອອກປະຫວັດພ້ອມເວລາ
+Full screen	ເຕັມໜ້າຈໍ
+Clear scrollback	ລ້າງປະຫວັດ
+Reset terminal modes	ຣີເຊັດໂໝດເທີມິນອນ
+Duplicate tab	ສຳເນົາແທັບ
+Move tab left	ຍ້າຍແທັບໄປຊ້າຍ
+Move tab right	ຍ້າຍແທັບໄປຂວາ
+Hint jump	ໄປຫາລິ້ງ
+Open links and files from a non-administrator window	ເປີດລິ້ງ ແລະ ໄຟລ໌ຈາກໜ້າຕ່າງທີ່ບໍ່ມີສິດຜູ້ເບິ່ງແຍງລະບົບ
+Scheme not allowed	ບໍ່ອະນຸຍາດສະກີມນີ້
+Contains control characters	ມີຕົວອັກສອນຄວບຄຸມ
+Link is over the limit	ລິ້ງຍາວເກີນໄປ
+Empty link	ລິ້ງຫວ່າງ
+File path not accepted	ບໍ່ຍອມຮັບເສັ້ນທາງໄຟລ໌
+Could not open the editor	ເປີດໂປຣແກຣມແກ້ໄຂບໍ່ໄດ້
+File not found	ບໍ່ພົບໄຟລ໌
+File is not on a local disk	ໄຟລ໌ບໍ່ໄດ້ຢູ່ໃນດິສກ໌ຂອງເຄື່ອງນີ້
+Check the host	ກວດສອບໂຮສ
+Check before opening	ກວດສອບກ່ອນເປີດ
+Link refused	ປະຕິເສດລິ້ງ
+Enter opens · Esc closes	Enter ເປີດ · Esc ປິດ
+Enter closes · Esc closes	Enter ປິດ · Esc ປິດ
+Run a Lua script	ເປີດໃຊ້ສະຄຣິບ Lua
+bytes	ໄບຕ໌
+invalid pattern	ຮູບແບບບໍ່ຖືກຕ້ອງ
+no matches	ບໍ່ພົບຜົນ
+Session file was corrupt; backed up and started fresh	ໄຟລ໌ເຊສຊັນເສຍຫາຍ; ເກັບສຳເນົາໄວ້ ແລະ ເລີ່ມໃໝ່
+Unzoom pane	ກູ້ຄືນຂະໜາດແຜງ
+Stop typing to all panes	ຢຸດພິມໃສ່ທຸກແຜງ
+New tab with shell…	ແທັບໃໝ່ດ້ວຍເຊລ…
+default	ຄ່າເລີ່ມຕົ້ນ
+SSH identity	ຂໍ້ມູນຕົວຕົນ SSH
+SSH identity…	ຂໍ້ມູນຕົວຕົນ SSH…
+current	ປັດຈຸບັນ
+no key pairs in ~/.ssh	ບໍ່ມີຄູ່ກະແຈໃນ ~/.ssh
+Default identity (agent / config)	ຂໍ້ມູນຕົວຕົນເລີ່ມຕົ້ນ (ເອເຈນ / ການຕັ້ງຄ່າ)
+Open ~/.ssh/config — add a Host line	ເປີດ ~/.ssh/config — ເພີ່ມແຖວ Host
+Open config.json — the ssh_hosts list	ເປີດ config.json — ລາຍການ ssh_hosts
+Add a host now… — saved to config.json	ເພີ່ມໂຮສດຽວນີ້… — ບັນທຶກໃນ config.json
+Back to the folder name	ກັບໄປໃຊ້ຊື່ໂຟນເດີ
+Back to the group number	ກັບໄປໃຊ້ເລກກຸ່ມ
+Move tab to a new group	ຍ້າຍແທັບໄປກຸ່ມໃໝ່
+Rename group	ປ່ຽນຊື່ກຸ່ມ
+Plugin	ປລັກອິນ
+Snippets	ຂໍ້ຄວາມສຳເລັດຮູບ
+Browse files (SFTP)	ເບິ່ງໄຟລ໌ (SFTP)
+Port forwards	ການສົ່ງຕໍ່ພອດ
+A plugin wants to type text	ປລັກອິນຕ້ອງການພິມຂໍ້ຄວາມ
+Clipboard is empty — copy some text first	ຄລິບບອດຫວ່າງ — ສຳເນົາຂໍ້ຄວາມກ່ອນ
+Pinned tab	ແທັບທີ່ປັກໝຸດ
+Pinned command	ຄຳສັ່ງທີ່ປັກໝຸດ
+Insert Claude command — claude	ໃສ່ຄຳສັ່ງ Claude — claude
+Continue Claude conversation — claude --continue	ສົນທະນາກັບ Claude ຕໍ່ — claude --continue
+Copy	ສຳເນົາ
+The settings file changed a value the panel had edited, so the file's value is now in effect.	ໄຟລ໌ການຕັ້ງຄ່າປ່ຽນຄ່າທີ່ແກ້ໃນແຜງ; ດຽວນີ້ໃຊ້ຄ່າຈາກໄຟລ໌.
+Home	ໂຟນເດີຫຼັກ
+Transparency	ຄວາມໂປ່ງໃສ
+Transparency applies after restart	ຄວາມໂປ່ງໃສມີຜົນຫຼັງເປີດໃໝ່
+Notifications on	ເປີດການແຈ້ງເຕືອນແລ້ວ
+This is how a finished-command notification looks	ການແຈ້ງເຕືອນເມື່ອຄຳສັ່ງສຳເລັດມີໜ້າຕາແບບນີ້
+No local folder to search	ບໍ່ມີໂຟນເດີໃນເຄື່ອງໃຫ້ຄົ້ນຫາ
+Open a pane in a folder first	ເປີດແຜງໃນໂຟນເດີກ່ອນ
+Could not start the search	ເລີ່ມຄົ້ນຫາບໍ່ໄດ້
+No matches	ບໍ່ພົບຜົນ
+Searching…	ກຳລັງຄົ້ນຫາ…
+More matches — narrow the search	ມີຜົນຫຼາຍກວ່ານີ້ — ຄົ້ນຫາໃຫ້ແຄບລົງ
+Paste history	ປະຫວັດການວາງ
+Paste transform	ແປງແລ້ວວາງ
+Search project files	ຄົ້ນຫາໃນໄຟລ໌ໂຄງການ
+Saved layouts	ໂຄງຮ່າງທີ່ບັນທຶກໄວ້
+Telnet connect…	ການເຊື່ອມຕໍ່ Telnet…
+Open folder	ເປີດໂຟນເດີ
+History	ປະຫວັດ
+Save as	ບັນທຶກເປັນ
+Could not start the shell	ເລີ່ມເຊລບໍ່ໄດ້
+Insert a snippet from the palette	ໃສ່ຂໍ້ຄວາມສຳເລັດຮູບຈາກລາຍການຄຳສັ່ງ
+Insert from paste history	ໃສ່ຈາກປະຫວັດການວາງ
+Insert a command from the palette	ໃສ່ຄຳສັ່ງຈາກລາຍການຄຳສັ່ງ
+Could not open a new window	ເປີດໜ້າຕ່າງໃໝ່ບໍ່ໄດ້
+A shortcut needs Ctrl, Alt or an F key	ທາງລັດຕ້ອງມີ Ctrl, Alt ຫຼື ປຸ່ມ F
+Settings are not saved from an administrator window.	ໜ້າຕ່າງຜູ້ເບິ່ງແຍງລະບົບບໍ່ບັນທຶກການຕັ້ງຄ່າ.
+Could not save settings	ບັນທຶກການຕັ້ງຄ່າບໍ່ໄດ້
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	ແກ້ໄຂ config.json. Bayan ຍັງໃຊ້ການຕັ້ງຄ່າຫຼ້າສຸດທີ່ຖືກຕ້ອງ ແລະ ຈະໂຫຼດໄຟລ໌ຄືນເມື່ອມັນຖືກຕ້ອງ.
+Could not load settings	ໂຫຼດການຕັ້ງຄ່າບໍ່ໄດ້
+idle	ວ່າງ
+panes	ແຜງ
+No saved snippets	ບໍ່ມີຂໍ້ຄວາມສຳເລັດຮູບທີ່ບັນທຶກໄວ້
+Add a snippet in config.json	ເພີ່ມຂໍ້ຄວາມສຳເລັດຮູບໃນ config.json
+No paste history yet	ຍັງບໍ່ມີປະຫວັດການວາງ
+Paste some text first and it is remembered here	ວາງຂໍ້ຄວາມ ແລ້ວມັນຈະຖືກຈື່ໄວ້ບ່ອນນີ້
+Paste transform failed	ແປງບໍ່ສຳເລັດ
+No saved hosts	ບໍ່ມີໂຮສທີ່ບັນທຶກໄວ້
+Add a host in the SSH menu first	ເພີ່ມໂຮສໃນເມນູ SSH ກ່ອນ
+That host name was rejected	ຊື່ໂຮສນັ້ນຖືກປະຕິເສດ
+The identity file is missing	ບໍ່ມີໄຟລ໌ຂໍ້ມູນຕົວຕົນ
+…working	…ກຳລັງເຮັດວຽກ
+.. (up)	.. (ຂຶ້ນ)
+Refresh	ໂຫຼດຄືນ
+Upload file…	ອັບໂຫຼດໄຟລ໌…
+No local folder known	ບໍ່ຮູ້ໂຟນເດີໃນເຄື່ອງ
+Open a folder in the pane first	ເປີດໂຟນເດີໃນແຜງກ່ອນ
+That file name was rejected	ຊື່ໄຟລ໌ນັ້ນຖືກປະຕິເສດ
+That file does not exist	ບໍ່ມີໄຟລ໌ນັ້ນ
+Could not find the SFTP client	ບໍ່ພົບໄຄລເອັນ SFTP
+The client comes from the system directory	ໄຄລເອັນມາຈາກໂຟນເດີລະບົບ
+Timed out (30 s)	ໝົດເວລາ (30 ວິນາທີ)
+Could not start the SFTP run	ເລີ່ມ SFTP ບໍ່ໄດ້
+The connection failed	ເຊື່ອມຕໍ່ບໍ່ສຳເລັດ
+SFTP failed	SFTP ລົ້ມເຫຼວ
+Downloaded	ດາວໂຫຼດແລ້ວ
+Uploaded	ອັບໂຫຼດແລ້ວ
+That forward was rejected	ການສົ່ງຕໍ່ນັ້ນຖືກປະຕິເສດ
+Could not find the OpenSSH client	ບໍ່ພົບໄຄລເອັນ OpenSSH
+Could not start the forward	ເລີ່ມການສົ່ງຕໍ່ບໍ່ໄດ້
+Edit forwards in config.json	ແກ້ໄຂການສົ່ງຕໍ່ໃນ config.json
+Could not find the home folder	ບໍ່ພົບໂຟນເດີຫຼັກ
+Could not create the SSH config file	ສ້າງໄຟລ໌ຕັ້ງຄ່າ SSH ບໍ່ໄດ້
+Could not locate the session file	ບໍ່ພົບໄຟລ໌ເຊສຊັນ
+Could not open the session file	ເປີດໄຟລ໌ເຊສຊັນບໍ່ໄດ້
+That identity path was rejected	ເສັ້ນທາງຂໍ້ມູນຕົວຕົນນັ້ນຖືກປະຕິເສດ
+Could not start the connection	ເລີ່ມການເຊື່ອມຕໍ່ບໍ່ໄດ້
+No detached sessions	ບໍ່ມີເຊສຊັນທີ່ແຍກໄວ້
+timeout	ໝົດເວລາ
+Could not save the session	ບັນທຶກເຊສຊັນບໍ່ໄດ້
+Command finished	ຄຳສັ່ງສຳເລັດແລ້ວ
+Bayan — test notification (M19)	Bayan — ການແຈ້ງເຕືອນທົດສອບ (M19)
+Session	ເຊສຊັນ
+Allow clipboard read?	ອະນຸຍາດໃຫ້ອ່ານຄລິບບອດບໍ?
+History saved	ບັນທຶກປະຫວັດແລ້ວ
+Could not export history	ສົ່ງອອກປະຫວັດບໍ່ໄດ້
+Send clipboard text to this pane once; it may reach a remote host.	ສົ່ງຂໍ້ຄວາມໃນຄລິບບອດໄປແຜງນີ້ໜຶ່ງຄັ້ງ; ມັນອາດໄປເຖິງໂຮສທາງໄກ.
+Clipboard too large	ຄລິບບອດໃຫຍ່ເກີນໄປ
+Limit is 64 KiB; nothing was sent.	ຂີດຈຳກັດແມ່ນ 64 KiB; ບໍ່ໄດ້ສົ່ງຫຍັງ.
+ — scroll to the end	 — ເລື່ອນໄປຈົນສຸດ
+Could not approve the script	ອະນຸມັດສະຄຣິບບໍ່ໄດ້
+Lua did not run	Lua ບໍ່ໄດ້ເຮັດວຽກ
+The connection dropped	ການເຊື່ອມຕໍ່ຂາດ
+Delete	ລຶບ
+Save current layout…	ບັນທຶກໂຄງຮ່າງປັດຈຸບັນ…
+Edit before sending	ແກ້ໄຂກ່ອນສົ່ງ
+Enter send · Esc back · Shift+Enter new line	Enter ສົ່ງ · Esc ກັບ · Shift+Enter ແຖວໃໝ່
+Run this Lua script?	ເປີດໃຊ້ສະຄຣິບ Lua ນີ້ບໍ?
+Reconnect SSH?	ເຊື່ອມຕໍ່ SSH ຄືນບໍ?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter ຢືນຢັນ · Esc ຍົກເລີກ · Ctrl+E ແກ້ໄຂ
+Bayan — trigger	Bayan — ຕົວກະຕຸ້ນ
+Forward ended	ການສົ່ງຕໍ່ສິ້ນສຸດແລ້ວ
+Could not send input	ສົ່ງຂໍ້ມູນປ້ອນບໍ່ໄດ້
+Bayan — alert	Bayan — ຄຳເຕືອນ
+Reconnecting	ກຳລັງເຊື່ອມຕໍ່ຄືນ
+No editor under Program Files	ບໍ່ມີໂປຣແກຣມແກ້ໄຂໃນ Program Files
+Bayan could not run	ເປີດ Bayan ບໍ່ໄດ້
+Control API	API ຄວບຄຸມ (Control API)
+Detach session	ແຍກເຊສຊັນ
+Reconnect	ເຊື່ອມຕໍ່ຄືນ
+End session	ຈົບເຊສຊັນ
+Base64 encode	ເຂົ້າລະຫັດເປັນ Base64
+Base64 decode	ຖອດລະຫັດ Base64
+PowerShell single-quote	ເຄື່ອງໝາຍວົງຢືມດ່ຽວ PowerShell
+POSIX single-quote	ເຄື່ອງໝາຍວົງຢືມດ່ຽວ POSIX
+JSON string escape	ແປງເປັນສະຕຣິງ JSON
+Invalid Base64 text	ຂໍ້ຄວາມ Base64 ບໍ່ຖືກຕ້ອງ
+The decoded bytes are not UTF-8 text	ໄບຕ໌ທີ່ຖອດລະຫັດບໍ່ແມ່ນຂໍ້ຄວາມ UTF-8
+Appearance	ໜ້າຕາ
+Behavior	ການເຮັດວຽກ
+Notifications	ການແຈ້ງເຕືອນ
+System	ລະບົບ
+Theme	ທີມ
+Font	ຕົວອັກສອນ
+Font size	ຂະໜາດຕົວອັກສອນ
+Arabic font	ຕົວອັກສອນອາຣັບ
+Cursor	ເຄີເຊີ
+Cursor blink	ເຄີເຊີກະພິບ
+Scrollback (new tabs)	ປະຫວັດ (ແທັບໃໝ່)
+Padding	ຂອບດ້ານໃນ
+Window opacity	ຄວາມທຶບຂອງໜ້າຕ່າງ
+Copy on select	ສຳເນົາເມື່ອເລືອກ
+Ligatures	ຕົວອັກສອນປະສົມ
+Bell	ກະດິ່ງ
+Notify when commands finish	ແຈ້ງເມື່ອຄຳສັ່ງສຳເລັດ
+Shell (new tabs)	ເຊລ (ແທັບໃໝ່)
+Hide the bar with one tab	ເຊື່ອງແຖບເມື່ອມີແທັບດຽວ
+Confirm close while a command runs	ຢືນຢັນການປິດເມື່ອຄຳສັ່ງກຳລັງເຮັດວຽກ
+Scroll speed	ຄວາມໄວການເລື່ອນ
+Trim trailing space on copy	ຕັດຍະຫວ່າງທ້າຍເມື່ອສຳເນົາ
+Large-paste warn limit	ຂີດເຕືອນເມື່ອວາງ
+New tab position	ຕຳແໜ່ງແທັບໃໝ່
+Startup mode	ໂໝດເປີດ
+Always on top	ຢູ່ເທິງສຸດສະເໝີ
+Dim inactive panes	ເຮັດແຜງທີ່ບໍ່ໃຊ້ໃຫ້ມືດລົງ
+Cursor thickness	ຄວາມໜາເຄີເຊີ
+Cursor color	ສີເຄີເຊີ
+Unfocused cursor	ເຄີເຊີເມື່ອບໍ່ມີໂຟກັສ
+Pane border thickness	ຄວາມໜາຂອບແຜງ
+Startup directory	ໂຟນເດີເລີ່ມຕົ້ນ
+Middle-click paste	ວາງດ້ວຍການຄລິກກາງ
+Hide mouse while typing	ເຊື່ອງເມົາສ໌ເມື່ອພິມ
+Bold as bright	ຕົວໜາໃຊ້ສີສະຫວ່າງ
+Minimum contrast	ຄວາມຕ່າງສີຕ່ຳສຸດ
+Alt-screen scroll	ການເລື່ອນໃນໜ້າຈໍສຳຮອງ
+Focus follows mouse	ໂຟກັສຕາມເມົາສ໌
+Startup columns	ຖັນເມື່ອເປີດ
+Startup rows	ແຖວເມື່ອເປີດ
+Tab title	ຊື່ແທັບ
+Line height	ຄວາມສູງແຖວ
+Bold weight	ຄວາມໜາຂອງຕົວໜາ
+Digit shaping	ຮູບແບບຕົວເລກ
+System theme	ທີມລະບົບ
+No results · Esc close	ບໍ່ມີຜົນ · Esc ປິດ
+End	ຢູ່ທ້າຍ
+After current	ຕໍ່ຈາກແທັບປັດຈຸບັນ
+Normal	ປົກກະຕິ
+Maximized	ຂະຫຍາຍໃຫຍ່ສຸດ
+Fullscreen	ເຕັມໜ້າຈໍ
+None	ບໍ່ມີ
+Hollow	ກວງ
+Folder	ໂຟນເດີ
+Command	ຄຳສັ່ງ
+Shell	ເຊລ
+Arabic	ອາຣັບ
+Context	ຕາມບໍລິບົດ
+Shortcuts	ທາງລັດ
+Search settings…	ຄົ້ນຫາການຕັ້ງຄ່າ…
+Silent	ງຽບ
+Sound	ສຽງ
+Alert	ຄຳເຕືອນ
+Click to change · Esc closes	ຄລິກເພື່ອປ່ຽນ · Esc ປິດ
+Search…	ຄົ້ນຫາ…
+Press the new shortcut…	ກົດທາງລັດໃໝ່…
+Enter change · Delete default · Esc close	Enter ປ່ຽນ · Delete ຄ່າເລີ່ມຕົ້ນ · Esc ປິດ
+Command palette	ລາຍການຄຳສັ່ງ
+Search for a command or shell…	ຄົ້ນຫາຄຳສັ່ງ ຫຼື ເຊລ…
+Prompt style — live preview	ຮູບແບບພຣອມ — ຕົວຢ່າງສົດ
+(could not render)	(ສະແດງບໍ່ໄດ້)
+Enter apply · ↑↓ move · Esc close	Enter ນຳໃຊ້ · ↑↓ ເລື່ອນ · Esc ປິດ
+Closing stops the running commands.	ການປິດຈະຢຸດຄຳສັ່ງທີ່ກຳລັງເຮັດວຽກ.
+Close · Enter	ປິດ · Enter
+Keep · Esc	ເກັບໄວ້ · Esc
+Enter or Esc closes	Enter ຫຼື Esc ເພື່ອປິດ
+Enter confirm   ·   Esc cancel	Enter ຢືນຢັນ   ·   Esc ຍົກເລີກ
+Tabs	ແທັບ
+Pane	ແຜງ
+Menu	ເມນູ
+New output	ຜົນໃໝ່
+Confirm paste	ຢືນຢັນການວາງ
+Command failed	ຄຳສັ່ງລົ້ມເຫຼວ
+Command ended	ຄຳສັ່ງສຳເລັດ
+Long output; review the document to read it	ຜົນຍາວ; ອ່ານໃນເອກະສານ
+PowerShell (fast)	PowerShell (ໄວ)
+Open SSH	ເປີດ SSH
+Contains Enter	ມີ Enter ຢູ່ນຳ
+Contains Enter and control characters	ມີ Enter ແລະ ຕົວອັກສອນຄວບຄຸມ
+Text is over the limit	ຂໍ້ຄວາມເກີນຂີດຈຳກັດ
+Not at the prompt	ບໍ່ໄດ້ຢູ່ທີ່ພຣອມ
+A full-screen program is running	ໂປຣແກຣມເຕັມໜ້າຈໍກຳລັງເຮັດວຽກ
+Dark	ມືດ
+Light	ສະຫວ່າງ
+Alert from the program	ຄຳເຕືອນຈາກໂປຣແກຣມ
+Green	ຂຽວ
+Cyan	ຟ້າຂຽວ
+Red	ແດງ
+Yellow	ເຫຼືອງ
+Magenta	ມ່ວງແດງ
+Orange	ສົ້ມ
+White	ຂາວ
+BiDi mode: {which}	ໂໝດ BiDi: {which}
+Add “{token}” and connect	ເພີ່ມ “{token}” ແລ້ວເຊື່ອມຕໍ່
+Telnet to {token}	Telnet ໄປ {token}
+Upload “{path}”	ອັບໂຫຼດ “{path}”
+Name the tab “{name}”	ຕັ້ງຊື່ແທັບວ່າ “{name}”
+Name the group “{name}”	ຕັ້ງຊື່ກຸ່ມວ່າ “{name}”
+Move tab to “{label}”	ຍ້າຍແທັບໄປ “{label}”
+ — goes to {n} panes	 — ສົ່ງໄປ {n} ແຜງ
+“{name}” already uses this shortcut	“{name}” ໃຊ້ທາງລັດນີ້ຢູ່ແລ້ວ
+{n} results · Enter run · ↑↓ move · Esc close	{n} ຜົນ · Enter ເປີດໃຊ້ · ↑↓ ເລື່ອນ · Esc ປິດ
+Paste {lines} ({chars})?	ວາງ {lines} ແຖວ ({chars} ຕົວອັກສອນ) ບໍ?
+Pane {n}	ແຜງ {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ຍັງເຮັດວຽກຢູ່ — ປິດແຜງບໍ?
+{n} command(s) still running — close the tab?	{n} ຄຳສັ່ງຍັງເຮັດວຽກຢູ່ — ປິດແທັບບໍ?
+{n} command(s) still running — close Bayan?	{n} ຄຳສັ່ງຍັງເຮັດວຽກຢູ່ — ປິດ Bayan ບໍ?
+exit code {n}	ລະຫັດອອກ {n}
+no exit code	ບໍ່ມີລະຫັດອອກ
+… {n} earlier lines	… {n} ແຖວກ່ອນໜ້າ
+The file changed and needs approval again.	ໄຟລ໌ປ່ຽນແປງ ແລະ ຕ້ອງອະນຸມັດໃໝ່.
+Lua scripts and plugins are off because this window runs as administrator.	ສະຄຣິບ ແລະ ປລັກອິນ Lua ປິດຢູ່ ເພາະໜ້າຕ່າງນີ້ເປີດໃນນາມຜູ້ເບິ່ງແຍງລະບົບ.
+The script went over its time or instruction limit.	ສະຄຣິບເກີນຂີດຈຳກັດເວລາ ຫຼື ຈຳນວນຄຳສັ່ງ.
+The script went over its memory limit.	ສະຄຣິບເກີນຂີດຈຳກັດໜ່ວຍຄວາມຈຳ.
+The script has a syntax error.	ສະຄຣິບມີຂໍ້ຜິດພາດທາງໄວຍະກອນ.
+A symbolic link will not be run.	ຈະບໍ່ເປີດໃຊ້ລິ້ງສັນຍາລັກ.
+The script could not run. Details are in lua.log.	ເປີດໃຊ້ສະຄຣິບບໍ່ໄດ້. ລາຍລະອຽດຢູ່ໃນ lua.log.
+Open Bayan here	ເປີດ Bayan ບ່ອນນີ້
+More commands…	ຄຳສັ່ງເພີ່ມເຕີມ…
+Open the session file	ເປີດໄຟລ໌ເຊສຊັນ
+More settings	ການຕັ້ງຄ່າເພີ່ມເຕີມ
+Fewer settings	ການຕັ້ງຄ່າໜ້ອຍລົງ
+All tabs	ແທັບທັງໝົດ
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ຍິນດີຕ້ອນຮັບສູ່ Bayan. ຄລິກຂວາເພື່ອເປີດເມນູ · Ctrl+Shift+P ສຳລັບຄຳສັ່ງທັງໝົດ · ⚙ ສຳລັບການຕັ້ງຄ່າ

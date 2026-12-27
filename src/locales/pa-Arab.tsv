@@ -1,0 +1,353 @@
+# English<TAB>pa-Arab. One line per string; see src/lang.rs.
+off	بند
+alt screen	دوجی سکرین
+full	پورا
+scrollback for new panes	نویں پیناں دی تاریخ
+shell for new tabs	نویں ٹیباں دا شیل
+restore tabs on next launch	اگلی وار شروع ہون تے ٹیباں دی بحالی
+plugins after restart	دوبارہ شروع کرن توں بعد پلگ اِن
+kitty keyboard protocol for new panes	نویں پیناں لئی kitty کی بورڈ پروٹوکول
+Takes effect later:	بعد وچ لاگو ہووے گا:
+Could not read settings; keeping the last good ones	سیٹنگاں پڑھیاں نہیں جا سکیاں؛ آخری ٹھیک سیٹنگاں رکھیاں گئیاں
+Copy mode: v select · y copy · Esc exit	کاپی موڈ: v چنو · y کاپی کرو · Esc باہر نکلو
+Administrator	منتظم
+Administrator window	منتظم دی ونڈو
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	پلگ اِن، محفوظ سیشن، پرامپٹ تھیم تے مقرر شیل تے ایڈیٹر استعمال نہیں ہوندے۔ پرامپٹ دی چون دستیاب نہیں۔
+The prompt picker is not available in an administrator window.	منتظم دی ونڈو وچ پرامپٹ دی چون دستیاب نہیں۔
+Group	گروپ
+Minimize	چھوٹا کرو
+Maximize	وڈا کرو
+Close	بند کرو
+Previous tab	پچھلا ٹیب
+Next tab	اگلا ٹیب
+New tab	نواں ٹیب
+Shell menu	شیل مینو
+Settings	سیٹنگاں
+Auto	آپے
+Default	ڈیفالٹ
+New window	نویں ونڈو
+Run as administrator	منتظم دے طور تے چلاؤ
+Close pane	پین بند کرو
+Search	لبھو
+Copy selection	چنیا ہویا کاپی کرو
+Select All	سارا چنو
+Paste	پیسٹ کرو
+Split: side by side	ونڈو: نال نال
+Pane below	تھلے پین
+Agent cockpit	ایجنٹ ڈیش بورڈ
+Previous command	پچھلی کمانڈ
+Next command	اگلی کمانڈ
+Claude mode	Claude موڈ
+BiDi mode	BiDi موڈ
+Reset keyboard	کی بورڈ ری سیٹ کرو
+Rename tab	ٹیب دا ناں بدلو
+Type to all panes	ساریاں پیناں وچ لکھو
+Zoom pane	پین وڈا کرو
+Equalize pane sizes	پیناں برابر کرو
+Copy last output	آخری آؤٹ پٹ کاپی کرو
+Pause output	آؤٹ پٹ روکو
+Open Quickly	چھیتی کھولو
+Search all tabs	سارے ٹیباں وچ لبھو
+New group	نواں گروپ
+Next group	اگلا گروپ
+Previous group	پچھلا گروپ
+Copy mode	کاپی موڈ
+Search regular expression	regex نال لبھو
+Copy clean	فارمیٹ توں بغیر کاپی کرو
+Export pane history	پین دی تاریخ ایکسپورٹ کرو
+Export history with timestamps	وقت نال تاریخ ایکسپورٹ کرو
+Full screen	پوری سکرین
+Clear scrollback	تاریخ صاف کرو
+Reset terminal modes	ٹرمینل موڈ ری سیٹ کرو
+Duplicate tab	ٹیب دی نقل بناؤ
+Move tab left	ٹیب کھبے لے جاؤ
+Move tab right	ٹیب سجے لے جاؤ
+Hint jump	لنک تے جاؤ
+Open links and files from a non-administrator window	لنک تے فائلاں منتظم دے حق توں بغیر والی ونڈو توں کھولو
+Scheme not allowed	ایس سکیم دی اجازت نہیں
+Contains control characters	ایہدے وچ کنٹرول اکھر نیں
+Link is over the limit	لنک بہت لما اے
+Empty link	خالی لنک
+File path not accepted	فائل دا راہ قبول نہیں ہویا
+Could not open the editor	ایڈیٹر نہیں کھلیا
+File not found	فائل نہیں لبھی
+File is not on a local disk	فائل مقامی ڈسک تے نہیں
+Check the host	ہوسٹ ویکھ لوو
+Check before opening	کھولن توں پہلاں ویکھ لوو
+Link refused	لنک رد کر دتا گیا
+Enter opens · Esc closes	Enter کھولدا اے · Esc بند کردا اے
+Enter closes · Esc closes	Enter بند کردا اے · Esc بند کردا اے
+Run a Lua script	Lua سکرپٹ چلاؤ
+bytes	بائٹ
+invalid pattern	غلط نمونہ
+no matches	کجھ نہیں رلیا
+Session file was corrupt; backed up and started fresh	سیشن فائل خراب سی؛ اک نقل رکھ کے نویں سریوں شروع کیتا
+Unzoom pane	پین دا سائز بحال کرو
+Stop typing to all panes	ساریاں پیناں وچ لکھنا بند کرو
+New tab with shell…	ایس شیل نال نواں ٹیب…
+default	ڈیفالٹ
+SSH identity	SSH شناخت
+SSH identity…	SSH شناخت…
+current	موجودہ
+no key pairs in ~/.ssh	کوئی کنجی جوڑا ~/.ssh وچ نہیں
+Default identity (agent / config)	ڈیفالٹ شناخت (ایجنٹ / کنفگ)
+Open ~/.ssh/config — add a Host line	~/.ssh/config کھولو — اک Host سطر پاؤ
+Open config.json — the ssh_hosts list	config.json کھولو — ssh_hosts لسٹ
+Add a host now… — saved to config.json	ہُن ہوسٹ پاؤ… — config.json وچ محفوظ ہوندا اے
+Back to the folder name	فولڈر دے ناں تے واپس جاؤ
+Back to the group number	گروپ دے نمبر تے واپس جاؤ
+Move tab to a new group	ٹیب نویں گروپ وچ لے جاؤ
+Rename group	گروپ دا ناں بدلو
+Plugin	پلگ اِن
+Snippets	لکھت دے ٹوٹے
+Browse files (SFTP)	فائلاں ویکھو (SFTP)
+Port forwards	پورٹ فارورڈنگ
+A plugin wants to type text	اک پلگ اِن لکھت لکھنا چاہندا اے
+Clipboard is empty — copy some text first	کلپ بورڈ خالی اے — پہلاں لکھت کاپی کرو
+Pinned tab	پن کیتا ٹیب
+Pinned command	پن کیتی کمانڈ
+Insert Claude command — claude	Claude کمانڈ پاؤ — claude
+Continue Claude conversation — claude --continue	Claude گل بات جاری رکھو — claude --continue
+Copy	کاپی کرو
+The settings file changed a value the panel had edited, so the file's value is now in effect.	سیٹنگ فائل نے پینل وچ بدلی ہوئی قدر بدل دتی؛ ہُن فائل دی قدر لاگو اے۔
+Home	ہوم فولڈر
+Transparency	شفافیت
+Transparency applies after restart	شفافیت دوبارہ شروع کرن توں بعد لاگو ہوندی اے
+Notifications on	اطلاعواں چالو نیں
+This is how a finished-command notification looks	مکی ہوئی کمانڈ دی اطلاع ایداں دی دسدی اے
+No local folder to search	لبھن لئی کوئی مقامی فولڈر نہیں
+Open a pane in a folder first	پہلاں کسے فولڈر وچ پین کھولو
+Could not start the search	لبھنا شروع نہیں ہو سکیا
+No matches	کجھ نہیں رلیا
+Searching…	لبھ رہیا اے…
+More matches — narrow the search	ہور نتیجے وی نیں — کھوج سوڑی کرو
+Paste history	پیسٹ دی تاریخ
+Paste transform	بدل کے پیسٹ کرو
+Search project files	پروجیکٹ دیاں فائلاں وچ لبھو
+Saved layouts	محفوظ لے آؤٹ
+Telnet connect…	Telnet کنکشن…
+Open folder	فولڈر کھولو
+History	تاریخ
+Save as	ایس ناں نال محفوظ کرو
+Could not start the shell	شیل شروع نہیں ہو سکیا
+Insert a snippet from the palette	پیلیٹ توں ٹوٹا پاؤ
+Insert from paste history	پیسٹ دی تاریخ توں پاؤ
+Insert a command from the palette	پیلیٹ توں کمانڈ پاؤ
+Could not open a new window	نویں ونڈو نہیں کھل سکی
+A shortcut needs Ctrl, Alt or an F key	شارٹ کٹ لئی Ctrl, Alt یا F کنجی چاہیدی اے
+Settings are not saved from an administrator window.	منتظم دی ونڈو توں سیٹنگاں محفوظ نہیں ہوندیاں۔
+Could not save settings	سیٹنگاں محفوظ نہیں ہو سکیاں
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json ٹھیک کرو۔ Bayan آخری ٹھیک سیٹنگاں رکھدا اے تے فائل ٹھیک ہون تے اوہنوں دوبارہ لوڈ کرے گا۔
+Could not load settings	سیٹنگاں لوڈ نہیں ہو سکیاں
+idle	ویہلا
+panes	پین
+No saved snippets	کوئی محفوظ ٹوٹا نہیں
+Add a snippet in config.json	config.json وچ اک ٹوٹا پاؤ
+No paste history yet	اجے پیسٹ دی تاریخ نہیں
+Paste some text first and it is remembered here	لکھت پیسٹ کرو، ایتھے یاد رکھی جاوے گی
+Paste transform failed	بدلنا ناکام ہویا
+No saved hosts	کوئی محفوظ ہوسٹ نہیں
+Add a host in the SSH menu first	پہلاں SSH مینو وچ ہوسٹ پاؤ
+That host name was rejected	اوہ ہوسٹ ناں رد ہویا
+The identity file is missing	شناختی فائل نہیں
+…working	…چل رہیا اے
+.. (up)	.. (اُتے)
+Refresh	تازہ کرو
+Upload file…	فائل اپ لوڈ کرو…
+No local folder known	مقامی فولڈر دا پتا نہیں
+Open a folder in the pane first	پہلاں پین وچ فولڈر کھولو
+That file name was rejected	اوہ فائل ناں رد ہویا
+That file does not exist	اوہ فائل ہے نہیں
+Could not find the SFTP client	SFTP کلائنٹ نہیں لبھیا
+The client comes from the system directory	کلائنٹ سسٹم فولڈر توں آؤندا اے
+Timed out (30 s)	وقت مک گیا (30 سکنٹ)
+Could not start the SFTP run	SFTP شروع نہیں ہو سکیا
+The connection failed	کنکشن ناکام ہویا
+SFTP failed	SFTP ناکام ہویا
+Downloaded	ڈاؤن لوڈ ہو گیا
+Uploaded	اپ لوڈ ہو گیا
+That forward was rejected	اوہ فارورڈنگ رد ہوئی
+Could not find the OpenSSH client	OpenSSH کلائنٹ نہیں لبھیا
+Could not start the forward	فارورڈنگ شروع نہیں ہو سکی
+Edit forwards in config.json	config.json وچ فارورڈنگ بدلو
+Could not find the home folder	ہوم فولڈر نہیں لبھیا
+Could not create the SSH config file	SSH کنفگ فائل نہیں بن سکی
+Could not locate the session file	سیشن فائل نہیں لبھی
+Could not open the session file	سیشن فائل نہیں کھل سکی
+That identity path was rejected	اوہ شناختی راہ رد ہویا
+Could not start the connection	کنکشن شروع نہیں ہو سکیا
+No detached sessions	کوئی وکھرا کیتا سیشن نہیں
+timeout	وقت مک گیا
+Could not save the session	سیشن محفوظ نہیں ہو سکیا
+Command finished	کمانڈ پوری ہوئی
+Bayan — test notification (M19)	Bayan — آزمائشی اطلاع (M19)
+Session	سیشن
+Allow clipboard read?	کلپ بورڈ پڑھن دی اجازت دیو؟
+History saved	تاریخ محفوظ ہو گئی
+Could not export history	تاریخ ایکسپورٹ نہیں ہو سکی
+Send clipboard text to this pane once; it may reach a remote host.	کلپ بورڈ دی لکھت اک وار ایس پین نوں گھلو؛ ایہہ دور دے ہوسٹ تک اپڑ سکدی اے۔
+Clipboard too large	کلپ بورڈ بہت وڈا اے
+Limit is 64 KiB; nothing was sent.	حد 64 KiB اے؛ کجھ نہیں گھلیا گیا۔
+ — scroll to the end	 — اخیر تک سکرول کرو
+Could not approve the script	سکرپٹ منظور نہیں ہو سکی
+Lua did not run	Lua نہیں چلیا
+The connection dropped	کنکشن ٹٹ گیا
+Delete	مٹاؤ
+Save current layout…	موجودہ لے آؤٹ محفوظ کرو…
+Edit before sending	گھلن توں پہلاں بدلو
+Enter send · Esc back · Shift+Enter new line	Enter گھلو · Esc پچھے · Shift+Enter نویں سطر
+Run this Lua script?	ایہہ Lua سکرپٹ چلائیے؟
+Reconnect SSH?	SSH دوبارہ جوڑیے؟
+Enter confirm · Esc cancel · Ctrl+E edit	Enter پکا کرو · Esc چھڈو · Ctrl+E بدلو
+Bayan — trigger	Bayan — ٹرگر
+Forward ended	فارورڈنگ مک گئی
+Could not send input	ان پٹ نہیں گھلیا جا سکیا
+Bayan — alert	Bayan — خبردار
+Reconnecting	دوبارہ جڑ رہیا اے
+No editor under Program Files	Program Files وچ کوئی ایڈیٹر نہیں
+Bayan could not run	Bayan شروع نہیں ہو سکیا
+Control API	کنٹرول انٹرفیس (Control API)
+Detach session	سیشن وکھرا کرو
+Reconnect	دوبارہ جوڑو
+End session	سیشن مکاؤ
+Base64 encode	Base64 وچ بدلو
+Base64 decode	Base64 توں واپس لیاؤ
+PowerShell single-quote	PowerShell اکہرے واوین
+POSIX single-quote	POSIX اکہرے واوین
+JSON string escape	JSON سٹرنگ وچ بدلو
+Invalid Base64 text	غلط Base64 لکھت
+The decoded bytes are not UTF-8 text	حاصل بائٹ UTF-8 لکھت نہیں
+Appearance	دکھ
+Behavior	ورتارا
+Notifications	اطلاعواں
+System	سسٹم
+Theme	تھیم
+Font	فونٹ
+Font size	فونٹ دا سائز
+Arabic font	عربی فونٹ
+Cursor	کرسر
+Cursor blink	کرسر دا جھپکنا
+Scrollback (new tabs)	تاریخ (نویں ٹیب)
+Padding	اندرلا حاشیہ
+Window opacity	ونڈو دا دھندلاپن
+Copy on select	چنن تے کاپی کرو
+Ligatures	جڑے اکھر
+Bell	گھنٹی
+Notify when commands finish	کمانڈ مکن تے دسو
+Shell (new tabs)	شیل (نویں ٹیب)
+Hide the bar with one tab	اکو ٹیب ہووے تے پٹی لکاؤ
+Confirm close while a command runs	کمانڈ چلدیاں بند کرن دی تصدیق
+Scroll speed	سکرول دی رفتار
+Trim trailing space on copy	کاپی کردیاں اخیرلی خالی تھاں ہٹاؤ
+Large-paste warn limit	پیسٹ خبرداری دی حد
+New tab position	نویں ٹیب دی تھاں
+Startup mode	شروع ہون دا موڈ
+Always on top	ہمیشہ اُتے
+Dim inactive panes	غیر سرگرم پیناں مدھم کرو
+Cursor thickness	کرسر دی موٹائی
+Cursor color	کرسر دا رنگ
+Unfocused cursor	فوکس توں بغیر کرسر
+Pane border thickness	پین دے کنارے دی موٹائی
+Startup directory	شروع دا فولڈر
+Middle-click paste	وچکارلے بٹن نال پیسٹ کرو
+Hide mouse while typing	لکھدیاں ماؤس لکاؤ
+Bold as bright	موٹے اکھر چمکدے رنگ وچ
+Minimum contrast	گھٹ توں گھٹ فرق
+Alt-screen scroll	دوجی سکرین وچ سکرول
+Focus follows mouse	فوکس ماؤس دے پچھے
+Startup columns	شروع وچ کالم
+Startup rows	شروع وچ قطاراں
+Tab title	ٹیب دا عنوان
+Line height	سطر دی اچائی
+Bold weight	موٹے اکھراں دی موٹائی
+Digit shaping	ہندسیاں دی شکل
+System theme	سسٹم تھیم
+No results · Esc close	کوئی نتیجہ نہیں · Esc بند کرو
+End	اخیر تے
+After current	موجودہ توں بعد
+Normal	عام
+Maximized	وڈی
+Fullscreen	پوری سکرین
+None	کجھ نہیں
+Hollow	اندروں خالی
+Folder	فولڈر
+Command	کمانڈ
+Shell	شیل
+Arabic	عربی
+Context	موقع
+Shortcuts	شارٹ کٹ
+Search settings…	سیٹنگاں لبھو…
+Silent	چپ
+Sound	آواز
+Alert	خبردار
+Click to change · Esc closes	بدلن لئی کلک کرو · Esc بند کردا اے
+Search…	لبھو…
+Press the new shortcut…	نواں شارٹ کٹ دباؤ…
+Enter change · Delete default · Esc close	Enter بدلو · Delete ڈیفالٹ · Esc بند کرو
+Command palette	کمانڈ پیلیٹ
+Search for a command or shell…	کمانڈ یا شیل لبھو…
+Prompt style — live preview	پرامپٹ دا انداز — سدھی جھلک
+(could not render)	(وکھایا نہیں جا سکیا)
+Enter apply · ↑↓ move · Esc close	Enter لاگو کرو · ↑↓ ہلو · Esc بند کرو
+Closing stops the running commands.	بند کرن نال چلدیاں کمانڈاں رک جاندیاں نیں۔
+Close · Enter	بند کرو · Enter
+Keep · Esc	رہن دیو · Esc
+Enter or Esc closes	Enter یا Esc بند کردا اے
+Enter confirm   ·   Esc cancel	Enter پکا کرو   ·   Esc چھڈو
+Tabs	ٹیب
+Pane	پین
+Menu	مینو
+New output	نواں آؤٹ پٹ
+Confirm paste	پیسٹ دی تصدیق
+Command failed	کمانڈ ناکام ہوئی
+Command ended	کمانڈ مک گئی
+Long output; review the document to read it	لما آؤٹ پٹ؛ ایہنوں دستاویز وچ پڑھو
+PowerShell (fast)	PowerShell (تیز)
+Open SSH	SSH کھولو
+Contains Enter	ایہدے وچ Enter اے
+Contains Enter and control characters	ایہدے وچ Enter تے کنٹرول اکھر نیں
+Text is over the limit	لکھت حد توں ودھ اے
+Not at the prompt	پرامپٹ تے نہیں
+A full-screen program is running	پوری سکرین والا پروگرام چل رہیا اے
+Dark	گوڑھی
+Light	ہلکی
+Alert from the program	پروگرام دی خبرداری
+Green	ہرا
+Cyan	فیروزی
+Red	لال
+Yellow	پیلا
+Magenta	گلابی
+Orange	سنگتری
+White	چٹا
+BiDi mode: {which}	BiDi موڈ: {which}
+Add “{token}” and connect	“{token}” پاؤ تے جڑو
+Telnet to {token}	{token} نال Telnet
+Upload “{path}”	“{path}” اپ لوڈ کرو
+Name the tab “{name}”	ٹیب دا ناں “{name}” رکھو
+Name the group “{name}”	گروپ دا ناں “{name}” رکھو
+Move tab to “{label}”	ٹیب “{label}” وچ لے جاؤ
+ — goes to {n} panes	 — {n} پیناں وچ جاندا اے
+“{name}” already uses this shortcut	“{name}” پہلاں ای ایہہ شارٹ کٹ ورتدا اے
+{n} results · Enter run · ↑↓ move · Esc close	{n} نتیجے · Enter چلاؤ · ↑↓ ہلو · Esc بند کرو
+Paste {lines} ({chars})?	{lines} سطراں ({chars} اکھر) پیسٹ کریئے؟
+Pane {n}	پین {n}
+“{cmd}” is still running — close the pane?	“{cmd}” اجے چل رہی اے — پین بند کریئے؟
+{n} command(s) still running — close the tab?	{n} کمانڈاں اجے چل رہیاں نیں — ٹیب بند کریئے؟
+{n} command(s) still running — close Bayan?	{n} کمانڈاں اجے چل رہیاں نیں — Bayan بند کریئے؟
+exit code {n}	نکلن دا کوڈ {n}
+no exit code	نکلن دا کوڈ نہیں
+… {n} earlier lines	… {n} پچھلیاں سطراں
+The file changed and needs approval again.	فائل بدل گئی اے تے دوبارہ منظوری چاہیدی اے۔
+Lua scripts and plugins are off because this window runs as administrator.	Lua سکرپٹ تے پلگ اِن بند نیں کیوں جے ایہہ ونڈو منتظم دے طور تے چل رہی اے۔
+The script went over its time or instruction limit.	سکرپٹ وقت یا ہدایتاں دی حد توں لنگھ گئی۔
+The script went over its memory limit.	سکرپٹ میموری دی حد توں لنگھ گئی۔
+The script has a syntax error.	سکرپٹ وچ نحوی غلطی اے۔
+A symbolic link will not be run.	علامتی لنک نہیں چلایا جاوے گا۔
+The script could not run. Details are in lua.log.	سکرپٹ نہیں چل سکی۔ تفصیل lua.log وچ اے۔
+Open Bayan here	Bayan ایتھے کھولو
+More commands…	ہور کمانڈاں…
+Open the session file	سیشن فائل کھولو
+More settings	ہور سیٹنگاں
+Fewer settings	گھٹ سیٹنگاں
+All tabs	سارے ٹیب
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan وچ جی آیاں نوں۔ مینو لئی سجا کلک · ساریاں کمانڈاں لئی Ctrl+Shift+P · سیٹنگاں لئی ⚙

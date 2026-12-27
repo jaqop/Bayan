@@ -1,0 +1,353 @@
+# English<TAB>ky. One line per string; see src/lang.rs.
+off	өчүк
+alt screen	кошумча экран
+full	толук
+scrollback for new panes	жаңы панелдердин таржымалы
+shell for new tabs	жаңы өтмөктөрдүн кабыгы
+restore tabs on next launch	кийинки иштетүүдө өтмөктөрдү калыбына келтирүү
+plugins after restart	кайра иштеткенден кийинки плагиндер
+kitty keyboard protocol for new panes	жаңы панелдер үчүн kitty баскычтоп протоколу
+Takes effect later:	Кийинчерээк күчүнө кирет:
+Could not read settings; keeping the last good ones	Жөндөөлөрдү окуу мүмкүн болбоду; акыркы туура жөндөөлөр сакталды
+Copy mode: v select · y copy · Esc exit	Көчүрүү режими: v тандоо · y көчүрүү · Esc чыгуу
+Administrator	Администратор
+Administrator window	Администратор терезеси
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Плагиндер, сакталган сеанс, чакыруу темасы, коюлган кабык жана редактор колдонулбайт. Чакыруу тандагычы жеткиликсиз.
+The prompt picker is not available in an administrator window.	Чакыруу тандагычы администратор терезесинде жеткиликсиз.
+Group	Топ
+Minimize	Кичирейтүү
+Maximize	Чоңойтуу
+Close	Жабуу
+Previous tab	Мурунку өтмөк
+Next tab	Кийинки өтмөк
+New tab	Жаңы өтмөк
+Shell menu	Кабыктар менюсу
+Settings	Жөндөөлөр
+Auto	Автоматтык
+Default	Демейки
+New window	Жаңы терезе
+Run as administrator	Администратор катары иштетүү
+Close pane	Панелди жабуу
+Search	Издөө
+Copy selection	Тандалганды көчүрүү
+Select All	Баарын тандоо
+Paste	Чаптоо
+Split: side by side	Бөлүү: катарлаш
+Pane below	Ылдыйда панель
+Agent cockpit	Агенттер панели
+Previous command	Мурунку буйрук
+Next command	Кийинки буйрук
+Claude mode	Claude режими
+BiDi mode	BiDi режими
+Reset keyboard	Баскычтопту кайра коюу
+Rename tab	Өтмөктүн атын өзгөртүү
+Type to all panes	Бардык панелдерге жазуу
+Zoom pane	Панелди чоңойтуу
+Equalize pane sizes	Панелдерди теңдөө
+Copy last output	Акыркы чыгарууну көчүрүү
+Pause output	Чыгарууну тындыруу
+Open Quickly	Тез ачуу
+Search all tabs	Бардык өтмөктөрдөн издөө
+New group	Жаңы топ
+Next group	Кийинки топ
+Previous group	Мурунку топ
+Copy mode	Көчүрүү режими
+Search regular expression	Туруктуу туюнтманы издөө
+Copy clean	Форматсыз көчүрүү
+Export pane history	Панелдин таржымалын экспорттоо
+Export history with timestamps	Таржымалды убактысы менен экспорттоо
+Full screen	Толук экран
+Clear scrollback	Таржымалды тазалоо
+Reset terminal modes	Терминал режимдерин кайра коюу
+Duplicate tab	Өтмөктүн көчүрмөсүн түзүү
+Move tab left	Өтмөктү солго жылдыруу
+Move tab right	Өтмөктү оңго жылдыруу
+Hint jump	Шилтемеге өтүү
+Open links and files from a non-administrator window	Шилтемелерди жана файлдарды администратор укугу жок терезеден ачыңыз
+Scheme not allowed	Уруксат берилбеген схема
+Contains control characters	Башкаруу белгилери бар
+Link is over the limit	Шилтеме өтө узун
+Empty link	Бош шилтеме
+File path not accepted	Файлдын жолу кабыл алынган жок
+Could not open the editor	Редакторду ачуу мүмкүн болбоду
+File not found	Файл табылган жок
+File is not on a local disk	Файл жергиликтүү дискте эмес
+Check the host	Хостту текшериңиз
+Check before opening	Ачуудан мурун текшериңиз
+Link refused	Шилтеме четке кагылды
+Enter opens · Esc closes	Enter ачат · Esc жабат
+Enter closes · Esc closes	Enter жабат · Esc жабат
+Run a Lua script	Lua скриптин иштетүү
+bytes	байт
+invalid pattern	жараксыз үлгү
+no matches	дал келген жок
+Session file was corrupt; backed up and started fresh	Сеанс файлы бузулган экен; көчүрмөсү сакталып, кайрадан башталды
+Unzoom pane	Панелдин өлчөмүн калыбына келтирүү
+Stop typing to all panes	Бардык панелдерге жазууну токтотуу
+New tab with shell…	Ушул кабык менен жаңы өтмөк…
+default	демейки
+SSH identity	SSH идентификатору
+SSH identity…	SSH идентификатору…
+current	учурдагы
+no key pairs in ~/.ssh	~/.ssh ичинде ачкыч жуптары жок
+Default identity (agent / config)	Демейки идентификатор (агент / конфигурация)
+Open ~/.ssh/config — add a Host line	~/.ssh/config ачуу — Host сабын кошуңуз
+Open config.json — the ssh_hosts list	config.json ачуу — ssh_hosts тизмеси
+Add a host now… — saved to config.json	Азыр хост кошуу… — config.json файлында сакталат
+Back to the folder name	Папканын атына кайтуу
+Back to the group number	Топтун номерине кайтуу
+Move tab to a new group	Өтмөктү жаңы топко жылдыруу
+Rename group	Топтун атын өзгөртүү
+Plugin	Плагин
+Snippets	Текст үзүндүлөрү
+Browse files (SFTP)	Файлдарды кароо (SFTP)
+Port forwards	Портторду багыттоо
+A plugin wants to type text	Плагин текст жазгысы келет
+Clipboard is empty — copy some text first	Алмашуу буфери бош — адегенде текст көчүрүңүз
+Pinned tab	Кадалган өтмөк
+Pinned command	Кадалган буйрук
+Insert Claude command — claude	Claude буйругун коюу — claude
+Continue Claude conversation — claude --continue	Claude маегин улантуу — claude --continue
+Copy	Көчүрүү
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Жөндөөлөр файлы панелде өзгөртүлгөн маанини алмаштырды; эми файлдагы маани колдонулат.
+Home	Үй папкасы
+Transparency	Тунуктук
+Transparency applies after restart	Тунуктук кайра иштеткенден кийин колдонулат
+Notifications on	Билдирмелер күйгүзүлгөн
+This is how a finished-command notification looks	Бүткөн буйруктун билдирмеси ушундай көрүнөт
+No local folder to search	Издей турган жергиликтүү папка жок
+Open a pane in a folder first	Адегенде бир папкада панель ачыңыз
+Could not start the search	Издөөнү баштоо мүмкүн болбоду
+No matches	Дал келген жок
+Searching…	Изделүүдө…
+More matches — narrow the search	Дагы жыйынтыктар бар — издөөнү тарытыңыз
+Paste history	Чаптоо таржымалы
+Paste transform	Өзгөртүп чаптоо
+Search project files	Долбоор файлдарынан издөө
+Saved layouts	Сакталган жайгашуулар
+Telnet connect…	Telnet туташуусу…
+Open folder	Папканы ачуу
+History	Таржымал
+Save as	Башкача сактоо
+Could not start the shell	Кабыкты иштетүү мүмкүн болбоду
+Insert a snippet from the palette	Палитрадан үзүндү коюу
+Insert from paste history	Чаптоо таржымалынан коюу
+Insert a command from the palette	Палитрадан буйрук коюу
+Could not open a new window	Жаңы терезе ачуу мүмкүн болбоду
+A shortcut needs Ctrl, Alt or an F key	Ыкчам баскычка Ctrl, Alt же F баскычы керек
+Settings are not saved from an administrator window.	Администратор терезесинен жөндөөлөр сакталбайт.
+Could not save settings	Жөндөөлөрдү сактоо мүмкүн болбоду
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json файлын оңдоңуз. Bayan акыркы туура жөндөөлөрдү сактайт жана файл туура болгондо аны кайра жүктөйт.
+Could not load settings	Жөндөөлөрдү жүктөө мүмкүн болбоду
+idle	бош
+panes	панель
+No saved snippets	Сакталган үзүндү жок
+Add a snippet in config.json	config.json файлына үзүндү кошуңуз
+No paste history yet	Чаптоо таржымалы азырынча жок
+Paste some text first and it is remembered here	Текст чаптасаңыз, ал ушул жерде сакталат
+Paste transform failed	Өзгөртүү ишке ашкан жок
+No saved hosts	Сакталган хост жок
+Add a host in the SSH menu first	Адегенде SSH менюсунда хост кошуңуз
+That host name was rejected	Бул хост аты четке кагылды
+The identity file is missing	Идентификатор файлы жок
+…working	…аткарылууда
+.. (up)	.. (жогору)
+Refresh	Жаңылоо
+Upload file…	Файл жүктөө…
+No local folder known	Жергиликтүү папка белгисиз
+Open a folder in the pane first	Адегенде панелде папка ачыңыз
+That file name was rejected	Бул файл аты четке кагылды
+That file does not exist	Мындай файл жок
+Could not find the SFTP client	SFTP кардары табылган жок
+The client comes from the system directory	Кардар системалык папкадан алынат
+Timed out (30 s)	Убакыт бүттү (30 с)
+Could not start the SFTP run	SFTP иштетүү мүмкүн болбоду
+The connection failed	Туташуу ишке ашкан жок
+SFTP failed	SFTP ишке ашкан жок
+Downloaded	Жүктөлүп алынды
+Uploaded	Жүктөлдү
+That forward was rejected	Бул багыттоо четке кагылды
+Could not find the OpenSSH client	OpenSSH кардары табылган жок
+Could not start the forward	Багыттоону баштоо мүмкүн болбоду
+Edit forwards in config.json	Багыттоолорду config.json файлында түзөтүңүз
+Could not find the home folder	Үй папкасы табылган жок
+Could not create the SSH config file	SSH конфигурация файлын түзүү мүмкүн болбоду
+Could not locate the session file	Сеанс файлы табылган жок
+Could not open the session file	Сеанс файлын ачуу мүмкүн болбоду
+That identity path was rejected	Бул идентификатор жолу четке кагылды
+Could not start the connection	Туташууну баштоо мүмкүн болбоду
+No detached sessions	Ажыратылган сеанс жок
+timeout	убакыт бүттү
+Could not save the session	Сеансты сактоо мүмкүн болбоду
+Command finished	Буйрук бүттү
+Bayan — test notification (M19)	Bayan — сыноо билдирмеси (M19)
+Session	Сеанс
+Allow clipboard read?	Алмашуу буферин окууга уруксат берилсинби?
+History saved	Таржымал сакталды
+Could not export history	Таржымалды экспорттоо мүмкүн болбоду
+Send clipboard text to this pane once; it may reach a remote host.	Буфердеги текстти ушул панелге бир жолу жөнөтүү; ал алыскы хостко жетиши мүмкүн.
+Clipboard too large	Алмашуу буфери өтө чоң
+Limit is 64 KiB; nothing was sent.	Чеги 64 KiB; эч нерсе жөнөтүлгөн жок.
+ — scroll to the end	 — аягына чейин сыдырыңыз
+Could not approve the script	Скриптти бекитүү мүмкүн болбоду
+Lua did not run	Lua иштеген жок
+The connection dropped	Туташуу үзүлдү
+Delete	Өчүрүү
+Save current layout…	Учурдагы жайгашууну сактоо…
+Edit before sending	Жөнөтүүдөн мурун түзөтүү
+Enter send · Esc back · Shift+Enter new line	Enter жөнөтүү · Esc артка · Shift+Enter жаңы сап
+Run this Lua script?	Бул Lua скрипти иштетилсинби?
+Reconnect SSH?	SSH кайра туташтырылсынбы?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter ырастоо · Esc жокко чыгаруу · Ctrl+E түзөтүү
+Bayan — trigger	Bayan — триггер
+Forward ended	Багыттоо бүттү
+Could not send input	Киргизүүнү жөнөтүү мүмкүн болбоду
+Bayan — alert	Bayan — эскертүү
+Reconnecting	Кайра туташууда
+No editor under Program Files	Program Files ичинде редактор жок
+Bayan could not run	Bayan иштетүү мүмкүн болбоду
+Control API	Башкаруу интерфейси (Control API)
+Detach session	Сеансты ажыратуу
+Reconnect	Кайра туташуу
+End session	Сеансты бүтүрүү
+Base64 encode	Base64 түрүндө коддоо
+Base64 decode	Base64 кодун чечүү
+PowerShell single-quote	PowerShell жалгыз тырмакчалары
+POSIX single-quote	POSIX жалгыз тырмакчалары
+JSON string escape	JSON сабына айландыруу
+Invalid Base64 text	Жараксыз Base64 тексти
+The decoded bytes are not UTF-8 text	Чечилген байттар UTF-8 тексти эмес
+Appearance	Көрүнүш
+Behavior	Жүрүм-турум
+Notifications	Билдирмелер
+System	Система
+Theme	Тема
+Font	Арип
+Font size	Ариптин өлчөмү
+Arabic font	Араб ариби
+Cursor	Курсор
+Cursor blink	Курсордун өчүп-күйүшү
+Scrollback (new tabs)	Таржымал (жаңы өтмөктөр)
+Padding	Ички чет
+Window opacity	Терезенин тунук эместиги
+Copy on select	Тандаганда көчүрүү
+Ligatures	Лигатуралар
+Bell	Коңгуроо
+Notify when commands finish	Буйруктар бүткөндө билдирүү
+Shell (new tabs)	Кабык (жаңы өтмөктөр)
+Hide the bar with one tab	Бир эле өтмөк болсо тилкени жашыруу
+Confirm close while a command runs	Буйрук иштеп жатса жабууну ырастоо
+Scroll speed	Сыдыруу ылдамдыгы
+Trim trailing space on copy	Көчүргөндө акыркы боштуктарды алып салуу
+Large-paste warn limit	Чаптоо эскертүүсүнүн чеги
+New tab position	Жаңы өтмөктүн орду
+Startup mode	Иштетүү режими
+Always on top	Дайыма үстүндө
+Dim inactive panes	Активдүү эмес панелдерди күңүрттөө
+Cursor thickness	Курсордун калыңдыгы
+Cursor color	Курсордун түсү
+Unfocused cursor	Фокуссуз курсор
+Pane border thickness	Панель четинин калыңдыгы
+Startup directory	Баштапкы папка
+Middle-click paste	Ортоңку баскыч менен чаптоо
+Hide mouse while typing	Жазганда чычканды жашыруу
+Bold as bright	Калың жазуу ачык түстө
+Minimum contrast	Эң аз контраст
+Alt-screen scroll	Кошумча экранда сыдыруу
+Focus follows mouse	Фокус чычканды ээрчийт
+Startup columns	Баштагандагы мамычалар
+Startup rows	Баштагандагы саптар
+Tab title	Өтмөктүн аталышы
+Line height	Саптын бийиктиги
+Bold weight	Калың жазуунун калыңдыгы
+Digit shaping	Цифралардын формасы
+System theme	Система темасы
+No results · Esc close	Жыйынтык жок · Esc жабуу
+End	Аягында
+After current	Учурдагыдан кийин
+Normal	Кадимки
+Maximized	Чоңойтулган
+Fullscreen	Толук экран
+None	Жок
+Hollow	Ичи бош
+Folder	Папка
+Command	Буйрук
+Shell	Кабык
+Arabic	Араб
+Context	Контекст
+Shortcuts	Ыкчам баскычтар
+Search settings…	Жөндөөлөрдөн издөө…
+Silent	Үнсүз
+Sound	Үн
+Alert	Эскертүү
+Click to change · Esc closes	Өзгөртүү үчүн басыңыз · Esc жабат
+Search…	Издөө…
+Press the new shortcut…	Жаңы ыкчам баскычты басыңыз…
+Enter change · Delete default · Esc close	Enter өзгөртүү · Delete демейки · Esc жабуу
+Command palette	Буйруктар палитрасы
+Search for a command or shell…	Буйрук же кабык издеңиз…
+Prompt style — live preview	Чакыруу стили — түз алдын ала көрүү
+(could not render)	(көрсөтүү мүмкүн болбоду)
+Enter apply · ↑↓ move · Esc close	Enter колдонуу · ↑↓ жылуу · Esc жабуу
+Closing stops the running commands.	Жабуу иштеп жаткан буйруктарды токтотот.
+Close · Enter	Жабуу · Enter
+Keep · Esc	Калтыруу · Esc
+Enter or Esc closes	Enter же Esc жабат
+Enter confirm   ·   Esc cancel	Enter ырастоо   ·   Esc жокко чыгаруу
+Tabs	Өтмөктөр
+Pane	Панель
+Menu	Меню
+New output	Жаңы чыгаруу
+Confirm paste	Чаптоону ырастоо
+Command failed	Буйрук ишке ашкан жок
+Command ended	Буйрук бүттү
+Long output; review the document to read it	Узун чыгаруу; аны документтен окуңуз
+PowerShell (fast)	PowerShell (тез)
+Open SSH	SSH ачуу
+Contains Enter	Enter бар
+Contains Enter and control characters	Enter жана башкаруу белгилери бар
+Text is over the limit	Текст чектен ашат
+Not at the prompt	Чакыруу сабында эмес
+A full-screen program is running	Толук экрандуу программа иштеп жатат
+Dark	Караңгы
+Light	Жарык
+Alert from the program	Программанын эскертүүсү
+Green	Жашыл
+Cyan	Көгүш жашыл
+Red	Кызыл
+Yellow	Сары
+Magenta	Кочкул кызыл
+Orange	Кызгылт сары
+White	Ак
+BiDi mode: {which}	BiDi режими: {which}
+Add “{token}” and connect	«{token}» кошуп туташуу
+Telnet to {token}	{token} менен Telnet
+Upload “{path}”	«{path}» файлын жүктөө
+Name the tab “{name}”	Өтмөктү «{name}» деп атоо
+Name the group “{name}”	Топту «{name}» деп атоо
+Move tab to “{label}”	Өтмөктү «{label}» тобуна жылдыруу
+ — goes to {n} panes	 — {n} панелге барат
+“{name}” already uses this shortcut	«{name}» бул баскычты колдонуп жатат
+{n} results · Enter run · ↑↓ move · Esc close	{n} жыйынтык · Enter иштетүү · ↑↓ жылуу · Esc жабуу
+Paste {lines} ({chars})?	{lines} сап ({chars} белги) чапталсынбы?
+Pane {n}	Панель {n}
+“{cmd}” is still running — close the pane?	«{cmd}» дагы эле иштеп жатат — панель жабылсынбы?
+{n} command(s) still running — close the tab?	{n} буйрук дагы эле иштеп жатат — өтмөк жабылсынбы?
+{n} command(s) still running — close Bayan?	{n} буйрук дагы эле иштеп жатат — Bayan жабылсынбы?
+exit code {n}	чыгуу коду {n}
+no exit code	чыгуу коду жок
+… {n} earlier lines	… мурунку {n} сап
+The file changed and needs approval again.	Файл өзгөргөн, кайра бекитүү керек.
+Lua scripts and plugins are off because this window runs as administrator.	Терезе администратор катары иштегендиктен, Lua скрипттери жана плагиндери өчүк.
+The script went over its time or instruction limit.	Скрипт убакыт же көрсөтмө чегинен ашты.
+The script went over its memory limit.	Скрипт эс чегинен ашты.
+The script has a syntax error.	Скриптте синтаксис катасы бар.
+A symbolic link will not be run.	Символдук шилтеме иштетилбейт.
+The script could not run. Details are in lua.log.	Скриптти иштетүү мүмкүн болбоду. Чоо-жайы lua.log файлында.
+Open Bayan here	Bayan ушул жерде ачуу
+More commands…	Дагы буйруктар…
+Open the session file	Сеанс файлын ачуу
+More settings	Көбүрөөк жөндөө
+Fewer settings	Азыраак жөндөө
+All tabs	Бардык өтмөктөр
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan программасына кош келиңиз. Меню үчүн оң баскыч · Бардык буйруктар үчүн Ctrl+Shift+P · Жөндөөлөр үчүн ⚙

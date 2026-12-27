@@ -1,0 +1,353 @@
+# English<TAB>ur. One line per string; see src/lang.rs.
+off	بند
+alt screen	متبادل اسکرین
+full	مکمل
+scrollback for new panes	نئے پینوں کی سرگزشت
+shell for new tabs	نئے ٹیبوں کا شیل
+restore tabs on next launch	اگلی بار شروع ہونے پر ٹیبوں کی بحالی
+plugins after restart	دوبارہ شروع کرنے کے بعد پلگ اِن
+kitty keyboard protocol for new panes	نئے پینوں کے لیے kitty کی بورڈ پروٹوکول
+Takes effect later:	بعد میں لاگو ہوگا:
+Could not read settings; keeping the last good ones	ترتیبات پڑھی نہیں جا سکیں؛ آخری درست ترتیبات برقرار ہیں
+Copy mode: v select · y copy · Esc exit	کاپی موڈ: v منتخب کریں · y کاپی کریں · Esc باہر نکلیں
+Administrator	منتظم
+Administrator window	منتظم کی ونڈو
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	پلگ اِن، محفوظ سیشن، پرامپٹ تھیم اور مقررہ شیل اور ایڈیٹر استعمال نہیں ہوتے۔ پرامپٹ کا انتخاب دستیاب نہیں۔
+The prompt picker is not available in an administrator window.	منتظم کی ونڈو میں پرامپٹ کا انتخاب دستیاب نہیں۔
+Group	گروپ
+Minimize	چھوٹا کریں
+Maximize	بڑا کریں
+Close	بند کریں
+Previous tab	پچھلا ٹیب
+Next tab	اگلا ٹیب
+New tab	نیا ٹیب
+Shell menu	شیل مینو
+Settings	ترتیبات
+Auto	خودکار
+Default	طے شدہ
+New window	نئی ونڈو
+Run as administrator	منتظم کے طور پر چلائیں
+Close pane	پین بند کریں
+Search	تلاش کریں
+Copy selection	منتخب متن کاپی کریں
+Select All	سب منتخب کریں
+Paste	چسپاں کریں
+Split: side by side	تقسیم کریں: ساتھ ساتھ
+Pane below	نیچے پین
+Agent cockpit	ایجنٹ ڈیش بورڈ
+Previous command	پچھلی کمانڈ
+Next command	اگلی کمانڈ
+Claude mode	Claude موڈ
+BiDi mode	BiDi موڈ
+Reset keyboard	کی بورڈ ری سیٹ کریں
+Rename tab	ٹیب کا نام بدلیں
+Type to all panes	تمام پینوں میں لکھیں
+Zoom pane	پین بڑا کریں
+Equalize pane sizes	پین برابر کریں
+Copy last output	آخری آؤٹ پٹ کاپی کریں
+Pause output	آؤٹ پٹ روکیں
+Open Quickly	فوری کھولیں
+Search all tabs	تمام ٹیبوں میں تلاش کریں
+New group	نیا گروپ
+Next group	اگلا گروپ
+Previous group	پچھلا گروپ
+Copy mode	کاپی موڈ
+Search regular expression	ریگولر ایکسپریشن تلاش کریں
+Copy clean	فارمیٹ کے بغیر کاپی کریں
+Export pane history	پین کی سرگزشت برآمد کریں
+Export history with timestamps	وقت کے ساتھ سرگزشت برآمد کریں
+Full screen	پوری اسکرین
+Clear scrollback	سرگزشت صاف کریں
+Reset terminal modes	ٹرمینل موڈ ری سیٹ کریں
+Duplicate tab	ٹیب کی نقل بنائیں
+Move tab left	ٹیب بائیں لے جائیں
+Move tab right	ٹیب دائیں لے جائیں
+Hint jump	لنک پر جائیں
+Open links and files from a non-administrator window	لنک اور فائلیں منتظم کے اختیارات کے بغیر ونڈو سے کھولیں
+Scheme not allowed	اس اسکیم کی اجازت نہیں
+Contains control characters	اس میں کنٹرول حروف ہیں
+Link is over the limit	لنک بہت لمبا ہے
+Empty link	لنک خالی ہے
+File path not accepted	فائل کا راستہ قبول نہیں ہوا
+Could not open the editor	ایڈیٹر نہیں کھل سکا
+File not found	فائل نہیں ملی
+File is not on a local disk	فائل مقامی ڈسک پر نہیں ہے
+Check the host	ہوسٹ جانچیں
+Check before opening	کھولنے سے پہلے جانچیں
+Link refused	لنک مسترد کر دیا گیا
+Enter opens · Esc closes	Enter کھولتا ہے · Esc بند کرتا ہے
+Enter closes · Esc closes	Enter بند کرتا ہے · Esc بند کرتا ہے
+Run a Lua script	Lua اسکرپٹ چلائیں
+bytes	بائٹس
+invalid pattern	غلط نمونہ
+no matches	کوئی مماثلت نہیں
+Session file was corrupt; backed up and started fresh	سیشن فائل خراب تھی؛ ایک نقل رکھ کر نئے سرے سے آغاز کیا گیا
+Unzoom pane	پین کا سائز بحال کریں
+Stop typing to all panes	تمام پینوں میں لکھنا بند کریں
+New tab with shell…	اس شیل کے ساتھ نیا ٹیب…
+default	طے شدہ
+SSH identity	SSH شناخت
+SSH identity…	SSH شناخت…
+current	موجودہ
+no key pairs in ~/.ssh	کوئی کلیدی جوڑا ~/.ssh میں نہیں
+Default identity (agent / config)	طے شدہ شناخت (ایجنٹ / کنفیگ)
+Open ~/.ssh/config — add a Host line	~/.ssh/config کھولیں — ایک Host سطر شامل کریں
+Open config.json — the ssh_hosts list	config.json کھولیں — ssh_hosts فہرست
+Add a host now… — saved to config.json	ابھی ہوسٹ شامل کریں… — config.json میں محفوظ ہوتا ہے
+Back to the folder name	فولڈر کے نام پر واپس جائیں
+Back to the group number	گروپ کے نمبر پر واپس جائیں
+Move tab to a new group	ٹیب نئے گروپ میں لے جائیں
+Rename group	گروپ کا نام بدلیں
+Plugin	پلگ اِن
+Snippets	متن کے ٹکڑے
+Browse files (SFTP)	فائلیں دیکھیں (SFTP)
+Port forwards	پورٹ فارورڈنگ
+A plugin wants to type text	ایک پلگ اِن متن لکھنا چاہتا ہے
+Clipboard is empty — copy some text first	کلپ بورڈ خالی ہے — پہلے متن کاپی کریں
+Pinned tab	پن کیا ہوا ٹیب
+Pinned command	پن کی ہوئی کمانڈ
+Insert Claude command — claude	Claude کمانڈ ڈالیں — claude
+Continue Claude conversation — claude --continue	Claude گفتگو جاری رکھیں — claude --continue
+Copy	کاپی کریں
+The settings file changed a value the panel had edited, so the file's value is now in effect.	ترتیبات کی فائل نے پینل میں بدلی گئی قدر تبدیل کر دی؛ اب فائل کی قدر لاگو ہے۔
+Home	ہوم فولڈر
+Transparency	شفافیت
+Transparency applies after restart	شفافیت دوبارہ شروع کرنے کے بعد لاگو ہوتی ہے
+Notifications on	اطلاعات چالو ہیں
+This is how a finished-command notification looks	مکمل کمانڈ کی اطلاع ایسی نظر آتی ہے
+No local folder to search	تلاش کے لیے کوئی مقامی فولڈر نہیں
+Open a pane in a folder first	پہلے کسی فولڈر میں پین کھولیں
+Could not start the search	تلاش شروع نہیں ہو سکی
+No matches	کوئی مماثلت نہیں
+Searching…	تلاش جاری ہے…
+More matches — narrow the search	مزید نتائج ہیں — تلاش محدود کریں
+Paste history	چسپاں کرنے کی سرگزشت
+Paste transform	تبدیل کر کے چسپاں کریں
+Search project files	پروجیکٹ کی فائلوں میں تلاش کریں
+Saved layouts	محفوظ لے آؤٹ
+Telnet connect…	Telnet کنکشن…
+Open folder	فولڈر کھولیں
+History	سرگزشت
+Save as	اس نام سے محفوظ کریں
+Could not start the shell	شیل شروع نہیں ہو سکا
+Insert a snippet from the palette	پیلیٹ سے ٹکڑا ڈالیں
+Insert from paste history	چسپاں کرنے کی سرگزشت سے ڈالیں
+Insert a command from the palette	پیلیٹ سے کمانڈ ڈالیں
+Could not open a new window	نئی ونڈو نہیں کھل سکی
+A shortcut needs Ctrl, Alt or an F key	شارٹ کٹ کے لیے Ctrl, Alt یا F کلید درکار ہے
+Settings are not saved from an administrator window.	منتظم کی ونڈو سے ترتیبات محفوظ نہیں ہوتیں۔
+Could not save settings	ترتیبات محفوظ نہیں ہو سکیں
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json درست کریں۔ Bayan آخری درست ترتیبات رکھتا ہے اور فائل درست ہونے پر اسے دوبارہ لوڈ کرے گا۔
+Could not load settings	ترتیبات لوڈ نہیں ہو سکیں
+idle	فارغ
+panes	پین
+No saved snippets	کوئی محفوظ ٹکڑا نہیں
+Add a snippet in config.json	config.json میں ایک ٹکڑا شامل کریں
+No paste history yet	ابھی چسپاں کرنے کی سرگزشت نہیں
+Paste some text first and it is remembered here	متن چسپاں کریں، وہ یہاں یاد رکھا جائے گا
+Paste transform failed	تبدیلی ناکام رہی
+No saved hosts	کوئی محفوظ ہوسٹ نہیں
+Add a host in the SSH menu first	پہلے SSH مینو میں ہوسٹ شامل کریں
+That host name was rejected	وہ ہوسٹ نام مسترد ہوا
+The identity file is missing	شناختی فائل موجود نہیں
+…working	…چل رہا ہے
+.. (up)	.. (اوپر)
+Refresh	تازہ کریں
+Upload file…	فائل اپ لوڈ کریں…
+No local folder known	مقامی فولڈر معلوم نہیں
+Open a folder in the pane first	پہلے پین میں فولڈر کھولیں
+That file name was rejected	وہ فائل نام مسترد ہوا
+That file does not exist	وہ فائل موجود نہیں
+Could not find the SFTP client	SFTP کلائنٹ نہیں ملا
+The client comes from the system directory	کلائنٹ سسٹم فولڈر سے آتا ہے
+Timed out (30 s)	وقت ختم ہو گیا (30 سیکنڈ)
+Could not start the SFTP run	SFTP شروع نہیں ہو سکا
+The connection failed	کنکشن ناکام رہا
+SFTP failed	SFTP ناکام رہا
+Downloaded	ڈاؤن لوڈ ہو گیا
+Uploaded	اپ لوڈ ہو گیا
+That forward was rejected	وہ فارورڈنگ مسترد ہوئی
+Could not find the OpenSSH client	OpenSSH کلائنٹ نہیں ملا
+Could not start the forward	فارورڈنگ شروع نہیں ہو سکی
+Edit forwards in config.json	config.json میں فارورڈنگ تبدیل کریں
+Could not find the home folder	ہوم فولڈر نہیں ملا
+Could not create the SSH config file	SSH کنفیگ فائل نہیں بن سکی
+Could not locate the session file	سیشن فائل نہیں ملی
+Could not open the session file	سیشن فائل نہیں کھل سکی
+That identity path was rejected	وہ شناختی راستہ مسترد ہوا
+Could not start the connection	کنکشن شروع نہیں ہو سکا
+No detached sessions	کوئی الگ کیا ہوا سیشن نہیں
+timeout	وقت ختم ہو گیا
+Could not save the session	سیشن محفوظ نہیں ہو سکا
+Command finished	کمانڈ مکمل ہوئی
+Bayan — test notification (M19)	Bayan — آزمائشی اطلاع (M19)
+Session	سیشن
+Allow clipboard read?	کلپ بورڈ پڑھنے کی اجازت دیں؟
+History saved	سرگزشت محفوظ ہو گئی
+Could not export history	سرگزشت برآمد نہیں ہو سکی
+Send clipboard text to this pane once; it may reach a remote host.	کلپ بورڈ کا متن ایک بار اس پین کو بھیجیں؛ یہ دور کے ہوسٹ تک پہنچ سکتا ہے۔
+Clipboard too large	کلپ بورڈ بہت بڑا ہے
+Limit is 64 KiB; nothing was sent.	حد 64 KiB ہے؛ کچھ نہیں بھیجا گیا۔
+ — scroll to the end	 — آخر تک اسکرول کریں
+Could not approve the script	اسکرپٹ منظور نہیں ہو سکی
+Lua did not run	Lua نہیں چلا
+The connection dropped	کنکشن ٹوٹ گیا
+Delete	حذف کریں
+Save current layout…	موجودہ لے آؤٹ محفوظ کریں…
+Edit before sending	بھیجنے سے پہلے ترمیم کریں
+Enter send · Esc back · Shift+Enter new line	Enter بھیجیں · Esc واپس · Shift+Enter نئی سطر
+Run this Lua script?	یہ Lua اسکرپٹ چلائیں؟
+Reconnect SSH?	SSH دوبارہ جوڑیں؟
+Enter confirm · Esc cancel · Ctrl+E edit	Enter تصدیق · Esc منسوخ · Ctrl+E ترمیم
+Bayan — trigger	Bayan — محرک
+Forward ended	فارورڈنگ ختم ہوئی
+Could not send input	اِن پٹ نہیں بھیجا جا سکا
+Bayan — alert	Bayan — انتباہ
+Reconnecting	دوبارہ جڑ رہا ہے
+No editor under Program Files	Program Files میں کوئی ایڈیٹر نہیں
+Bayan could not run	Bayan نہیں چل سکا
+Control API	کنٹرول انٹرفیس (Control API)
+Detach session	سیشن الگ کریں
+Reconnect	دوبارہ جوڑیں
+End session	سیشن ختم کریں
+Base64 encode	Base64 میں تبدیل کریں
+Base64 decode	Base64 سے واپس لائیں
+PowerShell single-quote	PowerShell واحد واوین
+POSIX single-quote	POSIX واحد واوین
+JSON string escape	JSON اسٹرنگ میں بدلیں
+Invalid Base64 text	غلط Base64 متن
+The decoded bytes are not UTF-8 text	حاصل شدہ بائٹس UTF-8 متن نہیں ہیں
+Appearance	ظاہری شکل
+Behavior	رویہ
+Notifications	اطلاعات
+System	سسٹم
+Theme	تھیم
+Font	فونٹ
+Font size	فونٹ کا سائز
+Arabic font	عربی فونٹ
+Cursor	کرسر
+Cursor blink	جھپکتا کرسر
+Scrollback (new tabs)	سرگزشت (نئے ٹیب)
+Padding	اندرونی حاشیہ
+Window opacity	ونڈو کا دھندلاپن
+Copy on select	منتخب کرتے ہی کاپی کریں
+Ligatures	جڑے حروف
+Bell	گھنٹی
+Notify when commands finish	کمانڈ مکمل ہونے پر بتائیں
+Shell (new tabs)	شیل (نئے ٹیب)
+Hide the bar with one tab	ایک ہی ٹیب ہو تو پٹی چھپائیں
+Confirm close while a command runs	کمانڈ چلتے وقت بند کرنے کی تصدیق
+Scroll speed	اسکرول کی رفتار
+Trim trailing space on copy	کاپی کرتے وقت آخری خالی جگہیں ہٹائیں
+Large-paste warn limit	چسپاں کرنے کے انتباہ کی حد
+New tab position	نئے ٹیب کی جگہ
+Startup mode	شروع ہونے کا انداز
+Always on top	ہمیشہ اوپر
+Dim inactive panes	غیر فعال پین مدھم کریں
+Cursor thickness	کرسر کی موٹائی
+Cursor color	کرسر کا رنگ
+Unfocused cursor	بغیر فوکس کرسر
+Pane border thickness	پین کے کنارے کی موٹائی
+Startup directory	ابتدائی فولڈر
+Middle-click paste	درمیانی کلک سے چسپاں کریں
+Hide mouse while typing	لکھتے وقت ماؤس چھپائیں
+Bold as bright	موٹے حروف شوخ رنگوں میں
+Minimum contrast	کم از کم تضاد
+Alt-screen scroll	متبادل اسکرین میں اسکرول
+Focus follows mouse	فوکس ماؤس کے ساتھ
+Startup columns	آغاز پر کالم
+Startup rows	آغاز پر قطاریں
+Tab title	ٹیب کا عنوان
+Line height	سطر کی اونچائی
+Bold weight	موٹے حروف کی موٹائی
+Digit shaping	ہندسوں کی شکل
+System theme	سسٹم تھیم
+No results · Esc close	کوئی نتیجہ نہیں · Esc بند کریں
+End	آخر میں
+After current	موجودہ کے بعد
+Normal	عام
+Maximized	بڑی
+Fullscreen	پوری اسکرین
+None	کوئی نہیں
+Hollow	کھوکھلا
+Folder	فولڈر
+Command	کمانڈ
+Shell	شیل
+Arabic	عربی
+Context	سیاق
+Shortcuts	شارٹ کٹ
+Search settings…	ترتیبات تلاش کریں…
+Silent	خاموش
+Sound	آواز
+Alert	انتباہ
+Click to change · Esc closes	بدلنے کے لیے کلک کریں · Esc بند کرتا ہے
+Search…	تلاش کریں…
+Press the new shortcut…	نیا شارٹ کٹ دبائیں…
+Enter change · Delete default · Esc close	Enter بدلیں · Delete طے شدہ · Esc بند کریں
+Command palette	کمانڈ پیلیٹ
+Search for a command or shell…	کمانڈ یا شیل تلاش کریں…
+Prompt style — live preview	پرامپٹ کا انداز — براہِ راست جھلک
+(could not render)	(دکھایا نہیں جا سکا)
+Enter apply · ↑↓ move · Esc close	Enter لاگو کریں · ↑↓ حرکت · Esc بند کریں
+Closing stops the running commands.	بند کرنے سے چلتی کمانڈیں رک جاتی ہیں۔
+Close · Enter	بند کریں · Enter
+Keep · Esc	رہنے دیں · Esc
+Enter or Esc closes	Enter یا Esc بند کرتا ہے
+Enter confirm   ·   Esc cancel	Enter تصدیق   ·   Esc منسوخ
+Tabs	ٹیب
+Pane	پین
+Menu	مینو
+New output	نیا آؤٹ پٹ
+Confirm paste	چسپاں کرنے کی تصدیق
+Command failed	کمانڈ ناکام رہی
+Command ended	کمانڈ ختم ہوئی
+Long output; review the document to read it	لمبا آؤٹ پٹ؛ اسے دستاویز میں پڑھیں
+PowerShell (fast)	PowerShell (تیز)
+Open SSH	SSH کھولیں
+Contains Enter	اس میں Enter ہے
+Contains Enter and control characters	اس میں Enter اور کنٹرول حروف ہیں
+Text is over the limit	متن حد سے زیادہ ہے
+Not at the prompt	پرامپٹ پر نہیں ہے
+A full-screen program is running	پوری اسکرین کا پروگرام چل رہا ہے
+Dark	گہری
+Light	ہلکی
+Alert from the program	پروگرام کا انتباہ
+Green	سبز
+Cyan	فیروزی
+Red	سرخ
+Yellow	پیلا
+Magenta	قرمزی
+Orange	نارنجی
+White	سفید
+BiDi mode: {which}	BiDi موڈ: {which}
+Add “{token}” and connect	“{token}” شامل کریں اور جڑیں
+Telnet to {token}	{token} سے Telnet
+Upload “{path}”	“{path}” اپ لوڈ کریں
+Name the tab “{name}”	ٹیب کا نام “{name}” رکھیں
+Name the group “{name}”	گروپ کا نام “{name}” رکھیں
+Move tab to “{label}”	ٹیب “{label}” میں لے جائیں
+ — goes to {n} panes	 — {n} پینوں میں جاتا ہے
+“{name}” already uses this shortcut	“{name}” پہلے سے یہ شارٹ کٹ استعمال کر رہا ہے
+{n} results · Enter run · ↑↓ move · Esc close	{n} نتائج · Enter چلائیں · ↑↓ حرکت · Esc بند کریں
+Paste {lines} ({chars})?	{lines} سطریں ({chars} حروف) چسپاں کریں؟
+Pane {n}	پین {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ابھی چل رہا ہے — پین بند کریں؟
+{n} command(s) still running — close the tab?	{n} کمانڈیں ابھی چل رہی ہیں — ٹیب بند کریں؟
+{n} command(s) still running — close Bayan?	{n} کمانڈیں ابھی چل رہی ہیں — Bayan بند کریں؟
+exit code {n}	اخراج کوڈ {n}
+no exit code	کوئی اخراج کوڈ نہیں
+… {n} earlier lines	… {n} پچھلی سطریں
+The file changed and needs approval again.	فائل بدل گئی ہے اور دوبارہ منظوری درکار ہے۔
+Lua scripts and plugins are off because this window runs as administrator.	Lua اسکرپٹ اور پلگ اِن بند ہیں کیونکہ یہ ونڈو منتظم کے طور پر چل رہی ہے۔
+The script went over its time or instruction limit.	اسکرپٹ وقت یا ہدایات کی حد سے گزر گئی۔
+The script went over its memory limit.	اسکرپٹ میموری کی حد سے گزر گئی۔
+The script has a syntax error.	اسکرپٹ میں نحوی غلطی ہے۔
+A symbolic link will not be run.	علامتی لنک نہیں چلایا جائے گا۔
+The script could not run. Details are in lua.log.	اسکرپٹ نہیں چل سکی۔ تفصیل lua.log میں ہے۔
+Open Bayan here	Bayan یہاں کھولیں
+More commands…	مزید کمانڈیں…
+Open the session file	سیشن فائل کھولیں
+More settings	مزید ترتیبات
+Fewer settings	کم ترتیبات
+All tabs	تمام ٹیب
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan میں خوش آمدید۔ مینو کے لیے دایاں کلک · تمام کمانڈوں کے لیے Ctrl+Shift+P · ترتیبات کے لیے ⚙

@@ -1,0 +1,353 @@
+# English<TAB>el. One line per string; see src/lang.rs.
+off	ανενεργό
+alt screen	εναλλακτική οθόνη
+full	πλήρες
+scrollback for new panes	ιστορικό για νέα τμήματα
+shell for new tabs	κέλυφος για νέες καρτέλες
+restore tabs on next launch	επαναφορά καρτελών στην επόμενη εκκίνηση
+plugins after restart	πρόσθετα μετά την επανεκκίνηση
+kitty keyboard protocol for new panes	πρωτόκολλο πληκτρολογίου kitty για νέα τμήματα
+Takes effect later:	Θα ισχύσει αργότερα:
+Could not read settings; keeping the last good ones	Δεν ήταν δυνατή η ανάγνωση των ρυθμίσεων· διατηρούνται οι τελευταίες έγκυρες
+Copy mode: v select · y copy · Esc exit	Αντιγραφή: v επιλογή · y αντιγραφή · Esc έξοδος
+Administrator	Διαχειριστής
+Administrator window	Παράθυρο διαχειριστή
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Τα πρόσθετα, η αποθηκευμένη συνεδρία, το θέμα προτροπής και τα ρυθμισμένα κέλυφος και πρόγραμμα επεξεργασίας δεν χρησιμοποιούνται. Ο επιλογέας προτροπής δεν είναι διαθέσιμος.
+The prompt picker is not available in an administrator window.	Ο επιλογέας προτροπής δεν είναι διαθέσιμος σε παράθυρο διαχειριστή.
+Group	Ομάδα
+Minimize	Ελαχιστοποίηση
+Maximize	Μεγιστοποίηση
+Close	Κλείσιμο
+Previous tab	Προηγούμενη καρτέλα
+Next tab	Επόμενη καρτέλα
+New tab	Νέα καρτέλα
+Shell menu	Μενού κελυφών
+Settings	Ρυθμίσεις
+Auto	Αυτόματα
+Default	Προεπιλογή
+New window	Νέο παράθυρο
+Run as administrator	Εκτέλεση ως διαχειριστής
+Close pane	Κλείσιμο τμήματος
+Search	Αναζήτηση
+Copy selection	Αντιγραφή επιλογής
+Select All	Επιλογή όλων
+Paste	Επικόλληση
+Split: side by side	Διαίρεση: δίπλα δίπλα
+Pane below	Τμήμα από κάτω
+Agent cockpit	Πίνακας πρακτόρων
+Previous command	Προηγούμενη εντολή
+Next command	Επόμενη εντολή
+Claude mode	Λειτουργία Claude
+BiDi mode	Λειτουργία BiDi
+Reset keyboard	Επαναφορά πληκτρολογίου
+Rename tab	Μετονομασία καρτέλας
+Type to all panes	Πληκτρολόγηση σε όλα τα τμήματα
+Zoom pane	Μεγέθυνση τμήματος
+Equalize pane sizes	Εξίσωση τμημάτων
+Copy last output	Αντιγραφή τελευταίας εξόδου
+Pause output	Παύση εξόδου
+Open Quickly	Γρήγορο άνοιγμα
+Search all tabs	Αναζήτηση σε όλες τις καρτέλες
+New group	Νέα ομάδα
+Next group	Επόμενη ομάδα
+Previous group	Προηγούμενη ομάδα
+Copy mode	Λειτουργία αντιγραφής
+Search regular expression	Αναζήτηση κανονικής έκφρασης
+Copy clean	Αντιγραφή χωρίς μορφοποίηση
+Export pane history	Εξαγωγή ιστορικού τμήματος
+Export history with timestamps	Εξαγωγή ιστορικού με ώρες
+Full screen	Πλήρης οθόνη
+Clear scrollback	Εκκαθάριση ιστορικού
+Reset terminal modes	Επαναφορά λειτουργιών τερματικού
+Duplicate tab	Διπλασιασμός καρτέλας
+Move tab left	Μετακίνηση καρτέλας αριστερά
+Move tab right	Μετακίνηση καρτέλας δεξιά
+Hint jump	Μετάβαση σε σύνδεσμο
+Open links and files from a non-administrator window	Ανοίξτε συνδέσμους και αρχεία από παράθυρο χωρίς δικαιώματα διαχειριστή
+Scheme not allowed	Μη επιτρεπόμενο σχήμα
+Contains control characters	Περιέχει χαρακτήρες ελέγχου
+Link is over the limit	Ο σύνδεσμος είναι πολύ μεγάλος
+Empty link	Κενός σύνδεσμος
+File path not accepted	Μη αποδεκτή διαδρομή αρχείου
+Could not open the editor	Δεν άνοιξε το πρόγραμμα επεξεργασίας
+File not found	Το αρχείο δεν βρέθηκε
+File is not on a local disk	Το αρχείο δεν είναι σε τοπικό δίσκο
+Check the host	Ελέγξτε τον κεντρικό υπολογιστή
+Check before opening	Ελέγξτε πριν από το άνοιγμα
+Link refused	Ο σύνδεσμος απορρίφθηκε
+Enter opens · Esc closes	Enter άνοιγμα · Esc κλείσιμο
+Enter closes · Esc closes	Enter κλείσιμο · Esc κλείσιμο
+Run a Lua script	Εκτέλεση σεναρίου Lua
+bytes	byte
+invalid pattern	μη έγκυρο μοτίβο
+no matches	καμία αντιστοιχία
+Session file was corrupt; backed up and started fresh	Το αρχείο συνεδρίας ήταν κατεστραμμένο· έγινε αντίγραφο και νέα αρχή
+Unzoom pane	Επαναφορά μεγέθους τμήματος
+Stop typing to all panes	Τέλος πληκτρολόγησης σε όλα τα τμήματα
+New tab with shell…	Νέα καρτέλα με κέλυφος…
+default	προεπιλογή
+SSH identity	Ταυτότητα SSH
+SSH identity…	Ταυτότητα SSH…
+current	τρέχουσα
+no key pairs in ~/.ssh	κανένα ζεύγος κλειδιών στο ~/.ssh
+Default identity (agent / config)	Προεπιλεγμένη ταυτότητα (agent / ρυθμίσεις)
+Open ~/.ssh/config — add a Host line	Άνοιγμα ~/.ssh/config — προσθέστε μια γραμμή Host
+Open config.json — the ssh_hosts list	Άνοιγμα config.json — η λίστα ssh_hosts
+Add a host now… — saved to config.json	Προσθήκη υπολογιστή τώρα… — αποθήκευση στο config.json
+Back to the folder name	Επιστροφή στο όνομα φακέλου
+Back to the group number	Επιστροφή στον αριθμό ομάδας
+Move tab to a new group	Μετακίνηση καρτέλας σε νέα ομάδα
+Rename group	Μετονομασία ομάδας
+Plugin	Πρόσθετο
+Snippets	Αποσπάσματα
+Browse files (SFTP)	Περιήγηση αρχείων (SFTP)
+Port forwards	Προωθήσεις θυρών
+A plugin wants to type text	Ένα πρόσθετο θέλει να πληκτρολογήσει κείμενο
+Clipboard is empty — copy some text first	Το πρόχειρο είναι κενό — αντιγράψτε πρώτα κείμενο
+Pinned tab	Καρφιτσωμένη καρτέλα
+Pinned command	Καρφιτσωμένη εντολή
+Insert Claude command — claude	Εισαγωγή εντολής Claude — claude
+Continue Claude conversation — claude --continue	Συνέχεια συνομιλίας Claude — claude --continue
+Copy	Αντιγραφή
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Το αρχείο ρυθμίσεων άλλαξε μια τιμή που τροποποιήθηκε στον πίνακα· ισχύει πλέον η τιμή του αρχείου.
+Home	Αρχικός φάκελος
+Transparency	Διαφάνεια
+Transparency applies after restart	Η διαφάνεια εφαρμόζεται μετά την επανεκκίνηση
+Notifications on	Ειδοποιήσεις ενεργές
+This is how a finished-command notification looks	Έτσι εμφανίζεται η ειδοποίηση ολοκλήρωσης εντολής
+No local folder to search	Κανένας τοπικός φάκελος για αναζήτηση
+Open a pane in a folder first	Ανοίξτε πρώτα ένα τμήμα σε φάκελο
+Could not start the search	Δεν ξεκίνησε η αναζήτηση
+No matches	Καμία αντιστοιχία
+Searching…	Αναζήτηση…
+More matches — narrow the search	Υπάρχουν κι άλλα — περιορίστε την αναζήτηση
+Paste history	Ιστορικό επικόλλησης
+Paste transform	Μετατροπή και επικόλληση
+Search project files	Αναζήτηση στα αρχεία του έργου
+Saved layouts	Αποθηκευμένες διατάξεις
+Telnet connect…	Σύνδεση Telnet…
+Open folder	Άνοιγμα φακέλου
+History	Ιστορικό
+Save as	Αποθήκευση ως
+Could not start the shell	Δεν ξεκίνησε το κέλυφος
+Insert a snippet from the palette	Εισαγωγή αποσπάσματος από την παλέτα
+Insert from paste history	Εισαγωγή από το ιστορικό επικόλλησης
+Insert a command from the palette	Εισαγωγή εντολής από την παλέτα
+Could not open a new window	Δεν άνοιξε νέο παράθυρο
+A shortcut needs Ctrl, Alt or an F key	Η συντόμευση χρειάζεται Ctrl, Alt ή πλήκτρο F
+Settings are not saved from an administrator window.	Οι ρυθμίσεις δεν αποθηκεύονται από παράθυρο διαχειριστή.
+Could not save settings	Δεν αποθηκεύτηκαν οι ρυθμίσεις
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Διορθώστε το config.json. Το Bayan κρατά τις τελευταίες έγκυρες ρυθμίσεις και θα ξαναφορτώσει το αρχείο όταν είναι έγκυρο.
+Could not load settings	Δεν φορτώθηκαν οι ρυθμίσεις
+idle	αδρανές
+panes	τμήματα
+No saved snippets	Κανένα αποθηκευμένο απόσπασμα
+Add a snippet in config.json	Προσθέστε ένα απόσπασμα στο config.json
+No paste history yet	Κανένα ιστορικό επικόλλησης ακόμη
+Paste some text first and it is remembered here	Επικολλήστε κείμενο και θα απομνημονευτεί εδώ
+Paste transform failed	Η μετατροπή απέτυχε
+No saved hosts	Κανένας αποθηκευμένος υπολογιστής
+Add a host in the SSH menu first	Προσθέστε πρώτα υπολογιστή στο μενού SSH
+That host name was rejected	Αυτό το όνομα υπολογιστή απορρίφθηκε
+The identity file is missing	Λείπει το αρχείο ταυτότητας
+…working	…σε εξέλιξη
+.. (up)	.. (πάνω)
+Refresh	Ανανέωση
+Upload file…	Αποστολή αρχείου…
+No local folder known	Άγνωστος τοπικός φάκελος
+Open a folder in the pane first	Ανοίξτε πρώτα έναν φάκελο στο τμήμα
+That file name was rejected	Αυτό το όνομα αρχείου απορρίφθηκε
+That file does not exist	Αυτό το αρχείο δεν υπάρχει
+Could not find the SFTP client	Δεν βρέθηκε το πρόγραμμα-πελάτης SFTP
+The client comes from the system directory	Το πρόγραμμα-πελάτης προέρχεται από τον φάκελο συστήματος
+Timed out (30 s)	Λήξη χρόνου (30 δ.)
+Could not start the SFTP run	Δεν ξεκίνησε το SFTP
+The connection failed	Η σύνδεση απέτυχε
+SFTP failed	Το SFTP απέτυχε
+Downloaded	Λήφθηκε
+Uploaded	Στάλθηκε
+That forward was rejected	Αυτή η προώθηση απορρίφθηκε
+Could not find the OpenSSH client	Δεν βρέθηκε το πρόγραμμα-πελάτης OpenSSH
+Could not start the forward	Δεν ξεκίνησε η προώθηση
+Edit forwards in config.json	Επεξεργαστείτε τις προωθήσεις στο config.json
+Could not find the home folder	Δεν βρέθηκε ο αρχικός φάκελος
+Could not create the SSH config file	Δεν δημιουργήθηκε το αρχείο ρυθμίσεων SSH
+Could not locate the session file	Δεν βρέθηκε το αρχείο συνεδρίας
+Could not open the session file	Δεν άνοιξε το αρχείο συνεδρίας
+That identity path was rejected	Αυτή η διαδρομή ταυτότητας απορρίφθηκε
+Could not start the connection	Δεν ξεκίνησε η σύνδεση
+No detached sessions	Καμία αποσυνδεδεμένη συνεδρία
+timeout	λήξη χρόνου
+Could not save the session	Δεν αποθηκεύτηκε η συνεδρία
+Command finished	Η εντολή ολοκληρώθηκε
+Bayan — test notification (M19)	Bayan — δοκιμαστική ειδοποίηση (M19)
+Session	Συνεδρία
+Allow clipboard read?	Να επιτραπεί η ανάγνωση του προχείρου;
+History saved	Το ιστορικό αποθηκεύτηκε
+Could not export history	Δεν έγινε εξαγωγή του ιστορικού
+Send clipboard text to this pane once; it may reach a remote host.	Αποστολή του κειμένου του προχείρου σε αυτό το τμήμα μία φορά· μπορεί να φτάσει σε απομακρυσμένο υπολογιστή.
+Clipboard too large	Πολύ μεγάλο πρόχειρο
+Limit is 64 KiB; nothing was sent.	Το όριο είναι 64 KiB· δεν στάλθηκε τίποτα.
+ — scroll to the end	 — κυλήστε ως το τέλος
+Could not approve the script	Δεν εγκρίθηκε το σενάριο
+Lua did not run	Το Lua δεν εκτελέστηκε
+The connection dropped	Η σύνδεση διακόπηκε
+Delete	Διαγραφή
+Save current layout…	Αποθήκευση τρέχουσας διάταξης…
+Edit before sending	Επεξεργασία πριν από την αποστολή
+Enter send · Esc back · Shift+Enter new line	Enter αποστολή · Esc πίσω · Shift+Enter νέα γραμμή
+Run this Lua script?	Εκτέλεση αυτού του σεναρίου Lua;
+Reconnect SSH?	Επανασύνδεση SSH;
+Enter confirm · Esc cancel · Ctrl+E edit	Enter επιβεβαίωση · Esc άκυρο · Ctrl+E επεξεργασία
+Bayan — trigger	Bayan — έναυσμα
+Forward ended	Η προώθηση έληξε
+Could not send input	Δεν στάλθηκε η είσοδος
+Bayan — alert	Bayan — ειδοποίηση
+Reconnecting	Επανασύνδεση
+No editor under Program Files	Κανένα πρόγραμμα επεξεργασίας στο Program Files
+Bayan could not run	Δεν εκτελέστηκε το Bayan
+Control API	API ελέγχου (Control API)
+Detach session	Αποσύνδεση συνεδρίας
+Reconnect	Επανασύνδεση
+End session	Τερματισμός συνεδρίας
+Base64 encode	Κωδικοποίηση Base64
+Base64 decode	Αποκωδικοποίηση Base64
+PowerShell single-quote	Μονά εισαγωγικά PowerShell
+POSIX single-quote	Μονά εισαγωγικά POSIX
+JSON string escape	Μετατροπή σε συμβολοσειρά JSON
+Invalid Base64 text	Μη έγκυρο κείμενο Base64
+The decoded bytes are not UTF-8 text	Τα αποκωδικοποιημένα byte δεν είναι κείμενο UTF-8
+Appearance	Εμφάνιση
+Behavior	Συμπεριφορά
+Notifications	Ειδοποιήσεις
+System	Σύστημα
+Theme	Θέμα
+Font	Γραμματοσειρά
+Font size	Μέγεθος γραμμάτων
+Arabic font	Αραβική γραμματοσειρά
+Cursor	Δρομέας
+Cursor blink	Αναβόσβημα δρομέα
+Scrollback (new tabs)	Ιστορικό (νέες καρτέλες)
+Padding	Εσωτερικό περιθώριο
+Window opacity	Αδιαφάνεια παραθύρου
+Copy on select	Αντιγραφή με την επιλογή
+Ligatures	Συμπλέγματα
+Bell	Κουδούνι
+Notify when commands finish	Ειδοποίηση στο τέλος εντολών
+Shell (new tabs)	Κέλυφος (νέες καρτέλες)
+Hide the bar with one tab	Απόκρυψη γραμμής με μία καρτέλα
+Confirm close while a command runs	Επιβεβαίωση κλεισίματος αν τρέχει εντολή
+Scroll speed	Ταχύτητα κύλισης
+Trim trailing space on copy	Αφαίρεση τελικών κενών στην αντιγραφή
+Large-paste warn limit	Όριο προειδοποίησης επικόλλησης
+New tab position	Θέση νέας καρτέλας
+Startup mode	Τρόπος εκκίνησης
+Always on top	Πάντα στο προσκήνιο
+Dim inactive panes	Σκίαση ανενεργών τμημάτων
+Cursor thickness	Πάχος δρομέα
+Cursor color	Χρώμα δρομέα
+Unfocused cursor	Δρομέας χωρίς εστίαση
+Pane border thickness	Πάχος περιγράμματος τμημάτων
+Startup directory	Φάκελος εκκίνησης
+Middle-click paste	Επικόλληση με μεσαίο κλικ
+Hide mouse while typing	Απόκρυψη ποντικιού στην πληκτρολόγηση
+Bold as bright	Έντονα με φωτεινά χρώματα
+Minimum contrast	Ελάχιστη αντίθεση
+Alt-screen scroll	Κύλιση στην εναλλακτική οθόνη
+Focus follows mouse	Η εστίαση ακολουθεί το ποντίκι
+Startup columns	Στήλες εκκίνησης
+Startup rows	Γραμμές εκκίνησης
+Tab title	Τίτλος καρτέλας
+Line height	Ύψος γραμμής
+Bold weight	Πάχος έντονων
+Digit shaping	Μορφή ψηφίων
+System theme	Θέμα συστήματος
+No results · Esc close	Κανένα αποτέλεσμα · Esc κλείσιμο
+End	Στο τέλος
+After current	Μετά την τρέχουσα
+Normal	Κανονικό
+Maximized	Μεγιστοποιημένο
+Fullscreen	Πλήρης οθόνη
+None	Κανένας
+Hollow	Κενός
+Folder	Φάκελος
+Command	Εντολή
+Shell	Κέλυφος
+Arabic	Αραβικά
+Context	Συμφραζόμενα
+Shortcuts	Συντομεύσεις
+Search settings…	Αναζήτηση ρυθμίσεων…
+Silent	Σίγαση
+Sound	Ήχος
+Alert	Ειδοποίηση
+Click to change · Esc closes	Κλικ για αλλαγή · Esc κλείσιμο
+Search…	Αναζήτηση…
+Press the new shortcut…	Πατήστε τη νέα συντόμευση…
+Enter change · Delete default · Esc close	Enter αλλαγή · Delete προεπιλογή · Esc κλείσιμο
+Command palette	Παλέτα εντολών
+Search for a command or shell…	Αναζητήστε εντολή ή κέλυφος…
+Prompt style — live preview	Στυλ προτροπής — ζωντανή προεπισκόπηση
+(could not render)	(δεν εμφανίζεται)
+Enter apply · ↑↓ move · Esc close	Enter εφαρμογή · ↑↓ μετακίνηση · Esc κλείσιμο
+Closing stops the running commands.	Το κλείσιμο διακόπτει τις εντολές που εκτελούνται.
+Close · Enter	Κλείσιμο · Enter
+Keep · Esc	Διατήρηση · Esc
+Enter or Esc closes	Enter ή Esc για κλείσιμο
+Enter confirm   ·   Esc cancel	Enter επιβεβαίωση   ·   Esc άκυρο
+Tabs	Καρτέλες
+Pane	Τμήμα
+Menu	Μενού
+New output	Νέα έξοδος
+Confirm paste	Επιβεβαίωση επικόλλησης
+Command failed	Η εντολή απέτυχε
+Command ended	Η εντολή τελείωσε
+Long output; review the document to read it	Μεγάλη έξοδος· διαβάστε την στο έγγραφο
+PowerShell (fast)	PowerShell (γρήγορο)
+Open SSH	Άνοιγμα SSH
+Contains Enter	Περιέχει Enter
+Contains Enter and control characters	Περιέχει Enter και χαρακτήρες ελέγχου
+Text is over the limit	Το κείμενο υπερβαίνει το όριο
+Not at the prompt	Όχι στην προτροπή
+A full-screen program is running	Εκτελείται πρόγραμμα πλήρους οθόνης
+Dark	Σκούρο
+Light	Φωτεινό
+Alert from the program	Ειδοποίηση από το πρόγραμμα
+Green	Πράσινο
+Cyan	Κυανό
+Red	Κόκκινο
+Yellow	Κίτρινο
+Magenta	Ματζέντα
+Orange	Πορτοκαλί
+White	Λευκό
+BiDi mode: {which}	Λειτουργία BiDi: {which}
+Add “{token}” and connect	Προσθήκη «{token}» και σύνδεση
+Telnet to {token}	Telnet προς {token}
+Upload “{path}”	Αποστολή «{path}»
+Name the tab “{name}”	Ονομασία καρτέλας «{name}»
+Name the group “{name}”	Ονομασία ομάδας «{name}»
+Move tab to “{label}”	Μετακίνηση καρτέλας στο «{label}»
+ — goes to {n} panes	 — πηγαίνει σε {n} τμήματα
+“{name}” already uses this shortcut	Το «{name}» χρησιμοποιεί ήδη αυτή τη συντόμευση
+{n} results · Enter run · ↑↓ move · Esc close	{n} αποτελέσματα · Enter εκτέλεση · ↑↓ μετακίνηση · Esc κλείσιμο
+Paste {lines} ({chars})?	Επικόλληση {lines} γραμμών ({chars} χαρακτήρων);
+Pane {n}	Τμήμα {n}
+“{cmd}” is still running — close the pane?	Το «{cmd}» εκτελείται ακόμη — κλείσιμο τμήματος;
+{n} command(s) still running — close the tab?	{n} εντολές εκτελούνται ακόμη — κλείσιμο καρτέλας;
+{n} command(s) still running — close Bayan?	{n} εντολές εκτελούνται ακόμη — κλείσιμο του Bayan;
+exit code {n}	κωδικός εξόδου {n}
+no exit code	χωρίς κωδικό εξόδου
+… {n} earlier lines	… {n} προηγούμενες γραμμές
+The file changed and needs approval again.	Το αρχείο άλλαξε και χρειάζεται νέα έγκριση.
+Lua scripts and plugins are off because this window runs as administrator.	Τα σενάρια και τα πρόσθετα Lua είναι ανενεργά, επειδή το παράθυρο εκτελείται ως διαχειριστής.
+The script went over its time or instruction limit.	Το σενάριο ξεπέρασε το όριο χρόνου ή εντολών.
+The script went over its memory limit.	Το σενάριο ξεπέρασε το όριο μνήμης.
+The script has a syntax error.	Το σενάριο έχει συντακτικό λάθος.
+A symbolic link will not be run.	Ένας συμβολικός σύνδεσμος δεν εκτελείται.
+The script could not run. Details are in lua.log.	Δεν εκτελέστηκε το σενάριο. Λεπτομέρειες στο lua.log.
+Open Bayan here	Άνοιγμα Bayan εδώ
+More commands…	Περισσότερες εντολές…
+Open the session file	Άνοιγμα αρχείου συνεδρίας
+More settings	Περισσότερες ρυθμίσεις
+Fewer settings	Λιγότερες ρυθμίσεις
+All tabs	Όλες οι καρτέλες
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Καλώς ήρθατε στο Bayan. Δεξί κλικ για το μενού · Ctrl+Shift+P για όλες τις εντολές · ⚙ για ρυθμίσεις

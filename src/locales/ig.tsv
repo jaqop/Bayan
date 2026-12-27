@@ -1,0 +1,353 @@
+# English<TAB>ig. One line per string; see src/lang.rs.
+off	agbanyụrụ
+alt screen	ihuenyo ọzọ
+full	zuru oke
+scrollback for new panes	akụkọ ihe mere na paneelụ ọhụrụ
+shell for new tabs	shelụ maka taabụ ọhụrụ
+restore tabs on next launch	iweghachi taabụ na mmalite ọzọ
+plugins after restart	ngwa mgbakwunye mgbe ịmalitegharịrị
+kitty keyboard protocol for new panes	usoro ahụigodo kitty maka paneelụ ọhụrụ
+Takes effect later:	Ga-amalite ọrụ ma emechaa:
+Could not read settings; keeping the last good ones	Enweghị ike ịgụ ntọala; edebere ntọala ikpeazụ ziri ezi
+Copy mode: v select · y copy · Esc exit	Ọnọdụ mbipụta: v họrọ · y detuo · Esc pụọ
+Administrator	Onye nlekọta
+Administrator window	Windo onye nlekọta
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Anaghị eji ngwa mgbakwunye, oge echekwara, isiokwu ngwa ngwa, shelụ na nhazi ederede ahọpụtara. Ihe nhọrọ ngwa ngwa adịghị.
+The prompt picker is not available in an administrator window.	Ihe nhọrọ ngwa ngwa adịghị na windo onye nlekọta.
+Group	Otu
+Minimize	Belata
+Maximize	Bulie
+Close	Mechie
+Previous tab	Taabụ gara aga
+Next tab	Taabụ na-esote
+New tab	Taabụ ọhụrụ
+Shell menu	Menu shelụ
+Settings	Ntọala
+Auto	Akpaaka
+Default	Nke ndabara
+New window	Windo ọhụrụ
+Run as administrator	Gbaa ka onye nlekọta
+Close pane	Mechie paneelụ
+Search	Chọọ
+Copy selection	Detuo ihe ahọpụtara
+Select All	Họrọ ha niile
+Paste	Mado
+Split: side by side	Kewaa: n'akụkụ ibe
+Pane below	Paneelụ n'okpuru
+Agent cockpit	Dashbọọdụ ndị nnọchiteanya
+Previous command	Iwu gara aga
+Next command	Iwu na-esote
+Claude mode	Ọnọdụ Claude
+BiDi mode	Ọnọdụ BiDi
+Reset keyboard	Tọgharịa ahụigodo
+Rename tab	Gbanwee aha taabụ
+Type to all panes	Dee na paneelụ niile
+Zoom pane	Bulie paneelụ
+Equalize pane sizes	Mee ka paneelụ hara nhata
+Copy last output	Detuo mmepụta ikpeazụ
+Pause output	Kwụsịtụ mmepụta
+Open Quickly	Mmeghe ngwa ngwa
+Search all tabs	Chọọ na taabụ niile
+New group	Otu ọhụrụ
+Next group	Otu na-esote
+Previous group	Otu gara aga
+Copy mode	Ọnọdụ mbipụta
+Search regular expression	Chọọ site na regex
+Copy clean	Detuo na-enweghị nhazi
+Export pane history	Bupụ akụkọ ihe mere na paneelụ
+Export history with timestamps	Bupụ akụkọ ihe mere na oge
+Full screen	Ihuenyo zuru ezu
+Clear scrollback	Hichapụ akụkọ ihe mere
+Reset terminal modes	Tọgharịa ọnọdụ tẹmịnal
+Duplicate tab	Mepụta oyiri taabụ
+Move tab left	Bugaa taabụ n'aka ekpe
+Move tab right	Bugaa taabụ n'aka nri
+Hint jump	Gaa na njikọ
+Open links and files from a non-administrator window	Mepee njikọ na faịlụ site na windo na-enweghị ikike onye nlekọta
+Scheme not allowed	Anaghị ekwe usoro a
+Contains control characters	Nwere mkpụrụedemede njikwa
+Link is over the limit	Njikọ ahụ toro oke ogologo
+Empty link	Njikọ tọgbọ chakoo
+File path not accepted	Anabataghị ụzọ faịlụ
+Could not open the editor	Enweghị ike imepe nhazi ederede
+File not found	Ahụghị faịlụ
+File is not on a local disk	Faịlụ anọghị na diski mpaghara
+Check the host	Lelee onye ọbịa
+Check before opening	Lelee tupu imepe
+Link refused	Ajụrụ njikọ ahụ
+Enter opens · Esc closes	Enter na-emepe · Esc na-emechi
+Enter closes · Esc closes	Enter na-emechi · Esc na-emechi
+Run a Lua script	Gbaa skripti Lua
+bytes	baịtị
+invalid pattern	ụkpụrụ na-adịghị mma
+no matches	enweghị nke dabara
+Session file was corrupt; backed up and started fresh	Faịlụ oge mebiri; edebere oyiri wee malite ọhụrụ
+Unzoom pane	Weghachi nha paneelụ
+Stop typing to all panes	Kwụsị ide na paneelụ niile
+New tab with shell…	Taabụ ọhụrụ nwere shelụ…
+default	nke ndabara
+SSH identity	Njirimara SSH
+SSH identity…	Njirimara SSH…
+current	nke ugbu a
+no key pairs in ~/.ssh	Enweghị ụzọ igodo abụọ na ~/.ssh
+Default identity (agent / config)	Njirimara ndabara (onye nnọchiteanya / nhazi)
+Open ~/.ssh/config — add a Host line	Mepee ~/.ssh/config — tinye ahịrị Host
+Open config.json — the ssh_hosts list	Mepee config.json — ndepụta ssh_hosts
+Add a host now… — saved to config.json	Tinye onye ọbịa ugbu a… — echekwara na config.json
+Back to the folder name	Laghachi n'aha folda
+Back to the group number	Laghachi na nọmba otu
+Move tab to a new group	Bugaa taabụ n'otu ọhụrụ
+Rename group	Gbanwee aha otu
+Plugin	Ngwa mgbakwunye
+Snippets	Iberibe ederede
+Browse files (SFTP)	Lelee faịlụ (SFTP)
+Port forwards	Mbuga ọdụ ụgbọ
+A plugin wants to type text	Ngwa mgbakwunye chọrọ ide ederede
+Clipboard is empty — copy some text first	Bọọdụ mbipụta tọgbọ chakoo — buru ụzọ detuo ederede
+Pinned tab	Taabụ akpọgidere
+Pinned command	Iwu akpọgidere
+Insert Claude command — claude	Tinye iwu Claude — claude
+Continue Claude conversation — claude --continue	Gaa n'ihu na mkparịta ụka Claude — claude --continue
+Copy	Detuo
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Faịlụ ntọala gbanwere uru edeziri na paneelụ; ugbu a uru faịlụ na-arụ ọrụ.
+Home	Folda ụlọ
+Transparency	Nghọta anya
+Transparency applies after restart	Nghọta anya na-amalite mgbe ịmalitegharịrị
+Notifications on	Ọkwa dị na-arụ ọrụ
+This is how a finished-command notification looks	Otu a ka ọkwa iwu gwụrụ si adị
+No local folder to search	Enweghị folda mpaghara ịchọ n'ime ya
+Open a pane in a folder first	Buru ụzọ mepee paneelụ na folda
+Could not start the search	Enweghị ike ịmalite ọchụchọ
+No matches	Enweghị nke dabara
+Searching…	Na-achọ…
+More matches — narrow the search	E nwere nsonaazụ ndị ọzọ — belata ọchụchọ
+Paste history	Akụkọ mmado
+Paste transform	Tụgharịa ma mado
+Search project files	Chọọ na faịlụ ọrụ
+Saved layouts	Nhazi echekwara
+Telnet connect…	Njikọ Telnet…
+Open folder	Mepee folda
+History	Akụkọ ihe mere
+Save as	Chekwaa dịka
+Could not start the shell	Enweghị ike ịmalite shelụ
+Insert a snippet from the palette	Tinye iberibe site na paleti
+Insert from paste history	Tinye site n'akụkọ mmado
+Insert a command from the palette	Tinye iwu site na paleti
+Could not open a new window	Enweghị ike imepe windo ọhụrụ
+A shortcut needs Ctrl, Alt or an F key	Ụzọ mkpirisi chọrọ Ctrl, Alt ma ọ bụ igodo F
+Settings are not saved from an administrator window.	Anaghị echekwa ntọala site na windo onye nlekọta.
+Could not save settings	Enweghị ike ichekwa ntọala
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Dozie config.json. Bayan na-edebe ntọala ikpeazụ ziri ezi ma ga-ebugharị faịlụ ahụ mgbe o ziri ezi.
+Could not load settings	Enweghị ike ibugo ntọala
+idle	na-anọ nkịtị
+panes	paneelụ
+No saved snippets	Enweghị iberibe echekwara
+Add a snippet in config.json	Tinye iberibe na config.json
+No paste history yet	Enwebeghị akụkọ mmado
+Paste some text first and it is remembered here	Mado ederede, a ga-echeta ya ebe a
+Paste transform failed	Ntụgharị dara ada
+No saved hosts	Enweghị ndị ọbịa echekwara
+Add a host in the SSH menu first	Buru ụzọ tinye onye ọbịa na menu SSH
+That host name was rejected	Ajụrụ aha onye ọbịa ahụ
+The identity file is missing	Faịlụ njirimara adịghị
+…working	…na-agba ọsọ
+.. (up)	.. (elu)
+Refresh	Mee ọhụrụ
+Upload file…	Bugoo faịlụ…
+No local folder known	Amaghị folda mpaghara
+Open a folder in the pane first	Buru ụzọ mepee folda na paneelụ
+That file name was rejected	Ajụrụ aha faịlụ ahụ
+That file does not exist	Faịlụ ahụ adịghị
+Could not find the SFTP client	Ahụghị ngwa SFTP
+The client comes from the system directory	Ngwa ahụ si na folda sistemụ
+Timed out (30 s)	Oge agwụla (30 s)
+Could not start the SFTP run	Enweghị ike ịmalite SFTP
+The connection failed	Njikọ dara ada
+SFTP failed	SFTP dara ada
+Downloaded	Ebudatara
+Uploaded	Ebugoro
+That forward was rejected	Ajụrụ mbuga ahụ
+Could not find the OpenSSH client	Ahụghị ngwa OpenSSH
+Could not start the forward	Enweghị ike ịmalite mbuga
+Edit forwards in config.json	Dezie mbuga na config.json
+Could not find the home folder	Ahụghị folda ụlọ
+Could not create the SSH config file	Enweghị ike imepụta faịlụ nhazi SSH
+Could not locate the session file	Ahụghị faịlụ oge
+Could not open the session file	Enweghị ike imepe faịlụ oge
+That identity path was rejected	Ajụrụ ụzọ njirimara ahụ
+Could not start the connection	Enweghị ike ịmalite njikọ
+No detached sessions	Enweghị oge ekewapụrụ
+timeout	oge agwụla
+Could not save the session	Enweghị ike ichekwa oge
+Command finished	Iwu emechaala
+Bayan — test notification (M19)	Bayan — ọkwa nnwale (M19)
+Session	Oge
+Allow clipboard read?	Kwe ka agụọ bọọdụ mbipụta?
+History saved	Echekwara akụkọ ihe mere
+Could not export history	Enweghị ike ibupụ akụkọ ihe mere
+Send clipboard text to this pane once; it may reach a remote host.	Zipu ederede bọọdụ na paneelụ a otu ugboro; o nwere ike iru onye ọbịa dị anya.
+Clipboard too large	Bọọdụ mbipụta buru oke ibu
+Limit is 64 KiB; nothing was sent.	Oke bụ 64 KiB; e zipụghị ihe ọ bụla.
+ — scroll to the end	 — pịgharịa ruo na njedebe
+Could not approve the script	Enweghị ike ikwado skripti
+Lua did not run	Lua agbaghị
+The connection dropped	Njikọ akwụsịla
+Delete	Hichapụ
+Save current layout…	Chekwaa nhazi ugbu a…
+Edit before sending	Dezie tupu izipu
+Enter send · Esc back · Shift+Enter new line	Enter zipu · Esc laghachi · Shift+Enter ahịrị ọhụrụ
+Run this Lua script?	Gbaa skripti Lua a?
+Reconnect SSH?	Jikọọ SSH ọzọ?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter kwado · Esc kagbuo · Ctrl+E dezie
+Bayan — trigger	Bayan — ihe mkpalite
+Forward ended	Mbuga emechaala
+Could not send input	Enweghị ike izipu ntinye
+Bayan — alert	Bayan — ịdọ aka ná ntị
+Reconnecting	Na-ejikọ ọzọ
+No editor under Program Files	Enweghị nhazi ederede na Program Files
+Bayan could not run	Enweghị ike ịmalite Bayan
+Control API	Ihu njikwa (Control API)
+Detach session	Kewapụ oge
+Reconnect	Jikọọ ọzọ
+End session	Kwụsị oge
+Base64 encode	Tinye na Base64
+Base64 decode	Wepụ na Base64
+PowerShell single-quote	Akara nhota otu nke PowerShell
+POSIX single-quote	Akara nhota otu nke POSIX
+JSON string escape	Tụgharịa na eriri JSON
+Invalid Base64 text	Ederede Base64 na-adịghị mma
+The decoded bytes are not UTF-8 text	Baịtị ndị ewepụtara abụghị ederede UTF-8
+Appearance	Ọdịdị
+Behavior	Omume
+Notifications	Ọkwa
+System	Sistemụ
+Theme	Isiokwu
+Font	Mkpụrụedemede
+Font size	Nha mkpụrụedemede
+Arabic font	Mkpụrụedemede Arabik
+Cursor	Kọsọ
+Cursor blink	Mgbọ kọsọ
+Scrollback (new tabs)	Akụkọ (taabụ ọhụrụ)
+Padding	Oghere ime
+Window opacity	Ịgba ọchịchịrị windo
+Copy on select	Detuo mgbe ị na-ahọrọ
+Ligatures	Mkpụrụedemede jikọrọ
+Bell	Mgbịrịgba
+Notify when commands finish	Mee ka amara mgbe iwu gwụrụ
+Shell (new tabs)	Shelụ (taabụ ọhụrụ)
+Hide the bar with one tab	Zoo ogwe mgbe enwere otu taabụ
+Confirm close while a command runs	Kwado mmechi mgbe iwu na-agba ọsọ
+Scroll speed	Ọsọ mpịgharị
+Trim trailing space on copy	Wepụ oghere ikpeazụ mgbe ị na-edetuo
+Large-paste warn limit	Oke ịdọ aka ná ntị mmado
+New tab position	Ebe taabụ ọhụrụ
+Startup mode	Ọnọdụ mmalite
+Always on top	N'elu mgbe niile
+Dim inactive panes	Mee ka paneelụ na-anaghị arụ ọrụ gbaa ọchịchịrị
+Cursor thickness	Ọkpụrụkpụ kọsọ
+Cursor color	Agba kọsọ
+Unfocused cursor	Kọsọ na-enweghị nlebara anya
+Pane border thickness	Ọkpụrụkpụ oke paneelụ
+Startup directory	Folda mmalite
+Middle-click paste	Jiri bọtịnụ etiti mado
+Hide mouse while typing	Zoo oke mgbe ị na-ede
+Bold as bright	Nke gbara oke na agba na-enwu gbaa
+Minimum contrast	Ọdịiche kacha nta
+Alt-screen scroll	Mpịgharị na ihuenyo ọzọ
+Focus follows mouse	Nlebara anya na-eso oke
+Startup columns	Kọlụm na mmalite
+Startup rows	Ahịrị na mmalite
+Tab title	Aha taabụ
+Line height	Ịdị elu ahịrị
+Bold weight	Ọkpụrụkpụ nke gbara oke
+Digit shaping	Ọdịdị ọnụọgụ
+System theme	Isiokwu sistemụ
+No results · Esc close	Enweghị nsonaazụ · Esc mechie
+End	Na njedebe
+After current	Mgbe nke ugbu a gasịrị
+Normal	Nke nkịtị
+Maximized	Buru ibu
+Fullscreen	Ihuenyo zuru ezu
+None	Ọ dịghị
+Hollow	Oghere
+Folder	Folda
+Command	Iwu
+Shell	Shelụ
+Arabic	Arabik
+Context	Gburugburu
+Shortcuts	Ụzọ mkpirisi
+Search settings…	Chọọ ntọala…
+Silent	Dị jụụ
+Sound	Ụda
+Alert	Ịdọ aka ná ntị
+Click to change · Esc closes	Pịa ka ịgbanwee · Esc na-emechi
+Search…	Chọọ…
+Press the new shortcut…	Pịa ụzọ mkpirisi ọhụrụ…
+Enter change · Delete default · Esc close	Enter gbanwee · Delete nke ndabara · Esc mechie
+Command palette	Paleti iwu
+Search for a command or shell…	Chọọ iwu ma ọ bụ shelụ…
+Prompt style — live preview	Ụdị ngwa ngwa — nlele ozugbo
+(could not render)	(enweghị ike igosi)
+Enter apply · ↑↓ move · Esc close	Enter tinye n'ọrụ · ↑↓ gagharịa · Esc mechie
+Closing stops the running commands.	Imechi na-akwụsị iwu na-agba ọsọ.
+Close · Enter	Mechie · Enter
+Keep · Esc	Debe · Esc
+Enter or Esc closes	Enter ma ọ bụ Esc na-emechi
+Enter confirm   ·   Esc cancel	Enter kwado   ·   Esc kagbuo
+Tabs	Taabụ
+Pane	Paneelụ
+Menu	Menu
+New output	Mmepụta ọhụrụ
+Confirm paste	Kwado mmado
+Command failed	Iwu dara ada
+Command ended	Iwu agwụla
+Long output; review the document to read it	Mmepụta dị ogologo; gụọ ya n'akwụkwọ
+PowerShell (fast)	PowerShell (ngwa ngwa)
+Open SSH	Mepee SSH
+Contains Enter	Nwere Enter
+Contains Enter and control characters	Nwere Enter na mkpụrụedemede njikwa
+Text is over the limit	Ederede gafere oke
+Not at the prompt	Anọghị na ebe iwu
+A full-screen program is running	Mmemme ihuenyo zuru ezu na-agba ọsọ
+Dark	Gbara ọchịchịrị
+Light	Na-enwu enwu
+Alert from the program	Ịdọ aka ná ntị mmemme
+Green	Akwụkwọ ndụ
+Cyan	Sayan
+Red	Uhie
+Yellow	Edo edo
+Magenta	Majenta
+Orange	Oroma
+White	Ọcha
+BiDi mode: {which}	Ọnọdụ BiDi: {which}
+Add “{token}” and connect	Tinye “{token}” ma jikọọ
+Telnet to {token}	Telnet na {token}
+Upload “{path}”	Bugoo “{path}”
+Name the tab “{name}”	Kpọọ taabụ “{name}”
+Name the group “{name}”	Kpọọ otu “{name}”
+Move tab to “{label}”	Bugaa taabụ na “{label}”
+ — goes to {n} panes	 — na-aga na paneelụ {n}
+“{name}” already uses this shortcut	“{name}” na-eji ụzọ mkpirisi a
+{n} results · Enter run · ↑↓ move · Esc close	Nsonaazụ {n} · Enter gbaa · ↑↓ gagharịa · Esc mechie
+Paste {lines} ({chars})?	Mado ahịrị {lines} (mkpụrụedemede {chars})?
+Pane {n}	Paneelụ {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ka na-agba ọsọ — mechie paneelụ?
+{n} command(s) still running — close the tab?	Iwu {n} ka na-agba ọsọ — mechie taabụ?
+{n} command(s) still running — close Bayan?	Iwu {n} ka na-agba ọsọ — mechie Bayan?
+exit code {n}	koodu ọpụpụ {n}
+no exit code	enweghị koodu ọpụpụ
+… {n} earlier lines	… ahịrị {n} gara aga
+The file changed and needs approval again.	Faịlụ agbanweela ma chọọ nkwado ọzọ.
+Lua scripts and plugins are off because this window runs as administrator.	Agbanyụrụ skripti na ngwa mgbakwunye Lua n'ihi na windo a na-agba ka onye nlekọta.
+The script went over its time or instruction limit.	Skripti gafere oke oge ma ọ bụ ntuziaka.
+The script went over its memory limit.	Skripti gafere oke ebe nchekwa.
+The script has a syntax error.	Skripti nwere njehie ahịrịokwu.
+A symbolic link will not be run.	Agaghị agba njikọ akara.
+The script could not run. Details are in lua.log.	Enweghị ike ịgba skripti. Nkọwa dị na lua.log.
+Open Bayan here	Mepee Bayan ebe a
+More commands…	Iwu ndị ọzọ…
+Open the session file	Mepee faịlụ oge
+More settings	Ntọala ndị ọzọ
+Fewer settings	Ntọala ole na ole
+All tabs	Taabụ niile
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Nnọọ na Bayan. Pịa aka nri maka menu · Ctrl+Shift+P maka iwu niile · ⚙ maka ntọala

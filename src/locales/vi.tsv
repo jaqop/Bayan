@@ -1,0 +1,353 @@
+# English<TAB>vi. One line per string; see src/lang.rs.
+off	tắt
+alt screen	màn hình phụ
+full	đầy đủ
+scrollback for new panes	lịch sử của ngăn mới
+shell for new tabs	shell của thẻ mới
+restore tabs on next launch	khôi phục thẻ ở lần khởi động sau
+plugins after restart	plugin sau khi khởi động lại
+kitty keyboard protocol for new panes	giao thức bàn phím kitty cho ngăn mới
+Takes effect later:	Sẽ có hiệu lực sau:
+Could not read settings; keeping the last good ones	Không đọc được cài đặt; giữ bản hợp lệ gần nhất
+Copy mode: v select · y copy · Esc exit	Chế độ sao chép: v chọn · y sao chép · Esc thoát
+Administrator	Quản trị viên
+Administrator window	Cửa sổ quản trị viên
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Plugin, phiên đã lưu, giao diện dấu nhắc cùng shell và trình soạn thảo đã đặt không được dùng. Không có bộ chọn dấu nhắc.
+The prompt picker is not available in an administrator window.	Bộ chọn dấu nhắc không dùng được trong cửa sổ quản trị viên.
+Group	Nhóm
+Minimize	Thu nhỏ
+Maximize	Phóng to
+Close	Đóng
+Previous tab	Thẻ trước
+Next tab	Thẻ sau
+New tab	Thẻ mới
+Shell menu	Menu shell
+Settings	Cài đặt
+Auto	Tự động
+Default	Mặc định
+New window	Cửa sổ mới
+Run as administrator	Chạy với quyền quản trị viên
+Close pane	Đóng ngăn
+Search	Tìm
+Copy selection	Sao chép phần chọn
+Select All	Chọn tất cả
+Paste	Dán
+Split: side by side	Chia: cạnh nhau
+Pane below	Ngăn bên dưới
+Agent cockpit	Bảng tác tử
+Previous command	Lệnh trước
+Next command	Lệnh sau
+Claude mode	Chế độ Claude
+BiDi mode	Chế độ BiDi
+Reset keyboard	Đặt lại bàn phím
+Rename tab	Đổi tên thẻ
+Type to all panes	Gõ vào mọi ngăn
+Zoom pane	Phóng to ngăn
+Equalize pane sizes	Cân bằng các ngăn
+Copy last output	Sao chép kết quả cuối
+Pause output	Tạm dừng kết quả
+Open Quickly	Mở nhanh
+Search all tabs	Tìm trong mọi thẻ
+New group	Nhóm mới
+Next group	Nhóm sau
+Previous group	Nhóm trước
+Copy mode	Chế độ sao chép
+Search regular expression	Tìm biểu thức chính quy
+Copy clean	Sao chép không định dạng
+Export pane history	Xuất lịch sử ngăn
+Export history with timestamps	Xuất lịch sử kèm giờ
+Full screen	Toàn màn hình
+Clear scrollback	Xóa lịch sử
+Reset terminal modes	Đặt lại chế độ terminal
+Duplicate tab	Nhân đôi thẻ
+Move tab left	Chuyển thẻ sang trái
+Move tab right	Chuyển thẻ sang phải
+Hint jump	Nhảy đến liên kết
+Open links and files from a non-administrator window	Hãy mở liên kết và tệp từ cửa sổ không có quyền quản trị viên
+Scheme not allowed	Lược đồ không được phép
+Contains control characters	Chứa ký tự điều khiển
+Link is over the limit	Liên kết quá dài
+Empty link	Liên kết trống
+File path not accepted	Đường dẫn tệp không được chấp nhận
+Could not open the editor	Không mở được trình soạn thảo
+File not found	Không tìm thấy tệp
+File is not on a local disk	Tệp không nằm trên ổ đĩa cục bộ
+Check the host	Kiểm tra máy chủ
+Check before opening	Kiểm tra trước khi mở
+Link refused	Đã từ chối liên kết
+Enter opens · Esc closes	Enter mở · Esc đóng
+Enter closes · Esc closes	Enter đóng · Esc đóng
+Run a Lua script	Chạy tập lệnh Lua
+bytes	byte
+invalid pattern	mẫu không hợp lệ
+no matches	không có kết quả
+Session file was corrupt; backed up and started fresh	Tệp phiên bị hỏng; đã lưu một bản sao và bắt đầu lại
+Unzoom pane	Khôi phục cỡ ngăn
+Stop typing to all panes	Ngừng gõ vào mọi ngăn
+New tab with shell…	Thẻ mới với shell…
+default	mặc định
+SSH identity	Danh tính SSH
+SSH identity…	Danh tính SSH…
+current	hiện tại
+no key pairs in ~/.ssh	không có cặp khóa trong ~/.ssh
+Default identity (agent / config)	Danh tính mặc định (agent / cấu hình)
+Open ~/.ssh/config — add a Host line	Mở ~/.ssh/config — thêm một dòng Host
+Open config.json — the ssh_hosts list	Mở config.json — danh sách ssh_hosts
+Add a host now… — saved to config.json	Thêm máy chủ ngay… — lưu vào config.json
+Back to the folder name	Trở lại tên thư mục
+Back to the group number	Trở lại số nhóm
+Move tab to a new group	Chuyển thẻ sang nhóm mới
+Rename group	Đổi tên nhóm
+Plugin	Plugin
+Snippets	Đoạn mẫu
+Browse files (SFTP)	Duyệt tệp (SFTP)
+Port forwards	Chuyển tiếp cổng
+A plugin wants to type text	Một plugin muốn gõ văn bản
+Clipboard is empty — copy some text first	Khay nhớ tạm trống — hãy sao chép văn bản trước
+Pinned tab	Thẻ đã ghim
+Pinned command	Lệnh đã ghim
+Insert Claude command — claude	Chèn lệnh Claude — claude
+Continue Claude conversation — claude --continue	Tiếp tục cuộc trò chuyện Claude — claude --continue
+Copy	Sao chép
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Tệp cài đặt đã đổi một giá trị sửa trong bảng; giờ dùng giá trị trong tệp.
+Home	Thư mục chính
+Transparency	Độ trong suốt
+Transparency applies after restart	Độ trong suốt áp dụng sau khi khởi động lại
+Notifications on	Đã bật thông báo
+This is how a finished-command notification looks	Thông báo lệnh hoàn tất trông như thế này
+No local folder to search	Không có thư mục cục bộ để tìm
+Open a pane in a folder first	Hãy mở một ngăn trong thư mục trước
+Could not start the search	Không bắt đầu tìm được
+No matches	Không có kết quả
+Searching…	Đang tìm…
+More matches — narrow the search	Còn nhiều kết quả — hãy thu hẹp tìm kiếm
+Paste history	Lịch sử dán
+Paste transform	Chuyển đổi và dán
+Search project files	Tìm trong tệp dự án
+Saved layouts	Bố cục đã lưu
+Telnet connect…	Kết nối Telnet…
+Open folder	Mở thư mục
+History	Lịch sử
+Save as	Lưu thành
+Could not start the shell	Không khởi động được shell
+Insert a snippet from the palette	Chèn đoạn mẫu từ bảng lệnh
+Insert from paste history	Chèn từ lịch sử dán
+Insert a command from the palette	Chèn lệnh từ bảng lệnh
+Could not open a new window	Không mở được cửa sổ mới
+A shortcut needs Ctrl, Alt or an F key	Phím tắt cần Ctrl, Alt hoặc một phím F
+Settings are not saved from an administrator window.	Cài đặt không được lưu từ cửa sổ quản trị viên.
+Could not save settings	Không lưu được cài đặt
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Hãy sửa config.json. Bayan giữ cài đặt hợp lệ gần nhất và sẽ tải lại tệp khi tệp hợp lệ.
+Could not load settings	Không tải được cài đặt
+idle	rảnh
+panes	ngăn
+No saved snippets	Chưa lưu đoạn mẫu nào
+Add a snippet in config.json	Thêm một đoạn mẫu trong config.json
+No paste history yet	Chưa có lịch sử dán
+Paste some text first and it is remembered here	Dán văn bản và nó sẽ được nhớ ở đây
+Paste transform failed	Chuyển đổi thất bại
+No saved hosts	Chưa lưu máy chủ nào
+Add a host in the SSH menu first	Hãy thêm máy chủ trong menu SSH trước
+That host name was rejected	Tên máy chủ đó bị từ chối
+The identity file is missing	Thiếu tệp danh tính
+…working	…đang chạy
+.. (up)	.. (lên)
+Refresh	Làm mới
+Upload file…	Tải tệp lên…
+No local folder known	Không rõ thư mục cục bộ
+Open a folder in the pane first	Hãy mở một thư mục trong ngăn trước
+That file name was rejected	Tên tệp đó bị từ chối
+That file does not exist	Tệp đó không tồn tại
+Could not find the SFTP client	Không tìm thấy trình khách SFTP
+The client comes from the system directory	Trình khách lấy từ thư mục hệ thống
+Timed out (30 s)	Hết thời gian (30 giây)
+Could not start the SFTP run	Không khởi động được SFTP
+The connection failed	Kết nối thất bại
+SFTP failed	SFTP thất bại
+Downloaded	Đã tải xuống
+Uploaded	Đã tải lên
+That forward was rejected	Chuyển tiếp đó bị từ chối
+Could not find the OpenSSH client	Không tìm thấy trình khách OpenSSH
+Could not start the forward	Không khởi động được chuyển tiếp
+Edit forwards in config.json	Sửa chuyển tiếp trong config.json
+Could not find the home folder	Không tìm thấy thư mục chính
+Could not create the SSH config file	Không tạo được tệp cấu hình SSH
+Could not locate the session file	Không tìm thấy tệp phiên
+Could not open the session file	Không mở được tệp phiên
+That identity path was rejected	Đường dẫn danh tính đó bị từ chối
+Could not start the connection	Không bắt đầu kết nối được
+No detached sessions	Không có phiên đã tách
+timeout	hết thời gian
+Could not save the session	Không lưu được phiên
+Command finished	Lệnh đã hoàn tất
+Bayan — test notification (M19)	Bayan — thông báo thử (M19)
+Session	Phiên
+Allow clipboard read?	Cho phép đọc khay nhớ tạm?
+History saved	Đã lưu lịch sử
+Could not export history	Không xuất được lịch sử
+Send clipboard text to this pane once; it may reach a remote host.	Gửi văn bản trong khay nhớ tạm đến ngăn này một lần; nó có thể tới một máy chủ ở xa.
+Clipboard too large	Khay nhớ tạm quá lớn
+Limit is 64 KiB; nothing was sent.	Giới hạn là 64 KiB; chưa gửi gì.
+ — scroll to the end	 — cuộn đến cuối
+Could not approve the script	Không phê duyệt được tập lệnh
+Lua did not run	Lua không chạy
+The connection dropped	Kết nối bị ngắt
+Delete	Xóa
+Save current layout…	Lưu bố cục hiện tại…
+Edit before sending	Sửa trước khi gửi
+Enter send · Esc back · Shift+Enter new line	Enter gửi · Esc quay lại · Shift+Enter dòng mới
+Run this Lua script?	Chạy tập lệnh Lua này?
+Reconnect SSH?	Kết nối lại SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter xác nhận · Esc hủy · Ctrl+E sửa
+Bayan — trigger	Bayan — trình kích hoạt
+Forward ended	Chuyển tiếp đã kết thúc
+Could not send input	Không gửi được dữ liệu nhập
+Bayan — alert	Bayan — cảnh báo
+Reconnecting	Đang kết nối lại
+No editor under Program Files	Không có trình soạn thảo trong Program Files
+Bayan could not run	Không chạy được Bayan
+Control API	API điều khiển (Control API)
+Detach session	Tách phiên
+Reconnect	Kết nối lại
+End session	Kết thúc phiên
+Base64 encode	Mã hóa thành Base64
+Base64 decode	Giải mã Base64
+PowerShell single-quote	Dấu nháy đơn PowerShell
+POSIX single-quote	Dấu nháy đơn POSIX
+JSON string escape	Chuyển thành chuỗi JSON
+Invalid Base64 text	Văn bản Base64 không hợp lệ
+The decoded bytes are not UTF-8 text	Các byte giải mã không phải văn bản UTF-8
+Appearance	Giao diện
+Behavior	Hoạt động
+Notifications	Thông báo
+System	Hệ thống
+Theme	Chủ đề
+Font	Phông chữ
+Font size	Cỡ chữ
+Arabic font	Phông chữ Ả Rập
+Cursor	Con trỏ
+Cursor blink	Con trỏ nhấp nháy
+Scrollback (new tabs)	Lịch sử (thẻ mới)
+Padding	Lề trong
+Window opacity	Độ đục cửa sổ
+Copy on select	Sao chép khi chọn
+Ligatures	Chữ ghép
+Bell	Chuông
+Notify when commands finish	Báo khi lệnh chạy xong
+Shell (new tabs)	Shell (thẻ mới)
+Hide the bar with one tab	Ẩn thanh khi chỉ có một thẻ
+Confirm close while a command runs	Xác nhận đóng khi lệnh đang chạy
+Scroll speed	Tốc độ cuộn
+Trim trailing space on copy	Bỏ khoảng trắng cuối khi sao chép
+Large-paste warn limit	Ngưỡng cảnh báo khi dán
+New tab position	Vị trí thẻ mới
+Startup mode	Chế độ khởi động
+Always on top	Luôn ở trên cùng
+Dim inactive panes	Làm mờ ngăn không hoạt động
+Cursor thickness	Độ dày con trỏ
+Cursor color	Màu con trỏ
+Unfocused cursor	Con trỏ khi mất tiêu điểm
+Pane border thickness	Độ dày viền ngăn
+Startup directory	Thư mục khởi động
+Middle-click paste	Dán bằng nút giữa
+Hide mouse while typing	Ẩn chuột khi gõ
+Bold as bright	Chữ đậm dùng màu sáng
+Minimum contrast	Độ tương phản tối thiểu
+Alt-screen scroll	Cuộn trên màn hình phụ
+Focus follows mouse	Tiêu điểm theo chuột
+Startup columns	Số cột khi khởi động
+Startup rows	Số hàng khi khởi động
+Tab title	Tiêu đề thẻ
+Line height	Chiều cao dòng
+Bold weight	Độ đậm của chữ đậm
+Digit shaping	Dạng chữ số
+System theme	Chủ đề hệ thống
+No results · Esc close	Không có kết quả · Esc đóng
+End	Ở cuối
+After current	Sau thẻ hiện tại
+Normal	Bình thường
+Maximized	Phóng to
+Fullscreen	Toàn màn hình
+None	Không
+Hollow	Rỗng
+Folder	Thư mục
+Command	Lệnh
+Shell	Shell
+Arabic	Ả Rập
+Context	Theo ngữ cảnh
+Shortcuts	Phím tắt
+Search settings…	Tìm cài đặt…
+Silent	Im lặng
+Sound	Âm thanh
+Alert	Cảnh báo
+Click to change · Esc closes	Bấm để đổi · Esc đóng
+Search…	Tìm…
+Press the new shortcut…	Nhấn phím tắt mới…
+Enter change · Delete default · Esc close	Enter đổi · Delete mặc định · Esc đóng
+Command palette	Bảng lệnh
+Search for a command or shell…	Tìm lệnh hoặc shell…
+Prompt style — live preview	Kiểu dấu nhắc — xem trước trực tiếp
+(could not render)	(không hiển thị được)
+Enter apply · ↑↓ move · Esc close	Enter áp dụng · ↑↓ di chuyển · Esc đóng
+Closing stops the running commands.	Đóng sẽ dừng các lệnh đang chạy.
+Close · Enter	Đóng · Enter
+Keep · Esc	Giữ · Esc
+Enter or Esc closes	Enter hoặc Esc để đóng
+Enter confirm   ·   Esc cancel	Enter xác nhận   ·   Esc hủy
+Tabs	Thẻ
+Pane	Ngăn
+Menu	Menu
+New output	Kết quả mới
+Confirm paste	Xác nhận dán
+Command failed	Lệnh thất bại
+Command ended	Lệnh đã xong
+Long output; review the document to read it	Kết quả dài; hãy đọc trong tài liệu
+PowerShell (fast)	PowerShell (nhanh)
+Open SSH	Mở SSH
+Contains Enter	Có chứa Enter
+Contains Enter and control characters	Có chứa Enter và ký tự điều khiển
+Text is over the limit	Văn bản vượt giới hạn
+Not at the prompt	Không ở dấu nhắc
+A full-screen program is running	Đang chạy chương trình toàn màn hình
+Dark	Tối
+Light	Sáng
+Alert from the program	Cảnh báo từ chương trình
+Green	Lục
+Cyan	Lục lam
+Red	Đỏ
+Yellow	Vàng
+Magenta	Đỏ tía
+Orange	Cam
+White	Trắng
+BiDi mode: {which}	Chế độ BiDi: {which}
+Add “{token}” and connect	Thêm “{token}” và kết nối
+Telnet to {token}	Telnet đến {token}
+Upload “{path}”	Tải lên “{path}”
+Name the tab “{name}”	Đặt tên thẻ là “{name}”
+Name the group “{name}”	Đặt tên nhóm là “{name}”
+Move tab to “{label}”	Chuyển thẻ sang “{label}”
+ — goes to {n} panes	 — gửi đến {n} ngăn
+“{name}” already uses this shortcut	“{name}” đã dùng phím tắt này
+{n} results · Enter run · ↑↓ move · Esc close	{n} kết quả · Enter chạy · ↑↓ di chuyển · Esc đóng
+Paste {lines} ({chars})?	Dán {lines} dòng ({chars} ký tự)?
+Pane {n}	Ngăn {n}
+“{cmd}” is still running — close the pane?	“{cmd}” vẫn đang chạy — đóng ngăn?
+{n} command(s) still running — close the tab?	{n} lệnh vẫn đang chạy — đóng thẻ?
+{n} command(s) still running — close Bayan?	{n} lệnh vẫn đang chạy — đóng Bayan?
+exit code {n}	mã thoát {n}
+no exit code	không có mã thoát
+… {n} earlier lines	… {n} dòng trước đó
+The file changed and needs approval again.	Tệp đã thay đổi và cần phê duyệt lại.
+Lua scripts and plugins are off because this window runs as administrator.	Tập lệnh và plugin Lua bị tắt vì cửa sổ này chạy với quyền quản trị viên.
+The script went over its time or instruction limit.	Tập lệnh vượt giới hạn thời gian hoặc số lệnh.
+The script went over its memory limit.	Tập lệnh vượt giới hạn bộ nhớ.
+The script has a syntax error.	Tập lệnh có lỗi cú pháp.
+A symbolic link will not be run.	Liên kết tượng trưng sẽ không được chạy.
+The script could not run. Details are in lua.log.	Không chạy được tập lệnh. Chi tiết có trong lua.log.
+Open Bayan here	Mở Bayan tại đây
+More commands…	Thêm lệnh…
+Open the session file	Mở tệp phiên
+More settings	Thêm cài đặt
+Fewer settings	Bớt cài đặt
+All tabs	Tất cả thẻ
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Chào mừng đến với Bayan. Bấm chuột phải để mở menu · Ctrl+Shift+P cho mọi lệnh · ⚙ cho cài đặt

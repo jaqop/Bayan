@@ -1,0 +1,353 @@
+# English<TAB>tg. One line per string; see src/lang.rs.
+off	хомӯш
+alt screen	экрани иловагӣ
+full	пурра
+scrollback for new panes	таърихи панелҳои нав
+shell for new tabs	пӯстаи варақаҳои нав
+restore tabs on next launch	барқарории варақаҳо дар оғози оянда
+plugins after restart	плагинҳо пас аз бозоғозӣ
+kitty keyboard protocol for new panes	протоколи клавиатураи kitty барои панелҳои нав
+Takes effect later:	Баъдтар эътибор пайдо мекунад:
+Could not read settings; keeping the last good ones	Танзимот хонда нашуд; танзимоти охирини дуруст нигоҳ дошта шуд
+Copy mode: v select · y copy · Esc exit	Ҳолати нусхабардорӣ: v интихоб · y нусха · Esc баромад
+Administrator	Маъмур
+Administrator window	Равзанаи маъмур
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Плагинҳо, сеанси захирашуда, мавзуи даъват ва пӯставу муҳаррири таъиншуда истифода намешаванд. Интихобгари даъват дастрас нест.
+The prompt picker is not available in an administrator window.	Интихобгари даъват дар равзанаи маъмур дастрас нест.
+Group	Гурӯҳ
+Minimize	Хурд кардан
+Maximize	Калон кардан
+Close	Пӯшидан
+Previous tab	Варақаи пешина
+Next tab	Варақаи навбатӣ
+New tab	Варақаи нав
+Shell menu	Менюи пӯстаҳо
+Settings	Танзимот
+Auto	Худкор
+Default	Пешфарз
+New window	Равзанаи нав
+Run as administrator	Ҳамчун маъмур иҷро кардан
+Close pane	Пӯшидани панел
+Search	Ҷустуҷӯ
+Copy selection	Нусхаи интихобшуда
+Select All	Ҳамаро интихоб кардан
+Paste	Гузоштан
+Split: side by side	Тақсим: паҳлуи ҳам
+Pane below	Панел дар поён
+Agent cockpit	Лавҳаи агентҳо
+Previous command	Фармони пешина
+Next command	Фармони навбатӣ
+Claude mode	Ҳолати Claude
+BiDi mode	Ҳолати BiDi
+Reset keyboard	Аз нав танзими клавиатура
+Rename tab	Тағйири номи варақа
+Type to all panes	Навиштан дар ҳамаи панелҳо
+Zoom pane	Калон кардани панел
+Equalize pane sizes	Баробар кардани панелҳо
+Copy last output	Нусхаи баромади охирин
+Pause output	Таваққуфи баромад
+Open Quickly	Кушодани зуд
+Search all tabs	Ҷустуҷӯ дар ҳамаи варақаҳо
+New group	Гурӯҳи нав
+Next group	Гурӯҳи навбатӣ
+Previous group	Гурӯҳи пешина
+Copy mode	Ҳолати нусхабардорӣ
+Search regular expression	Ҷустуҷӯи ифодаи муқаррарӣ
+Copy clean	Нусха бе формат
+Export pane history	Содироти таърихи панел
+Export history with timestamps	Содироти таърих бо вақт
+Full screen	Экрани пурра
+Clear scrollback	Тоза кардани таърих
+Reset terminal modes	Аз нав танзими ҳолатҳои терминал
+Duplicate tab	Нусхаи варақа
+Move tab left	Варақаро ба чап бурдан
+Move tab right	Варақаро ба рост бурдан
+Hint jump	Гузаштан ба пайванд
+Open links and files from a non-administrator window	Пайвандҳо ва файлҳоро аз равзанаи бе ҳуқуқи маъмур кушоед
+Scheme not allowed	Схемаи иҷозатнашуда
+Contains control characters	Аломатҳои идоракунӣ дорад
+Link is over the limit	Пайванд аз ҳад дароз аст
+Empty link	Пайванди холӣ
+File path not accepted	Роҳи файл қабул нашуд
+Could not open the editor	Муҳаррир кушода нашуд
+File not found	Файл ёфт нашуд
+File is not on a local disk	Файл дар диски маҳаллӣ нест
+Check the host	Хостро санҷед
+Check before opening	Пеш аз кушодан санҷед
+Link refused	Пайванд рад шуд
+Enter opens · Esc closes	Enter мекушояд · Esc мепӯшад
+Enter closes · Esc closes	Enter мепӯшад · Esc мепӯшад
+Run a Lua script	Иҷрои скрипти Lua
+bytes	байт
+invalid pattern	намунаи нодуруст
+no matches	мувофиқат нест
+Session file was corrupt; backed up and started fresh	Файли сеанс вайрон буд; нусхааш нигоҳ дошта шуд ва аз нав оғоз шуд
+Unzoom pane	Барқарории андозаи панел
+Stop typing to all panes	Қатъи навиштан дар ҳамаи панелҳо
+New tab with shell…	Варақаи нав бо пӯстаи…
+default	пешфарз
+SSH identity	Ҳувияти SSH
+SSH identity…	Ҳувияти SSH…
+current	ҷорӣ
+no key pairs in ~/.ssh	Дар ~/.ssh ҷуфти калид нест
+Default identity (agent / config)	Ҳувияти пешфарз (агент / конфигуратсия)
+Open ~/.ssh/config — add a Host line	Кушодани ~/.ssh/config — сатри Host илова кунед
+Open config.json — the ssh_hosts list	Кушодани config.json — рӯйхати ssh_hosts
+Add a host now… — saved to config.json	Иловаи хост… — дар config.json захира мешавад
+Back to the folder name	Бозгашт ба номи ҷузвдон
+Back to the group number	Бозгашт ба рақами гурӯҳ
+Move tab to a new group	Гузаронидани варақа ба гурӯҳи нав
+Rename group	Тағйири номи гурӯҳ
+Plugin	Плагин
+Snippets	Порчаҳои матн
+Browse files (SFTP)	Дидани файлҳо (SFTP)
+Port forwards	Равонакунии портҳо
+A plugin wants to type text	Плагин матн навиштан мехоҳад
+Clipboard is empty — copy some text first	Ҳофизаи муваққатӣ холист — аввал матнро нусха кунед
+Pinned tab	Варақаи сабтшуда
+Pinned command	Фармони сабтшуда
+Insert Claude command — claude	Гузоштани фармони Claude — claude
+Continue Claude conversation — claude --continue	Идомаи сӯҳбати Claude — claude --continue
+Copy	Нусха
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Файли танзимот қиматеро, ки дар панел таҳрир шуда буд, иваз кард; ҳоло қимати файл амал мекунад.
+Home	Ҷузвдони хонагӣ
+Transparency	Шаффофӣ
+Transparency applies after restart	Шаффофӣ пас аз бозоғозӣ татбиқ мешавад
+Notifications on	Огоҳиномаҳо фаъоланд
+This is how a finished-command notification looks	Огоҳиномаи анҷоми фармон чунин аст
+No local folder to search	Барои ҷустуҷӯ ҷузвдони маҳаллӣ нест
+Open a pane in a folder first	Аввал дар ягон ҷузвдон панел кушоед
+Could not start the search	Ҷустуҷӯ оғоз нашуд
+No matches	Мувофиқат нест
+Searching…	Ҷустуҷӯ…
+More matches — narrow the search	Натиҷаҳои дигар ҳам ҳастанд — ҷустуҷӯро маҳдуд кунед
+Paste history	Таърихи гузоштан
+Paste transform	Табдил ва гузоштан
+Search project files	Ҷустуҷӯ дар файлҳои лоиҳа
+Saved layouts	Ҷойгиршавиҳои захирашуда
+Telnet connect…	Пайвасти Telnet…
+Open folder	Кушодани ҷузвдон
+History	Таърих
+Save as	Захира ҳамчун
+Could not start the shell	Пӯста оғоз нашуд
+Insert a snippet from the palette	Гузоштани порча аз палитра
+Insert from paste history	Гузоштан аз таърихи гузоштан
+Insert a command from the palette	Гузоштани фармон аз палитра
+Could not open a new window	Равзанаи нав кушода нашуд
+A shortcut needs Ctrl, Alt or an F key	Миёнбур ба Ctrl, Alt ё тугмаи F ниёз дорад
+Settings are not saved from an administrator window.	Аз равзанаи маъмур танзимот захира намешавад.
+Could not save settings	Танзимот захира нашуд
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json-ро ислоҳ кунед. Bayan танзимоти охирини дурустро нигоҳ медорад ва файлро баъди ислоҳ аз нав бор мекунад.
+Could not load settings	Танзимот бор нашуд
+idle	бекор
+panes	панел
+No saved snippets	Порчаи захирашуда нест
+Add a snippet in config.json	Дар config.json порча илова кунед
+No paste history yet	Ҳоло таърихи гузоштан нест
+Paste some text first and it is remembered here	Матн гузоред, он дар ин ҷо нигоҳ дошта мешавад
+Paste transform failed	Табдил муяссар нашуд
+No saved hosts	Хости захирашуда нест
+Add a host in the SSH menu first	Аввал дар менюи SSH хост илова кунед
+That host name was rejected	Он номи хост рад шуд
+The identity file is missing	Файли ҳувият нест
+…working	…иҷро мешавад
+.. (up)	.. (боло)
+Refresh	Навсозӣ
+Upload file…	Боркунии файл…
+No local folder known	Ҷузвдони маҳаллӣ маълум нест
+Open a folder in the pane first	Аввал дар панел ҷузвдон кушоед
+That file name was rejected	Он номи файл рад шуд
+That file does not exist	Он файл вуҷуд надорад
+Could not find the SFTP client	Муштарии SFTP ёфт нашуд
+The client comes from the system directory	Муштарӣ аз ҷузвдони система гирифта мешавад
+Timed out (30 s)	Вақт тамом шуд (30 с)
+Could not start the SFTP run	SFTP оғоз нашуд
+The connection failed	Пайвастшавӣ муяссар нашуд
+SFTP failed	SFTP ноком шуд
+Downloaded	Боргирӣ шуд
+Uploaded	Бор карда шуд
+That forward was rejected	Он равонакунӣ рад шуд
+Could not find the OpenSSH client	Муштарии OpenSSH ёфт нашуд
+Could not start the forward	Равонакунӣ оғоз нашуд
+Edit forwards in config.json	Равонакуниҳоро дар config.json таҳрир кунед
+Could not find the home folder	Ҷузвдони хонагӣ ёфт нашуд
+Could not create the SSH config file	Файли конфигуратсияи SSH сохта нашуд
+Could not locate the session file	Файли сеанс ёфт нашуд
+Could not open the session file	Файли сеанс кушода нашуд
+That identity path was rejected	Он роҳи ҳувият рад шуд
+Could not start the connection	Пайвастшавӣ оғоз нашуд
+No detached sessions	Сеанси ҷудошуда нест
+timeout	вақт тамом шуд
+Could not save the session	Сеанс захира нашуд
+Command finished	Фармон анҷом ёфт
+Bayan — test notification (M19)	Bayan — огоҳиномаи санҷишӣ (M19)
+Session	Сеанс
+Allow clipboard read?	Ба хондани ҳофизаи муваққатӣ иҷозат дода шавад?
+History saved	Таърих захира шуд
+Could not export history	Содироти таърих муяссар нашуд
+Send clipboard text to this pane once; it may reach a remote host.	Матни ҳофизаро як бор ба ин панел фиристед; он метавонад ба хости дур расад.
+Clipboard too large	Ҳофизаи муваққатӣ аз ҳад калон аст
+Limit is 64 KiB; nothing was sent.	Ҳад 64 KiB аст; чизе фиристода нашуд.
+ — scroll to the end	 — то охир гардонед
+Could not approve the script	Скрипт тасдиқ нашуд
+Lua did not run	Lua иҷро нашуд
+The connection dropped	Пайваст канда шуд
+Delete	Нест кардан
+Save current layout…	Захираи ҷойгиршавии ҷорӣ…
+Edit before sending	Таҳрир пеш аз фиристодан
+Enter send · Esc back · Shift+Enter new line	Enter фиристодан · Esc бозгашт · Shift+Enter сатри нав
+Run this Lua script?	Ин скрипти Lua иҷро шавад?
+Reconnect SSH?	SSH аз нав пайваст шавад?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter тасдиқ · Esc бекор · Ctrl+E таҳрир
+Bayan — trigger	Bayan — триггер
+Forward ended	Равонакунӣ анҷом ёфт
+Could not send input	Вуруд фиристода нашуд
+Bayan — alert	Bayan — огоҳӣ
+Reconnecting	Аз нав пайваст мешавад
+No editor under Program Files	Дар Program Files муҳаррир нест
+Bayan could not run	Bayan иҷро нашуд
+Control API	Интерфейси идоракунӣ (Control API)
+Detach session	Ҷудо кардани сеанс
+Reconnect	Аз нав пайвастан
+End session	Анҷоми сеанс
+Base64 encode	Рамзгузорӣ ба Base64
+Base64 decode	Рамзкушоии Base64
+PowerShell single-quote	Нохунакҳои якканаи PowerShell
+POSIX single-quote	Нохунакҳои якканаи POSIX
+JSON string escape	Табдил ба сатри JSON
+Invalid Base64 text	Матни нодурусти Base64
+The decoded bytes are not UTF-8 text	Байтҳои кушодашуда матни UTF-8 нестанд
+Appearance	Намуди зоҳирӣ
+Behavior	Рафтор
+Notifications	Огоҳиномаҳо
+System	Система
+Theme	Мавзуъ
+Font	Шрифт
+Font size	Андозаи шрифт
+Arabic font	Шрифти арабӣ
+Cursor	Курсор
+Cursor blink	Милт-милти курсор
+Scrollback (new tabs)	Таърих (варақаҳои нав)
+Padding	Ҳошияи дарунӣ
+Window opacity	Ношаффофии равзана
+Copy on select	Нусха ҳангоми интихоб
+Ligatures	Лигатураҳо
+Bell	Занг
+Notify when commands finish	Хабар ҳангоми анҷоми фармонҳо
+Shell (new tabs)	Пӯста (варақаҳои нав)
+Hide the bar with one tab	Пинҳони навор бо як варақа
+Confirm close while a command runs	Тасдиқи пӯшидан ҳангоми иҷрои фармон
+Scroll speed	Суръати гардиш
+Trim trailing space on copy	Ҳазфи фосилаҳои охир ҳангоми нусха
+Large-paste warn limit	Ҳадди огоҳии гузоштан
+New tab position	Ҷойи варақаи нав
+Startup mode	Ҳолати оғоз
+Always on top	Ҳамеша дар боло
+Dim inactive panes	Тира кардани панелҳои ғайрифаъол
+Cursor thickness	Ғафсии курсор
+Cursor color	Ранги курсор
+Unfocused cursor	Курсор бе фокус
+Pane border thickness	Ғафсии канори панел
+Startup directory	Ҷузвдони оғоз
+Middle-click paste	Гузоштан бо тугмаи миёна
+Hide mouse while typing	Пинҳони муш ҳангоми навиштан
+Bold as bright	Ҳарфи ғафс бо ранги равшан
+Minimum contrast	Контрасти камтарин
+Alt-screen scroll	Гардиш дар экрани иловагӣ
+Focus follows mouse	Фокус аз паси муш
+Startup columns	Сутунҳо дар оғоз
+Startup rows	Сатрҳо дар оғоз
+Tab title	Унвони варақа
+Line height	Баландии сатр
+Bold weight	Ғафсии ҳарфи ғафс
+Digit shaping	Шакли рақамҳо
+System theme	Мавзуи система
+No results · Esc close	Натиҷа нест · Esc пӯшидан
+End	Дар охир
+After current	Пас аз ҷорӣ
+Normal	Муқаррарӣ
+Maximized	Калон
+Fullscreen	Экрани пурра
+None	Ҳеҷ
+Hollow	Дарунхолӣ
+Folder	Ҷузвдон
+Command	Фармон
+Shell	Пӯста
+Arabic	Арабӣ
+Context	Матн
+Shortcuts	Миёнбурҳо
+Search settings…	Ҷустуҷӯи танзимот…
+Silent	Бесадо
+Sound	Садо
+Alert	Огоҳӣ
+Click to change · Esc closes	Барои тағйир клик кунед · Esc мепӯшад
+Search…	Ҷустуҷӯ…
+Press the new shortcut…	Миёнбури навро пахш кунед…
+Enter change · Delete default · Esc close	Enter тағйир · Delete пешфарз · Esc пӯшидан
+Command palette	Палитраи фармонҳо
+Search for a command or shell…	Фармон ё пӯстаро ҷӯед…
+Prompt style — live preview	Услуби даъват — пешнамоиши зинда
+(could not render)	(нишон дода нашуд)
+Enter apply · ↑↓ move · Esc close	Enter татбиқ · ↑↓ ҳаракат · Esc пӯшидан
+Closing stops the running commands.	Пӯшидан фармонҳои иҷрошавандаро қатъ мекунад.
+Close · Enter	Пӯшидан · Enter
+Keep · Esc	Нигоҳ доштан · Esc
+Enter or Esc closes	Enter ё Esc мепӯшад
+Enter confirm   ·   Esc cancel	Enter тасдиқ   ·   Esc бекор
+Tabs	Варақаҳо
+Pane	Панел
+Menu	Меню
+New output	Баромади нав
+Confirm paste	Тасдиқи гузоштан
+Command failed	Фармон ноком шуд
+Command ended	Фармон анҷом ёфт
+Long output; review the document to read it	Баромади дароз; онро дар ҳуҷҷат хонед
+PowerShell (fast)	PowerShell (зуд)
+Open SSH	Кушодани SSH
+Contains Enter	Enter дорад
+Contains Enter and control characters	Enter ва аломатҳои идоракунӣ дорад
+Text is over the limit	Матн аз ҳад зиёд аст
+Not at the prompt	Дар сатри даъват нест
+A full-screen program is running	Барномаи экрани пурра кор мекунад
+Dark	Торик
+Light	Равшан
+Alert from the program	Огоҳии барнома
+Green	Сабз
+Cyan	Фирӯзаӣ
+Red	Сурх
+Yellow	Зард
+Magenta	Арғувонӣ
+Orange	Норинҷӣ
+White	Сафед
+BiDi mode: {which}	Ҳолати BiDi: {which}
+Add “{token}” and connect	Иловаи «{token}» ва пайвастан
+Telnet to {token}	Telnet ба {token}
+Upload “{path}”	Боркунии «{path}»
+Name the tab “{name}”	Ба варақа номи «{name}» додан
+Name the group “{name}”	Ба гурӯҳ номи «{name}» додан
+Move tab to “{label}”	Гузаронидани варақа ба «{label}»
+ — goes to {n} panes	 — ба {n} панел меравад
+“{name}” already uses this shortcut	«{name}» аллакай ин миёнбурро истифода мебарад
+{n} results · Enter run · ↑↓ move · Esc close	{n} натиҷа · Enter иҷро · ↑↓ ҳаракат · Esc пӯшидан
+Paste {lines} ({chars})?	{lines} сатр ({chars} аломат) гузошта шавад?
+Pane {n}	Панели {n}
+“{cmd}” is still running — close the pane?	«{cmd}» ҳоло иҷро мешавад — панел пӯшида шавад?
+{n} command(s) still running — close the tab?	{n} фармон ҳоло иҷро мешавад — варақа пӯшида шавад?
+{n} command(s) still running — close Bayan?	{n} фармон ҳоло иҷро мешавад — Bayan пӯшида шавад?
+exit code {n}	рамзи баромад {n}
+no exit code	рамзи баромад нест
+… {n} earlier lines	… {n} сатри пешина
+The file changed and needs approval again.	Файл тағйир ёфтааст ва тасдиқи нав мехоҳад.
+Lua scripts and plugins are off because this window runs as administrator.	Скриптҳо ва плагинҳои Lua хомӯшанд, зеро ин равзана ҳамчун маъмур кор мекунад.
+The script went over its time or instruction limit.	Скрипт аз ҳадди вақт ё дастурҳо гузашт.
+The script went over its memory limit.	Скрипт аз ҳадди хотира гузашт.
+The script has a syntax error.	Скрипт хатои синтаксисӣ дорад.
+A symbolic link will not be run.	Пайванди рамзӣ иҷро намешавад.
+The script could not run. Details are in lua.log.	Скрипт иҷро нашуд. Тафсилот дар lua.log аст.
+Open Bayan here	Bayan-ро ин ҷо кушодан
+More commands…	Фармонҳои дигар…
+Open the session file	Кушодани файли сеанс
+More settings	Танзимоти бештар
+Fewer settings	Танзимоти камтар
+All tabs	Ҳамаи варақаҳо
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Ба Bayan хуш омадед. Клики рост барои меню · Ctrl+Shift+P барои ҳамаи фармонҳо · ⚙ барои танзимот

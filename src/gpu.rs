@@ -83,7 +83,9 @@ pub struct Gpu {
     sampler: wgpu::Sampler,
     globals_buf: wgpu::Buffer,
     atlas_tex: wgpu::Texture,
+    /// Atlas pages in use. The texture can hold more: see [`array_layers`].
     layers: u32,
+    backend: wgpu::Backend,
     /// Inline-image textures, keyed by the store's cookie. Dropped when the
     /// frame's panes no longer hold that image; one scrolled out of view
     /// arrives with no verts and keeps its texture.
@@ -104,17 +106,51 @@ pub struct ImageQuad<'a> {
     pub verts: &'a [Vertex],
 }
 
+/// Is it worth opening OpenGL too, given what DX12 offered? `None` is no DX12
+/// adapter at all; a CPU adapter is WARP, which a real GPU behind OpenGL beats.
+fn opengl_worth_trying(dx12: Option<wgpu::DeviceType>) -> bool {
+    matches!(dx12, None | Some(wgpu::DeviceType::Cpu))
+}
+
+/// With both opened, does OpenGL win?
+fn opengl_wins(dx12: Option<wgpu::DeviceType>, gl: wgpu::DeviceType) -> bool {
+    opengl_worth_trying(dx12) && (dx12.is_none() || gl != wgpu::DeviceType::Cpu)
+}
+
 impl Gpu {
-    pub fn new(
-        window: Arc<Window>,
-        width: u32,
-        height: u32,
-        transparent: bool,
-    ) -> Result<Self, String> {
-        // DX12 first (native on Windows, fastest to initialize), GL as the
-        // fallback when DX12 cannot make a device. This Windows build does
-        // not enable wgpu's vulkan feature, so vulkan-1.dll is not opened.
-        // Non-Windows targets enable it for a later Linux port.
+    /// DX12 on its own first, and OpenGL only when DX12 has no hardware
+    /// adapter. One instance holding both backends makes `request_adapter`
+    /// enumerate both, so every start loaded the vendor's OpenGL driver and
+    /// created a context, only to pick DX12. This Windows build does not
+    /// enable wgpu's vulkan feature, so vulkan-1.dll is not opened.
+    fn open_adapter(
+        window: &Arc<Window>,
+    ) -> Result<(wgpu::Surface<'static>, wgpu::Adapter), String> {
+        let dx12 = Self::open_backend(window, wgpu::Backends::DX12);
+        let dx12_type = dx12
+            .as_ref()
+            .ok()
+            .map(|(_, adapter)| adapter.get_info().device_type);
+        if !opengl_worth_trying(dx12_type) {
+            return dx12;
+        }
+        match (dx12, Self::open_backend(window, wgpu::Backends::GL)) {
+            (dx12, Ok(gl)) => {
+                if opengl_wins(dx12_type, gl.1.get_info().device_type) {
+                    Ok(gl)
+                } else {
+                    dx12
+                }
+            }
+            (Ok(dx12), Err(_)) => Ok(dx12),
+            (Err(dx12), Err(gl)) => Err(format!("DX12: {dx12}; OpenGL: {gl}")),
+        }
+    }
+
+    fn open_backend(
+        window: &Arc<Window>,
+        backends: wgpu::Backends,
+    ) -> Result<(wgpu::Surface<'static>, wgpu::Adapter), String> {
         // wgpu 30 dropped Default for InstanceDescriptor (a display handle is
         // now an explicit choice); DX12/GL ignore it, so "without" is ours.
         //
@@ -125,7 +161,7 @@ impl Gpu {
         // normal case and still renders. `WGPU_DX12_COMPILER` is not applied:
         // `dxc` would put the bare name back.
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::DX12 | wgpu::Backends::GL,
+            backends,
             backend_options: wgpu::BackendOptions {
                 dx12: wgpu::Dx12BackendOptions {
                     shader_compiler: match crate::dll_search::dx12_shader_compiler() {
@@ -138,7 +174,7 @@ impl Gpu {
             ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
         let surface = instance
-            .create_surface(window)
+            .create_surface(window.clone())
             .map_err(|e| format!("create_surface: {e}"))?;
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::LowPower,
@@ -149,12 +185,24 @@ impl Gpu {
             apply_limit_buckets: false,
         }))
         .map_err(|e| format!("no graphics adapter: {e}"))?;
+        Ok((surface, adapter))
+    }
+
+    pub fn new(
+        window: Arc<Window>,
+        width: u32,
+        height: u32,
+        transparent: bool,
+    ) -> Result<Self, String> {
+        let (surface, adapter) = Self::open_adapter(&window)?;
+        crate::prof::mark("graphics adapter ready");
         // wgpu 30 dropped the trace-path argument
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("bayan"),
             ..Default::default()
         }))
         .map_err(|e| format!("request_device: {e}"))?;
+        crate::prof::mark("graphics device ready");
 
         let caps = surface.get_capabilities(&adapter);
         // prefer a non-sRGB surface so our u8 colors hit the framebuffer
@@ -194,7 +242,8 @@ impl Gpu {
         surface.configure(&device, &config);
 
         let layers = 1u32;
-        let atlas_tex = Self::make_atlas(&device, layers);
+        let backend = adapter.get_info().backend;
+        let atlas_tex = Self::make_atlas(&device, array_layers(backend, layers));
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Nearest,
             min_filter: wgpu::FilterMode::Nearest,
@@ -296,6 +345,7 @@ impl Gpu {
             globals_buf,
             atlas_tex,
             layers,
+            backend,
             images: HashMap::new(),
         })
     }
@@ -366,7 +416,7 @@ impl Gpu {
         let n = atlas.pages.len() as u32;
         let recreated = n != self.layers;
         if recreated {
-            self.atlas_tex = Self::make_atlas(&self.device, n);
+            self.atlas_tex = Self::make_atlas(&self.device, array_layers(self.backend, n));
             self.layers = n;
             self.bind_group = Self::bind_group(
                 &self.device,
@@ -440,7 +490,7 @@ impl Gpu {
             size: wgpu::Extent3d {
                 width: img.width,
                 height: img.height,
-                depth_or_array_layers: 1,
+                depth_or_array_layers: array_layers(self.backend, 1),
             },
             mip_level_count: 1,
             sample_count: 1,
@@ -608,6 +658,26 @@ impl Gpu {
     }
 }
 
+/// How many layers to allocate for `wanted` pages.
+///
+/// The shader samples a 2D array. wgpu's OpenGL backend picks the texture
+/// target from the size alone: one layer becomes a plain 2D texture, and a
+/// square texture whose layer count divides by six becomes a cube map. Either
+/// one samples as nothing through the array view, so a machine that falls back
+/// to OpenGL drew every rectangle and not one letter. DX12 keeps the exact
+/// count, because a spare 2048x2048 page is 16 MB.
+fn array_layers(backend: wgpu::Backend, wanted: u32) -> u32 {
+    if backend != wgpu::Backend::Gl {
+        return wanted;
+    }
+    let n = wanted.max(2);
+    if n.is_multiple_of(6) {
+        n + 1
+    } else {
+        n
+    }
+}
+
 fn pad_rows(rgba: &[u8], width: u32, height: u32, bpr: u32) -> Vec<u8> {
     let tight = width as usize * 4;
     let mut buf = vec![0u8; bpr as usize * height as usize];
@@ -617,4 +687,42 @@ fn pad_rows(rgba: &[u8], width: u32, height: u32, bpr: u32) -> Vec<u8> {
         buf[dst..dst + tight].copy_from_slice(&rgba[src..src + tight]);
     }
     buf
+}
+
+#[cfg(test)]
+mod backend_tests {
+    #[test]
+    fn opengl_never_gets_a_layer_count_it_reads_as_another_kind_of_texture() {
+        use super::array_layers;
+        for pages in 1..=24 {
+            let gl = array_layers(wgpu::Backend::Gl, pages);
+            assert!(
+                gl >= pages && gl > 1 && !gl.is_multiple_of(6),
+                "{pages} -> {gl}"
+            );
+            assert_eq!(array_layers(wgpu::Backend::Dx12, pages), pages);
+        }
+    }
+
+    use super::{opengl_wins, opengl_worth_trying};
+    use wgpu::DeviceType::{Cpu, DiscreteGpu, IntegratedGpu, Other};
+
+    #[test]
+    fn a_real_dx12_gpu_never_opens_opengl() {
+        for gpu in [IntegratedGpu, DiscreteGpu, Other] {
+            assert!(!opengl_worth_trying(Some(gpu)));
+            assert!(!opengl_wins(Some(gpu), DiscreteGpu));
+        }
+    }
+
+    #[test]
+    fn opengl_is_the_fallback_for_no_dx12_and_for_warp() {
+        assert!(opengl_worth_trying(None));
+        assert!(opengl_worth_trying(Some(Cpu)));
+        assert!(opengl_wins(None, Cpu));
+        assert!(opengl_wins(Some(Cpu), DiscreteGpu));
+        assert!(opengl_wins(Some(Cpu), Other));
+        // software either way: stay on DX12
+        assert!(!opengl_wins(Some(Cpu), Cpu));
+    }
 }

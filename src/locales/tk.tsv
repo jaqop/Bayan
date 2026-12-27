@@ -1,0 +1,353 @@
+# English<TAB>tk. One line per string; see src/lang.rs.
+off	öçük
+alt screen	beýleki ekran
+full	doly
+scrollback for new panes	täze panelleriň taryhy
+shell for new tabs	täze goýmalaryň gabygy
+restore tabs on next launch	indiki açylyşda goýmalary dikeltmek
+plugins after restart	täzeden işledilenden soň plaginler
+kitty keyboard protocol for new panes	täze paneller üçin kitty klawiatura protokoly
+Takes effect later:	Soň güýje girer:
+Could not read settings; keeping the last good ones	Sazlamalary okap bolmady; soňky dogry sazlamalar saklanýar
+Copy mode: v select · y copy · Esc exit	Göçürme tertibi: v saýla · y göçür · Esc çyk
+Administrator	Administrator
+Administrator window	Administrator penjiresi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Plaginler, saklanan sessiýa, çagyryş temasy, bellenen gabyk we redaktor ulanylmaýar. Çagyryş saýlaýjysy elýeterli däl.
+The prompt picker is not available in an administrator window.	Çagyryş saýlaýjysy administrator penjiresinde elýeterli däl.
+Group	Topar
+Minimize	Kiçelt
+Maximize	Ulalt
+Close	Ýap
+Previous tab	Öňki goýma
+Next tab	Indiki goýma
+New tab	Täze goýma
+Shell menu	Gabyklar menýusy
+Settings	Sazlamalar
+Auto	Awtomatik
+Default	Adaty
+New window	Täze penjire
+Run as administrator	Administrator hökmünde işlet
+Close pane	Paneli ýap
+Search	Gözle
+Copy selection	Saýlananyny göçür
+Select All	Hemmesini saýla
+Paste	Goý
+Split: side by side	Böl: ýanaşyk
+Pane below	Aşakda panel
+Agent cockpit	Agent paneli
+Previous command	Öňki buýruk
+Next command	Indiki buýruk
+Claude mode	Claude tertibi
+BiDi mode	BiDi tertibi
+Reset keyboard	Klawiaturany täzeden düz
+Rename tab	Goýmanyň adyny üýtget
+Type to all panes	Ähli panellere ýaz
+Zoom pane	Paneli ulalt
+Equalize pane sizes	Panelleri deňle
+Copy last output	Soňky çykyşy göçür
+Pause output	Çykyşy sakla
+Open Quickly	Çalt aç
+Search all tabs	Ähli goýmalarda gözle
+New group	Täze topar
+Next group	Indiki topar
+Previous group	Öňki topar
+Copy mode	Göçürme tertibi
+Search regular expression	Yzygiderli aňlatmany gözle
+Copy clean	Formatsyz göçür
+Export pane history	Paneliň taryhyny eksport et
+Export history with timestamps	Taryhy wagty bilen eksport et
+Full screen	Doly ekran
+Clear scrollback	Taryhy arassala
+Reset terminal modes	Terminal tertiplerini täzeden düz
+Duplicate tab	Goýmany köpelt
+Move tab left	Goýmany çepe süýşür
+Move tab right	Goýmany saga süýşür
+Hint jump	Baglanyşyga geç
+Open links and files from a non-administrator window	Baglanyşyklary we faýllary administrator hukugy bolmadyk penjireden açyň
+Scheme not allowed	Rugsat berilmedik shema
+Contains control characters	Dolandyryş belgileri bar
+Link is over the limit	Baglanyşyk örän uzyn
+Empty link	Boş baglanyşyk
+File path not accepted	Faýl ýoly kabul edilmedi
+Could not open the editor	Redaktory açyp bolmady
+File not found	Faýl tapylmady
+File is not on a local disk	Faýl ýerli diskde däl
+Check the host	Hosty barlaň
+Check before opening	Açmazdan öň barlaň
+Link refused	Baglanyşyk ret edildi
+Enter opens · Esc closes	Enter açýar · Esc ýapýar
+Enter closes · Esc closes	Enter ýapýar · Esc ýapýar
+Run a Lua script	Lua skriptini işlet
+bytes	baýt
+invalid pattern	nädogry nusga
+no matches	gabat gelýän ýok
+Session file was corrupt; backed up and started fresh	Sessiýa faýly zaýalanan eken; nusgasy saklandy we täzeden başlandy
+Unzoom pane	Paneliň ölçegini dikelt
+Stop typing to all panes	Ähli panellere ýazmagy bes et
+New tab with shell…	Şu gabykly täze goýma…
+default	adaty
+SSH identity	SSH şahsyýeti
+SSH identity…	SSH şahsyýeti…
+current	häzirki
+no key pairs in ~/.ssh	~/.ssh içinde açar jübüti ýok
+Default identity (agent / config)	Adaty şahsyýet (agent / konfigurasiýa)
+Open ~/.ssh/config — add a Host line	~/.ssh/config aç — Host setirini goşuň
+Open config.json — the ssh_hosts list	config.json aç — ssh_hosts sanawy
+Add a host now… — saved to config.json	Häzir host goş… — config.json faýlynda saklanýar
+Back to the folder name	Bukjanyň adyna dolan
+Back to the group number	Toparyň belgisine dolan
+Move tab to a new group	Goýmany täze topara geçir
+Rename group	Toparyň adyny üýtget
+Plugin	Plagin
+Snippets	Tekst bölekleri
+Browse files (SFTP)	Faýllara seret (SFTP)
+Port forwards	Port ugrukdyrmalary
+A plugin wants to type text	Plagin tekst ýazmak isleýär
+Clipboard is empty — copy some text first	Alyş-çalyş buferi boş — ilki tekst göçüriň
+Pinned tab	Berkidilen goýma
+Pinned command	Berkidilen buýruk
+Insert Claude command — claude	Claude buýrugyny goý — claude
+Continue Claude conversation — claude --continue	Claude söhbetini dowam et — claude --continue
+Copy	Göçür
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Sazlama faýly panelde üýtgedilen bahany üýtgetdi; indi faýldaky baha güýjünde.
+Home	Öý bukjasy
+Transparency	Dury görnüş
+Transparency applies after restart	Dury görnüş täzeden işledilenden soň ulanylýar
+Notifications on	Habarnamalar açyk
+This is how a finished-command notification looks	Tamamlanan buýrugyň habarnamasy şeýle görünýär
+No local folder to search	Gözlemek üçin ýerli bukja ýok
+Open a pane in a folder first	Ilki bir bukjada panel açyň
+Could not start the search	Gözlegi başlap bolmady
+No matches	Gabat gelýän ýok
+Searching…	Gözlenýär…
+More matches — narrow the search	Ýene netijeler bar — gözlegi daraldyň
+Paste history	Goýma taryhy
+Paste transform	Öwür we goý
+Search project files	Taslamanyň faýllarynda gözle
+Saved layouts	Saklanan ýerleşişler
+Telnet connect…	Telnet baglanyşygy…
+Open folder	Bukjany aç
+History	Taryh
+Save as	Başgaça sakla
+Could not start the shell	Gabygy başladyp bolmady
+Insert a snippet from the palette	Palitradan tekst bölegini goý
+Insert from paste history	Goýma taryhyndan goý
+Insert a command from the palette	Palitradan buýruk goý
+Could not open a new window	Täze penjire açyp bolmady
+A shortcut needs Ctrl, Alt or an F key	Gysga ýola Ctrl, Alt ýa-da F düwmesi gerek
+Settings are not saved from an administrator window.	Administrator penjiresinden sazlamalar saklanmaýar.
+Could not save settings	Sazlamalary saklap bolmady
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json faýlyny düzediň. Bayan soňky dogry sazlamalary saklaýar we faýl düzelende ony täzeden ýükleýär.
+Could not load settings	Sazlamalary ýükläp bolmady
+idle	boş
+panes	panel
+No saved snippets	Saklanan tekst bölegi ýok
+Add a snippet in config.json	config.json faýlyna tekst bölegini goşuň
+No paste history yet	Heniz goýma taryhy ýok
+Paste some text first and it is remembered here	Tekst goýuň, ol şu ýerde ýatda saklanar
+Paste transform failed	Öwürmek başartmady
+No saved hosts	Saklanan host ýok
+Add a host in the SSH menu first	Ilki SSH menýusynda host goşuň
+That host name was rejected	Bu host ady ret edildi
+The identity file is missing	Şahsyýet faýly ýok
+…working	…işleýär
+.. (up)	.. (ýokary)
+Refresh	Täzele
+Upload file…	Faýl ýükle…
+No local folder known	Ýerli bukja näbelli
+Open a folder in the pane first	Ilki panelde bukja açyň
+That file name was rejected	Bu faýl ady ret edildi
+That file does not exist	Beýle faýl ýok
+Could not find the SFTP client	SFTP müşderisi tapylmady
+The client comes from the system directory	Müşderi ulgam bukjasyndan alynýar
+Timed out (30 s)	Wagt gutardy (30 s)
+Could not start the SFTP run	SFTP başladyp bolmady
+The connection failed	Baglanyp bolmady
+SFTP failed	SFTP şowsuz boldy
+Downloaded	Göçürip alyndy
+Uploaded	Ýüklendi
+That forward was rejected	Bu ugrukdyrma ret edildi
+Could not find the OpenSSH client	OpenSSH müşderisi tapylmady
+Could not start the forward	Ugrukdyrmany başladyp bolmady
+Edit forwards in config.json	Ugrukdyrmalary config.json faýlynda üýtgediň
+Could not find the home folder	Öý bukjasy tapylmady
+Could not create the SSH config file	SSH konfigurasiýa faýlyny döredip bolmady
+Could not locate the session file	Sessiýa faýly tapylmady
+Could not open the session file	Sessiýa faýlyny açyp bolmady
+That identity path was rejected	Bu şahsyýet ýoly ret edildi
+Could not start the connection	Baglanyşygy başlap bolmady
+No detached sessions	Aýrylan sessiýa ýok
+timeout	wagt gutardy
+Could not save the session	Sessiýany saklap bolmady
+Command finished	Buýruk tamamlandy
+Bayan — test notification (M19)	Bayan — synag habarnamasy (M19)
+Session	Sessiýa
+Allow clipboard read?	Alyş-çalyş buferini okamaga rugsat berilsinmi?
+History saved	Taryh saklandy
+Could not export history	Taryhy eksport edip bolmady
+Send clipboard text to this pane once; it may reach a remote host.	Buferdäki teksti şu panele bir gezek iber; ol uzakdaky hosta ýetip biler.
+Clipboard too large	Alyş-çalyş buferi örän uly
+Limit is 64 KiB; nothing was sent.	Çäk 64 KiB; hiç zat iberilmedi.
+ — scroll to the end	 — soňuna çenli aýlaň
+Could not approve the script	Skripti tassyklap bolmady
+Lua did not run	Lua işlemedi
+The connection dropped	Baglanyşyk üzüldi
+Delete	Poz
+Save current layout…	Häzirki ýerleşişi sakla…
+Edit before sending	Ibermezden öň düzet
+Enter send · Esc back · Shift+Enter new line	Enter iber · Esc yza · Shift+Enter täze setir
+Run this Lua script?	Şu Lua skripti işledilsinmi?
+Reconnect SSH?	SSH täzeden baglansynmy?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter tassykla · Esc ýatyr · Ctrl+E düzet
+Bayan — trigger	Bayan — işlediji
+Forward ended	Ugrukdyrma tamamlandy
+Could not send input	Girizilenini iberip bolmady
+Bayan — alert	Bayan — duýduryş
+Reconnecting	Täzeden baglanýar
+No editor under Program Files	Program Files içinde redaktor ýok
+Bayan could not run	Bayany işledip bolmady
+Control API	Dolandyryş interfeýsi (Control API)
+Detach session	Sessiýany aýyr
+Reconnect	Täzeden baglan
+End session	Sessiýany tamamla
+Base64 encode	Base64 görnüşine kodla
+Base64 decode	Base64 koduny aç
+PowerShell single-quote	PowerShell ýeke dyrnaklary
+POSIX single-quote	POSIX ýeke dyrnaklary
+JSON string escape	JSON setirine öwür
+Invalid Base64 text	Nädogry Base64 teksti
+The decoded bytes are not UTF-8 text	Açylan baýtlar UTF-8 teksti däl
+Appearance	Görnüş
+Behavior	Işleýiş
+Notifications	Habarnamalar
+System	Ulgam
+Theme	Tema
+Font	Şrift
+Font size	Şriftiň ölçegi
+Arabic font	Arap şrifti
+Cursor	Kursor
+Cursor blink	Kursoryň ýanyp-öçmegi
+Scrollback (new tabs)	Taryh (täze goýmalar)
+Padding	Içki gyra
+Window opacity	Penjiräniň dykyzlygy
+Copy on select	Saýlananda göçür
+Ligatures	Ligaturalar
+Bell	Jaň
+Notify when commands finish	Buýruklar tamamlananda habar ber
+Shell (new tabs)	Gabyk (täze goýmalar)
+Hide the bar with one tab	Ýeke goýmada zolagy gizle
+Confirm close while a command runs	Buýruk işläp durka ýapmagy tassykla
+Scroll speed	Aýlama tizligi
+Trim trailing space on copy	Göçürende soňky boşluklary aýyr
+Large-paste warn limit	Goýma duýduryşynyň çägi
+New tab position	Täze goýmanyň ýeri
+Startup mode	Başlangyç tertibi
+Always on top	Elmydama üstünde
+Dim inactive panes	Işjeň däl panelleri garaňkylat
+Cursor thickness	Kursoryň galyňlygy
+Cursor color	Kursoryň reňki
+Unfocused cursor	Fokussyz kursor
+Pane border thickness	Panel gyrasynyň galyňlygy
+Startup directory	Başlangyç bukjasy
+Middle-click paste	Orta düwme bilen goý
+Hide mouse while typing	Ýazylanda syçany gizle
+Bold as bright	Galyň ýazgy açyk reňkde
+Minimum contrast	Iň az kontrast
+Alt-screen scroll	Beýleki ekranda aýlamak
+Focus follows mouse	Fokus syçana eýerýär
+Startup columns	Başlanda sütünler
+Startup rows	Başlanda setirler
+Tab title	Goýmanyň ady
+Line height	Setiriň beýikligi
+Bold weight	Galyň ýazgynyň galyňlygy
+Digit shaping	Sanlaryň görnüşi
+System theme	Ulgam temasy
+No results · Esc close	Netije ýok · Esc ýap
+End	Soňunda
+After current	Häzirkiden soň
+Normal	Adaty
+Maximized	Ulaldylan
+Fullscreen	Doly ekran
+None	Hiç biri
+Hollow	Içi boş
+Folder	Bukja
+Command	Buýruk
+Shell	Gabyk
+Arabic	Arap
+Context	Kontekst
+Shortcuts	Gysga ýollar
+Search settings…	Sazlamalarda gözle…
+Silent	Sessiz
+Sound	Ses
+Alert	Duýduryş
+Click to change · Esc closes	Üýtgetmek üçin basyň · Esc ýapýar
+Search…	Gözle…
+Press the new shortcut…	Täze gysga ýoly basyň…
+Enter change · Delete default · Esc close	Enter üýtget · Delete adaty · Esc ýap
+Command palette	Buýruk palitrasy
+Search for a command or shell…	Buýruk ýa-da gabyk gözläň…
+Prompt style — live preview	Çagyryş görnüşi — janly syn
+(could not render)	(görkezip bolmady)
+Enter apply · ↑↓ move · Esc close	Enter ulan · ↑↓ süýş · Esc ýap
+Closing stops the running commands.	Ýapmak işleýän buýruklary togtadýar.
+Close · Enter	Ýap · Enter
+Keep · Esc	Galdyr · Esc
+Enter or Esc closes	Enter ýa-da Esc ýapýar
+Enter confirm   ·   Esc cancel	Enter tassykla   ·   Esc ýatyr
+Tabs	Goýmalar
+Pane	Panel
+Menu	Menýu
+New output	Täze çykyş
+Confirm paste	Goýmagy tassykla
+Command failed	Buýruk başartmady
+Command ended	Buýruk tamamlandy
+Long output; review the document to read it	Uzyn çykyş; ony resminamada okaň
+PowerShell (fast)	PowerShell (çalt)
+Open SSH	SSH aç
+Contains Enter	Enter bar
+Contains Enter and control characters	Enter we dolandyryş belgileri bar
+Text is over the limit	Tekst çäkden geçýär
+Not at the prompt	Çagyryş setirinde däl
+A full-screen program is running	Doly ekran programmasy işleýär
+Dark	Goýy
+Light	Açyk
+Alert from the program	Programmanyň duýduryşy
+Green	Ýaşyl
+Cyan	Gök-ýaşyl
+Red	Gyzyl
+Yellow	Sary
+Magenta	Gyrmyzy
+Orange	Mämişi
+White	Ak
+BiDi mode: {which}	BiDi tertibi: {which}
+Add “{token}” and connect	“{token}” goş we baglan
+Telnet to {token}	{token} bilen Telnet
+Upload “{path}”	“{path}” ýükle
+Name the tab “{name}”	Goýma “{name}” adyny ber
+Name the group “{name}”	Topara “{name}” adyny ber
+Move tab to “{label}”	Goýmany “{label}” toparyna geçir
+ — goes to {n} panes	 — {n} panele gidýär
+“{name}” already uses this shortcut	“{name}” bu gysga ýoly eýýäm ulanýar
+{n} results · Enter run · ↑↓ move · Esc close	{n} netije · Enter işlet · ↑↓ süýş · Esc ýap
+Paste {lines} ({chars})?	{lines} setir ({chars} belgi) goýulsynmy?
+Pane {n}	Panel {n}
+“{cmd}” is still running — close the pane?	“{cmd}” heniz işleýär — panel ýapylsynmy?
+{n} command(s) still running — close the tab?	{n} buýruk heniz işleýär — goýma ýapylsynmy?
+{n} command(s) still running — close Bayan?	{n} buýruk heniz işleýär — Bayan ýapylsynmy?
+exit code {n}	çykyş kody {n}
+no exit code	çykyş kody ýok
+… {n} earlier lines	… öňki {n} setir
+The file changed and needs approval again.	Faýl üýtgedi we täzeden tassyklanmaly.
+Lua scripts and plugins are off because this window runs as administrator.	Bu penjire administrator hökmünde işleýändigi üçin Lua skriptleri we plaginleri öçük.
+The script went over its time or instruction limit.	Skript wagt ýa-da görkezme çäginden geçdi.
+The script went over its memory limit.	Skript ýat çäginden geçdi.
+The script has a syntax error.	Skriptde sintaksis ýalňyşlygy bar.
+A symbolic link will not be run.	Simwoliki baglanyşyk işledilmez.
+The script could not run. Details are in lua.log.	Skripti işledip bolmady. Jikme-jiklikler lua.log faýlynda.
+Open Bayan here	Bayany şu ýerde aç
+More commands…	Ýene buýruklar…
+Open the session file	Sessiýa faýlyny aç
+More settings	Has köp sazlama
+Fewer settings	Has az sazlama
+All tabs	Ähli goýmalar
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayana hoş geldiňiz. Menýu üçin sag düwme · Ähli buýruklar üçin Ctrl+Shift+P · Sazlamalar üçin ⚙

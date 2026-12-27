@@ -1,0 +1,353 @@
+# English<TAB>ms. One line per string; see src/lang.rs.
+off	mati
+alt screen	skrin alternatif
+full	penuh
+scrollback for new panes	sejarah untuk panel baharu
+shell for new tabs	shell untuk tab baharu
+restore tabs on next launch	pemulihan tab pada permulaan seterusnya
+plugins after restart	pemalam selepas dimulakan semula
+kitty keyboard protocol for new panes	protokol papan kekunci kitty untuk panel baharu
+Takes effect later:	Berkuat kuasa kemudian:
+Could not read settings; keeping the last good ones	Tetapan tidak dapat dibaca; tetapan sah terakhir dikekalkan
+Copy mode: v select · y copy · Esc exit	Mod salin: v pilih · y salin · Esc keluar
+Administrator	Pentadbir
+Administrator window	Tetingkap pentadbir
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Pemalam, sesi tersimpan, tema gesaan serta shell dan editor yang ditetapkan tidak digunakan. Pemilih gesaan tidak tersedia.
+The prompt picker is not available in an administrator window.	Pemilih gesaan tidak tersedia dalam tetingkap pentadbir.
+Group	Kumpulan
+Minimize	Minimumkan
+Maximize	Maksimumkan
+Close	Tutup
+Previous tab	Tab sebelumnya
+Next tab	Tab seterusnya
+New tab	Tab baharu
+Shell menu	Menu shell
+Settings	Tetapan
+Auto	Automatik
+Default	Lalai
+New window	Tetingkap baharu
+Run as administrator	Jalankan sebagai pentadbir
+Close pane	Tutup panel
+Search	Cari
+Copy selection	Salin pilihan
+Select All	Pilih semua
+Paste	Tampal
+Split: side by side	Bahagi: bersebelahan
+Pane below	Panel di bawah
+Agent cockpit	Papan pemuka ejen
+Previous command	Perintah sebelumnya
+Next command	Perintah seterusnya
+Claude mode	Mod Claude
+BiDi mode	Mod BiDi
+Reset keyboard	Tetapkan semula papan kekunci
+Rename tab	Namakan semula tab
+Type to all panes	Taip ke semua panel
+Zoom pane	Besarkan panel
+Equalize pane sizes	Samakan saiz panel
+Copy last output	Salin output terakhir
+Pause output	Jeda output
+Open Quickly	Buka pantas
+Search all tabs	Cari dalam semua tab
+New group	Kumpulan baharu
+Next group	Kumpulan seterusnya
+Previous group	Kumpulan sebelumnya
+Copy mode	Mod salin
+Search regular expression	Cari ungkapan nalar
+Copy clean	Salin tanpa format
+Export pane history	Eksport sejarah panel
+Export history with timestamps	Eksport sejarah dengan masa
+Full screen	Skrin penuh
+Clear scrollback	Kosongkan sejarah
+Reset terminal modes	Tetapkan semula mod terminal
+Duplicate tab	Gandakan tab
+Move tab left	Alihkan tab ke kiri
+Move tab right	Alihkan tab ke kanan
+Hint jump	Lompat ke pautan
+Open links and files from a non-administrator window	Buka pautan dan fail daripada tetingkap tanpa hak pentadbir
+Scheme not allowed	Skema tidak dibenarkan
+Contains control characters	Mengandungi aksara kawalan
+Link is over the limit	Pautan terlalu panjang
+Empty link	Pautan kosong
+File path not accepted	Laluan fail tidak diterima
+Could not open the editor	Editor tidak dapat dibuka
+File not found	Fail tidak dijumpai
+File is not on a local disk	Fail bukan pada cakera setempat
+Check the host	Semak hos
+Check before opening	Semak sebelum membuka
+Link refused	Pautan ditolak
+Enter opens · Esc closes	Enter membuka · Esc menutup
+Enter closes · Esc closes	Enter menutup · Esc menutup
+Run a Lua script	Jalankan skrip Lua
+bytes	bait
+invalid pattern	corak tidak sah
+no matches	tiada padanan
+Session file was corrupt; backed up and started fresh	Fail sesi rosak; satu salinan disimpan dan dimulakan semula
+Unzoom pane	Pulihkan saiz panel
+Stop typing to all panes	Berhenti menaip ke semua panel
+New tab with shell…	Tab baharu dengan shell…
+default	lalai
+SSH identity	Identiti SSH
+SSH identity…	Identiti SSH…
+current	semasa
+no key pairs in ~/.ssh	tiada pasangan kunci dalam ~/.ssh
+Default identity (agent / config)	Identiti lalai (ejen / konfigurasi)
+Open ~/.ssh/config — add a Host line	Buka ~/.ssh/config — tambah baris Host
+Open config.json — the ssh_hosts list	Buka config.json — senarai ssh_hosts
+Add a host now… — saved to config.json	Tambah hos sekarang… — disimpan dalam config.json
+Back to the folder name	Kembali kepada nama folder
+Back to the group number	Kembali kepada nombor kumpulan
+Move tab to a new group	Alihkan tab ke kumpulan baharu
+Rename group	Namakan semula kumpulan
+Plugin	Pemalam
+Snippets	Keratan teks
+Browse files (SFTP)	Semak imbas fail (SFTP)
+Port forwards	Pemajuan port
+A plugin wants to type text	Pemalam ingin menaip teks
+Clipboard is empty — copy some text first	Papan keratan kosong — salin teks dahulu
+Pinned tab	Tab disemat
+Pinned command	Perintah disemat
+Insert Claude command — claude	Sisipkan perintah Claude — claude
+Continue Claude conversation — claude --continue	Teruskan perbualan Claude — claude --continue
+Copy	Salin
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Fail tetapan mengubah nilai yang disunting dalam panel; kini nilai dalam fail digunakan.
+Home	Folder utama
+Transparency	Ketelusan
+Transparency applies after restart	Ketelusan digunakan selepas dimulakan semula
+Notifications on	Pemberitahuan dihidupkan
+This is how a finished-command notification looks	Beginilah rupa pemberitahuan perintah selesai
+No local folder to search	Tiada folder setempat untuk dicari
+Open a pane in a folder first	Buka panel dalam folder dahulu
+Could not start the search	Carian tidak dapat dimulakan
+No matches	Tiada padanan
+Searching…	Mencari…
+More matches — narrow the search	Ada lagi padanan — kecilkan carian
+Paste history	Sejarah tampalan
+Paste transform	Ubah dan tampal
+Search project files	Cari dalam fail projek
+Saved layouts	Reka letak tersimpan
+Telnet connect…	Sambungan Telnet…
+Open folder	Buka folder
+History	Sejarah
+Save as	Simpan sebagai
+Could not start the shell	Shell tidak dapat dimulakan
+Insert a snippet from the palette	Sisipkan keratan daripada palet
+Insert from paste history	Sisipkan daripada sejarah tampalan
+Insert a command from the palette	Sisipkan perintah daripada palet
+Could not open a new window	Tetingkap baharu tidak dapat dibuka
+A shortcut needs Ctrl, Alt or an F key	Pintasan memerlukan Ctrl, Alt atau kekunci F
+Settings are not saved from an administrator window.	Tetapan tidak disimpan daripada tetingkap pentadbir.
+Could not save settings	Tetapan tidak dapat disimpan
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Betulkan config.json. Bayan mengekalkan tetapan sah terakhir dan akan memuatkan semula fail apabila sah.
+Could not load settings	Tetapan tidak dapat dimuatkan
+idle	melahu
+panes	panel
+No saved snippets	Tiada keratan tersimpan
+Add a snippet in config.json	Tambah keratan dalam config.json
+No paste history yet	Belum ada sejarah tampalan
+Paste some text first and it is remembered here	Tampal teks dan teks itu akan diingati di sini
+Paste transform failed	Pengubahan gagal
+No saved hosts	Tiada hos tersimpan
+Add a host in the SSH menu first	Tambah hos dalam menu SSH dahulu
+That host name was rejected	Nama hos itu ditolak
+The identity file is missing	Fail identiti tiada
+…working	…sedang berjalan
+.. (up)	.. (naik)
+Refresh	Segar semula
+Upload file…	Muat naik fail…
+No local folder known	Folder setempat tidak diketahui
+Open a folder in the pane first	Buka folder dalam panel dahulu
+That file name was rejected	Nama fail itu ditolak
+That file does not exist	Fail itu tidak wujud
+Could not find the SFTP client	Klien SFTP tidak dijumpai
+The client comes from the system directory	Klien datang daripada folder sistem
+Timed out (30 s)	Masa tamat (30 s)
+Could not start the SFTP run	SFTP tidak dapat dimulakan
+The connection failed	Sambungan gagal
+SFTP failed	SFTP gagal
+Downloaded	Dimuat turun
+Uploaded	Dimuat naik
+That forward was rejected	Pemajuan itu ditolak
+Could not find the OpenSSH client	Klien OpenSSH tidak dijumpai
+Could not start the forward	Pemajuan tidak dapat dimulakan
+Edit forwards in config.json	Sunting pemajuan dalam config.json
+Could not find the home folder	Folder utama tidak dijumpai
+Could not create the SSH config file	Fail konfigurasi SSH tidak dapat dicipta
+Could not locate the session file	Fail sesi tidak dijumpai
+Could not open the session file	Fail sesi tidak dapat dibuka
+That identity path was rejected	Laluan identiti itu ditolak
+Could not start the connection	Sambungan tidak dapat dimulakan
+No detached sessions	Tiada sesi yang ditanggalkan
+timeout	masa tamat
+Could not save the session	Sesi tidak dapat disimpan
+Command finished	Perintah selesai
+Bayan — test notification (M19)	Bayan — pemberitahuan ujian (M19)
+Session	Sesi
+Allow clipboard read?	Benarkan bacaan papan keratan?
+History saved	Sejarah disimpan
+Could not export history	Sejarah tidak dapat dieksport
+Send clipboard text to this pane once; it may reach a remote host.	Hantar teks papan keratan ke panel ini sekali; teks itu mungkin sampai ke hos jauh.
+Clipboard too large	Papan keratan terlalu besar
+Limit is 64 KiB; nothing was sent.	Hadnya 64 KiB; tiada apa-apa dihantar.
+ — scroll to the end	 — tatal hingga ke hujung
+Could not approve the script	Skrip tidak dapat diluluskan
+Lua did not run	Lua tidak dijalankan
+The connection dropped	Sambungan terputus
+Delete	Padam
+Save current layout…	Simpan reka letak semasa…
+Edit before sending	Sunting sebelum menghantar
+Enter send · Esc back · Shift+Enter new line	Enter hantar · Esc kembali · Shift+Enter baris baharu
+Run this Lua script?	Jalankan skrip Lua ini?
+Reconnect SSH?	Sambung semula SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter sahkan · Esc batal · Ctrl+E sunting
+Bayan — trigger	Bayan — pencetus
+Forward ended	Pemajuan tamat
+Could not send input	Input tidak dapat dihantar
+Bayan — alert	Bayan — amaran
+Reconnecting	Menyambung semula
+No editor under Program Files	Tiada editor dalam Program Files
+Bayan could not run	Bayan tidak dapat dijalankan
+Control API	API kawalan (Control API)
+Detach session	Tanggalkan sesi
+Reconnect	Sambung semula
+End session	Tamatkan sesi
+Base64 encode	Kodkan kepada Base64
+Base64 decode	Nyahkod Base64
+PowerShell single-quote	Tanda petikan tunggal PowerShell
+POSIX single-quote	Tanda petikan tunggal POSIX
+JSON string escape	Tukar kepada rentetan JSON
+Invalid Base64 text	Teks Base64 tidak sah
+The decoded bytes are not UTF-8 text	Bait yang dinyahkod bukan teks UTF-8
+Appearance	Penampilan
+Behavior	Kelakuan
+Notifications	Pemberitahuan
+System	Sistem
+Theme	Tema
+Font	Fon
+Font size	Saiz fon
+Arabic font	Fon Arab
+Cursor	Kursor
+Cursor blink	Kursor berkelip
+Scrollback (new tabs)	Sejarah (tab baharu)
+Padding	Jidar dalam
+Window opacity	Kelegapan tetingkap
+Copy on select	Salin apabila memilih
+Ligatures	Ligatur
+Bell	Loceng
+Notify when commands finish	Maklumkan apabila perintah selesai
+Shell (new tabs)	Shell (tab baharu)
+Hide the bar with one tab	Sembunyikan bar apabila satu tab
+Confirm close while a command runs	Sahkan tutup ketika perintah berjalan
+Scroll speed	Kelajuan tatal
+Trim trailing space on copy	Buang ruang hujung semasa menyalin
+Large-paste warn limit	Had amaran tampalan
+New tab position	Kedudukan tab baharu
+Startup mode	Mod permulaan
+Always on top	Sentiasa di atas
+Dim inactive panes	Malapkan panel tidak aktif
+Cursor thickness	Ketebalan kursor
+Cursor color	Warna kursor
+Unfocused cursor	Kursor tanpa fokus
+Pane border thickness	Ketebalan sempadan panel
+Startup directory	Folder permulaan
+Middle-click paste	Tampal dengan klik tengah
+Hide mouse while typing	Sembunyikan tetikus semasa menaip
+Bold as bright	Huruf tebal berwarna cerah
+Minimum contrast	Kontras minimum
+Alt-screen scroll	Tatal pada skrin alternatif
+Focus follows mouse	Fokus mengikut tetikus
+Startup columns	Lajur semasa bermula
+Startup rows	Baris semasa bermula
+Tab title	Tajuk tab
+Line height	Tinggi baris
+Bold weight	Ketebalan huruf tebal
+Digit shaping	Bentuk digit
+System theme	Tema sistem
+No results · Esc close	Tiada hasil · Esc tutup
+End	Di hujung
+After current	Selepas tab semasa
+Normal	Biasa
+Maximized	Dimaksimumkan
+Fullscreen	Skrin penuh
+None	Tiada
+Hollow	Berongga
+Folder	Folder
+Command	Perintah
+Shell	Shell
+Arabic	Arab
+Context	Konteks
+Shortcuts	Pintasan
+Search settings…	Cari tetapan…
+Silent	Senyap
+Sound	Bunyi
+Alert	Amaran
+Click to change · Esc closes	Klik untuk mengubah · Esc menutup
+Search…	Cari…
+Press the new shortcut…	Tekan pintasan baharu…
+Enter change · Delete default · Esc close	Enter ubah · Delete lalai · Esc tutup
+Command palette	Palet perintah
+Search for a command or shell…	Cari perintah atau shell…
+Prompt style — live preview	Gaya gesaan — pratonton langsung
+(could not render)	(tidak dapat dipaparkan)
+Enter apply · ↑↓ move · Esc close	Enter guna · ↑↓ alih · Esc tutup
+Closing stops the running commands.	Menutup akan menghentikan perintah yang berjalan.
+Close · Enter	Tutup · Enter
+Keep · Esc	Kekalkan · Esc
+Enter or Esc closes	Enter atau Esc menutup
+Enter confirm   ·   Esc cancel	Enter sahkan   ·   Esc batal
+Tabs	Tab
+Pane	Panel
+Menu	Menu
+New output	Output baharu
+Confirm paste	Sahkan tampalan
+Command failed	Perintah gagal
+Command ended	Perintah selesai
+Long output; review the document to read it	Output panjang; bacalah dalam dokumen
+PowerShell (fast)	PowerShell (pantas)
+Open SSH	Buka SSH
+Contains Enter	Mengandungi Enter
+Contains Enter and control characters	Mengandungi Enter dan aksara kawalan
+Text is over the limit	Teks melebihi had
+Not at the prompt	Bukan di gesaan
+A full-screen program is running	Program skrin penuh sedang berjalan
+Dark	Gelap
+Light	Cerah
+Alert from the program	Amaran daripada program
+Green	Hijau
+Cyan	Sian
+Red	Merah
+Yellow	Kuning
+Magenta	Magenta
+Orange	Jingga
+White	Putih
+BiDi mode: {which}	Mod BiDi: {which}
+Add “{token}” and connect	Tambah “{token}” dan sambung
+Telnet to {token}	Telnet ke {token}
+Upload “{path}”	Muat naik “{path}”
+Name the tab “{name}”	Namakan tab “{name}”
+Name the group “{name}”	Namakan kumpulan “{name}”
+Move tab to “{label}”	Alihkan tab ke “{label}”
+ — goes to {n} panes	 — dihantar ke {n} panel
+“{name}” already uses this shortcut	“{name}” sudah menggunakan pintasan ini
+{n} results · Enter run · ↑↓ move · Esc close	{n} hasil · Enter jalankan · ↑↓ alih · Esc tutup
+Paste {lines} ({chars})?	Tampal {lines} baris ({chars} aksara)?
+Pane {n}	Panel {n}
+“{cmd}” is still running — close the pane?	“{cmd}” masih berjalan — tutup panel?
+{n} command(s) still running — close the tab?	{n} perintah masih berjalan — tutup tab?
+{n} command(s) still running — close Bayan?	{n} perintah masih berjalan — tutup Bayan?
+exit code {n}	kod keluar {n}
+no exit code	tiada kod keluar
+… {n} earlier lines	… {n} baris sebelumnya
+The file changed and needs approval again.	Fail telah berubah dan perlu diluluskan semula.
+Lua scripts and plugins are off because this window runs as administrator.	Skrip dan pemalam Lua dimatikan kerana tetingkap ini berjalan sebagai pentadbir.
+The script went over its time or instruction limit.	Skrip melebihi had masa atau arahan.
+The script went over its memory limit.	Skrip melebihi had memori.
+The script has a syntax error.	Skrip mempunyai ralat sintaks.
+A symbolic link will not be run.	Pautan simbolik tidak akan dijalankan.
+The script could not run. Details are in lua.log.	Skrip tidak dapat dijalankan. Butirannya ada dalam lua.log.
+Open Bayan here	Buka Bayan di sini
+More commands…	Lagi perintah…
+Open the session file	Buka fail sesi
+More settings	Lagi tetapan
+Fewer settings	Kurangkan tetapan
+All tabs	Semua tab
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Selamat datang ke Bayan. Klik kanan untuk menu · Ctrl+Shift+P untuk semua perintah · ⚙ untuk tetapan

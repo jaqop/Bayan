@@ -1,0 +1,353 @@
+# English<TAB>rw. One line per string; see src/lang.rs.
+off	bizimije
+alt screen	mugaragaza isimbura
+full	byuzuye
+scrollback for new panes	amateka y'ibice bishya
+shell for new tabs	igikonoshwa cy'udukirizo dushya
+restore tabs on next launch	kugarura udukirizo ubutaha
+plugins after restart	inyongera nyuma yo kongera gutangira
+kitty keyboard protocol for new panes	uburyo bwa mwandikisho ya kitty ku bice bishya
+Takes effect later:	Bizakurikizwa nyuma:
+Could not read settings; keeping the last good ones	Igenamiterere ntiryasomwe; iriheruka rikora ryagumyeho
+Copy mode: v select · y copy · Esc exit	Uburyo bwo gukoporora: v hitamo · y koporora · Esc sohoka
+Administrator	Umuyobozi
+Administrator window	Idirishya ry'umuyobozi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Inyongera, isomo ryabitswe, insanganyamatsiko y'umwandiko utangiza, igikonoshwa n'ikosoramwandiko byagenwe ntibikoreshwa. Guhitamo umwandiko utangiza ntibishoboka.
+The prompt picker is not available in an administrator window.	Guhitamo umwandiko utangiza ntibishoboka mu idirishya ry'umuyobozi.
+Group	Itsinda
+Minimize	Gabanya
+Maximize	Agura
+Close	Funga
+Previous tab	Agakirizo kabanza
+Next tab	Agakirizo gakurikira
+New tab	Agakirizo gashya
+Shell menu	Ibikubiyemo by'ibikonoshwa
+Settings	Igenamiterere
+Auto	Byikora
+Default	Mburabuzi
+New window	Idirishya rishya
+Run as administrator	Koresha nk'umuyobozi
+Close pane	Funga igice
+Search	Shakisha
+Copy selection	Koporora ibyahiswemo
+Select All	Hitamo byose
+Paste	Omeka
+Split: side by side	Gabanya: iruhande
+Pane below	Igice hasi
+Agent cockpit	Imbonerahamwe y'intumwa
+Previous command	Itegeko ribanza
+Next command	Itegeko rikurikira
+Claude mode	Uburyo bwa Claude
+BiDi mode	Uburyo bwa BiDi
+Reset keyboard	Subizaho mwandikisho
+Rename tab	Hindura izina ry'agakirizo
+Type to all panes	Andika mu bice byose
+Zoom pane	Agura igice
+Equalize pane sizes	Nganisha ibice
+Copy last output	Koporora ibyasohotse biheruka
+Pause output	Hagarika ibisohoka by'agateganyo
+Open Quickly	Gufungura vuba
+Search all tabs	Shakisha mu dukirizo twose
+New group	Itsinda rishya
+Next group	Itsinda rikurikira
+Previous group	Itsinda ribanza
+Copy mode	Uburyo bwo gukoporora
+Search regular expression	Shakisha ukoresheje regex
+Copy clean	Koporora nta miterere
+Export pane history	Ohereza amateka y'igice
+Export history with timestamps	Ohereza amateka n'ibihe
+Full screen	Mugaragaza yose
+Clear scrollback	Siba amateka
+Reset terminal modes	Subizaho uburyo bwa terminali
+Duplicate tab	Subiramo agakirizo
+Move tab left	Imurira agakirizo ibumoso
+Move tab right	Imurira agakirizo iburyo
+Hint jump	Jya ku ihuza
+Open links and files from a non-administrator window	Fungura amahuza n'amadosiye mu idirishya ritari iry'umuyobozi
+Scheme not allowed	Ubwo bwoko ntibwemewe
+Contains control characters	Birimo inyuguti z'igenzura
+Link is over the limit	Ihuza ni rirerire cyane
+Empty link	Ihuza ririmo ubusa
+File path not accepted	Inzira ya dosiye ntiyemewe
+Could not open the editor	Ikosoramwandiko ntiryafungutse
+File not found	Dosiye ntiyabonetse
+File is not on a local disk	Dosiye ntiri kuri disiki ya hano
+Check the host	Genzura seriveri
+Check before opening	Genzura mbere yo gufungura
+Link refused	Ihuza ryanzwe
+Enter opens · Esc closes	Enter irafungura · Esc irafunga
+Enter closes · Esc closes	Enter irafunga · Esc irafunga
+Run a Lua script	Koresha inyandikoporogaramu ya Lua
+bytes	bayite
+invalid pattern	ishusho itemewe
+no matches	nta bihuye
+Session file was corrupt; backed up and started fresh	Dosiye y'isomo yari yangiritse; kopi yabitswe hanyuma bitangira bushya
+Unzoom pane	Garura ingano y'igice
+Stop typing to all panes	Reka kwandika mu bice byose
+New tab with shell…	Agakirizo gashya gafite igikonoshwa…
+default	mburabuzi
+SSH identity	Umwirondoro wa SSH
+SSH identity…	Umwirondoro wa SSH…
+current	ikoreshwa
+no key pairs in ~/.ssh	Nta mfunguzo ebyiri ziri muri ~/.ssh
+Default identity (agent / config)	Umwirondoro mburabuzi (intumwa / iboneza)
+Open ~/.ssh/config — add a Host line	Fungura ~/.ssh/config — ongeramo umurongo wa Host
+Open config.json — the ssh_hosts list	Fungura config.json — urutonde rwa ssh_hosts
+Add a host now… — saved to config.json	Ongeraho seriveri ubu… — bibikwa muri config.json
+Back to the folder name	Subira ku izina ry'ububiko
+Back to the group number	Subira kuri nimero y'itsinda
+Move tab to a new group	Imurira agakirizo mu itsinda rishya
+Rename group	Hindura izina ry'itsinda
+Plugin	Inyongera
+Snippets	Uduce tw'umwandiko
+Browse files (SFTP)	Reba amadosiye (SFTP)
+Port forwards	Kohereza imiyoboro
+A plugin wants to type text	Inyongera irashaka kwandika umwandiko
+Clipboard is empty — copy some text first	Ububiko bw'agateganyo burimo ubusa — banza ukoporore umwandiko
+Pinned tab	Agakirizo kometse
+Pinned command	Itegeko ryometse
+Insert Claude command — claude	Shyiramo itegeko rya Claude — claude
+Continue Claude conversation — claude --continue	Komeza ikiganiro cya Claude — claude --continue
+Copy	Koporora
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Dosiye y'igenamiterere yahinduye agaciro kahinduwe hano; ubu hakurikizwa akari muri dosiye.
+Home	Ububiko bwo mu rugo
+Transparency	Ukubonerana
+Transparency applies after restart	Ukubonerana gukora nyuma yo kongera gutangira
+Notifications on	Imenyesha rirakora
+This is how a finished-command notification looks	Uku ni ko imenyesha ry'itegeko ryarangiye risa
+No local folder to search	Nta bubiko bwa hano bwo gushakishamo
+Open a pane in a folder first	Banza ufungure igice mu bubiko
+Could not start the search	Gushakisha ntibyatangiye
+No matches	Nta bihuye
+Searching…	Birashakishwa…
+More matches — narrow the search	Hari ibindi bisubizo — gabanya ishakisha
+Paste history	Amateka yo komeka
+Paste transform	Hindura wometse
+Search project files	Shakisha mu madosiye y'umushinga
+Saved layouts	Imiterere yabitswe
+Telnet connect…	Ihuza rya Telnet…
+Open folder	Fungura ububiko
+History	Amateka
+Save as	Bika nka
+Could not start the shell	Igikonoshwa nticyatangiye
+Insert a snippet from the palette	Shyiramo agace kavuye mu rutonde
+Insert from paste history	Shyiramo ibivuye mu mateka yo komeka
+Insert a command from the palette	Shyiramo itegeko rivuye mu rutonde
+Could not open a new window	Idirishya rishya ntiryafungutse
+A shortcut needs Ctrl, Alt or an F key	Inzira y'ubusamo ikeneye Ctrl, Alt cyangwa urufunguzo rwa F
+Settings are not saved from an administrator window.	Igenamiterere ntiribikwa mu idirishya ry'umuyobozi.
+Could not save settings	Igenamiterere ntiryabitswe
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Kosora config.json. Bayan igumana igenamiterere riheruka rikora kandi izongera gufungura dosiye nimara gutungana.
+Could not load settings	Igenamiterere ntiryafunguwe
+idle	ntikora
+panes	igice
+No saved snippets	Nta duce twabitswe
+Add a snippet in config.json	Ongeraho agace muri config.json
+No paste history yet	Nta mateka yo komeka arahari
+Paste some text first and it is remembered here	Omeka umwandiko uzibukwa hano
+Paste transform failed	Guhindura byanze
+No saved hosts	Nta seriveri zabitswe
+Add a host in the SSH menu first	Banza wongereho seriveri mu bikubiyemo bya SSH
+That host name was rejected	Iryo zina rya seriveri ryanzwe
+The identity file is missing	Dosiye y'umwirondoro ntihari
+…working	…birakora
+.. (up)	.. (hejuru)
+Refresh	Vugurura
+Upload file…	Ohereza dosiye…
+No local folder known	Ububiko bwa hano ntibuzwi
+Open a folder in the pane first	Banza ufungure ububiko mu gice
+That file name was rejected	Iryo zina rya dosiye ryanzwe
+That file does not exist	Iyo dosiye ntibaho
+Could not find the SFTP client	Porogaramu ya SFTP ntiyabonetse
+The client comes from the system directory	Porogaramu iva mu bubiko bwa sisitemu
+Timed out (30 s)	Igihe cyarangiye (30 s)
+Could not start the SFTP run	SFTP ntiyatangiye
+The connection failed	Guhuza byanze
+SFTP failed	SFTP yanze
+Downloaded	Byamanuwe
+Uploaded	Byoherejwe
+That forward was rejected	Uko kohereza kwanzwe
+Could not find the OpenSSH client	Porogaramu ya OpenSSH ntiyabonetse
+Could not start the forward	Kohereza ntibyatangiye
+Edit forwards in config.json	Hindura ibyo kohereza muri config.json
+Could not find the home folder	Ububiko bwo mu rugo ntibwabonetse
+Could not create the SSH config file	Dosiye y'iboneza rya SSH ntiyakozwe
+Could not locate the session file	Dosiye y'isomo ntiyabonetse
+Could not open the session file	Dosiye y'isomo ntiyafungutse
+That identity path was rejected	Iyo nzira y'umwirondoro yanzwe
+Could not start the connection	Guhuza ntibyatangiye
+No detached sessions	Nta masomo yatandukanyijwe
+timeout	igihe cyarangiye
+Could not save the session	Isomo ntiryabitswe
+Command finished	Itegeko ryarangiye
+Bayan — test notification (M19)	Bayan — imenyesha ry'igerageza (M19)
+Session	Isomo
+Allow clipboard read?	Kwemera gusoma ububiko bw'agateganyo?
+History saved	Amateka yabitswe
+Could not export history	Amateka ntiyoherejwe
+Send clipboard text to this pane once; it may reach a remote host.	Ohereza umwandiko wakoporowe muri iki gice rimwe; ushobora kugera kuri seriveri ya kure.
+Clipboard too large	Ububiko bw'agateganyo ni bunini cyane
+Limit is 64 KiB; nothing was sent.	Umupaka ni 64 KiB; nta cyoherejwe.
+ — scroll to the end	 — manuka ugere ku mpera
+Could not approve the script	Inyandikoporogaramu ntiyemejwe
+Lua did not run	Lua ntiyakoze
+The connection dropped	Ihuza ryacitse
+Delete	Siba
+Save current layout…	Bika imiterere iriho…
+Edit before sending	Hindura mbere yo kohereza
+Enter send · Esc back · Shift+Enter new line	Enter ohereza · Esc subira · Shift+Enter umurongo mushya
+Run this Lua script?	Koresha iyi nyandikoporogaramu ya Lua?
+Reconnect SSH?	Ongera uhuze SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter emeza · Esc reka · Ctrl+E hindura
+Bayan — trigger	Bayan — imbarutso
+Forward ended	Kohereza byarangiye
+Could not send input	Ibyinjijwe ntibyoherejwe
+Bayan — alert	Bayan — umuburo
+Reconnecting	Birongera guhuza
+No editor under Program Files	Nta kosoramwandiko riri muri Program Files
+Bayan could not run	Bayan ntiyatangiye
+Control API	Uburyo bwo kugenzura (Control API)
+Detach session	Tandukanya isomo
+Reconnect	Ongera uhuze
+End session	Soza isomo
+Base64 encode	Hindura muri Base64
+Base64 decode	Vana muri Base64
+PowerShell single-quote	Utwuguruzo tumwe twa PowerShell
+POSIX single-quote	Utwuguruzo tumwe twa POSIX
+JSON string escape	Hindura umugozi wa JSON
+Invalid Base64 text	Umwandiko wa Base64 utemewe
+The decoded bytes are not UTF-8 text	Bayite zavuyemo si umwandiko wa UTF-8
+Appearance	Imigaragarire
+Behavior	Imyitwarire
+Notifications	Imenyesha
+System	Sisitemu
+Theme	Insanganyamatsiko
+Font	Imyandikire
+Font size	Ingano y'inyuguti
+Arabic font	Imyandikire y'Icyarabu
+Cursor	Akerekana
+Cursor blink	Guhumbya kw'akerekana
+Scrollback (new tabs)	Amateka (udukirizo dushya)
+Padding	Umwanya w'imbere
+Window opacity	Ukutabonerana kw'idirishya
+Copy on select	Koporora uhisemo
+Ligatures	Inyuguti zifatanye
+Bell	Inzogera
+Notify when commands finish	Menyesha amategeko arangiye
+Shell (new tabs)	Igikonoshwa (udukirizo dushya)
+Hide the bar with one tab	Hisha umurongo hari agakirizo kamwe
+Confirm close while a command runs	Emeza gufunga itegeko rigikora
+Scroll speed	Umuvuduko wo kuzamuka no kumanuka
+Trim trailing space on copy	Kuraho imyanya ya nyuma ukoporora
+Large-paste warn limit	Umupaka w'umuburo wo komeka
+New tab position	Aho agakirizo gashya kajya
+Startup mode	Uburyo bwo gutangira
+Always on top	Hejuru buri gihe
+Dim inactive panes	Gabanya urumuri rw'ibice bidakora
+Cursor thickness	Umubyimba w'akerekana
+Cursor color	Ibara ry'akerekana
+Unfocused cursor	Akerekana kadakoreshwa
+Pane border thickness	Umubyimba w'inkombe y'igice
+Startup directory	Ububiko bwo gutangiriramo
+Middle-click paste	Omeka ukoresheje buto yo hagati
+Hide mouse while typing	Hisha imbeba wandika
+Bold as bright	Inyuguti zitsitse mu mabara yaka
+Minimum contrast	Itandukaniro rito ryemewe
+Alt-screen scroll	Kuzamuka no kumanuka kuri mugaragaza isimbura
+Focus follows mouse	Ikoreshwa rikurikira imbeba
+Startup columns	Inkingi mu gutangira
+Startup rows	Imirongo mu gutangira
+Tab title	Umutwe w'agakirizo
+Line height	Uburebure bw'umurongo
+Bold weight	Umubyimba w'inyuguti zitsitse
+Digit shaping	Imiterere y'imibare
+System theme	Insanganyamatsiko ya sisitemu
+No results · Esc close	Nta bisubizo · Esc funga
+End	Ku mpera
+After current	Nyuma y'akariho
+Normal	Bisanzwe
+Maximized	Binini
+Fullscreen	Mugaragaza yose
+None	Nta na kimwe
+Hollow	Irimo ubusa
+Folder	Ububiko
+Command	Itegeko
+Shell	Igikonoshwa
+Arabic	Icyarabu
+Context	Imvugiro
+Shortcuts	Inzira z'ubusamo
+Search settings…	Shakisha igenamiterere…
+Silent	Bucece
+Sound	Ijwi
+Alert	Umuburo
+Click to change · Esc closes	Kanda uhindure · Esc irafunga
+Search…	Shakisha…
+Press the new shortcut…	Kanda inzira y'ubusamo nshya…
+Enter change · Delete default · Esc close	Enter hindura · Delete mburabuzi · Esc funga
+Command palette	Urutonde rw'amategeko
+Search for a command or shell…	Shakisha itegeko cyangwa igikonoshwa…
+Prompt style — live preview	Imisusire y'umwandiko utangiza — igaragazwa ako kanya
+(could not render)	(ntibyagaragajwe)
+Enter apply · ↑↓ move · Esc close	Enter koresha · ↑↓ genda · Esc funga
+Closing stops the running commands.	Gufunga bihagarika amategeko arimo gukora.
+Close · Enter	Funga · Enter
+Keep · Esc	Gumana · Esc
+Enter or Esc closes	Enter cyangwa Esc irafunga
+Enter confirm   ·   Esc cancel	Enter emeza   ·   Esc reka
+Tabs	Udukirizo
+Pane	Igice
+Menu	Ibikubiyemo
+New output	Ibisohotse bishya
+Confirm paste	Emeza komeka
+Command failed	Itegeko ryanze
+Command ended	Itegeko ryarangiye
+Long output; review the document to read it	Ibisohotse birebire; bisome mu nyandiko
+PowerShell (fast)	PowerShell (yihuta)
+Open SSH	Fungura SSH
+Contains Enter	Birimo Enter
+Contains Enter and control characters	Birimo Enter n'inyuguti z'igenzura
+Text is over the limit	Umwandiko urenze umupaka
+Not at the prompt	Ntabwo iri ku mwandiko utangiza
+A full-screen program is running	Porogaramu ya mugaragaza yose irakora
+Dark	Yijimye
+Light	Yera
+Alert from the program	Umuburo wa porogaramu
+Green	Icyatsi
+Cyan	Ubururu bw'ijuru
+Red	Umutuku
+Yellow	Umuhondo
+Magenta	Umuhengeri
+Orange	Icunga
+White	Umweru
+BiDi mode: {which}	Uburyo bwa BiDi: {which}
+Add “{token}” and connect	Ongeraho “{token}” uhuze
+Telnet to {token}	Telnet kuri {token}
+Upload “{path}”	Ohereza “{path}”
+Name the tab “{name}”	Ita agakirizo “{name}”
+Name the group “{name}”	Ita itsinda “{name}”
+Move tab to “{label}”	Imurira agakirizo muri “{label}”
+ — goes to {n} panes	 — bijya mu bice {n}
+“{name}” already uses this shortcut	“{name}” isanzwe ikoresha iyi nzira y'ubusamo
+{n} results · Enter run · ↑↓ move · Esc close	Ibisubizo {n} · Enter koresha · ↑↓ genda · Esc funga
+Paste {lines} ({chars})?	Omeka imirongo {lines} (inyuguti {chars})?
+Pane {n}	Igice {n}
+“{cmd}” is still running — close the pane?	“{cmd}” iracyakora — funga igice?
+{n} command(s) still running — close the tab?	Amategeko {n} aracyakora — funga agakirizo?
+{n} command(s) still running — close Bayan?	Amategeko {n} aracyakora — funga Bayan?
+exit code {n}	kode yo gusohoka {n}
+no exit code	nta kode yo gusohoka
+… {n} earlier lines	… imirongo {n} ibanza
+The file changed and needs approval again.	Dosiye yahindutse kandi ikeneye kongera kwemezwa.
+Lua scripts and plugins are off because this window runs as administrator.	Inyandikoporogaramu n'inyongera za Lua zirafunze kuko iri dirishya rikora nk'umuyobozi.
+The script went over its time or instruction limit.	Inyandikoporogaramu yarengeje igihe cyangwa umubare w'amabwiriza.
+The script went over its memory limit.	Inyandikoporogaramu yarengeje umupaka w'ububiko.
+The script has a syntax error.	Inyandikoporogaramu irimo ikosa ry'imyandikire.
+A symbolic link will not be run.	Ihuza ry'ikimenyetso ntirizakoreshwa.
+The script could not run. Details are in lua.log.	Inyandikoporogaramu ntiyakoze. Ibisobanuro biri muri lua.log.
+Open Bayan here	Fungura Bayan hano
+More commands…	Andi mategeko…
+Open the session file	Fungura dosiye y'isomo
+More settings	Igenamiterere ryinshi
+Fewer settings	Igenamiterere rike
+All tabs	Udukirizo twose
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Murakaza neza kuri Bayan. Kanda iburyo ubone ibikubiyemo · Ctrl+Shift+P amategeko yose · ⚙ igenamiterere

@@ -204,8 +204,11 @@ pub(crate) fn prepare(
     let mut scripts = IntegrationDir(None);
     let mut applied = false;
     if wrap && is_powershell(command) {
-        // -NoProfile: the profile is seconds of avoidable startup. Self-provide
-        // UTF-8 (Arabic!) and the user's prompt theme, auto-detected.
+        // -NoProfile stops PowerShell loading the profile ahead of our script,
+        // where every program the profile starts would inherit the nonce. The
+        // script loads it itself once the nonce is out of the environment. A command that already says
+        // -NoProfile ("PowerShell سريع") stays without one.
+        let profile = !elevated && !asks_for_no_profile(&args);
         args.extend([
             "-NoProfile".to_string(),
             "-NoExit".to_string(),
@@ -219,7 +222,12 @@ pub(crate) fn prepare(
         // Elevated: no POSH_THEME/$PROFILE read, no oh-my-posh line. NEW-05:
         // no random nonce or opt-out leaves the wrapper out entirely.
         let theme = if elevated { None } else { detect_posh_theme() };
-        args.push(powershell_setup(elevated, theme.as_deref(), integrate));
+        args.push(powershell_setup(
+            elevated,
+            profile,
+            theme.as_deref(),
+            integrate,
+        ));
     } else if wrap || protection_required {
         if let Some(plan) = protected_bash.or_else(|| plan(command, enabled, elevated, &nonce)) {
             if let Some(done) = startup_materialization(materialize(&plan), protection_required)? {
@@ -333,11 +341,44 @@ pub(crate) fn nonce_capture_ps() -> String {
     )
 }
 
-/// The `-Command` script for a PowerShell Bayan starts itself. UTF-8 and the
-/// prompt marks stay. The oh-my-posh line is omitted when `elevated`: that
-/// path comes from `$PROFILE`/`POSH_THEME`, and a planted binary would run
-/// as administrator with no confirm card.
-pub(crate) fn powershell_setup(elevated: bool, theme: Option<&str>, capture_nonce: bool) -> String {
+/// Did the user's own command line turn the profile off? PowerShell accepts
+/// any prefix from `-nop` up, with `-` or `/`, in any case.
+fn asks_for_no_profile(args: &[String]) -> bool {
+    args.iter().any(|arg| {
+        let Some(name) = arg.strip_prefix(['-', '/']) else {
+            return false;
+        };
+        let name = name.to_ascii_lowercase();
+        name.len() >= 3 && "noprofile".starts_with(&name)
+    })
+}
+
+/// Dot-sources the four profile files PowerShell itself would, in its order.
+/// Each runs in the session's own scope, so its aliases, functions and modules
+/// stay. A failing statement prints its error and the rest still runs, as in
+/// any terminal. Not wrapped in `try`: measured on PowerShell 7.4, that hides
+/// the error and drops the rest of the profile. The cost is that a profile
+/// which itself says `throw` ends the script, so that tab has no prompt marks.
+const PS_PROFILE: &str = " foreach($__by_f in @($PROFILE.AllUsersAllHosts,\
+$PROFILE.AllUsersCurrentHost,$PROFILE.CurrentUserAllHosts,$PROFILE.CurrentUserCurrentHost))\
+{if($__by_f -and (Test-Path -LiteralPath $__by_f -PathType Leaf)){. $__by_f}};\
+Remove-Variable __by_f -ErrorAction SilentlyContinue;";
+
+/// The `-Command` script for a PowerShell Bayan starts itself, in this order:
+/// take the nonce, UTF-8, the user's profile when `profile` is set, the
+/// oh-my-posh theme when the profile left the prompt alone, and last the
+/// prompt marks, which wrap whatever prompt is there by then.
+///
+/// `elevated` leaves out both the profile and the oh-my-posh line: those files
+/// belong to the unelevated user, and a planted one would run as administrator
+/// with no confirm card.
+pub(crate) fn powershell_setup(
+    elevated: bool,
+    profile: bool,
+    theme: Option<&str>,
+    capture_nonce: bool,
+) -> String {
+    let profile = profile && !elevated;
     let mut setup = String::new();
     if capture_nonce {
         setup.push_str(&nonce_capture_ps());
@@ -346,14 +387,26 @@ pub(crate) fn powershell_setup(elevated: bool, theme: Option<&str>, capture_nonc
         "$OutputEncoding=[Console]::InputEncoding=[Console]::OutputEncoding=\
          [Text.UTF8Encoding]::new();",
     );
+    if profile {
+        setup.push_str(" $global:__BY_P=\"$function:prompt\";");
+        setup.push_str(PS_PROFILE);
+    }
     if !elevated {
         if let Some(theme) = theme.filter(|theme| !theme.is_empty()) {
-            setup.push_str(&format!(
-                " $ErrorActionPreference='SilentlyContinue'; \
+            let init = format!(
+                "$ErrorActionPreference='SilentlyContinue'; \
                  & {{oh-my-posh init powershell --config '{}' | Invoke-Expression}} 2>$null; \
                  $ErrorActionPreference='Continue';",
                 crate::term::powershell_escape_single(theme)
-            ));
+            );
+            if profile {
+                setup.push_str(&format!(
+                    " if(\"$function:prompt\" -eq $global:__BY_P){{{init}}};"
+                ));
+            } else {
+                setup.push(' ');
+                setup.push_str(&init);
+            }
         }
     }
     if capture_nonce {
@@ -364,8 +417,8 @@ pub(crate) fn powershell_setup(elevated: bool, theme: Option<&str>, capture_nonc
 }
 
 /// The user's oh-my-posh theme: POSH_THEME env first, else auto-detected from
-/// the PowerShell profile. Lets Bayan skip the profile while keeping the
-/// prompt the user actually uses.
+/// the PowerShell profile. For a shell started without its profile, and for a
+/// profile that sets no prompt.
 pub(crate) fn detect_posh_theme() -> Option<String> {
     if let Ok(t) = std::env::var("POSH_THEME") {
         if !t.is_empty() && std::path::Path::new(&t).exists() {
@@ -2762,6 +2815,41 @@ mod tests {
             "R-08: the nonce never rides the command line"
         );
         assert!(prepared.args.contains(&"-NoProfile".to_string()));
+        let take = joined.find("Remove-Item Env:").unwrap();
+        let load = joined.find("$PROFILE.CurrentUserCurrentHost").unwrap();
+        let wrap = joined.find("133;A").unwrap();
+        assert!(
+            take < load && load < wrap,
+            "the nonce leaves before user code, and the marks wrap its prompt"
+        );
+    }
+
+    #[test]
+    fn powershell_loads_the_profile_unless_elevated_or_told_not_to() {
+        let script = |command: &str, elevated: bool| {
+            prepare(
+                command,
+                None,
+                Policy {
+                    enabled: true,
+                    elevated,
+                    nonce: "n0nce".into(),
+                },
+            )
+            .unwrap()
+            .args
+            .join(" ")
+        };
+        assert!(script("powershell.exe", false).contains("$PROFILE."));
+        assert!(script("pwsh.exe -NoLogo", false).contains("$PROFILE."));
+        for fast in [
+            "powershell.exe -NoProfile",
+            "pwsh.exe -nop",
+            "pwsh.exe /NOPROFILE",
+        ] {
+            assert!(!script(fast, false).contains("$PROFILE."), "{fast}");
+        }
+        assert!(!script("powershell.exe", true).contains("$PROFILE."));
     }
 
     #[test]

@@ -1,0 +1,353 @@
+# English<TAB>fil. One line per string; see src/lang.rs.
+off	naka-off
+alt screen	alternatibong screen
+full	buo
+scrollback for new panes	history ng mga bagong pane
+shell for new tabs	shell ng mga bagong tab
+restore tabs on next launch	pagbabalik ng mga tab sa susunod na pagbukas
+plugins after restart	mga plugin pagka-restart
+kitty keyboard protocol for new panes	kitty keyboard protocol sa mga bagong pane
+Takes effect later:	Magkakabisa mamaya:
+Could not read settings; keeping the last good ones	Hindi mabasa ang mga setting; pinanatili ang huling wasto
+Copy mode: v select · y copy · Esc exit	Copy mode: v pumili · y kopyahin · Esc lumabas
+Administrator	Administrator
+Administrator window	Window ng administrator
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Hindi ginagamit ang mga plugin, ang na-save na session, ang tema ng prompt, at ang nakatakdang shell at editor. Hindi available ang tagapili ng prompt.
+The prompt picker is not available in an administrator window.	Hindi available ang tagapili ng prompt sa window ng administrator.
+Group	Grupo
+Minimize	Paliitin
+Maximize	Palakihin
+Close	Isara
+Previous tab	Nakaraang tab
+Next tab	Susunod na tab
+New tab	Bagong tab
+Shell menu	Menu ng shell
+Settings	Mga Setting
+Auto	Awtomatiko
+Default	Default
+New window	Bagong window
+Run as administrator	Patakbuhin bilang administrator
+Close pane	Isara ang pane
+Search	Maghanap
+Copy selection	Kopyahin ang napili
+Select All	Piliin lahat
+Paste	I-paste
+Split: side by side	Hatiin: magkatabi
+Pane below	Pane sa ibaba
+Agent cockpit	Dashboard ng mga agent
+Previous command	Nakaraang command
+Next command	Susunod na command
+Claude mode	Claude mode
+BiDi mode	BiDi mode
+Reset keyboard	I-reset ang keyboard
+Rename tab	Palitan ang pangalan ng tab
+Type to all panes	Mag-type sa lahat ng pane
+Zoom pane	Palakihin ang pane
+Equalize pane sizes	Pagpantayin ang mga pane
+Copy last output	Kopyahin ang huling output
+Pause output	Ihinto muna ang output
+Open Quickly	Mabilis na pagbukas
+Search all tabs	Maghanap sa lahat ng tab
+New group	Bagong grupo
+Next group	Susunod na grupo
+Previous group	Nakaraang grupo
+Copy mode	Copy mode
+Search regular expression	Maghanap ng regular expression
+Copy clean	Kopyahin nang walang format
+Export pane history	I-export ang history ng pane
+Export history with timestamps	I-export ang history na may oras
+Full screen	Buong screen
+Clear scrollback	Burahin ang history
+Reset terminal modes	I-reset ang mga terminal mode
+Duplicate tab	Doblehin ang tab
+Move tab left	Ilipat ang tab pakaliwa
+Move tab right	Ilipat ang tab pakanan
+Hint jump	Tumalon sa link
+Open links and files from a non-administrator window	Buksan ang mga link at file mula sa window na walang karapatan ng administrator
+Scheme not allowed	Hindi pinapayagang scheme
+Contains control characters	May mga control character
+Link is over the limit	Masyadong mahaba ang link
+Empty link	Walang lamang link
+File path not accepted	Hindi tinanggap ang path ng file
+Could not open the editor	Hindi mabuksan ang editor
+File not found	Hindi nahanap ang file
+File is not on a local disk	Wala sa lokal na disk ang file
+Check the host	Suriin ang host
+Check before opening	Suriin bago buksan
+Link refused	Tinanggihan ang link
+Enter opens · Esc closes	Enter magbukas · Esc magsara
+Enter closes · Esc closes	Enter magsara · Esc magsara
+Run a Lua script	Magpatakbo ng Lua script
+bytes	byte
+invalid pattern	hindi wastong pattern
+no matches	walang tugma
+Session file was corrupt; backed up and started fresh	Sira ang session file; nagtabi ng kopya at nagsimulang muli
+Unzoom pane	Ibalik ang laki ng pane
+Stop typing to all panes	Itigil ang pag-type sa lahat ng pane
+New tab with shell…	Bagong tab na may shell…
+default	default
+SSH identity	SSH identity
+SSH identity…	SSH identity…
+current	kasalukuyan
+no key pairs in ~/.ssh	walang pares ng key sa ~/.ssh
+Default identity (agent / config)	Default na identity (agent / config)
+Open ~/.ssh/config — add a Host line	Buksan ang ~/.ssh/config — magdagdag ng linyang Host
+Open config.json — the ssh_hosts list	Buksan ang config.json — ang listahang ssh_hosts
+Add a host now… — saved to config.json	Magdagdag ng host ngayon… — sine-save sa config.json
+Back to the folder name	Ibalik sa pangalan ng folder
+Back to the group number	Ibalik sa numero ng grupo
+Move tab to a new group	Ilipat ang tab sa bagong grupo
+Rename group	Palitan ang pangalan ng grupo
+Plugin	Plugin
+Snippets	Mga snippet
+Browse files (SFTP)	Mag-browse ng mga file (SFTP)
+Port forwards	Mga port forwarding
+A plugin wants to type text	Gustong mag-type ng teksto ng isang plugin
+Clipboard is empty — copy some text first	Walang laman ang clipboard — kumopya muna ng teksto
+Pinned tab	Naka-pin na tab
+Pinned command	Naka-pin na command
+Insert Claude command — claude	Ilagay ang command ng Claude — claude
+Continue Claude conversation — claude --continue	Ituloy ang usapan sa Claude — claude --continue
+Copy	Kopyahin
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Binago ng settings file ang isang halagang inedit sa panel; ang nasa file na ang ginagamit ngayon.
+Home	Home folder
+Transparency	Transparency
+Transparency applies after restart	Ilalapat ang transparency pagka-restart
+Notifications on	Naka-on ang mga notification
+This is how a finished-command notification looks	Ganito ang hitsura ng notification ng natapos na command
+No local folder to search	Walang lokal na folder na mahahanapan
+Open a pane in a folder first	Magbukas muna ng pane sa isang folder
+Could not start the search	Hindi masimulan ang paghahanap
+No matches	Walang tugma
+Searching…	Naghahanap…
+More matches — narrow the search	May iba pang tugma — paliitin ang paghahanap
+Paste history	History ng pag-paste
+Paste transform	Baguhin at i-paste
+Search project files	Maghanap sa mga file ng proyekto
+Saved layouts	Mga na-save na layout
+Telnet connect…	Koneksyong Telnet…
+Open folder	Buksan ang folder
+History	History
+Save as	I-save bilang
+Could not start the shell	Hindi masimulan ang shell
+Insert a snippet from the palette	Maglagay ng snippet mula sa palette
+Insert from paste history	Maglagay mula sa history ng pag-paste
+Insert a command from the palette	Maglagay ng command mula sa palette
+Could not open a new window	Hindi mabuksan ang bagong window
+A shortcut needs Ctrl, Alt or an F key	Kailangan ng shortcut ang Ctrl, Alt o F key
+Settings are not saved from an administrator window.	Hindi sine-save ang mga setting mula sa window ng administrator.
+Could not save settings	Hindi ma-save ang mga setting
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Ayusin ang config.json. Pinapanatili ng Bayan ang huling wastong mga setting at ilo-load muli ang file kapag wasto na ito.
+Could not load settings	Hindi ma-load ang mga setting
+idle	walang ginagawa
+panes	pane
+No saved snippets	Walang na-save na snippet
+Add a snippet in config.json	Magdagdag ng snippet sa config.json
+No paste history yet	Wala pang history ng pag-paste
+Paste some text first and it is remembered here	Mag-paste ng teksto at matatandaan ito rito
+Paste transform failed	Hindi nagtagumpay ang pagbabago
+No saved hosts	Walang na-save na host
+Add a host in the SSH menu first	Magdagdag muna ng host sa menu ng SSH
+That host name was rejected	Tinanggihan ang pangalan ng host na iyon
+The identity file is missing	Nawawala ang identity file
+…working	…tumatakbo
+.. (up)	.. (pataas)
+Refresh	I-refresh
+Upload file…	Mag-upload ng file…
+No local folder known	Hindi alam ang lokal na folder
+Open a folder in the pane first	Magbukas muna ng folder sa pane
+That file name was rejected	Tinanggihan ang pangalan ng file na iyon
+That file does not exist	Wala ang file na iyon
+Could not find the SFTP client	Hindi nahanap ang SFTP client
+The client comes from the system directory	Galing sa folder ng system ang client
+Timed out (30 s)	Naubusan ng oras (30 s)
+Could not start the SFTP run	Hindi masimulan ang SFTP
+The connection failed	Hindi nakakonekta
+SFTP failed	Nabigo ang SFTP
+Downloaded	Na-download
+Uploaded	Na-upload
+That forward was rejected	Tinanggihan ang forwarding na iyon
+Could not find the OpenSSH client	Hindi nahanap ang OpenSSH client
+Could not start the forward	Hindi masimulan ang forwarding
+Edit forwards in config.json	I-edit ang mga forwarding sa config.json
+Could not find the home folder	Hindi nahanap ang home folder
+Could not create the SSH config file	Hindi malikha ang SSH config file
+Could not locate the session file	Hindi nahanap ang session file
+Could not open the session file	Hindi mabuksan ang session file
+That identity path was rejected	Tinanggihan ang identity path na iyon
+Could not start the connection	Hindi masimulan ang koneksyon
+No detached sessions	Walang nakahiwalay na session
+timeout	naubusan ng oras
+Could not save the session	Hindi ma-save ang session
+Command finished	Tapos na ang command
+Bayan — test notification (M19)	Bayan — pagsubok na notification (M19)
+Session	Session
+Allow clipboard read?	Payagang basahin ang clipboard?
+History saved	Na-save ang history
+Could not export history	Hindi ma-export ang history
+Send clipboard text to this pane once; it may reach a remote host.	Ipadala nang isang beses ang teksto ng clipboard sa pane na ito; maaari itong umabot sa malayong host.
+Clipboard too large	Masyadong malaki ang clipboard
+Limit is 64 KiB; nothing was sent.	Ang limitasyon ay 64 KiB; walang naipadala.
+ — scroll to the end	 — mag-scroll hanggang dulo
+Could not approve the script	Hindi maaprubahan ang script
+Lua did not run	Hindi tumakbo ang Lua
+The connection dropped	Naputol ang koneksyon
+Delete	Burahin
+Save current layout…	I-save ang kasalukuyang layout…
+Edit before sending	I-edit bago ipadala
+Enter send · Esc back · Shift+Enter new line	Enter ipadala · Esc bumalik · Shift+Enter bagong linya
+Run this Lua script?	Patakbuhin ang Lua script na ito?
+Reconnect SSH?	Ikonekta muli ang SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter kumpirmahin · Esc kanselahin · Ctrl+E i-edit
+Bayan — trigger	Bayan — trigger
+Forward ended	Natapos ang forwarding
+Could not send input	Hindi maipadala ang input
+Bayan — alert	Bayan — alerto
+Reconnecting	Kumokonekta muli
+No editor under Program Files	Walang editor sa Program Files
+Bayan could not run	Hindi mapatakbo ang Bayan
+Control API	API sa pagkontrol (Control API)
+Detach session	Ihiwalay ang session
+Reconnect	Kumonekta muli
+End session	Tapusin ang session
+Base64 encode	I-encode sa Base64
+Base64 decode	I-decode ang Base64
+PowerShell single-quote	Isahang panipi ng PowerShell
+POSIX single-quote	Isahang panipi ng POSIX
+JSON string escape	Gawing JSON string
+Invalid Base64 text	Hindi wastong tekstong Base64
+The decoded bytes are not UTF-8 text	Hindi tekstong UTF-8 ang mga na-decode na byte
+Appearance	Hitsura
+Behavior	Pag-uugali
+Notifications	Mga Notification
+System	System
+Theme	Tema
+Font	Font
+Font size	Laki ng font
+Arabic font	Font na Arabe
+Cursor	Cursor
+Cursor blink	Kumukurap na cursor
+Scrollback (new tabs)	History (mga bagong tab)
+Padding	Panloob na margin
+Window opacity	Opacity ng window
+Copy on select	Kopyahin kapag pumili
+Ligatures	Mga ligature
+Bell	Bell
+Notify when commands finish	Abisuhan kapag natapos ang mga command
+Shell (new tabs)	Shell (mga bagong tab)
+Hide the bar with one tab	Itago ang bar kapag iisa ang tab
+Confirm close while a command runs	Kumpirmahin ang pagsara habang may command
+Scroll speed	Bilis ng pag-scroll
+Trim trailing space on copy	Alisin ang mga puwang sa dulo kapag kumokopya
+Large-paste warn limit	Limitasyon ng babala sa pag-paste
+New tab position	Lugar ng bagong tab
+Startup mode	Mode ng pagbukas
+Always on top	Laging nasa ibabaw
+Dim inactive panes	Padilimin ang mga hindi aktibong pane
+Cursor thickness	Kapal ng cursor
+Cursor color	Kulay ng cursor
+Unfocused cursor	Cursor na walang focus
+Pane border thickness	Kapal ng border ng pane
+Startup directory	Panimulang folder
+Middle-click paste	Mag-paste sa gitnang click
+Hide mouse while typing	Itago ang mouse habang nagta-type
+Bold as bright	Makapal na titik sa matingkad na kulay
+Minimum contrast	Pinakamababang contrast
+Alt-screen scroll	Pag-scroll sa alternatibong screen
+Focus follows mouse	Sumusunod ang focus sa mouse
+Startup columns	Mga column sa pagbukas
+Startup rows	Mga row sa pagbukas
+Tab title	Pamagat ng tab
+Line height	Taas ng linya
+Bold weight	Kapal ng makapal na titik
+Digit shaping	Hugis ng mga numero
+System theme	Tema ng system
+No results · Esc close	Walang resulta · Esc isara
+End	Sa dulo
+After current	Pagkatapos ng kasalukuyan
+Normal	Normal
+Maximized	Pinalaki
+Fullscreen	Buong screen
+None	Wala
+Hollow	Hungkag
+Folder	Folder
+Command	Command
+Shell	Shell
+Arabic	Arabe
+Context	Ayon sa konteksto
+Shortcuts	Mga Shortcut
+Search settings…	Maghanap ng setting…
+Silent	Tahimik
+Sound	Tunog
+Alert	Alerto
+Click to change · Esc closes	I-click para baguhin · Esc magsara
+Search…	Maghanap…
+Press the new shortcut…	Pindutin ang bagong shortcut…
+Enter change · Delete default · Esc close	Enter baguhin · Delete default · Esc isara
+Command palette	Palette ng mga command
+Search for a command or shell…	Maghanap ng command o shell…
+Prompt style — live preview	Estilo ng prompt — live na preview
+(could not render)	(hindi maipakita)
+Enter apply · ↑↓ move · Esc close	Enter ilapat · ↑↓ ilipat · Esc isara
+Closing stops the running commands.	Hihinto ang mga tumatakbong command kapag isinara.
+Close · Enter	Isara · Enter
+Keep · Esc	Panatilihin · Esc
+Enter or Esc closes	Enter o Esc para isara
+Enter confirm   ·   Esc cancel	Enter kumpirmahin   ·   Esc kanselahin
+Tabs	Mga tab
+Pane	Pane
+Menu	Menu
+New output	Bagong output
+Confirm paste	Kumpirmahin ang pag-paste
+Command failed	Nabigo ang command
+Command ended	Natapos ang command
+Long output; review the document to read it	Mahabang output; basahin ito sa dokumento
+PowerShell (fast)	PowerShell (mabilis)
+Open SSH	Buksan ang SSH
+Contains Enter	May kasamang Enter
+Contains Enter and control characters	May kasamang Enter at mga control character
+Text is over the limit	Lampas sa limitasyon ang teksto
+Not at the prompt	Wala sa prompt
+A full-screen program is running	May tumatakbong program na buong screen
+Dark	Madilim
+Light	Maliwanag
+Alert from the program	Alerto mula sa program
+Green	Berde
+Cyan	Cyan
+Red	Pula
+Yellow	Dilaw
+Magenta	Magenta
+Orange	Kahel
+White	Puti
+BiDi mode: {which}	BiDi mode: {which}
+Add “{token}” and connect	Idagdag ang “{token}” at kumonekta
+Telnet to {token}	Telnet sa {token}
+Upload “{path}”	I-upload ang “{path}”
+Name the tab “{name}”	Pangalanan ang tab na “{name}”
+Name the group “{name}”	Pangalanan ang grupo na “{name}”
+Move tab to “{label}”	Ilipat ang tab sa “{label}”
+ — goes to {n} panes	 — pupunta sa {n} pane
+“{name}” already uses this shortcut	Ginagamit na ng “{name}” ang shortcut na ito
+{n} results · Enter run · ↑↓ move · Esc close	{n} resulta · Enter patakbuhin · ↑↓ ilipat · Esc isara
+Paste {lines} ({chars})?	I-paste ang {lines} linya ({chars} character)?
+Pane {n}	Pane {n}
+“{cmd}” is still running — close the pane?	Tumatakbo pa ang “{cmd}” — isara ang pane?
+{n} command(s) still running — close the tab?	{n} command ang tumatakbo pa — isara ang tab?
+{n} command(s) still running — close Bayan?	{n} command ang tumatakbo pa — isara ang Bayan?
+exit code {n}	exit code {n}
+no exit code	walang exit code
+… {n} earlier lines	… {n} naunang linya
+The file changed and needs approval again.	Nagbago ang file at kailangan ng panibagong pag-apruba.
+Lua scripts and plugins are off because this window runs as administrator.	Naka-off ang mga Lua script at plugin dahil tumatakbo ang window na ito bilang administrator.
+The script went over its time or instruction limit.	Lumampas ang script sa limitasyon ng oras o instruction.
+The script went over its memory limit.	Lumampas ang script sa limitasyon ng memory.
+The script has a syntax error.	May syntax error ang script.
+A symbolic link will not be run.	Hindi patatakbuhin ang symbolic link.
+The script could not run. Details are in lua.log.	Hindi mapatakbo ang script. Nasa lua.log ang mga detalye.
+Open Bayan here	Buksan ang Bayan dito
+More commands…	Iba pang command…
+Open the session file	Buksan ang session file
+More settings	Higit pang setting
+Fewer settings	Mas kaunting setting
+All tabs	Lahat ng tab
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Maligayang pagdating sa Bayan. Right-click para sa menu · Ctrl+Shift+P para sa lahat ng command · ⚙ para sa mga setting

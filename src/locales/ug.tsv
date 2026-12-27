@@ -1,0 +1,353 @@
+# English<TAB>ug. One line per string; see src/lang.rs.
+off	تاقاق
+alt screen	زاپاس ئېكران
+full	تولۇق
+scrollback for new panes	يېڭى كۆزنەكچىلەرنىڭ تارىخى
+shell for new tabs	يېڭى بەتكۈچلەرنىڭ قېپى
+restore tabs on next launch	كېيىنكى قوزغىتىشتا بەتكۈچلەرنى ئەسلىگە كەلتۈرۈش
+plugins after restart	قايتا قوزغاتقاندىن كېيىنكى قىستۇرمىلار
+kitty keyboard protocol for new panes	يېڭى كۆزنەكچىلەر ئۈچۈن kitty كۇنۇپكا تاختىسى كېلىشىمى
+Takes effect later:	كېيىن كۈچكە ئىگە بولىدۇ:
+Could not read settings; keeping the last good ones	تەڭشەكنى ئوقۇغىلى بولمىدى؛ ئاخىرقى توغرا تەڭشەك ساقلاپ قېلىندى
+Copy mode: v select · y copy · Esc exit	كۆچۈرۈش ھالىتى: v تاللاش · y كۆچۈرۈش · Esc چىقىش
+Administrator	باشقۇرغۇچى
+Administrator window	باشقۇرغۇچى كۆزنىكى
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	قىستۇرمىلار، ساقلانغان ئەڭگىمە، ئەسكەرتمە ئۇسلۇبى ۋە بەلگىلەنگەن قاپ ۋە تەھرىرلىگۈچ ئىشلىتىلمەيدۇ. ئەسكەرتمە تاللىغۇچنى ئىشلەتكىلى بولمايدۇ.
+The prompt picker is not available in an administrator window.	باشقۇرغۇچى كۆزنىكىدە ئەسكەرتمە تاللىغۇچنى ئىشلەتكىلى بولمايدۇ.
+Group	گۇرۇپپا
+Minimize	كىچىكلىتىش
+Maximize	چوڭايتىش
+Close	تاقاش
+Previous tab	ئالدىنقى بەتكۈچ
+Next tab	كېيىنكى بەتكۈچ
+New tab	يېڭى بەتكۈچ
+Shell menu	قاپ تىزىملىكى
+Settings	تەڭشەكلەر
+Auto	ئاپتوماتىك
+Default	كۆڭۈلدىكى
+New window	يېڭى كۆزنەك
+Run as administrator	باشقۇرغۇچى سۈپىتىدە ئىجرا قىلىش
+Close pane	كۆزنەكچىنى تاقاش
+Search	ئىزدەش
+Copy selection	تاللانغاننى كۆچۈرۈش
+Select All	ھەممىنى تاللاش
+Paste	چاپلاش
+Split: side by side	بۆلۈش: يانمۇ يان
+Pane below	ئاستىدا كۆزنەكچە
+Agent cockpit	ۋاكالەتچىلەر تاختىسى
+Previous command	ئالدىنقى بۇيرۇق
+Next command	كېيىنكى بۇيرۇق
+Claude mode	Claude ھالىتى
+BiDi mode	BiDi ھالىتى
+Reset keyboard	كۇنۇپكا تاختىسىنى ئەسلىگە قايتۇرۇش
+Rename tab	بەتكۈچ نامىنى ئۆزگەرتىش
+Type to all panes	ھەممە كۆزنەكچىگە يېزىش
+Zoom pane	كۆزنەكچىنى چوڭايتىش
+Equalize pane sizes	كۆزنەكچىلەرنى تەڭلەش
+Copy last output	ئاخىرقى چىقىرىشنى كۆچۈرۈش
+Pause output	چىقىرىشنى ۋاقىتلىق توختىتىش
+Open Quickly	تېز ئېچىش
+Search all tabs	ھەممە بەتكۈچتىن ئىزدەش
+New group	يېڭى گۇرۇپپا
+Next group	كېيىنكى گۇرۇپپا
+Previous group	ئالدىنقى گۇرۇپپا
+Copy mode	كۆچۈرۈش ھالىتى
+Search regular expression	مۇنتىزىم ئىپادە ئىزدەش
+Copy clean	فورماتسىز كۆچۈرۈش
+Export pane history	كۆزنەكچە تارىخىنى چىقىرىش
+Export history with timestamps	تارىخنى ۋاقتى بىلەن چىقىرىش
+Full screen	پۈتۈن ئېكران
+Clear scrollback	تارىخنى تازىلاش
+Reset terminal modes	تېرمىنال ھالەتلىرىنى ئەسلىگە قايتۇرۇش
+Duplicate tab	بەتكۈچنى كۆپەيتىش
+Move tab left	بەتكۈچنى سولغا يۆتكەش
+Move tab right	بەتكۈچنى ئوڭغا يۆتكەش
+Hint jump	ئۇلانمىغا ئاتلاش
+Open links and files from a non-administrator window	ئۇلانما ۋە ھۆججەتلەرنى باشقۇرغۇچى ھوقۇقى يوق كۆزنەكتىن ئېچىڭ
+Scheme not allowed	رۇخسەت قىلىنمىغان شەكىل
+Contains control characters	كونترول بەلگىلىرى بار
+Link is over the limit	ئۇلانما بەك ئۇزۇن
+Empty link	بوش ئۇلانما
+File path not accepted	ھۆججەت يولى قوبۇل قىلىنمىدى
+Could not open the editor	تەھرىرلىگۈچنى ئاچقىلى بولمىدى
+File not found	ھۆججەت تېپىلمىدى
+File is not on a local disk	ھۆججەت يەرلىك دىسكىدا ئەمەس
+Check the host	كومپيۇتېرنى تەكشۈرۈڭ
+Check before opening	ئېچىشتىن بۇرۇن تەكشۈرۈڭ
+Link refused	ئۇلانما رەت قىلىندى
+Enter opens · Esc closes	Enter ئاچىدۇ · Esc تاقايدۇ
+Enter closes · Esc closes	Enter تاقايدۇ · Esc تاقايدۇ
+Run a Lua script	Lua قوليازمىسىنى ئىجرا قىلىش
+bytes	بايت
+invalid pattern	ئىناۋەتسىز قېلىپ
+no matches	ماس كېلىدىغىنى يوق
+Session file was corrupt; backed up and started fresh	ئەڭگىمە ھۆججىتى بۇزۇلغان؛ كۆپەيتمىسى ساقلىنىپ يېڭىدىن باشلاندى
+Unzoom pane	كۆزنەكچە چوڭلۇقىنى ئەسلىگە كەلتۈرۈش
+Stop typing to all panes	ھەممە كۆزنەكچىگە يېزىشنى توختىتىش
+New tab with shell…	بۇ قاپ بىلەن يېڭى بەتكۈچ…
+default	كۆڭۈلدىكى
+SSH identity	SSH كىملىكى
+SSH identity…	SSH كىملىكى…
+current	نۆۋەتتىكى
+no key pairs in ~/.ssh	~/.ssh ئىچىدە ئاچقۇچ جۈپى يوق
+Default identity (agent / config)	كۆڭۈلدىكى كىملىك (ۋاكالەتچى / سەپلىمە)
+Open ~/.ssh/config — add a Host line	~/.ssh/config نى ئېچىش — Host قۇرى قوشۇڭ
+Open config.json — the ssh_hosts list	config.json نى ئېچىش — ssh_hosts تىزىمى
+Add a host now… — saved to config.json	ھازىر كومپيۇتېر قوشۇش… — config.json غا ساقلىنىدۇ
+Back to the folder name	قىسقۇچ نامىغا قايتىش
+Back to the group number	گۇرۇپپا نومۇرىغا قايتىش
+Move tab to a new group	بەتكۈچنى يېڭى گۇرۇپپىغا يۆتكەش
+Rename group	گۇرۇپپا نامىنى ئۆزگەرتىش
+Plugin	قىستۇرما
+Snippets	تېكىست پارچىلىرى
+Browse files (SFTP)	ھۆججەتلەرنى كۆرۈش (SFTP)
+Port forwards	ئېغىز ئۇلاشتۇرۇش
+A plugin wants to type text	قىستۇرما تېكىست يازماقچى
+Clipboard is empty — copy some text first	چاپلاش تاختىسى بوش — ئاۋۋال تېكىست كۆچۈرۈڭ
+Pinned tab	مۇقىملانغان بەتكۈچ
+Pinned command	مۇقىملانغان بۇيرۇق
+Insert Claude command — claude	Claude بۇيرۇقىنى قىستۇرۇش — claude
+Continue Claude conversation — claude --continue	Claude سۆھبىتىنى داۋاملاشتۇرۇش — claude --continue
+Copy	كۆچۈرۈش
+The settings file changed a value the panel had edited, so the file's value is now in effect.	تەڭشەك ھۆججىتى تاختىدا تەھرىرلەنگەن قىممەتنى ئۆزگەرتتى؛ ھازىر ھۆججەتتىكى قىممەت كۈچكە ئىگە.
+Home	باش قىسقۇچ
+Transparency	سۈزۈكلۈك
+Transparency applies after restart	سۈزۈكلۈك قايتا قوزغاتقاندىن كېيىن قوللىنىلىدۇ
+Notifications on	ئۇقتۇرۇشلار ئوچۇق
+This is how a finished-command notification looks	تاماملانغان بۇيرۇق ئۇقتۇرۇشى مانا مۇشۇنداق
+No local folder to search	ئىزدەيدىغان يەرلىك قىسقۇچ يوق
+Open a pane in a folder first	ئاۋۋال بىر قىسقۇچتا كۆزنەكچە ئېچىڭ
+Could not start the search	ئىزدەشنى باشلىغىلى بولمىدى
+No matches	ماس كېلىدىغىنى يوق
+Searching…	ئىزدەۋاتىدۇ…
+More matches — narrow the search	يەنە نەتىجىلەر بار — ئىزدەشنى تارايتىڭ
+Paste history	چاپلاش تارىخى
+Paste transform	ئۆزگەرتىپ چاپلاش
+Search project files	تۈر ھۆججەتلىرىدىن ئىزدەش
+Saved layouts	ساقلانغان ئورۇنلاشتۇرۇشلار
+Telnet connect…	Telnet ئۇلىنىشى…
+Open folder	قىسقۇچنى ئېچىش
+History	تارىخ
+Save as	باشقا نامدا ساقلاش
+Could not start the shell	قاپنى قوزغاتقىلى بولمىدى
+Insert a snippet from the palette	تاختىدىن پارچە قىستۇرۇش
+Insert from paste history	چاپلاش تارىخىدىن قىستۇرۇش
+Insert a command from the palette	تاختىدىن بۇيرۇق قىستۇرۇش
+Could not open a new window	يېڭى كۆزنەك ئاچقىلى بولمىدى
+A shortcut needs Ctrl, Alt or an F key	تېزلەتمىگە Ctrl, Alt ياكى F كۇنۇپكىسى كېرەك
+Settings are not saved from an administrator window.	باشقۇرغۇچى كۆزنىكىدىن تەڭشەك ساقلانمايدۇ.
+Could not save settings	تەڭشەكنى ساقلىغىلى بولمىدى
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json نى تۈزىتىڭ. Bayan ئاخىرقى توغرا تەڭشەكنى ساقلايدۇ ۋە ھۆججەت توغرا بولغاندا قايتا يۈكلەيدۇ.
+Could not load settings	تەڭشەكنى يۈكلىگىلى بولمىدى
+idle	بوش
+panes	كۆزنەكچە
+No saved snippets	ساقلانغان پارچە يوق
+Add a snippet in config.json	config.json غا بىر پارچە قوشۇڭ
+No paste history yet	تېخى چاپلاش تارىخى يوق
+Paste some text first and it is remembered here	تېكىست چاپلىسىڭىز بۇ يەردە ساقلىنىدۇ
+Paste transform failed	ئۆزگەرتىش مەغلۇپ بولدى
+No saved hosts	ساقلانغان كومپيۇتېر يوق
+Add a host in the SSH menu first	ئاۋۋال SSH تىزىملىكىگە كومپيۇتېر قوشۇڭ
+That host name was rejected	بۇ كومپيۇتېر نامى رەت قىلىندى
+The identity file is missing	كىملىك ھۆججىتى يوق
+…working	…ئىجرا بولۇۋاتىدۇ
+.. (up)	.. (ئۈستىگە)
+Refresh	يېڭىلاش
+Upload file…	ھۆججەت يوللاش…
+No local folder known	يەرلىك قىسقۇچ نامەلۇم
+Open a folder in the pane first	ئاۋۋال كۆزنەكچىدە قىسقۇچ ئېچىڭ
+That file name was rejected	بۇ ھۆججەت نامى رەت قىلىندى
+That file does not exist	بۇ ھۆججەت مەۋجۇت ئەمەس
+Could not find the SFTP client	SFTP خېرىدارى تېپىلمىدى
+The client comes from the system directory	خېرىدار سىستېما قىسقۇچىدىن كېلىدۇ
+Timed out (30 s)	ۋاقىت توشتى (30 سېكۇنت)
+Could not start the SFTP run	SFTP نى قوزغاتقىلى بولمىدى
+The connection failed	ئۇلىنىش مەغلۇپ بولدى
+SFTP failed	SFTP مەغلۇپ بولدى
+Downloaded	چۈشۈرۈلدى
+Uploaded	يوللاندى
+That forward was rejected	بۇ ئۇلاشتۇرۇش رەت قىلىندى
+Could not find the OpenSSH client	OpenSSH خېرىدارى تېپىلمىدى
+Could not start the forward	ئۇلاشتۇرۇشنى باشلىغىلى بولمىدى
+Edit forwards in config.json	ئۇلاشتۇرۇشلارنى config.json دا تەھرىرلەڭ
+Could not find the home folder	باش قىسقۇچ تېپىلمىدى
+Could not create the SSH config file	SSH سەپلىمە ھۆججىتىنى قۇرغىلى بولمىدى
+Could not locate the session file	ئەڭگىمە ھۆججىتى تېپىلمىدى
+Could not open the session file	ئەڭگىمە ھۆججىتىنى ئاچقىلى بولمىدى
+That identity path was rejected	بۇ كىملىك يولى رەت قىلىندى
+Could not start the connection	ئۇلىنىشنى باشلىغىلى بولمىدى
+No detached sessions	ئايرىلغان ئەڭگىمە يوق
+timeout	ۋاقىت توشتى
+Could not save the session	ئەڭگىمىنى ساقلىغىلى بولمىدى
+Command finished	بۇيرۇق تاماملاندى
+Bayan — test notification (M19)	Bayan — سىناق ئۇقتۇرۇشى (M19)
+Session	ئەڭگىمە
+Allow clipboard read?	چاپلاش تاختىسىنى ئوقۇشقا يول قويامسىز؟
+History saved	تارىخ ساقلاندى
+Could not export history	تارىخنى چىقارغىلى بولمىدى
+Send clipboard text to this pane once; it may reach a remote host.	چاپلاش تاختىسىدىكى تېكىستنى بۇ كۆزنەكچىگە بىر قېتىم يوللاش؛ يىراقتىكى كومپيۇتېرغا يېتىشى مۇمكىن.
+Clipboard too large	چاپلاش تاختىسى بەك چوڭ
+Limit is 64 KiB; nothing was sent.	چېكى 64 KiB؛ ھېچنېمە يوللانمىدى.
+ — scroll to the end	 — ئاخىرىغىچە سۈرۈڭ
+Could not approve the script	قوليازمىنى تەستىقلىغىلى بولمىدى
+Lua did not run	Lua ئىجرا بولمىدى
+The connection dropped	ئۇلىنىش ئۈزۈلدى
+Delete	ئۆچۈرۈش
+Save current layout…	نۆۋەتتىكى ئورۇنلاشتۇرۇشنى ساقلاش…
+Edit before sending	يوللاشتىن بۇرۇن تەھرىرلەش
+Enter send · Esc back · Shift+Enter new line	Enter يوللاش · Esc قايتىش · Shift+Enter يېڭى قۇر
+Run this Lua script?	بۇ Lua قوليازمىسى ئىجرا قىلىنسۇنمۇ؟
+Reconnect SSH?	SSH قايتا ئۇلانسۇنمۇ؟
+Enter confirm · Esc cancel · Ctrl+E edit	Enter جەزملەش · Esc بىكار قىلىش · Ctrl+E تەھرىرلەش
+Bayan — trigger	Bayan — قوزغاتقۇچ
+Forward ended	ئۇلاشتۇرۇش ئاخىرلاشتى
+Could not send input	كىرگۈزۈشنى يوللىغىلى بولمىدى
+Bayan — alert	Bayan — ئاگاھلاندۇرۇش
+Reconnecting	قايتا ئۇلىنىۋاتىدۇ
+No editor under Program Files	Program Files دا تەھرىرلىگۈچ يوق
+Bayan could not run	Bayan نى قوزغاتقىلى بولمىدى
+Control API	كونترول ئېغىزى (Control API)
+Detach session	ئەڭگىمىنى ئايرىش
+Reconnect	قايتا ئۇلاش
+End session	ئەڭگىمىنى ئاخىرلاشتۇرۇش
+Base64 encode	Base64 كە كودلاش
+Base64 decode	Base64 نى يېشىش
+PowerShell single-quote	PowerShell يالاڭ تىرنىقى
+POSIX single-quote	POSIX يالاڭ تىرنىقى
+JSON string escape	JSON تېكىستىگە ئايلاندۇرۇش
+Invalid Base64 text	ئىناۋەتسىز Base64 تېكىستى
+The decoded bytes are not UTF-8 text	يېشىلگەن بايتلار UTF-8 تېكىستى ئەمەس
+Appearance	كۆرۈنۈش
+Behavior	ھەرىكەت
+Notifications	ئۇقتۇرۇشلار
+System	سىستېما
+Theme	ئۇسلۇب
+Font	خەت نۇسخىسى
+Font size	خەت چوڭلۇقى
+Arabic font	ئەرەبچە خەت نۇسخىسى
+Cursor	نۇر بەلگە
+Cursor blink	نۇر بەلگىنىڭ چاقنىشى
+Scrollback (new tabs)	تارىخ (يېڭى بەتكۈچلەر)
+Padding	ئىچكى گىرۋەك
+Window opacity	كۆزنەكنىڭ سۈزۈكسىزلىكى
+Copy on select	تاللىغاندا كۆچۈرۈش
+Ligatures	قوش ھەرپلەر
+Bell	قوڭغۇراق
+Notify when commands finish	بۇيرۇق تۈگىگەندە خەۋەر قىلىش
+Shell (new tabs)	قاپ (يېڭى بەتكۈچلەر)
+Hide the bar with one tab	بىرلا بەتكۈچ بولسا بالداقنى يوشۇرۇش
+Confirm close while a command runs	بۇيرۇق ئىجرا بولۇۋاتقاندا تاقاشنى جەزملەش
+Scroll speed	سۈرۈش سۈرئىتى
+Trim trailing space on copy	كۆچۈرگەندە ئاخىرقى بوشلۇقلارنى چىقىرىۋېتىش
+Large-paste warn limit	چاپلاش ئاگاھلاندۇرۇشى چېكى
+New tab position	يېڭى بەتكۈچنىڭ ئورنى
+Startup mode	قوزغىتىش ھالىتى
+Always on top	ھەمىشە ئەڭ ئۈستىدە
+Dim inactive panes	ئاكتىپ بولمىغان كۆزنەكچىلەرنى خىرەلەشتۈرۈش
+Cursor thickness	نۇر بەلگىنىڭ قېلىنلىقى
+Cursor color	نۇر بەلگىنىڭ رەڭگى
+Unfocused cursor	فوكۇسسىز نۇر بەلگە
+Pane border thickness	كۆزنەكچە گىرۋىكىنىڭ قېلىنلىقى
+Startup directory	باشلىنىش قىسقۇچى
+Middle-click paste	ئوتتۇرا كۇنۇپكا بىلەن چاپلاش
+Hide mouse while typing	يازغاندا چاشقىنەكنى يوشۇرۇش
+Bold as bright	توم خەت يورۇق رەڭدە
+Minimum contrast	ئەڭ تۆۋەن سېلىشتۇرما
+Alt-screen scroll	زاپاس ئېكراندا سۈرۈش
+Focus follows mouse	فوكۇس چاشقىنەككە ئەگىشىدۇ
+Startup columns	قوزغالغاندىكى ئىستونلار
+Startup rows	قوزغالغاندىكى قۇرلار
+Tab title	بەتكۈچ ماۋزۇسى
+Line height	قۇر ئېگىزلىكى
+Bold weight	توم خەتنىڭ قېلىنلىقى
+Digit shaping	رەقەم شەكلى
+System theme	سىستېما ئۇسلۇبى
+No results · Esc close	نەتىجە يوق · Esc تاقاش
+End	ئاخىرىدا
+After current	نۆۋەتتىكىدىن كېيىن
+Normal	ئادەتتىكى
+Maximized	چوڭايتىلغان
+Fullscreen	پۈتۈن ئېكران
+None	يوق
+Hollow	ئىچى بوش
+Folder	قىسقۇچ
+Command	بۇيرۇق
+Shell	قاپ
+Arabic	ئەرەبچە
+Context	مەزمۇن
+Shortcuts	تېزلەتمىلەر
+Search settings…	تەڭشەكلەردىن ئىزدەش…
+Silent	ئاۋازسىز
+Sound	ئاۋاز
+Alert	ئاگاھلاندۇرۇش
+Click to change · Esc closes	ئۆزگەرتىش ئۈچۈن چېكىڭ · Esc تاقايدۇ
+Search…	ئىزدەش…
+Press the new shortcut…	يېڭى تېزلەتمىنى بېسىڭ…
+Enter change · Delete default · Esc close	Enter ئۆزگەرتىش · Delete كۆڭۈلدىكى · Esc تاقاش
+Command palette	بۇيرۇق تاختىسى
+Search for a command or shell…	بۇيرۇق ياكى قاپ ئىزدەڭ…
+Prompt style — live preview	ئەسكەرتمە ئۇسلۇبى — نەق ئالدىن كۆرۈش
+(could not render)	(كۆرسەتكىلى بولمىدى)
+Enter apply · ↑↓ move · Esc close	Enter قوللىنىش · ↑↓ يۆتكىلىش · Esc تاقاش
+Closing stops the running commands.	تاقىسا ئىجرا بولۇۋاتقان بۇيرۇقلار توختايدۇ.
+Close · Enter	تاقاش · Enter
+Keep · Esc	قالدۇرۇش · Esc
+Enter or Esc closes	Enter ياكى Esc تاقايدۇ
+Enter confirm   ·   Esc cancel	Enter جەزملەش   ·   Esc بىكار قىلىش
+Tabs	بەتكۈچلەر
+Pane	كۆزنەكچە
+Menu	تىزىملىك
+New output	يېڭى چىقىرىش
+Confirm paste	چاپلاشنى جەزملەش
+Command failed	بۇيرۇق مەغلۇپ بولدى
+Command ended	بۇيرۇق ئاخىرلاشتى
+Long output; review the document to read it	ئۇزۇن چىقىرىش؛ ئۇنى پۈتۈكتىن ئوقۇڭ
+PowerShell (fast)	PowerShell (تېز)
+Open SSH	SSH نى ئېچىش
+Contains Enter	Enter بار
+Contains Enter and control characters	Enter ۋە كونترول بەلگىلىرى بار
+Text is over the limit	تېكىست چەكتىن ئېشىپ كەتتى
+Not at the prompt	بۇيرۇق قۇرىدا ئەمەس
+A full-screen program is running	پۈتۈن ئېكرانلىق پروگرامما ئىجرا بولۇۋاتىدۇ
+Dark	قاراڭغۇ
+Light	يورۇق
+Alert from the program	پروگرامما ئاگاھلاندۇرۇشى
+Green	يېشىل
+Cyan	كۆكۈش
+Red	قىزىل
+Yellow	سېرىق
+Magenta	ھالرەڭ
+Orange	قىزغۇچ سېرىق
+White	ئاق
+BiDi mode: {which}	BiDi ھالىتى: {which}
+Add “{token}” and connect	«{token}» نى قوشۇپ ئۇلاش
+Telnet to {token}	{token} غا Telnet
+Upload “{path}”	«{path}» نى يوللاش
+Name the tab “{name}”	بەتكۈچكە «{name}» دەپ نام بېرىش
+Name the group “{name}”	گۇرۇپپىغا «{name}» دەپ نام بېرىش
+Move tab to “{label}”	بەتكۈچنى «{label}» غا يۆتكەش
+ — goes to {n} panes	 — {n} كۆزنەكچىگە بارىدۇ
+“{name}” already uses this shortcut	«{name}» بۇ تېزلەتمىنى ئىشلىتىۋاتىدۇ
+{n} results · Enter run · ↑↓ move · Esc close	{n} نەتىجە · Enter ئىجرا · ↑↓ يۆتكىلىش · Esc تاقاش
+Paste {lines} ({chars})?	{lines} قۇر ({chars} ھەرپ) چاپلانسۇنمۇ؟
+Pane {n}	كۆزنەكچە {n}
+“{cmd}” is still running — close the pane?	«{cmd}» تېخى ئىجرا بولۇۋاتىدۇ — كۆزنەكچە تاقالسۇنمۇ؟
+{n} command(s) still running — close the tab?	{n} بۇيرۇق تېخى ئىجرا بولۇۋاتىدۇ — بەتكۈچ تاقالسۇنمۇ؟
+{n} command(s) still running — close Bayan?	{n} بۇيرۇق تېخى ئىجرا بولۇۋاتىدۇ — Bayan تاقالسۇنمۇ؟
+exit code {n}	چىقىش كودى {n}
+no exit code	چىقىش كودى يوق
+… {n} earlier lines	… ئالدىنقى {n} قۇر
+The file changed and needs approval again.	ھۆججەت ئۆزگەرگەن، قايتا تەستىقلاش كېرەك.
+Lua scripts and plugins are off because this window runs as administrator.	كۆزنەك باشقۇرغۇچى سۈپىتىدە ئىجرا بولۇۋاتقاچقا Lua قوليازما ۋە قىستۇرمىلىرى تاقاق.
+The script went over its time or instruction limit.	قوليازما ۋاقىت ياكى بۇيرۇق چېكىدىن ئېشىپ كەتتى.
+The script went over its memory limit.	قوليازما ئىچكى ساقلىغۇچ چېكىدىن ئېشىپ كەتتى.
+The script has a syntax error.	قوليازمىدا گرامماتىكا خاتالىقى بار.
+A symbolic link will not be run.	بەلگە ئۇلانمىسى ئىجرا قىلىنمايدۇ.
+The script could not run. Details are in lua.log.	قوليازمىنى ئىجرا قىلغىلى بولمىدى. تەپسىلاتى lua.log دا.
+Open Bayan here	Bayan نى بۇ يەردە ئېچىش
+More commands…	تېخىمۇ كۆپ بۇيرۇق…
+Open the session file	ئەڭگىمە ھۆججىتىنى ئېچىش
+More settings	تېخىمۇ كۆپ تەڭشەك
+Fewer settings	ئازراق تەڭشەك
+All tabs	ھەممە بەتكۈچ
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan غا خۇش كەپسىز. تىزىملىك ئۈچۈن ئوڭ كۇنۇپكا · ھەممە بۇيرۇق ئۈچۈن Ctrl+Shift+P · تەڭشەكلەر ئۈچۈن ⚙

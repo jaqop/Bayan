@@ -1,0 +1,353 @@
+# English<TAB>sd. One line per string; see src/lang.rs.
+off	بند
+alt screen	متبادل اسڪرين
+full	مڪمل
+scrollback for new panes	نون پينن جي تاريخ
+shell for new tabs	نون ٽئبن جو شيل
+restore tabs on next launch	ايندڙ شروعات تي ٽئب بحال ڪرڻ
+plugins after restart	ٻيهر شروع ڪرڻ کان پوءِ پلگ اِن
+kitty keyboard protocol for new panes	نون پينن لاءِ kitty ڪيبورڊ پروٽوڪول
+Takes effect later:	بعد ۾ لاڳو ٿيندو:
+Could not read settings; keeping the last good ones	سيٽنگون پڙهي نه سگهيون؛ آخري درست سيٽنگون برقرار آهن
+Copy mode: v select · y copy · Esc exit	ڪاپي موڊ: v چونڊيو · y ڪاپي ڪريو · Esc ٻاهر نڪرو
+Administrator	منتظم
+Administrator window	منتظم جي ونڊو
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	پلگ اِن، محفوظ ٿيل سيشن، پرامپٽ ٿيم ۽ مقرر ڪيل شيل ۽ ايڊيٽر استعمال نٿا ٿين. پرامپٽ جي چونڊ موجود ناهي.
+The prompt picker is not available in an administrator window.	منتظم جي ونڊو ۾ پرامپٽ جي چونڊ موجود ناهي.
+Group	گروپ
+Minimize	ننڍو ڪريو
+Maximize	وڏو ڪريو
+Close	بند ڪريو
+Previous tab	پويون ٽئب
+Next tab	ايندڙ ٽئب
+New tab	نئون ٽئب
+Shell menu	شيل مينيو
+Settings	سيٽنگون
+Auto	خودڪار
+Default	ڊفالٽ
+New window	نئين ونڊو
+Run as administrator	منتظم طور هلايو
+Close pane	پين بند ڪريو
+Search	ڳوليو
+Copy selection	چونڊيل ڪاپي ڪريو
+Select All	سڀ چونڊيو
+Paste	پيسٽ ڪريو
+Split: side by side	ورهايو: ڀر ۾
+Pane below	هيٺ پين
+Agent cockpit	ايجنٽ ڊيش بورڊ
+Previous command	پويون ڪمانڊ
+Next command	ايندڙ ڪمانڊ
+Claude mode	Claude موڊ
+BiDi mode	BiDi موڊ
+Reset keyboard	ڪيبورڊ ري سيٽ ڪريو
+Rename tab	ٽئب جو نالو بدلايو
+Type to all panes	سڀني پينن ۾ لکو
+Zoom pane	پين وڏو ڪريو
+Equalize pane sizes	پين برابر ڪريو
+Copy last output	آخري آئوٽ پُٽ ڪاپي ڪريو
+Pause output	آئوٽ پُٽ روڪيو
+Open Quickly	تڪڙو کوليو
+Search all tabs	سڀني ٽئبن ۾ ڳوليو
+New group	نئون گروپ
+Next group	ايندڙ گروپ
+Previous group	پويون گروپ
+Copy mode	ڪاپي موڊ
+Search regular expression	regex سان ڳوليو
+Copy clean	فارميٽ کان سواءِ ڪاپي ڪريو
+Export pane history	پين جي تاريخ ايڪسپورٽ ڪريو
+Export history with timestamps	وقت سميت تاريخ ايڪسپورٽ ڪريو
+Full screen	پوري اسڪرين
+Clear scrollback	تاريخ صاف ڪريو
+Reset terminal modes	ٽرمينل موڊ ري سيٽ ڪريو
+Duplicate tab	ٽئب جو نقل ٺاهيو
+Move tab left	ٽئب کاٻي کڻو
+Move tab right	ٽئب ساڄي کڻو
+Hint jump	لنڪ ڏانهن وڃو
+Open links and files from a non-administrator window	لنڪ ۽ فائلون منتظم جي حقن کان سواءِ واري ونڊو مان کوليو
+Scheme not allowed	هن اسڪيم جي اجازت ناهي
+Contains control characters	ڪنٽرول اکر موجود آهن
+Link is over the limit	لنڪ تمام ڊگهو آهي
+Empty link	خالي لنڪ
+File path not accepted	فائل جو رستو قبول نه ٿيو
+Could not open the editor	ايڊيٽر نه کليو
+File not found	فائل نه ملي
+File is not on a local disk	فائل مقامي ڊسڪ تي ناهي
+Check the host	هوسٽ جاچيو
+Check before opening	کولڻ کان اڳ جاچيو
+Link refused	لنڪ رد ڪيو ويو
+Enter opens · Esc closes	Enter کولي ٿو · Esc بند ڪري ٿو
+Enter closes · Esc closes	Enter بند ڪري ٿو · Esc بند ڪري ٿو
+Run a Lua script	Lua اسڪرپٽ هلايو
+bytes	بائيٽ
+invalid pattern	غلط نمونو
+no matches	ڪا به هڪجهڙائي ناهي
+Session file was corrupt; backed up and started fresh	سيشن فائل خراب هئي؛ هڪ نقل رکي نئين سر شروع ڪيو ويو
+Unzoom pane	پين جي سائيز بحال ڪريو
+Stop typing to all panes	سڀني پينن ۾ لکڻ بند ڪريو
+New tab with shell…	هن شيل سان نئون ٽئب…
+default	ڊفالٽ
+SSH identity	SSH سڃاڻپ
+SSH identity…	SSH سڃاڻپ…
+current	موجوده
+no key pairs in ~/.ssh	ڪا به ڪي جوڙي ~/.ssh ۾ ناهي
+Default identity (agent / config)	ڊفالٽ سڃاڻپ (ايجنٽ / ڪنفيگ)
+Open ~/.ssh/config — add a Host line	~/.ssh/config کوليو — هڪ Host سٽ شامل ڪريو
+Open config.json — the ssh_hosts list	config.json کوليو — ssh_hosts فهرست
+Add a host now… — saved to config.json	هاڻي هوسٽ شامل ڪريو… — config.json ۾ محفوظ ٿئي ٿو
+Back to the folder name	فولڊر جي نالي تي موٽو
+Back to the group number	گروپ جي نمبر تي موٽو
+Move tab to a new group	ٽئب نئين گروپ ۾ کڻو
+Rename group	گروپ جو نالو بدلايو
+Plugin	پلگ اِن
+Snippets	متن جا ٽڪرا
+Browse files (SFTP)	فائلون ڏسو (SFTP)
+Port forwards	پورٽ فارورڊنگ
+A plugin wants to type text	هڪ پلگ اِن متن لکڻ چاهي ٿو
+Clipboard is empty — copy some text first	ڪلپ بورڊ خالي آهي — پهرين متن ڪاپي ڪريو
+Pinned tab	پن ٿيل ٽئب
+Pinned command	پن ٿيل ڪمانڊ
+Insert Claude command — claude	Claude ڪمانڊ وجهو — claude
+Continue Claude conversation — claude --continue	Claude ڳالهه ٻولهه جاري رکو — claude --continue
+Copy	ڪاپي ڪريو
+The settings file changed a value the panel had edited, so the file's value is now in effect.	سيٽنگ فائل پينل ۾ بدلايل قدر بدلائي ڇڏيو؛ هاڻي فائل جو قدر لاڳو آهي.
+Home	هوم فولڊر
+Transparency	شفافيت
+Transparency applies after restart	شفافيت ٻيهر شروع ڪرڻ کان پوءِ لاڳو ٿئي ٿي
+Notifications on	اطلاع چالو آهن
+This is how a finished-command notification looks	مڪمل ٿيل ڪمانڊ جو اطلاع هيئن نظر اچي ٿو
+No local folder to search	ڳولڻ لاءِ ڪو مقامي فولڊر ناهي
+Open a pane in a folder first	پهرين ڪنهن فولڊر ۾ پين کوليو
+Could not start the search	ڳولا شروع نه ٿي سگهي
+No matches	ڪا به هڪجهڙائي ناهي
+Searching…	ڳولي پيو…
+More matches — narrow the search	وڌيڪ نتيجا آهن — ڳولا محدود ڪريو
+Paste history	پيسٽ جي تاريخ
+Paste transform	بدلايو ۽ پيسٽ ڪريو
+Search project files	پروجيڪٽ جي فائلن ۾ ڳوليو
+Saved layouts	محفوظ ٿيل ترتيبون
+Telnet connect…	Telnet ڪنيڪشن…
+Open folder	فولڊر کوليو
+History	تاريخ
+Save as	هن نالي سان محفوظ ڪريو
+Could not start the shell	شيل شروع نه ٿي سگهيو
+Insert a snippet from the palette	پيليٽ مان ٽڪرو وجهو
+Insert from paste history	پيسٽ جي تاريخ مان وجهو
+Insert a command from the palette	پيليٽ مان ڪمانڊ وجهو
+Could not open a new window	نئين ونڊو نه کلي سگهي
+A shortcut needs Ctrl, Alt or an F key	شارٽ ڪٽ لاءِ Ctrl, Alt يا F ڪي گهرجي
+Settings are not saved from an administrator window.	منتظم جي ونڊو مان سيٽنگون محفوظ نٿيون ٿين.
+Could not save settings	سيٽنگون محفوظ نه ٿي سگهيون
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json درست ڪريو. Bayan آخري درست سيٽنگون رکي ٿو ۽ فائل درست ٿيڻ تي ان کي ٻيهر لوڊ ڪندو.
+Could not load settings	سيٽنگون لوڊ نه ٿي سگهيون
+idle	واندو
+panes	پين
+No saved snippets	ڪو محفوظ ٽڪرو ناهي
+Add a snippet in config.json	config.json ۾ هڪ ٽڪرو شامل ڪريو
+No paste history yet	اڃا پيسٽ جي تاريخ ناهي
+Paste some text first and it is remembered here	متن پيسٽ ڪريو، اهو هتي ياد رکيو ويندو
+Paste transform failed	تبديلي ناڪام ٿي
+No saved hosts	ڪو محفوظ هوسٽ ناهي
+Add a host in the SSH menu first	پهرين SSH مينيو ۾ هوسٽ شامل ڪريو
+That host name was rejected	اهو هوسٽ نالو رد ڪيو ويو
+The identity file is missing	سڃاڻپ فائل موجود ناهي
+…working	…هلي پيو
+.. (up)	.. (مٿي)
+Refresh	تازو ڪريو
+Upload file…	فائل اپ لوڊ ڪريو…
+No local folder known	مقامي فولڊر معلوم ناهي
+Open a folder in the pane first	پهرين پين ۾ فولڊر کوليو
+That file name was rejected	اهو فائل نالو رد ڪيو ويو
+That file does not exist	اها فائل موجود ناهي
+Could not find the SFTP client	SFTP ڪلائنٽ نه مليو
+The client comes from the system directory	ڪلائنٽ سسٽم فولڊر مان اچي ٿو
+Timed out (30 s)	وقت ختم ٿيو (30 سيڪنڊ)
+Could not start the SFTP run	SFTP شروع نه ٿي سگهيو
+The connection failed	ڪنيڪشن ناڪام ٿيو
+SFTP failed	SFTP ناڪام ٿيو
+Downloaded	ڊائون لوڊ ٿيو
+Uploaded	اپ لوڊ ٿيو
+That forward was rejected	اها فارورڊنگ رد ڪئي وئي
+Could not find the OpenSSH client	OpenSSH ڪلائنٽ نه مليو
+Could not start the forward	فارورڊنگ شروع نه ٿي سگهي
+Edit forwards in config.json	config.json ۾ فارورڊنگ بدلايو
+Could not find the home folder	هوم فولڊر نه مليو
+Could not create the SSH config file	SSH ڪنفيگ فائل ٺهي نه سگهي
+Could not locate the session file	سيشن فائل نه ملي
+Could not open the session file	سيشن فائل نه کلي سگهي
+That identity path was rejected	اهو سڃاڻپ رستو رد ڪيو ويو
+Could not start the connection	ڪنيڪشن شروع نه ٿي سگهيو
+No detached sessions	ڪو الڳ ٿيل سيشن ناهي
+timeout	وقت ختم ٿيو
+Could not save the session	سيشن محفوظ نه ٿي سگهيو
+Command finished	ڪمانڊ مڪمل ٿي
+Bayan — test notification (M19)	Bayan — آزمائشي اطلاع (M19)
+Session	سيشن
+Allow clipboard read?	ڪلپ بورڊ پڙهڻ جي اجازت ڏجي؟
+History saved	تاريخ محفوظ ٿي
+Could not export history	تاريخ ايڪسپورٽ نه ٿي سگهي
+Send clipboard text to this pane once; it may reach a remote host.	ڪلپ بورڊ جو متن هڪ ڀيرو هن پين ڏانهن موڪليو؛ اهو پري واري هوسٽ تائين پهچي سگهي ٿو.
+Clipboard too large	ڪلپ بورڊ تمام وڏو آهي
+Limit is 64 KiB; nothing was sent.	حد 64 KiB آهي؛ ڪجهه به نه موڪليو ويو.
+ — scroll to the end	 — آخر تائين اسڪرول ڪريو
+Could not approve the script	اسڪرپٽ منظور نه ٿي سگهي
+Lua did not run	Lua نه هليو
+The connection dropped	ڪنيڪشن ٽٽي ويو
+Delete	ڊاهيو
+Save current layout…	موجوده ترتيب محفوظ ڪريو…
+Edit before sending	موڪلڻ کان اڳ سنواريو
+Enter send · Esc back · Shift+Enter new line	Enter موڪليو · Esc پوئتي · Shift+Enter نئين سٽ
+Run this Lua script?	هيءَ Lua اسڪرپٽ هلائجي؟
+Reconnect SSH?	SSH ٻيهر ڳنڍجي؟
+Enter confirm · Esc cancel · Ctrl+E edit	Enter تصديق · Esc رد · Ctrl+E سنواريو
+Bayan — trigger	Bayan — ٽرگر
+Forward ended	فارورڊنگ ختم ٿي
+Could not send input	ان پُٽ موڪلي نه سگهيو
+Bayan — alert	Bayan — خبردار
+Reconnecting	ٻيهر ڳنڍجي پيو
+No editor under Program Files	Program Files ۾ ڪو ايڊيٽر ناهي
+Bayan could not run	Bayan شروع نه ٿي سگهيو
+Control API	ڪنٽرول انٽرفيس (Control API)
+Detach session	سيشن الڳ ڪريو
+Reconnect	ٻيهر ڳنڍيو
+End session	سيشن ختم ڪريو
+Base64 encode	Base64 ۾ بدلايو
+Base64 decode	Base64 مان موٽايو
+PowerShell single-quote	PowerShell جا اڪيلا واوين
+POSIX single-quote	POSIX جا اڪيلا واوين
+JSON string escape	JSON اسٽرنگ ۾ بدلايو
+Invalid Base64 text	غلط Base64 متن
+The decoded bytes are not UTF-8 text	حاصل ٿيل بائيٽ UTF-8 متن ناهن
+Appearance	ڏيک
+Behavior	رويو
+Notifications	اطلاع
+System	سسٽم
+Theme	ٿيم
+Font	فونٽ
+Font size	فونٽ جي سائيز
+Arabic font	عربي فونٽ
+Cursor	ڪرسر
+Cursor blink	ڪرسر جو ٽمڪڻ
+Scrollback (new tabs)	تاريخ (نوان ٽئب)
+Padding	اندريون حاشيو
+Window opacity	ونڊو جي غير شفافيت
+Copy on select	چونڊڻ تي ڪاپي ڪريو
+Ligatures	ڳنڍيل اکر
+Bell	گهنٽي
+Notify when commands finish	ڪمانڊ مڪمل ٿيڻ تي ٻڌايو
+Shell (new tabs)	شيل (نوان ٽئب)
+Hide the bar with one tab	هڪ ئي ٽئب هجي ته پٽي لڪايو
+Confirm close while a command runs	ڪمانڊ هلندي بند ڪرڻ جي تصديق
+Scroll speed	اسڪرول جي رفتار
+Trim trailing space on copy	ڪاپي ۾ آخري خالي جايون هٽايو
+Large-paste warn limit	پيسٽ خبرداري جي حد
+New tab position	نئين ٽئب جي جاءِ
+Startup mode	شروعاتي موڊ
+Always on top	هميشه مٿي
+Dim inactive panes	غير فعال پين جهڪا ڪريو
+Cursor thickness	ڪرسر جي ٿولهه
+Cursor color	ڪرسر جو رنگ
+Unfocused cursor	فوڪس کان سواءِ ڪرسر
+Pane border thickness	پين جي ڪناري جي ٿولهه
+Startup directory	شروعاتي فولڊر
+Middle-click paste	وچئين بٽڻ سان پيسٽ ڪريو
+Hide mouse while typing	لکندي ماؤس لڪايو
+Bold as bright	ٿلها اکر روشن رنگن ۾
+Minimum contrast	گهٽ ۾ گهٽ ڪنٽراسٽ
+Alt-screen scroll	متبادل اسڪرين ۾ اسڪرول
+Focus follows mouse	فوڪس ماؤس جي پٺيان
+Startup columns	شروعات تي ڪالم
+Startup rows	شروعات تي قطارون
+Tab title	ٽئب جو عنوان
+Line height	سٽ جي اوچائي
+Bold weight	ٿلهن اکرن جي ٿولهه
+Digit shaping	انگن جي شڪل
+System theme	سسٽم ٿيم
+No results · Esc close	ڪو نتيجو ناهي · Esc بند ڪريو
+End	آخر ۾
+After current	موجوده کان پوءِ
+Normal	عام
+Maximized	وڏي
+Fullscreen	پوري اسڪرين
+None	ڪجهه نه
+Hollow	خالي اندر
+Folder	فولڊر
+Command	ڪمانڊ
+Shell	شيل
+Arabic	عربي
+Context	حوالو
+Shortcuts	شارٽ ڪٽ
+Search settings…	سيٽنگون ڳوليو…
+Silent	خاموش
+Sound	آواز
+Alert	خبردار
+Click to change · Esc closes	بدلائڻ لاءِ ڪلڪ ڪريو · Esc بند ڪري ٿو
+Search…	ڳوليو…
+Press the new shortcut…	نئون شارٽ ڪٽ دٻايو…
+Enter change · Delete default · Esc close	Enter بدلايو · Delete ڊفالٽ · Esc بند ڪريو
+Command palette	ڪمانڊ پيليٽ
+Search for a command or shell…	ڪمانڊ يا شيل ڳوليو…
+Prompt style — live preview	پرامپٽ جو انداز — سڌو ڏيک
+(could not render)	(ڏيکاري نه سگهيو)
+Enter apply · ↑↓ move · Esc close	Enter لاڳو ڪريو · ↑↓ چرپر · Esc بند ڪريو
+Closing stops the running commands.	بند ڪرڻ سان هلندڙ ڪمانڊ رڪجي ويندا.
+Close · Enter	بند ڪريو · Enter
+Keep · Esc	رهڻ ڏيو · Esc
+Enter or Esc closes	Enter يا Esc بند ڪري ٿو
+Enter confirm   ·   Esc cancel	Enter تصديق   ·   Esc رد
+Tabs	ٽئب
+Pane	پين
+Menu	مينيو
+New output	نئون آئوٽ پُٽ
+Confirm paste	پيسٽ جي تصديق
+Command failed	ڪمانڊ ناڪام ٿي
+Command ended	ڪمانڊ ختم ٿي
+Long output; review the document to read it	ڊگهو آئوٽ پُٽ؛ ان کي دستاويز ۾ پڙهو
+PowerShell (fast)	PowerShell (تيز)
+Open SSH	SSH کوليو
+Contains Enter	ان ۾ Enter آهي
+Contains Enter and control characters	ان ۾ Enter ۽ ڪنٽرول اکر آهن
+Text is over the limit	متن حد کان وڌيڪ آهي
+Not at the prompt	پرامپٽ تي ناهي
+A full-screen program is running	پوري اسڪرين وارو پروگرام هلي پيو
+Dark	ڪارو
+Light	روشن
+Alert from the program	پروگرام جو خبردار
+Green	سائو
+Cyan	فيروزي
+Red	ڳاڙهو
+Yellow	پيلو
+Magenta	گلابي
+Orange	نارنگي
+White	اڇو
+BiDi mode: {which}	BiDi موڊ: {which}
+Add “{token}” and connect	“{token}” شامل ڪريو ۽ ڳنڍيو
+Telnet to {token}	{token} ڏانهن Telnet
+Upload “{path}”	“{path}” اپ لوڊ ڪريو
+Name the tab “{name}”	ٽئب جو نالو “{name}” رکو
+Name the group “{name}”	گروپ جو نالو “{name}” رکو
+Move tab to “{label}”	ٽئب “{label}” ۾ کڻو
+ — goes to {n} panes	 — {n} پينن ڏانهن وڃي ٿو
+“{name}” already uses this shortcut	“{name}” اڳي ئي هي شارٽ ڪٽ استعمال ڪري ٿو
+{n} results · Enter run · ↑↓ move · Esc close	{n} نتيجا · Enter هلايو · ↑↓ چرپر · Esc بند ڪريو
+Paste {lines} ({chars})?	{lines} سٽون ({chars} اکر) پيسٽ ڪجن؟
+Pane {n}	پين {n}
+“{cmd}” is still running — close the pane?	“{cmd}” اڃا هلي پيو — پين بند ڪجي؟
+{n} command(s) still running — close the tab?	{n} ڪمانڊ اڃا هلن پيا — ٽئب بند ڪجي؟
+{n} command(s) still running — close Bayan?	{n} ڪمانڊ اڃا هلن پيا — Bayan بند ڪجي؟
+exit code {n}	نڪرڻ جو ڪوڊ {n}
+no exit code	نڪرڻ جو ڪوڊ ناهي
+… {n} earlier lines	… {n} پويون سٽون
+The file changed and needs approval again.	فائل بدلجي وئي آهي ۽ ٻيهر منظوري گهرجي.
+Lua scripts and plugins are off because this window runs as administrator.	Lua اسڪرپٽ ۽ پلگ اِن بند آهن ڇاڪاڻ ته هيءَ ونڊو منتظم طور هلي رهي آهي.
+The script went over its time or instruction limit.	اسڪرپٽ وقت يا هدايتن جي حد کان وڌي وئي.
+The script went over its memory limit.	اسڪرپٽ ميموري جي حد کان وڌي وئي.
+The script has a syntax error.	اسڪرپٽ ۾ نحوي غلطي آهي.
+A symbolic link will not be run.	علامتي لنڪ نه هلائي ويندي.
+The script could not run. Details are in lua.log.	اسڪرپٽ هلي نه سگهي. تفصيل lua.log ۾ آهي.
+Open Bayan here	Bayan هتي کوليو
+More commands…	وڌيڪ ڪمانڊ…
+Open the session file	سيشن فائل کوليو
+More settings	وڌيڪ سيٽنگون
+Fewer settings	گهٽ سيٽنگون
+All tabs	سڀ ٽئب
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan ۾ ڀليڪار. مينيو لاءِ ساڄو ڪلڪ · سڀني ڪمانڊن لاءِ Ctrl+Shift+P · سيٽنگن لاءِ ⚙

@@ -1,0 +1,353 @@
+# English<TAB>as. One line per string; see src/lang.rs.
+off	বন্ধ
+alt screen	বিকল্প স্ক্ৰীন
+full	সম্পূৰ্ণ
+scrollback for new panes	নতুন পেনবোৰৰ ইতিহাস
+shell for new tabs	নতুন টেববোৰৰ শ্বেল
+restore tabs on next launch	পৰৱৰ্তী আৰম্ভণিত টেব পুনৰুদ্ধাৰ
+plugins after restart	পুনৰাৰম্ভৰ পিছত প্লাগ-ইন
+kitty keyboard protocol for new panes	নতুন পেনৰ বাবে kitty কীবৰ্ড প্ৰট'কল
+Takes effect later:	পিছত কাৰ্যকৰী হ'ব:
+Could not read settings; keeping the last good ones	ছেটিং পঢ়িব পৰা নগ'ল; শেষৰ বৈধ ছেটিং ৰখা হৈছে
+Copy mode: v select · y copy · Esc exit	কপি ম'ড: v বাছক · y কপি কৰক · Esc ওলাওক
+Administrator	প্ৰশাসক
+Administrator window	প্ৰশাসকৰ উইণ্ড'
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	প্লাগ-ইন, সংৰক্ষিত অধিবেশন, প্ৰম্প্ট থীম আৰু নিৰ্ধাৰিত শ্বেল আৰু সম্পাদক ব্যৱহাৰ নহয়। প্ৰম্প্ট বাছনি উপলব্ধ নহয়।
+The prompt picker is not available in an administrator window.	প্ৰশাসকৰ উইণ্ড'ত প্ৰম্প্ট বাছনি উপলব্ধ নহয়।
+Group	গোট
+Minimize	সৰু কৰক
+Maximize	ডাঙৰ কৰক
+Close	বন্ধ কৰক
+Previous tab	আগৰ টেব
+Next tab	পৰৱৰ্তী টেব
+New tab	নতুন টেব
+Shell menu	শ্বেল মেনু
+Settings	ছেটিং
+Auto	স্বয়ংক্ৰিয়
+Default	ডিফল্ট
+New window	নতুন উইণ্ড'
+Run as administrator	প্ৰশাসক হিচাপে চলাওক
+Close pane	পেন বন্ধ কৰক
+Search	সন্ধান কৰক
+Copy selection	বাছনি কপি কৰক
+Select All	সকলো বাছক
+Paste	পেষ্ট কৰক
+Split: side by side	বিভাজন: কাষে কাষে
+Pane below	তলত পেন
+Agent cockpit	এজেণ্ট ডেচব'ৰ্ড
+Previous command	আগৰ কমাণ্ড
+Next command	পৰৱৰ্তী কমাণ্ড
+Claude mode	Claude ম'ড
+BiDi mode	BiDi ম'ড
+Reset keyboard	কীবৰ্ড ৰিছেট কৰক
+Rename tab	টেবৰ নাম সলনি কৰক
+Type to all panes	সকলো পেনত লিখক
+Zoom pane	পেন ডাঙৰ কৰক
+Equalize pane sizes	পেনবোৰ সমান কৰক
+Copy last output	শেষ আউটপুট কপি কৰক
+Pause output	আউটপুট ৰখাওক
+Open Quickly	দ্ৰুত খোলক
+Search all tabs	সকলো টেবত সন্ধান কৰক
+New group	নতুন গোট
+Next group	পৰৱৰ্তী গোট
+Previous group	আগৰ গোট
+Copy mode	কপি ম'ড
+Search regular expression	regex ৰে সন্ধান কৰক
+Copy clean	ফৰমেট নোহোৱাকৈ কপি কৰক
+Export pane history	পেনৰ ইতিহাস ৰপ্তানি কৰক
+Export history with timestamps	সময়ৰ সৈতে ইতিহাস ৰপ্তানি কৰক
+Full screen	সম্পূৰ্ণ স্ক্ৰীন
+Clear scrollback	ইতিহাস মচক
+Reset terminal modes	টাৰ্মিনেল ম'ড ৰিছেট কৰক
+Duplicate tab	টেবৰ প্ৰতিলিপি কৰক
+Move tab left	টেব বাওঁফালে নিয়ক
+Move tab right	টেব সোঁফালে নিয়ক
+Hint jump	লিংকলৈ যাওক
+Open links and files from a non-administrator window	প্ৰশাসকৰ অধিকাৰ নথকা উইণ্ড'ৰ পৰা লিংক আৰু ফাইল খোলক
+Scheme not allowed	এই স্কীমৰ অনুমতি নাই
+Contains control characters	নিয়ন্ত্ৰণ আখৰ আছে
+Link is over the limit	লিংকটো অতি দীঘল
+Empty link	খালী লিংক
+File path not accepted	ফাইলৰ পথ গ্ৰহণ কৰা নহ'ল
+Could not open the editor	সম্পাদক খুলিব পৰা নগ'ল
+File not found	ফাইল পোৱা নগ'ল
+File is not on a local disk	ফাইলটো স্থানীয় ডিস্কত নাই
+Check the host	হ'ষ্ট পৰীক্ষা কৰক
+Check before opening	খোলাৰ আগতে পৰীক্ষা কৰক
+Link refused	লিংকটো প্ৰত্যাখ্যান কৰা হ'ল
+Enter opens · Esc closes	Enter খোলে · Esc বন্ধ কৰে
+Enter closes · Esc closes	Enter বন্ধ কৰে · Esc বন্ধ কৰে
+Run a Lua script	Lua স্ক্ৰিপ্ট চলাওক
+bytes	বাইট
+invalid pattern	অবৈধ আৰ্হি
+no matches	কোনো মিল নাই
+Session file was corrupt; backed up and started fresh	অধিবেশন ফাইলটো বেয়া হৈছিল; এটা কপি ৰাখি নতুনকৈ আৰম্ভ কৰা হ'ল
+Unzoom pane	পেনৰ আকাৰ পুনৰুদ্ধাৰ কৰক
+Stop typing to all panes	সকলো পেনত লিখা বন্ধ কৰক
+New tab with shell…	এই শ্বেলৰ সৈতে নতুন টেব…
+default	ডিফল্ট
+SSH identity	SSH পৰিচয়
+SSH identity…	SSH পৰিচয়…
+current	বৰ্তমান
+no key pairs in ~/.ssh	~/.ssh ত কোনো কী-যোৰ নাই
+Default identity (agent / config)	ডিফল্ট পৰিচয় (এজেণ্ট / কনফিগ)
+Open ~/.ssh/config — add a Host line	~/.ssh/config খোলক — এটা Host শাৰী যোগ কৰক
+Open config.json — the ssh_hosts list	config.json খোলক — ssh_hosts তালিকা
+Add a host now… — saved to config.json	এতিয়া হ'ষ্ট যোগ কৰক… — config.json ত সংৰক্ষিত হয়
+Back to the folder name	ফোল্ডাৰৰ নামলৈ উভতি যাওক
+Back to the group number	গোটৰ নম্বৰলৈ উভতি যাওক
+Move tab to a new group	টেব নতুন গোটলৈ নিয়ক
+Rename group	গোটৰ নাম সলনি কৰক
+Plugin	প্লাগ-ইন
+Snippets	পাঠৰ টুকুৰা
+Browse files (SFTP)	ফাইল চাওক (SFTP)
+Port forwards	প'ৰ্ট ফৰৱাৰ্ডিং
+A plugin wants to type text	এটা প্লাগ-ইনে পাঠ লিখিব বিচাৰে
+Clipboard is empty — copy some text first	ক্লিপব'ৰ্ড খালী — প্ৰথমে পাঠ কপি কৰক
+Pinned tab	পিন কৰা টেব
+Pinned command	পিন কৰা কমাণ্ড
+Insert Claude command — claude	Claude কমাণ্ড দিয়ক — claude
+Continue Claude conversation — claude --continue	Claude কথোপকথন চলাই নিয়ক — claude --continue
+Copy	কপি কৰক
+The settings file changed a value the panel had edited, so the file's value is now in effect.	পেনেলত সম্পাদনা কৰা মানটো ছেটিং ফাইলে সলনি কৰিলে; এতিয়া ফাইলৰ মানটো কাৰ্যকৰী।
+Home	হোম ফোল্ডাৰ
+Transparency	স্বচ্ছতা
+Transparency applies after restart	পুনৰাৰম্ভৰ পিছত স্বচ্ছতা প্ৰযোজ্য হয়
+Notifications on	জাননী চালু আছে
+This is how a finished-command notification looks	সম্পূৰ্ণ হোৱা কমাণ্ডৰ জাননী এনেকুৱা দেখায়
+No local folder to search	সন্ধানৰ বাবে স্থানীয় ফোল্ডাৰ নাই
+Open a pane in a folder first	প্ৰথমে কোনো ফোল্ডাৰত পেন খোলক
+Could not start the search	সন্ধান আৰম্ভ কৰিব পৰা নগ'ল
+No matches	কোনো মিল নাই
+Searching…	সন্ধান কৰি আছে…
+More matches — narrow the search	আৰু ফলাফল আছে — সন্ধান সংকীৰ্ণ কৰক
+Paste history	পেষ্টৰ ইতিহাস
+Paste transform	ৰূপান্তৰ কৰি পেষ্ট কৰক
+Search project files	প্ৰকল্পৰ ফাইলত সন্ধান কৰক
+Saved layouts	সংৰক্ষিত বিন্যাস
+Telnet connect…	Telnet সংযোগ…
+Open folder	ফোল্ডাৰ খোলক
+History	ইতিহাস
+Save as	এই নামেৰে সংৰক্ষণ
+Could not start the shell	শ্বেল আৰম্ভ কৰিব পৰা নগ'ল
+Insert a snippet from the palette	পেলেটৰ পৰা টুকুৰা দিয়ক
+Insert from paste history	পেষ্ট ইতিহাসৰ পৰা দিয়ক
+Insert a command from the palette	পেলেটৰ পৰা কমাণ্ড দিয়ক
+Could not open a new window	নতুন উইণ্ড' খুলিব পৰা নগ'ল
+A shortcut needs Ctrl, Alt or an F key	শ্বৰ্টকাটৰ বাবে Ctrl, Alt বা F কী লাগে
+Settings are not saved from an administrator window.	প্ৰশাসকৰ উইণ্ড'ৰ পৰা ছেটিং সংৰক্ষণ নহয়।
+Could not save settings	ছেটিং সংৰক্ষণ কৰিব পৰা নগ'ল
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json শুধৰাওক। Bayan এ শেষৰ বৈধ ছেটিং ৰাখে আৰু ফাইল বৈধ হ'লে পুনৰ ল'ড কৰিব।
+Could not load settings	ছেটিং ল'ড কৰিব পৰা নগ'ল
+idle	নিষ্ক্ৰিয়
+panes	পেন
+No saved snippets	কোনো সংৰক্ষিত টুকুৰা নাই
+Add a snippet in config.json	config.json ত এটা টুকুৰা যোগ কৰক
+No paste history yet	এতিয়াও পেষ্টৰ ইতিহাস নাই
+Paste some text first and it is remembered here	পাঠ পেষ্ট কৰক, ইয়াত মনত ৰখা হ'ব
+Paste transform failed	ৰূপান্তৰ বিফল হ'ল
+No saved hosts	কোনো সংৰক্ষিত হ'ষ্ট নাই
+Add a host in the SSH menu first	প্ৰথমে SSH মেনুত হ'ষ্ট যোগ কৰক
+That host name was rejected	সেই হ'ষ্টৰ নাম প্ৰত্যাখ্যান কৰা হ'ল
+The identity file is missing	পৰিচয় ফাইল নাই
+…working	…চলি আছে
+.. (up)	.. (ওপৰলৈ)
+Refresh	সতেজ কৰক
+Upload file…	ফাইল আপল'ড কৰক…
+No local folder known	স্থানীয় ফোল্ডাৰ অজ্ঞাত
+Open a folder in the pane first	প্ৰথমে পেনত ফোল্ডাৰ খোলক
+That file name was rejected	সেই ফাইলৰ নাম প্ৰত্যাখ্যান কৰা হ'ল
+That file does not exist	সেই ফাইলটো নাই
+Could not find the SFTP client	SFTP ক্লায়েণ্ট পোৱা নগ'ল
+The client comes from the system directory	ক্লায়েণ্ট ছিষ্টেম ফোল্ডাৰৰ পৰা আহে
+Timed out (30 s)	সময় শেষ হ'ল (30 ছে)
+Could not start the SFTP run	SFTP আৰম্ভ কৰিব পৰা নগ'ল
+The connection failed	সংযোগ বিফল হ'ল
+SFTP failed	SFTP বিফল হ'ল
+Downloaded	ডাউনল'ড হ'ল
+Uploaded	আপল'ড হ'ল
+That forward was rejected	সেই ফৰৱাৰ্ডিং প্ৰত্যাখ্যান কৰা হ'ল
+Could not find the OpenSSH client	OpenSSH ক্লায়েণ্ট পোৱা নগ'ল
+Could not start the forward	ফৰৱাৰ্ডিং আৰম্ভ কৰিব পৰা নগ'ল
+Edit forwards in config.json	config.json ত ফৰৱাৰ্ডিং সম্পাদনা কৰক
+Could not find the home folder	হোম ফোল্ডাৰ পোৱা নগ'ল
+Could not create the SSH config file	SSH কনফিগ ফাইল সৃষ্টি কৰিব পৰা নগ'ল
+Could not locate the session file	অধিবেশন ফাইল পোৱা নগ'ল
+Could not open the session file	অধিবেশন ফাইল খুলিব পৰা নগ'ল
+That identity path was rejected	সেই পৰিচয় পথ প্ৰত্যাখ্যান কৰা হ'ল
+Could not start the connection	সংযোগ আৰম্ভ কৰিব পৰা নগ'ল
+No detached sessions	কোনো বিচ্ছিন্ন অধিবেশন নাই
+timeout	সময় শেষ হ'ল
+Could not save the session	অধিবেশন সংৰক্ষণ কৰিব পৰা নগ'ল
+Command finished	কমাণ্ড সম্পূৰ্ণ হ'ল
+Bayan — test notification (M19)	Bayan — পৰীক্ষামূলক জাননী (M19)
+Session	অধিবেশন
+Allow clipboard read?	ক্লিপব'ৰ্ড পঢ়িবলৈ অনুমতি দিব নে?
+History saved	ইতিহাস সংৰক্ষণ হ'ল
+Could not export history	ইতিহাস ৰপ্তানি কৰিব পৰা নগ'ল
+Send clipboard text to this pane once; it may reach a remote host.	ক্লিপব'ৰ্ডৰ পাঠ এবাৰ এই পেনলৈ পঠিয়াওক; ই দূৰৰ হ'ষ্টলৈ যাব পাৰে।
+Clipboard too large	ক্লিপব'ৰ্ড অতি ডাঙৰ
+Limit is 64 KiB; nothing was sent.	সীমা 64 KiB; একো পঠিওৱা নহ'ল।
+ — scroll to the end	 — শেষলৈ স্ক্ৰ'ল কৰক
+Could not approve the script	স্ক্ৰিপ্ট অনুমোদন কৰিব পৰা নগ'ল
+Lua did not run	Lua নচলিল
+The connection dropped	সংযোগ বিচ্ছিন্ন হ'ল
+Delete	মচক
+Save current layout…	বৰ্তমান বিন্যাস সংৰক্ষণ কৰক…
+Edit before sending	পঠিওৱাৰ আগতে সম্পাদনা
+Enter send · Esc back · Shift+Enter new line	Enter পঠিয়াওক · Esc উভতক · Shift+Enter নতুন শাৰী
+Run this Lua script?	এই Lua স্ক্ৰিপ্ট চলাব নে?
+Reconnect SSH?	SSH পুনৰ সংযোগ কৰিব নে?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter নিশ্চিত · Esc বাতিল · Ctrl+E সম্পাদনা
+Bayan — trigger	Bayan — ট্ৰিগাৰ
+Forward ended	ফৰৱাৰ্ডিং শেষ হ'ল
+Could not send input	ইনপুট পঠিয়াব পৰা নগ'ল
+Bayan — alert	Bayan — সতৰ্কবাণী
+Reconnecting	পুনৰ সংযোগ হৈ আছে
+No editor under Program Files	Program Files ত কোনো সম্পাদক নাই
+Bayan could not run	Bayan আৰম্ভ কৰিব পৰা নগ'ল
+Control API	নিয়ন্ত্ৰণ ইণ্টাৰফেচ (Control API)
+Detach session	অধিবেশন বিচ্ছিন্ন কৰক
+Reconnect	পুনৰ সংযোগ কৰক
+End session	অধিবেশন শেষ কৰক
+Base64 encode	Base64 লৈ এনক'ড
+Base64 decode	Base64 ডিক'ড
+PowerShell single-quote	PowerShell একক উদ্ধৃতি
+POSIX single-quote	POSIX একক উদ্ধৃতি
+JSON string escape	JSON ষ্ট্ৰিংলৈ সলনি কৰক
+Invalid Base64 text	অবৈধ Base64 পাঠ
+The decoded bytes are not UTF-8 text	ডিক'ড কৰা বাইট UTF-8 পাঠ নহয়
+Appearance	ৰূপ
+Behavior	আচৰণ
+Notifications	জাননী
+System	ছিষ্টেম
+Theme	থীম
+Font	ফণ্ট
+Font size	ফণ্টৰ আকাৰ
+Arabic font	আৰবী ফণ্ট
+Cursor	কাৰ্ছৰ
+Cursor blink	কাৰ্ছৰ জিলিকা
+Scrollback (new tabs)	ইতিহাস (নতুন টেব)
+Padding	ভিতৰৰ মাৰ্জিন
+Window opacity	উইণ্ড'ৰ অস্বচ্ছতা
+Copy on select	বাছনিত কপি কৰক
+Ligatures	যুক্ত আখৰ
+Bell	ঘণ্টা
+Notify when commands finish	কমাণ্ড শেষ হ'লে জনাওক
+Shell (new tabs)	শ্বেল (নতুন টেব)
+Hide the bar with one tab	এটা টেব থাকিলে বাৰ লুকুৱাওক
+Confirm close while a command runs	কমাণ্ড চলি থাকিলে বন্ধ নিশ্চিত কৰক
+Scroll speed	স্ক্ৰ'লৰ গতি
+Trim trailing space on copy	কপিত শেষৰ খালী ঠাই আঁতৰাওক
+Large-paste warn limit	পেষ্ট সতৰ্কবাণীৰ সীমা
+New tab position	নতুন টেবৰ স্থান
+Startup mode	আৰম্ভণি ম'ড
+Always on top	সদায় ওপৰত
+Dim inactive panes	নিষ্ক্ৰিয় পেন ম্লান কৰক
+Cursor thickness	কাৰ্ছৰৰ ডাঠ
+Cursor color	কাৰ্ছৰৰ ৰং
+Unfocused cursor	ফ'কাছ নথকা কাৰ্ছৰ
+Pane border thickness	পেনৰ কাষৰ ডাঠ
+Startup directory	আৰম্ভণি ফোল্ডাৰ
+Middle-click paste	মাজৰ বুটামেৰে পেষ্ট কৰক
+Hide mouse while typing	লিখোঁতে মাউছ লুকুৱাওক
+Bold as bright	গাঢ় আখৰ উজ্জ্বল ৰঙত
+Minimum contrast	ন্যূনতম বৈপৰীত্য
+Alt-screen scroll	বিকল্প স্ক্ৰীনত স্ক্ৰ'ল
+Focus follows mouse	ফ'কাছে মাউছ অনুসৰণ কৰে
+Startup columns	আৰম্ভণিত স্তম্ভ
+Startup rows	আৰম্ভণিত শাৰী
+Tab title	টেবৰ শিৰোনাম
+Line height	শাৰীৰ উচ্চতা
+Bold weight	গাঢ় আখৰৰ ডাঠ
+Digit shaping	সংখ্যাৰ ৰূপ
+System theme	ছিষ্টেম থীম
+No results · Esc close	কোনো ফলাফল নাই · Esc বন্ধ
+End	শেষত
+After current	বৰ্তমানৰ পিছত
+Normal	সাধাৰণ
+Maximized	ডাঙৰ
+Fullscreen	সম্পূৰ্ণ স্ক্ৰীন
+None	একো নাই
+Hollow	ফোঁপোলা
+Folder	ফোল্ডাৰ
+Command	কমাণ্ড
+Shell	শ্বেল
+Arabic	আৰবী
+Context	প্ৰসংগ
+Shortcuts	শ্বৰ্টকাট
+Search settings…	ছেটিং সন্ধান কৰক…
+Silent	নীৰৱ
+Sound	শব্দ
+Alert	সতৰ্কবাণী
+Click to change · Esc closes	সলনি কৰিবলৈ ক্লিক কৰক · Esc বন্ধ কৰে
+Search…	সন্ধান কৰক…
+Press the new shortcut…	নতুন শ্বৰ্টকাট টিপক…
+Enter change · Delete default · Esc close	Enter সলনি · Delete ডিফল্ট · Esc বন্ধ
+Command palette	কমাণ্ড পেলেট
+Search for a command or shell…	কমাণ্ড বা শ্বেল সন্ধান কৰক…
+Prompt style — live preview	প্ৰম্প্টৰ শৈলী — সজীৱ পূৰ্বদৰ্শন
+(could not render)	(দেখুৱাব পৰা নগ'ল)
+Enter apply · ↑↓ move · Esc close	Enter প্ৰয়োগ · ↑↓ চলন · Esc বন্ধ
+Closing stops the running commands.	বন্ধ কৰিলে চলি থকা কমাণ্ড ৰৈ যায়।
+Close · Enter	বন্ধ কৰক · Enter
+Keep · Esc	ৰাখক · Esc
+Enter or Esc closes	Enter বা Esc বন্ধ কৰে
+Enter confirm   ·   Esc cancel	Enter নিশ্চিত   ·   Esc বাতিল
+Tabs	টেব
+Pane	পেন
+Menu	মেনু
+New output	নতুন আউটপুট
+Confirm paste	পেষ্ট নিশ্চিত কৰক
+Command failed	কমাণ্ড বিফল হ'ল
+Command ended	কমাণ্ড শেষ হ'ল
+Long output; review the document to read it	দীঘল আউটপুট; নথিত পঢ়ক
+PowerShell (fast)	PowerShell (দ্ৰুত)
+Open SSH	SSH খোলক
+Contains Enter	Enter আছে
+Contains Enter and control characters	Enter আৰু নিয়ন্ত্ৰণ আখৰ আছে
+Text is over the limit	পাঠ সীমাতকৈ বেছি
+Not at the prompt	প্ৰম্প্টত নাই
+A full-screen program is running	সম্পূৰ্ণ স্ক্ৰীনৰ প্ৰগ্ৰাম চলি আছে
+Dark	আন্ধাৰ
+Light	পোহৰ
+Alert from the program	প্ৰগ্ৰামৰ সতৰ্কবাণী
+Green	সেউজীয়া
+Cyan	নীলা-সেউজীয়া
+Red	ৰঙা
+Yellow	হালধীয়া
+Magenta	মেজেণ্টা
+Orange	কমলা
+White	বগা
+BiDi mode: {which}	BiDi ম'ড: {which}
+Add “{token}” and connect	“{token}” যোগ কৰি সংযোগ কৰক
+Telnet to {token}	{token} লৈ Telnet
+Upload “{path}”	“{path}” আপল'ড কৰক
+Name the tab “{name}”	টেবৰ নাম “{name}” দিয়ক
+Name the group “{name}”	গোটৰ নাম “{name}” দিয়ক
+Move tab to “{label}”	টেব “{label}” লৈ নিয়ক
+ — goes to {n} panes	 — {n} টা পেনলৈ যায়
+“{name}” already uses this shortcut	“{name}” এ ইতিমধ্যে এই শ্বৰ্টকাট ব্যৱহাৰ কৰে
+{n} results · Enter run · ↑↓ move · Esc close	{n} টা ফলাফল · Enter চলাওক · ↑↓ চলন · Esc বন্ধ
+Paste {lines} ({chars})?	{lines} টা শাৰী ({chars} টা আখৰ) পেষ্ট কৰিব নে?
+Pane {n}	পেন {n}
+“{cmd}” is still running — close the pane?	“{cmd}” এতিয়াও চলি আছে — পেন বন্ধ কৰিব নে?
+{n} command(s) still running — close the tab?	{n} টা কমাণ্ড এতিয়াও চলি আছে — টেব বন্ধ কৰিব নে?
+{n} command(s) still running — close Bayan?	{n} টা কমাণ্ড এতিয়াও চলি আছে — Bayan বন্ধ কৰিব নে?
+exit code {n}	প্ৰস্থান ক'ড {n}
+no exit code	প্ৰস্থান ক'ড নাই
+… {n} earlier lines	… আগৰ {n} টা শাৰী
+The file changed and needs approval again.	ফাইলটো সলনি হৈছে, পুনৰ অনুমোদন লাগে।
+Lua scripts and plugins are off because this window runs as administrator.	এই উইণ্ড' প্ৰশাসক হিচাপে চলা বাবে Lua স্ক্ৰিপ্ট আৰু প্লাগ-ইন বন্ধ আছে।
+The script went over its time or instruction limit.	স্ক্ৰিপ্টে সময় বা নিৰ্দেশৰ সীমা পাৰ কৰিলে।
+The script went over its memory limit.	স্ক্ৰিপ্টে মেম'ৰিৰ সীমা পাৰ কৰিলে।
+The script has a syntax error.	স্ক্ৰিপ্টত বাক্যগঠনৰ ভুল আছে।
+A symbolic link will not be run.	প্ৰতীকী লিংক চলোৱা নহ'ব।
+The script could not run. Details are in lua.log.	স্ক্ৰিপ্ট চলাব পৰা নগ'ল। বিৱৰণ lua.log ত আছে।
+Open Bayan here	Bayan ইয়াত খোলক
+More commands…	আৰু কমাণ্ড…
+Open the session file	অধিবেশন ফাইল খোলক
+More settings	অধিক ছেটিং
+Fewer settings	কম ছেটিং
+All tabs	সকলো টেব
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan লৈ স্বাগতম। মেনুৰ বাবে সোঁ ক্লিক · সকলো কমাণ্ডৰ বাবে Ctrl+Shift+P · ছেটিঙৰ বাবে ⚙

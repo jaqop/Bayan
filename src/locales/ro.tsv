@@ -1,0 +1,353 @@
+# English<TAB>ro. One line per string; see src/lang.rs.
+off	dezactivat
+alt screen	ecran alternativ
+full	complet
+scrollback for new panes	istoricul pentru panouri noi
+shell for new tabs	shell-ul pentru file noi
+restore tabs on next launch	restaurarea filelor la următoarea pornire
+plugins after restart	pluginurile după repornire
+kitty keyboard protocol for new panes	protocolul de tastatură kitty pentru panouri noi
+Takes effect later:	Are efect mai târziu:
+Could not read settings; keeping the last good ones	Setările nu pot fi citite; se păstrează ultimele valide
+Copy mode: v select · y copy · Esc exit	Mod copiere: v selectează · y copiază · Esc ieșire
+Administrator	Administrator
+Administrator window	Fereastră de administrator
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Pluginurile, sesiunea salvată, tema promptului și shell-ul și editorul configurate nu sunt folosite. Selectorul de prompt nu este disponibil.
+The prompt picker is not available in an administrator window.	Selectorul de prompt nu este disponibil într-o fereastră de administrator.
+Group	Grup
+Minimize	Minimizează
+Maximize	Maximizează
+Close	Închide
+Previous tab	Fila anterioară
+Next tab	Fila următoare
+New tab	Filă nouă
+Shell menu	Meniul shell-urilor
+Settings	Setări
+Auto	Automat
+Default	Implicit
+New window	Fereastră nouă
+Run as administrator	Rulează ca administrator
+Close pane	Închide panoul
+Search	Caută
+Copy selection	Copiază selecția
+Select All	Selectează tot
+Paste	Lipește
+Split: side by side	Împarte: alăturat
+Pane below	Panou dedesubt
+Agent cockpit	Panoul agenților
+Previous command	Comanda anterioară
+Next command	Comanda următoare
+Claude mode	Mod Claude
+BiDi mode	Mod BiDi
+Reset keyboard	Resetează tastatura
+Rename tab	Redenumește fila
+Type to all panes	Scrie în toate panourile
+Zoom pane	Mărește panoul
+Equalize pane sizes	Egalizează panourile
+Copy last output	Copiază ultima ieșire
+Pause output	Suspendă ieșirea
+Open Quickly	Deschidere rapidă
+Search all tabs	Caută în toate filele
+New group	Grup nou
+Next group	Grupul următor
+Previous group	Grupul anterior
+Copy mode	Mod copiere
+Search regular expression	Caută expresie regulată
+Copy clean	Copiază fără formatare
+Export pane history	Exportă istoricul panoului
+Export history with timestamps	Exportă istoricul cu ore
+Full screen	Ecran complet
+Clear scrollback	Șterge istoricul
+Reset terminal modes	Resetează modurile terminalului
+Duplicate tab	Dublează fila
+Move tab left	Mută fila la stânga
+Move tab right	Mută fila la dreapta
+Hint jump	Salt la un link
+Open links and files from a non-administrator window	Deschide linkurile și fișierele dintr-o fereastră fără drepturi de administrator
+Scheme not allowed	Schemă nepermisă
+Contains control characters	Conține caractere de control
+Link is over the limit	Linkul este prea lung
+Empty link	Link gol
+File path not accepted	Cale de fișier neacceptată
+Could not open the editor	Editorul nu poate fi deschis
+File not found	Fișierul nu a fost găsit
+File is not on a local disk	Fișierul nu este pe un disc local
+Check the host	Verifică gazda
+Check before opening	Verifică înainte de deschidere
+Link refused	Link refuzat
+Enter opens · Esc closes	Enter deschide · Esc închide
+Enter closes · Esc closes	Enter închide · Esc închide
+Run a Lua script	Rulează un script Lua
+bytes	octeți
+invalid pattern	model nevalid
+no matches	nicio potrivire
+Session file was corrupt; backed up and started fresh	Fișierul sesiunii era deteriorat; s-a făcut o copie și s-a început din nou
+Unzoom pane	Revino la dimensiunea panoului
+Stop typing to all panes	Nu mai scrie în toate panourile
+New tab with shell…	Filă nouă cu shell…
+default	implicit
+SSH identity	Identitate SSH
+SSH identity…	Identitate SSH…
+current	curentă
+no key pairs in ~/.ssh	nicio pereche de chei în ~/.ssh
+Default identity (agent / config)	Identitate implicită (agent / configurare)
+Open ~/.ssh/config — add a Host line	Deschide ~/.ssh/config — adaugă o linie Host
+Open config.json — the ssh_hosts list	Deschide config.json — lista ssh_hosts
+Add a host now… — saved to config.json	Adaugă o gazdă acum… — salvată în config.json
+Back to the folder name	Revino la numele dosarului
+Back to the group number	Revino la numărul grupului
+Move tab to a new group	Mută fila într-un grup nou
+Rename group	Redenumește grupul
+Plugin	Plugin
+Snippets	Fragmente
+Browse files (SFTP)	Răsfoiește fișiere (SFTP)
+Port forwards	Redirecționări de porturi
+A plugin wants to type text	Un plugin vrea să scrie text
+Clipboard is empty — copy some text first	Clipboardul este gol — copiază mai întâi un text
+Pinned tab	Filă fixată
+Pinned command	Comandă fixată
+Insert Claude command — claude	Inserează comanda Claude — claude
+Continue Claude conversation — claude --continue	Continuă conversația Claude — claude --continue
+Copy	Copiază
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Fișierul de setări a schimbat o valoare editată în panou; acum se aplică valoarea din fișier.
+Home	Dosar personal
+Transparency	Transparență
+Transparency applies after restart	Transparența se aplică după repornire
+Notifications on	Notificări activate
+This is how a finished-command notification looks	Așa arată notificarea de comandă încheiată
+No local folder to search	Niciun dosar local în care să se caute
+Open a pane in a folder first	Deschide mai întâi un panou într-un dosar
+Could not start the search	Căutarea nu a putut porni
+No matches	Nicio potrivire
+Searching…	Se caută…
+More matches — narrow the search	Mai multe potriviri — restrânge căutarea
+Paste history	Istoricul lipirilor
+Paste transform	Transformă și lipește
+Search project files	Caută în fișierele proiectului
+Saved layouts	Aranjamente salvate
+Telnet connect…	Conexiune Telnet…
+Open folder	Deschide dosarul
+History	Istoric
+Save as	Salvează ca
+Could not start the shell	Shell-ul nu a putut porni
+Insert a snippet from the palette	Inserează un fragment din paletă
+Insert from paste history	Inserează din istoricul lipirilor
+Insert a command from the palette	Inserează o comandă din paletă
+Could not open a new window	Nu s-a putut deschide o fereastră nouă
+A shortcut needs Ctrl, Alt or an F key	O scurtătură cere Ctrl, Alt sau o tastă F
+Settings are not saved from an administrator window.	Setările nu se salvează dintr-o fereastră de administrator.
+Could not save settings	Setările nu au putut fi salvate
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Corectează config.json. Bayan păstrează ultimele setări valide și va reîncărca fișierul când devine valid.
+Could not load settings	Setările nu au putut fi încărcate
+idle	inactiv
+panes	panouri
+No saved snippets	Niciun fragment salvat
+Add a snippet in config.json	Adaugă un fragment în config.json
+No paste history yet	Încă nu există istoric al lipirilor
+Paste some text first and it is remembered here	Lipește un text și va fi reținut aici
+Paste transform failed	Transformarea a eșuat
+No saved hosts	Nicio gazdă salvată
+Add a host in the SSH menu first	Adaugă mai întâi o gazdă în meniul SSH
+That host name was rejected	Acest nume de gazdă a fost refuzat
+The identity file is missing	Fișierul de identitate lipsește
+…working	…în lucru
+.. (up)	.. (sus)
+Refresh	Reîmprospătează
+Upload file…	Încarcă fișier…
+No local folder known	Niciun dosar local cunoscut
+Open a folder in the pane first	Deschide mai întâi un dosar în panou
+That file name was rejected	Acest nume de fișier a fost refuzat
+That file does not exist	Acest fișier nu există
+Could not find the SFTP client	Clientul SFTP nu a fost găsit
+The client comes from the system directory	Clientul provine din dosarul de sistem
+Timed out (30 s)	Timp expirat (30 s)
+Could not start the SFTP run	SFTP nu a putut porni
+The connection failed	Conexiunea a eșuat
+SFTP failed	SFTP a eșuat
+Downloaded	Descărcat
+Uploaded	Încărcat
+That forward was rejected	Această redirecționare a fost refuzată
+Could not find the OpenSSH client	Clientul OpenSSH nu a fost găsit
+Could not start the forward	Redirecționarea nu a putut porni
+Edit forwards in config.json	Editează redirecționările în config.json
+Could not find the home folder	Dosarul personal nu a fost găsit
+Could not create the SSH config file	Fișierul de configurare SSH nu a putut fi creat
+Could not locate the session file	Fișierul sesiunii nu a fost găsit
+Could not open the session file	Fișierul sesiunii nu a putut fi deschis
+That identity path was rejected	Această cale de identitate a fost refuzată
+Could not start the connection	Conexiunea nu a putut porni
+No detached sessions	Nicio sesiune detașată
+timeout	timp expirat
+Could not save the session	Sesiunea nu a putut fi salvată
+Command finished	Comandă încheiată
+Bayan — test notification (M19)	Bayan — notificare de test (M19)
+Session	Sesiune
+Allow clipboard read?	Permiți citirea clipboardului?
+History saved	Istoric salvat
+Could not export history	Istoricul nu a putut fi exportat
+Send clipboard text to this pane once; it may reach a remote host.	Trimite o dată textul din clipboard către acest panou; poate ajunge la o gazdă aflată la distanță.
+Clipboard too large	Clipboard prea mare
+Limit is 64 KiB; nothing was sent.	Limita este 64 KiB; nu s-a trimis nimic.
+ — scroll to the end	 — derulează până la capăt
+Could not approve the script	Scriptul nu a putut fi aprobat
+Lua did not run	Lua nu a rulat
+The connection dropped	Conexiunea s-a întrerupt
+Delete	Șterge
+Save current layout…	Salvează aranjamentul curent…
+Edit before sending	Editează înainte de trimitere
+Enter send · Esc back · Shift+Enter new line	Enter trimite · Esc înapoi · Shift+Enter linie nouă
+Run this Lua script?	Rulezi acest script Lua?
+Reconnect SSH?	Reconectezi SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter confirmă · Esc anulează · Ctrl+E editează
+Bayan — trigger	Bayan — declanșator
+Forward ended	Redirecționare încheiată
+Could not send input	Textul nu a putut fi trimis
+Bayan — alert	Bayan — alertă
+Reconnecting	Se reconectează
+No editor under Program Files	Niciun editor în Program Files
+Bayan could not run	Bayan nu a putut rula
+Control API	API de control (Control API)
+Detach session	Detașează sesiunea
+Reconnect	Reconectează
+End session	Încheie sesiunea
+Base64 encode	Codifică în Base64
+Base64 decode	Decodifică Base64
+PowerShell single-quote	Apostrofuri PowerShell
+POSIX single-quote	Apostrofuri POSIX
+JSON string escape	Convertește în șir JSON
+Invalid Base64 text	Text Base64 nevalid
+The decoded bytes are not UTF-8 text	Octeții decodificați nu sunt text UTF-8
+Appearance	Aspect
+Behavior	Comportament
+Notifications	Notificări
+System	Sistem
+Theme	Temă
+Font	Font
+Font size	Dimensiunea fontului
+Arabic font	Font arab
+Cursor	Cursor
+Cursor blink	Cursor intermitent
+Scrollback (new tabs)	Istoric (file noi)
+Padding	Margine interioară
+Window opacity	Opacitatea ferestrei
+Copy on select	Copiază la selectare
+Ligatures	Ligaturi
+Bell	Clopoțel
+Notify when commands finish	Anunță când se încheie comenzile
+Shell (new tabs)	Shell (file noi)
+Hide the bar with one tab	Ascunde bara cu o singură filă
+Confirm close while a command runs	Confirmă închiderea când rulează o comandă
+Scroll speed	Viteza de derulare
+Trim trailing space on copy	Elimină spațiile finale la copiere
+Large-paste warn limit	Limita de avertizare la lipire
+New tab position	Poziția filei noi
+Startup mode	Mod de pornire
+Always on top	Mereu deasupra
+Dim inactive panes	Estompează panourile inactive
+Cursor thickness	Grosimea cursorului
+Cursor color	Culoarea cursorului
+Unfocused cursor	Cursor fără focalizare
+Pane border thickness	Grosimea chenarului panourilor
+Startup directory	Dosar de pornire
+Middle-click paste	Lipire cu butonul din mijloc
+Hide mouse while typing	Ascunde mouse-ul la tastare
+Bold as bright	Aldin în culori vii
+Minimum contrast	Contrast minim
+Alt-screen scroll	Derulare pe ecranul alternativ
+Focus follows mouse	Focalizarea urmează mouse-ul
+Startup columns	Coloane la pornire
+Startup rows	Rânduri la pornire
+Tab title	Titlul filei
+Line height	Înălțimea rândului
+Bold weight	Grosimea aldinelor
+Digit shaping	Forma cifrelor
+System theme	Tema sistemului
+No results · Esc close	Niciun rezultat · Esc închide
+End	La sfârșit
+After current	După cea curentă
+Normal	Normal
+Maximized	Maximizat
+Fullscreen	Ecran complet
+None	Niciunul
+Hollow	Gol
+Folder	Dosar
+Command	Comandă
+Shell	Shell
+Arabic	Arabă
+Context	Context
+Shortcuts	Scurtături
+Search settings…	Caută setări…
+Silent	Mut
+Sound	Sunet
+Alert	Alertă
+Click to change · Esc closes	Clic pentru a schimba · Esc închide
+Search…	Caută…
+Press the new shortcut…	Apasă noua scurtătură…
+Enter change · Delete default · Esc close	Enter schimbă · Delete implicit · Esc închide
+Command palette	Paleta de comenzi
+Search for a command or shell…	Caută o comandă sau un shell…
+Prompt style — live preview	Stilul promptului — previzualizare live
+(could not render)	(nu poate fi afișat)
+Enter apply · ↑↓ move · Esc close	Enter aplică · ↑↓ mută · Esc închide
+Closing stops the running commands.	Închiderea oprește comenzile în curs.
+Close · Enter	Închide · Enter
+Keep · Esc	Păstrează · Esc
+Enter or Esc closes	Enter sau Esc închide
+Enter confirm   ·   Esc cancel	Enter confirmă   ·   Esc anulează
+Tabs	File
+Pane	Panou
+Menu	Meniu
+New output	Ieșire nouă
+Confirm paste	Confirmă lipirea
+Command failed	Comanda a eșuat
+Command ended	Comanda s-a încheiat
+Long output; review the document to read it	Ieșire lungă; citește-o în document
+PowerShell (fast)	PowerShell (rapid)
+Open SSH	Deschide SSH
+Contains Enter	Conține Enter
+Contains Enter and control characters	Conține Enter și caractere de control
+Text is over the limit	Textul depășește limita
+Not at the prompt	Nu este la prompt
+A full-screen program is running	Rulează un program pe tot ecranul
+Dark	Întunecat
+Light	Luminos
+Alert from the program	Alertă de la program
+Green	Verde
+Cyan	Cyan
+Red	Roșu
+Yellow	Galben
+Magenta	Magenta
+Orange	Portocaliu
+White	Alb
+BiDi mode: {which}	Mod BiDi: {which}
+Add “{token}” and connect	Adaugă „{token}” și conectează
+Telnet to {token}	Telnet către {token}
+Upload “{path}”	Încarcă „{path}”
+Name the tab “{name}”	Numește fila „{name}”
+Name the group “{name}”	Numește grupul „{name}”
+Move tab to “{label}”	Mută fila în „{label}”
+ — goes to {n} panes	 — merge la {n} panouri
+“{name}” already uses this shortcut	„{name}” folosește deja această scurtătură
+{n} results · Enter run · ↑↓ move · Esc close	{n} rezultate · Enter rulează · ↑↓ mută · Esc închide
+Paste {lines} ({chars})?	Lipești {lines} rânduri ({chars} caractere)?
+Pane {n}	Panoul {n}
+“{cmd}” is still running — close the pane?	„{cmd}” încă rulează — închizi panoul?
+{n} command(s) still running — close the tab?	{n} comenzi în curs — închizi fila?
+{n} command(s) still running — close Bayan?	{n} comenzi în curs — închizi Bayan?
+exit code {n}	cod de ieșire {n}
+no exit code	niciun cod de ieșire
+… {n} earlier lines	… {n} rânduri anterioare
+The file changed and needs approval again.	Fișierul s-a schimbat și trebuie aprobat din nou.
+Lua scripts and plugins are off because this window runs as administrator.	Scripturile și pluginurile Lua sunt dezactivate, deoarece fereastra rulează ca administrator.
+The script went over its time or instruction limit.	Scriptul a depășit limita de timp sau de instrucțiuni.
+The script went over its memory limit.	Scriptul a depășit limita de memorie.
+The script has a syntax error.	Scriptul are o eroare de sintaxă.
+A symbolic link will not be run.	Un link simbolic nu va fi rulat.
+The script could not run. Details are in lua.log.	Scriptul nu a putut rula. Detaliile sunt în lua.log.
+Open Bayan here	Deschide Bayan aici
+More commands…	Mai multe comenzi…
+Open the session file	Deschide fișierul sesiunii
+More settings	Mai multe setări
+Fewer settings	Mai puține setări
+All tabs	Toate filele
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bun venit în Bayan. Clic dreapta pentru meniu · Ctrl+Shift+P pentru toate comenzile · ⚙ pentru setări

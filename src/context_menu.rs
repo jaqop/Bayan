@@ -19,7 +19,11 @@ use std::path::Path;
 
 use crate::cli::exe_display;
 
-pub const MENU_LABEL: &str = "افتح بيان هنا";
+/// The verb's text, in the interface language when it is written. A changed
+/// language no longer matches [`menu_matches`], so the entry is rewritten.
+pub fn menu_label() -> &'static str {
+    crate::lang::tr("افتح بيان هنا", "Open Bayan here")
+}
 
 pub const REGISTERED_NOTE: &str = "\
 أُضيف «افتح بيان هنا» للمستخدم الحالي.
@@ -76,7 +80,7 @@ pub fn register_with(store: &mut impl RegistryStore, exe: &Path) -> Result<(), S
     let command = context_menu_command(exe)?;
     let icon = exe_display(exe)?;
     for verb in VERBS {
-        store.set_value(verb, "", MENU_LABEL)?;
+        store.set_value(verb, "", menu_label())?;
         store.set_value(verb, "Icon", &icon)?;
         let command_key = format!(r"{verb}\command");
         store.set_value(&command_key, "", &command)?;
@@ -96,7 +100,7 @@ fn menu_matches(store: &impl RegistryStore, exe: &Path) -> Result<bool, String> 
     let command = context_menu_command(exe)?;
     let icon = exe_display(exe)?;
     for verb in VERBS {
-        if store.get_value(verb, "")?.as_deref() != Some(MENU_LABEL) {
+        if store.get_value(verb, "")?.as_deref() != Some(menu_label()) {
             return Ok(false);
         }
         if store.get_value(verb, "Icon")?.as_deref() != Some(icon.as_str()) {
@@ -440,11 +444,11 @@ mod tests {
 
     #[test]
     fn the_arabic_label_round_trips_through_reg_sz_bytes() {
-        assert_eq!(MENU_LABEL, "افتح بيان هنا");
-        let bytes = reg_sz_bytes(MENU_LABEL);
+        assert_eq!(menu_label(), "افتح بيان هنا");
+        let bytes = reg_sz_bytes(menu_label());
         assert_eq!(bytes.len() % 2, 0);
         assert_eq!(&bytes[bytes.len() - 2..], &[0, 0], "REG_SZ ends with a NUL");
-        assert_eq!(reg_sz_decode(&bytes).unwrap(), MENU_LABEL);
+        assert_eq!(reg_sz_decode(&bytes).unwrap(), menu_label());
         // U+0627 ALEF is the first letter, stored little-endian.
         assert_eq!(&bytes[..2], &('ا' as u16).to_le_bytes());
     }
@@ -482,7 +486,7 @@ mod tests {
                     .values
                     .get(&(verb.to_string(), String::new()))
                     .map(String::as_str),
-                Some(MENU_LABEL),
+                Some(menu_label()),
                 "{verb}"
             );
             assert_eq!(

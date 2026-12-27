@@ -1,0 +1,353 @@
+# English<TAB>th. One line per string; see src/lang.rs.
+off	ปิด
+alt screen	หน้าจอสำรอง
+full	เต็ม
+scrollback for new panes	ประวัติของบานหน้าต่างใหม่
+shell for new tabs	เชลล์ของแท็บใหม่
+restore tabs on next launch	การคืนแท็บเมื่อเปิดครั้งถัดไป
+plugins after restart	ปลั๊กอินหลังเริ่มใหม่
+kitty keyboard protocol for new panes	โปรโตคอลแป้นพิมพ์ kitty สำหรับบานหน้าต่างใหม่
+Takes effect later:	จะมีผลภายหลัง:
+Could not read settings; keeping the last good ones	อ่านการตั้งค่าไม่ได้ ยังใช้ค่าล่าสุดที่ถูกต้อง
+Copy mode: v select · y copy · Esc exit	โหมดคัดลอก: v เลือก · y คัดลอก · Esc ออก
+Administrator	ผู้ดูแลระบบ
+Administrator window	หน้าต่างผู้ดูแลระบบ
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	ไม่ใช้ปลั๊กอิน เซสชันที่บันทึกไว้ ธีมพรอมต์ รวมถึงเชลล์และโปรแกรมแก้ไขที่ตั้งไว้ และใช้ตัวเลือกพรอมต์ไม่ได้
+The prompt picker is not available in an administrator window.	ใช้ตัวเลือกพรอมต์ในหน้าต่างผู้ดูแลระบบไม่ได้
+Group	กลุ่ม
+Minimize	ย่อเล็กสุด
+Maximize	ขยายใหญ่สุด
+Close	ปิด
+Previous tab	แท็บก่อนหน้า
+Next tab	แท็บถัดไป
+New tab	แท็บใหม่
+Shell menu	เมนูเชลล์
+Settings	การตั้งค่า
+Auto	อัตโนมัติ
+Default	ค่าเริ่มต้น
+New window	หน้าต่างใหม่
+Run as administrator	เรียกใช้ในฐานะผู้ดูแลระบบ
+Close pane	ปิดบานหน้าต่าง
+Search	ค้นหา
+Copy selection	คัดลอกส่วนที่เลือก
+Select All	เลือกทั้งหมด
+Paste	วาง
+Split: side by side	แบ่ง: เคียงข้างกัน
+Pane below	บานหน้าต่างด้านล่าง
+Agent cockpit	แดชบอร์ดเอเจนต์
+Previous command	คำสั่งก่อนหน้า
+Next command	คำสั่งถัดไป
+Claude mode	โหมด Claude
+BiDi mode	โหมด BiDi
+Reset keyboard	รีเซ็ตแป้นพิมพ์
+Rename tab	เปลี่ยนชื่อแท็บ
+Type to all panes	พิมพ์ลงทุกบานหน้าต่าง
+Zoom pane	ขยายบานหน้าต่าง
+Equalize pane sizes	ปรับบานหน้าต่างให้เท่ากัน
+Copy last output	คัดลอกผลลัพธ์ล่าสุด
+Pause output	หยุดผลลัพธ์ชั่วคราว
+Open Quickly	เปิดด่วน
+Search all tabs	ค้นหาในทุกแท็บ
+New group	กลุ่มใหม่
+Next group	กลุ่มถัดไป
+Previous group	กลุ่มก่อนหน้า
+Copy mode	โหมดคัดลอก
+Search regular expression	ค้นหานิพจน์ทั่วไป
+Copy clean	คัดลอกแบบไม่มีรูปแบบ
+Export pane history	ส่งออกประวัติบานหน้าต่าง
+Export history with timestamps	ส่งออกประวัติพร้อมเวลา
+Full screen	เต็มหน้าจอ
+Clear scrollback	ล้างประวัติ
+Reset terminal modes	รีเซ็ตโหมดเทอร์มินัล
+Duplicate tab	ทำสำเนาแท็บ
+Move tab left	ย้ายแท็บไปทางซ้าย
+Move tab right	ย้ายแท็บไปทางขวา
+Hint jump	ข้ามไปที่ลิงก์
+Open links and files from a non-administrator window	เปิดลิงก์และไฟล์จากหน้าต่างที่ไม่มีสิทธิ์ผู้ดูแลระบบ
+Scheme not allowed	ไม่อนุญาตสคีมนี้
+Contains control characters	มีอักขระควบคุม
+Link is over the limit	ลิงก์ยาวเกินไป
+Empty link	ลิงก์ว่าง
+File path not accepted	ไม่ยอมรับเส้นทางไฟล์
+Could not open the editor	เปิดโปรแกรมแก้ไขไม่ได้
+File not found	ไม่พบไฟล์
+File is not on a local disk	ไฟล์ไม่ได้อยู่ในดิสก์ของเครื่องนี้
+Check the host	ตรวจสอบโฮสต์
+Check before opening	ตรวจสอบก่อนเปิด
+Link refused	ปฏิเสธลิงก์
+Enter opens · Esc closes	Enter เปิด · Esc ปิด
+Enter closes · Esc closes	Enter ปิด · Esc ปิด
+Run a Lua script	เรียกใช้สคริปต์ Lua
+bytes	ไบต์
+invalid pattern	รูปแบบไม่ถูกต้อง
+no matches	ไม่พบรายการที่ตรงกัน
+Session file was corrupt; backed up and started fresh	ไฟล์เซสชันเสียหาย เก็บสำเนาไว้แล้วและเริ่มใหม่
+Unzoom pane	คืนขนาดบานหน้าต่าง
+Stop typing to all panes	หยุดพิมพ์ลงทุกบานหน้าต่าง
+New tab with shell…	แท็บใหม่ด้วยเชลล์…
+default	ค่าเริ่มต้น
+SSH identity	ข้อมูลประจำตัว SSH
+SSH identity…	ข้อมูลประจำตัว SSH…
+current	ปัจจุบัน
+no key pairs in ~/.ssh	ไม่มีคู่กุญแจใน ~/.ssh
+Default identity (agent / config)	ข้อมูลประจำตัวเริ่มต้น (เอเจนต์ / การกำหนดค่า)
+Open ~/.ssh/config — add a Host line	เปิด ~/.ssh/config — เพิ่มบรรทัด Host
+Open config.json — the ssh_hosts list	เปิด config.json — รายการ ssh_hosts
+Add a host now… — saved to config.json	เพิ่มโฮสต์ตอนนี้… — บันทึกใน config.json
+Back to the folder name	กลับไปใช้ชื่อโฟลเดอร์
+Back to the group number	กลับไปใช้หมายเลขกลุ่ม
+Move tab to a new group	ย้ายแท็บไปกลุ่มใหม่
+Rename group	เปลี่ยนชื่อกลุ่ม
+Plugin	ปลั๊กอิน
+Snippets	ข้อความสำเร็จรูป
+Browse files (SFTP)	เรียกดูไฟล์ (SFTP)
+Port forwards	การส่งต่อพอร์ต
+A plugin wants to type text	ปลั๊กอินต้องการพิมพ์ข้อความ
+Clipboard is empty — copy some text first	คลิปบอร์ดว่าง — คัดลอกข้อความก่อน
+Pinned tab	แท็บที่ปักหมุด
+Pinned command	คำสั่งที่ปักหมุด
+Insert Claude command — claude	แทรกคำสั่ง Claude — claude
+Continue Claude conversation — claude --continue	คุยกับ Claude ต่อ — claude --continue
+Copy	คัดลอก
+The settings file changed a value the panel had edited, so the file's value is now in effect.	ไฟล์การตั้งค่าเปลี่ยนค่าที่แก้ไว้ในแผง ตอนนี้ใช้ค่าจากไฟล์
+Home	โฟลเดอร์หลัก
+Transparency	ความโปร่งใส
+Transparency applies after restart	ความโปร่งใสมีผลหลังเริ่มใหม่
+Notifications on	เปิดการแจ้งเตือนแล้ว
+This is how a finished-command notification looks	การแจ้งเตือนเมื่อคำสั่งเสร็จมีลักษณะแบบนี้
+No local folder to search	ไม่มีโฟลเดอร์ในเครื่องให้ค้นหา
+Open a pane in a folder first	เปิดบานหน้าต่างในโฟลเดอร์ก่อน
+Could not start the search	เริ่มค้นหาไม่ได้
+No matches	ไม่พบรายการที่ตรงกัน
+Searching…	กำลังค้นหา…
+More matches — narrow the search	มีผลลัพธ์มากกว่านี้ — จำกัดการค้นหาให้แคบลง
+Paste history	ประวัติการวาง
+Paste transform	แปลงแล้ววาง
+Search project files	ค้นหาในไฟล์โครงการ
+Saved layouts	เค้าโครงที่บันทึกไว้
+Telnet connect…	การเชื่อมต่อ Telnet…
+Open folder	เปิดโฟลเดอร์
+History	ประวัติ
+Save as	บันทึกเป็น
+Could not start the shell	เริ่มเชลล์ไม่ได้
+Insert a snippet from the palette	แทรกข้อความสำเร็จรูปจากแผงคำสั่ง
+Insert from paste history	แทรกจากประวัติการวาง
+Insert a command from the palette	แทรกคำสั่งจากแผงคำสั่ง
+Could not open a new window	เปิดหน้าต่างใหม่ไม่ได้
+A shortcut needs Ctrl, Alt or an F key	ทางลัดต้องมี Ctrl, Alt หรือแป้น F
+Settings are not saved from an administrator window.	หน้าต่างผู้ดูแลระบบจะไม่บันทึกการตั้งค่า
+Could not save settings	บันทึกการตั้งค่าไม่ได้
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	แก้ไข config.json โดย Bayan ยังใช้การตั้งค่าล่าสุดที่ถูกต้อง และจะโหลดไฟล์ใหม่เมื่อไฟล์ถูกต้อง
+Could not load settings	โหลดการตั้งค่าไม่ได้
+idle	ว่าง
+panes	บานหน้าต่าง
+No saved snippets	ไม่มีข้อความสำเร็จรูปที่บันทึกไว้
+Add a snippet in config.json	เพิ่มข้อความสำเร็จรูปใน config.json
+No paste history yet	ยังไม่มีประวัติการวาง
+Paste some text first and it is remembered here	วางข้อความแล้วระบบจะจำไว้ที่นี่
+Paste transform failed	แปลงไม่สำเร็จ
+No saved hosts	ไม่มีโฮสต์ที่บันทึกไว้
+Add a host in the SSH menu first	เพิ่มโฮสต์ในเมนู SSH ก่อน
+That host name was rejected	ชื่อโฮสต์นั้นถูกปฏิเสธ
+The identity file is missing	ไม่มีไฟล์ข้อมูลประจำตัว
+…working	…กำลังทำงาน
+.. (up)	.. (ขึ้น)
+Refresh	รีเฟรช
+Upload file…	อัปโหลดไฟล์…
+No local folder known	ไม่ทราบโฟลเดอร์ในเครื่อง
+Open a folder in the pane first	เปิดโฟลเดอร์ในบานหน้าต่างก่อน
+That file name was rejected	ชื่อไฟล์นั้นถูกปฏิเสธ
+That file does not exist	ไม่มีไฟล์นั้น
+Could not find the SFTP client	ไม่พบไคลเอ็นต์ SFTP
+The client comes from the system directory	ไคลเอ็นต์มาจากโฟลเดอร์ระบบ
+Timed out (30 s)	หมดเวลา (30 วินาที)
+Could not start the SFTP run	เริ่ม SFTP ไม่ได้
+The connection failed	เชื่อมต่อไม่สำเร็จ
+SFTP failed	SFTP ล้มเหลว
+Downloaded	ดาวน์โหลดแล้ว
+Uploaded	อัปโหลดแล้ว
+That forward was rejected	การส่งต่อนั้นถูกปฏิเสธ
+Could not find the OpenSSH client	ไม่พบไคลเอ็นต์ OpenSSH
+Could not start the forward	เริ่มการส่งต่อไม่ได้
+Edit forwards in config.json	แก้ไขการส่งต่อใน config.json
+Could not find the home folder	ไม่พบโฟลเดอร์หลัก
+Could not create the SSH config file	สร้างไฟล์กำหนดค่า SSH ไม่ได้
+Could not locate the session file	ไม่พบไฟล์เซสชัน
+Could not open the session file	เปิดไฟล์เซสชันไม่ได้
+That identity path was rejected	เส้นทางข้อมูลประจำตัวนั้นถูกปฏิเสธ
+Could not start the connection	เริ่มการเชื่อมต่อไม่ได้
+No detached sessions	ไม่มีเซสชันที่แยกไว้
+timeout	หมดเวลา
+Could not save the session	บันทึกเซสชันไม่ได้
+Command finished	คำสั่งเสร็จแล้ว
+Bayan — test notification (M19)	Bayan — การแจ้งเตือนทดสอบ (M19)
+Session	เซสชัน
+Allow clipboard read?	อนุญาตให้อ่านคลิปบอร์ดหรือไม่
+History saved	บันทึกประวัติแล้ว
+Could not export history	ส่งออกประวัติไม่ได้
+Send clipboard text to this pane once; it may reach a remote host.	ส่งข้อความในคลิปบอร์ดไปยังบานหน้าต่างนี้หนึ่งครั้ง ข้อความอาจไปถึงโฮสต์ระยะไกล
+Clipboard too large	คลิปบอร์ดใหญ่เกินไป
+Limit is 64 KiB; nothing was sent.	ขีดจำกัดคือ 64 KiB ไม่มีการส่งอะไร
+ — scroll to the end	 — เลื่อนไปจนสุด
+Could not approve the script	อนุมัติสคริปต์ไม่ได้
+Lua did not run	Lua ไม่ได้ทำงาน
+The connection dropped	การเชื่อมต่อหลุด
+Delete	ลบ
+Save current layout…	บันทึกเค้าโครงปัจจุบัน…
+Edit before sending	แก้ไขก่อนส่ง
+Enter send · Esc back · Shift+Enter new line	Enter ส่ง · Esc กลับ · Shift+Enter ขึ้นบรรทัดใหม่
+Run this Lua script?	เรียกใช้สคริปต์ Lua นี้หรือไม่
+Reconnect SSH?	เชื่อมต่อ SSH อีกครั้งหรือไม่
+Enter confirm · Esc cancel · Ctrl+E edit	Enter ยืนยัน · Esc ยกเลิก · Ctrl+E แก้ไข
+Bayan — trigger	Bayan — ทริกเกอร์
+Forward ended	การส่งต่อสิ้นสุดแล้ว
+Could not send input	ส่งข้อมูลที่ป้อนไม่ได้
+Bayan — alert	Bayan — การเตือน
+Reconnecting	กำลังเชื่อมต่อใหม่
+No editor under Program Files	ไม่มีโปรแกรมแก้ไขใน Program Files
+Bayan could not run	เรียกใช้ Bayan ไม่ได้
+Control API	API ควบคุม (Control API)
+Detach session	แยกเซสชัน
+Reconnect	เชื่อมต่อใหม่
+End session	จบเซสชัน
+Base64 encode	เข้ารหัสเป็น Base64
+Base64 decode	ถอดรหัส Base64
+PowerShell single-quote	อัญประกาศเดี่ยวแบบ PowerShell
+POSIX single-quote	อัญประกาศเดี่ยวแบบ POSIX
+JSON string escape	แปลงเป็นสตริง JSON
+Invalid Base64 text	ข้อความ Base64 ไม่ถูกต้อง
+The decoded bytes are not UTF-8 text	ไบต์ที่ถอดรหัสไม่ใช่ข้อความ UTF-8
+Appearance	ลักษณะที่ปรากฏ
+Behavior	การทำงาน
+Notifications	การแจ้งเตือน
+System	ระบบ
+Theme	ธีม
+Font	แบบอักษร
+Font size	ขนาดแบบอักษร
+Arabic font	แบบอักษรอาหรับ
+Cursor	เคอร์เซอร์
+Cursor blink	เคอร์เซอร์กะพริบ
+Scrollback (new tabs)	ประวัติ (แท็บใหม่)
+Padding	ระยะขอบด้านใน
+Window opacity	ความทึบของหน้าต่าง
+Copy on select	คัดลอกเมื่อเลือก
+Ligatures	อักษรควบ
+Bell	กระดิ่ง
+Notify when commands finish	แจ้งเมื่อคำสั่งเสร็จ
+Shell (new tabs)	เชลล์ (แท็บใหม่)
+Hide the bar with one tab	ซ่อนแถบเมื่อมีแท็บเดียว
+Confirm close while a command runs	ยืนยันการปิดขณะคำสั่งทำงาน
+Scroll speed	ความเร็วในการเลื่อน
+Trim trailing space on copy	ตัดช่องว่างท้ายเมื่อคัดลอก
+Large-paste warn limit	ขีดเตือนเมื่อวาง
+New tab position	ตำแหน่งแท็บใหม่
+Startup mode	โหมดเริ่มต้น
+Always on top	อยู่บนสุดเสมอ
+Dim inactive panes	หรี่บานหน้าต่างที่ไม่ใช้งาน
+Cursor thickness	ความหนาเคอร์เซอร์
+Cursor color	สีเคอร์เซอร์
+Unfocused cursor	เคอร์เซอร์เมื่อไม่มีโฟกัส
+Pane border thickness	ความหนาขอบบานหน้าต่าง
+Startup directory	โฟลเดอร์เริ่มต้น
+Middle-click paste	วางด้วยการคลิกปุ่มกลาง
+Hide mouse while typing	ซ่อนเมาส์ขณะพิมพ์
+Bold as bright	ตัวหนาใช้สีสว่าง
+Minimum contrast	ความต่างระดับสีขั้นต่ำ
+Alt-screen scroll	การเลื่อนบนหน้าจอสำรอง
+Focus follows mouse	โฟกัสตามเมาส์
+Startup columns	คอลัมน์เมื่อเริ่ม
+Startup rows	แถวเมื่อเริ่ม
+Tab title	ชื่อแท็บ
+Line height	ความสูงบรรทัด
+Bold weight	น้ำหนักตัวหนา
+Digit shaping	รูปแบบตัวเลข
+System theme	ธีมระบบ
+No results · Esc close	ไม่มีผลลัพธ์ · Esc ปิด
+End	ท้ายสุด
+After current	ถัดจากแท็บปัจจุบัน
+Normal	ปกติ
+Maximized	ขยายใหญ่สุด
+Fullscreen	เต็มหน้าจอ
+None	ไม่มี
+Hollow	กลวง
+Folder	โฟลเดอร์
+Command	คำสั่ง
+Shell	เชลล์
+Arabic	อาหรับ
+Context	ตามบริบท
+Shortcuts	ทางลัด
+Search settings…	ค้นหาการตั้งค่า…
+Silent	เงียบ
+Sound	เสียง
+Alert	การเตือน
+Click to change · Esc closes	คลิกเพื่อเปลี่ยน · Esc ปิด
+Search…	ค้นหา…
+Press the new shortcut…	กดทางลัดใหม่…
+Enter change · Delete default · Esc close	Enter เปลี่ยน · Delete ค่าเริ่มต้น · Esc ปิด
+Command palette	แผงคำสั่ง
+Search for a command or shell…	ค้นหาคำสั่งหรือเชลล์…
+Prompt style — live preview	ลักษณะพรอมต์ — ตัวอย่างสด
+(could not render)	(แสดงไม่ได้)
+Enter apply · ↑↓ move · Esc close	Enter ใช้ · ↑↓ เลื่อน · Esc ปิด
+Closing stops the running commands.	การปิดจะหยุดคำสั่งที่กำลังทำงาน
+Close · Enter	ปิด · Enter
+Keep · Esc	เก็บไว้ · Esc
+Enter or Esc closes	กด Enter หรือ Esc เพื่อปิด
+Enter confirm   ·   Esc cancel	Enter ยืนยัน   ·   Esc ยกเลิก
+Tabs	แท็บ
+Pane	บานหน้าต่าง
+Menu	เมนู
+New output	ผลลัพธ์ใหม่
+Confirm paste	ยืนยันการวาง
+Command failed	คำสั่งล้มเหลว
+Command ended	คำสั่งเสร็จแล้ว
+Long output; review the document to read it	ผลลัพธ์ยาว อ่านได้ในเอกสาร
+PowerShell (fast)	PowerShell (เร็ว)
+Open SSH	เปิด SSH
+Contains Enter	มี Enter อยู่ด้วย
+Contains Enter and control characters	มี Enter และอักขระควบคุมอยู่ด้วย
+Text is over the limit	ข้อความเกินขีดจำกัด
+Not at the prompt	ไม่ได้อยู่ที่พรอมต์
+A full-screen program is running	โปรแกรมเต็มหน้าจอกำลังทำงาน
+Dark	มืด
+Light	สว่าง
+Alert from the program	การเตือนจากโปรแกรม
+Green	เขียว
+Cyan	ฟ้าอมเขียว
+Red	แดง
+Yellow	เหลือง
+Magenta	ม่วงแดง
+Orange	ส้ม
+White	ขาว
+BiDi mode: {which}	โหมด BiDi: {which}
+Add “{token}” and connect	เพิ่ม “{token}” แล้วเชื่อมต่อ
+Telnet to {token}	Telnet ไปยัง {token}
+Upload “{path}”	อัปโหลด “{path}”
+Name the tab “{name}”	ตั้งชื่อแท็บว่า “{name}”
+Name the group “{name}”	ตั้งชื่อกลุ่มว่า “{name}”
+Move tab to “{label}”	ย้ายแท็บไปที่ “{label}”
+ — goes to {n} panes	 — ส่งไปยัง {n} บานหน้าต่าง
+“{name}” already uses this shortcut	“{name}” ใช้ทางลัดนี้อยู่แล้ว
+{n} results · Enter run · ↑↓ move · Esc close	{n} ผลลัพธ์ · Enter เรียกใช้ · ↑↓ เลื่อน · Esc ปิด
+Paste {lines} ({chars})?	วาง {lines} บรรทัด ({chars} อักขระ) หรือไม่
+Pane {n}	บานหน้าต่าง {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ยังทำงานอยู่ — ปิดบานหน้าต่างหรือไม่
+{n} command(s) still running — close the tab?	มี {n} คำสั่งทำงานอยู่ — ปิดแท็บหรือไม่
+{n} command(s) still running — close Bayan?	มี {n} คำสั่งทำงานอยู่ — ปิด Bayan หรือไม่
+exit code {n}	รหัสออก {n}
+no exit code	ไม่มีรหัสออก
+… {n} earlier lines	… {n} บรรทัดก่อนหน้า
+The file changed and needs approval again.	ไฟล์เปลี่ยนไปและต้องอนุมัติใหม่
+Lua scripts and plugins are off because this window runs as administrator.	สคริปต์และปลั๊กอิน Lua ถูกปิดเพราะหน้าต่างนี้ทำงานในฐานะผู้ดูแลระบบ
+The script went over its time or instruction limit.	สคริปต์เกินขีดจำกัดเวลาหรือจำนวนคำสั่ง
+The script went over its memory limit.	สคริปต์เกินขีดจำกัดหน่วยความจำ
+The script has a syntax error.	สคริปต์มีข้อผิดพลาดทางไวยากรณ์
+A symbolic link will not be run.	จะไม่เรียกใช้ลิงก์สัญลักษณ์
+The script could not run. Details are in lua.log.	เรียกใช้สคริปต์ไม่ได้ ดูรายละเอียดใน lua.log
+Open Bayan here	เปิด Bayan ที่นี่
+More commands…	คำสั่งเพิ่มเติม…
+Open the session file	เปิดไฟล์เซสชัน
+More settings	การตั้งค่าเพิ่มเติม
+Fewer settings	แสดงการตั้งค่าน้อยลง
+All tabs	แท็บทั้งหมด
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ยินดีต้อนรับสู่ Bayan คลิกขวาเพื่อเปิดเมนู · Ctrl+Shift+P สำหรับคำสั่งทั้งหมด · ⚙ สำหรับการตั้งค่า

@@ -1,0 +1,353 @@
+# English<TAB>ta. One line per string; see src/lang.rs.
+off	முடக்கம்
+alt screen	மாற்றுத் திரை
+full	முழு
+scrollback for new panes	புதிய பலகங்களின் வரலாறு
+shell for new tabs	புதிய தாவல்களின் ஷெல்
+restore tabs on next launch	அடுத்த தொடக்கத்தில் தாவல் மீட்பு
+plugins after restart	மறுதொடக்கத்திற்குப் பின் செருகுநிரல்கள்
+kitty keyboard protocol for new panes	புதிய பலகங்களுக்கு kitty விசைப்பலகை நெறிமுறை
+Takes effect later:	பின்னர் நடைமுறைக்கு வரும்:
+Could not read settings; keeping the last good ones	அமைப்புகளைப் படிக்க முடியவில்லை; கடைசி சரியானவை தொடர்கின்றன
+Copy mode: v select · y copy · Esc exit	நகல் பயன்முறை: v தேர்ந்தெடு · y நகலெடு · Esc வெளியேறு
+Administrator	நிர்வாகி
+Administrator window	நிர்வாகி சாளரம்
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	செருகுநிரல்கள், சேமித்த அமர்வு, ப்ராம்ப்ட் தீம், அமைத்த ஷெல் மற்றும் திருத்தி பயன்படுத்தப்படாது. ப்ராம்ப்ட் தேர்வி கிடைக்காது.
+The prompt picker is not available in an administrator window.	நிர்வாகி சாளரத்தில் ப்ராம்ப்ட் தேர்வி கிடைக்காது.
+Group	குழு
+Minimize	சிறிதாக்கு
+Maximize	பெரிதாக்கு
+Close	மூடு
+Previous tab	முந்தைய தாவல்
+Next tab	அடுத்த தாவல்
+New tab	புதிய தாவல்
+Shell menu	ஷெல் மெனு
+Settings	அமைப்புகள்
+Auto	தானியங்கி
+Default	இயல்புநிலை
+New window	புதிய சாளரம்
+Run as administrator	நிர்வாகியாக இயக்கு
+Close pane	பலகத்தை மூடு
+Search	தேடு
+Copy selection	தேர்வை நகலெடு
+Select All	அனைத்தையும் தேர்ந்தெடு
+Paste	ஒட்டு
+Split: side by side	பிரி: பக்கம் பக்கமாக
+Pane below	கீழே பலகம்
+Agent cockpit	முகவர் பலகை
+Previous command	முந்தைய கட்டளை
+Next command	அடுத்த கட்டளை
+Claude mode	Claude பயன்முறை
+BiDi mode	BiDi பயன்முறை
+Reset keyboard	விசைப்பலகையை மீட்டமை
+Rename tab	தாவலின் பெயரை மாற்று
+Type to all panes	எல்லாப் பலகங்களிலும் எழுது
+Zoom pane	பலகத்தைப் பெரிதாக்கு
+Equalize pane sizes	பலகங்களைச் சமமாக்கு
+Copy last output	கடைசி வெளியீட்டை நகலெடு
+Pause output	வெளியீட்டை நிறுத்திவை
+Open Quickly	விரைவாகத் திற
+Search all tabs	எல்லாத் தாவல்களிலும் தேடு
+New group	புதிய குழு
+Next group	அடுத்த குழு
+Previous group	முந்தைய குழு
+Copy mode	நகல் பயன்முறை
+Search regular expression	ஒழுங்குக் கோவையைத் தேடு
+Copy clean	வடிவமின்றி நகலெடு
+Export pane history	பலக வரலாற்றை ஏற்றுமதி செய்
+Export history with timestamps	நேரத்துடன் வரலாற்றை ஏற்றுமதி செய்
+Full screen	முழுத்திரை
+Clear scrollback	வரலாற்றை அழி
+Reset terminal modes	முனையப் பயன்முறைகளை மீட்டமை
+Duplicate tab	தாவலின் நகலை உருவாக்கு
+Move tab left	தாவலை இடப்புறம் நகர்த்து
+Move tab right	தாவலை வலப்புறம் நகர்த்து
+Hint jump	இணைப்பிற்குச் செல்
+Open links and files from a non-administrator window	இணைப்புகளையும் கோப்புகளையும் நிர்வாகி உரிமையற்ற சாளரத்திலிருந்து திறக்கவும்
+Scheme not allowed	அனுமதிக்கப்படாத திட்டம்
+Contains control characters	கட்டுப்பாட்டு எழுத்துகள் உள்ளன
+Link is over the limit	இணைப்பு மிக நீளமானது
+Empty link	வெற்று இணைப்பு
+File path not accepted	கோப்புப் பாதை ஏற்கப்படவில்லை
+Could not open the editor	திருத்தியைத் திறக்க முடியவில்லை
+File not found	கோப்பு கிடைக்கவில்லை
+File is not on a local disk	கோப்பு இந்தக் கணினியின் வட்டில் இல்லை
+Check the host	ஹோஸ்டைச் சரிபார்க்கவும்
+Check before opening	திறக்கும் முன் சரிபார்க்கவும்
+Link refused	இணைப்பு நிராகரிக்கப்பட்டது
+Enter opens · Esc closes	Enter திறக்கும் · Esc மூடும்
+Enter closes · Esc closes	Enter மூடும் · Esc மூடும்
+Run a Lua script	Lua ஸ்கிரிப்டை இயக்கு
+bytes	பைட்டுகள்
+invalid pattern	தவறான வடிவம்
+no matches	பொருத்தம் இல்லை
+Session file was corrupt; backed up and started fresh	அமர்வுக் கோப்பு சேதமடைந்திருந்தது; நகல் வைத்து புதிதாகத் தொடங்கப்பட்டது
+Unzoom pane	பலக அளவை மீட்டமை
+Stop typing to all panes	எல்லாப் பலகங்களிலும் எழுதுவதை நிறுத்து
+New tab with shell…	இந்த ஷெல்லுடன் புதிய தாவல்…
+default	இயல்புநிலை
+SSH identity	SSH அடையாளம்
+SSH identity…	SSH அடையாளம்…
+current	நடப்பு
+no key pairs in ~/.ssh	~/.ssh இல் விசை இணைகள் இல்லை
+Default identity (agent / config)	இயல்பு அடையாளம் (முகவர் / உள்ளமைவு)
+Open ~/.ssh/config — add a Host line	~/.ssh/config திற — Host வரியைச் சேர்க்கவும்
+Open config.json — the ssh_hosts list	config.json திற — ssh_hosts பட்டியல்
+Add a host now… — saved to config.json	இப்போதே ஹோஸ்டைச் சேர்… — config.json இல் சேமிக்கப்படும்
+Back to the folder name	கோப்புறைப் பெயருக்குத் திரும்பு
+Back to the group number	குழு எண்ணுக்குத் திரும்பு
+Move tab to a new group	தாவலைப் புதிய குழுவிற்கு நகர்த்து
+Rename group	குழுவின் பெயரை மாற்று
+Plugin	செருகுநிரல்
+Snippets	துணுக்குகள்
+Browse files (SFTP)	கோப்புகளை உலாவு (SFTP)
+Port forwards	போர்ட் அனுப்புதல்கள்
+A plugin wants to type text	ஒரு செருகுநிரல் உரை எழுத விரும்புகிறது
+Clipboard is empty — copy some text first	கிளிப்போர்டு காலியாக உள்ளது — முதலில் உரையை நகலெடுக்கவும்
+Pinned tab	பொருத்திய தாவல்
+Pinned command	பொருத்திய கட்டளை
+Insert Claude command — claude	Claude கட்டளையைச் செருகு — claude
+Continue Claude conversation — claude --continue	Claude உரையாடலைத் தொடர் — claude --continue
+Copy	நகலெடு
+The settings file changed a value the panel had edited, so the file's value is now in effect.	பலகத்தில் மாற்றிய மதிப்பை அமைப்புக் கோப்பு மாற்றியது; இப்போது கோப்பின் மதிப்பு நடைமுறையில் உள்ளது.
+Home	முகப்புக் கோப்புறை
+Transparency	ஒளிபுகும் தன்மை
+Transparency applies after restart	மறுதொடக்கத்திற்குப் பின் ஒளிபுகும் தன்மை பொருந்தும்
+Notifications on	அறிவிப்புகள் இயக்கத்தில்
+This is how a finished-command notification looks	முடிந்த கட்டளையின் அறிவிப்பு இப்படித் தோன்றும்
+No local folder to search	தேடுவதற்கு உள்ளகக் கோப்புறை இல்லை
+Open a pane in a folder first	முதலில் ஒரு கோப்புறையில் பலகத்தைத் திறக்கவும்
+Could not start the search	தேடலைத் தொடங்க முடியவில்லை
+No matches	பொருத்தம் இல்லை
+Searching…	தேடுகிறது…
+More matches — narrow the search	மேலும் பொருத்தங்கள் உள்ளன — தேடலைக் குறுக்கவும்
+Paste history	ஒட்டல் வரலாறு
+Paste transform	மாற்றி ஒட்டு
+Search project files	திட்டக் கோப்புகளில் தேடு
+Saved layouts	சேமித்த தளவமைப்புகள்
+Telnet connect…	Telnet இணைப்பு…
+Open folder	கோப்புறையைத் திற
+History	வரலாறு
+Save as	இப்படிச் சேமி
+Could not start the shell	ஷெல்லைத் தொடங்க முடியவில்லை
+Insert a snippet from the palette	தட்டிலிருந்து துணுக்கைச் செருகு
+Insert from paste history	ஒட்டல் வரலாற்றிலிருந்து செருகு
+Insert a command from the palette	தட்டிலிருந்து கட்டளையைச் செருகு
+Could not open a new window	புதிய சாளரத்தைத் திறக்க முடியவில்லை
+A shortcut needs Ctrl, Alt or an F key	குறுக்குவழிக்கு Ctrl, Alt அல்லது F விசை தேவை
+Settings are not saved from an administrator window.	நிர்வாகி சாளரத்திலிருந்து அமைப்புகள் சேமிக்கப்படாது.
+Could not save settings	அமைப்புகளைச் சேமிக்க முடியவில்லை
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json ஐச் சரிசெய்யவும். Bayan கடைசி சரியான அமைப்புகளை வைத்திருந்து, கோப்பு சரியானதும் மீண்டும் ஏற்றும்.
+Could not load settings	அமைப்புகளை ஏற்ற முடியவில்லை
+idle	செயலற்றது
+panes	பலகங்கள்
+No saved snippets	சேமித்த துணுக்குகள் இல்லை
+Add a snippet in config.json	config.json இல் துணுக்கைச் சேர்க்கவும்
+No paste history yet	இன்னும் ஒட்டல் வரலாறு இல்லை
+Paste some text first and it is remembered here	உரையை ஒட்டினால் அது இங்கே நினைவில் வைக்கப்படும்
+Paste transform failed	மாற்றம் தோல்வியடைந்தது
+No saved hosts	சேமித்த ஹோஸ்ட்கள் இல்லை
+Add a host in the SSH menu first	முதலில் SSH மெனுவில் ஹோஸ்டைச் சேர்க்கவும்
+That host name was rejected	அந்த ஹோஸ்ட் பெயர் நிராகரிக்கப்பட்டது
+The identity file is missing	அடையாளக் கோப்பு இல்லை
+…working	…இயங்குகிறது
+.. (up)	.. (மேலே)
+Refresh	புதுப்பி
+Upload file…	கோப்பைப் பதிவேற்று…
+No local folder known	உள்ளகக் கோப்புறை தெரியவில்லை
+Open a folder in the pane first	முதலில் பலகத்தில் கோப்புறையைத் திறக்கவும்
+That file name was rejected	அந்தக் கோப்புப் பெயர் நிராகரிக்கப்பட்டது
+That file does not exist	அந்தக் கோப்பு இல்லை
+Could not find the SFTP client	SFTP கிளையன்ட் கிடைக்கவில்லை
+The client comes from the system directory	கிளையன்ட் கணினிக் கோப்புறையிலிருந்து வருகிறது
+Timed out (30 s)	நேரம் முடிந்தது (30 வி)
+Could not start the SFTP run	SFTP ஐத் தொடங்க முடியவில்லை
+The connection failed	இணைப்பு தோல்வி
+SFTP failed	SFTP தோல்வி
+Downloaded	பதிவிறக்கப்பட்டது
+Uploaded	பதிவேற்றப்பட்டது
+That forward was rejected	அந்த அனுப்புதல் நிராகரிக்கப்பட்டது
+Could not find the OpenSSH client	OpenSSH கிளையன்ட் கிடைக்கவில்லை
+Could not start the forward	அனுப்புதலைத் தொடங்க முடியவில்லை
+Edit forwards in config.json	config.json இல் அனுப்புதல்களைத் திருத்தவும்
+Could not find the home folder	முகப்புக் கோப்புறை கிடைக்கவில்லை
+Could not create the SSH config file	SSH உள்ளமைவுக் கோப்பை உருவாக்க முடியவில்லை
+Could not locate the session file	அமர்வுக் கோப்பு கிடைக்கவில்லை
+Could not open the session file	அமர்வுக் கோப்பைத் திறக்க முடியவில்லை
+That identity path was rejected	அந்த அடையாளப் பாதை நிராகரிக்கப்பட்டது
+Could not start the connection	இணைப்பைத் தொடங்க முடியவில்லை
+No detached sessions	பிரிக்கப்பட்ட அமர்வுகள் இல்லை
+timeout	நேரம் முடிந்தது
+Could not save the session	அமர்வைச் சேமிக்க முடியவில்லை
+Command finished	கட்டளை முடிந்தது
+Bayan — test notification (M19)	Bayan — சோதனை அறிவிப்பு (M19)
+Session	அமர்வு
+Allow clipboard read?	கிளிப்போர்டைப் படிக்க அனுமதிக்கவா?
+History saved	வரலாறு சேமிக்கப்பட்டது
+Could not export history	வரலாற்றை ஏற்றுமதி செய்ய முடியவில்லை
+Send clipboard text to this pane once; it may reach a remote host.	கிளிப்போர்டு உரையை இந்தப் பலகத்திற்கு ஒருமுறை அனுப்பு; அது தொலை ஹோஸ்டை அடையக்கூடும்.
+Clipboard too large	கிளிப்போர்டு மிகப் பெரியது
+Limit is 64 KiB; nothing was sent.	வரம்பு 64 KiB; எதுவும் அனுப்பப்படவில்லை.
+ — scroll to the end	 — இறுதிவரை உருட்டவும்
+Could not approve the script	ஸ்கிரிப்டை அனுமதிக்க முடியவில்லை
+Lua did not run	Lua இயங்கவில்லை
+The connection dropped	இணைப்பு துண்டிக்கப்பட்டது
+Delete	நீக்கு
+Save current layout…	நடப்புத் தளவமைப்பைச் சேமி…
+Edit before sending	அனுப்பும் முன் திருத்து
+Enter send · Esc back · Shift+Enter new line	Enter அனுப்பு · Esc பின்செல் · Shift+Enter புதிய வரி
+Run this Lua script?	இந்த Lua ஸ்கிரிப்டை இயக்கவா?
+Reconnect SSH?	SSH ஐ மீண்டும் இணைக்கவா?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter உறுதிசெய் · Esc ரத்துசெய் · Ctrl+E திருத்து
+Bayan — trigger	Bayan — தூண்டி
+Forward ended	அனுப்புதல் முடிந்தது
+Could not send input	உள்ளீட்டை அனுப்ப முடியவில்லை
+Bayan — alert	Bayan — எச்சரிக்கை
+Reconnecting	மீண்டும் இணைக்கிறது
+No editor under Program Files	Program Files இல் திருத்தி இல்லை
+Bayan could not run	Bayan ஐ இயக்க முடியவில்லை
+Control API	கட்டுப்பாட்டு API (Control API)
+Detach session	அமர்வைப் பிரி
+Reconnect	மீண்டும் இணை
+End session	அமர்வை முடி
+Base64 encode	Base64 ஆக குறியாக்கு
+Base64 decode	Base64 ஐக் குறிநீக்கு
+PowerShell single-quote	PowerShell ஒற்றை மேற்கோள்கள்
+POSIX single-quote	POSIX ஒற்றை மேற்கோள்கள்
+JSON string escape	JSON சரமாக மாற்று
+Invalid Base64 text	தவறான Base64 உரை
+The decoded bytes are not UTF-8 text	குறிநீக்கிய பைட்டுகள் UTF-8 உரை அல்ல
+Appearance	தோற்றம்
+Behavior	செயல்பாடு
+Notifications	அறிவிப்புகள்
+System	கணினி
+Theme	தீம்
+Font	எழுத்துரு
+Font size	எழுத்துரு அளவு
+Arabic font	அரபு எழுத்துரு
+Cursor	கர்சர்
+Cursor blink	கர்சர் சிமிட்டல்
+Scrollback (new tabs)	வரலாறு (புதிய தாவல்கள்)
+Padding	உள் ஓரம்
+Window opacity	சாளர ஒளிபுகாமை
+Copy on select	தேர்ந்தெடுத்ததும் நகலெடு
+Ligatures	கூட்டெழுத்துகள்
+Bell	மணி
+Notify when commands finish	கட்டளைகள் முடிந்ததும் அறிவி
+Shell (new tabs)	ஷெல் (புதிய தாவல்கள்)
+Hide the bar with one tab	ஒரே தாவல் என்றால் பட்டியை மறை
+Confirm close while a command runs	கட்டளை இயங்கும்போது மூட உறுதிகேள்
+Scroll speed	உருட்டும் வேகம்
+Trim trailing space on copy	நகலெடுக்கும்போது இறுதி இடைவெளிகளை நீக்கு
+Large-paste warn limit	ஒட்டல் எச்சரிக்கை வரம்பு
+New tab position	புதிய தாவலின் இடம்
+Startup mode	தொடக்கப் பயன்முறை
+Always on top	எப்போதும் மேலே
+Dim inactive panes	செயலற்ற பலகங்களை மங்கலாக்கு
+Cursor thickness	கர்சர் தடிமன்
+Cursor color	கர்சர் நிறம்
+Unfocused cursor	கவனமற்ற கர்சர்
+Pane border thickness	பலக எல்லைத் தடிமன்
+Startup directory	தொடக்கக் கோப்புறை
+Middle-click paste	நடு கிளிக்கில் ஒட்டு
+Hide mouse while typing	எழுதும்போது சுட்டியை மறை
+Bold as bright	ஒளிர் நிறங்களில் தடித்த எழுத்து
+Minimum contrast	குறைந்தபட்ச மாறுபாடு
+Alt-screen scroll	மாற்றுத் திரையில் உருட்டல்
+Focus follows mouse	கவனம் சுட்டியைத் தொடரும்
+Startup columns	தொடக்கத்தில் நெடுவரிசைகள்
+Startup rows	தொடக்கத்தில் வரிசைகள்
+Tab title	தாவல் தலைப்பு
+Line height	வரி உயரம்
+Bold weight	தடித்த எழுத்தின் தடிமன்
+Digit shaping	இலக்க வடிவம்
+System theme	கணினி தீம்
+No results · Esc close	முடிவுகள் இல்லை · Esc மூடு
+End	இறுதியில்
+After current	நடப்பிற்குப் பின்
+Normal	இயல்பு
+Maximized	பெரிதாக்கியது
+Fullscreen	முழுத்திரை
+None	ஏதுமில்லை
+Hollow	வெற்று
+Folder	கோப்புறை
+Command	கட்டளை
+Shell	ஷெல்
+Arabic	அரபு
+Context	சூழல்
+Shortcuts	குறுக்குவழிகள்
+Search settings…	அமைப்புகளைத் தேடு…
+Silent	அமைதி
+Sound	ஒலி
+Alert	எச்சரிக்கை
+Click to change · Esc closes	மாற்ற கிளிக் செய்யவும் · Esc மூடும்
+Search…	தேடு…
+Press the new shortcut…	புதிய குறுக்குவழியை அழுத்தவும்…
+Enter change · Delete default · Esc close	Enter மாற்று · Delete இயல்புநிலை · Esc மூடு
+Command palette	கட்டளைத் தட்டு
+Search for a command or shell…	கட்டளை அல்லது ஷெல்லைத் தேடவும்…
+Prompt style — live preview	ப்ராம்ப்ட் பாணி — நேரடி முன்னோட்டம்
+(could not render)	(காட்ட முடியவில்லை)
+Enter apply · ↑↓ move · Esc close	Enter பயன்படுத்து · ↑↓ நகர்த்து · Esc மூடு
+Closing stops the running commands.	மூடினால் இயங்கும் கட்டளைகள் நின்றுவிடும்.
+Close · Enter	மூடு · Enter
+Keep · Esc	வைத்திரு · Esc
+Enter or Esc closes	Enter அல்லது Esc மூடும்
+Enter confirm   ·   Esc cancel	Enter உறுதிசெய்   ·   Esc ரத்துசெய்
+Tabs	தாவல்கள்
+Pane	பலகம்
+Menu	மெனு
+New output	புதிய வெளியீடு
+Confirm paste	ஒட்டுவதை உறுதிசெய்
+Command failed	கட்டளை தோல்வி
+Command ended	கட்டளை முடிந்தது
+Long output; review the document to read it	நீண்ட வெளியீடு; ஆவணத்தில் படிக்கவும்
+PowerShell (fast)	PowerShell (விரைவு)
+Open SSH	SSH திற
+Contains Enter	Enter உள்ளது
+Contains Enter and control characters	Enter மற்றும் கட்டுப்பாட்டு எழுத்துகள் உள்ளன
+Text is over the limit	உரை வரம்பை மீறுகிறது
+Not at the prompt	ப்ராம்ப்டில் இல்லை
+A full-screen program is running	முழுத்திரை நிரல் இயங்குகிறது
+Dark	இருள்
+Light	ஒளி
+Alert from the program	நிரலின் எச்சரிக்கை
+Green	பச்சை
+Cyan	சியான்
+Red	சிவப்பு
+Yellow	மஞ்சள்
+Magenta	மெஜந்தா
+Orange	ஆரஞ்சு
+White	வெள்ளை
+BiDi mode: {which}	BiDi பயன்முறை: {which}
+Add “{token}” and connect	“{token}” ஐச் சேர்த்து இணை
+Telnet to {token}	{token} க்கு Telnet
+Upload “{path}”	“{path}” ஐப் பதிவேற்று
+Name the tab “{name}”	தாவலுக்கு “{name}” எனப் பெயரிடு
+Name the group “{name}”	குழுவிற்கு “{name}” எனப் பெயரிடு
+Move tab to “{label}”	தாவலை “{label}” க்கு நகர்த்து
+ — goes to {n} panes	 — {n} பலகங்களுக்குச் செல்லும்
+“{name}” already uses this shortcut	“{name}” ஏற்கனவே இந்தக் குறுக்குவழியைப் பயன்படுத்துகிறது
+{n} results · Enter run · ↑↓ move · Esc close	{n} முடிவுகள் · Enter இயக்கு · ↑↓ நகர்த்து · Esc மூடு
+Paste {lines} ({chars})?	{lines} வரிகளை ({chars} எழுத்துகள்) ஒட்டவா?
+Pane {n}	பலகம் {n}
+“{cmd}” is still running — close the pane?	“{cmd}” இன்னும் இயங்குகிறது — பலகத்தை மூடவா?
+{n} command(s) still running — close the tab?	{n} கட்டளைகள் இன்னும் இயங்குகின்றன — தாவலை மூடவா?
+{n} command(s) still running — close Bayan?	{n} கட்டளைகள் இன்னும் இயங்குகின்றன — Bayan ஐ மூடவா?
+exit code {n}	வெளியேறு குறியீடு {n}
+no exit code	வெளியேறு குறியீடு இல்லை
+… {n} earlier lines	… முந்தைய {n} வரிகள்
+The file changed and needs approval again.	கோப்பு மாறிவிட்டது; மீண்டும் அனுமதி தேவை.
+Lua scripts and plugins are off because this window runs as administrator.	இந்தச் சாளரம் நிர்வாகியாக இயங்குவதால் Lua ஸ்கிரிப்டுகளும் செருகுநிரல்களும் முடக்கப்பட்டுள்ளன.
+The script went over its time or instruction limit.	ஸ்கிரிப்ட் நேர அல்லது கட்டளை வரம்பை மீறியது.
+The script went over its memory limit.	ஸ்கிரிப்ட் நினைவக வரம்பை மீறியது.
+The script has a syntax error.	ஸ்கிரிப்டில் தொடரியல் பிழை உள்ளது.
+A symbolic link will not be run.	குறியீட்டு இணைப்பு இயக்கப்படாது.
+The script could not run. Details are in lua.log.	ஸ்கிரிப்டை இயக்க முடியவில்லை. விவரங்கள் lua.log இல் உள்ளன.
+Open Bayan here	Bayan ஐ இங்கே திற
+More commands…	மேலும் கட்டளைகள்…
+Open the session file	அமர்வுக் கோப்பைத் திற
+More settings	மேலும் அமைப்புகள்
+Fewer settings	குறைவான அமைப்புகள்
+All tabs	அனைத்துத் தாவல்கள்
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan க்கு வரவேற்கிறோம். மெனுவிற்கு வலது கிளிக் · அனைத்துக் கட்டளைகளுக்கும் Ctrl+Shift+P · அமைப்புகளுக்கு ⚙

@@ -28,7 +28,7 @@ pub const WM_LBUTTONUP: u32 = 0x0202;
 const TRAY_UID: u32 = 1;
 
 fn has_arabic(s: &str) -> bool {
-    s.chars().any(crate::render::is_arabic)
+    s.chars().any(crate::render::is_rtl)
 }
 
 /// The balloon/toast text renderer lays runs out in LOGICAL order,
@@ -153,6 +153,8 @@ mod tests {
         assert_eq!(visual_order("إشعار تجريبي (M19)"), "(M19) تجريبي إشعار");
         // pure LTR passes through — reversing "cargo build" would wrong it
         assert_eq!(visual_order("cargo build"), "cargo build");
+        // Hebrew reads the same way
+        assert_eq!(visual_order("הפקודה הסתיימה"), "הסתיימה הפקודה");
         // and the reversal is an involution on the Arabic strings we send
         assert_eq!(visual_order(&visual_order("اكتمل الأمر")), "اكتمل الأمر");
     }

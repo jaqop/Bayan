@@ -1,0 +1,353 @@
+# English<TAB>fr. One line per string; see src/lang.rs.
+off	désactivé
+alt screen	écran alternatif
+full	complet
+scrollback for new panes	historique des nouveaux volets
+shell for new tabs	shell des nouveaux onglets
+restore tabs on next launch	restaurer les onglets au prochain lancement
+plugins after restart	plugins après redémarrage
+kitty keyboard protocol for new panes	protocole clavier kitty pour les nouveaux volets
+Takes effect later:	Prend effet plus tard :
+Could not read settings; keeping the last good ones	Paramètres illisibles ; les derniers valides sont conservés
+Copy mode: v select · y copy · Esc exit	Mode copie : v sélectionner · y copier · Esc quitter
+Administrator	Administrateur
+Administrator window	Fenêtre administrateur
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Les plugins, la session enregistrée, le thème d'invite, ainsi que le shell et l'éditeur configurés ne sont pas utilisés. Le sélecteur d'invite n'est pas disponible.
+The prompt picker is not available in an administrator window.	Le sélecteur d'invite n'est pas disponible dans une fenêtre administrateur.
+Group	Groupe
+Minimize	Réduire
+Maximize	Agrandir
+Close	Fermer
+Previous tab	Onglet précédent
+Next tab	Onglet suivant
+New tab	Nouvel onglet
+Shell menu	Menu des shells
+Settings	Paramètres
+Auto	Auto
+Default	Par défaut
+New window	Nouvelle fenêtre
+Run as administrator	Exécuter en tant qu'administrateur
+Close pane	Fermer le volet
+Search	Rechercher
+Copy selection	Copier la sélection
+Select All	Tout sélectionner
+Paste	Coller
+Split: side by side	Diviser : côte à côte
+Pane below	Volet en dessous
+Agent cockpit	Tableau des agents
+Previous command	Commande précédente
+Next command	Commande suivante
+Claude mode	Mode Claude
+BiDi mode	Mode BiDi
+Reset keyboard	Réinitialiser le clavier
+Rename tab	Renommer l'onglet
+Type to all panes	Écrire dans tous les volets
+Zoom pane	Agrandir le volet
+Equalize pane sizes	Égaliser les volets
+Copy last output	Copier la dernière sortie
+Pause output	Suspendre la sortie
+Open Quickly	Ouverture rapide
+Search all tabs	Rechercher dans tous les onglets
+New group	Nouveau groupe
+Next group	Groupe suivant
+Previous group	Groupe précédent
+Copy mode	Mode copie
+Search regular expression	Rechercher une expression régulière
+Copy clean	Copier sans mise en forme
+Export pane history	Exporter l'historique du volet
+Export history with timestamps	Exporter l'historique avec les heures
+Full screen	Plein écran
+Clear scrollback	Effacer l'historique
+Reset terminal modes	Réinitialiser les modes du terminal
+Duplicate tab	Dupliquer l'onglet
+Move tab left	Déplacer l'onglet à gauche
+Move tab right	Déplacer l'onglet à droite
+Hint jump	Aller à un lien
+Open links and files from a non-administrator window	Ouvrez les liens et fichiers depuis une fenêtre non administrateur
+Scheme not allowed	Schéma non autorisé
+Contains control characters	Contient des caractères de contrôle
+Link is over the limit	Lien trop long
+Empty link	Lien vide
+File path not accepted	Chemin de fichier refusé
+Could not open the editor	Impossible d'ouvrir l'éditeur
+File not found	Fichier introuvable
+File is not on a local disk	Le fichier n'est pas sur un disque local
+Check the host	Vérifiez l'hôte
+Check before opening	Vérifiez avant d'ouvrir
+Link refused	Lien refusé
+Enter opens · Esc closes	Enter ouvre · Esc ferme
+Enter closes · Esc closes	Enter ferme · Esc ferme
+Run a Lua script	Exécuter un script Lua
+bytes	octets
+invalid pattern	motif non valide
+no matches	aucun résultat
+Session file was corrupt; backed up and started fresh	Fichier de session endommagé ; sauvegardé, nouveau départ
+Unzoom pane	Rétablir la taille du volet
+Stop typing to all panes	Ne plus écrire dans tous les volets
+New tab with shell…	Nouvel onglet avec un shell…
+default	par défaut
+SSH identity	Identité SSH
+SSH identity…	Identité SSH…
+current	actuelle
+no key pairs in ~/.ssh	aucune paire de clés dans ~/.ssh
+Default identity (agent / config)	Identité par défaut (agent / config)
+Open ~/.ssh/config — add a Host line	Ouvrir ~/.ssh/config — ajoutez une ligne Host
+Open config.json — the ssh_hosts list	Ouvrir config.json — la liste ssh_hosts
+Add a host now… — saved to config.json	Ajouter un hôte maintenant… — enregistré dans config.json
+Back to the folder name	Revenir au nom du dossier
+Back to the group number	Revenir au numéro du groupe
+Move tab to a new group	Déplacer l'onglet vers un nouveau groupe
+Rename group	Renommer le groupe
+Plugin	Plugin
+Snippets	Extraits
+Browse files (SFTP)	Parcourir les fichiers (SFTP)
+Port forwards	Redirections de ports
+A plugin wants to type text	Un plugin veut saisir du texte
+Clipboard is empty — copy some text first	Presse-papiers vide — copiez d'abord du texte
+Pinned tab	Onglet épinglé
+Pinned command	Commande épinglée
+Insert Claude command — claude	Insérer la commande Claude — claude
+Continue Claude conversation — claude --continue	Continuer la conversation Claude — claude --continue
+Copy	Copier
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Le fichier de paramètres a changé une valeur modifiée dans le panneau ; la valeur du fichier s'applique.
+Home	Dossier personnel
+Transparency	Transparence
+Transparency applies after restart	La transparence s'applique après redémarrage
+Notifications on	Notifications activées
+This is how a finished-command notification looks	Voici à quoi ressemble la notification de fin de commande
+No local folder to search	Aucun dossier local où chercher
+Open a pane in a folder first	Ouvrez d'abord un volet dans un dossier
+Could not start the search	Impossible de lancer la recherche
+No matches	Aucun résultat
+Searching…	Recherche…
+More matches — narrow the search	D'autres résultats — précisez la recherche
+Paste history	Historique de collage
+Paste transform	Transformer et coller
+Search project files	Rechercher dans les fichiers du projet
+Saved layouts	Dispositions enregistrées
+Telnet connect…	Connexion Telnet…
+Open folder	Ouvrir le dossier
+History	Historique
+Save as	Enregistrer sous
+Could not start the shell	Impossible de démarrer le shell
+Insert a snippet from the palette	Insérer un extrait depuis la palette
+Insert from paste history	Insérer depuis l'historique de collage
+Insert a command from the palette	Insérer une commande depuis la palette
+Could not open a new window	Impossible d'ouvrir une nouvelle fenêtre
+A shortcut needs Ctrl, Alt or an F key	Un raccourci exige Ctrl, Alt ou une touche F
+Settings are not saved from an administrator window.	Les paramètres ne sont pas enregistrés depuis une fenêtre administrateur.
+Could not save settings	Impossible d'enregistrer les paramètres
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Corrigez config.json. Bayan garde les derniers paramètres valides et rechargera le fichier une fois corrigé.
+Could not load settings	Impossible de charger les paramètres
+idle	inactif
+panes	volets
+No saved snippets	Aucun extrait enregistré
+Add a snippet in config.json	Ajoutez un extrait dans config.json
+No paste history yet	Aucun historique de collage
+Paste some text first and it is remembered here	Collez d'abord du texte : il sera conservé ici
+Paste transform failed	Échec de la transformation
+No saved hosts	Aucun hôte enregistré
+Add a host in the SSH menu first	Ajoutez d'abord un hôte dans le menu SSH
+That host name was rejected	Ce nom d'hôte a été refusé
+The identity file is missing	Le fichier d'identité est absent
+…working	…en cours
+.. (up)	.. (dossier parent)
+Refresh	Actualiser
+Upload file…	Envoyer un fichier…
+No local folder known	Aucun dossier local connu
+Open a folder in the pane first	Ouvrez d'abord un dossier dans le volet
+That file name was rejected	Ce nom de fichier a été refusé
+That file does not exist	Ce fichier n'existe pas
+Could not find the SFTP client	Client SFTP introuvable
+The client comes from the system directory	Le client provient du dossier système
+Timed out (30 s)	Délai dépassé (30 s)
+Could not start the SFTP run	Impossible de lancer SFTP
+The connection failed	La connexion a échoué
+SFTP failed	Échec de SFTP
+Downloaded	Téléchargé
+Uploaded	Envoyé
+That forward was rejected	Cette redirection a été refusée
+Could not find the OpenSSH client	Client OpenSSH introuvable
+Could not start the forward	Impossible de lancer la redirection
+Edit forwards in config.json	Modifiez les redirections dans config.json
+Could not find the home folder	Dossier personnel introuvable
+Could not create the SSH config file	Impossible de créer le fichier de configuration SSH
+Could not locate the session file	Fichier de session introuvable
+Could not open the session file	Impossible d'ouvrir le fichier de session
+That identity path was rejected	Ce chemin d'identité a été refusé
+Could not start the connection	Impossible d'établir la connexion
+No detached sessions	Aucune session détachée
+timeout	délai dépassé
+Could not save the session	Impossible d'enregistrer la session
+Command finished	Commande terminée
+Bayan — test notification (M19)	Bayan — notification de test (M19)
+Session	Session
+Allow clipboard read?	Autoriser la lecture du presse-papiers ?
+History saved	Historique enregistré
+Could not export history	Impossible d'exporter l'historique
+Send clipboard text to this pane once; it may reach a remote host.	Envoyer une fois le texte du presse-papiers à ce volet ; il peut atteindre un hôte distant.
+Clipboard too large	Presse-papiers trop volumineux
+Limit is 64 KiB; nothing was sent.	La limite est de 64 Kio ; rien n'a été envoyé.
+ — scroll to the end	 — faites défiler jusqu'à la fin
+Could not approve the script	Impossible d'approuver le script
+Lua did not run	Lua ne s'est pas exécuté
+The connection dropped	La connexion a été coupée
+Delete	Supprimer
+Save current layout…	Enregistrer la disposition actuelle…
+Edit before sending	Modifier avant l'envoi
+Enter send · Esc back · Shift+Enter new line	Enter envoyer · Esc retour · Shift+Enter nouvelle ligne
+Run this Lua script?	Exécuter ce script Lua ?
+Reconnect SSH?	Reconnecter SSH ?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter confirmer · Esc annuler · Ctrl+E modifier
+Bayan — trigger	Bayan — déclencheur
+Forward ended	Redirection terminée
+Could not send input	Impossible d'envoyer la saisie
+Bayan — alert	Bayan — alerte
+Reconnecting	Reconnexion
+No editor under Program Files	Aucun éditeur dans Program Files
+Bayan could not run	Bayan n'a pas pu démarrer
+Control API	API de contrôle (Control API)
+Detach session	Détacher la session
+Reconnect	Reconnecter
+End session	Terminer la session
+Base64 encode	Encoder en Base64
+Base64 decode	Décoder le Base64
+PowerShell single-quote	Guillemets simples PowerShell
+POSIX single-quote	Guillemets simples POSIX
+JSON string escape	Échapper en chaîne JSON
+Invalid Base64 text	Texte Base64 non valide
+The decoded bytes are not UTF-8 text	Les octets décodés ne sont pas du texte UTF-8
+Appearance	Apparence
+Behavior	Comportement
+Notifications	Notifications
+System	Système
+Theme	Thème
+Font	Police
+Font size	Taille de police
+Arabic font	Police arabe
+Cursor	Curseur
+Cursor blink	Clignotement du curseur
+Scrollback (new tabs)	Historique (nouveaux onglets)
+Padding	Marges
+Window opacity	Opacité de la fenêtre
+Copy on select	Copier à la sélection
+Ligatures	Ligatures
+Bell	Sonnerie
+Notify when commands finish	Notifier la fin des commandes
+Shell (new tabs)	Shell (nouveaux onglets)
+Hide the bar with one tab	Masquer la barre s'il y a un seul onglet
+Confirm close while a command runs	Confirmer si une commande est en cours
+Scroll speed	Vitesse de défilement
+Trim trailing space on copy	Supprimer les espaces finaux à la copie
+Large-paste warn limit	Seuil d'alerte de collage
+New tab position	Position du nouvel onglet
+Startup mode	Au démarrage
+Always on top	Toujours au premier plan
+Dim inactive panes	Assombrir les volets inactifs
+Cursor thickness	Épaisseur du curseur
+Cursor color	Couleur du curseur
+Unfocused cursor	Curseur sans focus
+Pane border thickness	Épaisseur des bordures
+Startup directory	Dossier de départ
+Middle-click paste	Coller au clic du milieu
+Hide mouse while typing	Masquer la souris pendant la saisie
+Bold as bright	Gras en couleurs vives
+Minimum contrast	Contraste minimal
+Alt-screen scroll	Défilement en écran alternatif
+Focus follows mouse	Le focus suit la souris
+Startup columns	Colonnes au démarrage
+Startup rows	Lignes au démarrage
+Tab title	Titre de l'onglet
+Line height	Hauteur de ligne
+Bold weight	Graisse du gras
+Digit shaping	Forme des chiffres
+System theme	Thème du système
+No results · Esc close	Aucun résultat · Esc fermer
+End	À la fin
+After current	Après l'actuel
+Normal	Normal
+Maximized	Agrandi
+Fullscreen	Plein écran
+None	Aucun
+Hollow	Creux
+Folder	Dossier
+Command	Commande
+Shell	Shell
+Arabic	Arabe
+Context	Contexte
+Shortcuts	Raccourcis
+Search settings…	Rechercher un paramètre…
+Silent	Muet
+Sound	Son
+Alert	Alerte
+Click to change · Esc closes	Cliquez pour modifier · Esc ferme
+Search…	Rechercher…
+Press the new shortcut…	Appuyez sur le nouveau raccourci…
+Enter change · Delete default · Esc close	Enter modifier · Suppr par défaut · Esc fermer
+Command palette	Palette de commandes
+Search for a command or shell…	Rechercher une commande ou un shell…
+Prompt style — live preview	Style de l'invite — aperçu en direct
+(could not render)	(rendu impossible)
+Enter apply · ↑↓ move · Esc close	Enter appliquer · ↑↓ déplacer · Esc fermer
+Closing stops the running commands.	La fermeture arrête les commandes en cours.
+Close · Enter	Fermer · Enter
+Keep · Esc	Garder · Esc
+Enter or Esc closes	Enter ou Esc ferme
+Enter confirm   ·   Esc cancel	Enter confirmer   ·   Esc annuler
+Tabs	Onglets
+Pane	Volet
+Menu	Menu
+New output	Nouvelle sortie
+Confirm paste	Confirmer le collage
+Command failed	Échec de la commande
+Command ended	Commande terminée
+Long output; review the document to read it	Sortie longue ; consultez le document pour la lire
+PowerShell (fast)	PowerShell (rapide)
+Open SSH	Ouvrir SSH
+Contains Enter	Contient Enter
+Contains Enter and control characters	Contient Enter et des caractères de contrôle
+Text is over the limit	Texte trop long
+Not at the prompt	Pas à l'invite de commande
+A full-screen program is running	Un programme en plein écran est actif
+Dark	Sombre
+Light	Clair
+Alert from the program	Alerte du programme
+Green	Vert
+Cyan	Cyan
+Red	Rouge
+Yellow	Jaune
+Magenta	Magenta
+Orange	Orange
+White	Blanc
+BiDi mode: {which}	Mode BiDi : {which}
+Add “{token}” and connect	Ajouter « {token} » et se connecter
+Telnet to {token}	Telnet vers {token}
+Upload “{path}”	Envoyer « {path} »
+Name the tab “{name}”	Nommer l'onglet « {name} »
+Name the group “{name}”	Nommer le groupe « {name} »
+Move tab to “{label}”	Déplacer l'onglet vers « {label} »
+ — goes to {n} panes	 — envoyé à {n} volets
+“{name}” already uses this shortcut	« {name} » utilise déjà ce raccourci
+{n} results · Enter run · ↑↓ move · Esc close	{n} résultats · Enter exécuter · ↑↓ déplacer · Esc fermer
+Paste {lines} ({chars})?	Coller {lines} lignes ({chars} caractères) ?
+Pane {n}	Volet {n}
+“{cmd}” is still running — close the pane?	« {cmd} » est en cours — fermer le volet ?
+{n} command(s) still running — close the tab?	{n} commande(s) en cours — fermer l'onglet ?
+{n} command(s) still running — close Bayan?	{n} commande(s) en cours — fermer Bayan ?
+exit code {n}	code de sortie {n}
+no exit code	aucun code de sortie
+… {n} earlier lines	… {n} lignes précédentes
+The file changed and needs approval again.	Le fichier a changé et doit être approuvé à nouveau.
+Lua scripts and plugins are off because this window runs as administrator.	Les scripts et plugins Lua sont désactivés car cette fenêtre est en mode administrateur.
+The script went over its time or instruction limit.	Le script a dépassé sa limite de temps ou d'instructions.
+The script went over its memory limit.	Le script a dépassé sa limite de mémoire.
+The script has a syntax error.	Le script contient une erreur de syntaxe.
+A symbolic link will not be run.	Un lien symbolique ne sera pas exécuté.
+The script could not run. Details are in lua.log.	Le script n'a pas pu s'exécuter. Détails dans lua.log.
+Open Bayan here	Ouvrir Bayan ici
+More commands…	Autres commandes…
+Open the session file	Ouvrir le fichier de session
+More settings	Plus de paramètres
+Fewer settings	Moins de paramètres
+All tabs	Tous les onglets
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bienvenue dans Bayan. Clic droit pour le menu · Ctrl+Shift+P pour toutes les commandes · ⚙ pour les paramètres

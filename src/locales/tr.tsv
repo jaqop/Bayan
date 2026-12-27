@@ -1,0 +1,353 @@
+# English<TAB>tr. One line per string; see src/lang.rs.
+off	kapalı
+alt screen	alternatif ekran
+full	tam
+scrollback for new panes	yeni bölmelerin geçmişi
+shell for new tabs	yeni sekmelerin kabuğu
+restore tabs on next launch	sonraki açılışta sekmeleri geri yükleme
+plugins after restart	yeniden başlatınca eklentiler
+kitty keyboard protocol for new panes	yeni bölmeler için kitty klavye protokolü
+Takes effect later:	Daha sonra geçerli olacak:
+Could not read settings; keeping the last good ones	Ayarlar okunamadı; son geçerli ayarlar kullanılıyor
+Copy mode: v select · y copy · Esc exit	Kopyalama modu: v seç · y kopyala · Esc çık
+Administrator	Yönetici
+Administrator window	Yönetici penceresi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Eklentiler, kayıtlı oturum, istem teması ile ayarlanmış kabuk ve düzenleyici kullanılmaz. İstem seçici kullanılamaz.
+The prompt picker is not available in an administrator window.	İstem seçici yönetici penceresinde kullanılamaz.
+Group	Grup
+Minimize	Simge durumuna küçült
+Maximize	Ekranı kapla
+Close	Kapat
+Previous tab	Önceki sekme
+Next tab	Sonraki sekme
+New tab	Yeni sekme
+Shell menu	Kabuk menüsü
+Settings	Ayarlar
+Auto	Otomatik
+Default	Varsayılan
+New window	Yeni pencere
+Run as administrator	Yönetici olarak çalıştır
+Close pane	Bölmeyi kapat
+Search	Ara
+Copy selection	Seçimi kopyala
+Select All	Tümünü seç
+Paste	Yapıştır
+Split: side by side	Böl: yan yana
+Pane below	Alta bölme
+Agent cockpit	Aracı panosu
+Previous command	Önceki komut
+Next command	Sonraki komut
+Claude mode	Claude modu
+BiDi mode	BiDi modu
+Reset keyboard	Klavyeyi sıfırla
+Rename tab	Sekmeyi yeniden adlandır
+Type to all panes	Tüm bölmelere yaz
+Zoom pane	Bölmeyi büyüt
+Equalize pane sizes	Bölme boyutlarını eşitle
+Copy last output	Son çıktıyı kopyala
+Pause output	Çıktıyı duraklat
+Open Quickly	Hızlı aç
+Search all tabs	Tüm sekmelerde ara
+New group	Yeni grup
+Next group	Sonraki grup
+Previous group	Önceki grup
+Copy mode	Kopyalama modu
+Search regular expression	Düzenli ifade ara
+Copy clean	Temiz kopyala
+Export pane history	Bölme geçmişini dışa aktar
+Export history with timestamps	Geçmişi saatleriyle dışa aktar
+Full screen	Tam ekran
+Clear scrollback	Geçmişi temizle
+Reset terminal modes	Terminal modlarını sıfırla
+Duplicate tab	Sekmeyi çoğalt
+Move tab left	Sekmeyi sola taşı
+Move tab right	Sekmeyi sağa taşı
+Hint jump	Bağlantıya atla
+Open links and files from a non-administrator window	Bağlantıları ve dosyaları yönetici olmayan bir pencereden açın
+Scheme not allowed	İzin verilmeyen şema
+Contains control characters	Denetim karakterleri içeriyor
+Link is over the limit	Bağlantı çok uzun
+Empty link	Boş bağlantı
+File path not accepted	Dosya yolu kabul edilmedi
+Could not open the editor	Düzenleyici açılamadı
+File not found	Dosya bulunamadı
+File is not on a local disk	Dosya yerel bir diskte değil
+Check the host	Ana bilgisayarı kontrol edin
+Check before opening	Açmadan önce kontrol edin
+Link refused	Bağlantı reddedildi
+Enter opens · Esc closes	Enter açar · Esc kapatır
+Enter closes · Esc closes	Enter kapatır · Esc kapatır
+Run a Lua script	Lua betiği çalıştır
+bytes	bayt
+invalid pattern	geçersiz desen
+no matches	eşleşme yok
+Session file was corrupt; backed up and started fresh	Oturum dosyası bozuktu; yedeklendi ve baştan başlandı
+Unzoom pane	Bölmeyi eski boyutuna getir
+Stop typing to all panes	Tüm bölmelere yazmayı durdur
+New tab with shell…	Kabuk seçerek yeni sekme…
+default	varsayılan
+SSH identity	SSH kimliği
+SSH identity…	SSH kimliği…
+current	geçerli
+no key pairs in ~/.ssh	~/.ssh içinde anahtar çifti yok
+Default identity (agent / config)	Varsayılan kimlik (aracı / yapılandırma)
+Open ~/.ssh/config — add a Host line	~/.ssh/config dosyasını aç — bir Host satırı ekleyin
+Open config.json — the ssh_hosts list	config.json dosyasını aç — ssh_hosts listesi
+Add a host now… — saved to config.json	Şimdi ana bilgisayar ekle… — config.json dosyasına kaydedilir
+Back to the folder name	Klasör adına dön
+Back to the group number	Grup numarasına dön
+Move tab to a new group	Sekmeyi yeni bir gruba taşı
+Rename group	Grubu yeniden adlandır
+Plugin	Eklenti
+Snippets	Parçacıklar
+Browse files (SFTP)	Dosyalara göz at (SFTP)
+Port forwards	Bağlantı noktası yönlendirmeleri
+A plugin wants to type text	Bir eklenti metin yazmak istiyor
+Clipboard is empty — copy some text first	Pano boş — önce bir metin kopyalayın
+Pinned tab	Sabitlenmiş sekme
+Pinned command	Sabitlenmiş komut
+Insert Claude command — claude	Claude komutunu ekle — claude
+Continue Claude conversation — claude --continue	Claude konuşmasını sürdür — claude --continue
+Copy	Kopyala
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Ayar dosyası, panelde düzenlenen bir değeri değiştirdi; artık dosyadaki değer geçerli.
+Home	Ana klasör
+Transparency	Saydamlık
+Transparency applies after restart	Saydamlık yeniden başlatınca uygulanır
+Notifications on	Bildirimler açık
+This is how a finished-command notification looks	Tamamlanan komut bildirimi böyle görünür
+No local folder to search	Aranacak yerel klasör yok
+Open a pane in a folder first	Önce bir klasörde bölme açın
+Could not start the search	Arama başlatılamadı
+No matches	Eşleşme yok
+Searching…	Aranıyor…
+More matches — narrow the search	Daha fazla eşleşme var — aramayı daraltın
+Paste history	Yapıştırma geçmişi
+Paste transform	Dönüştürerek yapıştır
+Search project files	Proje dosyalarında ara
+Saved layouts	Kayıtlı düzenler
+Telnet connect…	Telnet bağlantısı…
+Open folder	Klasör aç
+History	Geçmiş
+Save as	Farklı kaydet
+Could not start the shell	Kabuk başlatılamadı
+Insert a snippet from the palette	Paletten parçacık ekle
+Insert from paste history	Yapıştırma geçmişinden ekle
+Insert a command from the palette	Paletten komut ekle
+Could not open a new window	Yeni pencere açılamadı
+A shortcut needs Ctrl, Alt or an F key	Kısayol için Ctrl, Alt veya bir F tuşu gerekir
+Settings are not saved from an administrator window.	Ayarlar yönetici penceresinden kaydedilmez.
+Could not save settings	Ayarlar kaydedilemedi
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json dosyasını düzeltin. Bayan son geçerli ayarları kullanıyor; dosya düzelince yeniden yükleyecek.
+Could not load settings	Ayarlar yüklenemedi
+idle	boşta
+panes	bölmeler
+No saved snippets	Kayıtlı parçacık yok
+Add a snippet in config.json	config.json içine bir parçacık ekleyin
+No paste history yet	Henüz yapıştırma geçmişi yok
+Paste some text first and it is remembered here	Metin yapıştırdığınızda burada hatırlanır
+Paste transform failed	Dönüştürme başarısız oldu
+No saved hosts	Kayıtlı ana bilgisayar yok
+Add a host in the SSH menu first	Önce SSH menüsünden bir ana bilgisayar ekleyin
+That host name was rejected	Bu ana bilgisayar adı reddedildi
+The identity file is missing	Kimlik dosyası eksik
+…working	…sürüyor
+.. (up)	.. (yukarı)
+Refresh	Yenile
+Upload file…	Dosya yükle…
+No local folder known	Bilinen yerel klasör yok
+Open a folder in the pane first	Önce bölmede bir klasör açın
+That file name was rejected	Bu dosya adı reddedildi
+That file does not exist	Bu dosya yok
+Could not find the SFTP client	SFTP istemcisi bulunamadı
+The client comes from the system directory	İstemci sistem klasöründen gelir
+Timed out (30 s)	Zaman aşımı (30 sn)
+Could not start the SFTP run	SFTP başlatılamadı
+The connection failed	Bağlantı başarısız oldu
+SFTP failed	SFTP başarısız oldu
+Downloaded	İndirildi
+Uploaded	Yüklendi
+That forward was rejected	Bu yönlendirme reddedildi
+Could not find the OpenSSH client	OpenSSH istemcisi bulunamadı
+Could not start the forward	Yönlendirme başlatılamadı
+Edit forwards in config.json	Yönlendirmeleri config.json içinde düzenleyin
+Could not find the home folder	Ana klasör bulunamadı
+Could not create the SSH config file	SSH yapılandırma dosyası oluşturulamadı
+Could not locate the session file	Oturum dosyası bulunamadı
+Could not open the session file	Oturum dosyası açılamadı
+That identity path was rejected	Bu kimlik yolu reddedildi
+Could not start the connection	Bağlantı başlatılamadı
+No detached sessions	Ayrılmış oturum yok
+timeout	zaman aşımı
+Could not save the session	Oturum kaydedilemedi
+Command finished	Komut tamamlandı
+Bayan — test notification (M19)	Bayan — deneme bildirimi (M19)
+Session	Oturum
+Allow clipboard read?	Panonun okunmasına izin verilsin mi?
+History saved	Geçmiş kaydedildi
+Could not export history	Geçmiş dışa aktarılamadı
+Send clipboard text to this pane once; it may reach a remote host.	Pano metnini bu bölmeye bir kez gönder; uzak bir ana bilgisayara ulaşabilir.
+Clipboard too large	Pano içeriği çok büyük
+Limit is 64 KiB; nothing was sent.	Sınır 64 KiB; hiçbir şey gönderilmedi.
+ — scroll to the end	 — sona kadar kaydırın
+Could not approve the script	Betik onaylanamadı
+Lua did not run	Lua çalışmadı
+The connection dropped	Bağlantı koptu
+Delete	Sil
+Save current layout…	Geçerli düzeni kaydet…
+Edit before sending	Göndermeden önce düzenle
+Enter send · Esc back · Shift+Enter new line	Enter gönder · Esc geri · Shift+Enter yeni satır
+Run this Lua script?	Bu Lua betiği çalıştırılsın mı?
+Reconnect SSH?	SSH yeniden bağlansın mı?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter onayla · Esc vazgeç · Ctrl+E düzenle
+Bayan — trigger	Bayan — tetikleyici
+Forward ended	Yönlendirme sona erdi
+Could not send input	Girdi gönderilemedi
+Bayan — alert	Bayan — uyarı
+Reconnecting	Yeniden bağlanıyor
+No editor under Program Files	Program Files içinde düzenleyici yok
+Bayan could not run	Bayan çalıştırılamadı
+Control API	Denetim API'si (Control API)
+Detach session	Oturumu ayır
+Reconnect	Yeniden bağlan
+End session	Oturumu sonlandır
+Base64 encode	Base64 olarak kodla
+Base64 decode	Base64 kodunu çöz
+PowerShell single-quote	PowerShell tek tırnak
+POSIX single-quote	POSIX tek tırnak
+JSON string escape	JSON dizesi olarak kaçışla
+Invalid Base64 text	Geçersiz Base64 metni
+The decoded bytes are not UTF-8 text	Çözülen baytlar UTF-8 metni değil
+Appearance	Görünüm
+Behavior	Davranış
+Notifications	Bildirimler
+System	Sistem
+Theme	Tema
+Font	Yazı tipi
+Font size	Yazı tipi boyutu
+Arabic font	Arapça yazı tipi
+Cursor	İmleç
+Cursor blink	İmlecin yanıp sönmesi
+Scrollback (new tabs)	Geçmiş (yeni sekmeler)
+Padding	İç boşluk
+Window opacity	Pencere opaklığı
+Copy on select	Seçince kopyala
+Ligatures	Bitişik harfler
+Bell	Zil
+Notify when commands finish	Komutlar bitince bildir
+Shell (new tabs)	Kabuk (yeni sekmeler)
+Hide the bar with one tab	Tek sekmede çubuğu gizle
+Confirm close while a command runs	Komut çalışırken kapatmayı onayla
+Scroll speed	Kaydırma hızı
+Trim trailing space on copy	Kopyalarken sondaki boşlukları sil
+Large-paste warn limit	Büyük yapıştırma uyarı sınırı
+New tab position	Yeni sekmenin yeri
+Startup mode	Başlangıç modu
+Always on top	Her zaman üstte
+Dim inactive panes	Etkin olmayan bölmeleri karart
+Cursor thickness	İmleç kalınlığı
+Cursor color	İmleç rengi
+Unfocused cursor	Odak dışı imleç
+Pane border thickness	Bölme kenarlığı kalınlığı
+Startup directory	Başlangıç klasörü
+Middle-click paste	Orta tuşla yapıştır
+Hide mouse while typing	Yazarken fareyi gizle
+Bold as bright	Kalın yazı parlak renkte
+Minimum contrast	En düşük karşıtlık
+Alt-screen scroll	Alternatif ekranda kaydırma
+Focus follows mouse	Odak fareyi izler
+Startup columns	Başlangıçta sütun
+Startup rows	Başlangıçta satır
+Tab title	Sekme başlığı
+Line height	Satır yüksekliği
+Bold weight	Kalın yazı ağırlığı
+Digit shaping	Rakam biçimi
+System theme	Sistem teması
+No results · Esc close	Sonuç yok · Esc kapat
+End	Sonda
+After current	Geçerliden sonra
+Normal	Normal
+Maximized	Ekranı kaplamış
+Fullscreen	Tam ekran
+None	Yok
+Hollow	İçi boş
+Folder	Klasör
+Command	Komut
+Shell	Kabuk
+Arabic	Arapça
+Context	Bağlam
+Shortcuts	Kısayollar
+Search settings…	Ayarlarda ara…
+Silent	Sessiz
+Sound	Ses
+Alert	Uyarı
+Click to change · Esc closes	Değiştirmek için tıklayın · Esc kapatır
+Search…	Ara…
+Press the new shortcut…	Yeni kısayola basın…
+Enter change · Delete default · Esc close	Enter değiştir · Delete varsayılan · Esc kapat
+Command palette	Komut paleti
+Search for a command or shell…	Komut veya kabuk ara…
+Prompt style — live preview	İstem stili — canlı önizleme
+(could not render)	(gösterilemedi)
+Enter apply · ↑↓ move · Esc close	Enter uygula · ↑↓ gezin · Esc kapat
+Closing stops the running commands.	Kapatmak çalışan komutları durdurur.
+Close · Enter	Kapat · Enter
+Keep · Esc	Tut · Esc
+Enter or Esc closes	Enter veya Esc kapatır
+Enter confirm   ·   Esc cancel	Enter onayla   ·   Esc vazgeç
+Tabs	Sekmeler
+Pane	Bölme
+Menu	Menü
+New output	Yeni çıktı
+Confirm paste	Yapıştırmayı onayla
+Command failed	Komut başarısız oldu
+Command ended	Komut sona erdi
+Long output; review the document to read it	Uzun çıktı; okumak için belgeye bakın
+PowerShell (fast)	PowerShell (hızlı)
+Open SSH	SSH aç
+Contains Enter	Enter içeriyor
+Contains Enter and control characters	Enter ve denetim karakterleri içeriyor
+Text is over the limit	Metin sınırı aşıyor
+Not at the prompt	İstem satırında değil
+A full-screen program is running	Tam ekran bir program çalışıyor
+Dark	Koyu
+Light	Açık
+Alert from the program	Programdan uyarı
+Green	Yeşil
+Cyan	Camgöbeği
+Red	Kırmızı
+Yellow	Sarı
+Magenta	Macenta
+Orange	Turuncu
+White	Beyaz
+BiDi mode: {which}	BiDi modu: {which}
+Add “{token}” and connect	“{token}” ekle ve bağlan
+Telnet to {token}	{token} adresine Telnet
+Upload “{path}”	“{path}” yükle
+Name the tab “{name}”	Sekmeye “{name}” adını ver
+Name the group “{name}”	Gruba “{name}” adını ver
+Move tab to “{label}”	Sekmeyi “{label}” grubuna taşı
+ — goes to {n} panes	 — {n} bölmeye gider
+“{name}” already uses this shortcut	“{name}” bu kısayolu zaten kullanıyor
+{n} results · Enter run · ↑↓ move · Esc close	{n} sonuç · Enter çalıştır · ↑↓ gezin · Esc kapat
+Paste {lines} ({chars})?	{lines} satır ({chars} karakter) yapıştırılsın mı?
+Pane {n}	Bölme {n}
+“{cmd}” is still running — close the pane?	“{cmd}” hâlâ çalışıyor — bölme kapatılsın mı?
+{n} command(s) still running — close the tab?	{n} komut hâlâ çalışıyor — sekme kapatılsın mı?
+{n} command(s) still running — close Bayan?	{n} komut hâlâ çalışıyor — Bayan kapatılsın mı?
+exit code {n}	çıkış kodu {n}
+no exit code	çıkış kodu yok
+… {n} earlier lines	… önceki {n} satır
+The file changed and needs approval again.	Dosya değişti ve yeniden onaylanması gerekiyor.
+Lua scripts and plugins are off because this window runs as administrator.	Bu pencere yönetici olarak çalıştığı için Lua betikleri ve eklentileri kapalı.
+The script went over its time or instruction limit.	Betik süre veya yönerge sınırını aştı.
+The script went over its memory limit.	Betik bellek sınırını aştı.
+The script has a syntax error.	Betikte sözdizimi hatası var.
+A symbolic link will not be run.	Sembolik bağlantı çalıştırılmaz.
+The script could not run. Details are in lua.log.	Betik çalıştırılamadı. Ayrıntılar lua.log dosyasında.
+Open Bayan here	Bayan'ı burada aç
+More commands…	Diğer komutlar…
+Open the session file	Oturum dosyasını aç
+More settings	Daha fazla ayar
+Fewer settings	Daha az ayar
+All tabs	Tüm sekmeler
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan'a hoş geldiniz. Menü için sağ tıklayın · Tüm komutlar için Ctrl+Shift+P · Ayarlar için ⚙

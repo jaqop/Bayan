@@ -171,6 +171,19 @@ impl PaneScroll {
         (next, self)
     }
 
+    /// Where the gesture comes to rest: display offset and fraction once
+    /// `pending` is spent. Each tick rounds, so three whole lines can sum to
+    /// 2.9999998; a plain floor would then name the line below for a frame
+    /// or two. Within a thousandth of a line of a whole line is that line.
+    pub(crate) fn settled(&self, offset: i32, history: i32) -> (i32, f32) {
+        let pos = (offset as f32 + self.subline + self.pending).clamp(0.0, history.max(0) as f32);
+        let whole = pos.round();
+        if (pos - whole).abs() < 1e-3 {
+            return (whole as i32, 0.0);
+        }
+        (pos.floor() as i32, pos - pos.floor())
+    }
+
     pub(crate) fn idle(&self) -> bool {
         self.subline == 0.0 && self.pending == 0.0
     }
@@ -385,6 +398,27 @@ mod tests {
     use alacritty_terminal::selection::SelectionType;
     use alacritty_terminal::term::TermMode;
     use alacritty_terminal::vi_mode::ViMotion;
+
+    /// Whatever the frame times, a three-line notch names one resting line
+    /// on every tick.
+    #[test]
+    fn the_settled_line_never_moves_while_a_notch_eases() {
+        for step in 1..400 {
+            let dt = step as f32 * 0.1;
+            let mut s = PaneScroll::default();
+            s.queue_lines(3.0);
+            let mut offset = 0;
+            while s.pending != 0.0 {
+                assert_eq!(s.settled(offset, 100), (3, 0.0), "dt {dt}: {s:?}");
+                offset = s.tick(offset, 100, dt);
+            }
+            assert_eq!(s.settled(offset, 100), (3, 0.0), "dt {dt}: {s:?}");
+        }
+        let mut s = PaneScroll::with_subline(0.25);
+        s.pending = 1.5;
+        assert_eq!(s.settled(2, 100), (3, 0.75));
+        assert_eq!(s.settled(2, 3), (3, 0.0), "clamped at the top");
+    }
 
     fn approx(a: f32, b: f32) {
         assert!((a - b).abs() < 1e-4, "{a} != {b}");

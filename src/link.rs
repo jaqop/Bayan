@@ -1993,13 +1993,24 @@ pub fn card_title_prefix(may_open: bool) -> &'static str {
     }
 }
 
-/// Arabic line, then English. Enter opens only on the confirm card.
+/// The keys in the interface language, then an English line under the
+/// Arabic one (empty in any other language). Enter opens only on the
+/// confirm card.
 pub fn card_key_lines(may_open: bool) -> (&'static str, &'static str) {
-    if may_open {
-        ("Enter يفتح · Esc يغلق", "Enter opens · Esc closes")
-    } else {
-        ("Enter يغلق · Esc يغلق", "Enter closes · Esc closes")
-    }
+    use crate::lang::{tr, Lang};
+    let label = || {
+        if may_open {
+            tr("Enter يفتح · Esc يغلق", "Enter opens · Esc closes")
+        } else {
+            tr("Enter يغلق · Esc يغلق", "Enter closes · Esc closes")
+        }
+    };
+    let under = match (crate::lang::get(), may_open) {
+        (Lang::Ar, true) => "Enter opens · Esc closes",
+        (Lang::Ar, false) => "Enter closes · Esc closes",
+        _ => "",
+    };
+    (label(), under)
 }
 
 /// Split `template` on whitespace, honoring double quotes, then substitute

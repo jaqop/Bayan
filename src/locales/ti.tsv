@@ -1,0 +1,353 @@
+# English<TAB>ti. One line per string; see src/lang.rs.
+off	ጠፊኡ
+alt screen	ካልእ ስክሪን
+full	ምሉእ
+scrollback for new panes	ታሪኽ ሓደስቲ ክፍልታት
+shell for new tabs	ሸል ሓደስቲ ታባት
+restore tabs on next launch	ኣብ ዝቕጽል ምጅማር ታባት ምምላስ
+plugins after restart	ተወሰኽቲ ድሕሪ ዳግማይ ምጅማር
+kitty keyboard protocol for new panes	ፕሮቶኮል ኪቦርድ kitty ንሓደስቲ ክፍልታት
+Takes effect later:	ድሒሩ ክሰርሕ እዩ፦
+Could not read settings; keeping the last good ones	ቅጥዕታት ክንበብ ኣይተኻእለን፤ ናይ መወዳእታ ቅኑዓት ቅጥዕታት ተዓቂቦም
+Copy mode: v select · y copy · Esc exit	ኩነታት ቅዳሕ፦ v ምረጽ · y ቅዳሕ · Esc ውጻእ
+Administrator	ኣመሓዳሪ
+Administrator window	መስኮት ኣመሓዳሪ
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	ተወሰኽቲ፣ ዝተዓቀበ ክፍለ-ግዜ፣ ቴማ መእተዊ፣ ከምኡውን ዝተመርጸ ሸልን ኣርታዕን ኣይጥቀሙን። መምረጺ መእተዊ የለን።
+The prompt picker is not available in an administrator window.	መምረጺ መእተዊ ኣብ መስኮት ኣመሓዳሪ የለን።
+Group	ጉጅለ
+Minimize	ኣንእስ
+Maximize	ኣዕቢ
+Close	ዕጸው
+Previous tab	ዝሓለፈ ታብ
+Next tab	ዝቕጽል ታብ
+New tab	ሓድሽ ታብ
+Shell menu	ዝርዝር ሸላት
+Settings	ቅጥዕታት
+Auto	ብገዛእ ርእሱ
+Default	ነባሪ
+New window	ሓድሽ መስኮት
+Run as administrator	ከም ኣመሓዳሪ ኣካይድ
+Close pane	ክፍሊ ዕጸው
+Search	ድለ
+Copy selection	ዝተመርጸ ቅዳሕ
+Select All	ኩሉ ምረጽ
+Paste	ለጥፍ
+Split: side by side	ክፈል፦ ጎኒ ንጎኒ
+Pane below	ክፍሊ ኣብ ታሕቲ
+Agent cockpit	ሰሌዳ ወከልቲ
+Previous command	ዝሓለፈ ትእዛዝ
+Next command	ዝቕጽል ትእዛዝ
+Claude mode	ኩነታት Claude
+BiDi mode	ኩነታት BiDi
+Reset keyboard	ኪቦርድ ዳግማይ ኣዳሉ
+Rename tab	ስም ታብ ቀይር
+Type to all panes	ኣብ ኩሎም ክፍልታት ጽሓፍ
+Zoom pane	ክፍሊ ኣዕቢ
+Equalize pane sizes	ክፍልታት ኣመዓራሪ
+Copy last output	ናይ መወዳእታ ውጽኢት ቅዳሕ
+Pause output	ውጽኢት ደው ኣብል
+Open Quickly	ቅልጡፍ ምኽፋት
+Search all tabs	ኣብ ኩሎም ታባት ድለ
+New group	ሓድሽ ጉጅለ
+Next group	ዝቕጽል ጉጅለ
+Previous group	ዝሓለፈ ጉጅለ
+Copy mode	ኩነታት ቅዳሕ
+Search regular expression	ብregex ድለ
+Copy clean	ብዘይ ቅርጺ ቅዳሕ
+Export pane history	ታሪኽ ክፍሊ ኣውጽእ
+Export history with timestamps	ታሪኽ ምስ ሰዓት ኣውጽእ
+Full screen	ምሉእ ስክሪን
+Clear scrollback	ታሪኽ ደምስስ
+Reset terminal modes	ኩነታት ተርሚናል ዳግማይ ኣዳሉ
+Duplicate tab	ታብ ኣባዝሕ
+Move tab left	ታብ ናብ ጸጋም ውሰድ
+Move tab right	ታብ ናብ የማን ውሰድ
+Hint jump	ናብ መላግቦ ኪድ
+Open links and files from a non-administrator window	መላግቦታትን ፋይላትን ካብ መሰል ኣመሓዳሪ ዘይብሉ መስኮት ክፈት
+Scheme not allowed	ዘይተፈቕደ ዓይነት
+Contains control characters	ናይ ቁጽጽር ፊደላት ኣለዎ
+Link is over the limit	መላግቦ ኣዝዩ ነዊሕ እዩ
+Empty link	ባዶ መላግቦ
+File path not accepted	መንገዲ ፋይል ተቐባልነት ኣይረኸበን
+Could not open the editor	ኣርታዒ ክኽፈት ኣይተኻእለን
+File not found	ፋይል ኣይተረኽበን
+File is not on a local disk	ፋይል ኣብ ናይ ውሽጢ ዲስክ የለን
+Check the host	ኣአንጋዲ ኣረጋግጽ
+Check before opening	ቅድሚ ምኽፋት ኣረጋግጽ
+Link refused	መላግቦ ተነጺጉ
+Enter opens · Esc closes	Enter ይኸፍት · Esc ይዓጹ
+Enter closes · Esc closes	Enter ይዓጹ · Esc ይዓጹ
+Run a Lua script	ስክሪፕት Lua ኣካይድ
+bytes	ባይት
+invalid pattern	ዘይቅኑዕ ቅዲ
+no matches	ዝመሳሰል የለን
+Session file was corrupt; backed up and started fresh	ፋይል ክፍለ-ግዜ ተበላሽዩ ነይሩ፤ ቅዳሕ ተዓቂቡ ካብ ሓድሽ ተጀሚሩ
+Unzoom pane	ዓቐን ክፍሊ መልስ
+Stop typing to all panes	ኣብ ኩሎም ክፍልታት ምጽሓፍ ደው ኣብል
+New tab with shell…	ሓድሽ ታብ በዚ ሸል…
+default	ነባሪ
+SSH identity	መንነት SSH
+SSH identity…	መንነት SSH…
+current	ናይ ሕጂ
+no key pairs in ~/.ssh	ኣብ ~/.ssh ጽምዲ መፍትሕ የለን
+Default identity (agent / config)	ነባሪ መንነት (ወኪል / ውቅረት)
+Open ~/.ssh/config — add a Host line	~/.ssh/config ክፈት — መስመር Host ወስኽ
+Open config.json — the ssh_hosts list	config.json ክፈት — ዝርዝር ssh_hosts
+Add a host now… — saved to config.json	ሕጂ ኣአንጋዲ ወስኽ… — ኣብ config.json ይዕቀብ
+Back to the folder name	ናብ ስም ፎልደር ተመለስ
+Back to the group number	ናብ ቁጽሪ ጉጅለ ተመለስ
+Move tab to a new group	ታብ ናብ ሓድሽ ጉጅለ ውሰድ
+Rename group	ስም ጉጅለ ቀይር
+Plugin	ተወሳኺ
+Snippets	ቁራጻት ጽሑፍ
+Browse files (SFTP)	ፋይላት ርአ (SFTP)
+Port forwards	ምትሕልላፍ ፖርት
+A plugin wants to type text	ሓደ ተወሳኺ ጽሑፍ ክጽሕፍ ይደሊ
+Clipboard is empty — copy some text first	ሰሌዳ ቅዳሕ ባዶ እዩ — መጀመርታ ጽሑፍ ቅዳሕ
+Pinned tab	ዝተሰቕለ ታብ
+Pinned command	ዝተሰቕለ ትእዛዝ
+Insert Claude command — claude	ትእዛዝ Claude ኣእቱ — claude
+Continue Claude conversation — claude --continue	ዕላል Claude ቀጽል — claude --continue
+Copy	ቅዳሕ
+The settings file changed a value the panel had edited, so the file's value is now in effect.	ፋይል ቅጥዕታት ኣብ ሰሌዳ ዝተኣረመ ዋጋ ቀይሩ፤ ሕጂ ዋጋ ፋይል ይሰርሕ።
+Home	ፎልደር ገዛ
+Transparency	ንጹርነት
+Transparency applies after restart	ንጹርነት ድሕሪ ዳግማይ ምጅማር ይሰርሕ
+Notifications on	መፍለጥታት በሪሁ
+This is how a finished-command notification looks	መፍለጢ ዝተወድአ ትእዛዝ ከምዚ ይመስል
+No local folder to search	ንምድላይ ናይ ውሽጢ ፎልደር የለን
+Open a pane in a folder first	መጀመርታ ኣብ ፎልደር ክፍሊ ክፈት
+Could not start the search	ምድላይ ክጅመር ኣይተኻእለን
+No matches	ዝመሳሰል የለን
+Searching…	ይደሊ ኣሎ…
+More matches — narrow the search	ተወሳኺ ውጽኢታት ኣሎ — ምድላይ ኣጽብብ
+Paste history	ታሪኽ ምልጣፍ
+Paste transform	ቀይርካ ለጥፍ
+Search project files	ኣብ ፋይላት ፕሮጀክት ድለ
+Saved layouts	ዝተዓቀቡ ኣቀማምጣታት
+Telnet connect…	ርክብ Telnet…
+Open folder	ፎልደር ክፈት
+History	ታሪኽ
+Save as	ብኻልእ ስም ዓቅብ
+Could not start the shell	ሸል ክጅመር ኣይተኻእለን
+Insert a snippet from the palette	ካብ ፓለት ቁራጽ ኣእቱ
+Insert from paste history	ካብ ታሪኽ ምልጣፍ ኣእቱ
+Insert a command from the palette	ካብ ፓለት ትእዛዝ ኣእቱ
+Could not open a new window	ሓድሽ መስኮት ክኽፈት ኣይተኻእለን
+A shortcut needs Ctrl, Alt or an F key	ሓጺር መንገዲ Ctrl, Alt ወይ መፍትሕ F የድልዮ
+Settings are not saved from an administrator window.	ካብ መስኮት ኣመሓዳሪ ቅጥዕታት ኣይዕቀቡን።
+Could not save settings	ቅጥዕታት ክዕቀቡ ኣይተኻእለን
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json ኣዐሪ። Bayan ናይ መወዳእታ ቅኑዓት ቅጥዕታት ይዕቅብ፣ ፋይል ምስ ተዓረየ ድማ ዳግማይ ይጽዕኖ።
+Could not load settings	ቅጥዕታት ክጽዓኑ ኣይተኻእለን
+idle	ስራሕ ዘይብሉ
+panes	ክፍሊ
+No saved snippets	ዝተዓቀቡ ቁራጻት የለዉን
+Add a snippet in config.json	ኣብ config.json ቁራጽ ወስኽ
+No paste history yet	ክሳብ ሕጂ ታሪኽ ምልጣፍ የለን
+Paste some text first and it is remembered here	ጽሑፍ ለጥፍ፣ ኣብዚ ክዝከር እዩ
+Paste transform failed	ምቕያር ኣይተዓወተን
+No saved hosts	ዝተዓቀቡ ኣአንገድቲ የለዉን
+Add a host in the SSH menu first	መጀመርታ ኣብ ዝርዝር SSH ኣአንጋዲ ወስኽ
+That host name was rejected	እቲ ስም ኣአንጋዲ ተነጺጉ
+The identity file is missing	ፋይል መንነት የለን
+…working	…ይሰርሕ ኣሎ
+.. (up)	.. (ላዕሊ)
+Refresh	ኣሐድስ
+Upload file…	ፋይል ስቐል…
+No local folder known	ናይ ውሽጢ ፎልደር ኣይፍለጥን
+Open a folder in the pane first	መጀመርታ ኣብ ክፍሊ ፎልደር ክፈት
+That file name was rejected	እቲ ስም ፋይል ተነጺጉ
+That file does not exist	እቲ ፋይል የለን
+Could not find the SFTP client	ዓሚል SFTP ኣይተረኽበን
+The client comes from the system directory	እቲ ዓሚል ካብ ፎልደር ስርዓት ይመጽእ
+Timed out (30 s)	ግዜ ተወዲኡ (30 ካ)
+Could not start the SFTP run	SFTP ክጅመር ኣይተኻእለን
+The connection failed	ርክብ ኣይተዓወተን
+SFTP failed	SFTP ኣይተዓወተን
+Downloaded	ወሪዱ
+Uploaded	ተሰቒሉ
+That forward was rejected	እቲ ምትሕልላፍ ተነጺጉ
+Could not find the OpenSSH client	ዓሚል OpenSSH ኣይተረኽበን
+Could not start the forward	ምትሕልላፍ ክጅመር ኣይተኻእለን
+Edit forwards in config.json	ምትሕልላፋት ኣብ config.json ኣርም
+Could not find the home folder	ፎልደር ገዛ ኣይተረኽበን
+Could not create the SSH config file	ፋይል ውቅረት SSH ክፍጠር ኣይተኻእለን
+Could not locate the session file	ፋይል ክፍለ-ግዜ ኣይተረኽበን
+Could not open the session file	ፋይል ክፍለ-ግዜ ክኽፈት ኣይተኻእለን
+That identity path was rejected	እቲ መንገዲ መንነት ተነጺጉ
+Could not start the connection	ርክብ ክጅመር ኣይተኻእለን
+No detached sessions	ዝተፈልዩ ክፍለ-ግዜታት የለዉን
+timeout	ግዜ ተወዲኡ
+Could not save the session	ክፍለ-ግዜ ክዕቀብ ኣይተኻእለን
+Command finished	ትእዛዝ ተዛዚሙ
+Bayan — test notification (M19)	Bayan — መፈተኒ መፍለጢ (M19)
+Session	ክፍለ-ግዜ
+Allow clipboard read?	ሰሌዳ ቅዳሕ ምንባብ ይፈቀድ?
+History saved	ታሪኽ ተዓቂቡ
+Could not export history	ታሪኽ ክወጽእ ኣይተኻእለን
+Send clipboard text to this pane once; it may reach a remote host.	ጽሑፍ ሰሌዳ ናብዚ ክፍሊ ሓንሳብ ስደድ፤ ናብ ርሑቕ ኣአንጋዲ ክበጽሕ ይኽእል።
+Clipboard too large	ሰሌዳ ቅዳሕ ኣዝዩ ዓቢ እዩ
+Limit is 64 KiB; nothing was sent.	ደረት 64 KiB እዩ፤ ዝተላእከ የለን።
+ — scroll to the end	 — ክሳብ መወዳእታ ኣንከባልል
+Could not approve the script	ስክሪፕት ክጸድቕ ኣይተኻእለን
+Lua did not run	Lua ኣይሰርሐን
+The connection dropped	ርክብ ተቛሪጹ
+Delete	ደምስስ
+Save current layout…	ናይ ሕጂ ኣቀማምጣ ዓቅብ…
+Edit before sending	ቅድሚ ምስዳድ ኣርም
+Enter send · Esc back · Shift+Enter new line	Enter ስደድ · Esc ተመለስ · Shift+Enter ሓድሽ መስመር
+Run this Lua script?	እዚ ስክሪፕት Lua ይካየድ?
+Reconnect SSH?	SSH ዳግማይ ይራኸብ?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter ኣረጋግጽ · Esc ሰርዝ · Ctrl+E ኣርም
+Bayan — trigger	Bayan — ወላዒ
+Forward ended	ምትሕልላፍ ተወዲኡ
+Could not send input	እታዎ ክስደድ ኣይተኻእለን
+Bayan — alert	Bayan — መጠንቀቕታ
+Reconnecting	ዳግማይ ይራኸብ ኣሎ
+No editor under Program Files	ኣብ Program Files ኣርታዒ የለን
+Bayan could not run	Bayan ክጅመር ኣይተኻእለን
+Control API	መቆጻጸሪ መራኸቢ (Control API)
+Detach session	ክፍለ-ግዜ ፍለ
+Reconnect	ዳግማይ ኣራኽብ
+End session	ክፍለ-ግዜ ዛዝም
+Base64 encode	ናብ Base64 ቀይር
+Base64 decode	Base64 ፍታሕ
+PowerShell single-quote	ናይ PowerShell ንጽል ትእምርተ ጥቕሲ
+POSIX single-quote	ናይ POSIX ንጽል ትእምርተ ጥቕሲ
+JSON string escape	ናብ JSON ጽሑፍ ቀይር
+Invalid Base64 text	ዘይቅኑዕ ጽሑፍ Base64
+The decoded bytes are not UTF-8 text	ዝተፈትሑ ባይትታት ጽሑፍ UTF-8 ኣይኮኑን
+Appearance	መልክዕ
+Behavior	ጠባይ
+Notifications	መፍለጥታት
+System	ስርዓት
+Theme	ቴማ
+Font	ቅርጺ ፊደል
+Font size	ዓቐን ፊደል
+Arabic font	ቅርጺ ፊደል ዓረብ
+Cursor	ጠቋሚ
+Cursor blink	ብልጭታ ጠቋሚ
+Scrollback (new tabs)	ታሪኽ (ሓደስቲ ታባት)
+Padding	ውሽጣዊ ክፍተት
+Window opacity	ድፍንነት መስኮት
+Copy on select	ክትመርጽ ከለኻ ቅዳሕ
+Ligatures	ዝተጣመሩ ፊደላት
+Bell	ደወል
+Notify when commands finish	ትእዛዛት ምስ ተወድኡ ኣፍልጥ
+Shell (new tabs)	ሸል (ሓደስቲ ታባት)
+Hide the bar with one tab	ሓደ ታብ ምስ ዝኸውን መትሓዚ ሕባእ
+Confirm close while a command runs	ትእዛዝ እናሰርሐ ምዕጻው ኣረጋግጽ
+Scroll speed	ፍጥነት ምንክብላል
+Trim trailing space on copy	ኣብ ቅዳሕ ናይ መወዳእታ ክፍተታት ኣልግስ
+Large-paste warn limit	ደረት መጠንቀቕታ ምልጣፍ
+New tab position	ቦታ ሓድሽ ታብ
+Startup mode	ኩነታት ምጅማር
+Always on top	ኩሉ ግዜ ኣብ ላዕሊ
+Dim inactive panes	ዘይንጡፋት ክፍልታት ኣደብዝዝ
+Cursor thickness	ርጉድ ጠቋሚ
+Cursor color	ሕብሪ ጠቋሚ
+Unfocused cursor	ትኹረት ዘይብሉ ጠቋሚ
+Pane border thickness	ርጉድ ጫፍ ክፍሊ
+Startup directory	መጀመርታ ፎልደር
+Middle-click paste	ብማእከላይ መልጎም ለጥፍ
+Hide mouse while typing	ክትጽሕፍ ከለኻ ማውስ ሕባእ
+Bold as bright	ርጉድ ጽሑፍ ብብሩህ ሕብሪ
+Minimum contrast	ዝተሓተ ፍልልይ
+Alt-screen scroll	ኣብ ካልእ ስክሪን ምንክብላል
+Focus follows mouse	ትኹረት ንማውስ ይስዕብ
+Startup columns	ኣብ ምጅማር ዓምድታት
+Startup rows	ኣብ ምጅማር መስርዓት
+Tab title	ኣርእስቲ ታብ
+Line height	ቁመት መስመር
+Bold weight	ርጉድ ናይ ርጉድ ጽሑፍ
+Digit shaping	ቅርጺ ኣሃዛት
+System theme	ቴማ ስርዓት
+No results · Esc close	ውጽኢት የለን · Esc ዕጸው
+End	ኣብ መወዳእታ
+After current	ድሕሪ ናይ ሕጂ
+Normal	ንቡር
+Maximized	ዓቢ
+Fullscreen	ምሉእ ስክሪን
+None	ዋላ ሓደ
+Hollow	ባዶ
+Folder	ፎልደር
+Command	ትእዛዝ
+Shell	ሸል
+Arabic	ዓረብ
+Context	ዓውዲ
+Shortcuts	ሓጸርቲ መንገድታት
+Search settings…	ቅጥዕታት ድለ…
+Silent	ስቕታ
+Sound	ድምጺ
+Alert	መጠንቀቕታ
+Click to change · Esc closes	ንምቕያር ጠውቕ · Esc ይዓጹ
+Search…	ድለ…
+Press the new shortcut…	ሓድሽ ሓጺር መንገዲ ጠውቕ…
+Enter change · Delete default · Esc close	Enter ቀይር · Delete ነባሪ · Esc ዕጸው
+Command palette	ፓለት ትእዛዛት
+Search for a command or shell…	ትእዛዝ ወይ ሸል ድለ…
+Prompt style — live preview	ቅዲ መእተዊ — ቀጥታ ቅድመ-ርእይቶ
+(could not render)	(ክርአ ኣይተኻእለን)
+Enter apply · ↑↓ move · Esc close	Enter ተግብር · ↑↓ ተንቀሳቐስ · Esc ዕጸው
+Closing stops the running commands.	ምዕጻው ዝሰርሑ ዘለዉ ትእዛዛት ደው የብል።
+Close · Enter	ዕጸው · Enter
+Keep · Esc	ግደፍ · Esc
+Enter or Esc closes	Enter ወይ Esc ይዓጹ
+Enter confirm   ·   Esc cancel	Enter ኣረጋግጽ   ·   Esc ሰርዝ
+Tabs	ታባት
+Pane	ክፍሊ
+Menu	ዝርዝር
+New output	ሓድሽ ውጽኢት
+Confirm paste	ምልጣፍ ኣረጋግጽ
+Command failed	ትእዛዝ ኣይተዓወተን
+Command ended	ትእዛዝ ተወዲኡ
+Long output; review the document to read it	ነዊሕ ውጽኢት፤ ኣብ ሰነድ ኣንብቦ
+PowerShell (fast)	PowerShell (ቅልጡፍ)
+Open SSH	SSH ክፈት
+Contains Enter	Enter ኣለዎ
+Contains Enter and control characters	Enter ከምኡውን ናይ ቁጽጽር ፊደላት ኣለዎ
+Text is over the limit	ጽሑፍ ካብ ደረት ንላዕሊ እዩ
+Not at the prompt	ኣብ መእተዊ የለን
+A full-screen program is running	ፕሮግራም ምሉእ ስክሪን ይሰርሕ ኣሎ
+Dark	ጸልማት
+Light	ብርሃን
+Alert from the program	መጠንቀቕታ ፕሮግራም
+Green	ቀጠልያ
+Cyan	ማያዊ ሰማያዊ
+Red	ቀይሕ
+Yellow	ብጫ
+Magenta	ሮዛ
+Orange	ኣራንሾኒ
+White	ጻዕዳ
+BiDi mode: {which}	ኩነታት BiDi፦ {which}
+Add “{token}” and connect	“{token}” ወስኽን ተራኸብን
+Telnet to {token}	Telnet ናብ {token}
+Upload “{path}”	“{path}” ስቐል
+Name the tab “{name}”	ንታብ “{name}” ሰምዮ
+Name the group “{name}”	ንጉጅለ “{name}” ሰምዮ
+Move tab to “{label}”	ታብ ናብ “{label}” ውሰድ
+ — goes to {n} panes	 — ናብ {n} ክፍልታት ይኸይድ
+“{name}” already uses this shortcut	“{name}” ነዚ ሓጺር መንገዲ ይጥቀመሉ ኣሎ
+{n} results · Enter run · ↑↓ move · Esc close	{n} ውጽኢታት · Enter ኣካይድ · ↑↓ ተንቀሳቐስ · Esc ዕጸው
+Paste {lines} ({chars})?	{lines} መስመራት ({chars} ፊደላት) ይለጠፉ?
+Pane {n}	ክፍሊ {n}
+“{cmd}” is still running — close the pane?	“{cmd}” ገና ይሰርሕ ኣሎ — ክፍሊ ይዕጾ?
+{n} command(s) still running — close the tab?	{n} ትእዛዛት ገና ይሰርሑ ኣለዉ — ታብ ይዕጾ?
+{n} command(s) still running — close Bayan?	{n} ትእዛዛት ገና ይሰርሑ ኣለዉ — Bayan ይዕጾ?
+exit code {n}	ኮድ መውጽኢ {n}
+no exit code	ኮድ መውጽኢ የለን
+… {n} earlier lines	… ዝሓለፉ {n} መስመራት
+The file changed and needs approval again.	ፋይል ተቐይሩ ኣሎ፣ ዳግማይ ምጽዳቕ የድልዮ።
+Lua scripts and plugins are off because this window runs as administrator.	እዚ መስኮት ከም ኣመሓዳሪ ስለ ዝሰርሕ ስክሪፕታትን ተወሰኽትን Lua ጠፊኦም ኣለዉ።
+The script went over its time or instruction limit.	ስክሪፕት ካብ ደረት ግዜ ወይ ትእዛዛት ሓሊፉ።
+The script went over its memory limit.	ስክሪፕት ካብ ደረት ዝኽሪ ሓሊፉ።
+The script has a syntax error.	ስክሪፕት ናይ ኣገባብ ጌጋ ኣለዎ።
+A symbolic link will not be run.	ምልክታዊ መላግቦ ኣይካየድን።
+The script could not run. Details are in lua.log.	ስክሪፕት ክካየድ ኣይተኻእለን። ዝርዝር ኣብ lua.log ኣሎ።
+Open Bayan here	Bayan ኣብዚ ክፈት
+More commands…	ተወሰኽቲ ትእዛዛት…
+Open the session file	ፋይል ክፍለ-ግዜ ክፈት
+More settings	ተወሰኽቲ ቅጥዕታት
+Fewer settings	ዝወሓዱ ቅጥዕታት
+All tabs	ኩሎም ታባት
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	እንቋዕ ናብ Bayan ብደሓን መጻእኩም። ንዝርዝር የማን ጠውቕ · ንኩሎም ትእዛዛት Ctrl+Shift+P · ንቅጥዕታት ⚙

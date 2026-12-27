@@ -1,0 +1,353 @@
+# English<TAB>eu. One line per string; see src/lang.rs.
+off	desaktibatuta
+alt screen	ordezko pantaila
+full	osoa
+scrollback for new panes	panel berrien historia
+shell for new tabs	fitxa berrien shella
+restore tabs on next launch	fitxak berreskuratzea hurrengo abioan
+plugins after restart	pluginak berrabiarazi ondoren
+kitty keyboard protocol for new panes	kitty teklatu-protokoloa panel berrietan
+Takes effect later:	Geroago aplikatuko da:
+Could not read settings; keeping the last good ones	Ezin izan dira ezarpenak irakurri; azken baliozkoei eusten zaie
+Copy mode: v select · y copy · Esc exit	Kopiatze modua: v hautatu · y kopiatu · Esc irten
+Administrator	Administratzailea
+Administrator window	Administratzaile-leihoa
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Ez dira erabiltzen pluginak, gordetako saioa, gonbitaren gaia, ezta ezarritako shella eta editorea ere. Gonbit-hautatzailea ez dago erabilgarri.
+The prompt picker is not available in an administrator window.	Gonbit-hautatzailea ez dago erabilgarri administratzaile-leiho batean.
+Group	Taldea
+Minimize	Minimizatu
+Maximize	Maximizatu
+Close	Itxi
+Previous tab	Aurreko fitxa
+Next tab	Hurrengo fitxa
+New tab	Fitxa berria
+Shell menu	Shellen menua
+Settings	Ezarpenak
+Auto	Automatikoa
+Default	Lehenetsia
+New window	Leiho berria
+Run as administrator	Exekutatu administratzaile gisa
+Close pane	Itxi panela
+Search	Bilatu
+Copy selection	Kopiatu hautapena
+Select All	Hautatu dena
+Paste	Itsatsi
+Split: side by side	Zatitu: alboz albo
+Pane below	Panela behean
+Agent cockpit	Agenteen panela
+Previous command	Aurreko komandoa
+Next command	Hurrengo komandoa
+Claude mode	Claude modua
+BiDi mode	BiDi modua
+Reset keyboard	Berrezarri teklatua
+Rename tab	Aldatu fitxaren izena
+Type to all panes	Idatzi panel guztietan
+Zoom pane	Handitu panela
+Equalize pane sizes	Berdindu panelak
+Copy last output	Kopiatu azken irteera
+Pause output	Pausatu irteera
+Open Quickly	Irekitze azkarra
+Search all tabs	Bilatu fitxa guztietan
+New group	Talde berria
+Next group	Hurrengo taldea
+Previous group	Aurreko taldea
+Copy mode	Kopiatze modua
+Search regular expression	Bilatu adierazpen erregularra
+Copy clean	Kopiatu formaturik gabe
+Export pane history	Esportatu panelaren historia
+Export history with timestamps	Esportatu historia orduekin
+Full screen	Pantaila osoa
+Clear scrollback	Garbitu historia
+Reset terminal modes	Berrezarri terminalaren moduak
+Duplicate tab	Bikoiztu fitxa
+Move tab left	Eraman fitxa ezkerrera
+Move tab right	Eraman fitxa eskuinera
+Hint jump	Joan esteka batera
+Open links and files from a non-administrator window	Ireki estekak eta fitxategiak administratzaile-baimenik gabeko leiho batetik
+Scheme not allowed	Baimenik gabeko eskema
+Contains control characters	Kontrol-karaktereak ditu
+Link is over the limit	Esteka luzeegia da
+Empty link	Esteka hutsa
+File path not accepted	Fitxategiaren bidea ez da onartu
+Could not open the editor	Ezin izan da editorea ireki
+File not found	Ez da fitxategia aurkitu
+File is not on a local disk	Fitxategia ez dago disko lokal batean
+Check the host	Egiaztatu ostalaria
+Check before opening	Egiaztatu ireki aurretik
+Link refused	Esteka baztertu da
+Enter opens · Esc closes	Enter ireki · Esc itxi
+Enter closes · Esc closes	Enter itxi · Esc itxi
+Run a Lua script	Exekutatu Lua script bat
+bytes	byte
+invalid pattern	eredu baliogabea
+no matches	emaitzarik ez
+Session file was corrupt; backed up and started fresh	Saioaren fitxategia hondatuta zegoen; kopia bat gorde da eta hutsetik hasi da
+Unzoom pane	Berrezarri panelaren tamaina
+Stop typing to all panes	Utzi panel guztietan idazteari
+New tab with shell…	Fitxa berria shellarekin…
+default	lehenetsia
+SSH identity	SSH identitatea
+SSH identity…	SSH identitatea…
+current	unekoa
+no key pairs in ~/.ssh	ez dago gako-bikoterik hemen: ~/.ssh
+Default identity (agent / config)	Identitate lehenetsia (agentea / konfigurazioa)
+Open ~/.ssh/config — add a Host line	Ireki ~/.ssh/config — gehitu Host lerro bat
+Open config.json — the ssh_hosts list	Ireki config.json — ssh_hosts zerrenda
+Add a host now… — saved to config.json	Gehitu ostalaria orain… — config.json fitxategian gordetzen da
+Back to the folder name	Itzuli karpetaren izenera
+Back to the group number	Itzuli taldearen zenbakira
+Move tab to a new group	Eraman fitxa talde berri batera
+Rename group	Aldatu taldearen izena
+Plugin	Plugina
+Snippets	Zatiak
+Browse files (SFTP)	Arakatu fitxategiak (SFTP)
+Port forwards	Ataka-birbideratzeak
+A plugin wants to type text	Plugin batek testua idatzi nahi du
+Clipboard is empty — copy some text first	Arbela hutsik dago — kopiatu testua lehenik
+Pinned tab	Fitxa finkatua
+Pinned command	Komando finkatua
+Insert Claude command — claude	Txertatu Clauderen komandoa — claude
+Continue Claude conversation — claude --continue	Jarraitu Clauderen elkarrizketa — claude --continue
+Copy	Kopiatu
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Ezarpen-fitxategiak panelean editatutako balio bat aldatu du; orain fitxategikoa aplikatzen da.
+Home	Karpeta nagusia
+Transparency	Gardentasuna
+Transparency applies after restart	Gardentasuna berrabiarazi ondoren aplikatzen da
+Notifications on	Jakinarazpenak aktibatuta
+This is how a finished-command notification looks	Horrelakoa da amaitutako komandoaren jakinarazpena
+No local folder to search	Ez dago bilatzeko karpeta lokalik
+Open a pane in a folder first	Ireki lehenik panel bat karpeta batean
+Could not start the search	Ezin izan da bilaketa hasi
+No matches	Emaitzarik ez
+Searching…	Bilatzen…
+More matches — narrow the search	Emaitza gehiago daude — zehaztu bilaketa
+Paste history	Itsatsitakoen historia
+Paste transform	Eraldatu eta itsatsi
+Search project files	Bilatu proiektuaren fitxategietan
+Saved layouts	Gordetako antolaerak
+Telnet connect…	Telnet konexioa…
+Open folder	Ireki karpeta
+History	Historia
+Save as	Gorde honela
+Could not start the shell	Ezin izan da shella abiarazi
+Insert a snippet from the palette	Txertatu zati bat paletatik
+Insert from paste history	Txertatu itsatsitakoen historiatik
+Insert a command from the palette	Txertatu komando bat paletatik
+Could not open a new window	Ezin izan da leiho berria ireki
+A shortcut needs Ctrl, Alt or an F key	Lasterbide batek Ctrl, Alt edo F tekla bat behar du
+Settings are not saved from an administrator window.	Ezarpenak ez dira gordetzen administratzaile-leiho batetik.
+Could not save settings	Ezin izan dira ezarpenak gorde
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Zuzendu config.json. Bayanek azken ezarpen baliozkoei eusten die, eta fitxategia berriro kargatuko du baliozkoa denean.
+Could not load settings	Ezin izan dira ezarpenak kargatu
+idle	geldirik
+panes	panel
+No saved snippets	Ez dago gordetako zatirik
+Add a snippet in config.json	Gehitu zati bat hemen: config.json
+No paste history yet	Oraindik ez dago itsatsitakoen historiarik
+Paste some text first and it is remembered here	Itsatsi testua eta hemen gogoratuko da
+Paste transform failed	Eraldaketak huts egin du
+No saved hosts	Ez dago gordetako ostalaririk
+Add a host in the SSH menu first	Gehitu lehenik ostalari bat SSH menuan
+That host name was rejected	Ostalari-izen hori baztertu da
+The identity file is missing	Identitate-fitxategia falta da
+…working	…lanean
+.. (up)	.. (gora)
+Refresh	Freskatu
+Upload file…	Igo fitxategia…
+No local folder known	Karpeta lokala ez da ezagutzen
+Open a folder in the pane first	Ireki lehenik karpeta bat panelean
+That file name was rejected	Fitxategi-izen hori baztertu da
+That file does not exist	Fitxategi hori ez dago
+Could not find the SFTP client	Ez da SFTP bezeroa aurkitu
+The client comes from the system directory	Bezeroa sistemaren karpetatik dator
+Timed out (30 s)	Denbora agortu da (30 s)
+Could not start the SFTP run	Ezin izan da SFTP abiarazi
+The connection failed	Konexioak huts egin du
+SFTP failed	SFTP erabiltzean huts egin du
+Downloaded	Deskargatuta
+Uploaded	Igota
+That forward was rejected	Birbideratze hori baztertu da
+Could not find the OpenSSH client	Ez da OpenSSH bezeroa aurkitu
+Could not start the forward	Ezin izan da birbideratzea abiarazi
+Edit forwards in config.json	Editatu birbideratzeak hemen: config.json
+Could not find the home folder	Ez da karpeta nagusia aurkitu
+Could not create the SSH config file	Ezin izan da SSH konfigurazio-fitxategia sortu
+Could not locate the session file	Ez da saioaren fitxategia aurkitu
+Could not open the session file	Ezin izan da saioaren fitxategia ireki
+That identity path was rejected	Identitate-bide hori baztertu da
+Could not start the connection	Ezin izan da konexioa hasi
+No detached sessions	Ez dago askatutako saiorik
+timeout	denbora agortu da
+Could not save the session	Ezin izan da saioa gorde
+Command finished	Komandoa amaitu da
+Bayan — test notification (M19)	Bayan — proba-jakinarazpena (M19)
+Session	Saioa
+Allow clipboard read?	Arbela irakurtzen utzi?
+History saved	Historia gorde da
+Could not export history	Ezin izan da historia esportatu
+Send clipboard text to this pane once; it may reach a remote host.	Bidali arbeleko testua panel honetara behin; urruneko ostalari batera irits daiteke.
+Clipboard too large	Arbela handiegia da
+Limit is 64 KiB; nothing was sent.	Muga 64 KiB da; ez da ezer bidali.
+ — scroll to the end	 — joan amaieraraino
+Could not approve the script	Ezin izan da scripta onartu
+Lua did not run	Lua ez da exekutatu
+The connection dropped	Konexioa eten da
+Delete	Ezabatu
+Save current layout…	Gorde uneko antolaera…
+Edit before sending	Editatu bidali aurretik
+Enter send · Esc back · Shift+Enter new line	Enter bidali · Esc atzera · Shift+Enter lerro berria
+Run this Lua script?	Lua script hau exekutatu?
+Reconnect SSH?	SSH berriro konektatu?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter berretsi · Esc utzi · Ctrl+E editatu
+Bayan — trigger	Bayan — abiarazlea
+Forward ended	Birbideratzea amaitu da
+Could not send input	Ezin izan da sarrera bidali
+Bayan — alert	Bayan — abisua
+Reconnecting	Berriro konektatzen
+No editor under Program Files	Ez dago editorerik hemen: Program Files
+Bayan could not run	Ezin izan da Bayan exekutatu
+Control API	Kontrolerako APIa (Control API)
+Detach session	Askatu saioa
+Reconnect	Konektatu berriro
+End session	Amaitu saioa
+Base64 encode	Kodetu Base64 gisa
+Base64 decode	Deskodetu Base64
+PowerShell single-quote	PowerShell komatxo bakunak
+POSIX single-quote	POSIX komatxo bakunak
+JSON string escape	Bihurtu JSON kate
+Invalid Base64 text	Base64 testu baliogabea
+The decoded bytes are not UTF-8 text	Deskodetutako byteak ez dira UTF-8 testua
+Appearance	Itxura
+Behavior	Portaera
+Notifications	Jakinarazpenak
+System	Sistema
+Theme	Gaia
+Font	Letra-tipoa
+Font size	Letra-tamaina
+Arabic font	Letra-tipo arabiarra
+Cursor	Kurtsorea
+Cursor blink	Kurtsore keinukaria
+Scrollback (new tabs)	Historia (fitxa berriak)
+Padding	Barne-marjina
+Window opacity	Leihoaren opakutasuna
+Copy on select	Kopiatu hautatzean
+Ligatures	Ligadurak
+Bell	Txirrina
+Notify when commands finish	Jakinarazi komandoak amaitzean
+Shell (new tabs)	Shella (fitxa berriak)
+Hide the bar with one tab	Ezkutatu barra fitxa bakarrarekin
+Confirm close while a command runs	Berretsi ixtea komandoa lanean dagoenean
+Scroll speed	Korritze-abiadura
+Trim trailing space on copy	Kendu amaierako zuriuneak kopiatzean
+Large-paste warn limit	Itsastean abisatzeko muga
+New tab position	Fitxa berriaren lekua
+Startup mode	Abiarazte modua
+Always on top	Beti gainean
+Dim inactive panes	Ilundu panel inaktiboak
+Cursor thickness	Kurtsorearen lodiera
+Cursor color	Kurtsorearen kolorea
+Unfocused cursor	Fokurik gabeko kurtsorea
+Pane border thickness	Panelen ertzaren lodiera
+Startup directory	Hasierako karpeta
+Middle-click paste	Itsatsi erdiko klikarekin
+Hide mouse while typing	Ezkutatu sagua idaztean
+Bold as bright	Letra lodia kolore bizietan
+Minimum contrast	Gutxieneko kontrastea
+Alt-screen scroll	Korritzea ordezko pantailan
+Focus follows mouse	Fokuak saguari jarraitzen dio
+Startup columns	Zutabeak abiaraztean
+Startup rows	Errenkadak abiaraztean
+Tab title	Fitxaren izenburua
+Line height	Lerroaren altuera
+Bold weight	Letra lodiaren lodiera
+Digit shaping	Digituen forma
+System theme	Sistemaren gaia
+No results · Esc close	Emaitzarik ez · Esc itxi
+End	Amaieran
+After current	Unekoaren ondoren
+Normal	Normala
+Maximized	Maximizatua
+Fullscreen	Pantaila osoa
+None	Bat ere ez
+Hollow	Hutsa
+Folder	Karpeta
+Command	Komandoa
+Shell	Shella
+Arabic	Arabiarra
+Context	Testuingurua
+Shortcuts	Lasterbideak
+Search settings…	Bilatu ezarpenetan…
+Silent	Isila
+Sound	Soinua
+Alert	Abisua
+Click to change · Esc closes	Egin klik aldatzeko · Esc itxi
+Search…	Bilatu…
+Press the new shortcut…	Sakatu lasterbide berria…
+Enter change · Delete default · Esc close	Enter aldatu · Delete lehenetsia · Esc itxi
+Command palette	Komandoen paleta
+Search for a command or shell…	Bilatu komando edo shell bat…
+Prompt style — live preview	Gonbitaren estiloa — zuzeneko aurrebista
+(could not render)	(ezin izan da erakutsi)
+Enter apply · ↑↓ move · Esc close	Enter aplikatu · ↑↓ mugitu · Esc itxi
+Closing stops the running commands.	Ixteak lanean dauden komandoak gelditzen ditu.
+Close · Enter	Itxi · Enter
+Keep · Esc	Mantendu · Esc
+Enter or Esc closes	Enter edo Esc sakatuta ixten da
+Enter confirm   ·   Esc cancel	Enter berretsi   ·   Esc utzi
+Tabs	Fitxak
+Pane	Panela
+Menu	Menua
+New output	Irteera berria
+Confirm paste	Berretsi itsastea
+Command failed	Komandoak huts egin du
+Command ended	Komandoa amaitu da
+Long output; review the document to read it	Irteera luzea; irakurri dokumentuan
+PowerShell (fast)	PowerShell (azkarra)
+Open SSH	Ireki SSH
+Contains Enter	Enter dauka
+Contains Enter and control characters	Enter eta kontrol-karaktereak ditu
+Text is over the limit	Testuak muga gainditzen du
+Not at the prompt	Ez dago gonbitean
+A full-screen program is running	Pantaila osoko programa bat lanean ari da
+Dark	Iluna
+Light	Argia
+Alert from the program	Programaren abisua
+Green	Berdea
+Cyan	Ziana
+Red	Gorria
+Yellow	Horia
+Magenta	Magenta
+Orange	Laranja
+White	Zuria
+BiDi mode: {which}	BiDi modua: {which}
+Add “{token}” and connect	Gehitu “{token}” eta konektatu
+Telnet to {token}	Telnet hona: {token}
+Upload “{path}”	Igo “{path}”
+Name the tab “{name}”	Jarri fitxari “{name}” izena
+Name the group “{name}”	Jarri taldeari “{name}” izena
+Move tab to “{label}”	Eraman fitxa hona: “{label}”
+ — goes to {n} panes	 — {n} paneletara doa
+“{name}” already uses this shortcut	“{name}” ekintzak badarabil lasterbide hau
+{n} results · Enter run · ↑↓ move · Esc close	{n} emaitza · Enter exekutatu · ↑↓ mugitu · Esc itxi
+Paste {lines} ({chars})?	{lines} lerro itsatsi ({chars} karaktere)?
+Pane {n}	{n}. panela
+“{cmd}” is still running — close the pane?	“{cmd}” lanean ari da oraindik — panela itxi?
+{n} command(s) still running — close the tab?	{n} komando lanean — fitxa itxi?
+{n} command(s) still running — close Bayan?	{n} komando lanean — Bayan itxi?
+exit code {n}	irteera-kodea: {n}
+no exit code	irteera-koderik ez
+… {n} earlier lines	… aurreko {n} lerro
+The file changed and needs approval again.	Fitxategia aldatu da eta berriro onartu behar da.
+Lua scripts and plugins are off because this window runs as administrator.	Lua scriptak eta pluginak desaktibatuta daude, leihoa administratzaile gisa ari delako.
+The script went over its time or instruction limit.	Scriptak denboraren edo aginduen muga gainditu du.
+The script went over its memory limit.	Scriptak memoriaren muga gainditu du.
+The script has a syntax error.	Scriptak sintaxi-errore bat du.
+A symbolic link will not be run.	Ez da esteka sinbolikorik exekutatuko.
+The script could not run. Details are in lua.log.	Ezin izan da scripta exekutatu. Xehetasunak hemen daude: lua.log.
+Open Bayan here	Ireki Bayan hemen
+More commands…	Komando gehiago…
+Open the session file	Ireki saioaren fitxategia
+More settings	Ezarpen gehiago
+Fewer settings	Ezarpen gutxiago
+All tabs	Fitxa guztiak
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Ongi etorri Bayanera. Eskuineko klika menurako · Ctrl+Shift+P komando guztietarako · ⚙ ezarpenetarako

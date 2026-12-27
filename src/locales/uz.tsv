@@ -1,0 +1,353 @@
+# English<TAB>uz. One line per string; see src/lang.rs.
+off	oʻchiq
+alt screen	muqobil ekran
+full	toʻliq
+scrollback for new panes	yangi panellar tarixi
+shell for new tabs	yangi varaqlar qobigʻi
+restore tabs on next launch	keyingi ishga tushishda varaqlarni tiklash
+plugins after restart	qayta ishga tushgandan keyin plaginlar
+kitty keyboard protocol for new panes	yangi panellar uchun kitty klaviatura protokoli
+Takes effect later:	Keyinroq kuchga kiradi:
+Could not read settings; keeping the last good ones	Sozlamalarni oʻqib boʻlmadi; oxirgi toʻgʻri sozlamalar saqlanadi
+Copy mode: v select · y copy · Esc exit	Nusxalash rejimi: v tanlash · y nusxalash · Esc chiqish
+Administrator	Administrator
+Administrator window	Administrator oynasi
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Plaginlar, saqlangan seans, taklif mavzusi, belgilangan qobiq va muharrir ishlatilmaydi. Taklif tanlagichi mavjud emas.
+The prompt picker is not available in an administrator window.	Taklif tanlagichi administrator oynasida mavjud emas.
+Group	Guruh
+Minimize	Kichraytirish
+Maximize	Kattalashtirish
+Close	Yopish
+Previous tab	Oldingi varaq
+Next tab	Keyingi varaq
+New tab	Yangi varaq
+Shell menu	Qobiqlar menyusi
+Settings	Sozlamalar
+Auto	Avtomatik
+Default	Standart
+New window	Yangi oyna
+Run as administrator	Administrator sifatida ishga tushirish
+Close pane	Panelni yopish
+Search	Qidirish
+Copy selection	Tanlanganni nusxalash
+Select All	Hammasini tanlash
+Paste	Joylash
+Split: side by side	Boʻlish: yonma-yon
+Pane below	Pastda panel
+Agent cockpit	Agentlar paneli
+Previous command	Oldingi buyruq
+Next command	Keyingi buyruq
+Claude mode	Claude rejimi
+BiDi mode	BiDi rejimi
+Reset keyboard	Klaviaturani tiklash
+Rename tab	Varaq nomini oʻzgartirish
+Type to all panes	Barcha panellarga yozish
+Zoom pane	Panelni kattalashtirish
+Equalize pane sizes	Panellarni tenglashtirish
+Copy last output	Oxirgi chiqishni nusxalash
+Pause output	Chiqishni toʻxtatib turish
+Open Quickly	Tez ochish
+Search all tabs	Barcha varaqlardan qidirish
+New group	Yangi guruh
+Next group	Keyingi guruh
+Previous group	Oldingi guruh
+Copy mode	Nusxalash rejimi
+Search regular expression	Muntazam ifodani qidirish
+Copy clean	Formatsiz nusxalash
+Export pane history	Panel tarixini eksport qilish
+Export history with timestamps	Tarixni vaqti bilan eksport qilish
+Full screen	Toʻliq ekran
+Clear scrollback	Tarixni tozalash
+Reset terminal modes	Terminal rejimlarini tiklash
+Duplicate tab	Varaq nusxasini yaratish
+Move tab left	Varaqni chapga surish
+Move tab right	Varaqni oʻngga surish
+Hint jump	Havolaga oʻtish
+Open links and files from a non-administrator window	Havola va fayllarni administrator huquqisiz oynadan oching
+Scheme not allowed	Ruxsat etilmagan sxema
+Contains control characters	Boshqaruv belgilari bor
+Link is over the limit	Havola juda uzun
+Empty link	Boʻsh havola
+File path not accepted	Fayl yoʻli qabul qilinmadi
+Could not open the editor	Muharrirni ochib boʻlmadi
+File not found	Fayl topilmadi
+File is not on a local disk	Fayl mahalliy diskda emas
+Check the host	Xostni tekshiring
+Check before opening	Ochishdan oldin tekshiring
+Link refused	Havola rad etildi
+Enter opens · Esc closes	Enter ochadi · Esc yopadi
+Enter closes · Esc closes	Enter yopadi · Esc yopadi
+Run a Lua script	Lua skriptini ishga tushirish
+bytes	bayt
+invalid pattern	notoʻgʻri andoza
+no matches	mos kelmadi
+Session file was corrupt; backed up and started fresh	Seans fayli buzilgan edi; nusxasi saqlandi va yangidan boshlandi
+Unzoom pane	Panel oʻlchamini tiklash
+Stop typing to all panes	Barcha panellarga yozishni toʻxtatish
+New tab with shell…	Shu qobiqda yangi varaq…
+default	standart
+SSH identity	SSH identifikatori
+SSH identity…	SSH identifikatori…
+current	joriy
+no key pairs in ~/.ssh	~/.ssh ichida kalit juftligi yoʻq
+Default identity (agent / config)	Standart identifikator (agent / konfiguratsiya)
+Open ~/.ssh/config — add a Host line	~/.ssh/config ochish — Host qatorini qoʻshing
+Open config.json — the ssh_hosts list	config.json ochish — ssh_hosts roʻyxati
+Add a host now… — saved to config.json	Hozir xost qoʻshish… — config.json fayliga saqlanadi
+Back to the folder name	Jild nomiga qaytish
+Back to the group number	Guruh raqamiga qaytish
+Move tab to a new group	Varaqni yangi guruhga koʻchirish
+Rename group	Guruh nomini oʻzgartirish
+Plugin	Plagin
+Snippets	Matn parchalari
+Browse files (SFTP)	Fayllarni koʻrish (SFTP)
+Port forwards	Portlarni yoʻnaltirish
+A plugin wants to type text	Plagin matn yozmoqchi
+Clipboard is empty — copy some text first	Bufer boʻsh — avval matn nusxalang
+Pinned tab	Qadalgan varaq
+Pinned command	Qadalgan buyruq
+Insert Claude command — claude	Claude buyrugʻini qoʻyish — claude
+Continue Claude conversation — claude --continue	Claude suhbatini davom ettirish — claude --continue
+Copy	Nusxalash
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Sozlamalar fayli panelda oʻzgartirilgan qiymatni oʻzgartirdi; endi fayldagi qiymat amal qiladi.
+Home	Uy jildi
+Transparency	Shaffoflik
+Transparency applies after restart	Shaffoflik qayta ishga tushgandan keyin qoʻllanadi
+Notifications on	Bildirishnomalar yoqilgan
+This is how a finished-command notification looks	Tugagan buyruq bildirishnomasi shunday koʻrinadi
+No local folder to search	Qidirish uchun mahalliy jild yoʻq
+Open a pane in a folder first	Avval biror jildda panel oching
+Could not start the search	Qidiruvni boshlab boʻlmadi
+No matches	Mos kelmadi
+Searching…	Qidirilmoqda…
+More matches — narrow the search	Yana natijalar bor — qidiruvni toraytiring
+Paste history	Joylash tarixi
+Paste transform	Oʻzgartirib joylash
+Search project files	Loyiha fayllaridan qidirish
+Saved layouts	Saqlangan joylashuvlar
+Telnet connect…	Telnet ulanishi…
+Open folder	Jildni ochish
+History	Tarix
+Save as	Boshqacha saqlash
+Could not start the shell	Qobiqni ishga tushirib boʻlmadi
+Insert a snippet from the palette	Palitradan parcha qoʻyish
+Insert from paste history	Joylash tarixidan qoʻyish
+Insert a command from the palette	Palitradan buyruq qoʻyish
+Could not open a new window	Yangi oyna ochib boʻlmadi
+A shortcut needs Ctrl, Alt or an F key	Tezkor tugmaga Ctrl, Alt yoki F tugmasi kerak
+Settings are not saved from an administrator window.	Administrator oynasidan sozlamalar saqlanmaydi.
+Could not save settings	Sozlamalarni saqlab boʻlmadi
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	config.json faylini tuzating. Bayan oxirgi toʻgʻri sozlamalarni saqlaydi va fayl toʻgʻrilanganda uni qayta yuklaydi.
+Could not load settings	Sozlamalarni yuklab boʻlmadi
+idle	boʻsh
+panes	panel
+No saved snippets	Saqlangan parcha yoʻq
+Add a snippet in config.json	config.json fayliga parcha qoʻshing
+No paste history yet	Hali joylash tarixi yoʻq
+Paste some text first and it is remembered here	Matn joylang va u shu yerda eslab qolinadi
+Paste transform failed	Oʻzgartirish amalga oshmadi
+No saved hosts	Saqlangan xost yoʻq
+Add a host in the SSH menu first	Avval SSH menyusida xost qoʻshing
+That host name was rejected	Bu xost nomi rad etildi
+The identity file is missing	Identifikator fayli yoʻq
+…working	…bajarilmoqda
+.. (up)	.. (yuqoriga)
+Refresh	Yangilash
+Upload file…	Fayl yuklash…
+No local folder known	Mahalliy jild nomaʼlum
+Open a folder in the pane first	Avval panelda jild oching
+That file name was rejected	Bu fayl nomi rad etildi
+That file does not exist	Bunday fayl yoʻq
+Could not find the SFTP client	SFTP mijozi topilmadi
+The client comes from the system directory	Mijoz tizim jildidan olinadi
+Timed out (30 s)	Vaqt tugadi (30 s)
+Could not start the SFTP run	SFTP ishga tushmadi
+The connection failed	Ulanib boʻlmadi
+SFTP failed	SFTP xatosi
+Downloaded	Yuklab olindi
+Uploaded	Yuklandi
+That forward was rejected	Bu yoʻnaltirish rad etildi
+Could not find the OpenSSH client	OpenSSH mijozi topilmadi
+Could not start the forward	Yoʻnaltirishni boshlab boʻlmadi
+Edit forwards in config.json	Yoʻnaltirishlarni config.json faylida tahrirlang
+Could not find the home folder	Uy jildi topilmadi
+Could not create the SSH config file	SSH konfiguratsiya faylini yaratib boʻlmadi
+Could not locate the session file	Seans fayli topilmadi
+Could not open the session file	Seans faylini ochib boʻlmadi
+That identity path was rejected	Bu identifikator yoʻli rad etildi
+Could not start the connection	Ulanishni boshlab boʻlmadi
+No detached sessions	Uzilgan seans yoʻq
+timeout	vaqt tugadi
+Could not save the session	Seansni saqlab boʻlmadi
+Command finished	Buyruq tugadi
+Bayan — test notification (M19)	Bayan — sinov bildirishnomasi (M19)
+Session	Seans
+Allow clipboard read?	Buferni oʻqishga ruxsat berilsinmi?
+History saved	Tarix saqlandi
+Could not export history	Tarixni eksport qilib boʻlmadi
+Send clipboard text to this pane once; it may reach a remote host.	Buferdagi matnni shu panelga bir marta yuborish; u uzoq xostga yetib borishi mumkin.
+Clipboard too large	Bufer juda katta
+Limit is 64 KiB; nothing was sent.	Chegara 64 KiB; hech narsa yuborilmadi.
+ — scroll to the end	 — oxirigacha aylantiring
+Could not approve the script	Skriptni tasdiqlab boʻlmadi
+Lua did not run	Lua ishlamadi
+The connection dropped	Ulanish uzildi
+Delete	Oʻchirish
+Save current layout…	Joriy joylashuvni saqlash…
+Edit before sending	Yuborishdan oldin tahrirlash
+Enter send · Esc back · Shift+Enter new line	Enter yuborish · Esc orqaga · Shift+Enter yangi qator
+Run this Lua script?	Bu Lua skripti ishga tushirilsinmi?
+Reconnect SSH?	SSH qayta ulansinmi?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter tasdiqlash · Esc bekor qilish · Ctrl+E tahrirlash
+Bayan — trigger	Bayan — trigger
+Forward ended	Yoʻnaltirish tugadi
+Could not send input	Kiritilganni yuborib boʻlmadi
+Bayan — alert	Bayan — ogohlantirish
+Reconnecting	Qayta ulanmoqda
+No editor under Program Files	Program Files ichida muharrir yoʻq
+Bayan could not run	Bayanni ishga tushirib boʻlmadi
+Control API	Boshqaruv interfeysi (Control API)
+Detach session	Seansni uzish
+Reconnect	Qayta ulanish
+End session	Seansni tugatish
+Base64 encode	Base64 ga kodlash
+Base64 decode	Base64 kodini ochish
+PowerShell single-quote	PowerShell yakka qoʻshtirnogʻi
+POSIX single-quote	POSIX yakka qoʻshtirnogʻi
+JSON string escape	JSON satriga aylantirish
+Invalid Base64 text	Notoʻgʻri Base64 matni
+The decoded bytes are not UTF-8 text	Ochilgan baytlar UTF-8 matni emas
+Appearance	Koʻrinish
+Behavior	Ishlash
+Notifications	Bildirishnomalar
+System	Tizim
+Theme	Mavzu
+Font	Shrift
+Font size	Shrift oʻlchami
+Arabic font	Arab shrifti
+Cursor	Kursor
+Cursor blink	Kursor miltillashi
+Scrollback (new tabs)	Tarix (yangi varaqlar)
+Padding	Ichki hoshiya
+Window opacity	Oyna noshaffofligi
+Copy on select	Tanlaganda nusxalash
+Ligatures	Ligaturalar
+Bell	Qoʻngʻiroq
+Notify when commands finish	Buyruqlar tugaganda xabar berish
+Shell (new tabs)	Qobiq (yangi varaqlar)
+Hide the bar with one tab	Bitta varaqda panelni yashirish
+Confirm close while a command runs	Buyruq ishlayotganda yopishni tasdiqlash
+Scroll speed	Aylantirish tezligi
+Trim trailing space on copy	Nusxalashda oxirgi boʻshliqlarni olib tashlash
+Large-paste warn limit	Joylash ogohlantirishi chegarasi
+New tab position	Yangi varaq oʻrni
+Startup mode	Ishga tushish rejimi
+Always on top	Doim ustda
+Dim inactive panes	Faol boʻlmagan panellarni xiralashtirish
+Cursor thickness	Kursor qalinligi
+Cursor color	Kursor rangi
+Unfocused cursor	Fokussiz kursor
+Pane border thickness	Panel chegarasi qalinligi
+Startup directory	Boshlangʻich jild
+Middle-click paste	Oʻrta tugma bilan joylash
+Hide mouse while typing	Yozayotganda sichqonchani yashirish
+Bold as bright	Qalin yozuv yorqin ranglarda
+Minimum contrast	Eng kam kontrast
+Alt-screen scroll	Muqobil ekranda aylantirish
+Focus follows mouse	Fokus sichqonchaga ergashadi
+Startup columns	Boshlanishda ustunlar
+Startup rows	Boshlanishda qatorlar
+Tab title	Varaq sarlavhasi
+Line height	Qator balandligi
+Bold weight	Qalin yozuv qalinligi
+Digit shaping	Raqamlar shakli
+System theme	Tizim mavzusi
+No results · Esc close	Natija yoʻq · Esc yopish
+End	Oxirida
+After current	Joriydan keyin
+Normal	Oddiy
+Maximized	Kattalashtirilgan
+Fullscreen	Toʻliq ekran
+None	Hech biri
+Hollow	Ichi boʻsh
+Folder	Jild
+Command	Buyruq
+Shell	Qobiq
+Arabic	Arabcha
+Context	Kontekst
+Shortcuts	Tezkor tugmalar
+Search settings…	Sozlamalardan qidirish…
+Silent	Jim
+Sound	Tovush
+Alert	Ogohlantirish
+Click to change · Esc closes	Oʻzgartirish uchun bosing · Esc yopadi
+Search…	Qidirish…
+Press the new shortcut…	Yangi tezkor tugmani bosing…
+Enter change · Delete default · Esc close	Enter oʻzgartirish · Delete standart · Esc yopish
+Command palette	Buyruqlar palitrasi
+Search for a command or shell…	Buyruq yoki qobiqni qidiring…
+Prompt style — live preview	Taklif uslubi — jonli koʻrinish
+(could not render)	(koʻrsatib boʻlmadi)
+Enter apply · ↑↓ move · Esc close	Enter qoʻllash · ↑↓ siljish · Esc yopish
+Closing stops the running commands.	Yopish ishlayotgan buyruqlarni toʻxtatadi.
+Close · Enter	Yopish · Enter
+Keep · Esc	Qoldirish · Esc
+Enter or Esc closes	Enter yoki Esc yopadi
+Enter confirm   ·   Esc cancel	Enter tasdiqlash   ·   Esc bekor qilish
+Tabs	Varaqlar
+Pane	Panel
+Menu	Menyu
+New output	Yangi chiqish
+Confirm paste	Joylashni tasdiqlash
+Command failed	Buyruq bajarilmadi
+Command ended	Buyruq tugadi
+Long output; review the document to read it	Uzun chiqish; uni hujjatda oʻqing
+PowerShell (fast)	PowerShell (tez)
+Open SSH	SSH ochish
+Contains Enter	Enter bor
+Contains Enter and control characters	Enter va boshqaruv belgilari bor
+Text is over the limit	Matn chegaradan oshgan
+Not at the prompt	Taklif qatorida emas
+A full-screen program is running	Toʻliq ekranli dastur ishlamoqda
+Dark	Toʻq
+Light	Och
+Alert from the program	Dastur ogohlantirishi
+Green	Yashil
+Cyan	Zangori
+Red	Qizil
+Yellow	Sariq
+Magenta	Toʻq pushti
+Orange	Toʻq sariq
+White	Oq
+BiDi mode: {which}	BiDi rejimi: {which}
+Add “{token}” and connect	“{token}” qoʻshish va ulanish
+Telnet to {token}	{token} ga Telnet
+Upload “{path}”	“{path}” faylini yuklash
+Name the tab “{name}”	Varaqni “{name}” deb nomlash
+Name the group “{name}”	Guruhni “{name}” deb nomlash
+Move tab to “{label}”	Varaqni “{label}” guruhiga koʻchirish
+ — goes to {n} panes	 — {n} panelga boradi
+“{name}” already uses this shortcut	“{name}” bu tezkor tugmani allaqachon ishlatadi
+{n} results · Enter run · ↑↓ move · Esc close	{n} natija · Enter ishga tushirish · ↑↓ siljish · Esc yopish
+Paste {lines} ({chars})?	{lines} qator ({chars} belgi) joylansinmi?
+Pane {n}	Panel {n}
+“{cmd}” is still running — close the pane?	“{cmd}” hali ishlamoqda — panel yopilsinmi?
+{n} command(s) still running — close the tab?	{n} buyruq hali ishlamoqda — varaq yopilsinmi?
+{n} command(s) still running — close Bayan?	{n} buyruq hali ishlamoqda — Bayan yopilsinmi?
+exit code {n}	chiqish kodi {n}
+no exit code	chiqish kodi yoʻq
+… {n} earlier lines	… oldingi {n} qator
+The file changed and needs approval again.	Fayl oʻzgargan va qayta tasdiqlanishi kerak.
+Lua scripts and plugins are off because this window runs as administrator.	Bu oyna administrator sifatida ishlagani uchun Lua skriptlari va plaginlari oʻchiq.
+The script went over its time or instruction limit.	Skript vaqt yoki koʻrsatmalar chegarasidan oshdi.
+The script went over its memory limit.	Skript xotira chegarasidan oshdi.
+The script has a syntax error.	Skriptda sintaksis xatosi bor.
+A symbolic link will not be run.	Ramziy havola ishga tushirilmaydi.
+The script could not run. Details are in lua.log.	Skriptni ishga tushirib boʻlmadi. Tafsilotlar lua.log faylida.
+Open Bayan here	Bayanni shu yerda ochish
+More commands…	Yana buyruqlar…
+Open the session file	Seans faylini ochish
+More settings	Koʻproq sozlamalar
+Fewer settings	Kamroq sozlamalar
+All tabs	Barcha varaqlar
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayanga xush kelibsiz. Menyu uchun oʻng tugma · Barcha buyruqlar uchun Ctrl+Shift+P · Sozlamalar uchun ⚙

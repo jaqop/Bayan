@@ -1,0 +1,353 @@
+# English<TAB>sr-Cyrl. One line per string; see src/lang.rs.
+off	искључено
+alt screen	алтернативни екран
+full	потпуно
+scrollback for new panes	историја за нова окна
+shell for new tabs	љуска за нове картице
+restore tabs on next launch	враћање картица при следећем покретању
+plugins after restart	додаци после поновног покретања
+kitty keyboard protocol for new panes	протокол тастатуре kitty за нова окна
+Takes effect later:	Ступа на снагу касније:
+Could not read settings; keeping the last good ones	Подешавања не могу да се прочитају; остају последња исправна
+Copy mode: v select · y copy · Esc exit	Режим копирања: v изабери · y копирај · Esc излаз
+Administrator	Администратор
+Administrator window	Администраторски прозор
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	Додаци, сачувана сесија, тема одзивника и подешени љуска и уређивач се не користе. Бирач одзивника није доступан.
+The prompt picker is not available in an administrator window.	Бирач одзивника није доступан у администраторском прозору.
+Group	Група
+Minimize	Умањи
+Maximize	Увећај
+Close	Затвори
+Previous tab	Претходна картица
+Next tab	Следећа картица
+New tab	Нова картица
+Shell menu	Мени љуски
+Settings	Подешавања
+Auto	Аутоматски
+Default	Подразумевано
+New window	Нови прозор
+Run as administrator	Покрени као администратор
+Close pane	Затвори окно
+Search	Тражи
+Copy selection	Копирај избор
+Select All	Изабери све
+Paste	Налепи
+Split: side by side	Подели: једно поред другог
+Pane below	Окно испод
+Agent cockpit	Преглед агената
+Previous command	Претходна команда
+Next command	Следећа команда
+Claude mode	Режим Claude
+BiDi mode	Режим BiDi
+Reset keyboard	Врати тастатуру
+Rename tab	Преименуј картицу
+Type to all panes	Пиши у сва окна
+Zoom pane	Увећај окно
+Equalize pane sizes	Изједначи величине окана
+Copy last output	Копирај последњи испис
+Pause output	Паузирај испис
+Open Quickly	Брзо отварање
+Search all tabs	Тражи у свим картицама
+New group	Нова група
+Next group	Следећа група
+Previous group	Претходна група
+Copy mode	Режим копирања
+Search regular expression	Тражи регуларни израз
+Copy clean	Копирај без обликовања
+Export pane history	Извези историју окна
+Export history with timestamps	Извези историју са временима
+Full screen	Цео екран
+Clear scrollback	Обриши историју
+Reset terminal modes	Врати режиме терминала
+Duplicate tab	Дуплирај картицу
+Move tab left	Помери картицу лево
+Move tab right	Помери картицу десно
+Hint jump	Скочи на везу
+Open links and files from a non-administrator window	Везе и датотеке отварајте из прозора без администраторских права
+Scheme not allowed	Недозвољена шема
+Contains control characters	Садржи контролне знакове
+Link is over the limit	Веза је предугачка
+Empty link	Празна веза
+File path not accepted	Путања датотеке није прихваћена
+Could not open the editor	Уређивач не може да се отвори
+File not found	Датотека није пронађена
+File is not on a local disk	Датотека није на локалном диску
+Check the host	Проверите хост
+Check before opening	Проверите пре отварања
+Link refused	Веза је одбијена
+Enter opens · Esc closes	Enter отвара · Esc затвара
+Enter closes · Esc closes	Enter затвара · Esc затвара
+Run a Lua script	Покрени Lua скрипту
+bytes	бајтова
+invalid pattern	неисправан образац
+no matches	нема подударања
+Session file was corrupt; backed up and started fresh	Датотека сесије је била оштећена; направљена је копија и почиње се изнова
+Unzoom pane	Врати величину окна
+Stop typing to all panes	Престани да пишеш у сва окна
+New tab with shell…	Нова картица са љуском…
+default	подразумевано
+SSH identity	SSH идентитет
+SSH identity…	SSH идентитет…
+current	тренутни
+no key pairs in ~/.ssh	нема парова кључева у ~/.ssh
+Default identity (agent / config)	Подразумевани идентитет (агент / конфигурација)
+Open ~/.ssh/config — add a Host line	Отвори ~/.ssh/config — додајте ред Host
+Open config.json — the ssh_hosts list	Отвори config.json — листа ssh_hosts
+Add a host now… — saved to config.json	Додај хост сада… — чува се у config.json
+Back to the folder name	Врати име фасцикле
+Back to the group number	Врати број групе
+Move tab to a new group	Премести картицу у нову групу
+Rename group	Преименуј групу
+Plugin	Додатак
+Snippets	Исечци
+Browse files (SFTP)	Прегледај датотеке (SFTP)
+Port forwards	Прослеђивања портова
+A plugin wants to type text	Додатак жели да унесе текст
+Clipboard is empty — copy some text first	Остава је празна — прво копирајте текст
+Pinned tab	Закачена картица
+Pinned command	Закачена команда
+Insert Claude command — claude	Уметни команду Claude — claude
+Continue Claude conversation — claude --continue	Настави разговор Claude — claude --continue
+Copy	Копирај
+The settings file changed a value the panel had edited, so the file's value is now in effect.	Датотека подешавања је променила вредност уређену на табли; сада важи она из датотеке.
+Home	Почетна фасцикла
+Transparency	Провидност
+Transparency applies after restart	Провидност се примењује после поновног покретања
+Notifications on	Обавештења укључена
+This is how a finished-command notification looks	Овако изгледа обавештење о завршеној команди
+No local folder to search	Нема локалне фасцикле за претрагу
+Open a pane in a folder first	Прво отворите окно у фасцикли
+Could not start the search	Претрага не може да се покрене
+No matches	Нема подударања
+Searching…	Претрага…
+More matches — narrow the search	Има још подударања — сузите претрагу
+Paste history	Историја лепљења
+Paste transform	Претвори и налепи
+Search project files	Тражи у датотекама пројекта
+Saved layouts	Сачувани распореди
+Telnet connect…	Telnet веза…
+Open folder	Отвори фасциклу
+History	Историја
+Save as	Сачувај као
+Could not start the shell	Љуска не може да се покрене
+Insert a snippet from the palette	Уметни исечак из палете
+Insert from paste history	Уметни из историје лепљења
+Insert a command from the palette	Уметни команду из палете
+Could not open a new window	Нови прозор не може да се отвори
+A shortcut needs Ctrl, Alt or an F key	Пречица тражи Ctrl, Alt или тастер F
+Settings are not saved from an administrator window.	Подешавања се не чувају из администраторског прозора.
+Could not save settings	Подешавања не могу да се сачувају
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Исправите config.json. Bayan задржава последња исправна подешавања и поново ће учитати датотеку кад буде исправна.
+Could not load settings	Подешавања не могу да се учитају
+idle	неактивно
+panes	окна
+No saved snippets	Нема сачуваних исечака
+Add a snippet in config.json	Додајте исечак у config.json
+No paste history yet	Још нема историје лепљења
+Paste some text first and it is remembered here	Налепите текст и овде ће се запамтити
+Paste transform failed	Претварање није успело
+No saved hosts	Нема сачуваних хостова
+Add a host in the SSH menu first	Прво додајте хост у менију SSH
+That host name was rejected	То име хоста је одбијено
+The identity file is missing	Недостаје датотека идентитета
+…working	…у току
+.. (up)	.. (горе)
+Refresh	Освежи
+Upload file…	Отпреми датотеку…
+No local folder known	Локална фасцикла није позната
+Open a folder in the pane first	Прво отворите фасциклу у окну
+That file name was rejected	То име датотеке је одбијено
+That file does not exist	Та датотека не постоји
+Could not find the SFTP client	SFTP клијент није пронађен
+The client comes from the system directory	Клијент долази из системске фасцикле
+Timed out (30 s)	Време је истекло (30 с)
+Could not start the SFTP run	SFTP не може да се покрене
+The connection failed	Повезивање није успело
+SFTP failed	SFTP није успео
+Downloaded	Преузето
+Uploaded	Отпремљено
+That forward was rejected	То прослеђивање је одбијено
+Could not find the OpenSSH client	OpenSSH клијент није пронађен
+Could not start the forward	Прослеђивање не може да се покрене
+Edit forwards in config.json	Уредите прослеђивања у config.json
+Could not find the home folder	Почетна фасцикла није пронађена
+Could not create the SSH config file	SSH датотека конфигурације не може да се направи
+Could not locate the session file	Датотека сесије није пронађена
+Could not open the session file	Датотека сесије не може да се отвори
+That identity path was rejected	Та путања идентитета је одбијена
+Could not start the connection	Повезивање не може да се покрене
+No detached sessions	Нема одвојених сесија
+timeout	време је истекло
+Could not save the session	Сесија не може да се сачува
+Command finished	Команда је завршена
+Bayan — test notification (M19)	Bayan — пробно обавештење (M19)
+Session	Сесија
+Allow clipboard read?	Дозволити читање оставе?
+History saved	Историја је сачувана
+Could not export history	Историја не може да се извезе
+Send clipboard text to this pane once; it may reach a remote host.	Пошаљи текст из оставе овом окну једном; може да стигне до удаљеног хоста.
+Clipboard too large	Остава је превелика
+Limit is 64 KiB; nothing was sent.	Ограничење је 64 KiB; ништа није послато.
+ — scroll to the end	 — померите се до краја
+Could not approve the script	Скрипта не може да се одобри
+Lua did not run	Lua се није покренула
+The connection dropped	Веза је прекинута
+Delete	Избриши
+Save current layout…	Сачувај тренутни распоред…
+Edit before sending	Уреди пре слања
+Enter send · Esc back · Shift+Enter new line	Enter пошаљи · Esc назад · Shift+Enter нови ред
+Run this Lua script?	Покренути ову Lua скрипту?
+Reconnect SSH?	Поново повезати SSH?
+Enter confirm · Esc cancel · Ctrl+E edit	Enter потврди · Esc откажи · Ctrl+E уреди
+Bayan — trigger	Bayan — окидач
+Forward ended	Прослеђивање је завршено
+Could not send input	Унос не може да се пошаље
+Bayan — alert	Bayan — упозорење
+Reconnecting	Поновно повезивање
+No editor under Program Files	Нема уређивача у Program Files
+Bayan could not run	Bayan не може да се покрене
+Control API	Интерфејс за управљање (Control API)
+Detach session	Одвоји сесију
+Reconnect	Повежи поново
+End session	Заврши сесију
+Base64 encode	Кодирај у Base64
+Base64 decode	Декодирај Base64
+PowerShell single-quote	PowerShell једноструки наводници
+POSIX single-quote	POSIX једноструки наводници
+JSON string escape	Претвори у JSON ниску
+Invalid Base64 text	Неисправан Base64 текст
+The decoded bytes are not UTF-8 text	Декодирани бајтови нису UTF-8 текст
+Appearance	Изглед
+Behavior	Понашање
+Notifications	Обавештења
+System	Систем
+Theme	Тема
+Font	Фонт
+Font size	Величина фонта
+Arabic font	Арапски фонт
+Cursor	Курсор
+Cursor blink	Трептање курсора
+Scrollback (new tabs)	Историја (нове картице)
+Padding	Унутрашња маргина
+Window opacity	Непровидност прозора
+Copy on select	Копирај при избору
+Ligatures	Лигатуре
+Bell	Звоно
+Notify when commands finish	Обавести кад се команде заврше
+Shell (new tabs)	Љуска (нове картице)
+Hide the bar with one tab	Сакриј траку са једном картицом
+Confirm close while a command runs	Потврди затварање док команда ради
+Scroll speed	Брзина померања
+Trim trailing space on copy	Уклони завршне размаке при копирању
+Large-paste warn limit	Граница упозорења за лепљење
+New tab position	Положај нове картице
+Startup mode	Режим покретања
+Always on top	Увек на врху
+Dim inactive panes	Затамни неактивна окна
+Cursor thickness	Дебљина курсора
+Cursor color	Боја курсора
+Unfocused cursor	Курсор без фокуса
+Pane border thickness	Дебљина ивице окана
+Startup directory	Почетни директоријум
+Middle-click paste	Лепљење средњим кликом
+Hide mouse while typing	Сакриј миш при куцању
+Bold as bright	Подебљано јарким бојама
+Minimum contrast	Најмањи контраст
+Alt-screen scroll	Померање на алтернативном екрану
+Focus follows mouse	Фокус прати миш
+Startup columns	Колоне при покретању
+Startup rows	Редови при покретању
+Tab title	Наслов картице
+Line height	Висина реда
+Bold weight	Дебљина подебљаног
+Digit shaping	Облик цифара
+System theme	Тема система
+No results · Esc close	Нема резултата · Esc затвори
+End	На крају
+After current	После тренутне
+Normal	Нормално
+Maximized	Увећано
+Fullscreen	Цео екран
+None	Нема
+Hollow	Шупљи
+Folder	Фасцикла
+Command	Команда
+Shell	Љуска
+Arabic	Арапски
+Context	Контекст
+Shortcuts	Пречице
+Search settings…	Тражи подешавања…
+Silent	Тихо
+Sound	Звук
+Alert	Упозорење
+Click to change · Esc closes	Кликните за промену · Esc затвара
+Search…	Тражи…
+Press the new shortcut…	Притисните нову пречицу…
+Enter change · Delete default · Esc close	Enter промени · Delete подразумевано · Esc затвори
+Command palette	Палета команди
+Search for a command or shell…	Потражите команду или љуску…
+Prompt style — live preview	Стил одзивника — преглед уживо
+(could not render)	(не може да се прикаже)
+Enter apply · ↑↓ move · Esc close	Enter примени · ↑↓ помери · Esc затвори
+Closing stops the running commands.	Затварање прекида команде које раде.
+Close · Enter	Затвори · Enter
+Keep · Esc	Задржи · Esc
+Enter or Esc closes	Enter или Esc затвара
+Enter confirm   ·   Esc cancel	Enter потврди   ·   Esc откажи
+Tabs	Картице
+Pane	Окно
+Menu	Мени
+New output	Нови испис
+Confirm paste	Потврди лепљење
+Command failed	Команда није успела
+Command ended	Команда је завршила
+Long output; review the document to read it	Дуг испис; прочитајте га у документу
+PowerShell (fast)	PowerShell (брзо)
+Open SSH	Отвори SSH
+Contains Enter	Садржи Enter
+Contains Enter and control characters	Садржи Enter и контролне знакове
+Text is over the limit	Текст прелази ограничење
+Not at the prompt	Није на одзивнику
+A full-screen program is running	Ради програм преко целог екрана
+Dark	Тамно
+Light	Светло
+Alert from the program	Упозорење из програма
+Green	Зелена
+Cyan	Цијан
+Red	Црвена
+Yellow	Жута
+Magenta	Магента
+Orange	Наранџаста
+White	Бела
+BiDi mode: {which}	Режим BiDi: {which}
+Add “{token}” and connect	Додај „{token}“ и повежи
+Telnet to {token}	Telnet на {token}
+Upload “{path}”	Отпреми „{path}“
+Name the tab “{name}”	Назови картицу „{name}“
+Name the group “{name}”	Назови групу „{name}“
+Move tab to “{label}”	Премести картицу у „{label}“
+ — goes to {n} panes	 — шаље се у окна: {n}
+“{name}” already uses this shortcut	„{name}“ већ користи ту пречицу
+{n} results · Enter run · ↑↓ move · Esc close	Резултати: {n} · Enter покрени · ↑↓ помери · Esc затвори
+Paste {lines} ({chars})?	Налепити редове: {lines} (знакови: {chars})?
+Pane {n}	Окно {n}
+“{cmd}” is still running — close the pane?	„{cmd}“ још ради — затворити окно?
+{n} command(s) still running — close the tab?	Команде у току: {n} — затворити картицу?
+{n} command(s) still running — close Bayan?	Команде у току: {n} — затворити Bayan?
+exit code {n}	излазни код {n}
+no exit code	нема излазног кода
+… {n} earlier lines	… ранији редови: {n}
+The file changed and needs approval again.	Датотека је промењена и треба је поново одобрити.
+Lua scripts and plugins are off because this window runs as administrator.	Lua скрипте и додаци су искључени јер овај прозор ради као администратор.
+The script went over its time or instruction limit.	Скрипта је премашила ограничење времена или инструкција.
+The script went over its memory limit.	Скрипта је премашила ограничење меморије.
+The script has a syntax error.	Скрипта има синтаксну грешку.
+A symbolic link will not be run.	Симболичка веза неће бити покренута.
+The script could not run. Details are in lua.log.	Скрипта не може да се покрене. Детаљи су у lua.log.
+Open Bayan here	Отвори Bayan овде
+More commands…	Још команди…
+Open the session file	Отвори датотеку сесије
+More settings	Више подешавања
+Fewer settings	Мање подешавања
+All tabs	Све картице
+Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Добро дошли у Bayan. Десни клик за мени · Ctrl+Shift+P за све команде · ⚙ за подешавања

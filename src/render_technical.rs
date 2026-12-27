@@ -38,6 +38,13 @@ pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
             || value.starts_with("../")
             || value.starts_with("~/")
             || value.contains("://");
+        // `<>|` are never in a path or a bare URL; a path stops there, so cmd's
+        // `D:\folder>` prompt does not pull the typed command into the isolate.
+        let value = if path {
+            &value[..value.find(['<', '>', '|']).unwrap_or(value.len())]
+        } else {
+            value
+        };
         let number = value.bytes().any(|b| b.is_ascii_digit())
             && value
                 .bytes()
@@ -131,6 +138,10 @@ mod tests {
     }
 
     fn position(text: &str, needle: &str, r: &mut Renderer) -> f32 {
+        position_in(text, needle, r, ParagraphDir::Rtl)
+    }
+
+    fn position_in(text: &str, needle: &str, r: &mut Renderer, dir: ParagraphDir) -> f32 {
         let source_byte = text.find(needle).unwrap();
         let col = text[..source_byte].chars().count();
         let plan = bidi_plan(
@@ -138,7 +149,7 @@ mod tests {
             false,
             FG,
             Some(col),
-            ParagraphDir::Rtl,
+            dir,
             crate::config::DigitShaping::None,
         )
         .unwrap();
@@ -152,7 +163,7 @@ mod tests {
             &cells(text),
             false,
             Some(col),
-            ParagraphDir::Rtl,
+            dir,
             None,
             true,
         );
@@ -257,7 +268,7 @@ mod tests {
             for c in seg
                 .text
                 .chars()
-                .filter(|c| !matches!(c, '\u{2066}' | '\u{2069}'))
+                .filter(|c| !matches!(c, '\u{2066}' | '\u{2069}' | '\u{200f}'))
             {
                 assert_eq!(c, source[offset].c);
                 assert_eq!(seg.style, source[offset].style);
@@ -293,5 +304,21 @@ mod tests {
                 "{text}: {first} at {left} must precede {last} at {right}"
             );
         }
+    }
+
+    #[test]
+    fn cmd_prompt_keeps_typed_arabic_after_the_arabic_folder() {
+        // cmd prints `D:\الكتابة>` with no space, then the typed command.
+        // `>` ends the path: inside its isolate it sat between two Arabic
+        // runs and flipped the typed text to the left of the folder.
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let text = r"D:\الكتابة>وي";
+        let folder = position_in(text, "الكتابة", &mut r, ParagraphDir::Ltr);
+        let prompt = position_in(text, ">", &mut r, ParagraphDir::Ltr);
+        let typed = position_in(text, "وي", &mut r, ParagraphDir::Ltr);
+        assert!(
+            folder < prompt && prompt < typed,
+            "{folder} {prompt} {typed}"
+        );
     }
 }
