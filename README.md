@@ -1250,6 +1250,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Windows whose display language is not English. The pictures here are the program itself,
       captured under Wine with OpenGL.
 
+- [x] **M49** — An icon that follows the language. The tray showed the stock
+      Windows application icon, because `toast::init` had asked for that one
+      since M19. It now shows Bayan's. A second icon with the letter B joins
+      ب: languages written in the Arabic script get ب and the rest get B, on
+      the window, the taskbar button and the tray, at once when the language
+      changes; the jump list and Explorer's "Open Bayan here" follow at the
+      next start. Both are drawn from the `.ico` files the exe embeds, so the
+      separate 64-pixel copy is gone. Limit: the exe file has one icon, ب, and
+      a shortcut or taskbar pin made from it shows that one.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,

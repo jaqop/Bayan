@@ -45,6 +45,7 @@ mod frecency;
 mod gpu;
 mod groups;
 mod handoff;
+mod icon;
 mod images;
 mod input;
 mod issues;
@@ -4525,6 +4526,27 @@ impl App {
         Some(h.hwnd.get() as _)
     }
 
+    /// Show the letter of the interface language on the window, the taskbar
+    /// button and the tray icon.
+    fn apply_icon(&self) {
+        let Some(window) = self.window.as_ref() else {
+            return;
+        };
+        let letter = icon::Letter::of(lang::get());
+        let (small, big) = icon::sizes();
+        window.set_window_icon(letter.window_icon(small));
+        #[cfg(windows)]
+        {
+            use winit::platform::windows::WindowExtWindows;
+            window.set_taskbar_icon(letter.window_icon(big));
+            if let Some(h) = self.hwnd() {
+                toast::set_icon(h, letter);
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = big;
+    }
+
     /// Remove the tray icon, persist the session, leave. Every exit path
     /// funnels here so no ghost icon lingers in the tray.
     fn quit(&mut self, el: &ActiveEventLoop) {
@@ -6057,6 +6079,7 @@ impl App {
     fn set_language(&mut self, choice: Option<lang::Lang>) {
         self.remember(choice.map(|l| l.id().to_string()), |c, v| c.language = v);
         lang::set(self.config.lang());
+        self.apply_icon();
         if let Some(r) = self.renderer.as_mut() {
             r.language_changed();
         }
@@ -6212,6 +6235,7 @@ impl App {
         }
         if language {
             lang::set(self.config.lang());
+            self.apply_icon();
         }
         if decision.plan.keybinds {
             self.keymap = keybinds::effective_map(&self.config);
@@ -11290,6 +11314,7 @@ impl App {
         self.triggers = trigger::TriggerSet::compile(&self.config.triggers);
         self.keymap = keybinds::effective_map(&self.config);
         lang::set(self.config.lang());
+        self.apply_icon();
         self.lua_plugins = outcome.plugins;
         self.lua_pending = outcome.pending;
         self.lua_errors = outcome.shown;
@@ -12738,12 +12763,11 @@ impl ApplicationHandler<UserEvent> for App {
         // BAYAN_SHOW_NOW shows it as soon as the accessibility adapter exists.
         // AccessKit panics if the adapter is created on an already-visible window.
         let show_now = dev_hook("BAYAN_SHOW_NOW").is_some();
-        // The exe's embedded resource covers Explorer and the taskbar, but the
-        // title bar and Alt-Tab read the WINDOW icon, which winit only sets if
-        // we hand it pixels. Raw RGBA rather than a decoder: 16KB, no new crate,
-        // and generated from assets/bayan.ico so the two can't drift apart.
-        const ICON_RGBA: &[u8] = include_bytes!("../assets/icon_64.rgba");
-        let icon = winit::window::Icon::from_rgba(ICON_RGBA.to_vec(), 64, 64).ok();
+        // The exe's embedded resource covers Explorer, but the title bar,
+        // the taskbar and Alt-Tab read the WINDOW's icons, which winit only
+        // sets if we hand it pixels.
+        let letter = icon::Letter::of(lang::get());
+        let (small_px, big_px) = icon::sizes();
         // M24: no OS title bar. The tab strip IS the title bar, so the
         // window carries one row of chrome instead of two. We draw the
         // caption buttons and handle drag/resize ourselves below.
@@ -12759,14 +12783,16 @@ impl ApplicationHandler<UserEvent> for App {
         #[cfg(windows)]
         {
             use winit::platform::windows::WindowAttributesExtWindows;
-            attrs = attrs.with_undecorated_shadow(true);
+            attrs = attrs
+                .with_undecorated_shadow(true)
+                .with_taskbar_icon(letter.window_icon(big_px));
             if transparent {
                 attrs = attrs.with_no_redirection_bitmap(true);
             }
         }
         attrs = attrs
             .with_title(elevate::window_title(self.elevated))
-            .with_window_icon(icon)
+            .with_window_icon(letter.window_icon(small_px))
             .with_visible(false);
         // #19: a configured startup grid sizes the fresh window; yesterday's
         // rectangle (below) still wins when it is on a connected monitor.
@@ -12864,7 +12890,7 @@ impl ApplicationHandler<UserEvent> for App {
         #[cfg(windows)]
         if let Some(h) = self.hwnd() {
             // the tray icon: toast anchor + summon target
-            if !toast::init(h) {
+            if !toast::init(h, letter) {
                 eprintln!("bayan: tray icon registration failed — no toasts");
             }
             install_a11y_watch(h);
