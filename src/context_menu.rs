@@ -76,9 +76,19 @@ pub(crate) fn reg_sz_decode(bytes: &[u8]) -> Result<String, String> {
     String::from_utf16(&units).map_err(|_| "REG_SZ is not Unicode".into())
 }
 
+/// The verb's icon: the exe, and the index of the letter the interface
+/// language uses unless it is the exe's first icon.
+fn menu_icon(exe: &Path) -> Result<String, String> {
+    let exe = exe_display(exe)?;
+    Ok(match crate::icon::Letter::of(crate::lang::get()).index() {
+        0 => exe,
+        index => format!("{exe},{index}"),
+    })
+}
+
 pub fn register_with(store: &mut impl RegistryStore, exe: &Path) -> Result<(), String> {
     let command = context_menu_command(exe)?;
-    let icon = exe_display(exe)?;
+    let icon = menu_icon(exe)?;
     for verb in VERBS {
         store.set_value(verb, "", menu_label())?;
         store.set_value(verb, "Icon", &icon)?;
@@ -98,7 +108,7 @@ pub fn unregister_with(store: &mut impl RegistryStore) -> Result<(), String> {
 /// `true` when every verb already has this exe's label, icon and command.
 fn menu_matches(store: &impl RegistryStore, exe: &Path) -> Result<bool, String> {
     let command = context_menu_command(exe)?;
-    let icon = exe_display(exe)?;
+    let icon = menu_icon(exe)?;
     for verb in VERBS {
         if store.get_value(verb, "")?.as_deref() != Some(menu_label()) {
             return Ok(false);
@@ -471,6 +481,16 @@ mod tests {
         assert!(store.values.is_empty());
         assert!(!sync_with(&mut store, exe, false).unwrap());
         assert_eq!(store.writes, after_delete);
+    }
+
+    #[test]
+    fn the_menu_icon_follows_the_interface_language() {
+        use crate::lang::{set, Lang};
+        let exe = Path::new(r"C:\Bayan\bayan.exe");
+        set(Lang::En);
+        assert_eq!(menu_icon(exe).unwrap(), r"C:\Bayan\bayan.exe,1");
+        set(Lang::Ar);
+        assert_eq!(menu_icon(exe).unwrap(), r"C:\Bayan\bayan.exe");
     }
 
     #[test]

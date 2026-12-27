@@ -42,6 +42,14 @@ pub fn visible(tip: &Tip, now: Instant) -> bool {
     now.duration_since(tip.since) >= DELAY
 }
 
+/// Something is drawn over what the tip points at, so it must not show. The
+/// tip paints last: left alone, the shell menu's own button named itself on
+/// top of the menu's first rows. The settings panel has tips of its own,
+/// until one of its dropdowns opens over it.
+pub fn covered(overlay: bool, settings: bool, dropdown: bool) -> bool {
+    dropdown || (overlay && !settings)
+}
+
 /// Place the tip card below its anchor, flipped above when there is no
 /// room, clamped inside the frame. The reading edge aligns: left in LTR,
 /// right in RTL. A frame smaller than the card still yields an on-screen
@@ -67,6 +75,14 @@ pub fn place(anchor: Rect, size: (i32, i32), frame: (i32, i32), rtl: bool) -> (i
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_menu_covers_the_tip_of_the_button_that_opened_it() {
+        assert!(!covered(false, false, false), "a bare tab bar");
+        assert!(covered(true, false, false), "a menu or a palette");
+        assert!(!covered(true, true, false), "tips inside the settings");
+        assert!(covered(true, true, true), "a dropdown over the settings");
+    }
 
     #[test]
     fn a_retarget_keeps_the_clock_only_for_the_same_target() {

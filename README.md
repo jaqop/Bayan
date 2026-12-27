@@ -1250,6 +1250,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Windows whose display language is not English. The pictures here are the program itself,
       captured under Wine with OpenGL.
 
+- [x] **M49** — An icon that follows the language. The tray showed the stock
+      Windows application icon, because `toast::init` had asked for that one
+      since M19. It now shows Bayan's. A second icon with a blackletter B,
+      drawn as a broad pen would and simplified at 32 pixels and below, joins
+      ب: languages written in the Arabic script get ب and the rest get B, on
+      the window, the taskbar button and the tray, at once when the language
+      changes; the jump list and Explorer's "Open Bayan here" follow at the
+      next start. Both are drawn from the `.ico` files the exe embeds, so the
+      separate 64-pixel copy is gone. Limit: the exe file has one icon, ب, and
+      a shortcut or taskbar pin made from it shows that one.
+      **The tooltip under a menu.** The shell menu's button kept its tooltip
+      on screen after the menu opened, over the first rows. A menu, a palette
+      or a dropdown now drops the tooltip of whatever it covers. Proven in all
+      99 languages under Wine: with no saved language and the system set to
+      each one, Bayan opened in it (Serbian Cyrillic and Pakistani Punjabi by
+      handing it the Windows name, which Wine cannot report), and the menu
+      was drawn with no tooltip on it; without the fix the same probe caught
+      the tooltip. Limit: the only real Windows tried is an English one.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,

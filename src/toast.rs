@@ -14,7 +14,7 @@ use windows_sys::Win32::UI::Shell::{
     NOTIFYICON_VERSION_4,
 };
 #[cfg(windows)]
-use windows_sys::Win32::UI::WindowsAndMessaging::{LoadIconW, IDI_APPLICATION};
+use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, LoadIconW, IDI_APPLICATION};
 
 /// The tray callback message (WM_APP+2); the msg hook watches it so a
 /// toast/tray click can summon the window.
@@ -99,12 +99,14 @@ fn base(hwnd: HWND) -> NOTIFYICONDATAW {
 /// for the same (hwnd, uid) just fails quietly). True when the shell
 /// accepted the icon.
 #[cfg(windows)]
-pub fn init(hwnd: HWND) -> bool {
+pub fn init(hwnd: HWND, letter: crate::icon::Letter) -> bool {
     let mut d = base(hwnd);
     d.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     d.uCallbackMessage = TRAY_MSG;
-    // SAFETY: a null module with a predefined IDI_* id loads a stock icon.
-    d.hIcon = unsafe { LoadIconW(std::ptr::null_mut(), IDI_APPLICATION) };
+    let own = letter.hicon(crate::icon::sizes().0);
+    // SAFETY: a null module with a predefined IDI_* id loads a stock icon,
+    // which is shared and never destroyed. A blank tray slot is worse.
+    d.hIcon = own.unwrap_or_else(|| unsafe { LoadIconW(std::ptr::null_mut(), IDI_APPLICATION) });
     d.szTip = wstr("Bayan — بيان");
     // SAFETY: `d` is a fully initialized NOTIFYICONDATAW with `cbSize` set,
     // and its strings are NUL-terminated by `wstr`.
@@ -112,7 +114,28 @@ pub fn init(hwnd: HWND) -> bool {
         let ok = Shell_NotifyIconW(NIM_ADD, &d) != 0;
         d.Anonymous.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &d);
+        // the shell keeps its own copy
+        if let Some(icon) = own {
+            DestroyIcon(icon);
+        }
         ok
+    }
+}
+
+/// Change the tray icon's picture, when the interface language changed.
+#[cfg(windows)]
+pub fn set_icon(hwnd: HWND, letter: crate::icon::Letter) {
+    let Some(icon) = letter.hicon(crate::icon::sizes().0) else {
+        return;
+    };
+    let mut d = base(hwnd);
+    d.uFlags = NIF_ICON;
+    d.hIcon = icon;
+    // SAFETY: `d` comes from `base` with `cbSize` set. The shell copies the
+    // icon during the call, so it can be destroyed after.
+    unsafe {
+        Shell_NotifyIconW(NIM_MODIFY, &d);
+        DestroyIcon(icon);
     }
 }
 

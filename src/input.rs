@@ -637,7 +637,8 @@ impl App {
         let (px, py) = (position.x, position.y);
         let now = Instant::now();
         let mut target: Option<(render::Rect, String)> = None;
-        if let Some(r) = self.renderer.as_ref() {
+        let covered = self.tip_covered();
+        if let Some(r) = self.renderer.as_ref().filter(|_| !covered) {
             let caps = r.window_buttons(pw);
             let cap_labels = [
                 crate::tr("تصغير", "Minimize"),
