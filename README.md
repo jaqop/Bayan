@@ -1252,7 +1252,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
 
 - [x] **M49** — An icon that follows the language. The tray showed the stock
       Windows application icon, because `toast::init` had asked for that one
-      since M19. It now shows Bayan's. A second icon with the letter B joins
+      since M19. It now shows Bayan's. A second icon with a blackletter B,
+      drawn as a broad pen would and simplified at 32 pixels and below, joins
       ب: languages written in the Arabic script get ب and the rest get B, on
       the window, the taskbar button and the tray, at once when the language
       changes; the jump list and Explorer's "Open Bayan here" follow at the
