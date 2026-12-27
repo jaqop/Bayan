@@ -965,4 +965,176 @@ mod backend_tests {
         // software either way: stay on DX12
         assert!(!opengl_wins(Some(Cpu), Cpu));
     }
+
+    /// The same frame through both painters: the shader on Windows' software
+    /// adapter, and [`crate::paint`]. `None` where there is no such adapter.
+    #[cfg(windows)]
+    fn both_painters() -> Option<(Vec<u8>, Vec<u8>)> {
+        use super::*;
+        let (width, height) = (256u32, 96u32);
+        let format = wgpu::TextureFormat::Bgra8Unorm;
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::DX12,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            force_fallback_adapter: true,
+            ..Default::default()
+        }))
+        .ok()?;
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&Default::default())).ok()?;
+
+        // a page of uneven texels, so a wrong pick or a wrong blend shows
+        let page: Vec<u8> = (0..ATLAS_SIZE * ATLAS_SIZE)
+            .flat_map(|i| {
+                let n = i.wrapping_mul(2_654_435_761) >> 8;
+                [n as u8, (n >> 8) as u8, 255, (n >> 16) as u8]
+            })
+            .collect();
+        let picture: Vec<u8> = (0..64 * 4u32).map(|i| (i * 37) as u8 | 1).collect();
+        let quad = |[x0, y0, x1, y1]: [f32; 4], [u0, v0, u1, v1]: [f32; 4], color| {
+            let v = |x, y, u, v| Vertex {
+                pos: [x, y],
+                uv: [u, v],
+                layer: 0.0,
+                color,
+            };
+            let (a, b) = (v(x0, y0, u0, v0), v(x1, y0, u1, v0));
+            let (c, d) = (v(x0, y1, u0, v1), v(x1, y1, u1, v1));
+            [a, b, c, b, d, c]
+        };
+        let size = ATLAS_SIZE as f32;
+        let mut verts = Vec::new();
+        for i in 0..40u32 {
+            // letters texel for pixel, some cut by an edge, each in its colour
+            let (x, y) = ((i % 10) as f32 * 25.0, (i / 10) as f32 * 24.0);
+            let (u, v) = (100.0 + i as f32 * 31.0, 300.0 + i as f32 * 17.0);
+            let (w, h) = (9.0 + (i % 5) as f32, 20.0);
+            let uv = [u / size, v / size, (u + w) / size, (v + h) / size];
+            let shade = i as f32 / 40.0;
+            let color = [shade, 1.0 - shade, 0.5, 1.0 - shade / 2.0];
+            verts.extend(quad([x, y, x + w, y + h], uv, color));
+        }
+        let white = [u8::MAX; 4];
+        let mut page = page;
+        for y in 0..3 {
+            for x in 0..3 {
+                let at = (y * ATLAS_SIZE as usize + x) * 4;
+                page[at..at + 4].copy_from_slice(&white);
+            }
+        }
+        let one = 1.0 / size;
+        verts.extend(quad(
+            [5.0, 5.0, 90.0, 70.0],
+            [one; 4],
+            [0.2, 0.6, 0.9, 0.35],
+        ));
+        verts.extend(quad(
+            [200.0, 40.0, 300.0, 90.0],
+            [one; 4],
+            [0.9, 0.1, 0.3, 1.0],
+        ));
+        let image_verts = quad(
+            [100.0, 10.0, 175.3, 61.7],
+            [0.0, 0.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0, 1.0],
+        );
+        let image = ImageQuad {
+            cookie: 1,
+            width: 8,
+            height: 8,
+            rgba: &picture,
+            verts: &image_verts,
+        };
+        let backdrop = ((30, 40, 50), 200);
+
+        let target = device.create_texture(&wgpu::TextureDescriptor {
+            label: None,
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let mut shader = Shader::new(&device, format, wgpu::Backend::Dx12);
+        queue.write_texture(
+            shader.atlas_tex.as_image_copy(),
+            &page,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS_SIZE * 4),
+                rows_per_image: None,
+            },
+            shader.atlas_tex.size(),
+        );
+        let images = [image];
+        let frame = shader.render(&device, &queue, &target, &verts, &images, backdrop);
+        let back = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: u64::from(width * height * 4),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            target.as_image_copy(),
+            wgpu::TexelCopyBufferInfo {
+                buffer: &back,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(width * 4),
+                    rows_per_image: None,
+                },
+            },
+            target.size(),
+        );
+        queue.submit([frame, encoder.finish()]);
+        back.slice(..)
+            .map_async(wgpu::MapMode::Read, |r| r.expect("map"));
+        device.poll(wgpu::PollType::wait_indefinitely()).ok()?;
+        let by_shader = back.slice(..).get_mapped_range().expect("mapped").to_vec();
+
+        let mut canvas = crate::paint::Canvas::new(width, height, true);
+        let whole = (0, height);
+        canvas.clear(whole, background(backdrop).map(|c| c as f32));
+        canvas.paint(&image_verts, whole, |_| {
+            Some(Texels {
+                width: 8,
+                height: 8,
+                rgba: &picture,
+            })
+        });
+        canvas.paint(&verts, whole, |_| {
+            Some(Texels {
+                width: ATLAS_SIZE,
+                height: ATLAS_SIZE,
+                rgba: &page,
+            })
+        });
+        Some((by_shader, canvas.rows(0, height).to_vec()))
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn both_painters_draw_the_same_picture() {
+        let Some((shader, processor)) = both_painters() else {
+            eprintln!("no software adapter on this machine: nothing to compare");
+            return;
+        };
+        let worst = shader
+            .iter()
+            .zip(&processor)
+            .map(|(a, b)| a.abs_diff(*b))
+            .max();
+        // two roundings (the tint, then the blend) against the shader's one
+        assert!(worst <= Some(2), "a channel differs by {worst:?}");
+        assert!(shader.iter().any(|&c| c != shader[0]), "nothing was drawn");
+    }
 }
