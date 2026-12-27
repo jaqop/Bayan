@@ -10311,6 +10311,15 @@ impl App {
             || self.hints.is_some()
     }
 
+    /// See [`tooltip::covered`].
+    pub(crate) fn tip_covered(&self) -> bool {
+        tooltip::covered(
+            self.overlay_blocks_mouse(),
+            self.settings.is_some(),
+            self.settings_menu.is_some(),
+        )
+    }
+
     fn clear_link_hover(&mut self) {
         if self.link_hover.take().is_some() {
             self.request_redraw();
@@ -12030,6 +12039,7 @@ impl App {
             (p.query.clone(), rows, sel, p.mode.menu_anchor())
         });
         let close_msg = self.pending_close.map(|target| self.close_message(target));
+        let tip_covered = self.tip_covered();
         let rects = self.pane_rects();
         let sb_content = self.content_rect();
         let sb_pad = self.padding_physical();
@@ -12508,6 +12518,10 @@ impl App {
                     );
                 }
                 // Phase 3: the hover tooltip is topmost — after every overlay.
+                // Nothing may re-show it by itself: the pointer has not moved.
+                if tip_covered {
+                    renderer.tip = None;
+                }
                 renderer.draw_tip(&mut verts, px.width as usize, px.height as usize);
                 renderer.use_ui_metrics(false);
             }

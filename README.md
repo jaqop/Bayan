@@ -1260,6 +1260,14 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       next start. Both are drawn from the `.ico` files the exe embeds, so the
       separate 64-pixel copy is gone. Limit: the exe file has one icon, ب, and
       a shortcut or taskbar pin made from it shows that one.
+      **The tooltip under a menu.** The shell menu's button kept its tooltip
+      on screen after the menu opened, over the first rows. A menu, a palette
+      or a dropdown now drops the tooltip of whatever it covers. Proven in all
+      99 languages under Wine: with no saved language and the system set to
+      each one, Bayan opened in it (Serbian Cyrillic and Pakistani Punjabi by
+      handing it the Windows name, which Wine cannot report), and the menu
+      was drawn with no tooltip on it; without the fix the same probe caught
+      the tooltip. Limit: the only real Windows tried is an English one.
 
 ## SSH tabs and the session multiplexer
 
