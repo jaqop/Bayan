@@ -229,6 +229,26 @@ fn assert_ink_region(x0: f64, y0: f64, x1: f64, y1: f64) -> impl Fn(&Bmp, u32) -
     }
 }
 
+/// Report `state`, then run `then`.
+fn agent_command(state: &str, then: &str) -> String {
+    format!("Write-Host -NoNewline \"$([char]27)]7501;state={state}:app=probe$([char]7)\"; {then}\r")
+}
+
+/// Is the attention dot on screen? Its colour is also the theme's yellow, so
+/// look for its shape: no letter holds a solid block of 6 by 6 pixels. The
+/// administrator notice of a hosted runner dims the cockpit to 41%, so the
+/// proportions of the colour count and not its brightness.
+fn amber_dot(b: &Bmp) -> bool {
+    const SIDE: usize = 6;
+    let amber = |p: &[u8]| {
+        let [blue, green, red] = [p[0], p[1], p[2]].map(i32::from);
+        red >= 80 && (green * 242 - red * 204).abs() <= 242 * 6 && (blue * 242 - red * 96).abs() <= 242 * 6
+    };
+    let amber: Vec<bool> = b.px.chunks_exact(4).map(amber).collect();
+    let rows: Vec<&[bool]> = amber.chunks_exact(b.w).collect();
+    rows.windows(SIDE).any(|band| (0..=b.w.saturating_sub(SIDE)).any(|x| band.iter().all(|r| r[x..].iter().take(SIDE).all(|&on| on))))
+}
+
 fn red_border_check(b: &Bmp) -> Result<(), String> {
     let mut hits: Vec<(usize, usize)> = Vec::new();
     for y in 0..b.h {
@@ -508,6 +528,41 @@ fn scenarios() -> Vec<Scenario> {
             assert: Box::new(assert_ink_region(0.10, 0.20, 0.90, 0.80)),
         },
         Scenario {
+            // OSC 7501 through the console host: the cockpit's dot turns amber
+            // while the program waits. The command does not return, because the
+            // next prompt would end the status.
+            name: "agent-waiting",
+            env: vec![("BAYAN_COCKPIT", "1".into()), ("BAYAN_TYPE", agent_command("blocked", "Start-Sleep 60"))],
+            settle: 10,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, _dpi| if amber_dot(b) { Ok(()) } else { Err("no amber dot: the cockpit does not show the waiting program".into()) }),
+        },
+        Scenario {
+            // Control: the same command with a program that needs nobody.
+            name: "agent-working",
+            env: vec![("BAYAN_COCKPIT", "1".into()), ("BAYAN_TYPE", agent_command("working", "Start-Sleep 60"))],
+            settle: 10,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, _dpi| if amber_dot(b) { Err("amber dot: a working program counts as waiting".into()) } else { Ok(()) }),
+        },
+        Scenario {
+            // The waiting program has ended, so nothing waits any more.
+            name: "agent-gone",
+            env: vec![("BAYAN_COCKPIT", "1".into()), ("BAYAN_TYPE", agent_command("blocked", "Clear-Host"))],
+            settle: 10,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, _dpi| if amber_dot(b) { Err("amber dot: the ended program still counts as waiting".into()) } else { Ok(()) }),
+        },
+        Scenario {
             // A1: Kitty graphics (t=d raw RGB) must survive the pinned ConPTY
             // host's VT passthrough and land as pixels. Requires the pinned
             // conhost beside the binary (inbox conhost strips APC).
@@ -574,6 +629,8 @@ pub fn run(args: &[String]) -> i32 {
             return 2;
         }
     };
+    // `--keep <folder>`: every capture, not only those of failed scenarios.
+    let keep = args.windows(2).find(|w| w[0] == "--keep").map(|w| PathBuf::from(&w[1]));
     let mut all_pass = true;
     for sc in scenarios() {
         if let Some(o) = &only {
@@ -584,7 +641,7 @@ pub fn run(args: &[String]) -> i32 {
         if ci_safe && !sc.ci_safe {
             continue;
         }
-        let ok = run_scenario(&exe, &sc);
+        let ok = run_scenario(&exe, &sc, keep.as_deref());
         if !ok {
             all_pass = false;
         }
@@ -596,7 +653,7 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-fn run_scenario(exe: &Path, sc: &Scenario) -> bool {
+fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let root = std::env::temp_dir().join(format!("bayan-smoke-{nanos:x}"));
     let home = root.join("home");
@@ -668,6 +725,9 @@ fn run_scenario(exe: &Path, sc: &Scenario) -> bool {
         let (bmp, dpi) = capture(hwnd)?;
         let _ = child.kill();
         let _ = child.wait();
+        if let Some(dir) = keep {
+            fs::create_dir_all(dir).and_then(|_| write_bmp(&dir.join(format!("{}.bmp", sc.name)), &bmp)).map_err(|e| e.to_string())?;
+        }
         let res = (sc.assert)(&bmp, dpi);
         if res.is_err() {
             let _ = write_bmp(&root.join(format!("{}.bmp", sc.name)), &bmp);

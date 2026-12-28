@@ -17,6 +17,15 @@ SHA-256 values are recorded in resources/conpty.json. Runtime verification
 does not accept arbitrary signed replacements.
 
 --------------------------------------------------------------------------
+alacritty_terminal — Apache-2.0
+--------------------------------------------------------------------------
+
+vendor/alacritty_terminal is a modified copy of the alacritty_terminal crate
+from https://github.com/alacritty/alacritty, by Christian Duerr and Joe Wilm,
+under the Apache License 2.0 (vendor/alacritty_terminal/LICENSE-APACHE). The
+changes are listed in docs/VENDORED_PATCHES.md.
+
+--------------------------------------------------------------------------
 Bundled fonts — SIL Open Font License 1.1
 --------------------------------------------------------------------------
 

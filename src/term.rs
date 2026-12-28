@@ -341,6 +341,8 @@ pub struct SessionMeta {
     /// A DCS / APC / OSC 1337 that has not finished arriving. Larger than
     /// the 4 KiB OSC carry, and not fed to vte.
     pub(crate) image_in: crate::images::ImageFilter,
+    /// OSC 7501 records of this pane's programs.
+    pub(crate) status: crate::status::Board,
     /// command blocks (OSC 133 A/D): gutter lights + prompt jumping
     pub marks: Vec<CmdMark>,
     /// history lines evicted past the scrollback cap (+ ED3-cleared lines):
@@ -457,6 +459,10 @@ pub(crate) struct ChunkEvents {
     pub notify: Option<(String, String)>,
     /// OSC 9;4 progress: Some(None) clears, Some(Some(p)) sets
     pub progress: Option<Option<Progress>>,
+    /// OSC 7501: what the pane's program says it is doing, when that changed.
+    pub status: Option<Option<crate::status::Summary>>,
+    /// OSC 7501 support queries to answer.
+    pub status_queries: usize,
 }
 
 /// ConEmu's OSC 9;4 progress report, as Windows Terminal, Ghostty, WezTerm
@@ -636,7 +642,7 @@ fn scan_notify(data: &[u8]) -> Option<(String, String)> {
 /// End of a TERMINATED OSC payload that starts at `s`, and the index just
 /// past its terminator. BEL ends it; so does ESC \ (ST). An ESC that is not
 /// ST, or the end of the data, means the sequence is not terminated: None.
-fn osc_terminated_end(data: &[u8], s: usize) -> Option<(usize, usize)> {
+pub(crate) fn osc_terminated_end(data: &[u8], s: usize) -> Option<(usize, usize)> {
     let p = data[s..].iter().position(|&b| b == 0x07 || b == 0x1b)?;
     let e = s + p;
     match data[e] {
@@ -1458,6 +1464,10 @@ fn merge_chunk(dst: &mut ChunkEvents, src: ChunkEvents) {
     if src.progress.is_some() {
         dst.progress = src.progress;
     }
+    if src.status.is_some() {
+        dst.status = src.status;
+    }
+    dst.status_queries += src.status_queries;
     // The BiDi filter splits one PTY read into several `Bytes` items. A
     // kitty `CSI ? u` answered in an earlier item must not be dropped when
     // a later item (the text after a stripped BDSM, for example) is merged
@@ -1935,6 +1945,9 @@ fn process_bytes<T: EventListener>(
     if has_osc {
         ev.notify = scan_notify(buf);
         ev.progress = scan_progress(buf);
+    }
+    if live {
+        ev.status = meta.status.scan(buf, &mut ev.status_queries);
     }
     let marks = if has_osc {
         find_osc133(buf, &nonce)
@@ -2589,10 +2602,23 @@ impl EventBatch {
     }
 
     /// End the read. Claude mode's Ctrl+L and Bayan's own replies follow
-    /// alacritty's, in the order the reader used to post them.
-    pub(crate) fn finish(&mut self, clean_claude: bool, extra: Vec<String>) -> ChunkOutput {
+    /// alacritty's, in the order the reader used to post them. The answers to
+    /// `status_queries` go first: a program asks OSC 7501 and then DA1, and
+    /// takes a DA1 answer that comes back alone as "not supported".
+    pub(crate) fn finish(
+        &mut self,
+        clean_claude: bool,
+        status_queries: usize,
+        extra: Vec<String>,
+    ) -> ChunkOutput {
         self.active = false;
         let mut out = std::mem::take(&mut self.out);
+        if status_queries > 0 {
+            let theirs = std::mem::take(&mut out.replies);
+            // one is enough however often one read asks
+            push_reply(&mut out.replies, crate::status::QUERY_REPLY);
+            push_reply(&mut out.replies, &theirs);
+        }
         if clean_claude {
             out.replies.push('\x0c');
         }
@@ -2672,7 +2698,10 @@ fn spawn_sync_watchdog<T: EventListener + Send + 'static>(
                     let mut p = parser.lock_or_recover();
                     batch.lock_or_recover().begin();
                     let pending = expire_sync_update(&mut p, &mut t, &mut m, Instant::now());
-                    (pending, batch.lock_or_recover().finish(false, Vec::new()))
+                    (
+                        pending,
+                        batch.lock_or_recover().finish(false, 0, Vec::new()),
+                    )
                 };
                 match pending {
                     // a later BSU moved the deadline
@@ -3015,6 +3044,7 @@ pub struct Session {
     /// once the event queue is empty, so an event per read starved it.
     wake: Arc<crate::pace::Wake>,
     gate: crate::pace::Gate,
+    backlog: Arc<crate::pack::Backlog>,
 }
 
 /// BAYAN-015: `meta` and `parser` are shared between the reader thread and
@@ -3386,6 +3416,8 @@ impl Session {
         let sync_proxy = proxy.clone();
         let wake = Arc::new(crate::pace::Wake::default());
         let (reader_wake, sync_wake) = (Arc::clone(&wake), Arc::clone(&wake));
+        let backlog = crate::pack::Backlog::new(&term);
+        let reader_backlog = Arc::clone(&backlog);
         let (sync_tx, _) = spawn_sync_watchdog(
             Arc::clone(&term),
             Arc::clone(&meta),
@@ -3456,7 +3488,11 @@ impl Session {
                                 m.image_in.abandon();
                             }
                             let replies = std::mem::take(&mut ev.pty_replies);
-                            let out = batch.lock_or_recover().finish(ev.clean_claude, replies);
+                            let out = batch.lock_or_recover().finish(
+                                ev.clean_claude,
+                                ev.status_queries,
+                                replies,
+                            );
                             let sync = p.sync_timeout().sync_timeout();
                             drop((p, m, t));
                             crate::prof::reader_read(
@@ -3467,6 +3503,7 @@ impl Session {
                             );
                             (ev, out, sync)
                         };
+                        reader_backlog.output(n);
                         if let Some(deadline) = sync_deadline {
                             let _ = sync_tx.send(deadline);
                         }
@@ -3500,6 +3537,9 @@ impl Session {
                         }
                         if let Some(p) = ev.progress {
                             let _ = proxy.send_event(UserEvent::Progress(id, p));
+                        }
+                        if let Some(status) = ev.status {
+                            let _ = proxy.send_event(UserEvent::Status(id, status));
                         }
                         if loop_gone
                             || (reader_wake.announce()
@@ -3547,6 +3587,7 @@ impl Session {
             output_paused,
             wake,
             gate: Default::default(),
+            backlog,
         })
     }
 
@@ -3581,6 +3622,7 @@ impl Session {
             EventProxy(proxy.clone(), id, batch),
         )));
         let session = Self {
+            backlog: crate::pack::Backlog::new(&term),
             term,
             meta: Arc::new(Mutex::new(SessionMeta::default())),
             writer,
@@ -4397,6 +4439,7 @@ impl Session {
         // written on. The text-area map is taken after both: a query on the
         // reader already holds the term lock and then that map.
         self.term.lock().resize(size);
+        self.backlog.resized();
         if reflow {
             after_resize(&mut self.meta.lock_or_recover());
         }
@@ -7231,7 +7274,7 @@ mod tests {
         let ev = process_chunk(&mut p, t, &mut meta, &mut carry, data);
         batch
             .lock_or_recover()
-            .finish(ev.clean_claude, ev.pty_replies)
+            .finish(ev.clean_claude, ev.status_queries, ev.pty_replies)
     }
 
     /// Primary DA lists Sixel (parameter 4, not the VT420 level 64) only
@@ -7285,6 +7328,30 @@ mod tests {
         );
     }
 
+    /// A program sends the OSC 7501 query and then DA1, and reads the answers
+    /// in order: DA1 on its own means the terminal has no program status.
+    #[test]
+    fn a_status_query_is_answered_before_the_device_attributes() {
+        let (mut t, batch, _) = batch_term();
+        let out = run_batched(&mut t, &batch, b"\x1b]7501;?\x1b\\\x1b[c");
+        let rest = out.replies.strip_prefix(crate::status::QUERY_REPLY);
+        assert!(rest.is_some_and(|r| r.ends_with('c')), "{:?}", out.replies);
+    }
+
+    /// The report reaches the window once, also when it was cut by a read.
+    #[test]
+    fn a_status_report_survives_a_split_read() {
+        let (mut t, _, _) = batch_term();
+        let (mut p, mut meta, mut carry) = (Processor::new(), SessionMeta::default(), Vec::new());
+        let mut feed = |b: &[u8]| process_chunk(&mut p, &mut t, &mut meta, &mut carry, b).status;
+        assert_eq!(feed(b"out\x1b]7501;state=blo"), None);
+        let status = feed(b"cked:app=claude\x1b\\more").flatten().unwrap();
+        assert_eq!(status.state, crate::status::State::Blocked);
+        assert_eq!(status.text, "claude");
+        assert_eq!(feed(b"plain text"), None);
+        assert_eq!(feed(b"\x1b]133;A\x07$ "), Some(None), "the program is gone");
+    }
+
     #[test]
     fn bayans_own_replies_share_the_cap_and_keep_their_order() {
         let (mut t, batch, _) = batch_term();
@@ -7308,7 +7375,7 @@ mod tests {
         batch.lock_or_recover().begin();
         let out = batch
             .lock_or_recover()
-            .finish(true, vec!["\x1b[?0u".into()]);
+            .finish(true, 0, vec!["\x1b[?0u".into()]);
         assert_eq!(out.replies, "\x0c\x1b[?0u");
     }
 
@@ -7323,7 +7390,7 @@ mod tests {
         batch.begin();
         assert!(batch.absorb(Event::Bell).is_none());
         assert!(matches!(batch.absorb(Event::Wakeup), Some(Event::Wakeup)));
-        let out = batch.finish(false, Vec::new());
+        let out = batch.finish(false, 0, Vec::new());
         assert!(out.bell);
         // finish ends the read: the next bell is immediate again
         assert!(matches!(batch.absorb(Event::Bell), Some(Event::Bell)));
@@ -7857,7 +7924,7 @@ mod tests {
         for _ in 0..1000 {
             assert!(batch.absorb(query()).is_none());
         }
-        batch.finish(false, vec![]);
+        batch.finish(false, 0, vec![]);
         assert!(batch.absorb(query()).is_none());
         batch.clipboard_read_after = Some(Instant::now());
         assert!(batch.absorb(query()).is_some());
@@ -8803,6 +8870,8 @@ mod measure_probes {
                 .chain(std::iter::once("\r\n".to_string()))
                 .collect(),
             "arabic" => format!("{}\r\n", "مرحبا بالعالم هذا سطر عربي ".repeat(4)),
+            // Source code: lines of very different lengths, most of them short.
+            "code" => include_str!("esc.rs").replace('\n', "\r\n"),
             _ => unreachable!(),
         };
         line.as_bytes()
@@ -8998,6 +9067,27 @@ mod measure_probes {
             assert!(
                 again < full * 1.1 + 8.0,
                 "{scrollback}: memory kept growing after the scrollback was full ({full:.1} -> {again:.1} MB)"
+            );
+        }
+        // What a quiet pane keeps once `pack.rs` has been over its history.
+        let data = corpus("code", 8 * 1024 * 1024);
+        for scrollback in [10_000, 100_000] {
+            let before = private_mb();
+            let mut t = term(scrollback);
+            let mut p: Processor = Processor::new();
+            p.advance(&mut t, &data);
+            let full = private_mb() - before;
+            let start = std::time::Instant::now();
+            t.grid_mut().pack_history(usize::MAX);
+            let took = start.elapsed();
+            let packed = private_mb() - before;
+            eprintln!(
+                "PROBE packed {scrollback:6} lines x 120 cols of source code: +{full:6.1} MB once full, +{packed:6.1} MB packed in {took:.1?}"
+            );
+            assert_eq!(t.grid().history_size(), scrollback);
+            assert!(
+                packed < full * 0.65,
+                "{scrollback}: packing gave too little back ({full:.1} -> {packed:.1} MB)"
             );
         }
     }

@@ -1,6 +1,35 @@
+# Local alacritty_terminal changes
+
+`vendor/alacritty_terminal` is commit
+`542147067dd016fc5f49120ef0ba605a98a4e3a7` of
+<https://github.com/alacritty/alacritty>, without its `tests` folder (47 MB of
+recordings). The grid gives every line a 24-byte cell for every column, so most
+of a scrollback is blank cells. What differs from upstream:
+
+- `grid/row.rs`: a row may be *packed*: its last stored cell stands for every
+  column from there to the end. Reads by column see no difference, and a write
+  past the stored cells makes the row plain first. The immutable range indexes
+  and iterators are gone, because a packed row cannot be had as a slice: code
+  that needs one does not compile, where it would otherwise read a short row.
+  `cells_mut` and `range_mut` replace the mutable ones. `occ` and the new
+  column count are 32-bit, so a row is still four words, which
+  `Storage::swap` relies on.
+- `grid/mod.rs`: `Grid::pack_history(limit)` packs history lines, oldest first,
+  and looks at each line once; `Grid::unpacked_history` says how many are left.
+  `GridCell` requires `Clone`.
+- `grid/resize.rs`: a resize marks the whole history to be looked at again.
+- `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
+
+`packing_the_history_never_changes_the_grid` feeds two terminals the same random
+output and resizes, packs one of them at random moments, and compares every
+cell. When refreshing the crate, also run upstream's recordings against it: copy
+`alacritty_terminal/tests` beside `src` in a scratch folder and add
+`"columns": <len of inner>` to the rows of each `grid.json`, which is how the 45
+of them were run for this change.
+
 # Local portable-pty changes
 
-The vendored crate stays at upstream 0.9.0. Preserve these changes when
+The vendored `portable-pty` stays at upstream 0.9.0. Preserve these changes when
 refreshing it; do not overwrite the tree with a clean upstream archive.
 
 - `conpty_resolve.rs`: System32-only kernel32 fallback; no PATH/CWD DLL lookup.

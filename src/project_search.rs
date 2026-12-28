@@ -14,14 +14,17 @@
 //! build-issue capture uses, not a second standard. Hits feed the EXISTING
 //! link/editor route (`link.rs`); this module never opens a file itself.
 //!
-//! Threading: the walk runs on a background thread and delivers bounded
-//! batches through a sink; the UI thread never blocks on it. A cancel flag
-//! stops the walk promptly. M9 (shaped-run cache) and M14 (idle redraw skip)
+//! Threading: a background thread starts [`workers`] walkers, which share one
+//! hit budget and deliver a file's hits as one batch through a sink; the UI
+//! thread never blocks on them. Files therefore arrive in no fixed order, but
+//! the hits of one file stay together and in line order. A cancel flag stops
+//! the walk promptly. M9 (shaped-run cache) and M14 (idle redraw skip)
 //! are untouched: the UI redraws only when a batch arrives.
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 /// Most hits one search returns.
@@ -34,8 +37,15 @@ pub const MAX_FILESIZE: u64 = 2 * 1024 * 1024;
 pub const MAX_DEPTH: usize = 64;
 /// Longest query (matches the palette's 256-char cap).
 pub const MAX_QUERY_CHARS: usize = 256;
-/// Hits delivered per batch before the sink is called.
-const FLUSH: usize = 16;
+/// Most threads one search uses, however many the PC has: past this the disk
+/// is the limit, and the terminal still has output to read.
+const MAX_WORKERS: usize = 8;
+
+/// Threads for a PC with `cores` logical processors: one is left for the
+/// window and the PTY readers, and there is always at least one.
+fn workers(cores: usize) -> usize {
+    cores.saturating_sub(1).clamp(1, MAX_WORKERS)
+}
 
 /// One match. `path` is relative to the search root; the caller joins it to
 /// the root and routes the absolute path through `link.rs` to open it.
@@ -194,7 +204,7 @@ pub fn run(
         .ok()
 }
 
-fn walk(o: &Opts, cancel: &AtomicBool, sink: &mut impl FnMut(Batch)) {
+fn walk(o: &Opts, cancel: &AtomicBool, sink: &mut (impl FnMut(Batch) + Send)) {
     // Re-gate the root on the worker: a UNC/SMB path must never reach the
     // walker. accept_local_cwd rejects UNC, device, and non-drive paths.
     let root_str = match o.root.to_str() {
@@ -242,79 +252,148 @@ fn walk(o: &Opts, cancel: &AtomicBool, sink: &mut impl FnMut(Batch)) {
     walker.follow_links(false);
     walker.max_filesize(Some(MAX_FILESIZE));
     walker.max_depth(Some(MAX_DEPTH));
+    walker.threads(workers(
+        std::thread::available_parallelism().map_or(1, |n| n.get()),
+    ));
 
-    let mut pending: Vec<Hit> = Vec::new();
-    let mut total = 0usize;
-    let mut truncated = false;
-    let mut line = String::new();
-
-    'entries: for entry in walker.build() {
-        if cancel.load(Ordering::Relaxed) {
-            truncated = true;
-            break;
-        }
-        let Ok(entry) = entry else { continue };
-        if !entry.file_type().map(|t| t.is_file()).unwrap_or(false) {
-            continue;
-        }
-        let path = entry.path();
-        let Ok(file) = std::fs::File::open(path) else {
-            continue;
-        };
-        let rel = path.strip_prefix(&root).unwrap_or(path).to_path_buf();
-        let mut reader = std::io::BufReader::new(file);
-        let mut line_no: u32 = 0;
-        let mut in_file = 0usize;
-        loop {
+    let shared = Mutex::new(Shared {
+        sink,
+        left: max_hits,
+        truncated: false,
+    });
+    walker.build_parallel().run(|| {
+        // The buffer lives as long as its walker, so a big tree costs one
+        // allocation per thread rather than one per file.
+        let mut buf: Vec<u8> = Vec::new();
+        let (re, root, shared) = (&re, &root, &shared);
+        Box::new(move |entry| {
             if cancel.load(Ordering::Relaxed) {
-                truncated = true;
-                break 'entries;
+                lock(shared).truncated = true;
+                return ignore::WalkState::Quit;
             }
-            line.clear();
-            match std::io::BufRead::read_line(&mut reader, &mut line) {
-                Ok(0) | Err(_) => break,
-                Ok(_) => {}
+            let Ok(entry) = entry else {
+                return ignore::WalkState::Continue;
+            };
+            if !entry.file_type().is_some_and(|t| t.is_file()) {
+                return ignore::WalkState::Continue;
             }
-            line_no = line_no.saturating_add(1);
-            for m in re.find_iter(&line) {
-                let col = line
-                    .get(..m.start())
-                    .map(|p| p.chars().count())
-                    .unwrap_or(0) as u32
-                    + 1;
-                pending.push(Hit {
-                    path: rel.clone(),
-                    line: line_no,
-                    col,
-                    text: crate::issues::clean(&line),
-                });
-                total += 1;
-                in_file += 1;
-                if pending.len() >= FLUSH {
-                    sink(Batch {
-                        hits: std::mem::take(&mut pending),
-                        truncated: false,
-                        done: false,
-                        error: None,
-                    });
-                }
-                if total >= max_hits {
-                    truncated = true;
-                    break 'entries;
-                }
-                if in_file >= MAX_PER_FILE {
-                    break;
-                }
+            let path = entry.path();
+            let Some(text) = read_text(path, &mut buf) else {
+                return ignore::WalkState::Continue;
+            };
+            let rel = path.strip_prefix(root).unwrap_or(path);
+            let hits = file_hits(text, re, o.kind, rel);
+            if hits.is_empty() {
+                return ignore::WalkState::Continue;
             }
-        }
-    }
+            lock(shared).deliver(hits, cancel)
+        })
+    });
 
-    sink(Batch {
-        hits: pending,
-        truncated,
+    let end = shared.into_inner().unwrap_or_else(|e| e.into_inner());
+    (end.sink)(Batch {
+        hits: Vec::new(),
+        truncated: end.truncated,
         done: true,
         error: None,
     });
+}
+
+/// What the walkers share: the way out, and how many hits are still wanted.
+struct Shared<'a, S> {
+    sink: &'a mut S,
+    left: usize,
+    truncated: bool,
+}
+
+impl<S: FnMut(Batch)> Shared<'_, S> {
+    /// Hand one file's hits over, cut to what the search still wants.
+    fn deliver(&mut self, mut hits: Vec<Hit>, cancel: &AtomicBool) -> ignore::WalkState {
+        // Another walker may have used the last of the budget, or the user
+        // may have moved on, while this file was being read.
+        if self.left == 0 || cancel.load(Ordering::Relaxed) {
+            self.truncated = true;
+            return ignore::WalkState::Quit;
+        }
+        hits.truncate(self.left);
+        self.left -= hits.len();
+        (self.sink)(Batch {
+            hits,
+            truncated: false,
+            done: false,
+            error: None,
+        });
+        if self.left == 0 {
+            self.truncated = true;
+            return ignore::WalkState::Quit;
+        }
+        ignore::WalkState::Continue
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The searchable part of a file: all of it, or the whole lines before the
+/// first one that is not UTF-8. `None` for a file that cannot be read.
+fn read_text<'b>(path: &Path, buf: &'b mut Vec<u8>) -> Option<&'b str> {
+    buf.clear();
+    let file = std::fs::File::open(path).ok()?;
+    // The walker filtered on size, but the file may have grown since.
+    file.take(MAX_FILESIZE).read_to_end(buf).ok()?;
+    match std::str::from_utf8(buf) {
+        Ok(text) => Some(text),
+        Err(e) => {
+            let valid = &buf[..e.valid_up_to()];
+            let whole_lines = memchr::memrchr(b'\n', valid).map_or(0, |p| p + 1);
+            std::str::from_utf8(&valid[..whole_lines]).ok()
+        }
+    }
+}
+
+/// The matches in one file's text, at most [`MAX_PER_FILE`].
+///
+/// A literal or loose pattern cannot match a line break, so the whole text is
+/// one search and only a line with a match is looked at. A user's regex may
+/// use `^`, `$` or `\s`, which mean something else across lines, so it still
+/// runs a line at a time.
+fn file_hits(text: &str, re: &regex::Regex, kind: Kind, rel: &Path) -> Vec<Hit> {
+    let mut hits: Vec<Hit> = Vec::new();
+    let mut push = |line: &str, line_no: u32, at: usize| {
+        hits.push(Hit {
+            path: rel.to_path_buf(),
+            line: line_no,
+            col: line[..at].chars().count() as u32 + 1,
+            text: crate::issues::clean(line),
+        });
+        hits.len() < MAX_PER_FILE
+    };
+    if kind == Kind::Regex {
+        for (i, line) in text.split_inclusive('\n').enumerate() {
+            for m in re.find_iter(line) {
+                if !push(line, i as u32 + 1, m.start()) {
+                    return hits;
+                }
+            }
+        }
+        return hits;
+    }
+    let bytes = text.as_bytes();
+    let (mut line_no, mut line_start) = (1u32, 0usize);
+    for m in re.find_iter(text) {
+        let between = &bytes[line_start..m.start()];
+        if let Some(last) = memchr::memrchr(b'\n', between) {
+            line_no += memchr::memchr_iter(b'\n', between).count() as u32;
+            line_start += last + 1;
+        }
+        let line_end =
+            memchr::memchr(b'\n', &bytes[m.start()..]).map_or(text.len(), |p| m.start() + p + 1);
+        if !push(&text[line_start..line_end], line_no, m.start() - line_start) {
+            break;
+        }
+    }
+    hits
 }
 
 /// Is this root usable for a search? The palette uses it to decide whether
@@ -565,6 +644,106 @@ mod tests {
         assert_eq!(h.len(), 1, "{h:?}");
         assert_eq!(h[0].line, 1);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn one_worker_is_left_out_and_the_count_is_bounded() {
+        assert_eq!([0, 1, 2, 4, 8, 64].map(workers), [1, 1, 1, 3, 7, 8]);
+    }
+
+    /// The whole-text search must report what a line-at-a-time one does.
+    #[test]
+    fn whole_text_search_matches_the_line_at_a_time_one() {
+        let text = "x\n\nمرحبا foo Foo\r\n  bar\nfoo\nno newline foo";
+        let rel = Path::new("a.txt");
+        let re = build_regex("foo", Kind::Literal).unwrap();
+        let whole = file_hits(text, &re, Kind::Literal, rel);
+        assert_eq!(whole, file_hits(text, &re, Kind::Regex, rel));
+        let at: Vec<_> = whole.iter().map(|h| (h.line, h.col)).collect();
+        assert_eq!(at, [(3, 7), (3, 11), (5, 1), (6, 12)]);
+        assert_eq!(whole[2].text, "foo");
+    }
+
+    #[test]
+    fn a_regex_stays_inside_its_line() {
+        let re = build_regex(r"^b.*\s$", Kind::Regex).unwrap();
+        let h = file_hits("a\nb\nc\n", &re, Kind::Regex, Path::new("a"));
+        assert_eq!(h.len(), 1);
+        assert_eq!((h[0].line, h[0].col), (2, 1));
+    }
+
+    #[test]
+    fn a_file_gives_a_bounded_number_of_hits() {
+        let re = build_regex("x", Kind::Literal).unwrap();
+        let text = "x x\n".repeat(MAX_PER_FILE);
+        let h = file_hits(&text, &re, Kind::Literal, Path::new("a"));
+        assert_eq!(h.len(), MAX_PER_FILE);
+    }
+
+    #[test]
+    fn text_after_the_first_invalid_line_is_not_searched() {
+        let root = temp_root("invalid");
+        let path = root.join("a.bin");
+        std::fs::write(&path, b"one\ntwo\nth\xffree\nfour\n").unwrap();
+        let mut buf = Vec::new();
+        assert_eq!(read_text(&path, &mut buf), Some("one\ntwo\n"));
+        std::fs::write(&path, b"\xff").unwrap();
+        assert_eq!(read_text(&path, &mut buf), Some(""));
+        assert_eq!(read_text(&root.join("missing"), &mut buf), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Several walkers, one budget: never a hit over the cap, a file's hits
+    /// together, and exactly one last batch.
+    #[test]
+    fn a_tree_of_many_files_respects_the_shared_cap() {
+        let root = temp_root("many");
+        for d in 0..8 {
+            let dir = root.join(format!("d{d}"));
+            std::fs::create_dir_all(&dir).unwrap();
+            for f in 0..10 {
+                std::fs::write(dir.join(format!("f{f}.txt")), "hit\nhit\n").unwrap();
+            }
+        }
+        let search = |max_hits| {
+            let o = Opts {
+                root: root.clone(),
+                pattern: "hit".into(),
+                kind: Kind::Literal,
+                max_hits,
+            };
+            collect(o, Arc::new(AtomicBool::new(false)))
+        };
+        let all = search(MAX_HITS);
+        assert_eq!(hits(&all).len(), 160);
+        assert!(!all.last().unwrap().truncated);
+        assert!(hits(&all).chunks(2).all(|c| c[0].path == c[1].path));
+        let capped = search(33);
+        assert_eq!(hits(&capped).len(), 33);
+        assert!(capped.last().unwrap().truncated);
+        assert_eq!(capped.iter().filter(|b| b.done).count(), 1);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// `BAYAN_SEARCH_ROOT=<folder> cargo test --release -- --ignored
+    /// measure_project_search --nocapture`: time to search a real tree.
+    #[test]
+    #[ignore = "measurement"]
+    fn measure_project_search() {
+        let Some(root) = std::env::var_os("BAYAN_SEARCH_ROOT").map(PathBuf::from) else {
+            return;
+        };
+        for pattern in ["no_such_word_zq", "main"] {
+            let o = Opts {
+                root: root.clone(),
+                pattern: pattern.into(),
+                kind: Kind::Literal,
+                max_hits: MAX_HITS,
+            };
+            let t = std::time::Instant::now();
+            let found = hits(&collect(o, Arc::new(AtomicBool::new(false)))).len();
+            println!("{pattern}: {found} hits in {:?}", t.elapsed());
+        }
     }
 
     #[test]

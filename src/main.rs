@@ -68,6 +68,7 @@ mod mru;
 mod mux;
 mod osc7;
 mod pace;
+mod pack;
 mod paint;
 mod pane_frame;
 mod passlock;
@@ -88,6 +89,7 @@ mod shellint;
 mod shellintel;
 mod shells;
 mod ssh;
+mod status;
 mod telnet;
 mod term;
 mod theme;
@@ -981,6 +983,8 @@ pub enum UserEvent {
     Notify(u64, String, String),
     /// Pane `id` reported OSC 9;4 progress (None clears it).
     Progress(u64, Option<term::Progress>),
+    /// Pane `id`'s program changed what it says it is doing (OSC 7501).
+    Status(u64, Option<status::Summary>),
     /// The prompt picker's worker rendered one preview: (generation, row,
     /// ANSI). Dropped when the picker that asked is no longer open.
     PoshPreview(u64, usize, Option<Vec<u8>>),
@@ -1178,6 +1182,8 @@ struct Pane {
     trigger_cursor: i32,
     /// the program's OSC 9;4 progress report, until it clears it
     progress: Option<term::Progress>,
+    /// what the program says it is doing (OSC 7501)
+    status: Option<status::Summary>,
     /// captured compiler/linter diagnostics from new output, newest last
     issues: Vec<issues::Issue>,
     /// The cursor line is asking for a password (`passlock.rs`): the tab
@@ -1192,6 +1198,29 @@ struct Pane {
     /// Set when the ConPTY lives in the mux server. `armed` is cleared to
     /// detach: the session's kill hook then leaves the remote process running.
     mux: Option<MuxBind>,
+}
+
+/// What a status change is worth telling the user.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StatusNews {
+    Nothing,
+    /// A result to look at.
+    Result,
+    /// The program cannot go on without the user.
+    Waiting,
+}
+
+/// A program that repeats its state, or rewords it, is not news.
+fn status_news(before: Option<status::State>, after: Option<status::State>) -> StatusNews {
+    use status::State;
+    if before == after {
+        return StatusNews::Nothing;
+    }
+    match after {
+        Some(State::Blocked) => StatusNews::Waiting,
+        Some(State::Done | State::Error) => StatusNews::Result,
+        Some(State::Idle | State::Working) | None => StatusNews::Nothing,
+    }
 }
 
 impl Pane {
@@ -1267,6 +1296,30 @@ impl Tab {
             .get(self.focused)
             .and_then(|p| p.progress)
             .or_else(|| self.panes.iter().find_map(|p| p.progress))
+            .or_else(|| {
+                self.status()?.percent.map(|percent| term::Progress {
+                    state: term::ProgressState::Normal,
+                    percent,
+                })
+            })
+    }
+
+    /// The pane status that needs the user most, whichever pane has it.
+    fn status(&self) -> Option<&status::Summary> {
+        self.panes
+            .iter()
+            .filter_map(|p| p.status.as_ref())
+            .max_by_key(|s| s.state)
+    }
+
+    /// The amber dot: something happened in the background, or a program is
+    /// still waiting for an answer, which visiting the tab does not give it.
+    fn wants_you(&self, now_active: bool) -> bool {
+        self.attention
+            || !now_active
+                && self
+                    .status()
+                    .is_some_and(|s| s.state == status::State::Blocked)
     }
 
     fn busy(&self, now_active: bool) -> bool {
@@ -6927,7 +6980,12 @@ impl App {
                         let f = &p.frame;
                         // BAYAN-012: running_cmd is screen text and the cwd
                         // a program report; both go through chrome_text
-                        let status = if !f.running_cmd.is_empty() {
+                        let said = t
+                            .status()
+                            .and_then(|s| status::line(s, &chrome_text(&f.running_cmd)));
+                        let status = if let Some(said) = said {
+                            said
+                        } else if !f.running_cmd.is_empty() {
                             format!("▶ {}", chrome_text(&f.running_cmd))
                         } else if let Some(cwd) = &f.cwd {
                             format!("{} · {}", tr("خامل", "idle"), chrome_text(cwd))
@@ -6955,7 +7013,8 @@ impl App {
                     },
                     status,
                     busy: t.busy(i == self.active),
-                    attention: t.attention,
+                    // in this list of all agents the active one counts too
+                    attention: t.wants_you(false),
                     active: i == self.active,
                     progress: t.progress(),
                 }
@@ -7158,6 +7217,7 @@ impl App {
                     last_output: None,
                     trigger_cursor,
                     progress: None,
+                    status: None,
                     issues: Vec::new(),
                     pass_lock: false,
                     ssh_dropped: false,
@@ -8337,6 +8397,7 @@ impl App {
             last_output: None,
             trigger_cursor,
             progress: None,
+            status: None,
             issues: Vec::new(),
             pass_lock: false,
             ssh_dropped: false,
@@ -12073,7 +12134,7 @@ impl App {
                 render::TabInfo {
                     title,
                     busy: t.busy(i == self.active),
-                    attention: t.attention,
+                    attention: t.wants_you(i == self.active),
                     active: i == self.active,
                     progress: t.progress(),
                     // A profile's colour is the tab's own choice; `session_colors`
@@ -13158,6 +13219,34 @@ impl ApplicationHandler<UserEvent> for App {
                         // The tab bar draws it. A hidden window defers the paint.
                         self.request_redraw();
                     }
+                }
+            }
+            UserEvent::Status(id, status) => {
+                if let Some((ti, pi)) = self.find_pane(id) {
+                    let state = |s: &Option<status::Summary>| s.as_ref().map(|s| s.state);
+                    let pane = &mut self.tabs[ti].panes[pi];
+                    let news = status_news(state(&pane.status), state(&status));
+                    pane.status = status;
+                    if news != StatusNews::Nothing && ti != self.active {
+                        self.tabs[ti].attention = true;
+                    }
+                    if news != StatusNews::Nothing && !self.focused {
+                        if let Some(w) = &self.window {
+                            w.request_user_attention(Some(
+                                winit::window::UserAttentionType::Informational,
+                            ));
+                        }
+                    }
+                    // Bayan's sentence and the tab's own name: what the
+                    // program wrote stays in the cockpit (NEW-01)
+                    if news == StatusNews::Waiting
+                        && !self.focused
+                        && self.config.notifications_on()
+                    {
+                        let body = self.tabs[ti].label();
+                        self.toast_from_pty(status::waiting(), &body);
+                    }
+                    self.request_redraw();
                 }
             }
             UserEvent::CommandFinished(id, ok) => {
@@ -14394,6 +14483,24 @@ mod tests {
     }
 
     #[test]
+    fn only_a_new_state_that_concerns_the_user_is_news() {
+        use super::{status_news, StatusNews};
+        use crate::status::State::*;
+        for (before, after, news) in [
+            (None, Some(Blocked), StatusNews::Waiting),
+            (Some(Working), Some(Blocked), StatusNews::Waiting),
+            (Some(Blocked), Some(Blocked), StatusNews::Nothing),
+            (Some(Working), Some(Done), StatusNews::Result),
+            (Some(Working), Some(Error), StatusNews::Result),
+            (Some(Blocked), Some(Working), StatusNews::Nothing),
+            (Some(Done), None, StatusNews::Nothing),
+            (Some(Done), Some(Idle), StatusNews::Nothing),
+        ] {
+            assert_eq!(status_news(before, after), news, "{before:?} -> {after:?}");
+        }
+    }
+
+    #[test]
     fn shell_program_name_takes_the_first_token_basename_stem() {
         assert_eq!(
             super::shell_program_name("powershell.exe -NoLogo"),
@@ -15365,6 +15472,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 last_output: None,
                 trigger_cursor: 0,
                 progress: None,
+                status: None,
                 issues: Vec::new(),
                 pass_lock: false,
                 ssh_dropped: false,
@@ -17582,6 +17690,7 @@ mod scroll_app_tests {
                 last_output: None,
                 trigger_cursor: 0,
                 progress: None,
+                status: None,
                 issues: Vec::new(),
                 pass_lock: false,
                 ssh_dropped: false,
@@ -18304,6 +18413,7 @@ mod scroll_app_tests {
             last_output: None,
             trigger_cursor: 0,
             progress: None,
+            status: None,
             issues: Vec::new(),
             pass_lock: false,
             ssh_dropped: false,
