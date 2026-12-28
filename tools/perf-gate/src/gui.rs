@@ -235,11 +235,16 @@ fn agent_command(state: &str, then: &str) -> String {
 }
 
 /// Is the attention dot on screen? Its colour is also the theme's yellow, so
-/// look for its shape: no letter holds a solid block of 6 by 6 pixels.
+/// look for its shape: no letter holds a solid block of 6 by 6 pixels. The
+/// administrator notice of a hosted runner dims the cockpit to 41%, so the
+/// proportions of the colour count and not its brightness.
 fn amber_dot(b: &Bmp) -> bool {
     const SIDE: usize = 6;
-    let near = |a: u8, want: i32| (a as i32 - want).abs() <= 6;
-    let amber: Vec<bool> = b.px.chunks_exact(4).map(|p| near(p[2], 0xf2) && near(p[1], 0xcc) && near(p[0], 0x60)).collect();
+    let amber = |p: &[u8]| {
+        let [blue, green, red] = [p[0], p[1], p[2]].map(i32::from);
+        red >= 80 && (green * 242 - red * 204).abs() <= 242 * 6 && (blue * 242 - red * 96).abs() <= 242 * 6
+    };
+    let amber: Vec<bool> = b.px.chunks_exact(4).map(amber).collect();
     let rows: Vec<&[bool]> = amber.chunks_exact(b.w).collect();
     rows.windows(SIDE).any(|band| (0..=b.w.saturating_sub(SIDE)).any(|x| band.iter().all(|r| r[x..].iter().take(SIDE).all(|&on| on))))
 }
