@@ -2579,7 +2579,7 @@ fn claude_logical_cursor_cell(cells: &[CellInfo], offset: usize) -> Option<usize
             owners.extend(marks.iter().map(|_| (cell.col, 0)));
         }
     }
-    let (_, order) = crate::bidi::restore_bidi_map(&text)?;
+    let (_, order) = crate::bidi::restore_field_map(&text, cells.first()?.col)?;
     let mut logical = 0;
     for source in order {
         let &(col, width) = owners.get(source)?;
@@ -4745,7 +4745,9 @@ impl Renderer {
         if claude {
             let full: String = segs.iter().map(|s| s.text.as_str()).collect();
             let content = full.trim_end_matches(' ');
-            if let Some((mut fixed, mut order)) = crate::bidi::restore_bidi_map(content) {
+            if let Some((mut fixed, mut order)) =
+                crate::bidi::restore_field_map(content, cells[0].col)
+            {
                 dir = restored_dir(content, &fixed);
                 // Soft-wrap blanks belong after the restored words and
                 // must not influence the inference of the row direction.

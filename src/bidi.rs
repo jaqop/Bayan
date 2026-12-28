@@ -196,13 +196,9 @@ fn reverse_arabic_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
 /// Claude reverses an item's text and then adds `1. `, `- ` or `● ` on the
 /// left, so the marker is the logical start and not the end of the sentence.
 /// A sentence ending in `1.` cannot be taken for one: it arrives as `.1`.
-/// One leading blank is Claude's caret in its input box, not a margin, and
-/// there a dash on the left is the end of what is being typed.
+/// The input box is not a list: see [`restore_field_map`].
 fn list_marker(chars: &[char]) -> Option<(usize, usize)> {
     let from = chars.iter().position(|c| *c != ' ')?;
-    if from == 1 {
-        return None;
-    }
     let rest = &chars[from..];
     let digits = rest.iter().take_while(|c| c.is_ascii_digit()).count();
     let len = match rest[digits..].first()? {
@@ -218,9 +214,21 @@ fn list_marker(chars: &[char]) -> Option<(usize, usize)> {
 /// is in restored order, the grid cell is still Claude's visual column.
 /// None = leave unchanged.
 pub fn restore_bidi_map(text: &str) -> Option<(String, Vec<usize>)> {
+    restore_map(text, true)
+}
+
+/// [`restore_bidi_map`] for one field of a row laid out in columns, which
+/// starts at grid column `col`. A field starts at its first letter, except
+/// in Claude's input box, where it starts at the caret's blank. A dash on
+/// the left is the end of what is being typed there, not a list marker.
+pub fn restore_field_map(text: &str, col: usize) -> Option<(String, Vec<usize>)> {
+    restore_map(text, col == 0 || !text.starts_with(' '))
+}
+
+fn restore_map(text: &str, markers: bool) -> Option<(String, Vec<usize>)> {
     let chars: Vec<char> = text.chars().collect();
     if line_is_rtl_visual(text) {
-        if let Some((from, to)) = list_marker(&chars) {
+        if let Some((from, to)) = markers.then(|| list_marker(&chars)).flatten() {
             // marker, item, margin: the margin ends up past the text, where
             // reversing the whole line puts it too
             let (item, item_i) = unbidi_indexed(&chars[to..]);
@@ -294,6 +302,19 @@ pub fn cmd_is_claude(cmd: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// The caret of the input box and a typed space, then the dash typed
+    /// before it: the same characters as a list item with its margin.
+    #[test]
+    fn a_dash_typed_after_arabic_is_no_list_marker() {
+        for (sent, logical) in [(" - ابحرم", "مرحبا - "), ("  - ابحرم", "مرحبا -  ")]
+        {
+            assert_eq!(restore_field_map(sent, 2).unwrap().0, logical);
+        }
+        let item = "  - ابحرم";
+        assert_eq!(restore_field_map(item, 0).unwrap().0, "- مرحبا  ");
+        assert_eq!(restore_field_map("- ابحرم", 5).unwrap().0, "- مرحبا");
+    }
+
     /// Rows as Claude Code 2.1.358 sent them.
     #[test]
     fn a_list_marker_stays_at_the_start_of_its_item() {
@@ -305,8 +326,6 @@ mod tests {
             // the end of a sentence, not a marker
             (".1 مقر", "رقم 1."),
             ("2026 ماع", "عام 2026"),
-            // the caret of the input box, then a dash just typed
-            (" - ابحرم", "مرحبا - "),
         ] {
             let (text, order) = restore_bidi_map(sent).unwrap();
             assert_eq!(text, logical, "{sent:?}");

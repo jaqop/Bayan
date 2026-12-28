@@ -150,6 +150,9 @@ fn settle_row<T: EventListener>(t: &mut Term<T>, line: Line) {
 fn reorder<T: EventListener>(t: &mut Term<T>, line: Line, cells: &[FieldCell]) {
     // as the painter does: blanks after the text are no part of the line
     let len = cells.iter().rposition(|c| c.c != ' ').map_or(0, |i| i + 1);
+    if len == 0 {
+        return;
+    }
     let cells = &cells[..len];
     let row = &t.grid()[line];
     let mut text = String::new();
@@ -162,7 +165,7 @@ fn reorder<T: EventListener>(t: &mut Term<T>, line: Line, cells: &[FieldCell]) {
             owner.push(None);
         }
     }
-    let Some((_, order)) = crate::bidi::restore_bidi_map(&text) else {
+    let Some((_, order)) = crate::bidi::restore_field_map(&text, cells[0].col) else {
         return;
     };
     let order: Vec<usize> = order.into_iter().filter_map(|i| owner[i]).collect();
@@ -227,6 +230,9 @@ mod tests {
             ("ملاعلاب ابحرم", "مرحبا بالعالم"),
             ("● test ملاعلاب ابحرم", "● مرحبا بالعالم test"),
             ("❯\u{a0} 45 مث test بتكا", "❯\u{a0}اكتب test ثم 45"),
+            ("❯\u{a0}  - ابحرم", "❯\u{a0}مرحبا -"),
+            // an empty input box, with Arabic further along the row
+            ("❯\u{a0}   │ ابحرم", "❯\u{a0}   │ مرحبا"),
             // English around Arabic: only the Arabic was reversed
             ("read ابحرم in a.txt", "read مرحبا in a.txt"),
             // fields of a boxed row stay in their columns
