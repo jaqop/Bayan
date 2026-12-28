@@ -53,6 +53,7 @@ jobs:
           Stop-Process -Id $b.Id -ErrorAction SilentlyContinue
           foreach ($i in 1..2) { & C:\p\perf-gate.exe idle --cat-only --binary C:\p\bayan.exe --output "C:\p\$tag-cat$i.log" *>> "C:\p\$tag.log" }
           & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-waiting --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
+          & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-working --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
           & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-gone --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
           'done' | Out-File "C:\p\$tag.done"
           '@ | Set-Content C:\p\run.ps1

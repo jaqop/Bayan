@@ -229,6 +229,12 @@ fn assert_ink_region(x0: f64, y0: f64, x1: f64, y1: f64) -> impl Fn(&Bmp, u32) -
     }
 }
 
+/// Report `state`, then run `then`. The screen is cleared first: the theme's
+/// yellow, which PowerShell gives the echoed command, is the dot's amber.
+fn agent_command(state: &str, then: &str) -> String {
+    format!("Clear-Host; Write-Host -NoNewline \"$([char]27)]7501;state={state}:app=probe$([char]7)\"; {then}\r")
+}
+
 /// Pixels of the attention dot's colour.
 fn amber(b: &Bmp) -> usize {
     let near = |a: u8, want: i32| (a as i32 - want).abs() <= 6;
@@ -515,13 +521,10 @@ fn scenarios() -> Vec<Scenario> {
         },
         Scenario {
             // OSC 7501 through the console host: the cockpit's dot turns amber
-            // while the program waits. The command does not return, because
-            // the next prompt would end the status.
+            // while the program waits. The command does not return, because the
+            // next prompt would end the status.
             name: "agent-waiting",
-            env: vec![
-                ("BAYAN_COCKPIT", "1".into()),
-                ("BAYAN_TYPE", "Write-Host -NoNewline \"$([char]27)]7501;state=blocked:app=probe$([char]7)\"; Start-Sleep 60\r".into()),
-            ],
+            env: vec![("BAYAN_COCKPIT", "1".into()), ("BAYAN_TYPE", agent_command("blocked", "Start-Sleep 60"))],
             settle: 10,
             ci_safe: true,
             click: None,
@@ -533,12 +536,23 @@ fn scenarios() -> Vec<Scenario> {
             }),
         },
         Scenario {
-            // The same report from a program that has ended: no amber left.
+            // Control: the same command with a program that needs nobody.
+            name: "agent-working",
+            env: vec![("BAYAN_COCKPIT", "1".into()), ("BAYAN_TYPE", agent_command("working", "Start-Sleep 60"))],
+            settle: 10,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, _dpi| match amber(b) {
+                0 => Ok(()),
+                n => Err(format!("{n} amber pixels: a working program counts as waiting")),
+            }),
+        },
+        Scenario {
+            // The waiting program has ended, so nothing waits any more.
             name: "agent-gone",
-            env: vec![
-                ("BAYAN_COCKPIT", "1".into()),
-                ("BAYAN_TYPE", "Write-Host -NoNewline \"$([char]27)]7501;state=blocked:app=probe$([char]7)\"\r".into()),
-            ],
+            env: vec![("BAYAN_COCKPIT", "1".into()), ("BAYAN_TYPE", agent_command("blocked", "Clear-Host"))],
             settle: 10,
             ci_safe: true,
             click: None,
