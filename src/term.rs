@@ -1261,6 +1261,58 @@ fn trusted_cwd(data: &[u8], running: bool, alt: bool, nonce: &str) -> Option<Str
     best
 }
 
+/// Whether Claude's rows are being restored on their own, for the readers.
+/// 0 until the window says otherwise: automatic, with the BiDi mode on.
+static CLAUDE_FOLLOW_OFF: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+const FOLLOW_MANUAL: u8 = 1;
+const FOLLOW_NO_BIDI: u8 = 2;
+
+/// The window's side of [`settle_claude`]: Claude mode follows the running
+/// program (not the manual switch), and the configured BiDi mode.
+pub(crate) fn set_claude_follow(auto: bool, mode: crate::bidi_ctl::BidiReorder) {
+    let mut off = 0;
+    if !auto {
+        off |= FOLLOW_MANUAL;
+    }
+    if mode == crate::bidi_ctl::BidiReorder::Off {
+        off |= FOLLOW_NO_BIDI;
+    }
+    CLAUDE_FOLLOW_OFF.store(off, Ordering::Relaxed);
+}
+
+/// `pane` is the pane's own BiDi mode, which wins over the configured one.
+fn restores_on_its_own(off: u8, pane: Option<crate::bidi_ctl::BidiReorder>) -> bool {
+    let bidi_off = match pane {
+        Some(mode) => mode == crate::bidi_ctl::BidiReorder::Off,
+        None => off & FOLLOW_NO_BIDI != 0,
+    };
+    off & FOLLOW_MANUAL == 0 && !bidi_off
+}
+
+/// Claude is about to stop being the running program (an OSC 133 A or D that
+/// [`handle_osc133`] will accept as its end): put the rows it drew into
+/// logical order while we still know which they are.
+///
+/// Only rows the painter was restoring. With the manual switch, or with BiDi
+/// off, the rows were shown as they are and stay so.
+fn settle_claude<T: EventListener>(t: &mut Term<T>, meta: &SessionMeta, kind: u8, trusted: bool) {
+    let ends = matches!(kind, b'A' | b'D') && (trusted || meta.claude_unproven);
+    if !ends || !meta.claude_running() || t.mode().contains(TermMode::ALT_SCREEN) {
+        return;
+    }
+    let Some(start) = meta.claude_from_abs else {
+        return;
+    };
+    if !restores_on_its_own(CLAUDE_FOLLOW_OFF.load(Ordering::Relaxed), meta.bidi_reorder) {
+        return;
+    }
+    let first = start as i64 - meta.evicted as i64 - t.grid().history_size() as i64;
+    let first = first.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
+    // the prompt is about to be drawn on the cursor's row
+    let end = t.grid().cursor.point.line;
+    crate::claude_rows::settle(t, alacritty_terminal::index::Line(first), end);
+}
+
 fn handle_osc133<T: EventListener>(
     t: &Term<T>,
     meta: &mut SessionMeta,
@@ -1978,6 +2030,7 @@ fn process_bytes<T: EventListener>(
     let mut pos = 0;
     for (s, e, kind, exit, trusted) in marks {
         feed_region(parser, t, meta, &buf[pos..s], &mut ev.pty_replies);
+        settle_claude(t, meta, kind, trusted);
         handle_osc133(t, meta, kind, exit, trusted, &mut ev);
         // A new prompt means the previous program is gone. A crashed TUI
         // never pops its keyboard flags; clear the current screen before
@@ -6648,6 +6701,66 @@ mod tests {
         process_chunk(&mut p, &mut t, &mut meta, &mut carry, PROMPT);
         assert!(!meta.claude_running());
         assert_eq!(meta.claude_from_abs, None);
+    }
+
+    /// Claude's Arabic rows stay readable after it leaves: they turn logical
+    /// when the prompt comes back, and nothing the shell wrote is touched.
+    #[test]
+    fn claudes_rows_turn_logical_when_the_prompt_returns() {
+        let text = |t: &Term<_>, line: i32| -> String {
+            let row = &t.grid()[alacritty_terminal::index::Line(line)];
+            let s: String = (0..t.columns()).map(|c| row[Column(c)].c).collect();
+            s.trim_end().to_string()
+        };
+        let claude = "\r\n● test ملاعلاب ابحرم\r\nplain\r\n".as_bytes();
+        // (prompt before, prompt after): cmd's marks carry no nonce
+        let cmd = &b"\x1b]133;A\x07C:\\>\x1b]133;B\x07"[..];
+        let ps = &b"\x1b]133;D;0;n0nce\x07\x1b]133;A;n0nce\x07> \x1b]133;B;n0nce\x07"[..];
+        for prompt in [cmd, ps] {
+            let (mut t, mut p, mut meta, mut carry) = test_term();
+            let mut feed = |t: &mut _, meta: &mut _, b: &[u8]| {
+                process_chunk(&mut p, t, meta, &mut carry, b);
+            };
+            // the shell's own logical Arabic, above Claude
+            feed(&mut t, &mut meta, "مرحبا\r\n".as_bytes());
+            feed(&mut t, &mut meta, prompt);
+            feed(&mut t, &mut meta, b"claude");
+            capture_command_core(&t, &mut meta);
+            feed(&mut t, &mut meta, claude);
+            assert!(meta.claude_running());
+            assert_eq!(text(&t, 2), "● test ملاعلاب ابحرم");
+            feed(&mut t, &mut meta, prompt);
+            assert!(!meta.claude_running());
+            assert_eq!(text(&t, 0), "مرحبا");
+            assert_eq!(text(&t, 2), "● مرحبا بالعالم test");
+            // once: a later prompt does not turn it back
+            feed(&mut t, &mut meta, b"\r\n");
+            feed(&mut t, &mut meta, prompt);
+            assert_eq!(text(&t, 2), "● مرحبا بالعالم test");
+        }
+        // a mark without the nonce does not end a claude of our own prompt
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let mut feed = |t: &mut _, meta: &mut _, b: &[u8]| {
+            process_chunk(&mut p, t, meta, &mut carry, b);
+        };
+        feed(&mut t, &mut meta, ps);
+        feed(&mut t, &mut meta, b"claude");
+        capture_command_core(&t, &mut meta);
+        feed(&mut t, &mut meta, claude);
+        feed(&mut t, &mut meta, b"\x1b]133;A\x07");
+        assert!(meta.claude_running());
+        assert_eq!(text(&t, 1), "● test ملاعلاب ابحرم");
+    }
+
+    #[test]
+    fn rows_shown_as_they_are_stay_as_they_are() {
+        use crate::bidi_ctl::BidiReorder::{AltOff, Full, Off};
+        assert!(restores_on_its_own(0, None));
+        assert!(restores_on_its_own(0, Some(AltOff)));
+        assert!(!restores_on_its_own(0, Some(Off)));
+        assert!(!restores_on_its_own(FOLLOW_NO_BIDI, None));
+        assert!(restores_on_its_own(FOLLOW_NO_BIDI, Some(Full)));
+        assert!(!restores_on_its_own(FOLLOW_MANUAL, Some(Full)));
     }
 
     /// While a command of our own prompt runs, a mark in its output is not

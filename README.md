@@ -1293,6 +1293,30 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       may write logical Arabic. A long status in the cockpit is now cut with
       "…" inside the card.
 
+- [x] **Claude's Arabic, to the end** — Two faults seen while using Claude Code
+      in Bayan. **An Arabic line ending in a Latin word was drawn left to
+      right**, so «مرحبا 123 test» came out with its parts swapped, in Claude's
+      input box and in its answers. The row's direction was read from its first
+      letter while the row was still in Claude's visual order, where that is
+      the last word. It now comes from the same guess that restored the text.
+      The test draws the rows Claude Code 2.1.358 sent, recorded through the
+      pinned console host. **After leaving Claude its Arabic turned
+      backwards**, because restoration ends with the program. Those rows are
+      now rewritten into logical order in the grid when the prompt returns, so
+      copy, search and the screen reader get them right too. Remembering which
+      rows were Claude's was the alternative; it breaks when a resize reflows
+      them. Trying it on a real PC showed two more. **«123 مرحبا test» lost
+      its last letters**: cosmic-text places an RTL line that starts with a
+      number left of zero by the number's width, and the field's clip hid that
+      part. **List items had their number at the wrong end**: Claude reverses
+      the item and then adds `1. `, `- ` or `● ` on the left. Limits: Claude
+      mirrors a table row that starts in Arabic, borders and all, and Bayan
+      still shows such a row with its cells swapped. «مرحبا 123 test» and «مرحبا test 123» arrive as the same
+      bytes, so copying the first gives the second. A line with more Latin than
+      Arabic letters that ends in Latin is still taken for English. A console
+      host that repaints the screen after a resize may send old visible rows in
+      visual order again.
+
 - [x] **Light on big projects** — What other Rust terminals and the Rust forums
       do about speed, memory and different machines, compared with Bayan's code
       and taken over where a measurement said so.

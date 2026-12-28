@@ -25,6 +25,7 @@ selection and BiDi paths must do.
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
+| `claude_rows.rs` | Claude's rows after Claude ends: rewritten into logical order in the grid when the prompt returns, and the TUI field rule the painter shares |
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
@@ -178,6 +179,13 @@ less, htop — emits LOGICAL Arabic and must never be reversed. PowerShell emits
 logical too. Detection matches the *invoked program* (`cmd_is_claude`):
 `claude`, `npx claude`, `C:\...\claude.exe` match; `vim claude.py` and
 `git log claude` do not.
+
+**A Claude row's direction is not its first letter's.** In visual order the
+left edge is where an RTL sentence ends, so `مرحبا test` starts with `test`.
+`render::restored_dir` takes the base from `line_is_rtl_visual`, the guess the
+restoration itself used. When Claude ends, `claude_rows::settle` makes its
+rows logical once, before `claude_from_abs` is cleared; it must cut a row into
+the same fields as the painter, so both use `TuiSplit`.
 
 **Arabic-Indic digits are not Arabic letters.** `٠-٩` and Persian `۰-۹` form
 weak LTR runs; ١٧٥ must stay ١٧٥. `is_arabic_letter` excludes them explicitly.
