@@ -199,14 +199,23 @@ fn reverse_arabic_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
 /// The input box is not a list: see [`restore_field_map`].
 fn list_marker(chars: &[char]) -> Option<(usize, usize)> {
     let from = chars.iter().position(|c| *c != ' ')?;
-    let rest = &chars[from..];
-    let digits = rest.iter().take_while(|c| c.is_ascii_digit()).count();
-    let len = match rest[digits..].first()? {
+    let mut to = from;
+    // `● 1. ` when an answer opens with a list
+    while let Some(len) = one_marker(&chars[to..]) {
+        to += len;
+    }
+    (to > from).then_some((from, to))
+}
+
+/// Length of the marker `chars` starts with, its blank included.
+fn one_marker(chars: &[char]) -> Option<usize> {
+    let digits = chars.iter().take_while(|c| c.is_ascii_digit()).count();
+    let len = match chars.get(digits)? {
         '.' | ')' if (1..=3).contains(&digits) => digits + 1,
         '-' | '*' | '•' | '◦' | '▪' | '●' | '⏺' if digits == 0 => 1,
         _ => return None,
     };
-    (rest.get(len) == Some(&' ')).then_some((from, from + len + 1))
+    (chars.get(len) == Some(&' ')).then_some(len + 1)
 }
 
 /// Convert Claude's visual line to logical, and record where each output
@@ -323,6 +332,7 @@ mod tests {
             ("  - .حضاو يبرعلا طخلا", "- الخط العربي واضح.  "),
             ("● .ةبرجتلل زهاج صنلا", "● النص جاهز للتجربة."),
             ("12. test ابحرم", "12. مرحبا test"),
+            ("● 1. ابحرم", "● 1. مرحبا"),
             // the end of a sentence, not a marker
             (".1 مقر", "رقم 1."),
             ("2026 ماع", "عام 2026"),
