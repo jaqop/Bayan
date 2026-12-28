@@ -812,7 +812,10 @@ mod tests {
             found(&command("git comit -m \"fix teh bug\" --amnd")),
             ["fix", "teh", "bug"]
         );
-        assert_eq!(found(&command("git commit -m \"still typng it")).len(), 3);
+        assert_eq!(
+            found(&command("git commit -m \"still typng it")),
+            ["still", "typng"]
+        );
         assert!(found(&command("python -c \"imprt os\"")).is_empty());
         assert!(found(&command("cd \"C:\\Program Files\"")).is_empty());
         assert!(found(&command("echo don't do thsi")).is_empty());
