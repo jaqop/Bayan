@@ -130,9 +130,15 @@ fn settle_row<T: EventListener>(t: &mut Term<T>, line: Line) {
     let n = cells.len();
     // A table row was laid out as a whole and is undone as a whole.
     if cells.iter().filter(|c| c.c == '│').count() > 2 {
+        let top = t.topmost_line().0;
+        let count = t.screen_lines() as i32 - top;
+        let rule = crate::bidi_table::nearest_rule(count as usize, (line.0 - top) as usize, |i| {
+            let row = &t.grid()[Line(top + i as i32)];
+            (0..cols).map(|col| (col, row[Column(col)].c))
+        });
         let chars: Vec<char> = cells.iter().map(|c| c.c).collect();
-        if crate::bidi_table::logical_order(&chars).is_some() {
-            reorder(t, line, &cells);
+        if let Some(order) = crate::bidi_table::logical_order(&chars, &rule) {
+            permute(t, line, &cells, &order);
             return;
         }
     }
@@ -177,11 +183,17 @@ fn reorder<T: EventListener>(t: &mut Term<T>, line: Line, cells: &[FieldCell]) {
         return;
     };
     let order: Vec<usize> = order.into_iter().filter_map(|i| owner[i]).collect();
+    permute(t, line, cells, &order);
+}
+
+/// Put `cells`, which follow one another in `line`, into `order`.
+fn permute<T: EventListener>(t: &mut Term<T>, line: Line, cells: &[FieldCell], order: &[usize]) {
     if order.len() != cells.len() || order.is_sorted() {
         return;
     }
+    let row = &t.grid()[line];
     let mut moved: Vec<Cell> = Vec::new();
-    for i in order {
+    for &i in order {
         let from = cells[i];
         for col in from.col..from.col + from.w {
             let mut cell = row[Column(col)].clone();
@@ -255,6 +267,15 @@ mod tests {
         ] {
             assert_eq!(settled(sent), logical, "{sent:?}");
         }
+    }
+
+    /// A row's number goes back to the cell the rule above leaves room for.
+    #[test]
+    fn a_settled_table_row_keeps_its_borders_under_the_rule() {
+        let rows = "├───┼───────┼─────────────┤\r\n│ I │ 10 ىلإ 5 نم │ ريبكت │";
+        let mut t = term(40, rows);
+        settle(&mut t, Line(0), Line(2));
+        assert_eq!(row(&t, 1), "│ I │ تكبير │ من 5 إلى 10 │");
     }
 
     #[test]

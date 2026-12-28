@@ -7,8 +7,12 @@
 //! a line of text, leaves them there. The row has to be undone as a whole.
 //!
 //! The visual row does not always say which way it was laid out: Latin at
-//! the left edge and Arabic at the right fit both. The padding decides then,
-//! because Claude leaves one blank before a cell's text and the rest after.
+//! the left edge and Arabic at the right fit both, and a number beside
+//! Arabic may belong to either side of it. The rule rows of the table decide
+//! then, because they show where the borders were. Without one the padding
+//! does: Claude leaves one blank before a cell's text and the rest after.
+
+use std::cmp::Reverse;
 
 use crate::bidi::{is_arabic_letter, is_combining};
 
@@ -34,7 +38,7 @@ struct Unit {
 fn class_of(c: char) -> Class {
     if is_arabic_letter(c) && c.is_alphabetic() {
         Class::Arabic
-    } else if c.is_numeric() {
+    } else if c.is_numeric() || matches!(c, '٫' | '٬') {
         Class::Digit
     } else if c.is_alphabetic() {
         Class::Latin
@@ -43,11 +47,51 @@ fn class_of(c: char) -> Class {
     }
 }
 
+/// The columns of the borders in the rule (`├───┼───┤`) next to line `row`,
+/// counted from the first of them. Empty when that line is no table row or
+/// its table has no rule among the `count` lines. `line` gives a line's
+/// characters with their columns.
+pub fn nearest_rule<I>(count: usize, row: usize, line: impl Fn(usize) -> I) -> Vec<usize>
+where
+    I: Iterator<Item = (usize, char)>,
+{
+    let bordered = |i: usize| line(i).filter(|(_, c)| *c == BORDER).count() > 1;
+    if !bordered(row) {
+        return Vec::new();
+    }
+    let rule = |i: usize| {
+        let mut joints = line(i)
+            .filter(|(_, c)| matches!(c, '┌'..='╋'))
+            .map(|(col, _)| col);
+        let first = joints.next()?;
+        Some(
+            std::iter::once(0)
+                .chain(joints.map(|col| col - first))
+                .collect(),
+        )
+    };
+    let above = (0..row).rev().find(|&i| !bordered(i));
+    let below = (row + 1..count).find(|&i| !bordered(i));
+    [above, below]
+        .into_iter()
+        .flatten()
+        .filter_map(rule)
+        .find(|joints: &Vec<usize>| joints.len() > 2)
+        .unwrap_or_default()
+}
+
+/// Digits the algorithm always lays out as part of right-to-left text.
+fn is_arabic_number(c: char) -> bool {
+    matches!(c, '٠'..='٩' | '٫' | '٬')
+}
+
 /// The logical order of a table row, as indexes into its characters. `None`
 /// when `chars` is no table row of two cells or more with Arabic in it, or
 /// when its cells were laid out one by one.
-/// The margin and the outer borders stay where they are.
-pub fn logical_order(chars: &[char]) -> Option<Vec<usize>> {
+/// The margin and the outer borders stay where they are. `rule` is what
+/// [`nearest_rule`] found: of several readings, the one with its borders
+/// there is right.
+pub fn logical_order(chars: &[char], rule: &[usize]) -> Option<Vec<usize>> {
     let mut borders = chars.iter().enumerate().filter(|(_, c)| **c == BORDER);
     let first = borders.next()?.0;
     borders.next()?;
@@ -77,25 +121,34 @@ pub fn logical_order(chars: &[char]) -> Option<Vec<usize>> {
     if !units.iter().any(|u| u.class == Class::Arabic) {
         return None;
     }
-    let order = if left == Class::Arabic {
-        undo_rtl(&units, 0, units.len())
-    } else {
-        let mut best = undo_ltr(&units, false);
-        let mut candidates = vec![undo_ltr(&units, true)];
-        if right == Class::Arabic {
-            candidates.push(undo_rtl(&units, 0, units.len()));
-        }
-        for order in candidates {
-            if fit(&units, &order) > fit(&units, &best) {
-                best = order;
-            }
-        }
-        best
+    let mut candidates = Vec::new();
+    if left != Class::Arabic {
+        candidates = undo_ltr(&units);
+    }
+    if right == Class::Arabic || left == Class::Arabic {
+        candidates.extend([true, false].map(|join| undo_rtl(&units, 0, units.len(), join)));
+    }
+    // the first of the best
+    let score = |order: &[usize]| {
+        (
+            on_rule(&units, order, rule),
+            Reverse(stray_signs(&units, order)),
+            fit(&units, order),
+        )
     };
+    let mut candidates = candidates.into_iter();
+    let mut order = candidates.next()?;
+    let mut best = score(&order);
+    for other in candidates {
+        let its = score(&other);
+        if its > best {
+            (order, best) = (other, its);
+        }
+    }
     // Boxes side by side are no table: each was laid out by itself, and its
     // text already starts one blank in.
     let as_sent: Vec<usize> = (0..units.len()).collect();
-    if fit(&units, &as_sent) > fit(&units, &order) {
+    if (on_rule(&units, &as_sent, rule), fit(&units, &as_sent)) > (best.0, best.2) {
         return None;
     }
     let moved = order.into_iter().flat_map(|u| units[u].from..units[u].to);
@@ -103,69 +156,176 @@ pub fn logical_order(chars: &[char]) -> Option<Vec<usize>> {
 }
 
 /// Undo a right-to-left stretch: reverse it, but keep what reads left to
-/// right inside it.
-fn undo_rtl(units: &[Unit], from: usize, to: usize) -> Vec<usize> {
+/// right inside it. `join` settles what the blanks leave open: whether the
+/// number in the cell after a Latin one was sent behind it.
+fn undo_rtl(units: &[Unit], from: usize, to: usize, join: bool) -> Vec<usize> {
     let mut blocks = Vec::new();
     let mut i = from;
     while i < to {
-        let end = match units[i].class {
-            Class::Latin | Class::Digit => ltr_island(units, i, to),
-            _ => i + 1,
-        };
+        let end = ltr_island(units, i, to, join).unwrap_or(i + 1);
         blocks.push(i..end);
         i = end;
     }
     blocks.into_iter().rev().flatten().collect()
 }
 
-/// The end of the left-to-right island that starts at `from`. After a Latin
-/// letter it runs on to the next letter or digit, over blanks and borders. A
-/// number alone goes on only over one separator, as in `2026-12-28`.
-fn ltr_island(units: &[Unit], from: usize, to: usize) -> usize {
-    let mut latin = false;
-    let mut end = from;
-    while end < to {
-        let next = (end..to).find(|&i| units[i].class != Class::Neutral);
-        let Some(next) = next.filter(|&i| units[i].class != Class::Arabic) else {
-            break;
-        };
+/// The end of the left-to-right island that starts at `from`, if one does.
+/// After a Latin letter it runs on to the next letter or digit, over blanks
+/// and borders. A number goes on over one separator, as in `12:30`. The
+/// algorithm treats a number that follows Arabic otherwise than one that
+/// does not: only the second keeps `-` between digits and its `%` or `$`.
+fn ltr_island(units: &[Unit], from: usize, to: usize, join: bool) -> Option<usize> {
+    // `at` is a digit; Arabic-Indic ones never count as European
+    let follows_arabic = |at: usize| {
+        is_arabic_number(units[at].c)
+            || units[at..to]
+                .iter()
+                .find(|u| matches!(u.class, Class::Latin | Class::Arabic))
+                .is_some_and(|u| u.class == Class::Arabic)
+    };
+    let signs = |at: usize| units[at..to].iter().take_while(|u| is_sign(u.c)).count();
+    let start = from + signs(from);
+    let class = units.get(start).filter(|_| start < to)?.class;
+    let mut latin = class == Class::Latin && start == from;
+    let digit = class == Class::Digit && (start == from || !follows_arabic(start));
+    if !latin && !digit {
+        return None;
+    }
+    let mut end = start + 1;
+    while let Some(next) = (end..to).find(|&i| units[i].class != Class::Neutral) {
+        let class = units[next].class;
         let separator = next == end + 1
-            && units[next].class == Class::Digit
-            && matches!(units[end].c, '.' | ',' | ':' | '/' | '-' | '+');
-        if !(next == end || latin || separator) {
+            && class == Class::Digit
+            && match units[end].c {
+                '.' | ',' | ':' | '/' => true,
+                '-' | '+' => !follows_arabic(next),
+                _ => false,
+            };
+        if class == Class::Arabic || !(next == end || latin || separator) {
             break;
         }
-        latin |= units[next].class == Class::Latin;
+        if class == Class::Digit && !separator {
+            // Latin, border, number: a cell's one blank is on its left if
+            // the two cells were sent left to right, else on its right
+            let gap = &units[end..next];
+            if let Some(border) = gap.iter().rposition(|u| u.c == BORDER) {
+                let blanks = |part: &[Unit]| part.iter().filter(|u| u.c == ' ').count();
+                let (before, after) = (blanks(&gap[..border]), blanks(&gap[border..]));
+                if after > 1 || (before == 1 && !join) {
+                    break;
+                }
+            }
+        }
+        latin |= class == Class::Latin;
         end = next + 1;
     }
-    end
+    if units[end - 1].class == Class::Digit && (latin || !follows_arabic(end - 1)) {
+        end += signs(end);
+    }
+    Some(end)
 }
 
-/// Undo a left-to-right row: every stretch from an Arabic letter to the last
-/// one before Latin was laid out right to left. A number left of such a
-/// stretch may belong before it or, with `numbers`, after it.
-fn undo_ltr(units: &[Unit], numbers: bool) -> Vec<usize> {
-    let mut order = Vec::with_capacity(units.len());
-    let mut i = 0;
-    while i < units.len() {
-        let opens = match units[i].class {
-            Class::Arabic => true,
-            Class::Digit => numbers,
-            _ => false,
+/// Undo a left-to-right row, in which every stretch of Arabic between Latin
+/// letters was laid out right to left. The numbers left of a stretch belong
+/// before it, or any of them ends it: `10 ىلإ` is `10 إلى` or `إلى 10`.
+/// These are all the readings, the one that takes in no number first.
+fn undo_ltr(units: &[Unit]) -> Vec<Vec<usize>> {
+    // more than any real row has; past it a number stays before its stretch
+    const MOST: usize = 64;
+    let mut readings = Vec::new();
+    let mut open = vec![(0, Vec::with_capacity(units.len()))];
+    while let Some((at, mut order)) = open.pop() {
+        let next = (at..units.len()).find(|&i| {
+            matches!(units[i].class, Class::Arabic | Class::Digit)
+                && (i == at || units[i - 1].class != Class::Digit)
+        });
+        let Some(start) = next else {
+            order.extend(at..units.len());
+            readings.push(order);
+            continue;
         };
-        let end = opens
-            .then(|| {
-                (i..units.len())
-                    .take_while(|&j| units[j].class != Class::Latin)
-                    .filter(|&j| units[j].class == Class::Arabic)
-                    .last()
+        order.extend(at..start);
+        let (short, long) = stretch(units, start);
+        let mut ends = [short, long.filter(|_| long != short)];
+        if short.is_none() {
+            // the number as part of the left-to-right text
+            ends[0] = Some(start);
+        }
+        let room = readings.len() + open.len() < MOST;
+        let ends = ends.into_iter().flatten().take(if room { 2 } else { 1 });
+        let taken: Vec<_> = ends
+            .map(|end| {
+                let mut order = order.clone();
+                if end > start {
+                    order.extend(undo_rtl(units, start, end, true));
+                    return (end, order);
+                }
+                let number = units[start..]
+                    .iter()
+                    .take_while(|u| u.class == Class::Digit);
+                let end = start + number.count();
+                order.extend(start..end);
+                (end, order)
             })
-            .flatten()
-            .map_or(i + 1, |last| last + 1);
-        order.extend(undo_rtl(units, i, end));
-        i = end;
+            .collect();
+        open.extend(taken.into_iter().rev());
     }
+    readings
+}
+
+/// Where a right-to-left stretch that starts at `start` can end. The first
+/// end is that of a stretch with no European number in it. The second is for
+/// one that has them: they need an Arabic letter on their right, which came
+/// before them.
+fn stretch(units: &[Unit], start: usize) -> (Option<usize>, Option<usize>) {
+    let latin = (start..units.len())
+        .find(|&i| units[i].class == Class::Latin)
+        .unwrap_or(units.len());
+    let european = |i: usize| units[i].class == Class::Digit && !is_arabic_number(units[i].c);
+    // from `from` on, up to the next European number
+    let plain = |from: usize| {
+        let stop = (from..latin).find(|&i| european(i)).unwrap_or(latin);
+        (from..stop)
+            .rfind(|&i| units[i].class != Class::Neutral)
+            .map(|i| i + 1)
+    };
+    let letter = (start..latin).rfind(|&i| units[i].class == Class::Arabic);
+    let long = letter.and_then(plain);
+    let short = plain(start);
+    let letters = |end: usize| units[start..end].iter().any(|u| u.class == Class::Arabic);
+    if short.is_some_and(letters) {
+        // numbers between two Arabic letters are never left out
+        (long, None)
+    } else {
+        (short, long)
+    }
+}
+
+/// Whether the borders of a reading are in the columns of the rule.
+fn on_rule(units: &[Unit], order: &[usize], rule: &[usize]) -> bool {
+    let inner = order
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| units[**u].c == BORDER)
+        .map(|(at, _)| at + 1);
+    std::iter::once(0)
+        .chain(inner)
+        .chain([units.len() + 1])
+        .eq(rule.iter().copied())
+}
+
+/// Percent and currency signs a reading puts right after an Arabic letter.
+/// They belong to a number.
+fn stray_signs(units: &[Unit], order: &[usize]) -> usize {
     order
+        .windows(2)
+        .filter(|w| units[w[0]].class == Class::Arabic && is_sign(units[w[1]].c))
+        .count()
+}
+
+/// What the algorithm calls a European number terminator.
+fn is_sign(c: char) -> bool {
+    matches!(c, '%' | '٪' | '#' | '$' | '¢'..='¥' | '°' | '±' | '‰' | '₠'..='⃀' | '−')
 }
 
 /// How well the cells of a candidate look like cells Claude padded.
@@ -189,8 +349,12 @@ mod tests {
     use super::*;
 
     fn restored(sent: &str) -> Option<String> {
+        restored_by(sent, &[])
+    }
+
+    fn restored_by(sent: &str, rule: &[usize]) -> Option<String> {
         let chars: Vec<char> = sent.chars().collect();
-        logical_order(&chars).map(|order| {
+        logical_order(&chars, rule).map(|order| {
             let mut all = order.clone();
             all.sort_unstable();
             assert!(all.into_iter().eq(0..chars.len()), "{sent:?}");
@@ -252,9 +416,9 @@ mod tests {
         );
     }
 
-    /// Every table of up to three of these cells, padded as Claude pads
-    /// them. Some rows say too little to be undone for certain; whatever
-    /// comes out must still be a row that Claude would have sent this way.
+    /// Every row of three of these cells, padded as Claude pads them. Some
+    /// rows say too little to be undone for certain; whatever comes out must
+    /// still be a row that Claude would have sent this way.
     #[test]
     fn what_comes_out_would_have_been_sent_the_same_way() {
         let words = [
@@ -265,22 +429,69 @@ mod tests {
             "15",
             "لغة Rust",
             "Rust لغة",
+            "من 5 إلى 10",
+            "من 100% إلى 225%",
+            "15% نص",
+            "2026-12-28",
+            "نص 12-28",
+            "$5",
+            "12:30",
+            "٢٥٪",
+            "من ٥ إلى ١٠",
         ];
-        let (mut rows, mut exact) = (0, 0);
-        for n in 0..words.len().pow(3) {
-            let cells = [n % 7, n / 7 % 7, n / 49].map(|w| format!("{:<9}", words[w]));
+        let n = words.len();
+        let (mut rows, mut alone, mut ruled) = (0, 0, 0);
+        for i in 0..n.pow(3) {
+            let cells = [i % n, i / n % n, i / n / n].map(|w| format!("{:<17}", words[w]));
             let row = format!("│ {} │", cells.join(" │ "));
             let sent = as_claude(&row);
             let Some(got) = restored(&sent) else {
-                assert!(!row.chars().any(is_arabic_letter));
+                assert!(
+                    !row.chars().any(|c| class_of(c) == Class::Arabic),
+                    "{row:?}"
+                );
                 continue;
             };
             assert_eq!(as_claude(&got), sent, "{row:?} came out as {got:?}");
             rows += 1;
-            exact += usize::from(got == row);
+            alone += usize::from(got == row);
+            let got = restored_by(&sent, &[0, 20, 40, 60])
+                .unwrap_or_else(|| panic!("{row:?} sent as {sent:?}"));
+            assert_eq!(as_claude(&got), sent, "{row:?} came out as {got:?}");
+            let columns: Vec<_> = got
+                .match_indices(BORDER)
+                .map(|(b, _)| got[..b].chars().count())
+                .collect();
+            assert_eq!(columns, [0, 20, 40, 60], "{row:?} came out as {got:?}");
+            ruled += usize::from(got == row);
         }
-        eprintln!("{exact} of {rows} rows exact");
-        assert!(exact * 100 >= rows * 90, "{exact} of {rows}");
+        eprintln!("{rows} rows: {alone} exact alone, {ruled} with a rule");
+        assert!(alone * 100 >= rows * 94 && ruled * 100 >= rows * 98);
+    }
+
+    /// Found on a PC with Claude Code 2.1.358.
+    #[test]
+    fn a_number_that_ends_a_cell_stays_in_it() {
+        let sent = "  │ I    │ 225 ىلإ %100 نم │           ريبكت% │";
+        let logical = "  │ I    │ تكبير           │ من 100% إلى 225% │";
+        assert_eq!(restored(sent).as_deref(), Some(logical));
+        // no sign to go by: only the rule tells
+        let row = "│ I │ تكبير       │ من 5 إلى 10 │";
+        let sent = as_claude(row);
+        let lines = ["● ┌───┬─────────────┬─────────────┐", &sent, &sent];
+        let rule = nearest_rule(3, 2, |i| lines[i].chars().enumerate());
+        assert_eq!(rule, [0, 4, 18, 32]);
+        assert_eq!(restored_by(&sent, &rule).as_deref(), Some(row));
+    }
+
+    #[test]
+    fn only_a_rule_of_the_same_table_counts() {
+        let rule_at =
+            |lines: &[&str], row| nearest_rule(lines.len(), row, |i| lines[i].chars().enumerate());
+        assert_eq!(rule_at(&["│ a │ b │", "├───┼───┤"], 0), [0, 4, 8]);
+        assert!(rule_at(&["├───┼───┤", "text", "│ a │ b │"], 2).is_empty());
+        assert!(rule_at(&["├───┼───┤", "text"], 1).is_empty());
+        assert!(rule_at(&["─────────", "│ a │ b │"], 1).is_empty());
     }
 
     #[test]

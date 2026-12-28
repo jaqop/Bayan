@@ -223,6 +223,16 @@ fn one_marker(chars: &[char]) -> Option<usize> {
 /// is in restored order, the grid cell is still Claude's visual column.
 /// None = leave unchanged.
 pub fn restore_bidi_map(text: &str) -> Option<(String, Vec<usize>)> {
+    restore_row_map(text, &[])
+}
+
+/// [`restore_bidi_map`] for a row that may belong to a table, whose
+/// borders are at `rule` ([`crate::bidi_table::nearest_rule`]).
+pub fn restore_row_map(text: &str, rule: &[usize]) -> Option<(String, Vec<usize>)> {
+    let chars: Vec<char> = text.chars().collect();
+    if let Some(order) = crate::bidi_table::logical_order(&chars, rule) {
+        return Some((order.iter().map(|&i| chars[i]).collect(), order));
+    }
     restore_map(text, true)
 }
 
@@ -236,9 +246,6 @@ pub fn restore_field_map(text: &str, col: usize) -> Option<(String, Vec<usize>)>
 
 fn restore_map(text: &str, markers: bool) -> Option<(String, Vec<usize>)> {
     let chars: Vec<char> = text.chars().collect();
-    if let Some(order) = crate::bidi_table::logical_order(&chars) {
-        return Some((order.iter().map(|&i| chars[i]).collect(), order));
-    }
     if line_is_rtl_visual(text) {
         if let Some((from, to)) = markers.then(|| list_marker(&chars)).flatten() {
             // marker, item, margin: the margin ends up past the text, where
@@ -263,15 +270,26 @@ fn restore_map(text: &str, markers: bool) -> Option<(String, Vec<usize>)> {
 }
 
 /// Convert Claude's visual line to logical. None = leave unchanged.
+#[cfg(test)]
 pub fn restore_bidi_line(text: &str) -> Option<String> {
     restore_bidi_map(text).map(|(s, _)| s)
+}
+
+/// The characters of a text line with their grid columns, wide characters
+/// aside: a table with those falls back to its padding.
+pub fn columns(line: &str) -> impl Iterator<Item = (usize, char)> + '_ {
+    line.chars().filter(|c| !is_combining(*c)).enumerate()
 }
 
 /// A whole copied block (selection in Claude mode): restore each line, so
 /// pasted text is logical-order Arabic, not Claude's visual order.
 pub fn restore_block(text: &str) -> String {
-    text.split('\n')
-        .map(|l| restore_bidi_line(l).unwrap_or_else(|| l.to_string()))
+    let lines: Vec<&str> = text.split('\n').collect();
+    (0..lines.len())
+        .map(|i| {
+            let rule = crate::bidi_table::nearest_rule(lines.len(), i, |i| columns(lines[i]));
+            restore_row_map(lines[i], &rule).map_or_else(|| lines[i].to_string(), |(s, _)| s)
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }

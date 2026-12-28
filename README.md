@@ -1319,11 +1319,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       BiDi algorithm over a whole table row. A row starting in Arabic came out
       mirrored, borders included, and Bayan restored each cell where it stood.
       Rows are now undone as a whole (`bidi_table.rs`) for drawing, copy, the
-      screen reader and after Claude exits. The tests take rows recorded from
-      Claude Code 2.1.358 and send 343 made-up rows through `unicode-bidi` and
-      back: 310 of the 316 with Arabic come out exactly, and the others as a
-      row that would have been sent the same way. Limit: those others cannot
-      be told apart; the padding of the cells decides. It also tells a table
+      screen reader and after Claude exits. A number
+      beside Arabic can belong to either side of it, and the first version put
+      the 225 of «من 100% إلى 225%» in the next cell, on a real PC. Now every
+      reading is tried and the one with its borders under the table's own
+      rules (`├───┼───┤`) wins; without a rule in sight the padding of the
+      cells decides. The tests take rows recorded from Claude Code 2.1.358 and
+      send 4096 made-up rows through `unicode-bidi` and back: of the 3753 with
+      Arabic, every one comes out as a row that would have been sent the same
+      way, 3535 exactly from the row alone and 3687 with a rule. Limit: the
+      rest cannot be told apart, such as «256 سطرا» and «سطرا 256» in a cell
+      after English. The padding also tells a table
       from boxes side by side, whose fields stay where they are.
       A table left on the screen after Claude exits keeps the number of
       «256 سطرا» on its right: every cell of a box now has a direction of its

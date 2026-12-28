@@ -2287,8 +2287,9 @@ fn rtl_edge(
 }
 
 /// The cells of a Claude table row in logical order (`bidi_table.rs`), the
-/// blanks after the row included. `None` for any other row.
-fn claude_table(cells: &[CellInfo]) -> Option<Vec<usize>> {
+/// blanks after the row included. `None` for any other row. `rule` is where
+/// the table's rules have its borders.
+fn claude_table(cells: &[CellInfo], rule: &[usize]) -> Option<Vec<usize>> {
     if cells.iter().filter(|c| c.c == '│').count() < 3 {
         return None;
     }
@@ -2302,7 +2303,7 @@ fn claude_table(cells: &[CellInfo]) -> Option<Vec<usize>> {
             owner.push(None);
         }
     }
-    let order = crate::bidi_table::logical_order(&chars)?;
+    let order = crate::bidi_table::logical_order(&chars, rule)?;
     Some(order.into_iter().filter_map(|i| owner[i]).collect())
 }
 
@@ -5751,6 +5752,7 @@ impl Renderer {
         dir: ParagraphDir,
         follow_rtl: bool,
         wraps: bool,
+        rule: &[usize],
     ) -> Option<(i32, i32)> {
         if cells.is_empty() {
             return None;
@@ -5795,7 +5797,7 @@ impl Renderer {
             // positioned the cells. The primary screen's prose aligns
             // an RTL paragraph to the pane's right edge, but an inline
             // TUI that draws boxes there takes the same field path.
-            if let Some(table) = row_claude.then(|| claude_table(cells)).flatten() {
+            if let Some(table) = row_claude.then(|| claude_table(cells, rule)).flatten() {
                 self.draw_claude_table(out, clip, px, y, cells, &table, col, hover)
             } else if tui_path(row_claude, alt, cells) {
                 // A cell of a box is a paragraph of its own. The direction
@@ -6057,6 +6059,13 @@ impl Renderer {
                         std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())
                     }))
                 };
+            let rule = if row_claude {
+                crate::bidi_table::nearest_rule(lines.len(), li, |i| {
+                    lines[i].iter().map(|c| (c.col, c.c))
+                })
+            } else {
+                Vec::new()
+            };
             let (dir, follow_rtl) = walk.row(explicit, continued, auto);
             if dir == ParagraphDir::Rtl {
                 self.rtl_rows.insert((view.rect, li));
@@ -6076,6 +6085,7 @@ impl Renderer {
                 dir,
                 follow_rtl,
                 continued_rows[li + 1],
+                &rule,
             ) {
                 cursor_rect = Some(r);
             }
@@ -6112,6 +6122,14 @@ impl Renderer {
                         std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())
                     }))
                 };
+            let rule = if view.claude {
+                crate::bidi_table::nearest_rule(lines.len() + 1, 0, |i| {
+                    let line = if i == 0 { &extra } else { &lines[i - 1] };
+                    line.iter().map(|c| (c.col, c.c))
+                })
+            } else {
+                Vec::new()
+            };
             if peek_dir == ParagraphDir::Rtl {
                 self.rtl_rows.insert((view.rect, crate::scroll::PEEK_ROW));
             }
@@ -6130,6 +6148,7 @@ impl Renderer {
                 peek_dir,
                 false,
                 continued_rows[0],
+                &rule,
             ) {
                 cursor_rect = Some(r);
             }
