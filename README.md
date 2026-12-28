@@ -1273,8 +1273,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       fixed typing and made the 16 MB file about twice as slow, because more
       full-window frames got through. Waking the window less, resting longer
       by WARP's own frame time, and another present mode did not fix that;
-      batching the reads won back 12 to 20%. **Not measured:** a PC with a
-      real GPU, and a real slow PC.
+      batching the reads won back 12 to 20%.
+      **On a real GPU** (i9-12900KS, RTX 3080 Ti, 144 Hz; medians, the two
+      builds by turns): idle private memory 376 to 212 MB, ten tabs 399 to
+      237 MB, the 16 MB file 6.9 to 6.0 s, a key to its frame 1.1 to 1.0 ms,
+      which is one step of the probe. One frame of English, Arabic and colours
+      had no differing pixel. Starting is unchanged: over 20 pairs the first
+      frame came at 492 and 489 ms. In both builds it follows `gpu ready` by
+      about 145 ms with Firefox in front and by 8 ms with another program
+      there; the cause was not looked for. **Not measured:** a real slow PC.
 
 - [x] **M49** — An icon that follows the language. The tray showed the stock
       Windows application icon, because `toast::init` had asked for that one
