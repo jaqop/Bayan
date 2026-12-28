@@ -11889,6 +11889,74 @@ mod tests {
         }
     }
 
+    /// Marks take no column of their own, whichever side of the text the
+    /// padding ends up on.
+    #[test]
+    fn a_table_row_with_marks_keeps_its_last_border() {
+        use alacritty_terminal::{
+            event::VoidListener,
+            term::{Config, Term},
+            vte::ansi::Processor,
+        };
+        for logical in [
+            "│ A    │ قديم عند الهدوء │ 256 سطرًا لكل قفل │",
+            "│ C    │ قديم عند الهدوء │ سطرًا لكل قفل     │",
+            "│ C    │ قديم عند الهدوء │ سطرا لكل قفل     │",
+            "│ D    │ قديم جدًا        │ 256 سطرا لكل قفل │",
+        ] {
+            let clusters = |s: &str| {
+                let mut v: Vec<String> = Vec::new();
+                for c in s.chars() {
+                    match v.last_mut() {
+                        Some(l) if crate::bidi::is_combining(c) => l.push(c),
+                        _ => v.push(c.to_string()),
+                    }
+                }
+                v
+            };
+            let info = unicode_bidi::BidiInfo::new(logical, None);
+            let para = &info.paragraphs[0];
+            let (levels, runs) = info.visual_runs(para, para.range.clone());
+            let sent: String = runs
+                .into_iter()
+                .flat_map(|run| {
+                    let mut c = clusters(&logical[run.clone()]);
+                    if levels[run.start].is_rtl() {
+                        c.reverse();
+                    }
+                    c
+                })
+                .collect();
+            let size = crate::term::TermSize { cols: 60, rows: 3 };
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            let mut p: Processor = Processor::new();
+            p.advance(&mut t, sent.as_bytes());
+            let view = PaneView {
+                rect: (0, 0, 1200, 120),
+                focused: true,
+                cursor: crate::config::CursorStyle::Block,
+                cursor_on: true,
+                bordered: false,
+                claude: true,
+                claude_from: None,
+                reorder: true,
+                line_dir: &[],
+                bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                search_match: None,
+                marks: &[],
+                link_hover: None,
+                link_tip: None,
+                scroll_px: 0,
+                peek_dir: ParagraphDir::Default,
+            };
+            r.draw_pane(&mut Vec::new(), &view, &t);
+            let last = clusters(&sent).len() - 1;
+            let x = r.cell_geometry[&((0, 0, 1200, 120), 0, last)][0].0;
+            assert_eq!(x, (last as f32 * r.cell_w).round() as i32, "{logical}");
+        }
+    }
+
     #[test]
     fn close_guard_buttons_stay_inside_and_hit_the_drawn_regions() {
         for scale in [1.0, 1.5, 2.0] {
