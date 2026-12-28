@@ -6435,21 +6435,25 @@ impl Renderer {
             };
             let mark = if e.active { "● " } else { "" };
             let title: String = e.title.chars().take(22).collect();
-            let status: String = e.status.chars().take(48).collect();
             let (pct, pct_fg) = match e.progress {
                 Some(p) => (format!("{}  ", progress_label(p)), progress_color(p, false)),
                 None => (String::new(), fg),
             };
-            let segs = [
+            let muted = self.muted_color((0x9a, 0xa4, 0xb2));
+            let mut segs = vec![
                 Seg::plain(format!("{mark}{title}"), fg),
-                Seg::plain("   —   ", self.muted_color((0x9a, 0xa4, 0xb2))),
+                Seg::plain("   —   ", muted),
                 Seg {
                     text: pct,
                     fg: pct_fg,
                     style: ST_BOLD,
                 },
-                Seg::plain(status, self.muted_color((0x9a, 0xa4, 0xb2))),
             ];
+            // A program's own message can be long; it ends inside the card.
+            let room = (w - 32 - 14) as f32 - self.measure(&segs, true);
+            let status: String = e.status.chars().take(200).collect();
+            let status = self.fit_title(&status, muted, room);
+            segs.push(Seg::plain(status, muted));
             self.draw_run(&segs, true, out, whole, (x + 32) as f32, ry + 6, 1.0);
         }
     }
@@ -14532,6 +14536,41 @@ mod cache_tests {
     /// Every card and popup in the light-theme checklist. Text is read off
     /// the quads, not off a helper, so a header that goes back to the page
     /// foreground fails here.
+    /// Claude's question went past the card's edge with nothing to say that
+    /// it had been cut.
+    #[test]
+    fn a_long_cockpit_status_ends_inside_the_card() {
+        let mut r = test_renderer();
+        for status in [
+            "Waiting for you · claude-code · ",
+            "بانتظارك · claude-code · سؤال ",
+        ] {
+            for (fw, active) in [(1400, true), (1400, false), (420, true)] {
+                let entry = CockpitEntry {
+                    title: "a tab with a long title".into(),
+                    status: status.repeat(12),
+                    busy: false,
+                    attention: true,
+                    active,
+                    progress: None,
+                };
+                let mut out = Vec::new();
+                r.draw_cockpit(&mut out, fw, 900, &[entry], 0);
+                let (x, _, w, _) = r.cockpit_rect(fw, 900, 1);
+                let end = out
+                    .iter()
+                    .filter(|v| v.uv != [WHITE_UV, WHITE_UV])
+                    .map(|v| v.pos[0])
+                    .fold(0.0, f32::max);
+                assert!(
+                    end <= (x + w) as f32,
+                    "{fw}: ink to {end}, card to {}",
+                    x + w
+                );
+            }
+        }
+    }
+
     #[test]
     fn card_text_clears_four_point_five_against_its_background() {
         let paint = |light: bool| {

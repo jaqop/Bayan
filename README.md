@@ -1283,6 +1283,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       about 145 ms with Firefox in front and by 8 ms with another program
       there; the cause was not looked for. **Not measured:** a real slow PC.
 
+- [x] **Claude's Arabic from cmd** — Found while trying the agent status on a
+      PC whose shell is cmd: Claude Code's Arabic was drawn backwards. Claude
+      mode asks which command is running, and cmd's prompt marks carry no nonce,
+      so Bayan never noted one. The command typed behind such a mark now decides
+      how Arabic is drawn and copied, and only that: `running_cmd`, the prompt
+      state and cwd trust are as before. The name a program reports by OSC 7501
+      was not used, because Claude inside `wsl` or `ssh` reports it too and
+      may write logical Arabic. A long status in the cockpit is now cut with
+      "…" inside the card.
+
 - [x] **Light on big projects** — What other Rust terminals and the Rust forums
       do about speed, memory and different machines, compared with Bayan's code
       and taken over where a measurement said so.
@@ -1318,7 +1328,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the program only hears that Bayan supports this through the bundled
       console host. Windows' own host (seen on build 26100), which an
       administrator window always uses, drops the answer and replies to DA1 by
-      itself. Reports get through both. Not run here: Claude Code itself.
+      itself. Reports get through both.
+      With Claude Code 2.1.358 on the author's PC the cockpit showed idle,
+      working, waiting with the amber square, and done, and the amber dot showed
+      on Claude's tab with another one active. Not seen there: the toast, and a
+      real permission question (the question was a choice between two answers).
       **Looked at and not taken.** The bundled console host against Windows' own
       on 16 MB of output: 15.0 s each, but hosted windows run as administrator,
       which never loads the bundled one, so this says nothing yet. Zero-width marks per cell are already capped

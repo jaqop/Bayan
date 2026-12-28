@@ -94,6 +94,8 @@ pub struct PaneFrame {
     /// finish announcement, which must survive eviction.
     pub last_finished: Option<(u64, Option<i32>)>,
     pub running_cmd: String,
+    /// The running program is Claude (`SessionMeta::claude_running`).
+    pub claude: bool,
     /// When the running command was submitted. `None` at an idle prompt;
     /// the tab's optional timeout countdown reads this.
     pub cmd_started: Option<std::time::Instant>,
@@ -140,6 +142,7 @@ impl PaneFrame {
             marks: Vec::new(),
             last_finished: None,
             running_cmd: String::new(),
+            claude: false,
             cmd_started: None,
             cwd: None,
             bidi: Arc::new(BidiState::default()),
