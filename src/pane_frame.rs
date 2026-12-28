@@ -106,6 +106,11 @@ pub struct PaneFrame {
     /// First inline-Claude row, converted to grid space. The alt-screen and
     /// auto-follow gates stay with the caller.
     pub claude_from_grid: Option<i64>,
+    /// Where the command being typed begins, as (viewport row, column).
+    /// `None` while a program runs.
+    pub input_at: Option<(i64, usize)>,
+    /// Misspelled words of the line being typed (`spell.rs`).
+    pub spell: Vec<crate::spell::Found>,
     pub bidi_reorder: Option<BidiReorder>,
     pub tracked_alt: bool,
     pub images: Vec<ImageSnap>,
@@ -148,6 +153,8 @@ impl PaneFrame {
             bidi: Arc::new(BidiState::default()),
             evicted: 0,
             claude_from_grid: None,
+            input_at: None,
+            spell: Vec::new(),
             bidi_reorder: None,
             tracked_alt: false,
             images: Vec::new(),

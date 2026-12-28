@@ -52,6 +52,7 @@ selection and BiDi paths must do.
 | `jumplist.rs` | taskbar Jump List (`ICustomDestinationList`) and the explicit AppUserModelID |
 | `handoff.rs` | per-user `ITerminalHandoff` COM class, default off; not the Windows default terminal |
 | `shellint.rs` | OSC 133 injection for Git Bash, WSL bash/zsh, and cmd (PowerShell's wrapper stays in `term.rs`) |
+| `spell.rs` | English spell check of the line being typed (Claude's box, quoted prose in a command): which words are prose, a verdict per word from Windows' `ISpellChecker` on its own thread, and the correction, which looks at the screen before it deletes |
 | `ssh.rs` | OpenSSH tab: System32 `ssh.exe`, `~/.ssh/config` hosts, injection-safe argv |
 | `mux.rs` | opt-in per-user mux: named-pipe server, detach / reattach / kill |
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |

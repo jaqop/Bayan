@@ -846,6 +846,7 @@ impl App {
         let Some(bytes) = self.encode_routed(&event, false, self.term_mode()) else {
             return;
         };
+        self.finish_spell_fix();
         // typing snaps to the bottom and clears any selection; it also
         // restarts the blink window, cursor visible
         self.last_input = Instant::now();

@@ -189,6 +189,9 @@ pub struct UserConfig {
     /// (default on). Windows quiet hours are respected regardless.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notifications: Option<bool>,
+    /// Mark misspelled English in the line being typed (default on).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spell_check: Option<bool>,
     /// Toasts that a PROGRAM asks for through OSC 9 / 777 / 99 (default
     /// OFF). Any output can carry these — a remote host over ssh, a `cat`'d
     /// file, an install script — so they are opt-in. When on, the toast
@@ -997,6 +1000,10 @@ impl UserConfig {
             1.0
         };
         ((self.padding_px() as f32) * scale).round().max(0.0) as i32
+    }
+
+    pub fn spell_check_on(&self) -> bool {
+        self.spell_check.unwrap_or(true)
     }
 
     pub fn notifications_on(&self) -> bool {

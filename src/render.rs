@@ -1905,6 +1905,15 @@ fn link_underline(page: (u8, u8, u8)) -> (u8, u8, u8) {
     }
 }
 
+/// The wave under a misspelled word.
+fn spell_underline(page: (u8, u8, u8)) -> (u8, u8, u8) {
+    if crate::theme::title_bar_dark_for(page) {
+        (0xff, 0x6b, 0x6b)
+    } else {
+        (0xc6, 0x28, 0x28)
+    }
+}
+
 /// The tab bar is the page at 80%. Caption glyphs and accents are measured
 /// against this, not against the page itself.
 fn chrome_bar_bg(bg: (u8, u8, u8)) -> (u8, u8, u8) {
@@ -6002,6 +6011,23 @@ impl Renderer {
                     style,
                     ul,
                 });
+            }
+        }
+
+        let ink = if self.grid_follows_hc {
+            self.fg
+        } else {
+            spell_underline(self.bg)
+        };
+        for word in &frame.spell {
+            for (row, cells) in lines.iter_mut().enumerate().skip(word.start.0) {
+                if row > word.end.0 {
+                    break;
+                }
+                for cell in cells.iter_mut().filter(|c| word.covers(row, c.col)) {
+                    cell.style = (cell.style & !UL_KIND) | ST_UNDERLINE | (UL_CURLY << UL_SHIFT);
+                    cell.ul = ink;
+                }
             }
         }
 
@@ -14819,6 +14845,16 @@ mod cache_tests {
                 "link underline on the dark page",
             ),
             (
+                spell_underline(light),
+                light,
+                "spelling wave on the light page",
+            ),
+            (
+                spell_underline(dark),
+                dark,
+                "spelling wave on the dark page",
+            ),
+            (
                 search_line(light),
                 light_search,
                 "search line on the light bar",
@@ -16531,6 +16567,65 @@ mod cache_tests {
             last.0 + last.2,
             cx + cw - 24 - label_reserve
         );
+    }
+
+    /// The wave sits under the misspelled word of an Arabic sentence, where
+    /// the shaped layout put it, and under nothing else.
+    #[test]
+    fn a_misspelled_word_is_waved_where_it_is_drawn() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let size = crate::term::TermSize { cols: 40, rows: 4 };
+        let mut t = Term::new(Config::default(), &size, VoidListener);
+        let mut p: Processor = Processor::new();
+        let rule = "─".repeat(40);
+        p.advance(&mut t, format!("❯\u{a0}فلم teh حلص\r\n{rule}").as_bytes());
+        let mut frame = crate::pane_frame::PaneFrame::new();
+        frame.capture_grid(&t);
+        frame.claude = true;
+        let word = crate::spell::scan(&frame).words.remove(0);
+        assert_eq!(word.word, "teh");
+        frame.spell = vec![word];
+        let rect = (0, 0, 800, 200);
+        let view = PaneView {
+            rect,
+            focused: false,
+            cursor: crate::config::CursorStyle::Block,
+            cursor_on: false,
+            bordered: false,
+            claude: true,
+            claude_from: None,
+            search_match: None,
+            marks: &[],
+            link_hover: None,
+            link_tip: None,
+            reorder: true,
+            line_dir: &[],
+            bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+            scroll_px: 0,
+            peek_dir: ParagraphDir::Default,
+        };
+        let red = c4(spell_underline(r.bg), 255);
+        let mut out = Vec::new();
+        r.draw_pane_with_selection(&mut out, &view, &frame, None);
+        let wave: Vec<_> = out.iter().filter(|v| v.color == red).collect();
+        let x0 = wave.iter().map(|v| v.pos[0]).fold(f32::MAX, f32::min);
+        let x1 = wave.iter().map(|v| v.pos[0]).fold(0.0, f32::max);
+        let boxes: Vec<_> = (6..9)
+            .flat_map(|c| r.cell_geometry[&(rect, 0, c)].clone())
+            .collect();
+        let left = boxes.iter().map(|b| b.0).min().unwrap() as f32;
+        let right = boxes.iter().map(|b| b.0 + b.1).max().unwrap() as f32;
+        assert!(
+            (x0 - left).abs() <= 2.0 && (x1 - right).abs() <= 2.0,
+            "wave {x0}..{x1}, word {left}..{right}"
+        );
+        frame.spell.clear();
+        out.clear();
+        r.draw_pane_with_selection(&mut out, &view, &frame, None);
+        assert!(out.iter().all(|v| v.color != red));
     }
 
     /// Underline on an Arabic row used to vanish: the BiDi path shaped the
