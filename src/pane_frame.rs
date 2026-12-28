@@ -96,6 +96,9 @@ pub struct PaneFrame {
     pub running_cmd: String,
     /// The running program is Claude (`SessionMeta::claude_running`).
     pub claude: bool,
+    /// The caret's row in Claude's input box, and whether it runs right to
+    /// left (`claude_box.rs`). Kept from one frame to the next.
+    pub box_base: Option<(usize, bool)>,
     /// When the running command was submitted. `None` at an idle prompt;
     /// the tab's optional timeout countdown reads this.
     pub cmd_started: Option<std::time::Instant>,
@@ -148,6 +151,7 @@ impl PaneFrame {
             last_finished: None,
             running_cmd: String::new(),
             claude: false,
+            box_base: None,
             cmd_started: None,
             cwd: None,
             bidi: Arc::new(BidiState::default()),

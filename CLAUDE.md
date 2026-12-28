@@ -25,6 +25,7 @@ selection and BiDi paths must do.
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
+| `claude_box.rs` | Claude's input box: its rows, and the direction of the row at the caret, read from where Claude put the caret's blank |
 | `bidi_table.rs` | Claude's table rows, visual → logical over the whole row, borders included. `unicode-bidi` is a dev-dependency only: the tests send rows through the real algorithm and back |
 | `claude_rows.rs` | Claude's rows after Claude ends: rewritten into logical order in the grid when the prompt returns, and the TUI field rule the painter shares |
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
@@ -185,7 +186,10 @@ logical too. Detection matches the *invoked program* (`cmd_is_claude`):
 **A Claude row's direction is not its first letter's.** In visual order the
 left edge is where an RTL sentence ends, so `مرحبا test` starts with `test`.
 `render::restored_dir` takes the base from `line_is_rtl_visual`, the guess the
-restoration itself used. When Claude ends, `claude_rows::settle` makes its
+restoration itself used. Latin then Arabic is ambiguous, and `claude_box::learn`
+settles it from the caret; do not go back to counting letters alone. In a row
+of the input box the terminal's cursor column is a place in the text, never a
+cell to draw over. When Claude ends, `claude_rows::settle` makes its
 rows logical once, before `claude_from_abs` is cleared; it must cut a row into
 the same fields as the painter, so both use `TuiSplit`.
 

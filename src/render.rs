@@ -2614,6 +2614,9 @@ fn ink_cover(
 /// Claude's prompt uses a logical cursor offset even though its output
 /// cells are visual. Resolve that offset through the same permutation.
 fn claude_logical_cursor_cell(cells: &[CellInfo], offset: usize) -> Option<usize> {
+    // blanks after the text are no part of what Claude reordered
+    let len = cells.iter().rposition(|c| c.c != ' ')? + 1;
+    let cells = &cells[..len];
     let mut text = String::new();
     let mut owners = Vec::new();
     for cell in cells {
@@ -5457,6 +5460,7 @@ impl Renderer {
         y: i32,
         cells: &[CellInfo],
         claude: bool,
+        boxed: bool,
         cursor_col: Option<usize>,
         dir: ParagraphDir,
         hover: Option<(usize, usize)>,
@@ -5468,8 +5472,9 @@ impl Renderer {
             c: cells[i].c,
             plain: cells[i].bg == own_bg,
         };
-        let split = crate::claude_rows::TuiSplit::new(cells.len(), at, claude);
-        let logical_prompt = split.logical_prompt;
+        let split = crate::claude_rows::TuiSplit::new(cells.len(), at, claude, boxed);
+        // The caret stands at its place in the text, not over the letter there.
+        let logical_caret = split.logical_prompt || boxed;
         let mut i = 0;
         let mut cursor = None;
         while i < cells.len() {
@@ -5498,7 +5503,7 @@ impl Renderer {
                 );
                 let field_cursor =
                     cursor_col.filter(|col| *col >= field[0].col && *col <= last.col + last.w);
-                let source_cursor = if logical_prompt {
+                let source_cursor = if logical_caret {
                     field_cursor
                         .and_then(|col| claude_logical_cursor_cell(field, col - field[0].col))
                         .or(field_cursor)
@@ -5563,6 +5568,7 @@ impl Renderer {
             x0,
             y,
             &moved,
+            false,
             false,
             cursor_col.map(drawn),
             ParagraphDir::Default,
@@ -5802,13 +5808,14 @@ impl Renderer {
         {
             let on_row = cursor_vrow == vis;
             let col = if on_row { Some(ccol) } else { None };
+            let boxed = row_claude && self.claude_draft_rows.contains_key(&(view.rect, key));
             // Alternate-screen rows stay in their grid columns: a TUI
             // positioned the cells. The primary screen's prose aligns
             // an RTL paragraph to the pane's right edge, but an inline
             // TUI that draws boxes there takes the same field path.
             if let Some(table) = row_claude.then(|| claude_table(cells, rule)).flatten() {
                 self.draw_claude_table(out, clip, px, y, cells, &table, col, hover)
-            } else if tui_path(row_claude, alt, cells) {
+            } else if boxed || tui_path(row_claude, alt, cells) {
                 // A cell of a box is a paragraph of its own. The direction
                 // of the row is that of its first cell; only one the
                 // program asked for holds for them all.
@@ -5819,7 +5826,7 @@ impl Renderer {
                 } else {
                     view.line_dir.get(vis as usize).copied().unwrap_or_default()
                 };
-                self.draw_line_tui(out, clip, px, y, cells, row_claude, col, dir, hover)
+                self.draw_line_tui(out, clip, px, y, cells, row_claude, boxed, col, dir, hover)
             } else {
                 self.whole_bidi_rows.insert((view.rect, key), wraps);
                 self.draw_line_bidi(
@@ -11645,6 +11652,109 @@ mod tests {
         assert!(is_rtl('م') && !is_rtl('a') && !is_rtl('─'));
     }
 
+    /// Draw Claude's input box holding `rows`, with the terminal's cursor at
+    /// (row, column): the drawn cursor's x and the letters' cells by x.
+    fn drawn_box(
+        r: &mut Renderer,
+        rows: &[&str],
+        cursor: (usize, usize),
+    ) -> (i32, Vec<Vec<usize>>, Vec<Vec<i32>>) {
+        use alacritty_terminal::{
+            event::VoidListener,
+            term::{Config, Term},
+            vte::ansi::Processor,
+        };
+        let size = crate::term::TermSize { cols: 60, rows: 8 };
+        let mut t = Term::new(Config::default(), &size, VoidListener);
+        let mut p: Processor = Processor::new();
+        let rule = "─".repeat(60);
+        let text = format!(
+            "{rule}❯\u{a0}{}\r\n{rule}\x1b[{};{}H",
+            rows.join("\r\n  "),
+            cursor.0 + 2,
+            cursor.1 + 1
+        );
+        p.advance(&mut t, text.as_bytes());
+        let mut frame = crate::pane_frame::PaneFrame::new();
+        frame.capture_grid(&t);
+        frame.claude = true;
+        crate::claude_box::learn(&mut frame);
+        let pane = (0, 0, (60.0 * r.cell_w) as i32, (8.0 * r.cell_h) as i32);
+        let view = PaneView {
+            rect: pane,
+            focused: true,
+            cursor: crate::config::CursorStyle::Block,
+            cursor_on: true,
+            bordered: false,
+            claude: true,
+            claude_from: None,
+            reorder: true,
+            line_dir: &[],
+            bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+            search_match: None,
+            marks: &[],
+            link_hover: None,
+            link_tip: None,
+            scroll_px: 0,
+            peek_dir: ParagraphDir::Default,
+        };
+        r.draw_pane_with_selection(&mut Vec::new(), &view, &frame, None);
+        let (mut cols, mut xs) = (Vec::new(), Vec::new());
+        for row in 1..=rows.len() {
+            let mut boxes: Vec<(i32, usize)> = crate::claude_box::row_cells(&frame, row)[2..]
+                .iter()
+                .filter(|c| c.c != ' ')
+                .map(|c| (r.cell_geometry[&(pane, row, c.col)][0].0, c.col))
+                .collect();
+            boxes.sort_unstable();
+            cols.push(boxes.iter().map(|b| b.1).collect());
+            xs.push(boxes.iter().map(|b| b.0).collect());
+        }
+        (r.ime_spot.unwrap().0, cols, xs)
+    }
+
+    /// Rows as Claude Code 2.1.358 sent them for a sentence that wraps: at
+    /// its end, one letter back, and at the start of the second row.
+    #[test]
+    fn the_cursor_of_a_wrapped_arabic_draft_stands_at_its_place_in_the_text() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let first = "عبرم يف دحاو رطس نم رثكأ ىلع دتمي ادج ليوط يبرع صن اذه";
+        let second = "رشؤملا ىرن ىتح لاخدإلا";
+        let at_end = format!(" {second}");
+        let (cursor, _, xs) = drawn_box(&mut r, &[first, &at_end], (1, 24));
+        assert!(
+            cursor < xs[1][0],
+            "at the end the cursor is left of the last letter: {cursor} {xs:?}"
+        );
+        let (cursor, _, xs) = drawn_box(&mut r, &[first, second], (1, 23));
+        assert!(cursor < xs[1][1], "on the last letter: {cursor} {xs:?}");
+        let (cursor, _, xs) = drawn_box(&mut r, &[first, second], (1, 2));
+        assert!(
+            cursor >= xs[1][xs[1].len() - 2],
+            "on the first letter, at the right: {cursor} {xs:?}"
+        );
+        // both rows start from the same edge, wherever the caret is
+        assert!(xs[1][0] < (4.0 * r.cell_w) as i32, "{xs:?}");
+    }
+
+    /// Claude sends the row as it should look, so the letters have to come
+    /// out in the order of their columns.
+    #[test]
+    fn a_draft_that_starts_in_english_is_drawn_in_the_order_claude_sent() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for (row, caret) in [
+            (
+                "Bayan رثكأ ىلع دتمي )اليوط اصن( اهيف بتكت ةيبرع ةيفرط وه",
+                58,
+            ),
+            ("Bayan اليوط اصن( اهيف", 23),
+            ("test (صن) رطس 12 )معن( ةملك", 29),
+        ] {
+            let (_, cols, xs) = drawn_box(&mut r, &[row], (0, caret));
+            assert!(cols[0].is_sorted(), "{row}: {cols:?} {xs:?}");
+        }
+    }
+
     #[test]
     fn claude_prompt_cursor_uses_logical_offset_with_a_nonbreaking_separator() {
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
@@ -11664,6 +11774,7 @@ mod tests {
                 40,
                 &cells,
                 true,
+                false,
                 Some(24),
                 ParagraphDir::Default,
                 None,
@@ -11681,6 +11792,7 @@ mod tests {
                 40,
                 &cells,
                 true,
+                false,
                 Some(2),
                 ParagraphDir::Default,
                 None,
@@ -11756,6 +11868,7 @@ mod tests {
             40,
             &cells,
             false,
+            false,
             None,
             ParagraphDir::Default,
             None,
@@ -11790,6 +11903,7 @@ mod tests {
             40,
             &cells,
             true,
+            false,
             None,
             ParagraphDir::Default,
             None,
@@ -12295,6 +12409,7 @@ mod tests {
             100,
             40,
             &cells,
+            false,
             false,
             None,
             ParagraphDir::Rtl,

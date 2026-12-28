@@ -1433,6 +1433,31 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the word is now found by its place in the text, not its cell. The
       corrections were started by a debug hook, not a mouse click.
 
+- [x] **Arabic in Claude's input box: the cursor and English-first lines** —
+      Two faults left open by the entries above, both reproduced with Claude
+      Code 2.1.358 itself. **When an Arabic draft wrapped, the cursor sat on
+      the wrong end of the second row.** Claude puts the terminal's cursor at
+      its place in the text, not over the letter in that column. Bayan knew
+      that only for the row with the `❯`. Every row of the box now takes the
+      same path, and all of them start from the left edge.
+      **A line of English then Arabic came out in the wrong order** once it had
+      a bracket, a number or punctuation among the Arabic: each Arabic word was
+      turned round where it stood, but Claude moves everything between the
+      first and the last Arabic letter together. Of 2,495 made-up English-first
+      lines sent through `unicode-bidi`, 740 came out wrong before and 41 now;
+      of 4,837 Arabic-first ones 907 and 24. The rest have a number that could
+      have been typed on either side of its neighbours. An older test held a
+      path like `D:\الكتابة\…` with its folders in typing order. Claude 2.1.358
+      does not send it so, and the test now has what it sends.
+      «test مرحبا» and «مرحبا test» arrive as the same letters. The blank under
+      the caret tells them apart while the line is typed (`claude_box.rs`), and
+      the answer is remembered for the message Claude prints from it, for copy
+      and for the screen reader. It is kept in memory only. Limits: a line
+      pasted whole over several rows shows the caret in its last row only, so
+      the others still go by the majority of letters. Two messages with the
+      same letters in both orders share the later answer. The `!` shell mode of
+      the box is not covered.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,
