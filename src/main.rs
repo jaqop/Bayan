@@ -9650,7 +9650,8 @@ impl App {
         let f = pane.session.claude_facts();
         self.claude_from_facts(
             &f.bidi,
-            &f.running_cmd,
+            f.running,
+            f.claude,
             f.bidi_reorder,
             f.tracked_alt,
             f.term_alt,
@@ -9662,7 +9663,8 @@ impl App {
     fn claude_from_facts(
         &self,
         bidi_state: &bidi_ctl::BidiState,
-        running: &str,
+        running: bool,
+        claude: bool,
         pane_mode: Option<bidi_ctl::BidiReorder>,
         tracked_alt: bool,
         term_alt: bool,
@@ -9673,15 +9675,14 @@ impl App {
         // `alt_off` also counts ?47 and ?1047, which do not set the term bit.
         let mode = pane_mode.unwrap_or_else(|| self.config.bidi_mode());
         let alt = mode.effective_alt(term_alt, tracked_alt);
-        let (reorder, _) =
-            bidi_state.presentation(mode, self.config.honor_bdsm(), !running.is_empty(), alt);
+        let (reorder, _) = bidi_state.presentation(mode, self.config.honor_bdsm(), running, alt);
         if !reorder {
             return false;
         }
         if !self.auto_follow {
             return self.claude_manual;
         }
-        bidi::cmd_is_claude(running)
+        claude
     }
 
     /// Pixel offset of one pane. Zero on the alt screen and when smooth
@@ -9869,7 +9870,8 @@ impl App {
             for (pi, pane) in tab.panes.iter().enumerate() {
                 let claude = self.claude_from_facts(
                     &pane.frame.bidi,
-                    &pane.frame.running_cmd,
+                    !pane.frame.running_cmd.is_empty(),
+                    pane.frame.claude,
                     pane.frame.bidi_reorder,
                     pane.frame.tracked_alt,
                     pane.frame.alt_screen,
@@ -10194,16 +10196,9 @@ impl App {
             // Same gate as a fully visible row: explicit BDSM (`CSI 8 l`),
             // and the `off` and `alt_off` modes, do not reorder, so the
             // column is the grid's.
-            let (reorder, use_stamps) =
-                f.bidi
-                    .presentation(mode, honor, !f.running_cmd.is_empty(), alt);
+            let (reorder, use_stamps) = f.bidi.presentation(mode, honor, f.running, alt);
             let abs = bidi_ctl::peek_line_abs(f.evicted, snap.history, snap.offset);
-            let mut claude = reorder
-                && if !auto {
-                    manual
-                } else {
-                    bidi::cmd_is_claude(&f.running_cmd)
-                };
+            let mut claude = reorder && if !auto { manual } else { f.claude };
             if !alt && auto {
                 claude &= f.claude_from_abs.is_none_or(|start| abs >= start);
             }
@@ -10253,12 +10248,7 @@ impl App {
             // SCP mark included. Neither applies once the command has ended
             // and the pane is back on the primary screen. `off` and
             // `alt_off` on the alternate screen take the grid path too.
-            let mut claude = snap.reorder
-                && if !auto {
-                    manual
-                } else {
-                    bidi::cmd_is_claude(&f.running_cmd)
-                };
+            let mut claude = snap.reorder && if !auto { manual } else { f.claude };
             if !snap.alt && auto {
                 let abs = bidi_ctl::viewport_line_abs(
                     f.evicted,
@@ -12221,7 +12211,7 @@ impl App {
                         && if !auto_follow {
                             claude_manual
                         } else {
-                            bidi::cmd_is_claude(&frame.running_cmd)
+                            frame.claude
                         };
                     // copy mode: a solid block that does not blink, so the
                     // cursor reads as the selection's, not the shell's

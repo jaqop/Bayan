@@ -299,6 +299,13 @@ pub struct SessionMeta {
     pub prompt_abs: Option<u64>,
     /// the command line currently executing ("" = idle) — feeds cmd_is_claude
     pub running_cmd: String,
+    /// Where input began by a prompt mark without the nonce, as (row, column).
+    /// cmd's marks never carry one. Only [`Self::claude_unproven`] reads it.
+    pub unproven_prompt: Option<(u64, usize)>,
+    /// The command line behind such a mark runs Claude. It decides how Arabic
+    /// is drawn and copied and nothing else: `running_cmd`, the prompt state
+    /// and cwd trust stay as a forged mark leaves them.
+    pub claude_unproven: bool,
     /// One-shot cleanup once a newly launched interactive Claude is ready.
     pub clean_claude_after: Option<u64>,
     /// First absolute row belonging to the current inline Claude screen.
@@ -388,6 +395,11 @@ pub struct SessionMeta {
 }
 
 impl SessionMeta {
+    /// Is the running program Claude, whose Arabic arrives in visual order?
+    pub fn claude_running(&self) -> bool {
+        self.claude_unproven || crate::bidi::cmd_is_claude(&self.running_cmd)
+    }
+
     /// Directory last reported by OSC 7 or OSC 9;9.
     ///
     /// OSC 8 hyperlink resolution joins a relative `file:line` target against
@@ -1266,6 +1278,10 @@ fn handle_osc133<T: EventListener>(
         // the command; an untrusted one leaves `running_cmd`, so the OSC 7
         // that a spoofed mark tries to authorize stays ignored.
         meta.bidi_mut().reset();
+        meta.unproven_prompt = None;
+        if std::mem::take(&mut meta.claude_unproven) {
+            meta.claude_from_abs = None;
+        }
         if !trusted {
             return;
         }
@@ -1323,12 +1339,17 @@ fn handle_osc133<T: EventListener>(
             // and would move the prompt column `running_cmd` reads from.
             // An untrusted B clears the state instead: something other
             // than our prompt is talking.
+            let (abs, col) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
             if !trusted {
                 meta.at_prompt = false;
+                // not while a command our own prompt started is running
+                if meta.running_cmd.is_empty() && !meta.cmd_pending {
+                    meta.unproven_prompt = Some((abs, col));
+                }
                 return;
             }
             meta.at_prompt = true;
-            let (abs, col) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
+            meta.unproven_prompt = None;
             meta.prompt_col = Some(col);
             meta.prompt_abs = Some(abs);
         }
@@ -2414,33 +2435,20 @@ fn scan_csi_alt(data: &[u8], i: usize) -> Option<(usize, bool)> {
     Some((next, hit))
 }
 
-/// On Enter at a prompt, read the typed command straight off the screen
-/// (prompt echo included, so history-recalled/edited lines are captured
-/// correctly too — EasyTer's technique). Feeds cmd_is_claude.
-pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut SessionMeta) {
-    if t.mode().contains(TermMode::ALT_SCREEN) || !meta.at_prompt {
-        return;
-    }
-    // Every Enter at the prompt, before we know whether the command text
-    // is readable. Paste and Enter in one write, Home then Enter, and a
-    // wrapped line all leave the cursor at or before the prompt column, so
-    // `running_cmd` stays empty. The nonce gate still has to close.
-    meta.cmd_pending = true;
+/// What stands between the prompt's end and the cursor. `None` when the
+/// prompt's row has scrolled out or lies below the cursor.
+fn typed_command<T: EventListener>(
+    t: &Term<T>,
+    evicted: u64,
+    prompt_abs: Option<u64>,
+    pcol: usize,
+) -> Option<String> {
     let cur = t.grid().cursor.point;
-    // the output starts on the row below the one Enter was pressed on
-    let out = crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1;
-    if let Some(m) = meta.marks.last_mut() {
-        m.out = Some(out);
-    }
-    let Some(pcol) = meta.prompt_col else {
-        return;
-    };
-    meta.at_prompt = false;
-    let first = meta.prompt_abs.map_or(cur.line.0 as i64, |abs| {
-        abs as i64 - meta.evicted as i64 - t.grid().history_size() as i64
+    let first = prompt_abs.map_or(cur.line.0 as i64, |abs| {
+        abs as i64 - evicted as i64 - t.grid().history_size() as i64
     });
     if first < -(t.grid().history_size() as i64) || first > cur.line.0 as i64 {
-        return;
+        return None;
     }
     let mut s = String::new();
     for line in first as i32..=cur.line.0 {
@@ -2465,6 +2473,44 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
             }
         }
     }
+    Some(s)
+}
+
+/// On Enter at a prompt, read the typed command straight off the screen
+/// (prompt echo included, so history-recalled/edited lines are captured
+/// correctly too — EasyTer's technique). Feeds cmd_is_claude.
+pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut SessionMeta) {
+    if t.mode().contains(TermMode::ALT_SCREEN) {
+        return;
+    }
+    if !meta.at_prompt {
+        if let Some((abs, col)) = meta.unproven_prompt.take() {
+            let typed = typed_command(t, meta.evicted, Some(abs), col);
+            if typed.is_some_and(|s| crate::bidi::cmd_is_claude(&s)) {
+                meta.claude_unproven = true;
+                // the rows above were drawn by the shell, in logical order
+                meta.claude_from_abs = Some(crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1);
+            }
+        }
+        return;
+    }
+    // Every Enter at the prompt, before we know whether the command text
+    // is readable. Paste and Enter in one write, Home then Enter, and a
+    // wrapped line all leave the cursor at or before the prompt column, so
+    // `running_cmd` stays empty. The nonce gate still has to close.
+    meta.cmd_pending = true;
+    // the output starts on the row below the one Enter was pressed on
+    let out = crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1;
+    if let Some(m) = meta.marks.last_mut() {
+        m.out = Some(out);
+    }
+    let Some(pcol) = meta.prompt_col else {
+        return;
+    };
+    meta.at_prompt = false;
+    let Some(s) = typed_command(t, meta.evicted, meta.prompt_abs, pcol) else {
+        return;
+    };
     let s = s.trim();
     if !s.is_empty() {
         meta.running_cmd = s.to_string();
@@ -3085,6 +3131,7 @@ fn fill_meta(
         .find(|mark| mark.exit.is_some())
         .map(|mark| (mark.abs, mark.exit));
     frame.running_cmd.clone_from(&m.running_cmd);
+    frame.claude = m.claude_running();
     frame.cmd_started = m.cmd_started;
     frame.cwd.clone_from(&m.cwd);
     frame.bidi = m.bidi.clone();
@@ -3112,7 +3159,9 @@ pub struct ScrollFacts {
 #[derive(Clone)]
 pub struct ClaudeFacts {
     pub bidi: Arc<crate::bidi_ctl::BidiState>,
-    pub running_cmd: String,
+    /// A command is running, by a prompt mark that carries the nonce.
+    pub running: bool,
+    pub claude: bool,
     pub bidi_reorder: Option<crate::bidi_ctl::BidiReorder>,
     pub tracked_alt: bool,
     pub evicted: u64,
@@ -3821,7 +3870,8 @@ impl Session {
         let m = self.meta.lock_or_recover();
         ClaudeFacts {
             bidi: m.bidi.clone(),
-            running_cmd: m.running_cmd.clone(),
+            running: !m.running_cmd.is_empty(),
+            claude: m.claude_running(),
             bidi_reorder: m.bidi_reorder,
             tracked_alt: m.alt_track.on(),
             evicted: m.evicted,
@@ -4139,10 +4189,7 @@ impl Session {
         let row = row.min(rows as i32 - 1);
         let term_alt = t.mode().contains(TermMode::ALT_SCREEN);
         let alt = mode.effective_alt(term_alt, facts.tracked_alt);
-        let (reorder, use_stamps) =
-            facts
-                .bidi
-                .presentation(mode, honor, !facts.running_cmd.is_empty(), alt);
+        let (reorder, use_stamps) = facts.bidi.presentation(mode, honor, facts.running, alt);
         let history = t.grid().history_size() as u64;
         let off = t.grid().display_offset() as u64;
         let (dir, bidi_row) = crate::render::viewport_row_layout(&t, row as usize, |li| {
@@ -6563,6 +6610,60 @@ mod tests {
         );
         let ev = process_chunk(&mut p, &mut t, &mut meta, &mut carry, b" redraw");
         assert!(!ev.clean_claude, "redraw is requested only once");
+    }
+
+    /// cmd's marks have no nonce, and Claude's Arabic was drawn reversed
+    /// there. The command behind them decides the drawing and nothing else.
+    #[test]
+    fn claude_is_recognised_at_a_cmd_prompt_without_trusting_it() {
+        const PROMPT: &[u8] = b"\r\n\x1b]133;A\x1b\\C:\\>\x1b]133;B\x1b\\";
+        let run = |typed: &[u8]| {
+            let (mut t, mut p, mut meta, mut carry) = test_term();
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, PROMPT);
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, typed);
+            capture_command_core(&t, &mut meta);
+            (t, p, meta, carry)
+        };
+        for other in [
+            &b"wsl"[..],
+            b"ssh box",
+            b"vim claude.py",
+            b"git log claude",
+            b"",
+        ] {
+            assert!(!run(other).2.claude_running(), "{other:?}");
+        }
+        let (mut t, mut p, mut meta, mut carry) = run(b"claude --continue");
+        assert!(meta.claude_running());
+        assert_eq!(meta.claude_from_abs, Some(2), "the row below the prompt");
+        assert!(meta.running_cmd.is_empty() && !meta.at_prompt && !meta.cmd_pending);
+        assert!(
+            meta.clean_claude_after.is_none(),
+            "no key is sent on a hint"
+        );
+        // Enter inside Claude changes nothing; the next prompt ends it
+        process_chunk(&mut p, &mut t, &mut meta, &mut carry, b"\r\nvim");
+        capture_command_core(&t, &mut meta);
+        assert!(meta.claude_running());
+        process_chunk(&mut p, &mut t, &mut meta, &mut carry, PROMPT);
+        assert!(!meta.claude_running());
+        assert_eq!(meta.claude_from_abs, None);
+    }
+
+    /// While a command of our own prompt runs, a mark in its output is not
+    /// a prompt, so what is typed to it cannot turn the drawing around.
+    #[test]
+    fn a_forged_mark_under_a_running_command_is_no_prompt() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let mut feed = |t: &mut _, meta: &mut _, b: &[u8]| {
+            process_chunk(&mut p, t, meta, &mut carry, b);
+        };
+        feed(&mut t, &mut meta, b"> \x1b]133;B;n0nce\x07vim notes");
+        capture_command_core(&t, &mut meta);
+        feed(&mut t, &mut meta, b"\r\n\x1b]133;B\x07claude");
+        capture_command_core(&t, &mut meta);
+        assert!(!meta.claude_running());
+        assert_eq!(meta.running_cmd, "vim notes");
     }
 
     /// The whole Claude-mode enabling chain, GUI-free: prompt mark, typed

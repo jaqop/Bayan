@@ -273,7 +273,8 @@ wrapper is in `shellint.rs`. Git Bash, MSYS bash, WSL bash and WSL zsh
 are built in `shellint.rs` and produce the same nonce-checked OSC 133 A/B/D
 bytes. cmd wraps the user's `PROMPT` in A and B with **no nonce**: every
 child of cmd inherits `PROMPT`, so a nonce there could be read and used to
-forge trusted marks. Its marks are untrusted, like any forged mark. Never
+forge trusted marks. Its marks are untrusted, like any forged mark. The
+command typed behind one only picks Claude mode (`claude_unproven`). Never
 give cmd the nonce in any form. `git-bash.exe`, `bash -c`, and
 `bash script.sh` are not injected. An unknown program is never injected.
 `$?` is restored before the user's `PROMPT_COMMAND`. A login shell sources
