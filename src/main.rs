@@ -90,6 +90,7 @@ mod sftp;
 mod shellint;
 mod shellintel;
 mod shells;
+mod spell;
 mod ssh;
 mod status;
 mod telnet;
@@ -993,6 +994,8 @@ pub enum UserEvent {
     /// Highlight rows a burst did not run: (generation, rows). The picker
     /// clears those claims so a later visit can ask again.
     PoshDropped(u64, Vec<usize>),
+    /// The spell checker's answer about one word.
+    Spelled(String, spell::Verdict),
     /// Pane `id`'s shell exited.
     Exit(u64),
     /// A link open failed, or `settle` refused it, off the UI thread.
@@ -2243,6 +2246,12 @@ enum PaletteRow {
     LayoutSaveAs(String),
     /// open the save-layout input
     OpenSaveLayout,
+    /// write this in place of the misspelled word that was right-clicked
+    SpellFix(String),
+    /// the right-clicked word is right: add it to the Windows dictionary
+    SpellLearn(String),
+    /// turn the English spell check on or off
+    SpellToggle,
     /// Phase 4a: a group divider. Never selectable, never run; arrow
     /// navigation and hit-testing skip it, and a query drops it.
     Separator,
@@ -2250,7 +2259,7 @@ enum PaletteRow {
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 8] = [
+const LIST_ROWS: [PaletteRow; 9] = [
     PaletteRow::OpenSsh,
     PaletteRow::OpenSnippets,
     PaletteRow::OpenPasteHistory,
@@ -2259,6 +2268,7 @@ const LIST_ROWS: [PaletteRow; 8] = [
     PaletteRow::OpenLayouts,
     PaletteRow::OpenTelnet,
     PaletteRow::OpenSessionFile,
+    PaletteRow::SpellToggle,
 ];
 
 fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
@@ -2272,6 +2282,11 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
         PaletteRow::OpenLayouts => pick(lang, "التخطيطات المحفوظة", "Saved layouts"),
         PaletteRow::OpenTelnet => pick(lang, "اتصال Telnet…", "Telnet connect…"),
         PaletteRow::OpenSessionFile => pick(lang, "فتح ملف الجلسة", "Open the session file"),
+        PaletteRow::SpellToggle => pick(
+            lang,
+            "تشغيل التدقيق الإملائي للإنجليزية أو إيقافه",
+            "Turn English spell check on or off",
+        ),
         _ => return None,
     })
 }
@@ -3425,6 +3440,12 @@ struct PaneSwap {
     engaged: bool,
 }
 
+#[derive(Clone, Copy)]
+enum DebugSpell {
+    Menu,
+    Fix(u32),
+}
+
 struct App {
     /// the prompt picker, when open
     posh: Option<PoshPicker>,
@@ -3440,6 +3461,12 @@ struct App {
     spawn_group: Option<u32>,
     /// the command palette, when open
     palette: Option<Palette>,
+    /// spelling verdicts, and the thread that gives them (`spell.rs`)
+    speller: spell::Speller,
+    /// the misspelled word the open right-click menu is about, and its pane
+    menu_word: Option<(u64, spell::Found)>,
+    /// a chosen correction on its way into the program
+    spell_fix: Option<spell::Fix>,
     /// Live connection to `bayan --mux-server`. Absent unless `mux.enabled`
     /// and a mux action has already needed it. Closing the window does not
     /// kill this process when a session was detached.
@@ -3607,6 +3634,8 @@ struct App {
     /// BAYAN_PASTE's text, waiting for the first renderer: a right click
     /// needs cell metrics to land on a pane.
     debug_paste: Option<String>,
+    /// `BAYAN_SPELL`: open the menu on a marked word, or correct this many.
+    debug_spell: Option<DebugSpell>,
     /// `BAYAN_TAP`: keys still to deliver through `type_key`.
     tap: Option<TapPlan>,
     /// Last PTY read on any pane. The tap waits for this to sit still.
@@ -3833,6 +3862,9 @@ impl App {
             groups: groups::Groups::new(),
             spawn_group: None,
             palette: None,
+            speller: spell::Speller::default(),
+            menu_word: None,
+            spell_fix: None,
             detected_shells: Vec::new(),
             shell_profiles: Vec::new(),
             shell_profiles_ready: false,
@@ -3921,6 +3953,7 @@ impl App {
             normal_geom: None,
             keys_held_away: Vec::new(),
             debug_paste: None,
+            debug_spell: None,
             tap: None,
             last_pty: None,
             idle_busy: false,
@@ -5506,6 +5539,17 @@ impl App {
             // Phase 4a: a divider does nothing, ever.
             PaletteRow::Separator => {}
             PaletteRow::OpenSessionFile => self.open_session_file(),
+            PaletteRow::SpellFix(with) => {
+                if let Some((pane, word)) = self.menu_word.take() {
+                    self.spell_fix = Some(spell::Fix::new(pane, word, with, Instant::now()));
+                }
+            }
+            PaletteRow::SpellLearn(word) => self.speller.learn(word),
+            PaletteRow::SpellToggle => {
+                let on = !self.config.spell_check_on();
+                self.remember(on, |c, v| c.spell_check = Some(v));
+                self.save_config();
+            }
             PaletteRow::MoreCommands => self.open_palette(String::new()),
             // the SAME dispatch a keybinding uses, not a parallel copy
             PaletteRow::Builtin(a) => self.perform_action(a, el),
@@ -9357,6 +9401,14 @@ impl App {
         if let Some(v) = dev_hook("BAYAN_PASTE") {
             self.debug_paste = v.to_str().map(str::to_string);
         }
+        // BAYAN_SPELL=menu|<n>: right-click the first misspelled word, or take
+        // the first suggestion for n of them, without injecting input
+        if let Some(v) = dev_hook("BAYAN_SPELL") {
+            self.debug_spell = match v.to_str() {
+                Some("menu") => Some(DebugSpell::Menu),
+                n => n.and_then(|n| n.parse().ok()).map(DebugSpell::Fix),
+            };
+        }
         // BAYAN_POSH=1: open the prompt picker at startup (capture without keys)
         if dev_hook("BAYAN_POSH").is_some() {
             self.open_posh();
@@ -10908,6 +10960,18 @@ impl App {
             broadcast,
             self.menu_clipboard_text,
         );
+        if let Some((_, found)) = &self.menu_word {
+            let offered = self.speller.suggestions(&found.word).iter();
+            let mut first: Vec<_> = offered
+                .map(|s| (PaletteRow::SpellFix(s.clone()), s.clone()))
+                .collect();
+            first.push((
+                PaletteRow::SpellLearn(found.word.clone()),
+                tr("إضافة إلى القاموس", "Add to dictionary").to_string(),
+            ));
+            first.push((PaletteRow::Separator, String::new()));
+            rows.splice(0..0, first);
+        }
         // Leaving this one session running belongs to the pane clicked.
         if self.config.mux_enabled() && self.focused_is_mux() {
             rows.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
@@ -10922,6 +10986,79 @@ impl App {
         rows
     }
 
+    /// The marked word under the pointer, and its pane.
+    fn misspelled_at(&mut self, pos: PhysicalPosition<f64>) -> Option<(u64, spell::Found)> {
+        let (pane, id, row, col) = self.locate(pos)?;
+        let row = usize::try_from(row).ok()?;
+        let words = &self.tabs.get(self.active)?.panes.get(pane)?.frame.spell;
+        let word = words.iter().find(|w| w.covers(row, col))?;
+        Some((id, word.clone()))
+    }
+
+    /// The next keys of a spelling fix, once they are due.
+    fn step_spell_fix(&mut self, now: Instant) {
+        let Some(mut fix) = self.spell_fix.take_if(|fix| now >= fix.due()) else {
+            return;
+        };
+        let Some((ti, pi)) = self.find_pane(fix.pane) else {
+            return;
+        };
+        let session = &mut self.tabs[ti].panes[pi].session;
+        let mut frame = pane_frame::PaneFrame::new();
+        session.fill_frame(&mut frame, None);
+        let (keys, done) = fix.step(&spell::scan(&frame), now);
+        session.write(&keys);
+        if !done {
+            self.spell_fix = Some(fix);
+        }
+    }
+
+    /// `BAYAN_SPELL`, on the focused pane's first marked word.
+    fn debug_spell_step(&mut self, now: Instant) {
+        let Some(hook) = self.debug_spell else {
+            return;
+        };
+        if self.spell_fix.is_some() || self.palette.is_some() {
+            return;
+        }
+        let Some((pane, at, word)) = self.tabs.get(self.active).and_then(|t| {
+            let pane = t.panes.get(t.focused)?;
+            Some((pane.id, t.focused, pane.frame.spell.first()?.clone()))
+        }) else {
+            return;
+        };
+        match hook {
+            DebugSpell::Menu => {
+                let rects = self.pane_rects();
+                let (Some(r), Some(rect)) = (&self.renderer, rects.get(at)) else {
+                    return;
+                };
+                self.cursor_pos = PhysicalPosition::new(
+                    rect.0 as f64 + (word.start.1 as f64 + 0.5) * r.cell_w as f64,
+                    rect.1 as f64 + (word.start.0 as f64 + 0.5) * r.cell_h as f64,
+                );
+                self.debug_spell = None;
+                self.open_context_menu();
+                self.request_redraw();
+            }
+            DebugSpell::Fix(left) => {
+                let with = self.speller.suggestions(&word.word).first().cloned();
+                self.debug_spell = left.checked_sub(1).map(DebugSpell::Fix);
+                if let (Some(with), true) = (with, left > 0) {
+                    self.spell_fix = Some(spell::Fix::new(pane, word, with, now));
+                }
+            }
+        }
+    }
+
+    /// The user types: a fix still under way ends first.
+    fn finish_spell_fix(&mut self) {
+        if let Some(fix) = self.spell_fix.take() {
+            let pane = fix.pane;
+            self.write_pane(pane, &fix.hurry());
+        }
+    }
+
     /// Right-click: the menu opens under the pointer, on the pane that was
     /// clicked. It is the palette in menu mode, so the keyboard, the wheel
     /// and Esc already work on it.
@@ -10931,6 +11068,7 @@ impl App {
             .clipboard()
             .and_then(|c| c.get_text().ok())
             .is_some_and(|t| !t.is_empty());
+        self.menu_word = self.misspelled_at(self.cursor_pos);
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
         // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
         // and never past the monitor WORK area (taskbar included) either.
@@ -11460,6 +11598,7 @@ impl App {
     }
 
     fn send_paste(&mut self, txt: &str) {
+        self.finish_spell_fix();
         let bracketed = self.term_mode().contains(TermMode::BRACKETED_PASTE);
         let body = term::normalize_paste(txt, bracketed);
         self.last_input = Instant::now(); // pasting is typing, blink-wise
@@ -11992,9 +12131,21 @@ impl App {
                 r.cell_h.round().max(1.0) as u32,
             )
         });
+        // An administrator window loads no spell checker into itself.
+        let spell_check = self.config.spell_check_on() && !self.elevated;
         if let Some(tab) = self.tabs.get_mut(self.active) {
             for pane in &mut tab.panes {
                 pane.session.fill_frame(&mut pane.frame, cell_px);
+                pane.frame.spell = if spell_check {
+                    self.speller.marks(&pane.frame, || {
+                        let proxy = self.proxy.clone();
+                        spell::start(move |word, verdict| {
+                            proxy.send_event(UserEvent::Spelled(word, verdict)).is_ok()
+                        })
+                    })
+                } else {
+                    Vec::new()
+                };
             }
         }
         for (i, tab) in self.tabs.iter_mut().enumerate() {
@@ -12773,6 +12924,9 @@ impl App {
                 continue;
             };
             if self.tabs[ti].panes[pi].session.look_again(now, every) {
+                if let Some(fix) = self.spell_fix.as_mut().filter(|fix| fix.pane == id) {
+                    fix.output(Instant::now());
+                }
                 self.bump_reader();
                 self.wakeup(id);
             }
@@ -13400,6 +13554,11 @@ impl ApplicationHandler<UserEvent> for App {
                     self.request_posh_preview();
                 }
             }
+            UserEvent::Spelled(word, verdict) => {
+                if self.speller.answered(word, verdict) {
+                    self.request_redraw();
+                }
+            }
             UserEvent::LinkFailed { reason, shown } => {
                 self.blocked_link = Some(BlockedLink {
                     reason,
@@ -13601,7 +13760,10 @@ impl ApplicationHandler<UserEvent> for App {
         // The idle pump and the latency tap are not paints: they wake even
         // while the window is hidden, which is what the minimized probe needs.
         let pump_at = if self.idle_busy { self.busy_at } else { None };
-        let wake = [plan.wake, tap_wake, pump_at, flood_wake]
+        self.debug_spell_step(now);
+        self.step_spell_fix(now);
+        let spell_at = self.spell_fix.as_ref().map(spell::Fix::due);
+        let wake = [plan.wake, tap_wake, pump_at, flood_wake, spell_at]
             .into_iter()
             .flatten()
             .min();
@@ -17631,6 +17793,57 @@ mod scroll_app_tests {
         app.next_id = 1;
         app.size = TermSize { cols: 40, rows: 12 };
         app
+    }
+
+    /// Right-click on a marked word, pick a suggestion: the caret walks to
+    /// the word, the letters go, the new ones come, and it walks back.
+    #[test]
+    fn a_suggestion_replaces_the_word_that_was_clicked() {
+        lang::set(lang::Lang::En);
+        let (mut app, id, written) = host(true);
+        let show = |app: &App, text: &str, col: usize| {
+            let mut parser: alacritty_terminal::vte::ansi::Processor =
+                alacritty_terminal::vte::ansi::Processor::new();
+            let rule = "─".repeat(40);
+            let screen = format!("\x1b[H❯\u{a0}{text}\r\n{rule}\x1b[1;{}H", col + 1);
+            let session = &app.tabs[0].panes[0].session;
+            parser.advance(&mut *session.test_term(), screen.as_bytes());
+            session.test_meta().running_cmd = "claude".into();
+        };
+        show(&app, "fix teh bug", 13);
+        let pane = &mut app.tabs[0].panes[0];
+        pane.session.fill_frame(&mut pane.frame, None);
+        let (jobs, _asked) = std::sync::mpsc::channel();
+        app.speller.marks(&pane.frame, || jobs);
+        app.speller.answered("teh".into(), Some(vec!["the".into()]));
+        pane.frame.spell = app.speller.marks(&pane.frame, || unreachable!());
+
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w as f64, r.cell_h as f64)
+        };
+        app.menu_word = app.misspelled_at(PhysicalPosition::new(cw * 2.5, ch * 0.5));
+        assert!(app.menu_word.is_none(), "`fix` is right");
+        app.menu_word = app.misspelled_at(PhysicalPosition::new(cw * 7.5, ch * 0.5));
+        let rows = app.context_rows();
+        assert!(rows[0] == (PaletteRow::SpellFix("the".into()), "the".into()));
+        assert_eq!(rows[1].1, "Add to dictionary");
+
+        let (pane, word) = app.menu_word.take().unwrap();
+        assert_eq!(pane, id);
+        let t0 = Instant::now();
+        app.spell_fix = Some(spell::Fix::new(pane, word, "the".into(), t0));
+        let expect = |app: &mut App, keys: &[u8]| {
+            let due = app.spell_fix.as_ref().unwrap().due();
+            app.step_spell_fix(due);
+            assert_eq!(written.wait(), keys);
+        };
+        expect(&mut app, &b"\x1b[D".repeat(4));
+        show(&app, "fix teh bug", 9);
+        expect(&mut app, b"\x7f\x7f\x7f");
+        expect(&mut app, b"the");
+        expect(&mut app, &b"\x1b[C".repeat(4));
+        assert!(app.spell_fix.is_none());
     }
 
     /// The process is most of a blink period old when the first prompt can be

@@ -1407,6 +1407,32 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       was drawn with no tooltip on it; without the fix the same probe caught
       the tooltip. Limit: the only real Windows tried is an English one.
 
+- [x] **M50** — English spell check. A misspelled word gets a red wave in the
+      line being typed: anywhere in Claude Code's input box, Arabic around it or
+      not, and inside the quoted prose of a shell command
+      (`git commit -m "…"`). Right-click it for up to four corrections and
+      «إضافة إلى القاموس»; a correction is typed into the program with the arrow
+      keys and Backspace, and nothing is deleted until the screen shows the
+      caret at the word. Nothing is ever corrected by itself. The word at the
+      caret is left alone until it is finished.
+      The dictionary is Windows' own (`ISpellChecker`, no new crate and no word
+      list in the exe): a word goes to one thread once, and painting reads the
+      remembered answer. It stays on the PC. A word is wrong only when both
+      American and British English say so. Names, paths, flags, code, words
+      with capitals inside a sentence and about 300 terms of the trade
+      (`async`, `repo`) are not checked. Turn it off with "English spell
+      check" in the command palette or `"spell_check": false`.
+      Limits: a Windows with no English spell checker marks nothing. An
+      administrator window does not load the checker. With
+      `"right_click": "paste"` there is no menu to correct from, only the wave.
+      In Claude's vim mode a correction needs insert mode.
+      Proven in live windows on one Windows 11 PC with English Windows: the
+      wave, the menu, and corrections in cmd, in Claude's box in English, and
+      in Arabic sentences of one to three rows. The first round failed on the
+      Arabic one: Claude draws the row again when the caret leaves its end, so
+      the word is now found by its place in the text, not its cell. The
+      corrections were started by a debug hook, not a mouse click.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,

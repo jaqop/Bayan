@@ -263,6 +263,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.notifications,
             &mut overrode,
         ),
+        spell_check: merge_field(
+            &base.spell_check,
+            &live.spell_check,
+            &file.spell_check,
+            &mut overrode,
+        ),
         osc_notify: merge_field(
             &base.osc_notify,
             &live.osc_notify,
