@@ -7013,7 +7013,8 @@ impl App {
                     },
                     status,
                     busy: t.busy(i == self.active),
-                    attention: t.wants_you(i == self.active),
+                    // in this list of all agents the active one counts too
+                    attention: t.wants_you(false),
                     active: i == self.active,
                     progress: t.progress(),
                 }

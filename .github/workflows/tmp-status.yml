@@ -1,0 +1,70 @@
+name: temporary status probe
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: release-probes
+      - run: cargo build --locked --release --features dev-hooks
+      - run: cargo build --locked --manifest-path tools/perf-gate/Cargo.toml
+      - name: probe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory C:\p, C:\p\shots | Out-Null
+          Copy-Item target\release\bayan.exe C:\p
+          Copy-Item tools\perf-gate\target\debug\perf-gate.exe C:\p
+          ./scripts/install-conpty.ps1 -OutputDirectory C:\p
+          icacls C:\p /grant '*S-1-1-0:(OI)(CI)F' | Out-Null
+          @'
+          import ctypes, os, sys, threading, time
+          k = ctypes.windll.kernel32
+          m = ctypes.c_uint32()
+          for s, add, rem in [(-11, 4, 0), (-10, 0x200, 7)]:
+              h = k.GetStdHandle(s); k.GetConsoleMode(h, ctypes.byref(m)); k.SetConsoleMode(h, (m.value | add) & ~rem)
+          time.sleep(1)
+          got = bytearray()
+          def rd():
+              while True:
+                  got.extend(os.read(0, 1))
+          threading.Thread(target=rd, daemon=True).start()
+          os.write(1, b'\x1b]7501;?\x1b\\\x1b[c')
+          time.sleep(4)
+          open(sys.argv[1], 'w').write(repr(bytes(got)))
+          '@ | Set-Content C:\p\probe.py
+          @'
+          param($tag)
+          $env:BAYAN_SHOW_NOW = '1'
+          whoami /groups | Select-String 'Mandatory Label' | Out-File "C:\p\$tag.log"
+          $py = (Get-Command python).Source
+          $b = Start-Process C:\p\bayan.exe -ArgumentList '--', $py, 'C:\p\probe.py', "C:\p\$tag.reply" -PassThru
+          Start-Sleep 5
+          "OpenConsole running: $(@(Get-Process OpenConsole -ErrorAction SilentlyContinue).Count)" | Out-File "C:\p\$tag.log" -Append
+          Start-Sleep 9
+          Stop-Process -Id $b.Id -ErrorAction SilentlyContinue
+          foreach ($i in 1..2) { & C:\p\perf-gate.exe idle --cat-only --binary C:\p\bayan.exe --output "C:\p\$tag-cat$i.log" *>> "C:\p\$tag.log" }
+          & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-waiting --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
+          & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-gone --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
+          'done' | Out-File "C:\p\$tag.done"
+          '@ | Set-Content C:\p\run.ps1
+          $shell = (Get-Command pwsh).Source
+          & $shell -NoProfile -File C:\p\run.ps1 elevated
+          runas /trustlevel:0x20000 "`"$shell`" -NoProfile -ExecutionPolicy Bypass -File C:\p\run.ps1 standard"
+          foreach ($i in 1..150) { if (Test-Path C:\p\standard.done) { break }; Start-Sleep 2 }
+          foreach ($t in 'elevated', 'standard') { "=== $t"; Get-Content "C:\p\$t.log", "C:\p\$t.reply" -ErrorAction Continue }
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem C:\p\shots -Recurse -Filter *.bmp | ForEach-Object { $i = [Drawing.Image]::FromFile($_.FullName); $i.Save(($_.FullName -replace 'bmp$', 'png')); $i.Dispose() }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)
+        if: always()
+        with:
+          name: status-shots
+          path: C:\p\shots\**\*.png

@@ -229,6 +229,12 @@ fn assert_ink_region(x0: f64, y0: f64, x1: f64, y1: f64) -> impl Fn(&Bmp, u32) -
     }
 }
 
+/// Pixels of the attention dot's colour.
+fn amber(b: &Bmp) -> usize {
+    let near = |a: u8, want: i32| (a as i32 - want).abs() <= 6;
+    b.px.chunks_exact(4).filter(|p| near(p[2], 0xf2) && near(p[1], 0xcc) && near(p[0], 0x60)).count()
+}
+
 fn red_border_check(b: &Bmp) -> Result<(), String> {
     let mut hits: Vec<(usize, usize)> = Vec::new();
     for y in 0..b.h {
@@ -508,6 +514,42 @@ fn scenarios() -> Vec<Scenario> {
             assert: Box::new(assert_ink_region(0.10, 0.20, 0.90, 0.80)),
         },
         Scenario {
+            // OSC 7501 through the console host: the cockpit's dot turns amber
+            // while the program waits. The command does not return, because
+            // the next prompt would end the status.
+            name: "agent-waiting",
+            env: vec![
+                ("BAYAN_COCKPIT", "1".into()),
+                ("BAYAN_TYPE", "Write-Host -NoNewline \"$([char]27)]7501;state=blocked:app=probe$([char]7)\"; Start-Sleep 60\r".into()),
+            ],
+            settle: 10,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, _dpi| match amber(b) {
+                n if n >= 40 => Ok(()),
+                n => Err(format!("only {n} amber pixels: the cockpit does not show the waiting program")),
+            }),
+        },
+        Scenario {
+            // The same report from a program that has ended: no amber left.
+            name: "agent-gone",
+            env: vec![
+                ("BAYAN_COCKPIT", "1".into()),
+                ("BAYAN_TYPE", "Write-Host -NoNewline \"$([char]27)]7501;state=blocked:app=probe$([char]7)\"\r".into()),
+            ],
+            settle: 10,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, _dpi| match amber(b) {
+                0 => Ok(()),
+                n => Err(format!("{n} amber pixels: the ended program still counts as waiting")),
+            }),
+        },
+        Scenario {
             // A1: Kitty graphics (t=d raw RGB) must survive the pinned ConPTY
             // host's VT passthrough and land as pixels. Requires the pinned
             // conhost beside the binary (inbox conhost strips APC).
@@ -574,6 +616,8 @@ pub fn run(args: &[String]) -> i32 {
             return 2;
         }
     };
+    // `--keep <folder>`: every capture, not only those of failed scenarios.
+    let keep = args.windows(2).find(|w| w[0] == "--keep").map(|w| PathBuf::from(&w[1]));
     let mut all_pass = true;
     for sc in scenarios() {
         if let Some(o) = &only {
@@ -584,7 +628,7 @@ pub fn run(args: &[String]) -> i32 {
         if ci_safe && !sc.ci_safe {
             continue;
         }
-        let ok = run_scenario(&exe, &sc);
+        let ok = run_scenario(&exe, &sc, keep.as_deref());
         if !ok {
             all_pass = false;
         }
@@ -596,7 +640,7 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-fn run_scenario(exe: &Path, sc: &Scenario) -> bool {
+fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let root = std::env::temp_dir().join(format!("bayan-smoke-{nanos:x}"));
     let home = root.join("home");
@@ -668,6 +712,9 @@ fn run_scenario(exe: &Path, sc: &Scenario) -> bool {
         let (bmp, dpi) = capture(hwnd)?;
         let _ = child.kill();
         let _ = child.wait();
+        if let Some(dir) = keep {
+            fs::create_dir_all(dir).and_then(|_| write_bmp(&dir.join(format!("{}.bmp", sc.name)), &bmp)).map_err(|e| e.to_string())?;
+        }
         let res = (sc.assert)(&bmp, dpi);
         if res.is_err() {
             let _ = write_bmp(&root.join(format!("{}.bmp", sc.name)), &bmp);
