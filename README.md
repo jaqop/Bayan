@@ -1305,7 +1305,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       now rewritten into logical order in the grid when the prompt returns, so
       copy, search and the screen reader get them right too. Remembering which
       rows were Claude's was the alternative; it breaks when a resize reflows
-      them. Limits: «مرحبا 123 test» and «مرحبا test 123» arrive as the same
+      them. Trying it on a real PC showed two more. **«123 مرحبا test» lost
+      its last letters**: cosmic-text places an RTL line that starts with a
+      number left of zero by the number's width, and the field's clip hid that
+      part. **List items had their number at the wrong end**: Claude reverses
+      the item and then adds `1. `, `- ` or `● ` on the left. Limits: Claude
+      mirrors a table row that starts in Arabic, borders and all, and Bayan
+      still shows such a row with its cells swapped. «مرحبا 123 test» and «مرحبا test 123» arrive as the same
       bytes, so copying the first gives the second. A line with more Latin than
       Arabic letters that ends in Latin is still taken for English. A console
       host that repaints the screen after a resize may send old visible rows in

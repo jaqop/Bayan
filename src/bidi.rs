@@ -191,6 +191,28 @@ fn reverse_arabic_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
     (out, out_i)
 }
 
+/// The list marker Claude put in front of a line, with the blank after it.
+///
+/// Claude reverses an item's text and then adds `1. `, `- ` or `● ` on the
+/// left, so the marker is the logical start and not the end of the sentence.
+/// A sentence ending in `1.` cannot be taken for one: it arrives as `.1`.
+/// One leading blank is Claude's caret in its input box, not a margin, and
+/// there a dash on the left is the end of what is being typed.
+fn list_marker(chars: &[char]) -> Option<(usize, usize)> {
+    let from = chars.iter().position(|c| *c != ' ')?;
+    if from == 1 {
+        return None;
+    }
+    let rest = &chars[from..];
+    let digits = rest.iter().take_while(|c| c.is_ascii_digit()).count();
+    let len = match rest[digits..].first()? {
+        '.' | ')' if (1..=3).contains(&digits) => digits + 1,
+        '-' | '*' | '•' | '◦' | '▪' | '●' | '⏺' if digits == 0 => 1,
+        _ => return None,
+    };
+    (rest.get(len) == Some(&' ')).then_some((from, from + len + 1))
+}
+
 /// Convert Claude's visual line to logical, and record where each output
 /// char sat in `text`. Mouse hit-testing needs the index: the shaped glyph
 /// is in restored order, the grid cell is still Claude's visual column.
@@ -198,6 +220,18 @@ fn reverse_arabic_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
 pub fn restore_bidi_map(text: &str) -> Option<(String, Vec<usize>)> {
     let chars: Vec<char> = text.chars().collect();
     if line_is_rtl_visual(text) {
+        if let Some((from, to)) = list_marker(&chars) {
+            // marker, item, margin: the margin ends up past the text, where
+            // reversing the whole line puts it too
+            let (item, item_i) = unbidi_indexed(&chars[to..]);
+            let order = (from..to)
+                .chain(item_i.into_iter().map(|i| i + to))
+                .chain(0..from);
+            let mut out: String = chars[from..to].iter().collect();
+            out.extend(item);
+            out.extend(&chars[..from]);
+            return Some((out, order.collect()));
+        }
         let (out, idx) = unbidi_indexed(&chars);
         return Some((out.into_iter().collect(), idx));
     }
@@ -259,6 +293,31 @@ pub fn cmd_is_claude(cmd: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Rows as Claude Code 2.1.358 sent them.
+    #[test]
+    fn a_list_marker_stays_at_the_start_of_its_item() {
+        for (sent, logical) in [
+            ("  1. .ىلوألا ةذفانلا حتفا", "1. افتح النافذة الأولى.  "),
+            ("  - .حضاو يبرعلا طخلا", "- الخط العربي واضح.  "),
+            ("● .ةبرجتلل زهاج صنلا", "● النص جاهز للتجربة."),
+            ("12. test ابحرم", "12. مرحبا test"),
+            // the end of a sentence, not a marker
+            (".1 مقر", "رقم 1."),
+            ("2026 ماع", "عام 2026"),
+            // the caret of the input box, then a dash just typed
+            (" - ابحرم", "مرحبا - "),
+        ] {
+            let (text, order) = restore_bidi_map(sent).unwrap();
+            assert_eq!(text, logical, "{sent:?}");
+            let chars: Vec<char> = sent.chars().collect();
+            let mapped: String = order.iter().map(|&i| chars[i]).collect();
+            assert_eq!(mapped, logical, "the index map of {sent:?}");
+            let mut all = order;
+            all.sort_unstable();
+            assert!(all.into_iter().eq(0..chars.len()), "{sent:?}");
+        }
+    }
 
     #[test]
     fn restoration_keeps_a_permutation_for_repeated_letters_and_marks() {

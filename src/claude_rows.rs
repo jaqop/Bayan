@@ -225,7 +225,7 @@ mod tests {
     fn a_row_of_claudes_becomes_the_text_it_stood_for() {
         for (sent, logical) in [
             ("ملاعلاب ابحرم", "مرحبا بالعالم"),
-            ("● test ملاعلاب ابحرم", "مرحبا بالعالم test ●"),
+            ("● test ملاعلاب ابحرم", "● مرحبا بالعالم test"),
             ("❯\u{a0} 45 مث test بتكا", "❯\u{a0}اكتب test ثم 45"),
             // English around Arabic: only the Arabic was reversed
             ("read ابحرم in a.txt", "read مرحبا in a.txt"),

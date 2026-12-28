@@ -6732,11 +6732,11 @@ mod tests {
             feed(&mut t, &mut meta, prompt);
             assert!(!meta.claude_running());
             assert_eq!(text(&t, 0), "مرحبا");
-            assert_eq!(text(&t, 2), "مرحبا بالعالم test ●");
+            assert_eq!(text(&t, 2), "● مرحبا بالعالم test");
             // once: a later prompt does not turn it back
             feed(&mut t, &mut meta, b"\r\n");
             feed(&mut t, &mut meta, prompt);
-            assert_eq!(text(&t, 2), "مرحبا بالعالم test ●");
+            assert_eq!(text(&t, 2), "● مرحبا بالعالم test");
         }
         // a mark without the nonce does not end a claude of our own prompt
         let (mut t, mut p, mut meta, mut carry) = test_term();

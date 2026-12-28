@@ -2257,21 +2257,32 @@ fn tui_row(n: usize, at: impl Fn(usize) -> (usize, usize, char), prompt_start: b
     boxy || gap || (prompt_start && matches!(first_text, Some('>' | '❯' | '›')))
 }
 
+/// The leftmost glyph's x in a shaped line, when it is left of zero.
+fn content_left(buffer: &Buffer) -> f32 {
+    buffer
+        .layout_runs()
+        .flat_map(|run| run.glyphs.iter().map(|g| g.x))
+        .fold(0.0_f32, f32::min)
+}
+
 /// Horizontal shift that puts an RTL paragraph's rightmost glyph on the
 /// pane's right edge. `content_right` is that glyph's x in the shaped
 /// buffer (align-left, so it sits near 0). LTR, a TUI field, and the
-/// alternate screen pass `align_edge = false` and stay put.
+/// alternate screen pass `align_edge = false` and stay put, but for one
+/// case: an RTL line that starts with a number comes out of cosmic-text
+/// shifted left of zero by the number's width (`content_left`), where the
+/// field's clip would hide it.
 fn rtl_edge(
     align_edge: bool,
     paragraph_rtl: bool,
     pane_w: i32,
-    content_right: f32,
+    (content_left, content_right): (f32, f32),
     scale: f32,
 ) -> i32 {
     if align_edge && paragraph_rtl {
         (pane_w as f32 - content_right * scale).round().max(0.0) as i32
     } else {
-        0
+        (-content_left * scale).round().max(0.0) as i32
     }
 }
 
@@ -4842,14 +4853,14 @@ impl Renderer {
         };
         let key = self.ensure_shaped(&segs, true);
         let mut mapped_cursor = None;
-        let (paragraph_rtl, content_right) = {
+        let (paragraph_rtl, content_left, content_right) = {
             let buffer = &self.cache_hot[&key].buffer;
             let paragraph_rtl = buffer.layout_runs().next().is_some_and(|run| run.rtl);
             let content_right = buffer
                 .layout_runs()
                 .flat_map(|run| run.glyphs.iter().map(|g| g.x + g.w))
                 .fold(0.0_f32, f32::max);
-            (paragraph_rtl, content_right)
+            (paragraph_rtl, content_left(buffer), content_right)
         };
         // Keep Claude's inverse trailing blank inside the shaped field.
         // A right-aligned paragraph already has that room on its left.
@@ -4937,7 +4948,13 @@ impl Renderer {
                 _ => 0,
             }
         };
-        let mut edge = rtl_edge(align_edge, paragraph_rtl, pane_w, content_right, scale);
+        let mut edge = rtl_edge(
+            align_edge,
+            paragraph_rtl,
+            pane_w,
+            (content_left, content_right),
+            scale,
+        );
         let mut cursor_reserve = deficit(scale, edge);
         // The cursor grew off the left of the clip. Shrink until the flush
         // line and that cursor both fit, then measure the deficit again:
@@ -4948,7 +4965,13 @@ impl Renderer {
             let drawn = edge + reserve + (content_right * scale).round() as i32;
             if drawn > pane_w {
                 scale = ((pane_w - reserve).max(1) as f32 / natw).min(scale);
-                edge = rtl_edge(align_edge, paragraph_rtl, pane_w, content_right, scale);
+                edge = rtl_edge(
+                    align_edge,
+                    paragraph_rtl,
+                    pane_w,
+                    (content_left, content_right),
+                    scale,
+                );
                 cursor_reserve = deficit(scale, edge);
             }
         }
@@ -5182,7 +5205,7 @@ impl Renderer {
             1.0
         };
         let key = self.ensure_shaped(&plan.segs, true);
-        let (paragraph_rtl, content_right, glyphs) = {
+        let (paragraph_rtl, content, glyphs) = {
             let buffer = &self.cache_hot[&key].buffer;
             let paragraph_rtl = buffer.layout_runs().next().is_some_and(|run| run.rtl);
             let content_right = buffer
@@ -5193,9 +5216,9 @@ impl Renderer {
             for run in buffer.layout_runs() {
                 glyphs.extend(run_spans(&run));
             }
-            (paragraph_rtl, content_right, glyphs)
+            (paragraph_rtl, (content_left(buffer), content_right), glyphs)
         };
-        let origin = rtl_edge(align_edge, paragraph_rtl, pane_w, content_right, scale) as f32;
+        let origin = rtl_edge(align_edge, paragraph_rtl, pane_w, content, scale) as f32;
         let mut boxes = crate::mouse::boxes_for_glyphs(&glyphs, scale, |byte| {
             crate::mouse::col_for_byte(&plan.byte_cols, byte)
         });
@@ -11658,6 +11681,8 @@ mod tests {
             let mut t = Term::new(Config::default(), &size, VoidListener);
             let mut p: Processor = Processor::new();
             p.advance(&mut t, sent.as_bytes());
+            // Claude's caret, on the last cell of the first two rows
+            p.advance(&mut t, b"\x1b[17G");
             let view = PaneView {
                 rect: pane,
                 focused: true,
@@ -11677,6 +11702,12 @@ mod tests {
                 peek_dir: ParagraphDir::Default,
             };
             r.draw_pane(&mut Vec::new(), &view, &t);
+            // and none of it left of the field, where the clip hides it
+            let left = (2.0 * r.cell_w).round() as i32;
+            for (i, c) in sent.chars().enumerate().skip(2) {
+                let x = r.cell_geometry[&(pane, 0, i)][0].0;
+                assert!(x >= left, "{sent:?} hides {c:?} at {x}");
+            }
             // words are drawn in the order Claude sent them, left to right
             let words: Vec<i32> = sent
                 .chars()
