@@ -1426,6 +1426,12 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       administrator window does not load the checker. With
       `"right_click": "paste"` there is no menu to correct from, only the wave.
       In Claude's vim mode a correction needs insert mode.
+      Proven in live windows on one Windows 11 PC with English Windows: the
+      wave, the menu, and corrections in cmd, in Claude's box in English, and
+      in Arabic sentences of one to three rows. The first round failed on the
+      Arabic one: Claude draws the row again when the caret leaves its end, so
+      the word is now found by its place in the text, not its cell. The
+      corrections were started by a debug hook, not a mouse click.
 
 ## SSH tabs and the session multiplexer
 
