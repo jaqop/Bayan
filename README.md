@@ -1283,6 +1283,35 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       about 145 ms with Firefox in front and by 8 ms with another program
       there; the cause was not looked for. **Not measured:** a real slow PC.
 
+- [x] **Light on big projects** — What other Rust terminals and the Rust forums
+      do about speed, memory and different machines, compared with Bayan's code
+      and taken over where a measurement said so.
+      **Project search** used one thread and copied every line. It now walks
+      with every core but one (`ignore`'s parallel walker, as ripgrep does) and
+      runs a literal over a whole file at once. Searching 29,940 files (1.2 GB,
+      four cores, Linux, files already cached) for a word that is not there
+      went from 1,340 to 125 ms. Limit: hits of different files no longer come
+      in a fixed order, and past 200 hits two runs may show different ones.
+      **Scrollback.** The grid keeps a 24-byte cell for every column, so short
+      lines are mostly blanks. Rio compresses history with LZ4 after a second
+      of quiet, WezTerm clusters it, Tern packs it into pages. Bayan stores the
+      blank end of a line as one cell (`pack.rs`), which needs no decoding: a
+      packed line reads like any other. Full of source code (52 characters a
+      line on average), 100,000 lines went from 281 to 114 MB at 120 columns
+      and from 464 to 120 MB at 200. Packing them takes 0.1 s in steps of under
+      half a millisecond, and reading output is as fast as before. Limit: a line
+      that is full, or coloured to its end, gets nothing back.
+      **Agent status (OSC 7501).** Claude Code 2.1.295 and later says whether it
+      works, waits, is done or failed. Bayan answers its support query, shows
+      the state and its message in the cockpit, keeps the amber dot on a
+      background tab for as long as an agent waits, and sends a toast when one
+      starts to wait while the window is not in front. The toast says «بانتظارك»
+      and the tab's name only; the program's own text stays in the cockpit.
+      **Looked at and not taken.** Zero-width marks per cell are already capped
+      by the alacritty commit in use. LZ4 on top of the packing would save more
+      and make scrolling back decode; it can follow if this is not enough.
+      `panic = "abort"` stays off because `catch_unwind` is used.
+
 - [x] **M49** — An icon that follows the language. The tray showed the stock
       Windows application icon, because `toast::init` had asked for that one
       since M19. It now shows Bayan's. A second icon with a blackletter B,

@@ -161,6 +161,17 @@ jobs:
           ./tools/perf-gate/target/debug/perf-gate.exe probe.log startup.log latency.log idle.log --baseline perf/baseline.json --print
           ./tools/perf-gate/target/debug/perf-gate.exe probe.log startup.log latency.log idle.log --baseline perf/baseline.json | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: TEMPORARY console host comparison
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p with without
+          cp target/release/bayan.exe with/; cp target/release/bayan.exe without/
+          pwsh ./scripts/install-conpty.ps1 -OutputDirectory with
+          for i in 1 2 3; do for d in without with; do echo "== $d"; ./tools/perf-gate/target/debug/perf-gate.exe idle --cat-only --binary $d/bayan.exe --output $d$i.log || true; cat $d$i.log || true; done; done
+          BAYAN_SEARCH_ROOT="$USERPROFILE/.cargo/registry/src" cargo test --locked --release -- --ignored measure_project_search --nocapture || true
+          BAYAN_SEARCH_ROOT="$USERPROFILE/.cargo/registry/src" cargo test --locked --release -- --ignored measure_project_search --nocapture || true
+
   # The live pixel proofs run on the hosted WARP window too, so a rendering
   # regression cannot land without a captured counterexample. Scenarios are
   # isolated (fresh profile, cleared BAYAN_* hooks, reset scenario functions)
