@@ -25,6 +25,7 @@ selection and BiDi paths must do.
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
+| `bidi_table.rs` | Claude's table rows, visual → logical over the whole row, borders included. `unicode-bidi` is a dev-dependency only: the tests send rows through the real algorithm and back |
 | `claude_rows.rs` | Claude's rows after Claude ends: rewritten into logical order in the grid when the prompt returns, and the TUI field rule the painter shares |
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |

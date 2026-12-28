@@ -128,6 +128,14 @@ fn settle_row<T: EventListener>(t: &mut Term<T>, line: Line) {
         cells.pop();
     }
     let n = cells.len();
+    // A table row was laid out as a whole and is undone as a whole.
+    if cells.iter().filter(|c| c.c == '│').count() > 2 {
+        let chars: Vec<char> = cells.iter().map(|c| c.c).collect();
+        if crate::bidi_table::logical_order(&chars).is_some() {
+            reorder(t, line, &cells);
+            return;
+        }
+    }
     let at = |i: usize| cells[i];
     if !crate::render::tui_path_at(n, |i| (cells[i].col, cells[i].w, cells[i].c), true, false) {
         reorder(t, line, &cells);
@@ -235,8 +243,12 @@ mod tests {
             ("❯\u{a0}   │ ابحرم", "❯\u{a0}   │ مرحبا"),
             // English around Arabic: only the Arabic was reversed
             ("read ابحرم in a.txt", "read مرحبا in a.txt"),
-            // fields of a boxed row stay in their columns
-            ("│ ابحرم │ ok │ ملاع │", "│ مرحبا │ ok │ عالم │"),
+            // fields of boxes side by side stay in their columns
+            ("│ ابحرم   │ ok │ ملاع   │", "│ مرحبا   │ ok │ عالم   │"),
+            // with no padding to say otherwise, it is a table row
+            ("│ ابحرم │ ok │ ملاع │", "│ عالم │ ok │ مرحبا │"),
+            // a table row Claude mirrored gets its cells and borders back
+            ("│ فصو │  نايب │", "│ بيان  │ وصف │"),
             // the digits of a number keep their order
             ("2026 ماع", "عام 2026"),
             ("plain English", "plain English"),

@@ -236,6 +236,9 @@ pub fn restore_field_map(text: &str, col: usize) -> Option<(String, Vec<usize>)>
 
 fn restore_map(text: &str, markers: bool) -> Option<(String, Vec<usize>)> {
     let chars: Vec<char> = text.chars().collect();
+    if let Some(order) = crate::bidi_table::logical_order(&chars) {
+        return Some((order.iter().map(|&i| chars[i]).collect(), order));
+    }
     if line_is_rtl_visual(text) {
         if let Some((from, to)) = markers.then(|| list_marker(&chars)).flatten() {
             // marker, item, margin: the margin ends up past the text, where

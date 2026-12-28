@@ -1309,13 +1309,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       its last letters**: cosmic-text places an RTL line that starts with a
       number left of zero by the number's width, and the field's clip hid that
       part. **List items had their number at the wrong end**: Claude reverses
-      the item and then adds `1. `, `- ` or `● ` on the left. Limits: Claude
-      mirrors a table row that starts in Arabic, borders and all, and Bayan
-      still shows such a row with its cells swapped. «مرحبا 123 test» and «مرحبا test 123» arrive as the same
+      the item and then adds `1. `, `- ` or `● ` on the left. Limits: «مرحبا 123 test» and «مرحبا test 123» arrive as the same
       bytes, so copying the first gives the second. A line with more Latin than
       Arabic letters that ends in Latin is still taken for English. A console
       host that repaints the screen after a resize may send old visible rows in
       visual order again.
+
+- [x] **Claude's tables, and a question before closing** — Claude runs the
+      BiDi algorithm over a whole table row. A row starting in Arabic came out
+      mirrored, borders included, and Bayan restored each cell where it stood.
+      Rows are now undone as a whole (`bidi_table.rs`) for drawing, copy, the
+      screen reader and after Claude exits. The tests take rows recorded from
+      Claude Code 2.1.358 and send 343 made-up rows through `unicode-bidi` and
+      back: 310 of the 316 with Arabic come out exactly, and the others as a
+      row that would have been sent the same way. Limit: those others cannot
+      be told apart; the padding of the cells decides. It also tells a table
+      from boxes side by side, whose fields stay where they are.
+      **Closing a cmd window with Claude Code at work did not ask first.** The
+      question goes by the running command, and cmd's prompt marks prove
+      nothing, so none was noted. The command typed behind such a mark is now
+      a hint for that question and still for nothing that needs trust.
 
 - [x] **Light on big projects** — What other Rust terminals and the Rust forums
       do about speed, memory and different machines, compared with Bayan's code

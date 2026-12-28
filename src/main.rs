@@ -13,6 +13,7 @@
 mod a11y;
 mod bidi;
 mod bidi_ctl;
+mod bidi_table;
 mod chrome;
 mod claude_rows;
 mod cli;

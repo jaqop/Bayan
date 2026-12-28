@@ -288,6 +288,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "unicode-bidi",
  "wgpu",
  "windows 0.61.3",
  "windows-core 0.61.2",
