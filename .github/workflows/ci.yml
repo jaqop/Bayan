@@ -190,6 +190,13 @@ jobs:
           set -euo pipefail
           cargo build --locked --manifest-path tools/perf-gate/Cargo.toml
           ./tools/perf-gate/target/debug/perf-gate.exe gui-smoke --binary target/release/bayan.exe --ci-safe
+      # The runner has no GPU, so the run above drew through src/paint.rs.
+      # Every PC with one uses the shader.
+      - name: Live pixel proofs, drawn by the shader
+        shell: bash
+        env:
+          BAYAN_SHADER: "1"
+        run: ./tools/perf-gate/target/debug/perf-gate.exe gui-smoke --binary target/release/bayan.exe --ci-safe
       - name: Upload captures on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)

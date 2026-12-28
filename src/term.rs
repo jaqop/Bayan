@@ -3010,6 +3010,11 @@ pub struct Session {
     /// in the pipe and applies backpressure instead of being dropped or
     /// accumulated in an unbounded Bayan-side queue.
     output_paused: Arc<AtomicBool>,
+    /// One queued `Wakeup` is enough however many reads it covers: the window
+    /// looks at the grid, not at the event. Windows delivers a paint only
+    /// once the event queue is empty, so an event per read starved it.
+    wake: Arc<crate::pace::Wake>,
+    gate: crate::pace::Gate,
 }
 
 /// BAYAN-015: `meta` and `parser` are shared between the reader thread and
@@ -3379,6 +3384,8 @@ impl Session {
         let parser2 = Arc::clone(&parser);
         let input_proxy = proxy.clone();
         let sync_proxy = proxy.clone();
+        let wake = Arc::new(crate::pace::Wake::default());
+        let (reader_wake, sync_wake) = (Arc::clone(&wake), Arc::clone(&wake));
         let (sync_tx, _) = spawn_sync_watchdog(
             Arc::clone(&term),
             Arc::clone(&meta),
@@ -3391,12 +3398,15 @@ impl Session {
                 if out.bell {
                     let _ = sync_proxy.send_event(UserEvent::Bell(id));
                 }
-                let _ = sync_proxy.send_event(UserEvent::Wakeup(id));
+                if sync_wake.announce() {
+                    let _ = sync_proxy.send_event(UserEvent::Wakeup(id));
+                }
             },
         );
         std::thread::spawn(move || {
             let mut carry: Vec<u8> = Vec::new();
             let mut buf = [0u8; PTY_READ];
+            let mut reads = crate::pace::Reads::default();
             loop {
                 // Do not read while paused. The PTY keeps the bytes, and a
                 // chatty child eventually blocks on its own write rather than
@@ -3491,8 +3501,14 @@ impl Session {
                         if let Some(p) = ev.progress {
                             let _ = proxy.send_event(UserEvent::Progress(id, p));
                         }
-                        if loop_gone || proxy.send_event(UserEvent::Wakeup(id)).is_err() {
+                        if loop_gone
+                            || (reader_wake.announce()
+                                && proxy.send_event(UserEvent::Wakeup(id)).is_err())
+                        {
                             break; // the event loop is gone; still reset below
+                        }
+                        if let Some(pause) = reads.pause(std::time::Instant::now(), n) {
+                            std::thread::sleep(pause);
                         }
                     }
                 }
@@ -3529,6 +3545,8 @@ impl Session {
             integration_dir: integration.disarm(),
             parser,
             output_paused,
+            wake,
+            gate: Default::default(),
         })
     }
 
@@ -3577,8 +3595,26 @@ impl Session {
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
             output_paused: Arc::new(AtomicBool::new(false)),
+            wake: Default::default(),
+            gate: Default::default(),
         };
         (session, HeadlessWrite(written))
+    }
+
+    /// The window is about to read this pane for a queued `Wakeup`. In a flood
+    /// it reads again every `every` instead of once per read.
+    pub fn look(&mut self, now: std::time::Instant, every: std::time::Duration) {
+        self.gate.look(&self.wake, now, every);
+    }
+
+    /// When a flooding pane is due to be read again.
+    pub fn look_again_at(&self) -> Option<std::time::Instant> {
+        self.gate.until()
+    }
+
+    /// That time has come: is there output to read?
+    pub fn look_again(&mut self, now: std::time::Instant, every: std::time::Duration) -> bool {
+        self.gate.reopen(&self.wake, now, every)
     }
 
     /// The command line passed to [`Session::spawn`], for shell-specific quoting.

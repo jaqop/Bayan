@@ -240,6 +240,10 @@ fn tap_run(exe: &Path, keys: u32, timeout: u64) -> Result<TapRun, String> {
     }
     let _ = child.kill();
     let _ = child.wait();
+    // What drew the window and where its time went, for reading a slow run.
+    for line in text.lines().filter(|l| l.contains(" graphics: ") || l.contains(" ui redraws=")).take(8) {
+        println!("  {}", line.trim());
+    }
     if !ready {
         return Err("Latency run did not reach renderer ready".into());
     }

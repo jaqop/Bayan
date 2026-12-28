@@ -271,6 +271,11 @@ pub fn idle(args: &[String]) -> i32 {
     let deadline = || Instant::now() + Duration::from_secs(timeout);
     let cfg = "{\"cursor_blink\":false}";
 
+    // `--cat-only`: the flood alone, for comparing two builds.
+    if args.iter().any(|a| a == "--cat-only") {
+        return large_cat(&exe, &mut emit);
+    }
+
     // Quiet visible window: private memory + zero redraws over 5s.
     let mut r = match spawn_run(&exe, "bayan-idle-", cfg, &[], &["BAYAN_IDLE_BUSY", "BAYAN_TAP", "BAYAN_TYPE"], &["--", "cmd.exe", "/d", "/q"]) {
         Ok(r) => r,
@@ -365,7 +370,11 @@ pub fn idle(args: &[String]) -> i32 {
     stop(&mut r);
     if let Err(e) = res { eprintln!("::error::ten tabs: {e}"); return 2; }
 
-    // 16 MB cat through the real ConPTY path: seconds to last frame, peak private.
+    large_cat(&exe, &mut emit)
+}
+
+/// 16 MB cat through the real ConPTY path: seconds to last frame, peak private.
+fn large_cat(exe: &Path, emit: &mut dyn FnMut(String)) -> i32 {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let catroot = std::env::temp_dir().join(format!("bayan-idle-cat-{nanos:x}"));
     let _ = fs::create_dir_all(&catroot);
@@ -379,7 +388,7 @@ pub fn idle(args: &[String]) -> i32 {
     }
     let cfg_cat = "{\"cursor_blink\":false,\"scrollbar\":{\"autohide\":false}}";
     let type_cmd = format!("type \"{}\" & exit\r", file.display());
-    let mut r = match spawn_run(&exe, "bayan-idle-catrun-", cfg_cat, &[("BAYAN_TYPE", &type_cmd)], &["BAYAN_IDLE_BUSY", "BAYAN_TAP", "BAYAN_TABS"], &["-p", "Command Prompt"]) {
+    let mut r = match spawn_run(exe, "bayan-idle-catrun-", cfg_cat, &[("BAYAN_TYPE", &type_cmd)], &["BAYAN_IDLE_BUSY", "BAYAN_TAP", "BAYAN_TABS"], &["-p", "Command Prompt"]) {
         Ok(r) => r,
         Err(e) => { eprintln!("::error::{e}"); return 2; }
     };
@@ -424,6 +433,13 @@ pub fn idle(args: &[String]) -> i32 {
             return Err("large cat: private memory rose too little; the file's output did not arrive".into());
         }
         emit(format!("PROBE cat mb=16 seconds={seconds:.2} peak_private={} MB", mb(peak)));
+        // Running totals from the profile log: which side the time was on.
+        let text = fs::read_to_string(&r.log).unwrap_or_default();
+        for kind in [" graphics: ", " reader reads=", " ui redraws="] {
+            if let Some(line) = text.lines().rfind(|l| l.contains(kind)) {
+                println!("  {}", line.trim());
+            }
+        }
         Ok(())
     })();
     stop(&mut r);

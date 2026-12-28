@@ -226,3 +226,31 @@ next hosted run says which side the time is on.
 
 Subcommands: `perf-gate latency`, `perf-gate idle` (tools/perf-gate).
 `scripts/measure-latency.ps1` stays the local SendInput tool.
+
+### 2026-12-27: a painter for machines with no GPU
+
+The hosted runner has no GPU, so these figures are what `src/paint.rs`
+replaced. Old (7b51ebf) and new builds ran by turns inside one job, on three
+kinds of runner, because the same code differs by 2x between them.
+
+| Probe | Old | New | Baseline now |
+|---|---|---|---|
+| key->frame p50, runners where presenting is slow | 109 to 158 ms | 1.2 to 1.8 ms | |
+| key->frame p50, runners where it is fast | 1.3 to 1.6 ms | 1.4 to 1.9 ms | |
+| key->frame p95 | | 1.9 ms | 10 ms |
+| idle private | 291 MB | 114.7 MB | 114.7 MB |
+| ten tabs private | 314 MB | 137.5 MB | 137.5 MB |
+| 16 MB cat, EPYC 9V74 | 35.0, 36.2 s | 14.8, 15.0 s | |
+| 16 MB cat, EPYC 7763 | 51.4, 57.7 s | 24.9, 24.8 s | 25.1 s |
+| 16 MB cat, fast-present runner | 36.9, 33.1 s | 19.2, 21.1 s | |
+| cat peak private | 412 to 585 MB | 260 to 399 MB | 398.7 MB |
+
+The new key->frame rows were read before the painter, when WARP redrew only
+the changed rows; the gate's run after it read p50 1.4 and p95 1.9. The time
+ends at the submit, not at the monitor. The p95 baseline is
+10 ms rather than 1.9 because the 100% band around 1.9 is thinner than one
+scheduling hiccup; above 20 ms still catches a return to WARP. The cat
+baselines are the slowest runner's.
+
+The first cat of a job is not comparable: the window is covered, the old build
+presented 2 to 8 frames in all, and it took 12 to 35 s.

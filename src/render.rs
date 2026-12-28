@@ -657,13 +657,42 @@ struct GlyphEntry {
     is_color: bool,
 }
 
+/// Pixels of one atlas page: `x0..x1`, `y0..y1`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AtlasRect {
+    pub x0: u32,
+    pub y0: u32,
+    pub x1: u32,
+    pub y1: u32,
+}
+
+impl AtlasRect {
+    const PAGE: Self = Self {
+        x0: 0,
+        y0: 0,
+        x1: ATLAS_SIZE,
+        y1: ATLAS_SIZE,
+    };
+
+    fn union(self, other: Self) -> Self {
+        Self {
+            x0: self.x0.min(other.x0),
+            y0: self.y0.min(other.y0),
+            x1: self.x1.max(other.x1),
+            y1: self.y1.max(other.y1),
+        }
+    }
+}
+
 /// CPU-side glyph atlas: a stack of shelf-packed RGBA pages that GROWS a new
 /// page when the current one fills, instead of wiping everything (M10's
 /// reset-loses-all became a visible flash with big fonts + emoji + Arabic).
 pub struct Atlas {
     pub pages: Vec<Vec<u8>>,
-    /// One bit per CPU page, cleared only after the GPU sync.
-    dirty_pages: Vec<bool>,
+    /// The part of each CPU page the GPU has not seen, cleared only after the
+    /// GPU sync. A page is 16 MB and a glyph is a few hundred bytes, so a new
+    /// letter must not send the page.
+    dirty: Vec<Option<AtlasRect>>,
     /// bumps on the wholesale reset at MAX_PAGES — one healing redraw
     pub generation: u32,
     map: std::collections::HashMap<cosmic_text::CacheKey, Option<GlyphEntry>>,
@@ -674,21 +703,31 @@ pub struct Atlas {
 }
 
 impl Atlas {
-    /// Pages to sync. Recreating the GPU texture also needs the clean pages.
-    pub fn uploads(&self, recreated: bool) -> impl Iterator<Item = (u32, &[u8])> {
-        self.pages.iter().enumerate().filter_map(move |(i, page)| {
-            (recreated || self.dirty_pages[i]).then_some((i as u32, page.as_slice()))
-        })
+    /// What to sync, page by page. Recreating the GPU texture also needs the
+    /// clean pages, and every page whole.
+    pub fn uploads(&self, recreated: bool) -> impl Iterator<Item = (u32, &[u8], AtlasRect)> {
+        self.pages
+            .iter()
+            .zip(&self.dirty)
+            .enumerate()
+            .filter_map(move |(i, (page, dirty))| {
+                let rect = if recreated {
+                    Some(AtlasRect::PAGE)
+                } else {
+                    *dirty
+                };
+                rect.map(|rect| (i as u32, page.as_slice(), rect))
+            })
     }
 
     pub fn uploaded(&mut self) {
-        self.dirty_pages.fill(false);
+        self.dirty.fill(None);
     }
 
     fn new() -> Self {
         let mut a = Atlas {
             pages: vec![vec![0; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize]],
-            dirty_pages: vec![true],
+            dirty: vec![None],
             generation: 0,
             map: std::collections::HashMap::new(),
             cur: 0,
@@ -708,6 +747,18 @@ impl Atlas {
                 self.pages[0][i..i + 4].copy_from_slice(&[255; 4]);
             }
         }
+        self.mark_dirty(0, 0, 0, 3, 3);
+    }
+
+    fn mark_dirty(&mut self, page: u32, x: u32, y: u32, w: u32, h: u32) {
+        let rect = AtlasRect {
+            x0: x,
+            y0: y,
+            x1: x + w,
+            y1: y + h,
+        };
+        let dirty = &mut self.dirty[page as usize];
+        *dirty = Some(dirty.map_or(rect, |before| before.union(rect)));
     }
 
     /// Reserve a w×h slot, opening a new page (or resetting at the cap).
@@ -733,14 +784,14 @@ impl Atlas {
             } else if (self.pages.len() as u32) < MAX_PAGES {
                 self.pages
                     .push(vec![0; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize]);
-                self.dirty_pages.push(true);
+                self.dirty.push(None);
                 self.cur = self.pages.len() as u32 - 1;
             } else {
                 self.map.clear();
                 for p in &mut self.pages {
                     p.fill(0);
                 }
-                self.dirty_pages.fill(true);
+                self.dirty.fill(Some(AtlasRect::PAGE));
                 self.cur = 0;
                 self.write_white_texel();
                 self.generation = self.generation.wrapping_add(1);
@@ -755,7 +806,7 @@ impl Atlas {
         let pos = (self.cur, self.shelf_x, self.shelf_y);
         self.shelf_x += w + pad;
         self.shelf_h = self.shelf_h.max(h);
-        self.dirty_pages[self.cur as usize] = true;
+        self.mark_dirty(pos.0, pos.1, pos.2, w, h);
         Some(pos)
     }
 
@@ -14712,17 +14763,37 @@ mod cache_tests {
         atlas.uploaded();
         assert_eq!(atlas.uploads(false).count(), 0);
         atlas.alloc(8, 8).unwrap();
-        let dirty: Vec<_> = atlas.uploads(false).map(|(page, _)| page).collect();
+        let dirty: Vec<_> = atlas.uploads(false).map(|(page, _, _)| page).collect();
         assert_eq!(dirty, vec![1], "a glyph on page 1 must not upload page 0");
-        let all: Vec<_> = atlas.uploads(true).map(|(page, _)| page).collect();
+        let all: Vec<_> = atlas.uploads(true).map(|(page, _, _)| page).collect();
         assert_eq!(all, vec![0, 1], "a new GPU texture needs every page");
+        assert!(atlas
+            .uploads(true)
+            .all(|(_, _, rect)| rect == AtlasRect::PAGE));
+    }
+
+    #[test]
+    fn a_new_glyph_uploads_its_own_pixels_and_not_the_page() {
+        let mut atlas = Atlas::new();
+        let sent = |atlas: &Atlas| atlas.uploads(false).map(|(_, _, r)| r).collect::<Vec<_>>();
+        let at = |x0, y0, x1, y1| AtlasRect { x0, y0, x1, y1 };
+        // a fresh texture is zeroed by the GPU, so only the white texel goes
+        assert_eq!(sent(&atlas), vec![at(0, 0, 3, 3)]);
+        atlas.uploaded();
+        let (_, ax, ay) = atlas.alloc(10, 20).unwrap();
+        assert_eq!(sent(&atlas), vec![at(ax, ay, ax + 10, ay + 20)]);
+        // two glyphs before the next frame: one rectangle over both
+        let (_, bx, by) = atlas.alloc(12, 30).unwrap();
+        assert_eq!(sent(&atlas), vec![at(ax, ay, bx + 12, by + 30)]);
+        atlas.uploaded();
+        assert!(sent(&atlas).is_empty());
     }
 
     #[test]
     fn atlas_reset_keeps_the_solid_rect_texel_out_of_glyph_slots() {
         let mut atlas = Atlas::new();
         atlas.pages.resize_with(MAX_PAGES as usize, Vec::new);
-        atlas.dirty_pages.resize(MAX_PAGES as usize, false);
+        atlas.dirty.resize(MAX_PAGES as usize, None);
         atlas.cur = MAX_PAGES - 1;
         atlas.shelf_y = ATLAS_SIZE;
         let (layer, x, y) = atlas.alloc(8, 8).unwrap();
@@ -14745,7 +14816,7 @@ mod cache_tests {
     fn atlas_reuses_every_page_after_a_reset_and_rechecks_large_slots() {
         let mut atlas = Atlas::new();
         atlas.pages.resize_with(MAX_PAGES as usize, Vec::new);
-        atlas.dirty_pages.resize(MAX_PAGES as usize, false);
+        atlas.dirty.resize(MAX_PAGES as usize, None);
         atlas.cur = MAX_PAGES - 1;
         atlas.shelf_y = ATLAS_SIZE;
         let slot = atlas.alloc(ATLAS_SIZE - 1, ATLAS_SIZE - 1).unwrap();

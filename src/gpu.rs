@@ -3,7 +3,11 @@
 //! cursor, tab bar — is a quad; solid quads sample the atlas's white texel.
 //! Draw order in the vertex buffer is the painter's order the CPU renderer
 //! already used, so translucent overlays blend identically.
+//!
+//! With no GPU behind the adapter, [`crate::paint`] draws the same quads and
+//! wgpu only puts the picture on screen.
 
+use crate::paint::Texels;
 use crate::render::{Atlas, ATLAS_SIZE};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -77,6 +81,19 @@ pub struct Gpu {
     /// backdrop. The clear is transparent and only pane content carries the
     /// user's opacity; chrome stays opaque.
     transparent: bool,
+    /// How long the last `render` waited for a buffer to draw into.
+    pub waited: std::time::Duration,
+    painter: Painter,
+}
+
+/// Who turns the quads into pixels.
+enum Painter {
+    Shader(Box<Shader>),
+    Processor(Picture),
+}
+
+/// The GPU path: one pipeline, the atlas as a texture, one draw call.
+struct Shader {
     pipeline: wgpu::RenderPipeline,
     bind_group: wgpu::BindGroup,
     bgl: wgpu::BindGroupLayout,
@@ -90,7 +107,28 @@ pub struct Gpu {
     /// frame's panes no longer hold that image; one scrolled out of view
     /// arrives with no verts and keeps its texture.
     images: HashMap<u64, CachedImage>,
+    /// The frame's quads. Kept between frames and only ever grown, so a frame
+    /// does not allocate GPU memory.
+    vbuf: wgpu::Buffer,
 }
+
+/// The path for an adapter that itself runs on the processor (WARP), which
+/// takes 50 times longer over a screen of text than [`crate::paint`] does.
+/// The device then only shows the picture: no shader, no atlas texture.
+///
+/// The swapchain's buffers do not keep the last frame, so the picture lives
+/// in a texture of our own. The rows that changed are painted and sent to it,
+/// and the whole of it is copied to the window.
+struct Picture {
+    canvas: crate::paint::Canvas,
+    texture: wgpu::Texture,
+    bands: crate::damage::Bands,
+    /// What else a pixel depends on. A change redraws the window.
+    backdrop: Option<((u8, u8, u8), u8)>,
+}
+
+/// Room for the quads of an ordinary window, so most never grow the buffer.
+const VBUF_START: u64 = 512 * 1024;
 
 struct CachedImage {
     _texture: wgpu::Texture,
@@ -199,6 +237,10 @@ impl Gpu {
         // wgpu 30 dropped the trace-path argument
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("bayan"),
+            // The default reserves 128 MB blocks for games that stream
+            // textures. A glyph page and one vertex buffer do not need them,
+            // and on integrated graphics and WARP they are the PC's own RAM.
+            memory_hints: wgpu::MemoryHints::MemoryUsage,
             ..Default::default()
         }))
         .map_err(|e| format!("request_device: {e}"))?;
@@ -213,8 +255,21 @@ impl Gpu {
             .copied()
             .find(|f| !f.is_srgb())
             .unwrap_or(caps.formats[0]);
+        let info = adapter.get_info();
+        crate::prof::mark(&format!(
+            "graphics: {:?} {:?} {}",
+            info.backend, info.device_type, info.name
+        ));
+        let by_cpu = info.device_type == wgpu::DeviceType::Cpu
+            && caps.usages.contains(wgpu::TextureUsages::COPY_DST)
+            && Picture::holds(format)
+            && crate::dev_hook("BAYAN_SHADER").is_none();
         let config = wgpu::SurfaceConfiguration {
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            usage: if by_cpu {
+                wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_DST
+            } else {
+                wgpu::TextureUsages::RENDER_ATTACHMENT
+            },
             format,
             // wgpu 30 made the color space explicit. Its Default variant is
             // documented as reproducing wgpu's historical behavior (Srgb for
@@ -241,9 +296,230 @@ impl Gpu {
         };
         surface.configure(&device, &config);
 
+        let painter = if by_cpu {
+            Painter::Processor(Picture::new(&device, &config))
+        } else {
+            Painter::Shader(Box::new(Shader::new(&device, format, info.backend)))
+        };
+        Ok(Self {
+            surface,
+            device,
+            queue,
+            config,
+            transparent,
+            waited: Default::default(),
+            painter,
+        })
+    }
+
+    /// The next frame is drawn whole. For a frame whose quads pointed at
+    /// atlas slots that have been given away since.
+    pub fn redraw_whole(&mut self) {
+        if let Painter::Processor(picture) = &mut self.painter {
+            picture.bands.invalidate();
+        }
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) -> bool {
+        if width == 0 || height == 0 || (width, height) == (self.config.width, self.config.height) {
+            return false;
+        }
+        self.config.width = width;
+        self.config.height = height;
+        self.surface.configure(&self.device, &self.config);
+        if let Painter::Processor(picture) = &mut self.painter {
+            *picture = Picture::new(&self.device, &self.config);
+        }
+        true
+    }
+
+    /// Sync changed CPU atlas pages. Return whether sampled pixels changed,
+    /// so identical quad geometry cannot hide an atlas update.
+    pub fn upload_atlas(&mut self, atlas: &mut Atlas) -> bool {
+        let changed = match &mut self.painter {
+            Painter::Shader(shader) => shader.upload_atlas(&self.device, &self.queue, atlas),
+            // painted straight from the pages
+            Painter::Processor(_) => atlas.uploads(false).next().is_some(),
+        };
+        atlas.uploaded();
+        changed
+    }
+
+    /// Render one frame of quads (painter's order). Images are drawn first,
+    /// so cell text and the cursor stay on top. BG is the clear color, and
+    /// `pages` the atlas the quads point into.
+    pub fn render(
+        &mut self,
+        verts: &[Vertex],
+        images: &[ImageQuad<'_>],
+        pages: &[Vec<u8>],
+        bg: (u8, u8, u8),
+        content_alpha: u8,
+    ) -> bool {
+        // wgpu 30 replaced Result<SurfaceTexture, SurfaceError> with an enum.
+        // Suboptimal still carries a usable texture — render it rather than
+        // dropping the frame, or a resize would blink.
+        use wgpu::CurrentSurfaceTexture as Cst;
+        let waited = crate::prof::span(2);
+        let wait_from = std::time::Instant::now();
+        let frame = match self.surface.get_current_texture() {
+            Cst::Success(f) | Cst::Suboptimal(f) => f,
+            Cst::Outdated | Cst::Lost => {
+                self.surface.configure(&self.device, &self.config);
+                match self.surface.get_current_texture() {
+                    Cst::Success(f) | Cst::Suboptimal(f) => f,
+                    _ => return false,
+                }
+            }
+            // Timeout, Occluded (window hidden), Validation: skip this frame.
+            _ => return false,
+        };
+        drop(waited);
+        self.waited = wait_from.elapsed();
+        // UI/UX 2a: on a composition window the background IS the content
+        // tint (premultiplied), below inline images; the opaque complement
+        // verts cover chrome/margins.
+        let alpha = if self.transparent { content_alpha } else { 255 };
+        let commands = match &mut self.painter {
+            Painter::Shader(shader) => shader.render(
+                &self.device,
+                &self.queue,
+                &frame.texture,
+                verts,
+                images,
+                (bg, alpha),
+            ),
+            Painter::Processor(picture) => picture.render(
+                &self.device,
+                &self.queue,
+                &frame.texture,
+                verts,
+                images,
+                pages,
+                (bg, alpha),
+            ),
+        };
+        self.queue.submit([commands]);
+        // wgpu 30 moved present() from SurfaceTexture onto Queue
+        self.queue.present(frame);
+        true
+    }
+}
+
+/// The window's background, premultiplied.
+fn background(((r, g, b), alpha): ((u8, u8, u8), u8)) -> [f64; 4] {
+    let a = f64::from(alpha) / 255.0;
+    let c = |c: u8| f64::from(c) / 255.0 * a;
+    [c(r), c(g), c(b), a]
+}
+
+impl Picture {
+    /// Can [`crate::paint`] write this format? It needs four 8-bit channels.
+    fn holds(format: wgpu::TextureFormat) -> bool {
+        matches!(
+            format,
+            wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Rgba8Unorm
+        )
+    }
+
+    fn new(device: &wgpu::Device, config: &wgpu::SurfaceConfiguration) -> Self {
+        Self {
+            canvas: crate::paint::Canvas::new(
+                config.width,
+                config.height,
+                config.format == wgpu::TextureFormat::Bgra8Unorm,
+            ),
+            texture: Self::make_texture(device, config),
+            bands: Default::default(),
+            backdrop: None,
+        }
+    }
+
+    fn make_texture(device: &wgpu::Device, config: &wgpu::SurfaceConfiguration) -> wgpu::Texture {
+        device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("window picture"),
+            size: wgpu::Extent3d {
+                width: config.width,
+                height: config.height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: config.format,
+            usage: wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn render(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        target: &wgpu::Texture,
+        verts: &[Vertex],
+        images: &[ImageQuad<'_>],
+        pages: &[Vec<u8>],
+        bg: ((u8, u8, u8), u8),
+    ) -> wgpu::CommandBuffer {
+        // Inline images are not in `verts`, so a frame with one is drawn whole,
+        // and so is the frame after the last of them.
+        let backdrop = images.is_empty().then_some(bg);
+        if backdrop.is_none() || self.backdrop != backdrop {
+            self.bands.invalidate();
+        }
+        self.backdrop = backdrop;
+        let size = self.texture.size();
+        for run in self.bands.changed(verts, size.width, size.height) {
+            self.canvas.clear(run, background(bg).map(|c| c as f32));
+            for img in images {
+                self.canvas.paint(img.verts, run, |_| {
+                    Some(Texels {
+                        width: img.width,
+                        height: img.height,
+                        rgba: img.rgba,
+                    })
+                });
+            }
+            self.canvas.paint(verts, run, |page| {
+                Some(Texels {
+                    width: ATLAS_SIZE,
+                    height: ATLAS_SIZE,
+                    rgba: pages.get(page as usize)?,
+                })
+            });
+            let (top, rows) = run;
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &self.texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: 0, y: top, z: 0 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                self.canvas.rows(top, rows),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(size.width * 4),
+                    rows_per_image: Some(rows),
+                },
+                wgpu::Extent3d {
+                    width: size.width,
+                    height: rows,
+                    depth_or_array_layers: 1,
+                },
+            );
+        }
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_texture(self.texture.as_image_copy(), target.as_image_copy(), size);
+        encoder.finish()
+    }
+}
+
+impl Shader {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat, backend: wgpu::Backend) -> Self {
         let layers = 1u32;
-        let backend = adapter.get_info().backend;
-        let atlas_tex = Self::make_atlas(&device, array_layers(backend, layers));
+        let atlas_tex = Self::make_atlas(device, array_layers(backend, layers));
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Nearest,
             min_filter: wgpu::FilterMode::Nearest,
@@ -287,7 +563,7 @@ impl Gpu {
                 },
             ],
         });
-        let bind_group = Self::bind_group(&device, &bgl, &globals_buf, &atlas_tex, &sampler);
+        let bind_group = Self::bind_group(device, &bgl, &globals_buf, &atlas_tex, &sampler);
 
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("bayan quad shader"),
@@ -331,13 +607,8 @@ impl Gpu {
             multiview_mask: None,
             cache: None,
         });
-
-        Ok(Self {
-            surface,
-            device,
-            queue,
-            config,
-            transparent,
+        let vbuf = Self::make_vbuf(device, VBUF_START);
+        Self {
             pipeline,
             bind_group,
             bgl,
@@ -347,6 +618,16 @@ impl Gpu {
             layers,
             backend,
             images: HashMap::new(),
+            vbuf,
+        }
+    }
+
+    fn make_vbuf(device: &wgpu::Device, size: u64) -> wgpu::Buffer {
+        device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("frame quads"),
+            size,
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
         })
     }
 
@@ -398,28 +679,17 @@ impl Gpu {
         })
     }
 
-    pub fn resize(&mut self, width: u32, height: u32) -> bool {
-        if width == 0 || height == 0 || (width, height) == (self.config.width, self.config.height) {
-            return false;
-        }
-        self.config.width = width;
-        self.config.height = height;
-        self.surface.configure(&self.device, &self.config);
-        true
-    }
-
-    /// Sync changed CPU atlas pages; a clean page is copied only when growth
+    /// Copy changed atlas pages; a clean page is copied only when growth
     /// recreated the texture array. Return whether sampled pixels changed,
-    /// so identical quad geometry cannot hide an atlas update. 2048² RGBA
-    /// has a bytes_per_row already 256-aligned.
-    pub fn upload_atlas(&mut self, atlas: &mut Atlas) -> bool {
+    /// so identical quad geometry cannot hide an atlas update.
+    fn upload_atlas(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, atlas: &Atlas) -> bool {
         let n = atlas.pages.len() as u32;
         let recreated = n != self.layers;
         if recreated {
-            self.atlas_tex = Self::make_atlas(&self.device, array_layers(self.backend, n));
+            self.atlas_tex = Self::make_atlas(device, array_layers(self.backend, n));
             self.layers = n;
             self.bind_group = Self::bind_group(
-                &self.device,
+                device,
                 &self.bgl,
                 &self.globals_buf,
                 &self.atlas_tex,
@@ -427,40 +697,44 @@ impl Gpu {
             );
         }
         let mut changed = false;
-        for (layer, page) in atlas.uploads(recreated) {
+        for (layer, page, rect) in atlas.uploads(recreated) {
             changed = true;
-            self.queue.write_texture(
+            queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &self.atlas_tex,
                     mip_level: 0,
                     origin: wgpu::Origin3d {
-                        x: 0,
-                        y: 0,
+                        x: rect.x0,
+                        y: rect.y0,
                         z: layer,
                     },
                     aspect: wgpu::TextureAspect::All,
                 },
                 page,
                 wgpu::TexelCopyBufferLayout {
-                    offset: 0,
+                    offset: u64::from((rect.y0 * ATLAS_SIZE + rect.x0) * 4),
                     bytes_per_row: Some(ATLAS_SIZE * 4),
                     rows_per_image: Some(ATLAS_SIZE),
                 },
                 wgpu::Extent3d {
-                    width: ATLAS_SIZE,
-                    height: ATLAS_SIZE,
+                    width: rect.x1 - rect.x0,
+                    height: rect.y1 - rect.y0,
                     depth_or_array_layers: 1,
                 },
             );
         }
-        atlas.uploaded();
         changed
     }
 
     /// Upload any image the cache does not have yet, and drop the rest.
     /// A bad buffer (wrong length, zero size) is skipped rather than
     /// submitted: a corrupt placement must not fail the frame.
-    fn sync_images(&mut self, images: &[ImageQuad<'_>]) {
+    fn sync_images(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        images: &[ImageQuad<'_>],
+    ) {
         let live: Vec<u64> = images.iter().map(|img| img.cookie).collect();
         self.images.retain(|cookie, _| live.contains(cookie));
         for img in images {
@@ -477,15 +751,20 @@ impl Gpu {
             if img.rgba.len() != pixels {
                 continue;
             }
-            let Some(cached) = self.upload_image(img) else {
+            let Some(cached) = self.upload_image(device, queue, img) else {
                 continue;
             };
             self.images.insert(img.cookie, cached);
         }
     }
 
-    fn upload_image(&self, img: &ImageQuad<'_>) -> Option<CachedImage> {
-        let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+    fn upload_image(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        img: &ImageQuad<'_>,
+    ) -> Option<CachedImage> {
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("inline image"),
             size: wgpu::Extent3d {
                 width: img.width,
@@ -511,7 +790,7 @@ impl Gpu {
             padded = pad_rows(img.rgba, img.width, img.height, bpr);
             &padded
         };
-        self.queue.write_texture(
+        queue.write_texture(
             wgpu::TexelCopyTextureInfo {
                 texture: &texture,
                 mip_level: 0,
@@ -531,7 +810,7 @@ impl Gpu {
             },
         );
         let bind = Self::bind_group(
-            &self.device,
+            device,
             &self.bgl,
             &self.globals_buf,
             &texture,
@@ -543,63 +822,45 @@ impl Gpu {
         })
     }
 
-    /// Render one frame of quads (painter's order). Images are drawn first,
-    /// with the same pipeline, so cell text and the cursor stay on top.
-    /// BG is the clear color.
-    pub fn render(
+    fn render(
         &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        target: &wgpu::Texture,
         verts: &[Vertex],
         images: &[ImageQuad<'_>],
-        bg: (u8, u8, u8),
-        content_alpha: u8,
-    ) -> bool {
+        bg: ((u8, u8, u8), u8),
+    ) -> wgpu::CommandBuffer {
         use wgpu::util::DeviceExt;
-        // wgpu 30 replaced Result<SurfaceTexture, SurfaceError> with an enum.
-        // Suboptimal still carries a usable texture — render it rather than
-        // dropping the frame, or a resize would blink.
-        use wgpu::CurrentSurfaceTexture as Cst;
-        let frame = match self.surface.get_current_texture() {
-            Cst::Success(f) | Cst::Suboptimal(f) => f,
-            Cst::Outdated | Cst::Lost => {
-                self.surface.configure(&self.device, &self.config);
-                match self.surface.get_current_texture() {
-                    Cst::Success(f) | Cst::Suboptimal(f) => f,
-                    _ => return false,
-                }
-            }
-            // Timeout, Occluded (window hidden), Validation: skip this frame.
-            _ => return false,
-        };
-        let view = frame.texture.create_view(&Default::default());
         let globals = Globals {
-            screen: [self.config.width as f32, self.config.height as f32],
+            screen: [target.width() as f32, target.height() as f32],
             _pad: [0.0; 2],
         };
-        self.queue
-            .write_buffer(&self.globals_buf, 0, bytemuck::bytes_of(&globals));
-        self.sync_images(images);
+        queue.write_buffer(&self.globals_buf, 0, bytemuck::bytes_of(&globals));
+        self.sync_images(device, queue, images);
         let image_bufs: Vec<(u64, wgpu::Buffer, u32)> = images
             .iter()
             .filter(|img| !img.verts.is_empty() && self.images.contains_key(&img.cookie))
             .map(|img| {
-                let buf = self
-                    .device
-                    .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                        label: Some("image quad"),
-                        contents: bytemuck::cast_slice(img.verts),
-                        usage: wgpu::BufferUsages::VERTEX,
-                    });
+                let buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("image quad"),
+                    contents: bytemuck::cast_slice(img.verts),
+                    usage: wgpu::BufferUsages::VERTEX,
+                });
                 (img.cookie, buf, img.verts.len() as u32)
             })
             .collect();
-        let vbuf = self
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("frame quads"),
-                contents: bytemuck::cast_slice(verts),
-                usage: wgpu::BufferUsages::VERTEX,
-            });
-        let mut encoder = self.device.create_command_encoder(&Default::default());
+        let quads: &[u8] = bytemuck::cast_slice(verts);
+        let wanted = quads.len() as u64;
+        if wanted > self.vbuf.size() {
+            self.vbuf = Self::make_vbuf(device, wanted.next_power_of_two());
+        }
+        if !quads.is_empty() {
+            queue.write_buffer(&self.vbuf, 0, quads);
+        }
+        let [r, g, b, a] = background(bg);
+        let view = target.create_view(&Default::default());
+        let mut encoder = device.create_command_encoder(&Default::default());
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("bayan frame"),
@@ -609,25 +870,7 @@ impl Gpu {
                     // 2D surface texture: no 3D/array slice to select
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        // UI/UX 2a: on a composition window the clear IS the
-                        // content tint (premultiplied), below inline images;
-                        // the opaque complement verts cover chrome/margins.
-                        load: wgpu::LoadOp::Clear(if self.transparent {
-                            let a = content_alpha as f64 / 255.0;
-                            wgpu::Color {
-                                r: bg.0 as f64 / 255.0 * a,
-                                g: bg.1 as f64 / 255.0 * a,
-                                b: bg.2 as f64 / 255.0 * a,
-                                a,
-                            }
-                        } else {
-                            wgpu::Color {
-                                r: bg.0 as f64 / 255.0,
-                                g: bg.1 as f64 / 255.0,
-                                b: bg.2 as f64 / 255.0,
-                                a: 1.0,
-                            }
-                        }),
+                        load: wgpu::LoadOp::Clear(wgpu::Color { r, g, b, a }),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -647,14 +890,11 @@ impl Gpu {
             }
             if !verts.is_empty() {
                 pass.set_bind_group(0, &self.bind_group, &[]);
-                pass.set_vertex_buffer(0, vbuf.slice(..));
+                pass.set_vertex_buffer(0, self.vbuf.slice(..wanted));
                 pass.draw(0..verts.len() as u32, 0..1);
             }
         }
-        self.queue.submit([encoder.finish()]);
-        // wgpu 30 moved present() from SurfaceTexture onto Queue
-        self.queue.present(frame);
-        true
+        encoder.finish()
     }
 }
 
@@ -724,5 +964,178 @@ mod backend_tests {
         assert!(opengl_wins(Some(Cpu), Other));
         // software either way: stay on DX12
         assert!(!opengl_wins(Some(Cpu), Cpu));
+    }
+
+    /// The same frame through both painters: the shader on Windows' software
+    /// adapter, and [`crate::paint`]. `None` where there is no such adapter.
+    #[cfg(windows)]
+    fn both_painters() -> Option<(Vec<u8>, Vec<u8>)> {
+        use super::*;
+        let (width, height) = (256u32, 96u32);
+        let format = wgpu::TextureFormat::Bgra8Unorm;
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::DX12,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            force_fallback_adapter: true,
+            ..Default::default()
+        }))
+        .ok()?;
+        let (device, queue) =
+            pollster::block_on(adapter.request_device(&Default::default())).ok()?;
+
+        // a page of uneven texels, so a wrong pick or a wrong blend shows
+        let page: Vec<u8> = (0..ATLAS_SIZE * ATLAS_SIZE)
+            .flat_map(|i| {
+                let n = i.wrapping_mul(2_654_435_761) >> 8;
+                [n as u8, (n >> 8) as u8, 255, (n >> 16) as u8]
+            })
+            .collect();
+        let picture: Vec<u8> = (0..64 * 4u32).map(|i| (i * 37) as u8 | 1).collect();
+        let quad = |[x0, y0, x1, y1]: [f32; 4], [u0, v0, u1, v1]: [f32; 4], color| {
+            let v = |x, y, u, v| Vertex {
+                pos: [x, y],
+                uv: [u, v],
+                layer: 0.0,
+                color,
+            };
+            let (a, b) = (v(x0, y0, u0, v0), v(x1, y0, u1, v0));
+            let (c, d) = (v(x0, y1, u0, v1), v(x1, y1, u1, v1));
+            [a, b, c, b, d, c]
+        };
+        let size = ATLAS_SIZE as f32;
+        let mut verts = Vec::new();
+        for i in 0..40u32 {
+            // letters texel for pixel, some cut by an edge, each in its colour
+            let (x, y) = ((i % 10) as f32 * 25.0, (i / 10) as f32 * 24.0);
+            let (u, v) = (100.0 + i as f32 * 31.0, 300.0 + i as f32 * 17.0);
+            let (w, h) = (9.0 + (i % 5) as f32, 20.0);
+            let uv = [u / size, v / size, (u + w) / size, (v + h) / size];
+            let shade = i as f32 / 40.0;
+            let color = [shade, 1.0 - shade, 0.5, 1.0 - shade / 2.0];
+            verts.extend(quad([x, y, x + w, y + h], uv, color));
+        }
+        let white = [u8::MAX; 4];
+        let mut page = page;
+        for y in 0..3 {
+            for x in 0..3 {
+                let at = (y * ATLAS_SIZE as usize + x) * 4;
+                page[at..at + 4].copy_from_slice(&white);
+            }
+        }
+        let one = 1.0 / size;
+        verts.extend(quad(
+            [5.0, 5.0, 90.0, 70.0],
+            [one; 4],
+            [0.2, 0.6, 0.9, 0.35],
+        ));
+        verts.extend(quad(
+            [200.0, 40.0, 300.0, 90.0],
+            [one; 4],
+            [0.9, 0.1, 0.3, 1.0],
+        ));
+        let image_verts = quad(
+            [100.0, 10.0, 175.3, 61.7],
+            [0.0, 0.0, 1.0, 1.0],
+            [1.0, 1.0, 1.0, 1.0],
+        );
+        let image = ImageQuad {
+            cookie: 1,
+            width: 8,
+            height: 8,
+            rgba: &picture,
+            verts: &image_verts,
+        };
+        let backdrop = ((30, 40, 50), 200);
+
+        let target = device.create_texture(&wgpu::TextureDescriptor {
+            label: None,
+            size: wgpu::Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let mut shader = Shader::new(&device, format, wgpu::Backend::Dx12);
+        queue.write_texture(
+            shader.atlas_tex.as_image_copy(),
+            &page,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(ATLAS_SIZE * 4),
+                rows_per_image: None,
+            },
+            shader.atlas_tex.size(),
+        );
+        let images = [image];
+        let frame = shader.render(&device, &queue, &target, &verts, &images, backdrop);
+        let back = device.create_buffer(&wgpu::BufferDescriptor {
+            label: None,
+            size: u64::from(width * height * 4),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            target.as_image_copy(),
+            wgpu::TexelCopyBufferInfo {
+                buffer: &back,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(width * 4),
+                    rows_per_image: None,
+                },
+            },
+            target.size(),
+        );
+        queue.submit([frame, encoder.finish()]);
+        back.slice(..)
+            .map_async(wgpu::MapMode::Read, |r| r.expect("map"));
+        device.poll(wgpu::PollType::wait_indefinitely()).ok()?;
+        let by_shader = back.slice(..).get_mapped_range().expect("mapped").to_vec();
+
+        let mut canvas = crate::paint::Canvas::new(width, height, true);
+        let whole = (0, height);
+        canvas.clear(whole, background(backdrop).map(|c| c as f32));
+        canvas.paint(&image_verts, whole, |_| {
+            Some(Texels {
+                width: 8,
+                height: 8,
+                rgba: &picture,
+            })
+        });
+        canvas.paint(&verts, whole, |_| {
+            Some(Texels {
+                width: ATLAS_SIZE,
+                height: ATLAS_SIZE,
+                rgba: &page,
+            })
+        });
+        Some((by_shader, canvas.rows(0, height).to_vec()))
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn both_painters_draw_the_same_picture() {
+        let Some((shader, processor)) = both_painters() else {
+            // the runners have one; a test that compares nothing is no test
+            assert!(std::env::var_os("CI").is_none(), "no software adapter");
+            return;
+        };
+        let worst = shader
+            .iter()
+            .zip(&processor)
+            .map(|(a, b)| a.abs_diff(*b))
+            .max();
+        // two roundings (the tint, then the blend) against the shader's one
+        assert!(worst <= Some(2), "a channel differs by {worst:?}");
+        assert!(shader.iter().any(|&c| c != shader[0]), "nothing was drawn");
     }
 }

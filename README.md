@@ -1249,6 +1249,39 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       every tab alike, so rows now start with the tab's number. Not tried: a
       Windows whose display language is not English. The pictures here are the program itself,
       captured under Wine with OpenGL.
+- [x] **Fast without a GPU** — Bayan now fits its drawing to the machine it
+      runs on. GitHub's hosted runners, four cores and no graphics card, stood
+      in for a slow PC; old and new builds took turns inside one job.
+      **Painting.** With no usable GPU, Windows runs our shader on the
+      processor (WARP). Timed alone, WARP needed 110 to 210 ms for one
+      1100x700 screen of text, and still about 70 ms with a shader that read no
+      texture, so the shader was not the thing to tune. `paint.rs` now draws
+      the same quads in plain memory, `damage.rs` finds the rows that changed,
+      and WARP only shows the result. A PC with a GPU keeps the shader. A test
+      draws one frame through both and allows two shades of difference, and CI
+      runs the live pixel proofs through each. **Pace.** `pace.rs` measures
+      what a frame costs and rests that long before drawing more output, so a
+      fast PC never rests and a key's echo never waits. A flood of lines is
+      read in batches and wakes the window on a timer, through a 128 KB pipe
+      instead of 4 KB. **Memory.** wgpu no longer reserves 128 MB blocks, and a
+      new letter uploads its own pixels and not a 16 MB page.
+      **Proven on those runners:** a key to its submitted frame went from
+      109-158 ms to under 2 ms where presenting is slow, and stayed under 2 ms
+      where it was already fast; a 16 MB file went from 33-58 s to 15-25 s;
+      idle private memory from 291 to 115 MB, ten tabs from 314 to 138 MB.
+      **What did not work.** Redrawing only the changed rows, still on WARP,
+      fixed typing and made the 16 MB file about twice as slow, because more
+      full-window frames got through. Waking the window less, resting longer
+      by WARP's own frame time, and another present mode did not fix that;
+      batching the reads won back 12 to 20%.
+      **On a real GPU** (i9-12900KS, RTX 3080 Ti, 144 Hz; medians, the two
+      builds by turns): idle private memory 376 to 212 MB, ten tabs 399 to
+      237 MB, the 16 MB file 6.9 to 6.0 s, a key to its frame 1.1 to 1.0 ms,
+      which is one step of the probe. One frame of English, Arabic and colours
+      had no differing pixel. Starting is unchanged: over 20 pairs the first
+      frame came at 492 and 489 ms. In both builds it follows `gpu ready` by
+      about 145 ms with Firefox in front and by 8 ms with another program
+      there; the cause was not looked for. **Not measured:** a real slow PC.
 
 - [x] **M49** — An icon that follows the language. The tray showed the stock
       Windows application icon, because `toast::init` had asked for that one

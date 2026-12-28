@@ -21,6 +21,7 @@ mod context_menu;
 mod copyclean;
 mod copymode;
 mod ctl;
+mod damage;
 #[cfg(windows)]
 mod dll_search;
 #[cfg(not(windows))]
@@ -66,6 +67,8 @@ mod mouse;
 mod mru;
 mod mux;
 mod osc7;
+mod pace;
+mod paint;
 mod pane_frame;
 mod passlock;
 mod paste;
@@ -198,6 +201,8 @@ struct WakeInputs {
     /// Screen reader. Not a paint, so it still wakes a hidden window.
     reader: Option<Instant>,
     tooltip: Option<Instant>,
+    /// Output waiting for its turn to be drawn ([`pace`]).
+    output: Option<Instant>,
 }
 
 /// The next `ControlFlow` deadline, and whether the busy-dot pulse paints
@@ -228,6 +233,7 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.countdown);
         push(src.trail);
         push(src.tooltip);
+        push(src.output);
     }
     push(src.reader);
     WakePlan { pulse_redraw, wake }
@@ -716,7 +722,8 @@ mod prof {
     }
 
     /// Times a stretch of the UI thread while profiling: `redraw()` as a
-    /// whole (0) and `gpu.render` inside it (1). Summed and marked about
+    /// whole (0), `gpu.render` inside it (1), and the wait for a swapchain
+    /// buffer inside that (2). Summed and marked about
     /// once a second beside the reader's tally.
     pub struct Span(Option<(usize, Instant)>);
 
@@ -728,9 +735,9 @@ mod prof {
         fn drop(&mut self) {
             let Some((kind, at)) = self.0 else { return };
             // When the last mark went out, then (count, time) per kind.
-            type Tally = (Option<Instant>, [(u64, Duration); 2]);
+            type Tally = (Option<Instant>, [(u64, Duration); 3]);
             static TALLY: std::sync::Mutex<Tally> =
-                std::sync::Mutex::new((None, [(0, Duration::ZERO); 2]));
+                std::sync::Mutex::new((None, [(0, Duration::ZERO); 3]));
             let mut t = TALLY
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -740,11 +747,12 @@ mod prof {
             if kind == 0 && since.elapsed() >= Duration::from_secs(1) {
                 let ms = |d: Duration| d.as_secs_f64() * 1000.0;
                 mark(&format!(
-                    "ui redraws={} redraw_ms={:.0} renders={} render_ms={:.0}",
+                    "ui redraws={} redraw_ms={:.0} renders={} render_ms={:.0} buffer_wait_ms={:.0}",
                     t.1[0].0,
                     ms(t.1[0].1),
                     t.1[1].0,
-                    ms(t.1[1].1)
+                    ms(t.1[1].1),
+                    ms(t.1[2].1)
                 ));
                 t.0 = Some(Instant::now());
             }
@@ -3482,6 +3490,8 @@ struct App {
     smooth: std::collections::HashMap<u64, scroll::PaneScroll>,
     /// Last time an easing notch was sampled. None while nothing is pending.
     smooth_at: Option<Instant>,
+    /// What a frame costs here, and the output frame that is waiting.
+    pace: pace::Pacer,
     /// Last alt-screen bit seen per pane, so a transition clears the offset
     /// even when no wheel notch is still easing.
     alt_seen: std::collections::HashMap<u64, bool>,
@@ -3826,6 +3836,7 @@ impl App {
             wheel_accum: 0.0,
             smooth: std::collections::HashMap::new(),
             smooth_at: None,
+            pace: pace::Pacer::default(),
             alt_seen: std::collections::HashMap::new(),
             search: None,
             hints: None,
@@ -11913,6 +11924,9 @@ impl App {
     /// front of that count.
     fn redraw(&mut self) {
         crate::prof::note_redraw();
+        if let Some(gpu) = self.gpu.as_mut() {
+            gpu.waited = Default::default();
+        }
         let _span = crate::prof::span(0);
         // One photograph per pane per frame: the active tab's panes get the
         // full frame (draw, screen reader, scrollbar); every other tab's
@@ -12570,6 +12584,9 @@ impl App {
             // an atlas reset mid-frame leaves earlier quads with stale uvs:
             // one more redraw re-emits everything from the fresh atlas
             heal = renderer.atlas.generation != self.atlas_generation;
+            if heal {
+                gpu.redraw_whole();
+            }
             self.atlas_generation = renderer.atlas.generation;
         }
         // BAYAN_ATLAS_STRESS: shape a big spread of unique glyphs before the
@@ -12625,6 +12642,7 @@ impl App {
             gpu.render(
                 &verts,
                 &quads,
+                self.renderer.as_ref().map_or(&[], |r| &r.atlas.pages),
                 bg,
                 self.renderer.as_ref().map_or(255, |r| r.content_alpha),
             )
@@ -12649,6 +12667,12 @@ impl App {
         self.last_frame.clear();
         self.last_frame.extend_from_slice(frame_key);
         self.last_frame_size = Some(px);
+        if heal {
+            // this frame's early quads were stale; the next one replaces them
+            if let Some(gpu) = self.gpu.as_mut() {
+                gpu.redraw_whole();
+            }
+        }
         self.frame_verts = verts;
         self.frame_sprites = sprites;
         if heal {
@@ -12667,7 +12691,46 @@ impl App {
         }
     }
 
-    /// One PTY read. A live wheel or a touch still inside [`scroll::WHEEL_MS`]
+    /// How often a flooding pane is read: every other frame's worth for the
+    /// tab on screen, and as often as a tab-bar dot needs for the others.
+    fn look_every(&self, id: u64) -> std::time::Duration {
+        let seen = self.shown() && self.pane_on_active_tab(id);
+        std::time::Duration::from_millis(if seen { 8 } else { 50 })
+    }
+
+    /// Read the flooding panes whose time has come, or the pane `id` at once
+    /// because it is about to report something that follows its output. Returns when
+    /// the next is due.
+    fn look_at_floods(&mut self, id: Option<u64>) -> Option<Instant> {
+        let now = Instant::now();
+        let due: Vec<u64> = self
+            .tabs
+            .iter()
+            .flat_map(|t| &t.panes)
+            .filter(|p| match id {
+                Some(id) => p.id == id && p.session.look_again_at().is_some(),
+                None => p.session.look_again_at().is_some_and(|at| now >= at),
+            })
+            .map(|p| p.id)
+            .collect();
+        for id in due {
+            let every = self.look_every(id);
+            let Some((ti, pi)) = self.find_pane(id) else {
+                continue;
+            };
+            if self.tabs[ti].panes[pi].session.look_again(now, every) {
+                self.bump_reader();
+                self.wakeup(id);
+            }
+        }
+        self.tabs
+            .iter()
+            .flat_map(|t| &t.panes)
+            .filter_map(|p| p.session.look_again_at())
+            .min()
+    }
+
+    /// New output on a pane. A live wheel or a touch still inside [`scroll::WHEEL_MS`]
     /// is kept; only a stale fraction at the bottom is dropped.
     fn wakeup(&mut self, id: u64) {
         self.link_cache.invalidate_pane(id);
@@ -12752,7 +12815,13 @@ impl App {
         // the tab bar; this chunk does not.
         let on_screen = self.pane_on_active_tab(id);
         match gate_paint(self.shown(), on_screen) {
-            PaintGate::Redraw => self.request_redraw(),
+            // A frame that costs a lot here is followed by a rest; the
+            // held-back one is drawn from `about_to_wait`.
+            PaintGate::Redraw => {
+                if self.pace.output(Instant::now(), self.last_input) {
+                    self.request_redraw();
+                }
+            }
             PaintGate::Defer => {
                 // The active tab is what the screen reader speaks. Publish
                 // without entering `redraw`, so a hidden window still
@@ -12977,6 +13046,10 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Wakeup(id) => {
+                let every = self.look_every(id);
+                if let Some((ti, pi)) = self.find_pane(id) {
+                    self.tabs[ti].panes[pi].session.look(Instant::now(), every);
+                }
                 self.bump_reader();
                 self.wakeup(id);
             }
@@ -13088,6 +13161,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::CommandFinished(id, ok) => {
+                self.look_at_floods(Some(id));
                 // a long command ended while nobody was looking: flash the
                 // taskbar + the amber tab dot, and (M19) a native toast
                 // when the whole WINDOW is unfocused — a background tab
@@ -13161,6 +13235,10 @@ impl ApplicationHandler<UserEvent> for App {
                     self.restart_blink();
                 }
                 self.renderer = Some(r);
+                if let Some(gpu) = self.gpu.as_mut() {
+                    // the same slots of a new atlas hold other glyphs
+                    gpu.redraw_whole();
+                }
                 self.renderer_building = false;
                 self.apply_window_frame();
                 // now that cell metrics exist, snap every pane to its rect
@@ -13178,6 +13256,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.request_redraw();
             }
             UserEvent::Exit(id) => {
+                self.look_at_floods(Some(id));
                 // that pane's shell ended: close it; the last pane of the
                 // last tab closes Bayan. A dropped SSH session reconnects
                 // instead of vanishing (`ssh::ssh_exit_choice`).
@@ -13333,6 +13412,8 @@ impl ApplicationHandler<UserEvent> for App {
         }
         self.observe_window();
         self.release_minimized_if_restored();
+        // Not a paint: triggers and the busy dot follow a hidden pane too.
+        let flood_wake = self.look_at_floods(None);
         // Busy dots, blink, smooth scroll, and the scrollbar are paints.
         // None of them are scheduled while the window is not showing, so
         // the loop can Wait. The screen reader is not a paint and still
@@ -13409,6 +13490,10 @@ impl ApplicationHandler<UserEvent> for App {
             .and_then(|r| r.tip.as_ref())
             .filter(|t| !tooltip::visible(t, now))
             .map(|t| t.since + tooltip::DELAY);
+        let output = self.pace.due();
+        if output.is_some_and(|at| now >= at) {
+            self.request_redraw();
+        }
         let plan = plan_idle(
             now,
             BUSY_PULSE,
@@ -13425,6 +13510,7 @@ impl ApplicationHandler<UserEvent> for App {
                 trail: self.cursor_trail_deadline(),
                 reader,
                 tooltip,
+                output,
             },
         );
         if plan.pulse_redraw {
@@ -13433,7 +13519,10 @@ impl ApplicationHandler<UserEvent> for App {
         // The idle pump and the latency tap are not paints: they wake even
         // while the window is hidden, which is what the minimized probe needs.
         let pump_at = if self.idle_busy { self.busy_at } else { None };
-        let wake = [plan.wake, tap_wake, pump_at].into_iter().flatten().min();
+        let wake = [plan.wake, tap_wake, pump_at, flood_wake]
+            .into_iter()
+            .flatten()
+            .min();
         match wake {
             Some(t) => el.set_control_flow(ControlFlow::WaitUntil(t)),
             None => el.set_control_flow(ControlFlow::Wait),
@@ -13492,7 +13581,13 @@ impl ApplicationHandler<UserEvent> for App {
             WindowEvent::RedrawRequested => {
                 // Drop the OS paint while hidden. Restore asks again.
                 if self.shown() {
+                    let started = Instant::now();
                     self.redraw();
+                    let waited = self
+                        .gpu
+                        .as_ref()
+                        .map_or_else(Default::default, |g| g.waited);
+                    self.pace.drew(started, Instant::now(), waited);
                 }
             }
             WindowEvent::ThemeChanged(theme) => {
@@ -14399,6 +14494,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 tooltip: None,
+                output: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14423,10 +14519,38 @@ mod tests {
                 trail: None,
                 reader: None,
                 tooltip: None,
+                output: None,
             },
         );
         assert!(plan.pulse_redraw);
         assert_eq!(plan.wake, Some(soon), "the earlier blink wins over 600ms");
+    }
+
+    #[test]
+    fn output_held_back_wakes_only_a_visible_window() {
+        let now = Instant::now();
+        let at = now + Duration::from_millis(80);
+        let plan = |shown| {
+            super::plan_idle(
+                now,
+                super::BUSY_PULSE,
+                super::WakeInputs {
+                    shown,
+                    background_busy: false,
+                    blink: None,
+                    scroll: None,
+                    scrollbar: None,
+                    notice: None,
+                    countdown: None,
+                    trail: None,
+                    reader: None,
+                    tooltip: None,
+                    output: Some(at),
+                },
+            )
+        };
+        assert_eq!(plan(true).wake, Some(at));
+        assert_eq!(plan(false).wake, None, "restoring the window paints it");
     }
 
     #[test]
@@ -14447,6 +14571,7 @@ mod tests {
                 trail: None,
                 reader: Some(at),
                 tooltip: None,
+                output: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14469,6 +14594,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 tooltip: None,
+                output: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -14516,6 +14642,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 tooltip: None,
+                output: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -14535,6 +14662,7 @@ mod tests {
                 trail: None,
                 reader: None,
                 tooltip: None,
+                output: None,
             },
         );
         assert!(!hidden.pulse_redraw);
