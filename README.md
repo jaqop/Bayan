@@ -1309,13 +1309,37 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       its last letters**: cosmic-text places an RTL line that starts with a
       number left of zero by the number's width, and the field's clip hid that
       part. **List items had their number at the wrong end**: Claude reverses
-      the item and then adds `1. `, `- ` or `● ` on the left. Limits: Claude
-      mirrors a table row that starts in Arabic, borders and all, and Bayan
-      still shows such a row with its cells swapped. «مرحبا 123 test» and «مرحبا test 123» arrive as the same
+      the item and then adds `1. `, `- ` or `● ` on the left. Limits: «مرحبا 123 test» and «مرحبا test 123» arrive as the same
       bytes, so copying the first gives the second. A line with more Latin than
       Arabic letters that ends in Latin is still taken for English. A console
       host that repaints the screen after a resize may send old visible rows in
       visual order again.
+
+- [x] **Claude's tables, and a question before closing** — Claude runs the
+      BiDi algorithm over a whole table row. A row starting in Arabic came out
+      mirrored, borders included, and Bayan restored each cell where it stood.
+      Rows are now undone as a whole (`bidi_table.rs`) for drawing, copy, the
+      screen reader and after Claude exits. A number
+      beside Arabic can belong to either side of it, and the first version put
+      the 225 of «من 100% إلى 225%» in the next cell, on a real PC. Now every
+      reading is tried and the one with its borders under the table's own
+      rules (`├───┼───┤`) wins; without a rule in sight the padding of the
+      cells decides. The tests take rows recorded from Claude Code 2.1.358 and
+      send 4096 made-up rows through `unicode-bidi` and back: of the 3753 with
+      Arabic, every one comes out as a row that would have been sent the same
+      way, 3535 exactly from the row alone and 3687 with a rule. Limit: the
+      rest cannot be told apart, such as «256 سطرا» and «سطرا 256» in a cell
+      after English. The padding also tells a table
+      from boxes side by side, whose fields stay where they are.
+      A table left on the screen after Claude exits keeps the number of
+      «256 سطرا» on its right: every cell of a box now has a direction of its
+      own, not that of the row's first cell. Limit: the console host that
+      comes with Windows counts tashkeel as a column, so without the bundled
+      `conpty.dll` the last border of a row like «سطرًا │» is one column off.
+      **Closing a cmd window with Claude Code at work did not ask first.** The
+      question goes by the running command, and cmd's prompt marks prove
+      nothing, so none was noted. The command typed behind such a mark is now
+      a hint for that question and still for nothing that needs trust.
 
 - [x] **Light on big projects** — What other Rust terminals and the Rust forums
       do about speed, memory and different machines, compared with Bayan's code

@@ -300,12 +300,13 @@ pub struct SessionMeta {
     /// the command line currently executing ("" = idle) — feeds cmd_is_claude
     pub running_cmd: String,
     /// Where input began by a prompt mark without the nonce, as (row, column).
-    /// cmd's marks never carry one. Only [`Self::claude_unproven`] reads it.
+    /// cmd's marks never carry one. Only [`Self::unproven_cmd`] comes from it.
     pub unproven_prompt: Option<(u64, usize)>,
-    /// The command line behind such a mark runs Claude. It decides how Arabic
-    /// is drawn and copied and nothing else: `running_cmd`, the prompt state
-    /// and cwd trust stay as a forged mark leaves them.
-    pub claude_unproven: bool,
+    /// The command line typed behind such a mark, until the next mark. A hint
+    /// for two things: how Claude's Arabic is drawn and copied, and whether
+    /// closing the pane asks first. `running_cmd`, the prompt state and cwd
+    /// trust stay as a forged mark leaves them.
+    pub unproven_cmd: String,
     /// One-shot cleanup once a newly launched interactive Claude is ready.
     pub clean_claude_after: Option<u64>,
     /// First absolute row belonging to the current inline Claude screen.
@@ -397,7 +398,21 @@ pub struct SessionMeta {
 impl SessionMeta {
     /// Is the running program Claude, whose Arabic arrives in visual order?
     pub fn claude_running(&self) -> bool {
-        self.claude_unproven || crate::bidi::cmd_is_claude(&self.running_cmd)
+        self.claude_unproven() || crate::bidi::cmd_is_claude(&self.running_cmd)
+    }
+
+    fn claude_unproven(&self) -> bool {
+        crate::bidi::cmd_is_claude(&self.unproven_cmd)
+    }
+
+    /// What closing the pane would end ("" = nothing we know of). The worst
+    /// a forged mark does here is a question too many, or none.
+    pub fn closing_ends(&self) -> &str {
+        if self.running_cmd.is_empty() {
+            &self.unproven_cmd
+        } else {
+            &self.running_cmd
+        }
     }
 
     /// Directory last reported by OSC 7 or OSC 9;9.
@@ -1296,7 +1311,7 @@ fn restores_on_its_own(off: u8, pane: Option<crate::bidi_ctl::BidiReorder>) -> b
 /// Only rows the painter was restoring. With the manual switch, or with BiDi
 /// off, the rows were shown as they are and stay so.
 fn settle_claude<T: EventListener>(t: &mut Term<T>, meta: &SessionMeta, kind: u8, trusted: bool) {
-    let ends = matches!(kind, b'A' | b'D') && (trusted || meta.claude_unproven);
+    let ends = matches!(kind, b'A' | b'D') && (trusted || meta.claude_unproven());
     if !ends || !meta.claude_running() || t.mode().contains(TermMode::ALT_SCREEN) {
         return;
     }
@@ -1331,9 +1346,10 @@ fn handle_osc133<T: EventListener>(
         // that a spoofed mark tries to authorize stays ignored.
         meta.bidi_mut().reset();
         meta.unproven_prompt = None;
-        if std::mem::take(&mut meta.claude_unproven) {
+        if meta.claude_unproven() {
             meta.claude_from_abs = None;
         }
+        meta.unproven_cmd.clear();
         if !trusted {
             return;
         }
@@ -2538,9 +2554,9 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
     }
     if !meta.at_prompt {
         if let Some((abs, col)) = meta.unproven_prompt.take() {
-            let typed = typed_command(t, meta.evicted, Some(abs), col);
-            if typed.is_some_and(|s| crate::bidi::cmd_is_claude(&s)) {
-                meta.claude_unproven = true;
+            let typed = typed_command(t, meta.evicted, Some(abs), col).unwrap_or_default();
+            meta.unproven_cmd = typed.trim().to_string();
+            if meta.claude_unproven() {
                 // the rows above were drawn by the shell, in logical order
                 meta.claude_from_abs = Some(crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1);
             }
@@ -3823,6 +3839,12 @@ impl Session {
     /// The command line currently executing ("" = idle).
     pub fn running_cmd(&self) -> String {
         self.meta.lock_or_recover().running_cmd.clone()
+    }
+
+    /// The command closing this pane would end ("" = none known). Unlike
+    /// [`Self::running_cmd`] it also knows what was typed at a cmd prompt.
+    pub fn closing_ends(&self) -> String {
+        self.meta.lock_or_recover().closing_ends().to_string()
     }
 
     /// The SSH destination this pane was launched for. Empty for a local
@@ -6701,6 +6723,38 @@ mod tests {
         process_chunk(&mut p, &mut t, &mut meta, &mut carry, PROMPT);
         assert!(!meta.claude_running());
         assert_eq!(meta.claude_from_abs, None);
+    }
+
+    /// Closing a cmd pane with a program in it asks first: cmd's marks prove
+    /// nothing, but they do say that a command was typed and is not back.
+    #[test]
+    fn closing_asks_about_a_command_typed_at_a_cmd_prompt() {
+        const PROMPT: &[u8] = b"\r\n\x1b]133;A\x1b\\C:\\>\x1b]133;B\x1b\\";
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let mut feed = |t: &mut _, meta: &mut _, b: &[u8]| {
+            process_chunk(&mut p, t, meta, &mut carry, b);
+        };
+        feed(&mut t, &mut meta, PROMPT);
+        assert_eq!(meta.closing_ends(), "", "an idle prompt");
+        capture_command_core(&t, &mut meta);
+        assert_eq!(meta.closing_ends(), "", "Enter on an empty line");
+        for typed in ["claude --continue", "npm run dev"] {
+            feed(&mut t, &mut meta, PROMPT);
+            feed(&mut t, &mut meta, typed.as_bytes());
+            assert_eq!(meta.closing_ends(), "", "typed, not entered");
+            capture_command_core(&t, &mut meta);
+            // Enter inside the program changes nothing
+            feed(&mut t, &mut meta, b"\r\nanswer");
+            capture_command_core(&t, &mut meta);
+            assert_eq!(meta.closing_ends(), typed);
+            assert!(meta.running_cmd.is_empty(), "and nothing is trusted");
+            feed(&mut t, &mut meta, PROMPT);
+            assert_eq!(meta.closing_ends(), "", "the prompt is back");
+        }
+        // a proven command wins over a hint
+        meta.unproven_cmd = "hint".into();
+        meta.running_cmd = "proven".into();
+        assert_eq!(meta.closing_ends(), "proven");
     }
 
     /// Claude's Arabic rows stay readable after it leaves: they turn logical

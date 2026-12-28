@@ -198,10 +198,15 @@ pub struct LogicalLine {
 /// logical and must be left alone.
 #[cfg(test)]
 fn logical_line(cells: &[GridCell], claude: bool) -> LogicalLine {
-    logical_row(cells, claude, true)
+    logical_row(cells, claude, true, &[])
 }
 
-fn logical_row(cells: &[GridCell], claude: bool, trim_padding: bool) -> LogicalLine {
+fn logical_row(
+    cells: &[GridCell],
+    claude: bool,
+    trim_padding: bool,
+    rule: &[usize],
+) -> LogicalLine {
     let mut ordered = cells.to_vec();
     ordered.sort_by_key(|c| c.col);
     let mut text = String::new();
@@ -227,7 +232,7 @@ fn logical_row(cells: &[GridCell], claude: bool, trim_padding: bool) -> LogicalL
         }
     }
     let (text, cols, widths) = if claude {
-        match bidi::restore_bidi_map(&text) {
+        match bidi::restore_row_map(&text, rule) {
             Some((logical, map)) => {
                 let mut ncols = Vec::with_capacity(map.len());
                 let mut nwidths = Vec::with_capacity(map.len());
@@ -345,7 +350,14 @@ pub fn pane_text(raw: RawPane, claude: bool) -> PaneText {
                 widths: Vec::new(),
             });
         }
-        let logical = logical_row(cells, claude, claude || !raw.wrapped[row]);
+        let rule = if claude {
+            crate::bidi_table::nearest_rule(raw.rows.len(), row, |i| {
+                raw.rows[i].iter().map(|c| (c.col, c.ch))
+            })
+        } else {
+            Vec::new()
+        };
+        let logical = logical_row(cells, claude, claude || !raw.wrapped[row], &rule);
         let paragraph = lines.len() - 1;
         let line = &mut lines[paragraph];
         line.text.push_str(&logical.text);

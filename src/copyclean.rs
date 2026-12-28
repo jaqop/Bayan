@@ -151,16 +151,20 @@ fn logical_rows(rows: &[CopyRow], claude: bool) -> Vec<CopyRow> {
     let gutter = uniform_gutter(&bare);
     rows.iter()
         .zip(bare)
-        .map(|(row, bare)| {
+        .enumerate()
+        .map(|(i, (row, bare))| {
+            let rule = crate::bidi_table::nearest_rule(rows.len(), i, |i| {
+                crate::bidi::columns(&rows[i].text)
+            });
             let Some(gutter) = gutter else {
                 return CopyRow {
-                    text: restore_claude_row(&row.text, row.col, row.has_padding),
+                    text: restore_claude_row(&row.text, row.col, row.has_padding, &rule),
                     ..row.clone()
                 };
             };
             let text = strip_one_gutter(&bare, gutter);
             CopyRow {
-                text: crate::bidi::restore_bidi_line(&text).unwrap_or(text),
+                text: crate::bidi::restore_row_map(&text, &rule).map_or(text, |(s, _)| s),
                 ..row.clone()
             }
         })
@@ -176,7 +180,7 @@ fn logical_rows(rows: &[CopyRow], claude: bool) -> Vec<CopyRow> {
 /// it would glue a real word boundary. After the reverse, spaces at the
 /// logical start are the row's visual-right padding, so they go. An LTR row
 /// keeps its margin in front, so it comes off there.
-fn restore_claude_row(text: &str, col: usize, has_padding: bool) -> String {
+fn restore_claude_row(text: &str, col: usize, has_padding: bool, rule: &[usize]) -> String {
     let (text, col) = if has_padding {
         let bare = strip_tui_margin(text, col);
         let taken = leading_spaces(text).min(TUI_MARGIN.saturating_sub(col));
@@ -184,7 +188,8 @@ fn restore_claude_row(text: &str, col: usize, has_padding: bool) -> String {
     } else {
         (text.to_string(), col)
     };
-    let logical = crate::bidi::restore_bidi_line(&text).unwrap_or_else(|| text.clone());
+    let logical =
+        crate::bidi::restore_row_map(&text, rule).map_or_else(|| text.clone(), |(s, _)| s);
     if crate::bidi::line_is_rtl_visual(&text) {
         logical.trim_start_matches(' ').to_string()
     } else {

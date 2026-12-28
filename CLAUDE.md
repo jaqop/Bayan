@@ -25,6 +25,7 @@ selection and BiDi paths must do.
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
+| `bidi_table.rs` | Claude's table rows, visual → logical over the whole row, borders included. `unicode-bidi` is a dev-dependency only: the tests send rows through the real algorithm and back |
 | `claude_rows.rs` | Claude's rows after Claude ends: rewritten into logical order in the grid when the prompt returns, and the TUI field rule the painter shares |
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
@@ -282,8 +283,8 @@ are built in `shellint.rs` and produce the same nonce-checked OSC 133 A/B/D
 bytes. cmd wraps the user's `PROMPT` in A and B with **no nonce**: every
 child of cmd inherits `PROMPT`, so a nonce there could be read and used to
 forge trusted marks. Its marks are untrusted, like any forged mark. The
-command typed behind one only picks Claude mode (`claude_unproven`). Never
-give cmd the nonce in any form. `git-bash.exe`, `bash -c`, and
+command typed behind one (`unproven_cmd`) only picks Claude mode and makes
+closing the pane ask first. Never give cmd the nonce in any form. `git-bash.exe`, `bash -c`, and
 `bash script.sh` are not injected. An unknown program is never injected.
 `$?` is restored before the user's `PROMPT_COMMAND`. A login shell sources
 `/etc/profile` and one user profile, not `~/.bashrc` as well. `"shell_integration": false` skips all of them. The nonce is

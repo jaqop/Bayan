@@ -2286,7 +2286,42 @@ fn rtl_edge(
     }
 }
 
+/// The cells of a Claude table row in logical order (`bidi_table.rs`), the
+/// blanks after the row included. `None` for any other row. `rule` is where
+/// the table's rules have its borders.
+fn claude_table(cells: &[CellInfo], rule: &[usize]) -> Option<Vec<usize>> {
+    if cells.iter().filter(|c| c.c == '│').count() < 3 {
+        return None;
+    }
+    let mut chars = Vec::with_capacity(cells.len());
+    let mut owner = Vec::with_capacity(cells.len());
+    for (i, cell) in cells.iter().enumerate() {
+        chars.push(cell.c);
+        owner.push(Some(i));
+        for &mark in cell.zw.iter().flatten() {
+            chars.push(mark);
+            owner.push(None);
+        }
+    }
+    let order = crate::bidi_table::logical_order(&chars, rule)?;
+    Some(order.into_iter().filter_map(|i| owner[i]).collect())
+}
+
 impl CellInfo {
+    /// The same cell in another column.
+    fn at_col(&self, col: usize) -> Self {
+        CellInfo {
+            col,
+            w: self.w,
+            c: self.c,
+            zw: self.zw.clone(),
+            fg: self.fg,
+            bg: self.bg,
+            style: self.style,
+            ul: self.ul,
+        }
+    }
+
     fn text_len(&self) -> usize {
         self.c.len_utf8()
             + self
@@ -5483,6 +5518,74 @@ impl Renderer {
         cursor
     }
 
+    /// A table row Claude laid out as one line, drawn as the row it stood
+    /// for: `table` lists the cells in logical order. The drawing has columns
+    /// of its own, so what a click, the selection and copy look up is filed
+    /// under the grid column each cell came from.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_claude_table(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        x0: i32,
+        y: i32,
+        cells: &[CellInfo],
+        table: &[usize],
+        cursor_col: Option<usize>,
+        hover: Option<(usize, usize)>,
+    ) -> Option<(i32, i32)> {
+        let mut col = cells[0].col;
+        let mut moved = Vec::with_capacity(cells.len());
+        // (drawn column, grid column)
+        let mut from = Vec::with_capacity(cells.len());
+        for &i in table {
+            from.push((col, cells[i].col));
+            moved.push(cells[i].at_col(col));
+            col += cells[i].w;
+        }
+        let drawn = |grid: usize| from.iter().find(|m| m.1 == grid).map_or(grid, |m| m.0);
+        let hover = hover.and_then(|(a, b)| {
+            let cols = from.iter().filter(|m| (a..b).contains(&m.1)).map(|m| m.0);
+            Some((cols.clone().min()?, cols.max()? + 1))
+        });
+        let cursor = self.draw_line_tui(
+            out,
+            clip,
+            x0,
+            y,
+            &moved,
+            false,
+            cursor_col.map(drawn),
+            ParagraphDir::Default,
+            hover,
+        );
+        if let Some((pane, row)) = self.mapping_context {
+            // measured in drawn columns, and per row: only letters' exact ink
+            self.row_shape.remove(&(pane, row));
+            let boxes: Vec<_> = from
+                .iter()
+                .filter_map(|m| Some((m.1, self.cell_geometry.remove(&(pane, row, m.0))?)))
+                .collect();
+            let clicks: Vec<_> = from
+                .iter()
+                .filter_map(|m| Some((m.1, self.click_boxes.remove(&(pane, row, m.0))?)))
+                .collect();
+            for (col, spans) in boxes {
+                self.cell_geometry.insert((pane, row, col), spans);
+            }
+            for (col, span) in clicks {
+                self.click_boxes.insert((pane, row, col), span);
+            }
+            let start = cells[0].col;
+            for (rank, m) in from.iter().enumerate() {
+                self.restored_columns
+                    .entry((pane, row, m.1))
+                    .or_insert((start, rank));
+            }
+        }
+        cursor
+    }
+
     /// Cells a field row draws on the grid record their column boxes, the
     /// way shaped fields do, so `hit_cell` answers a click on a border or a
     /// Latin field instead of leaving it to whole-line shaping.
@@ -5649,6 +5752,7 @@ impl Renderer {
         dir: ParagraphDir,
         follow_rtl: bool,
         wraps: bool,
+        rule: &[usize],
     ) -> Option<(i32, i32)> {
         if cells.is_empty() {
             return None;
@@ -5693,7 +5797,19 @@ impl Renderer {
             // positioned the cells. The primary screen's prose aligns
             // an RTL paragraph to the pane's right edge, but an inline
             // TUI that draws boxes there takes the same field path.
-            if tui_path(row_claude, alt, cells) {
+            if let Some(table) = row_claude.then(|| claude_table(cells, rule)).flatten() {
+                self.draw_claude_table(out, clip, px, y, cells, &table, col, hover)
+            } else if tui_path(row_claude, alt, cells) {
+                // A cell of a box is a paragraph of its own. The direction
+                // of the row is that of its first cell; only one the
+                // program asked for holds for them all.
+                let dir = if row_claude || alt {
+                    dir
+                } else if vis < 0 {
+                    view.peek_dir
+                } else {
+                    view.line_dir.get(vis as usize).copied().unwrap_or_default()
+                };
                 self.draw_line_tui(out, clip, px, y, cells, row_claude, col, dir, hover)
             } else {
                 self.whole_bidi_rows.insert((view.rect, key), wraps);
@@ -5943,6 +6059,13 @@ impl Renderer {
                         std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())
                     }))
                 };
+            let rule = if row_claude {
+                crate::bidi_table::nearest_rule(lines.len(), li, |i| {
+                    lines[i].iter().map(|c| (c.col, c.c))
+                })
+            } else {
+                Vec::new()
+            };
             let (dir, follow_rtl) = walk.row(explicit, continued, auto);
             if dir == ParagraphDir::Rtl {
                 self.rtl_rows.insert((view.rect, li));
@@ -5962,6 +6085,7 @@ impl Renderer {
                 dir,
                 follow_rtl,
                 continued_rows[li + 1],
+                &rule,
             ) {
                 cursor_rect = Some(r);
             }
@@ -5998,6 +6122,14 @@ impl Renderer {
                         std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())
                     }))
                 };
+            let rule = if view.claude {
+                crate::bidi_table::nearest_rule(lines.len() + 1, 0, |i| {
+                    let line = if i == 0 { &extra } else { &lines[i - 1] };
+                    line.iter().map(|c| (c.col, c.c))
+                })
+            } else {
+                Vec::new()
+            };
             if peek_dir == ParagraphDir::Rtl {
                 self.rtl_rows.insert((view.rect, crate::scroll::PEEK_ROW));
             }
@@ -6016,6 +6148,7 @@ impl Renderer {
                 peek_dir,
                 false,
                 continued_rows[0],
+                &rule,
             ) {
                 cursor_rect = Some(r);
             }
@@ -11728,6 +11861,172 @@ mod tests {
                 .collect();
             assert!(words.len() >= 2, "{sent:?}");
             assert!(words.is_sorted(), "{sent:?} drew its words at {words:?}");
+        }
+    }
+
+    /// A table left on the screen after Claude, or printed by any program:
+    /// an Arabic cell that starts with a number has it on the right, also
+    /// when the first cell of the row is English.
+    #[test]
+    fn a_box_cell_has_a_direction_of_its_own() {
+        use alacritty_terminal::{
+            event::VoidListener,
+            term::{Config, Term},
+            vte::ansi::Processor,
+        };
+        let size = crate::term::TermSize { cols: 60, rows: 3 };
+        let pane = (0, 0, 1200, 120);
+        let row = "│ D │ 256 سطرا │";
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut t = Term::new(Config::default(), &size, VoidListener);
+        let mut p: Processor = Processor::new();
+        p.advance(&mut t, row.as_bytes());
+        let mut digit_right_of_word = |line_dir: &[ParagraphDir]| {
+            let view = PaneView {
+                rect: pane,
+                focused: true,
+                cursor: crate::config::CursorStyle::Block,
+                cursor_on: true,
+                bordered: false,
+                claude: false,
+                claude_from: None,
+                reorder: true,
+                line_dir,
+                bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                search_match: None,
+                marks: &[],
+                link_hover: None,
+                link_tip: None,
+                scroll_px: 0,
+                peek_dir: ParagraphDir::Default,
+            };
+            r.draw_pane(&mut Vec::new(), &view, &t);
+            let x = |col: usize| r.cell_geometry[&(pane, 0, col)][0].0;
+            x(6) > x(10)
+        };
+        assert!(digit_right_of_word(&[]));
+        assert!(!digit_right_of_word(&[ParagraphDir::Ltr; 3]));
+    }
+
+    /// A header Claude mirrored: its inner border is drawn under the one of
+    /// the rows around it, and each letter is still found by its grid column.
+    #[test]
+    fn a_mirrored_claude_table_row_is_drawn_in_its_columns() {
+        use alacritty_terminal::{
+            event::VoidListener,
+            term::{Config, Term},
+            vte::ansi::Processor,
+        };
+        let size = crate::term::TermSize { cols: 60, rows: 3 };
+        let pane = (0, 0, 1200, 120);
+        let sent = "  │             فصولا             │ ةادألا │";
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut t = Term::new(Config::default(), &size, VoidListener);
+        let mut p: Processor = Processor::new();
+        p.advance(&mut t, sent.as_bytes());
+        let view = PaneView {
+            rect: pane,
+            focused: true,
+            cursor: crate::config::CursorStyle::Block,
+            cursor_on: true,
+            bordered: false,
+            claude: true,
+            claude_from: None,
+            reorder: true,
+            line_dir: &[],
+            bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+            search_match: None,
+            marks: &[],
+            link_hover: None,
+            link_tip: None,
+            scroll_px: 0,
+            peek_dir: ParagraphDir::Default,
+        };
+        r.draw_pane(&mut Vec::new(), &view, &t);
+        let x = |col: usize| r.cell_geometry[&(pane, 0, col)][0].0;
+        let at = |col: usize| (col as f32 * r.cell_w).round() as i32;
+        let borders: Vec<usize> = (sent.chars().enumerate())
+            .filter(|(_, c)| *c == '│')
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(borders, [2, 34, 43]);
+        assert_eq!(x(2), at(2));
+        assert_eq!(x(34), at(11), "the inner border goes back to its column");
+        assert_eq!(x(43), at(43));
+        // the first header word is left of that border, the second right
+        for col in 36..42 {
+            assert!(x(col) > at(2) && x(col) < at(11), "column {col}");
+        }
+        for col in 16..21 {
+            assert!(x(col) > at(11) && x(col) < at(43), "column {col}");
+        }
+    }
+
+    /// Marks take no column of their own, whichever side of the text the
+    /// padding ends up on.
+    #[test]
+    fn a_table_row_with_marks_keeps_its_last_border() {
+        use alacritty_terminal::{
+            event::VoidListener,
+            term::{Config, Term},
+            vte::ansi::Processor,
+        };
+        for logical in [
+            "│ A    │ قديم عند الهدوء │ 256 سطرًا لكل قفل │",
+            "│ C    │ قديم عند الهدوء │ سطرًا لكل قفل     │",
+            "│ C    │ قديم عند الهدوء │ سطرا لكل قفل     │",
+            "│ D    │ قديم جدًا        │ 256 سطرا لكل قفل │",
+        ] {
+            let clusters = |s: &str| {
+                let mut v: Vec<String> = Vec::new();
+                for c in s.chars() {
+                    match v.last_mut() {
+                        Some(l) if crate::bidi::is_combining(c) => l.push(c),
+                        _ => v.push(c.to_string()),
+                    }
+                }
+                v
+            };
+            let info = unicode_bidi::BidiInfo::new(logical, None);
+            let para = &info.paragraphs[0];
+            let (levels, runs) = info.visual_runs(para, para.range.clone());
+            let sent: String = runs
+                .into_iter()
+                .flat_map(|run| {
+                    let mut c = clusters(&logical[run.clone()]);
+                    if levels[run.start].is_rtl() {
+                        c.reverse();
+                    }
+                    c
+                })
+                .collect();
+            let size = crate::term::TermSize { cols: 60, rows: 3 };
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            let mut p: Processor = Processor::new();
+            p.advance(&mut t, sent.as_bytes());
+            let view = PaneView {
+                rect: (0, 0, 1200, 120),
+                focused: true,
+                cursor: crate::config::CursorStyle::Block,
+                cursor_on: true,
+                bordered: false,
+                claude: true,
+                claude_from: None,
+                reorder: true,
+                line_dir: &[],
+                bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                search_match: None,
+                marks: &[],
+                link_hover: None,
+                link_tip: None,
+                scroll_px: 0,
+                peek_dir: ParagraphDir::Default,
+            };
+            r.draw_pane(&mut Vec::new(), &view, &t);
+            let last = clusters(&sent).len() - 1;
+            let x = r.cell_geometry[&((0, 0, 1200, 120), 0, last)][0].0;
+            assert_eq!(x, (last as f32 * r.cell_w).round() as i32, "{logical}");
         }
     }
 

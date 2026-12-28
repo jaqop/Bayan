@@ -185,3 +185,7 @@ portable-pty = { path = "vendor/portable-pty" }
 [lints.clippy]
 # every unsafe block carries a // SAFETY: comment; CI's -D warnings enforces it
 undocumented_unsafe_blocks = "warn"
+
+[dev-dependencies]
+# already in the tree through cosmic-text; checks bidi_table.rs
+unicode-bidi = "0.3.18"

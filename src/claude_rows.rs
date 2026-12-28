@@ -128,6 +128,20 @@ fn settle_row<T: EventListener>(t: &mut Term<T>, line: Line) {
         cells.pop();
     }
     let n = cells.len();
+    // A table row was laid out as a whole and is undone as a whole.
+    if cells.iter().filter(|c| c.c == '│').count() > 2 {
+        let top = t.topmost_line().0;
+        let count = t.screen_lines() as i32 - top;
+        let rule = crate::bidi_table::nearest_rule(count as usize, (line.0 - top) as usize, |i| {
+            let row = &t.grid()[Line(top + i as i32)];
+            (0..cols).map(|col| (col, row[Column(col)].c))
+        });
+        let chars: Vec<char> = cells.iter().map(|c| c.c).collect();
+        if let Some(order) = crate::bidi_table::logical_order(&chars, &rule) {
+            permute(t, line, &cells, &order);
+            return;
+        }
+    }
     let at = |i: usize| cells[i];
     if !crate::render::tui_path_at(n, |i| (cells[i].col, cells[i].w, cells[i].c), true, false) {
         reorder(t, line, &cells);
@@ -169,11 +183,17 @@ fn reorder<T: EventListener>(t: &mut Term<T>, line: Line, cells: &[FieldCell]) {
         return;
     };
     let order: Vec<usize> = order.into_iter().filter_map(|i| owner[i]).collect();
+    permute(t, line, cells, &order);
+}
+
+/// Put `cells`, which follow one another in `line`, into `order`.
+fn permute<T: EventListener>(t: &mut Term<T>, line: Line, cells: &[FieldCell], order: &[usize]) {
     if order.len() != cells.len() || order.is_sorted() {
         return;
     }
+    let row = &t.grid()[line];
     let mut moved: Vec<Cell> = Vec::new();
-    for i in order {
+    for &i in order {
         let from = cells[i];
         for col in from.col..from.col + from.w {
             let mut cell = row[Column(col)].clone();
@@ -235,14 +255,27 @@ mod tests {
             ("❯\u{a0}   │ ابحرم", "❯\u{a0}   │ مرحبا"),
             // English around Arabic: only the Arabic was reversed
             ("read ابحرم in a.txt", "read مرحبا in a.txt"),
-            // fields of a boxed row stay in their columns
-            ("│ ابحرم │ ok │ ملاع │", "│ مرحبا │ ok │ عالم │"),
+            // fields of boxes side by side stay in their columns
+            ("│ ابحرم   │ ok │ ملاع   │", "│ مرحبا   │ ok │ عالم   │"),
+            // with no padding to say otherwise, it is a table row
+            ("│ ابحرم │ ok │ ملاع │", "│ عالم │ ok │ مرحبا │"),
+            // a table row Claude mirrored gets its cells and borders back
+            ("│ فصو │  نايب │", "│ بيان  │ وصف │"),
             // the digits of a number keep their order
             ("2026 ماع", "عام 2026"),
             ("plain English", "plain English"),
         ] {
             assert_eq!(settled(sent), logical, "{sent:?}");
         }
+    }
+
+    /// A row's number goes back to the cell the rule above leaves room for.
+    #[test]
+    fn a_settled_table_row_keeps_its_borders_under_the_rule() {
+        let rows = "├───┼───────┼─────────────┤\r\n│ I │ 10 ىلإ 5 نم │ ريبكت │";
+        let mut t = term(40, rows);
+        settle(&mut t, Line(0), Line(2));
+        assert_eq!(row(&t, 1), "│ I │ تكبير │ من 5 إلى 10 │");
     }
 
     #[test]
