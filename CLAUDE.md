@@ -21,7 +21,7 @@ selection and BiDi paths must do.
 | `damage.rs` | which rows of the window changed: a hash per 16 px band, for `paint.rs` |
 | `pace.rs` | how often output may read, wake and draw: rests as long as an expensive frame took, never for a key's echo |
 | `pack.rs` | gives back the blank cells of scrollback lines once a pane is quiet: one thread for all panes, 256 lines per lock, asleep with no timer when there is nothing to pack. The packing itself is in `vendor/alacritty_terminal` |
-| `status.rs` | OSC 7501 program status (what Claude Code reports): records per pane, the summary the cockpit and the amber dot show, the support reply, which must go out before a DA1 answer |
+| `status.rs` | OSC 7501 program status (what Claude Code reports): records per pane, the summary the cockpit and the amber dot show, the support reply, which must go out before a DA1 answer and only reaches the program through the bundled console host |
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |

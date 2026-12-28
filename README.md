@@ -1292,6 +1292,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       four cores, Linux, files already cached) for a word that is not there
       went from 1,340 to 125 ms. Limit: hits of different files no longer come
       in a fixed order, and past 200 hits two runs may show different ones.
+      On a hosted Windows runner the new walk through the cargo registry takes
+      325 ms with no match and 9 ms to 200 hits; the old one was not timed
+      there.
       **Scrollback.** The grid keeps a 24-byte cell for every column, so short
       lines are mostly blanks. Rio compresses history with LZ4 after a second
       of quiet, WezTerm clusters it, Tern packs it into pages. Bayan stores the
@@ -1299,15 +1302,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       packed line reads like any other. Full of source code (52 characters a
       line on average), 100,000 lines went from 281 to 114 MB at 120 columns
       and from 464 to 120 MB at 200. Packing them takes 0.1 s in steps of under
-      half a millisecond, and reading output is as fast as before. Limit: a line
-      that is full, or coloured to its end, gets nothing back.
+      half a millisecond, and reading output is as fast as before. On hosted
+      Windows, 100,000 lines at 120 columns went from 302 to 92-95 MB, in 88 to
+      92 ms. Limit: a line that is full, or coloured to its end, gets nothing
+      back.
       **Agent status (OSC 7501).** Claude Code 2.1.295 and later says whether it
       works, waits, is done or failed. Bayan answers its support query, shows
       the state and its message in the cockpit, keeps the amber dot on a
       background tab for as long as an agent waits, and sends a toast when one
       starts to wait while the window is not in front. The toast says «بانتظارك»
       and the tab's name only; the program's own text stays in the cockpit.
-      **Looked at and not taken.** Zero-width marks per cell are already capped
+      Proven on a hosted Windows window (`agent-waiting`, with a working and an
+      ended program as controls): the first version of that proof counted amber
+      pixels, passed for all three, and now looks for the dot's shape. Limit:
+      the program only hears that Bayan supports this through the bundled
+      console host. Windows' own host (seen on build 26100), which an
+      administrator window always uses, drops the answer and replies to DA1 by
+      itself. Reports get through both. Not run here: Claude Code itself.
+      **Looked at and not taken.** The bundled console host against Windows' own
+      on 16 MB of output: 15.0 s each, but hosted windows run as administrator,
+      which never loads the bundled one, so this says nothing yet. Zero-width marks per cell are already capped
       by the alacritty commit in use. LZ4 on top of the packing would save more
       and make scrolling back decode; it can follow if this is not enough.
       `panic = "abort"` stays off because `catch_unwind` is used.
