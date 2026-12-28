@@ -2042,6 +2042,26 @@ fn auto_paragraph_dir(chars: impl IntoIterator<Item = char>) -> ParagraphDir {
     }
 }
 
+/// Base direction of a row restored from Claude's visual order.
+///
+/// `dir` was read off the grid, and in visual order the first letter there
+/// is the end of an RTL sentence: an Arabic line closing on a Latin word
+/// read as LTR. The base the restoration undid is the one to draw with.
+/// `Default` when the restored text gives that base by itself, so the row
+/// needs no mark and keeps its cache key.
+fn restored_dir(visual: &str, restored: &str) -> ParagraphDir {
+    let dir = if crate::bidi::line_is_rtl_visual(visual) {
+        ParagraphDir::Rtl
+    } else {
+        ParagraphDir::Ltr
+    };
+    if auto_paragraph_dir(restored.chars()) == dir {
+        ParagraphDir::Default
+    } else {
+        dir
+    }
+}
+
 /// Direction of a mouse snapshot's first strong letter, as `draw_pane`
 /// reads it for the history row above the viewport: HIDDEN cells count as
 /// blanks.
@@ -2185,7 +2205,7 @@ pub(crate) fn snap_tui_path(claude: bool, alt: bool, cells: &[SnapCell]) -> bool
     )
 }
 
-fn tui_path_at(
+pub(crate) fn tui_path_at(
     n: usize,
     at: impl Fn(usize) -> (usize, usize, char),
     claude: bool,
@@ -2766,8 +2786,10 @@ fn bidi_plan(
     // Restore logical so cosmic-text's BiDi shows it right. Per-cell
     // colors can't survive the reordering (EasyTer draws these lines in
     // the default FG too), and the cursor byte-mapping no longer holds.
+    let mut dir = dir;
     let mut byte_cols = if claude {
         if let Some((fixed, idx)) = crate::bidi::restore_bidi_map(&full) {
+            dir = restored_dir(&full, &fixed);
             segs = vec![Seg::plain(fixed.clone(), default_fg)];
             cur_bytes = None;
             let mut out = Vec::new();
@@ -2792,7 +2814,6 @@ fn bidi_plan(
     // Isolates hide their letters from the first-strong rule, so a Default
     // paragraph keeps the direction the unisolated text had.
     let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
-    let mut dir = dir;
     if let Some(map) = technical::isolate(&mut segs) {
         if dir == ParagraphDir::Default {
             dir = auto;
@@ -4709,10 +4730,12 @@ impl Renderer {
         // Restore logical so cosmic-text's BiDi shows it right. Per-cell
         // colors can't survive the reordering (EasyTer draws these lines in
         // the default FG too), and the cursor byte-mapping no longer holds.
+        let mut dir = dir;
         if claude {
             let full: String = segs.iter().map(|s| s.text.as_str()).collect();
             let content = full.trim_end_matches(' ');
             if let Some((mut fixed, mut order)) = crate::bidi::restore_bidi_map(content) {
+                dir = restored_dir(content, &fixed);
                 // Soft-wrap blanks belong after the restored words and
                 // must not influence the inference of the row direction.
                 let trailing = &full[content.len()..];
@@ -4756,7 +4779,6 @@ impl Renderer {
         }
         // same rule as bidi_plan: isolation keeps a Default paragraph's direction
         let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
-        let mut dir = dir;
         if let Some(map) = technical::isolate(&mut segs) {
             if dir == ParagraphDir::Default {
                 dir = auto;
@@ -5370,50 +5392,25 @@ impl Renderer {
         dir: ParagraphDir,
         hover: Option<(usize, usize)>,
     ) -> Option<(i32, i32)> {
-        // A box's left border may come first (`│ > …`, `╰─❯`). Claude's own
-        // prompt row is left as it was: its logical-prompt mapping keys on it.
-        let prompt_col = cells
-            .iter()
-            .find(|c| c.c != ' ' && (claude || !matches!(c.c, '\u{2500}'..='\u{257f}')))
-            .filter(|c| matches!(c.c, '>' | '❯' | '›'))
-            .map(|c| c.col);
-        let logical_prompt = claude
-            && prompt_col
-                .is_some_and(|col| cells.iter().any(|c| c.col == col + 1 && c.c == '\u{a0}'));
-        let border = |c: &CellInfo| {
-            Some(c.col) == prompt_col
-                || (logical_prompt && prompt_col.is_some_and(|col| c.col == col + 1))
-                || matches!(c.c, '\u{2500}'..='\u{259f}' | '\u{e000}'..='\u{f8ff}')
+        let own_bg = self.bg;
+        let at = |i: usize| crate::claude_rows::FieldCell {
+            col: cells[i].col,
+            w: cells[i].w,
+            c: cells[i].c,
+            plain: cells[i].bg == own_bg,
         };
+        let split = crate::claude_rows::TuiSplit::new(cells.len(), at, claude);
+        let logical_prompt = split.logical_prompt;
         let mut i = 0;
         let mut cursor = None;
         while i < cells.len() {
-            if cells[i].c == ' ' && !(logical_prompt && i > 0 && cells[i - 1].c == '\u{a0}') {
-                self.draw_line_grid(out, clip, x0, y, &cells[i..i + 1], hover);
-                self.note_grid_geometry(x0, &cells[i..i + 1]);
-                i += 1;
-                continue;
-            }
-            if border(&cells[i]) {
-                self.draw_line_grid(out, clip, x0, y, &cells[i..i + 1], hover);
-                self.note_grid_geometry(x0, &cells[i..i + 1]);
-                i += 1;
-                continue;
-            }
             let start = i;
-            i += 1;
-            while i < cells.len() {
-                if border(&cells[i])
-                    || cells[i].col != cells[i - 1].col + cells[i - 1].w
-                    || (cells[i].c == ' '
-                        && cells[i].bg == self.bg
-                        && cells
-                            .get(i + 1)
-                            .is_some_and(|c| c.c == ' ' && c.bg == self.bg))
-                {
-                    break;
-                }
-                i += 1;
+            let (end, text) = split.piece(i, cells.len(), at);
+            i = end;
+            if !text {
+                self.draw_line_grid(out, clip, x0, y, &cells[start..end], hover);
+                self.note_grid_geometry(x0, &cells[start..end]);
+                continue;
             }
             let field = &cells[start..i];
             if field.iter().any(|c| is_rtl(c.c)) {
@@ -5906,11 +5903,21 @@ impl Renderer {
             // direction, then its own first strong letter.
             let explicit = view.line_dir.get(li).copied().unwrap_or_default();
             let continued = continued_rows[li];
-            let auto = auto_paragraph_dir(
-                cells
-                    .iter()
-                    .flat_map(|ci| std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())),
-            );
+            let row_claude = view.claude && view.claude_from.is_none_or(|start| li as i64 >= start);
+            let auto =
+                if row_claude && cells.iter().any(|ci| is_rtl(ci.c)) {
+                    // the first letter of a visual row can be its last word
+                    let text: String = cells.iter().map(|ci| ci.c).collect();
+                    if crate::bidi::line_is_rtl_visual(&text) {
+                        ParagraphDir::Rtl
+                    } else {
+                        ParagraphDir::Ltr
+                    }
+                } else {
+                    auto_paragraph_dir(cells.iter().flat_map(|ci| {
+                        std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())
+                    }))
+                };
             let (dir, follow_rtl) = walk.row(explicit, continued, auto);
             if dir == ParagraphDir::Rtl {
                 self.rtl_rows.insert((view.rect, li));
@@ -11624,6 +11631,71 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(geometry(actual), geometry(expected));
+    }
+
+    /// An Arabic line that ends in a Latin word starts with that word in
+    /// Claude's visual order. Reading the direction there made the row LTR
+    /// and drew the sentence backwards. The rows are what Claude Code
+    /// 2.1.358 sent for these texts, its caret cell first.
+    #[test]
+    fn claude_arabic_ending_in_latin_keeps_claudes_own_order() {
+        use alacritty_terminal::{
+            event::VoidListener,
+            term::{Config, Term},
+            vte::ansi::Processor,
+        };
+        let size = crate::term::TermSize { cols: 40, rows: 3 };
+        let pane = (0, 0, 800, 120);
+        for sent in [
+            "❯\u{a0} test 123 ابحرم",
+            "❯\u{a0} test ابحرم 123",
+            "❯\u{a0} 123 ابحرم",
+            "❯\u{a0} 45 مث test بتكا",
+            "❯\u{a0}test 123 ابحرمو الهاو ab",
+            "● test ملاعلاب ابحرم",
+        ] {
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            let mut p: Processor = Processor::new();
+            p.advance(&mut t, sent.as_bytes());
+            let view = PaneView {
+                rect: pane,
+                focused: true,
+                cursor: crate::config::CursorStyle::Block,
+                cursor_on: true,
+                bordered: false,
+                claude: true,
+                claude_from: None,
+                reorder: true,
+                line_dir: &[],
+                bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                search_match: None,
+                marks: &[],
+                link_hover: None,
+                link_tip: None,
+                scroll_px: 0,
+                peek_dir: ParagraphDir::Default,
+            };
+            r.draw_pane(&mut Vec::new(), &view, &t);
+            // words are drawn in the order Claude sent them, left to right
+            let words: Vec<i32> = sent
+                .chars()
+                .collect::<Vec<_>>()
+                .iter()
+                .enumerate()
+                .filter(|(i, c)| {
+                    **c != ' '
+                        && (*i == 0 || matches!(sent.chars().nth(i - 1), Some(' ' | '\u{a0}')))
+                })
+                .skip(1)
+                .map(|(i, _)| {
+                    let (x, w, _) = r.cell_geometry[&(pane, 0, i)][0];
+                    x + w / 2
+                })
+                .collect();
+            assert!(words.len() >= 2, "{sent:?}");
+            assert!(words.is_sorted(), "{sent:?} drew its words at {words:?}");
+        }
     }
 
     #[test]
