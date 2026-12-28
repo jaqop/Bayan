@@ -3440,6 +3440,12 @@ struct PaneSwap {
     engaged: bool,
 }
 
+#[derive(Clone, Copy)]
+enum DebugSpell {
+    Menu,
+    Fix(u32),
+}
+
 struct App {
     /// the prompt picker, when open
     posh: Option<PoshPicker>,
@@ -3628,6 +3634,8 @@ struct App {
     /// BAYAN_PASTE's text, waiting for the first renderer: a right click
     /// needs cell metrics to land on a pane.
     debug_paste: Option<String>,
+    /// `BAYAN_SPELL`: open the menu on a marked word, or correct this many.
+    debug_spell: Option<DebugSpell>,
     /// `BAYAN_TAP`: keys still to deliver through `type_key`.
     tap: Option<TapPlan>,
     /// Last PTY read on any pane. The tap waits for this to sit still.
@@ -3945,6 +3953,7 @@ impl App {
             normal_geom: None,
             keys_held_away: Vec::new(),
             debug_paste: None,
+            debug_spell: None,
             tap: None,
             last_pty: None,
             idle_busy: false,
@@ -9392,6 +9401,14 @@ impl App {
         if let Some(v) = dev_hook("BAYAN_PASTE") {
             self.debug_paste = v.to_str().map(str::to_string);
         }
+        // BAYAN_SPELL=menu|<n>: right-click the first misspelled word, or take
+        // the first suggestion for n of them, without injecting input
+        if let Some(v) = dev_hook("BAYAN_SPELL") {
+            self.debug_spell = match v.to_str() {
+                Some("menu") => Some(DebugSpell::Menu),
+                n => n.and_then(|n| n.parse().ok()).map(DebugSpell::Fix),
+            };
+        }
         // BAYAN_POSH=1: open the prompt picker at startup (capture without keys)
         if dev_hook("BAYAN_POSH").is_some() {
             self.open_posh();
@@ -10993,6 +11010,44 @@ impl App {
         session.write(&keys);
         if !done {
             self.spell_fix = Some(fix);
+        }
+    }
+
+    /// `BAYAN_SPELL`, on the focused pane's first marked word.
+    fn debug_spell_step(&mut self, now: Instant) {
+        let Some(hook) = self.debug_spell else {
+            return;
+        };
+        if self.spell_fix.is_some() || self.palette.is_some() {
+            return;
+        }
+        let Some((pane, at, word)) = self.tabs.get(self.active).and_then(|t| {
+            let pane = t.panes.get(t.focused)?;
+            Some((pane.id, t.focused, pane.frame.spell.first()?.clone()))
+        }) else {
+            return;
+        };
+        match hook {
+            DebugSpell::Menu => {
+                let rects = self.pane_rects();
+                let (Some(r), Some(rect)) = (&self.renderer, rects.get(at)) else {
+                    return;
+                };
+                self.cursor_pos = PhysicalPosition::new(
+                    rect.0 as f64 + (word.start.1 as f64 + 0.5) * r.cell_w as f64,
+                    rect.1 as f64 + (word.start.0 as f64 + 0.5) * r.cell_h as f64,
+                );
+                self.debug_spell = None;
+                self.open_context_menu();
+                self.request_redraw();
+            }
+            DebugSpell::Fix(left) => {
+                let with = self.speller.suggestions(&word.word).first().cloned();
+                self.debug_spell = left.checked_sub(1).map(DebugSpell::Fix);
+                if let (Some(with), true) = (with, left > 0) {
+                    self.spell_fix = Some(spell::Fix::new(pane, word, with, now));
+                }
+            }
         }
     }
 
@@ -13705,6 +13760,7 @@ impl ApplicationHandler<UserEvent> for App {
         // The idle pump and the latency tap are not paints: they wake even
         // while the window is hidden, which is what the minimized probe needs.
         let pump_at = if self.idle_busy { self.busy_at } else { None };
+        self.debug_spell_step(now);
         self.step_spell_fix(now);
         let spell_at = self.spell_fix.as_ref().map(spell::Fix::due);
         let wake = [plan.wake, tap_wake, pump_at, flood_wake, spell_at]

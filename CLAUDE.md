@@ -446,6 +446,7 @@ key identity or typed text:
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
+| `BAYAN_SPELL=<menu\|n>` | right-click the first misspelled word of the focused pane, or write the first suggestion over `n` of them, as the menu would. Feed the text with `BAYAN_TYPE` or the control API |
 | `BAYAN_POSH=1` | open the oh-my-posh prompt picker at startup |
 | `BAYAN_TOAST=<title\|1>` | fire a sample toast at startup (M19 A/B loops without rebuilding) |
 | `BAYAN_ATLAS_STRESS=1` | shape a large spread of unique glyphs to force page-1 atlas growth |
