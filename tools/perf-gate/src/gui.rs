@@ -229,16 +229,19 @@ fn assert_ink_region(x0: f64, y0: f64, x1: f64, y1: f64) -> impl Fn(&Bmp, u32) -
     }
 }
 
-/// Report `state`, then run `then`. The screen is cleared first: the theme's
-/// yellow, which PowerShell gives the echoed command, is the dot's amber.
+/// Report `state`, then run `then`.
 fn agent_command(state: &str, then: &str) -> String {
-    format!("Clear-Host; Write-Host -NoNewline \"$([char]27)]7501;state={state}:app=probe$([char]7)\"; {then}\r")
+    format!("Write-Host -NoNewline \"$([char]27)]7501;state={state}:app=probe$([char]7)\"; {then}\r")
 }
 
-/// Pixels of the attention dot's colour.
-fn amber(b: &Bmp) -> usize {
+/// Is the attention dot on screen? Its colour is also the theme's yellow, so
+/// look for its shape: no letter holds a solid block of 6 by 6 pixels.
+fn amber_dot(b: &Bmp) -> bool {
+    const SIDE: usize = 6;
     let near = |a: u8, want: i32| (a as i32 - want).abs() <= 6;
-    b.px.chunks_exact(4).filter(|p| near(p[2], 0xf2) && near(p[1], 0xcc) && near(p[0], 0x60)).count()
+    let amber: Vec<bool> = b.px.chunks_exact(4).map(|p| near(p[2], 0xf2) && near(p[1], 0xcc) && near(p[0], 0x60)).collect();
+    let rows: Vec<&[bool]> = amber.chunks_exact(b.w).collect();
+    rows.windows(SIDE).any(|band| (0..=b.w.saturating_sub(SIDE)).any(|x| band.iter().all(|r| r[x..].iter().take(SIDE).all(|&on| on))))
 }
 
 fn red_border_check(b: &Bmp) -> Result<(), String> {
@@ -530,10 +533,7 @@ fn scenarios() -> Vec<Scenario> {
             click: None,
             plant: vec![],
             cwd: None,
-            assert: Box::new(|b, _dpi| match amber(b) {
-                n if n >= 40 => Ok(()),
-                n => Err(format!("only {n} amber pixels: the cockpit does not show the waiting program")),
-            }),
+            assert: Box::new(|b, _dpi| if amber_dot(b) { Ok(()) } else { Err("no amber dot: the cockpit does not show the waiting program".into()) }),
         },
         Scenario {
             // Control: the same command with a program that needs nobody.
@@ -544,10 +544,7 @@ fn scenarios() -> Vec<Scenario> {
             click: None,
             plant: vec![],
             cwd: None,
-            assert: Box::new(|b, _dpi| match amber(b) {
-                0 => Ok(()),
-                n => Err(format!("{n} amber pixels: a working program counts as waiting")),
-            }),
+            assert: Box::new(|b, _dpi| if amber_dot(b) { Err("amber dot: a working program counts as waiting".into()) } else { Ok(()) }),
         },
         Scenario {
             // The waiting program has ended, so nothing waits any more.
@@ -558,10 +555,7 @@ fn scenarios() -> Vec<Scenario> {
             click: None,
             plant: vec![],
             cwd: None,
-            assert: Box::new(|b, _dpi| match amber(b) {
-                0 => Ok(()),
-                n => Err(format!("{n} amber pixels: the ended program still counts as waiting")),
-            }),
+            assert: Box::new(|b, _dpi| if amber_dot(b) { Err("amber dot: the ended program still counts as waiting".into()) } else { Ok(()) }),
         },
         Scenario {
             // A1: Kitty graphics (t=d raw RGB) must survive the pinned ConPTY

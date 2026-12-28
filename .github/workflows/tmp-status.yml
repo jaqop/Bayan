@@ -26,7 +26,9 @@ jobs:
           ./scripts/install-conpty.ps1 -OutputDirectory C:\p
           icacls C:\p /grant '*S-1-1-0:(OI)(CI)F' | Out-Null
           @'
-          import ctypes, os, sys, threading, time
+          import ctypes, os, sys, threading, time, traceback
+          sys.excepthook = lambda *a: open(sys.argv[1], 'w').write(''.join(traceback.format_exception(*a)))
+          open(sys.argv[1], 'w').write('started')
           k = ctypes.windll.kernel32
           m = ctypes.c_uint32()
           for s, add, rem in [(-11, 4, 0), (-10, 0x200, 7)]:
@@ -46,12 +48,13 @@ jobs:
           $env:BAYAN_SHOW_NOW = '1'
           whoami /groups | Select-String 'Mandatory Label' | Out-File "C:\p\$tag.log"
           $py = (Get-Command python).Source
-          $b = Start-Process C:\p\bayan.exe -ArgumentList '--', $py, 'C:\p\probe.py', "C:\p\$tag.reply" -PassThru
+          $env:BAYAN_TYPE = "& '$py' C:\p\probe.py C:\p\$tag.reply`r"
+          $b = Start-Process C:\p\bayan.exe -PassThru
+          $env:BAYAN_TYPE = $null
           Start-Sleep 5
           "OpenConsole running: $(@(Get-Process OpenConsole -ErrorAction SilentlyContinue).Count)" | Out-File "C:\p\$tag.log" -Append
-          Start-Sleep 9
+          Start-Sleep 12
           Stop-Process -Id $b.Id -ErrorAction SilentlyContinue
-          foreach ($i in 1..2) { & C:\p\perf-gate.exe idle --cat-only --binary C:\p\bayan.exe --output "C:\p\$tag-cat$i.log" *>> "C:\p\$tag.log" }
           & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-waiting --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
           & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-working --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
           & C:\p\perf-gate.exe gui-smoke --binary C:\p\bayan.exe --scenario agent-gone --keep "C:\p\shots\$tag" *>> "C:\p\$tag.log"
@@ -63,9 +66,8 @@ jobs:
           foreach ($i in 1..150) { if (Test-Path C:\p\standard.done) { break }; Start-Sleep 2 }
           foreach ($t in 'elevated', 'standard') { "=== $t"; Get-Content "C:\p\$t.log", "C:\p\$t.reply" -ErrorAction Continue }
           Add-Type -AssemblyName System.Drawing
-          Get-ChildItem C:\p\shots -Recurse -Filter *.bmp | ForEach-Object { $i = [Drawing.Image]::FromFile($_.FullName); $i.Save(($_.FullName -replace 'bmp$', 'png')); $i.Dispose() }
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)
-        if: always()
-        with:
-          name: status-shots
-          path: C:\p\shots\**\*.png
+          Get-ChildItem C:\p\shots -Recurse -Filter *.bmp | ForEach-Object {
+            $i = [Drawing.Image]::FromFile($_.FullName); $m = [IO.MemoryStream]::new(); $i.Save($m, [Drawing.Imaging.ImageFormat]::Png); $i.Dispose()
+            "SHOT $($_.Directory.Name)-$($_.BaseName)"
+            $t = [Convert]::ToBase64String($m.ToArray()); for ($k = 0; $k -lt $t.Length; $k += 4000) { 'B64 ' + $t.Substring($k, [Math]::Min(4000, $t.Length - $k)) }
+          }
