@@ -6124,7 +6124,7 @@ impl App {
     /// The focused pane's running command, if any (drives the close guard).
     fn running_command(&self, ti: usize, pi: usize) -> Option<String> {
         let pane = self.tabs.get(ti)?.panes.get(pi)?;
-        let cmd = pane.session.running_cmd();
+        let cmd = pane.session.closing_ends();
         (!cmd.is_empty()).then_some(cmd)
     }
 
@@ -6133,7 +6133,7 @@ impl App {
         self.tabs
             .iter()
             .flat_map(|t| &t.panes)
-            .filter(|p| !p.session.running_cmd().is_empty())
+            .filter(|p| !p.session.closing_ends().is_empty())
             .count()
     }
 
@@ -8692,7 +8692,7 @@ impl App {
         let Some(t) = self.tabs.get(ti) else {
             return;
         };
-        let running = t.panes.iter().any(|p| !p.session.running_cmd().is_empty());
+        let running = t.panes.iter().any(|p| !p.session.closing_ends().is_empty());
         if self.config.confirm_close_on() && running {
             self.pending_close = Some(CloseTarget::Tab(ti));
             self.request_redraw();
@@ -9720,7 +9720,7 @@ impl App {
                     .map(|t| {
                         t.panes
                             .iter()
-                            .filter(|p| !p.session.running_cmd().is_empty())
+                            .filter(|p| !p.session.closing_ends().is_empty())
                             .count()
                     })
                     .unwrap_or(0);
