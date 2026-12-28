@@ -647,11 +647,13 @@ impl Fix {
     pub fn step(&mut self, scan: &Scan, now: Instant) -> (Vec<u8>, bool) {
         match self.phase {
             Phase::Walk(tries) => {
-                // the word itself, still where it was clicked
+                // By its place in the text, not its cell: Claude draws an
+                // Arabic row again from its left edge once the caret leaves
+                // the end, and every letter in it moves.
                 let there = scan
                     .words
                     .iter()
-                    .find(|w| w.start == self.target.start && w.word == self.target.word);
+                    .find(|w| w.from == self.target.from && w.word == self.target.word);
                 let (Some(word), Some(caret)) = (there, scan.caret) else {
                     return (self.way_back(), true);
                 };
@@ -886,6 +888,37 @@ mod tests {
         f.step(&at(11), now);
         let other = scan(&claude(&["fix the bug"], (0, 2 + 7)));
         assert_eq!(f.step(&other, now), (b"\x1b[C".repeat(4), true));
+    }
+
+    /// The rows as Claude Code drew them on Windows: the caret at the end takes
+    /// a cell and the typed blank another, both at the left, and both go when
+    /// the caret walks into the sentence.
+    #[test]
+    fn a_fix_finds_its_word_after_an_arabic_row_moves() {
+        let now = Instant::now();
+        // logical: "أريد أن recieve الملف الآن "
+        let row = "نآلا فلملا recieve نأ ديرأ";
+        let before = scan(&claude(&[&format!("  {row}")], (0, 29)));
+        let after = scan(&claude(&[row], (0, 17)));
+        let (was, is) = (&before.words[0], &after.words[0]);
+        assert_eq!((was.start, is.start), ((1, 15), (1, 13)));
+        assert_eq!((was.from, was.to, before.caret), (8, 15, Some(27)));
+
+        let mut f = Fix::new(1, was.clone(), "receive".into(), now);
+        assert_eq!(f.step(&before, now), (b"\x1b[D".repeat(12), false));
+        assert_eq!(f.step(&after, now), (vec![0x7f; 7], false));
+        assert_eq!(f.step(&after, now), (b"receive".to_vec(), false));
+        assert_eq!(f.step(&after, now), (b"\x1b[C".repeat(12), true));
+    }
+
+    /// The same mistake twice: the one that was clicked is the one replaced.
+    #[test]
+    fn a_fix_takes_the_clicked_one_of_two() {
+        let now = Instant::now();
+        let s = scan(&claude(&["teh cat and teh dog"], (0, 2 + 19)));
+        let second = s.words.iter().rfind(|w| w.word == "teh").unwrap();
+        let mut f = Fix::new(1, second.clone(), "the".into(), now);
+        assert_eq!(f.step(&s, now), (b"\x1b[D".repeat(4), false));
     }
 
     #[test]
