@@ -1325,6 +1325,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       row that would have been sent the same way. Limit: those others cannot
       be told apart; the padding of the cells decides. It also tells a table
       from boxes side by side, whose fields stay where they are.
+      A table left on the screen after Claude exits keeps the number of
+      «256 سطرا» on its right: every cell of a box now has a direction of its
+      own, not that of the row's first cell. Limit: the console host that
+      comes with Windows counts tashkeel as a column, so without the bundled
+      `conpty.dll` the last border of a row like «سطرًا │» is one column off.
       **Closing a cmd window with Claude Code at work did not ask first.** The
       question goes by the running command, and cmd's prompt marks prove
       nothing, so none was noted. The command typed behind such a mark is now

@@ -5798,6 +5798,16 @@ impl Renderer {
             if let Some(table) = row_claude.then(|| claude_table(cells)).flatten() {
                 self.draw_claude_table(out, clip, px, y, cells, &table, col, hover)
             } else if tui_path(row_claude, alt, cells) {
+                // A cell of a box is a paragraph of its own. The direction
+                // of the row is that of its first cell; only one the
+                // program asked for holds for them all.
+                let dir = if row_claude || alt {
+                    dir
+                } else if vis < 0 {
+                    view.peek_dir
+                } else {
+                    view.line_dir.get(vis as usize).copied().unwrap_or_default()
+                };
                 self.draw_line_tui(out, clip, px, y, cells, row_claude, col, dir, hover)
             } else {
                 self.whole_bidi_rows.insert((view.rect, key), wraps);
@@ -11833,6 +11843,50 @@ mod tests {
             assert!(words.len() >= 2, "{sent:?}");
             assert!(words.is_sorted(), "{sent:?} drew its words at {words:?}");
         }
+    }
+
+    /// A table left on the screen after Claude, or printed by any program:
+    /// an Arabic cell that starts with a number has it on the right, also
+    /// when the first cell of the row is English.
+    #[test]
+    fn a_box_cell_has_a_direction_of_its_own() {
+        use alacritty_terminal::{
+            event::VoidListener,
+            term::{Config, Term},
+            vte::ansi::Processor,
+        };
+        let size = crate::term::TermSize { cols: 60, rows: 3 };
+        let pane = (0, 0, 1200, 120);
+        let row = "│ D │ 256 سطرا │";
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut t = Term::new(Config::default(), &size, VoidListener);
+        let mut p: Processor = Processor::new();
+        p.advance(&mut t, row.as_bytes());
+        let mut digit_right_of_word = |line_dir: &[ParagraphDir]| {
+            let view = PaneView {
+                rect: pane,
+                focused: true,
+                cursor: crate::config::CursorStyle::Block,
+                cursor_on: true,
+                bordered: false,
+                claude: false,
+                claude_from: None,
+                reorder: true,
+                line_dir,
+                bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                search_match: None,
+                marks: &[],
+                link_hover: None,
+                link_tip: None,
+                scroll_px: 0,
+                peek_dir: ParagraphDir::Default,
+            };
+            r.draw_pane(&mut Vec::new(), &view, &t);
+            let x = |col: usize| r.cell_geometry[&(pane, 0, col)][0].0;
+            x(6) > x(10)
+        };
+        assert!(digit_right_of_word(&[]));
+        assert!(!digit_right_of_word(&[ParagraphDir::Ltr; 3]));
     }
 
     /// A header Claude mirrored: its inner border is drawn under the one of
