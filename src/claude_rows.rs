@@ -34,10 +34,15 @@ pub(crate) struct TuiSplit {
     prompt_col: Option<usize>,
     /// The prompt is followed by a nonbreaking space: Claude's input box.
     pub logical_prompt: bool,
+    /// The row is in the input box: its text starts here and is one field up
+    /// to a border, because Claude reordered it as one line.
+    text_col: Option<usize>,
 }
 
 impl TuiSplit {
-    pub fn new(n: usize, at: impl Fn(usize) -> FieldCell, claude: bool) -> Self {
+    /// `boxed` says the row is known to belong to the input box. Its first row
+    /// tells by itself, the ones it wraps to do not.
+    pub fn new(n: usize, at: impl Fn(usize) -> FieldCell, claude: bool, boxed: bool) -> Self {
         // A box's left border may come first (`│ > …`, `╰─❯`). Claude's own
         // prompt row is left as it was: its logical-prompt mapping keys on it.
         let prompt_col = (0..n)
@@ -51,6 +56,7 @@ impl TuiSplit {
         Self {
             prompt_col,
             logical_prompt,
+            text_col: (boxed || (logical_prompt && prompt_col == Some(0))).then_some(2),
         }
     }
 
@@ -64,6 +70,10 @@ impl TuiSplit {
     /// field. A blank or a border is a piece of one cell.
     pub fn piece(&self, i: usize, n: usize, at: impl Fn(usize) -> FieldCell) -> (usize, bool) {
         let first = at(i);
+        if self.text_col == Some(first.col) {
+            let end = (i + 1..n).find(|&k| self.border(at(k))).unwrap_or(n);
+            return (end, true);
+        }
         let gap = first.c == ' ' && !(self.logical_prompt && i > 0 && at(i - 1).c == '\u{a0}');
         if gap || self.border(first) {
             return (i + 1, false);
@@ -147,7 +157,7 @@ fn settle_row<T: EventListener>(t: &mut Term<T>, line: Line) {
         reorder(t, line, &cells);
         return;
     }
-    let split = TuiSplit::new(n, at, true);
+    let split = TuiSplit::new(n, at, true, false);
     let mut i = 0;
     while i < n {
         let (end, field) = split.piece(i, n, at);

@@ -15,6 +15,7 @@ mod bidi;
 mod bidi_ctl;
 mod bidi_table;
 mod chrome;
+mod claude_box;
 mod claude_rows;
 mod cli;
 mod config;
@@ -12136,6 +12137,7 @@ impl App {
         if let Some(tab) = self.tabs.get_mut(self.active) {
             for pane in &mut tab.panes {
                 pane.session.fill_frame(&mut pane.frame, cell_px);
+                claude_box::learn(&mut pane.frame);
                 pane.frame.spell = if spell_check {
                     self.speller.marks(&pane.frame, || {
                         let proxy = self.proxy.clone();

@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 
 use alacritty_terminal::term::cell::Flags;
 
+use crate::claude_box::{self, row_cells};
 use crate::pane_frame::{FrameCell, PaneFrame};
 
 /// A checkable word on the screen.
@@ -60,17 +61,13 @@ struct Tok {
 }
 
 pub fn scan(frame: &PaneFrame) -> Scan {
-    if let Some(rows) = frame.claude.then(|| claude_box(frame)).flatten() {
+    if let Some(rows) = frame.claude.then(|| claude_box::rows(frame)).flatten() {
         return scan_claude(frame, rows);
     }
     if frame.claude || frame.alt_screen {
         return Scan::default();
     }
     scan_command(frame).unwrap_or_default()
-}
-
-fn row_cells(frame: &PaneFrame, row: usize) -> &[FrameCell] {
-    &frame.cells[frame.row_spans[row].clone()]
 }
 
 fn tok(cell: &FrameCell, row: usize, step: usize) -> Tok {
@@ -82,29 +79,6 @@ fn tok(cell: &FrameCell, row: usize, step: usize) -> Tok {
         step,
         ok: cell.zw.is_empty() && !cell.flags.intersects(Flags::DIM | Flags::HIDDEN),
     }
-}
-
-/// The rows of Claude's input box: `❯` and a nonbreaking space, then rows
-/// with a margin of two, closed by a rule as wide as the pane. The painter
-/// knows the box by the same marks (`record_claude_draft`).
-fn claude_box(frame: &PaneFrame) -> Option<std::ops::Range<usize>> {
-    let first = (0..frame.rows).rev().find(|&row| {
-        let cells = row_cells(frame, row);
-        matches!(cells.first(), Some(c) if c.col == 0 && c.c == '❯')
-            && matches!(cells.get(1), Some(c) if c.c == '\u{a0}')
-    })?;
-    for row in first + 1..frame.rows {
-        let cells = row_cells(frame, row);
-        if cells.first().is_some_and(|c| c.c == '─')
-            && cells.iter().filter(|c| c.c == '─').count() >= frame.columns.saturating_sub(5)
-        {
-            return Some(first..row);
-        }
-        if !cells.get(..2).is_some_and(|m| m.iter().all(|c| c.c == ' ')) {
-            return None;
-        }
-    }
-    None
 }
 
 fn scan_claude(frame: &PaneFrame, rows: std::ops::Range<usize>) -> Scan {
@@ -707,7 +681,7 @@ fn walk(presses: isize) -> Vec<u8> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use alacritty_terminal::event::VoidListener;
     use alacritty_terminal::term::{Config, Term};
@@ -729,7 +703,7 @@ mod tests {
     }
 
     /// Claude's box holding `rows`, with the cursor at (row, column) in it.
-    fn claude(rows: &[&str], cursor: (usize, usize)) -> PaneFrame {
+    pub(crate) fn claude(rows: &[&str], cursor: (usize, usize)) -> PaneFrame {
         let rule = "─".repeat(COLS);
         let body = rows.join("\r\n  ");
         let mut f = frame(&format!(

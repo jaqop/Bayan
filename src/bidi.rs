@@ -7,6 +7,9 @@
 //! from EasyTer, where this logic carried daily Arabic Claude sessions.
 //! (PowerShell itself emits logical order — this only runs for Claude.)
 
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex};
+
 /// Arabic LETTERS only: Arabic-Indic and Persian digits are numbers — like
 /// 0-9 they form weak LTR runs and must keep digit order (١٧٥ stays ١٧٥).
 pub fn is_arabic_letter(c: char) -> bool {
@@ -24,11 +27,6 @@ fn is_ltr_char(c: char) -> bool {
         0x41..=0x5A | 0x61..=0x7A | 0x30..=0x39 | 0xC0..=0x2AF
         | 0x0660..=0x0669 | 0x06F0..=0x06F9)
 }
-
-/// Punctuation that stays inside an LTR island (paths, filenames, versions).
-const LTR_PUNCT: &[char] = &[
-    '.', '_', '-', '/', ':', '\\', '@', '~', '+', '=', '#', '&', '%',
-];
 
 /// Combining marks (Arabic tashkeel + generic): must travel WITH their base
 /// character when reversing, or shadda/tanwin land on the wrong letter.
@@ -105,6 +103,11 @@ pub fn line_is_rtl_visual(text: &str) -> bool {
         }
         prev = ch;
     }
+    let latin_then_arabic = (first_arabic, last_arabic) == (Some(false), Some(true));
+    if let Some(rtl) = latin_then_arabic.then(|| learned_base(text)).flatten() {
+        return rtl;
+    }
+    let stop = text.trim_end().chars().next_back();
     match (first_arabic, last_arabic) {
         // A Latin island cannot change an Arabic paragraph into an English
         // paragraph merely by growing.
@@ -112,40 +115,80 @@ pub fn line_is_rtl_visual(text: &str) -> bool {
         // `$ cd D:\الكتابة && ls`: an RTL line would end on Arabic.
         (Some(false), Some(false)) => false,
         (Some(false), Some(true)) if glued => false,
+        (Some(false), Some(true)) if matches!(stop, Some('.' | '!' | '?' | ':' | '…' | '،')) => {
+            false
+        }
         _ => ar > 0 && ar >= lt,
     }
 }
 
+/// Directions the input box gave away, by [`base_key`]: true is RTL. The row
+/// is looked up again once the caret has left it, in the message Claude
+/// prints from it, and when it is copied, read out or settled, so one memory
+/// serves them all.
+static LEARNED: LazyLock<Mutex<HashMap<String, bool>>> = LazyLock::new(Mutex::default);
+/// Typed rows, far more than a day's worth.
+const LEARNED_MAX: usize = 10_000;
+
+/// A row whichever way it is asked about: without its prompt, its margins and
+/// its marks, and with the digits the painter may have replaced.
+fn base_key(text: &str) -> String {
+    text.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '❯' | '>'))
+        .trim_end()
+        .chars()
+        .filter(|c| !is_combining(*c))
+        .map(|c| match c as u32 {
+            d @ 0x0660..=0x0669 => char::from(b'0' + (d - 0x0660) as u8),
+            _ => c,
+        })
+        .collect()
+}
+
+pub(crate) fn learned_base(text: &str) -> Option<bool> {
+    let known = LEARNED.lock().unwrap_or_else(|e| e.into_inner());
+    if known.is_empty() {
+        return None;
+    }
+    known.get(&base_key(text)).copied()
+}
+
+/// Remember the direction Claude laid `text`, a visual row, out in.
+pub(crate) fn learn_base(text: &str, rtl: bool) {
+    let mut known = LEARNED.lock().unwrap_or_else(|e| e.into_inner());
+    if known.len() >= LEARNED_MAX {
+        known.clear();
+    }
+    known.insert(base_key(text), rtl);
+}
+
 /// Reverse L2 for an RTL-base line: reverse the whole line, then re-reverse
-/// the LTR islands (Latin words, digits, paths). Punctuation joins an island
-/// only when a Latin char follows, so "config.txt" survives intact but a
-/// trailing "01." doesn't flip to ".01".
+/// the left-to-right islands in it (Latin text, numbers).
 /// The second vec is the index of each output char in `chars`.
 fn unbidi_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
     let origin: Vec<usize> = (0..chars.len()).collect();
     let (rev, rev_i) = rev_indexed(chars, &origin);
-    let n = rev.len();
-    let mut out = Vec::new();
-    let mut out_i = Vec::new();
+    let mut out = Vec::with_capacity(rev.len());
+    let mut out_i = Vec::with_capacity(rev.len());
     let mut i = 0;
-    while i < n {
-        if is_ltr_char(rev[i]) {
-            let mut j = i;
-            while j < n {
-                let cj = rev[j];
-                let joins_island =
-                    (LTR_PUNCT.contains(&cj) || cj == ' ') && j + 1 < n && is_ltr_char(rev[j + 1]);
-                if is_ltr_char(cj) || joins_island {
-                    j += 1;
-                } else {
-                    break;
-                }
-            }
+    let mut after_arabic = false;
+    // brackets of the line itself still open: the next `)` closes one
+    let mut open = 0usize;
+    while i < rev.len() {
+        if let Some(j) =
+            latin_island_end(&rev, i, open > 0).or_else(|| number_end(&rev, i, after_arabic))
+        {
             let (island, island_i) = rev_indexed(&rev[i..j], &rev_i[i..j]);
             out.extend(island);
             out_i.extend(island_i);
+            after_arabic &= !rev[i..j].iter().any(|&c| is_latin_letter(c));
             i = j;
         } else {
+            after_arabic |= is_rtl_letter(rev[i]);
+            match rev[i] {
+                '(' | '[' | '{' => open += 1,
+                ')' | ']' | '}' => open = open.saturating_sub(1),
+                _ => {}
+            }
             out.push(rev[i]);
             out_i.push(rev_i[i]);
             i += 1;
@@ -154,41 +197,155 @@ fn unbidi_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
     (out, out_i)
 }
 
+/// An Arabic comma is a neutral, like any other punctuation.
+fn is_rtl_letter(c: char) -> bool {
+    is_arabic_letter(c) && c != '،'
+}
+
+fn is_latin_letter(c: char) -> bool {
+    is_ltr_char(c) && c.is_alphabetic()
+}
+
+fn is_digit(c: char) -> bool {
+    is_ltr_char(c) && !c.is_alphabetic()
+}
+
+/// The end of the Latin text that starts at `from` of a reversed line: up to
+/// the last Latin letter before an Arabic one, whatever punctuation stands
+/// between, so `config.txt` and `Claude Code (Rust)` stay whole while the
+/// full stop after them is the sentence's. A number that follows Latin text
+/// belongs to it. Claude does not mirror brackets, so a pair that belongs to
+/// the Latin reads backwards here, `)…(`, and any other bracket ends it.
+/// `bracketed`: the line has a bracket open in front of `from`.
+fn latin_island_end(rev: &[char], from: usize, bracketed: bool) -> Option<usize> {
+    if !is_ltr_char(rev[from]) && !matches!(rev[from], ')' | ']' | '}') {
+        return None;
+    }
+    let mut end = None;
+    let mut depth = 0usize;
+    for (i, &c) in rev.iter().enumerate().skip(from) {
+        if is_rtl_letter(c) {
+            break;
+        }
+        match c {
+            ')' | ']' | '}' => {
+                let inside = rev[i + 1..]
+                    .iter()
+                    .take_while(|&&c| !is_rtl_letter(c) && !matches!(c, '(' | '[' | '{'));
+                let len = inside.clone().count();
+                let closed = matches!(rev.get(i + 1 + len), Some('(' | '[' | '{'));
+                if (bracketed && depth == 0)
+                    || !closed
+                    || !inside.into_iter().any(|&c| is_ltr_char(c))
+                {
+                    break;
+                }
+                depth += 1;
+            }
+            '(' | '[' | '{' if depth == 0 => break,
+            '(' | '[' | '{' => depth -= 1,
+            _ if depth == 0
+                && (is_latin_letter(c) || ((is_digit(c) || is_combining(c)) && end == Some(i))) =>
+            {
+                end = Some(i + 1);
+            }
+            _ => {}
+        }
+    }
+    end
+}
+
+/// The end of the number that starts at `from` of a reversed line. `12:30`
+/// and `3.5` are one number. `2026-12-28` is one only before any Arabic: after
+/// it the dashes are punctuation, and the date was sent as `28-12-2026`.
+fn number_end(rev: &[char], from: usize, after_arabic: bool) -> Option<usize> {
+    if !is_digit(rev[from]) {
+        return None;
+    }
+    let mut i = from + 1;
+    while let Some(&c) = rev.get(i) {
+        let joins = matches!(c, '.' | ',' | ':' | '/') || (matches!(c, '-' | '+') && !after_arabic);
+        if !is_digit(c) && !(joins && rev.get(i + 1).is_some_and(|c| is_digit(*c))) {
+            break;
+        }
+        i += 1;
+    }
+    Some(i)
+}
+
 #[cfg(test)]
 fn unbidi_rtl_line(line: &str) -> String {
     let chars: Vec<char> = line.chars().collect();
     unbidi_indexed(&chars).0.into_iter().collect()
 }
 
-/// LTR-base line with Arabic islands (e.g. an English sentence quoting
-/// Arabic): reverse each Arabic run in place, leaving the rest untouched.
+/// LTR-base line with Arabic in it (an English sentence quoting Arabic, or
+/// Arabic after an English word): undo each right-to-left run in place and
+/// leave the rest. A run goes from one Arabic letter to the last one before a
+/// Latin letter, with the punctuation, brackets and numbers between them:
+/// they were moved together, and only the numbers kept their digits in order.
 fn reverse_arabic_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
-    let n = chars.len();
-    let mut out = Vec::new();
-    let mut out_i = Vec::new();
+    let mut out = Vec::with_capacity(chars.len());
+    let mut out_i = Vec::with_capacity(chars.len());
     let mut i = 0;
-    while i < n {
-        if is_arabic_letter(chars[i]) {
-            let mut j = i;
-            while j < n
-                && (is_arabic_letter(chars[j])
-                    || is_combining(chars[j])
-                    || (chars[j] == ' ' && j + 1 < n && is_arabic_letter(chars[j + 1])))
-            {
-                j += 1;
-            }
-            let origin: Vec<usize> = (i..j).collect();
-            let (run, run_i) = rev_indexed(&chars[i..j], &origin);
+    // brackets of the line itself still open: the next `)` closes one
+    let mut open = 0usize;
+    while i < chars.len() {
+        let closes = open > 0 && matches!(chars[i], ')' | ']' | '}');
+        if let Some(end) = (!closes).then(|| rtl_run_end(chars, i, open > 0)).flatten() {
+            let (run, run_i) = unbidi_indexed(&chars[i..end]);
             out.extend(run);
-            out_i.extend(run_i);
-            i = j;
+            out_i.extend(run_i.into_iter().map(|k| k + i));
+            i = end;
         } else {
+            open += usize::from(matches!(chars[i], '(' | '[' | '{'));
+            open -= usize::from(closes);
             out.push(chars[i]);
             out_i.push(i);
             i += 1;
         }
     }
     (out, out_i)
+}
+
+/// The end of the right-to-left run of an LTR line that starts at `from`.
+///
+/// Brackets show whether they are in the run: Claude does not mirror them, so
+/// a pair that moved reads `)…(` and one that belongs to the line `(…)`. An
+/// Arabic comma is a neutral, and at the edge of a run it is the line's too.
+/// `bracketed`: the line has a bracket open in front of `from`.
+fn rtl_run_end(chars: &[char], from: usize, bracketed: bool) -> Option<usize> {
+    let moved = |c: char| matches!(c, ')' | ']' | '}');
+    if !is_rtl_letter(chars[from]) && !moved(chars[from]) {
+        return None;
+    }
+    let mut end = None;
+    // where the run ended before each bracket still open
+    let mut open: Vec<Option<usize>> = Vec::new();
+    for (i, &c) in chars.iter().enumerate().skip(from) {
+        if is_rtl_letter(c) || (is_combining(c) && end == Some(i)) {
+            end = Some(i + 1);
+        } else if moved(c) {
+            open.push(end);
+        } else if matches!(c, '(' | '[' | '{') {
+            match open.pop() {
+                // no Arabic between them: not a pair
+                Some(before) if before == end => return before,
+                Some(None) => end = Some(i + 1),
+                Some(_) => {}
+                // `(` still being typed has no partner and moved with the text
+                None if chars[i..].iter().any(|&c| moved(c)) => break,
+                None => {}
+            }
+        } else if is_latin_letter(c) {
+            break;
+        }
+    }
+    match open.first() {
+        // it closes the line's bracket, or starts nothing: stop in front of it
+        Some(&before) if bracketed || before.is_none() => before,
+        _ => end,
+    }
 }
 
 /// The list marker Claude put in front of a line, with the blank after it.
@@ -331,6 +488,118 @@ pub fn cmd_is_claude(cmd: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What Claude does to a row: the standard algorithm.
+    fn as_claude(logical: &str) -> (String, bool) {
+        let info = unicode_bidi::BidiInfo::new(logical, None);
+        let para = &info.paragraphs[0];
+        let sent = info.reorder_line(para, para.range.clone()).into_owned();
+        (sent, para.level.is_rtl())
+    }
+
+    /// Sentences made up of these words are sent through the algorithm,
+    /// undone, and sent again: what is drawn has to be what Claude meant.
+    /// The few that miss have a number whose neighbours do not tell which
+    /// side of them it was typed on.
+    #[test]
+    fn a_line_undoes_what_the_algorithm_did() {
+        let words = [
+            "test",
+            "Bayan",
+            "ملف",
+            "مرحبا",
+            "كيف حالك",
+            "(نص)",
+            "(abc)",
+            "،",
+            "12",
+            "3.5",
+            "نعم.",
+            "ok.",
+            "«قول»",
+            "a-b",
+            "؟",
+            "سطر:",
+            "2026-12-28",
+        ];
+        let mut seed = 7u64;
+        let mut pick = |n: usize| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        let (mut all, mut missed) = ([0; 2], [0; 2]);
+        for _ in 0..4000 {
+            let text = (0..2 + pick(5))
+                .map(|_| words[pick(words.len())])
+                .collect::<Vec<_>>()
+                .join(" ");
+            let (sent, rtl) = as_claude(&text);
+            if !sent.chars().any(is_arabic_letter) {
+                continue;
+            }
+            let chars: Vec<char> = sent.chars().collect();
+            let (back, order) = if rtl {
+                unbidi_indexed(&chars)
+            } else {
+                reverse_arabic_indexed(&chars)
+            };
+            let mut every = order.clone();
+            every.sort_unstable();
+            assert!(every.into_iter().eq(0..chars.len()), "{sent:?}");
+            let mark = if rtl { '\u{200f}' } else { '\u{200e}' };
+            let back: String = std::iter::once(mark).chain(back).collect();
+            all[usize::from(rtl)] += 1;
+            missed[usize::from(rtl)] += usize::from(as_claude(&back).0.replace(mark, "") != sent);
+        }
+        for (missed, all) in missed.into_iter().zip(all) {
+            assert!(all > 1000 && missed * 50 < all, "{missed} of {all}");
+        }
+    }
+
+    /// Rows as Claude Code 2.1.358 sent them.
+    #[test]
+    fn arabic_after_an_english_word_keeps_its_brackets_and_numbers() {
+        for (sent, logical) in [
+            ("test (صن) رطس 12 )معن( ةملك", "test (نص) كلمة (نعم) 12 سطر"),
+            (
+                "Bayan رثكأ ىلع دتمي )اليوط اصن( اهيف بتكت ةيبرع ةيفرط وه",
+                "Bayan هو طرفية عربية تكتب فيها (نصا طويلا) يمتد على أكثر",
+            ),
+            // the closing bracket is not typed yet
+            ("Bayan اليوط اصن( اهيف", "Bayan فيها (نصا طويلا"),
+        ] {
+            let chars: Vec<char> = sent.chars().collect();
+            let back: String = reverse_arabic_indexed(&chars).0.into_iter().collect();
+            assert_eq!(back, logical);
+            assert_eq!(as_claude(logical).0, sent);
+        }
+        let rtl = "رطس )Rust( 12 )صن( 28-12-2026 ابحرم";
+        assert_eq!(unbidi_rtl_line(rtl), "مرحبا 2026-12-28 (نص) 12 (Rust) سطر");
+    }
+
+    #[test]
+    fn a_full_stop_on_the_right_ends_a_left_to_right_line() {
+        assert!(!line_is_rtl_visual("Claude ةيبرعلا ةباتكلا يف كدعاسي."));
+        assert!(line_is_rtl_visual(".Claude ةيبرعلا ةباتكلا يف كدعاسي"));
+    }
+
+    #[test]
+    fn a_learned_direction_holds_for_the_row_however_it_is_asked_about() {
+        let row = "alpha 12 ةملعتم";
+        assert!(line_is_rtl_visual(row), "the majority of letters");
+        learn_base(row, false);
+        for seen in [
+            "❯\u{a0}alpha 12 ةملعتم",
+            "❯ alpha 12 ةملعتم  ",
+            "  alpha ١٢ ةملعتم",
+        ] {
+            assert!(!line_is_rtl_visual(seen), "{seen:?}");
+        }
+        learn_base(row, true);
+        assert!(line_is_rtl_visual(row));
+    }
 
     /// The caret of the input box and a typed space, then the dash typed
     /// before it: the same characters as a list item with its margin.
@@ -562,29 +831,20 @@ mod tests {
         assert!(!line_is_rtl_visual("Hello ابحرم Windows Terminal"));
     }
 
-    /// Claude Code's own output (as captured in Bayan, Nov 2026): a path
-    /// whose folders are Arabic arrives as an LTR line with each Arabic
-    /// word reversed in place. Counting letters (38 Arabic, 1 Latin) called
-    /// it RTL, reversed the whole line, and every folder name read
-    /// backwards on screen. An LTR line's visual left edge is its logical
-    /// start, so a line that starts Latin with Arabic glued straight onto
-    /// it (`D:\` + word) is that LTR line.
     fn rev(s: &str) -> String {
         s.chars().rev().collect()
     }
 
+    /// A path whose folders are Arabic arrives as an LTR line with all of it
+    /// after `D:\` reversed together, the folders' order included (Claude Code
+    /// 2.1.358, in the input box and in a command's output). Counting letters
+    /// (38 Arabic, 1 Latin) called it RTL and reversed the whole line. An LTR line's visual left edge is its logical
+    /// start, so a line that starts Latin with Arabic glued straight onto
+    /// it (`D:\` + word) is that LTR line.
     #[test]
     fn a_path_with_arabic_folders_keeps_its_ltr_base() {
         let logical = r"❯ D:\الكتابة\إلينتور_ملحقات\01_المكتبة_والمراجع\03_المكتبة";
-        let visual = format!(
-            r"❯ D:\{}\{}_{}\01_{}_{}\03_{}",
-            rev("الكتابة"),
-            rev("إلينتور"),
-            rev("ملحقات"),
-            rev("المكتبة"),
-            rev("والمراجع"),
-            rev("المكتبة")
-        );
+        let visual = as_claude(logical).0;
         assert!(!line_is_rtl_visual(&visual));
         assert_eq!(restore_bidi_line(&visual).as_deref(), Some(logical));
         assert_eq!(restore_bidi_map(&visual).unwrap().0, logical);
@@ -593,12 +853,7 @@ mod tests {
     #[test]
     fn a_command_line_with_an_arabic_path_keeps_its_ltr_base() {
         let logical = r"  └ $ $p = 'D:\الكتابة\إلينتور_ملحقات'; Test-Path -LiteralPat";
-        let visual = format!(
-            r"  └ $ $p = 'D:\{}\{}_{}'; Test-Path -LiteralPat",
-            rev("الكتابة"),
-            rev("إلينتور"),
-            rev("ملحقات")
-        );
+        let visual = as_claude(logical).0;
         assert_eq!(restore_bidi_line(&visual).as_deref(), Some(logical));
         // Latin at BOTH edges: an RTL line would end (visually) on its
         // Arabic logical start, so this cannot be one however Arabic it is
