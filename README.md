@@ -12,13 +12,14 @@
 ## Download
 
 **[Download Bayan for Windows](https://github.com/jaqop/Bayan/releases/latest)**:
-open the newest release, take `bayan-*.zip`, unzip it anywhere and run
-`bayan.exe`. Nothing to install, and no Rust needed. The program is not signed
-yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
+open the newest release and run `bayan-*-setup.exe`. It installs for you alone,
+asks for no administrator, and Windows lists Bayan under installed apps, where
+you can remove it. To install nothing, take `bayan-*.zip` instead, unzip it
+anywhere and run `bayan.exe`. No Rust needed. The program is not signed yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
 
-**[حمّل بيان لويندوز](https://github.com/jaqop/Bayan/releases/latest)**: خذ ملف
-`bayan-*.zip` من أحدث إصدار، وفك ضغطه في أي مجلد، ثم شغّل `bayan.exe`. لا يحتاج
-إلى تثبيت.
+**[حمّل بيان لويندوز](https://github.com/jaqop/Bayan/releases/latest)**: شغّل
+`bayan-*-setup.exe` من أحدث إصدار، وسيظهر بيان في قائمة برامج ويندوز ويُحذف منها.
+وإن لم ترد التثبيت فخذ `bayan-*.zip`، وفك ضغطه في أي مجلد، ثم شغّل `bayan.exe`.
 
 ## First minutes
 
@@ -1508,6 +1509,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Limit: a hint label is a little wider than a cell and touches the second
       letter.
 
+- [x] **M52** — An installer. Bayan was only ever a zip or a build folder, so
+      Windows did not list it and it could not be removed from there.
+      `installer/bayan.iss` (Inno Setup 6) installs per user into
+      `%LOCALAPPDATA%\Programs\Bayan` without an administrator, adds the Start
+      shortcut, and shows up in installed apps. The shortcut's icon is the
+      blackletter B in a file of its own: pointing an existing shortcut at the
+      B inside `bayan.exe` left the Start menu showing ب. Uninstalling keeps
+      `~/.bayan`, and removes "Open Bayan here" only if it points at that copy.
+      The release workflow installs, checks and uninstalls what it built.
+      Not signed, and it does not update itself.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
