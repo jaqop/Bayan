@@ -3,8 +3,11 @@
 //! The grid stores a cell of 24 bytes for every column of every line, so a
 //! ten-letter line in a 200-column window costs as much as a full one: 100,000
 //! lines are 464 MB. `Grid::pack_history` (vendored alacritty_terminal) keeps
-//! one cell for the blank rest of a line. That takes time, so it is not done
-//! while output arrives. One thread serves every pane, waits until a pane has
+//! one cell for the blank rest of a line, and then writes the line as text with a
+//! style per run of cells, about a byte a letter. A line that is read again
+//! (scrolling, search, copying) is decoded and remembered; the caller reports it
+//! through `history_was_read` and the next pass here drops the copy. Packing
+//! takes time, so it is not done while output arrives. One thread serves every pane, waits until a pane has
 //! been [`quiet`] for a [`TICK`], and packs [`STEP`] lines at a time so the
 //! terminal lock is never held for longer than a frame can spare. With nothing
 //! to pack the thread sleeps with no timer.

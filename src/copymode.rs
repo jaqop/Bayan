@@ -95,6 +95,8 @@ pub(crate) fn command(
         ('4', true) => Motion(M::Last),          // $
         ('6', true) => Motion(M::FirstOccupied), // ^
         ('5', true) => Motion(M::Bracket),       // %
+        ('[', true) => Motion(M::ParagraphUp),   // {
+        (']', true) => Motion(M::ParagraphDown), // }
         ('g', false) => Top,
         ('g', true) => Bottom,
         _ => return None,
@@ -308,6 +310,15 @@ mod tests {
             letter(KeyCode::Digit4, false, true),
             Some(Cmd::Motion(ViMotion::Last))
         );
+        assert_eq!(
+            letter(KeyCode::BracketLeft, false, true),
+            Some(Cmd::Motion(ViMotion::ParagraphUp))
+        );
+        assert_eq!(
+            letter(KeyCode::BracketRight, false, true),
+            Some(Cmd::Motion(ViMotion::ParagraphDown))
+        );
+        assert_eq!(letter(KeyCode::BracketLeft, false, false), None);
     }
 
     #[test]

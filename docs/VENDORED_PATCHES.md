@@ -11,9 +11,22 @@ of a scrollback is blank cells. What differs from upstream:
   past the stored cells makes the row plain first. The immutable range indexes
   and iterators are gone, because a packed row cannot be had as a slice: code
   that needs one does not compile, where it would otherwise read a short row.
-  `cells_mut` and `range_mut` replace the mutable ones. `occ` and the new
-  column count are 32-bit, so a row is still four words, which
-  `Storage::swap` relies on.
+  `cells_mut` and `range_mut` replace the mutable ones.
+- `grid/row.rs`, `term/cell/frozen.rs`: a packed row may also be *frozen*: its
+  cells are written as bytes (runs of one style, the text as UTF-8, repeated
+  characters once) when that is smaller. Reading one decodes it into a
+  `OnceCell` and keeps the result; `Grid::history_was_read` tells the packer to
+  drop those copies, and a write makes the row plain. A row holding a hyperlink
+  is never frozen, because its URI is shared with other cells. This adds a
+  pointer, so a row is five words and `Storage::swap` swaps five.
+- `grid/mod.rs`: `GridIterator` keeps the cells of the row it is on.
+- `grid/row.rs`: `Row::grow` marks the old width as occupied. Upstream does
+  not, so a line cleared in a colour and then widened kept that colour after the
+  next clear.
+- Three later upstream fixes, taken as they are: `32edde8` (scrolling a region
+  while scrolled back), `3eb1538` (`CSI 1 J` cleared one line too few) and
+  `407c398` (search over a wide character with no spacer). The first also stops
+  Bayan from counting lines as evicted when only a region scrolled.
 - `grid/mod.rs`: `Grid::pack_history(limit)` packs history lines, oldest first,
   and looks at each line once; `Grid::unpacked_history` says how many are left.
   `GridCell` requires `Clone`.

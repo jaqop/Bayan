@@ -245,6 +245,60 @@ pub struct CmdMark {
     /// First row of the command's output: the row below the cursor when
     /// Enter was sent at this prompt. `None` until a command is submitted.
     pub out: Option<u64>,
+    /// The command line as typed, cut at [`MARK_CMD_MAX`]. Empty until one is
+    /// submitted, and when Enter was pressed on an empty line.
+    pub cmd: Box<str>,
+}
+
+/// Longest command line a mark keeps, in characters. It is only ever shown on
+/// one row.
+const MARK_CMD_MAX: usize = 400;
+
+impl CmdMark {
+    fn at(abs: u64) -> Self {
+        Self {
+            abs,
+            exit: None,
+            out: None,
+            cmd: Box::default(),
+        }
+    }
+
+    /// `typed` was submitted at this prompt; its output starts on row `out`.
+    fn submitted(&mut self, typed: &str, out: u64) {
+        self.out = Some(out);
+        self.cmd = typed.trim().chars().take(MARK_CMD_MAX).collect();
+    }
+}
+
+/// The command whose output fills the top of a scrolled-back view while its
+/// own line is above it. The painter keeps that line in sight.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sticky {
+    /// Global row of the prompt, where a click goes back to.
+    pub abs: u64,
+    pub cmd: Box<str>,
+    pub exit: Option<i32>,
+}
+
+/// The command to keep in sight when `top` is the first row of the view.
+/// `oldest` is the first row still in the scrollback: a view that starts
+/// there cannot scroll further up, so nothing may cover its first row.
+///
+/// Claude's own screen is left alone. Its output is a conversation, and the
+/// word `claude` over it would say nothing.
+fn sticky_command(marks: &[CmdMark], top: u64, oldest: u64) -> Option<Sticky> {
+    let above = marks.partition_point(|m| m.abs < top);
+    let mark = marks[..above].last()?;
+    (top > oldest
+        && mark.out.is_some_and(|out| out <= top)
+        && !mark.cmd.is_empty()
+        && !crate::bidi::cmd_is_claude(&mark.cmd))
+    .then(|| Sticky {
+        abs: mark.abs,
+        cmd: mark.cmd.clone(),
+        exit: mark.exit,
+    })
 }
 
 /// How a command ended, from its OSC 133 D exit code. A D without a code is
@@ -279,11 +333,14 @@ impl CmdOutcome {
 /// output: from the row after its Enter to the row before the next
 /// prompt. A prompt where Enter produced nothing (`out` at or past the
 /// next prompt) is skipped, so an empty Enter does not hide the command
-/// before it.
-pub fn last_output_range(marks: &[CmdMark]) -> Option<(u64, u64)> {
-    marks.windows(2).rev().find_map(|w| {
-        let out = w[0].out?;
-        (out < w[1].abs).then_some((out, w[1].abs))
+/// before it. `prompt` is the row of an open prompt that has no mark yet
+/// (cmd's, see [`SessionMeta::unproven_prompt`]).
+pub fn last_output_range(marks: &[CmdMark], prompt: Option<u64>) -> Option<(u64, u64)> {
+    let ends = marks.iter().map(|m| m.abs).skip(1).chain(prompt);
+    let ranges: Vec<_> = marks.iter().zip(ends).collect();
+    ranges.into_iter().rev().find_map(|(mark, end)| {
+        let out = mark.out?;
+        (out < end).then_some((out, end))
     })
 }
 
@@ -399,6 +456,13 @@ impl SessionMeta {
     /// Is the running program Claude, whose Arabic arrives in visual order?
     pub fn claude_running(&self) -> bool {
         self.claude_unproven() || crate::bidi::cmd_is_claude(&self.running_cmd)
+    }
+
+    fn push_mark(&mut self, mark: CmdMark) {
+        self.marks.push(mark);
+        if self.marks.len() > 2000 {
+            self.marks.drain(..1000); // EasyTer's trim
+        }
     }
 
     fn claude_unproven(&self) -> bool {
@@ -1378,14 +1442,7 @@ fn handle_osc133<T: EventListener>(
             // a new prompt starts on the cursor's row: record its block
             // GLOBALLY (evicted + history + row — never drifts)
             let (abs, _) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
-            meta.marks.push(CmdMark {
-                abs,
-                exit: None,
-                out: None,
-            });
-            if meta.marks.len() > 2000 {
-                meta.marks.drain(..1000); // EasyTer's trim
-            }
+            meta.push_mark(CmdMark::at(abs));
         }
         b'D' => {
             if let Some(m) = meta.marks.last_mut() {
@@ -2556,6 +2613,15 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
         if let Some((abs, col)) = meta.unproven_prompt.take() {
             let typed = typed_command(t, meta.evicted, Some(abs), col).unwrap_or_default();
             meta.unproven_cmd = typed.trim().to_string();
+            // cmd's prompt has no mark of its own: a program can print one.
+            // A command typed behind it is the user's doing, so that gets
+            // its mark here. No exit code: cmd does not report one.
+            let mut mark = CmdMark::at(abs);
+            if !meta.unproven_cmd.is_empty() {
+                let out = crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1;
+                mark.submitted(&meta.unproven_cmd, out);
+            }
+            meta.push_mark(mark);
             if meta.claude_unproven() {
                 // the rows above were drawn by the shell, in logical order
                 meta.claude_from_abs = Some(crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1);
@@ -2581,6 +2647,9 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
         return;
     };
     let s = s.trim();
+    if let Some(m) = meta.marks.last_mut() {
+        m.submitted(s, out);
+    }
     if !s.is_empty() {
         meta.running_cmd = s.to_string();
         if crate::bidi::cmd_is_claude(s)
@@ -3798,6 +3867,11 @@ impl Session {
         fill_meta(&mut m, frame, cell_px);
         let origin = frame.evicted as i64 + frame.history as i64 - frame.display_offset as i64;
         frame.claude_from_grid = m.claude_from_abs.map(|start| start as i64 - origin);
+        frame.sticky = if frame.display_offset == 0 || frame.alt_screen {
+            None
+        } else {
+            sticky_command(&m.marks, origin as u64, frame.evicted)
+        };
         let input = if m.at_prompt {
             m.prompt_abs.zip(m.prompt_col)
         } else {
@@ -3962,9 +4036,19 @@ impl Session {
 
     // ---- intents: the lock lives here, callers send plain data ----
 
+    /// History lines are stored as bytes and leave their cells behind when
+    /// something reads them. Called under the lock by whatever reads or shows
+    /// more of the history than output does, so the packer takes them back.
+    fn history_read(&self, t: &mut Term<EventProxy>) {
+        t.grid_mut().history_was_read();
+        self.backlog.output(0);
+    }
+
     /// Scroll by whole lines (positive = toward older history).
     pub fn scroll_display_by(&self, lines: i32) {
-        self.term.lock().scroll_display(Scroll::Delta(lines));
+        let mut t = self.term.lock();
+        t.scroll_display(Scroll::Delta(lines));
+        self.history_read(&mut t);
     }
 
     /// Scroll to a whole-line offset (thumb drag): clamped to history,
@@ -3978,6 +4062,7 @@ impl Session {
             false
         } else {
             t.scroll_display(Scroll::Delta(next as i32 - cur as i32));
+            self.history_read(&mut t);
             true
         }
     }
@@ -4075,7 +4160,17 @@ impl Session {
         };
         if let Some(new_off) = crate::scroll::jump_offset(&marks, hist, off, dir) {
             t.scroll_display(Scroll::Delta(new_off as i32 - off as i32));
+            self.history_read(&mut t);
         }
+    }
+
+    /// Bring global row `abs` to the top of the view, or as near as the
+    /// scrollback allows.
+    pub fn scroll_to_abs(&self, abs: u64) {
+        let evicted = self.meta.lock_or_recover().evicted;
+        let row = abs.saturating_sub(evicted) as usize;
+        let history = self.term.lock().grid().history_size();
+        self.scroll_display_to(history.saturating_sub(row));
     }
 
     /// The selection's text for the clipboard: the validated visual range
@@ -4103,6 +4198,7 @@ impl Session {
         if clear {
             t.selection = None;
         }
+        self.history_read(&mut t);
         text
     }
 
@@ -4128,18 +4224,25 @@ impl Session {
     pub fn select_last_output(&self) -> bool {
         let range = {
             let m = self.meta.lock_or_recover();
-            last_output_range(&m.marks).map(|r| (r, m.evicted))
+            let prompt = m.unproven_prompt.map(|(abs, _)| abs);
+            last_output_range(&m.marks, prompt).map(|r| (r, m.evicted))
         };
         let Some(((start, end), evicted)) = range else {
             return false;
         };
         let mut t = self.term.lock();
         let history = t.grid().history_size() as u64;
-        let Some((first, last)) =
+        let Some((first, mut last)) =
             crate::output_lines(start, end, evicted, history, t.screen_lines())
         else {
             return false;
         };
+        // cmd leaves an empty line before its prompt
+        while last > first
+            && text_of_grid_line(&t, alacritty_terminal::index::Line(last)).is_empty()
+        {
+            last -= 1;
+        }
         let mut sel = Selection::new(
             alacritty_terminal::selection::SelectionType::Lines,
             alacritty_terminal::index::Point::new(
@@ -4165,7 +4268,10 @@ impl Session {
 
     /// The whole scrollback as text, for the export file.
     pub fn history_text(&self, claude: bool) -> String {
-        crate::copyclean::history_text(&self.term.lock(), claude)
+        let mut t = self.term.lock();
+        let text = crate::copyclean::history_text(&t, claude);
+        self.history_read(&mut t);
+        text
     }
 
     /// The same export with a per-line Unix timestamp (`seconds.millis`).
@@ -4228,6 +4334,19 @@ impl Session {
     /// Link spans on one viewport row (hover/underline cache miss).
     pub fn viewport_links(&self, vrow: i32) -> Vec<crate::link::LinkSpan> {
         crate::link::links_on_viewport(&self.term.lock(), vrow)
+    }
+
+    /// Everything a hint label can stand for, over the whole viewport, as
+    /// (viewport row, pick).
+    pub fn viewport_picks(&self) -> Vec<(usize, crate::link::Pick)> {
+        let t = self.term.lock();
+        (0..t.screen_lines())
+            .flat_map(|row| {
+                crate::link::picks_on_viewport(&t, row as i32)
+                    .into_iter()
+                    .map(move |pick| (row, pick))
+            })
+            .collect()
     }
 
     /// The peek row's hit-test photograph. The presentation gates run
@@ -4322,7 +4441,9 @@ impl Session {
                 &None,
                 alacritty_terminal::index::Direction::Left,
             )
-        }?;
+        };
+        self.history_read(&mut t);
+        let m = m?;
         let preview = text_of_grid_line(&t, m.start().line);
         Some((m, preview))
     }
@@ -4354,6 +4475,7 @@ impl Session {
             Some(from),
         );
         let count = crate::count_matches(&t, query, &m, regex);
+        self.history_read(&mut t);
         (m, count)
     }
 
@@ -4385,6 +4507,7 @@ impl Session {
         }
         // count against the hit just found, so the bar reads 2/17
         let count = crate::count_matches(&t, query, &m, regex);
+        self.history_read(&mut t);
         (m, count)
     }
 
@@ -4421,6 +4544,7 @@ impl Session {
             }
             _ => crate::copymode::apply(&mut t, cmd),
         }
+        self.history_read(&mut t);
     }
 
     /// Sub-line scrollback: pixel deltas move now, a wheel notch queues.
@@ -4447,6 +4571,7 @@ impl Session {
             // Term::scroll_display, not the grid's: in copy mode this
             // keeps the vi cursor inside the viewport.
             t.scroll_display(crate::scroll::display_delta(offset, next));
+            self.history_read(&mut t);
         }
         delta
     }
@@ -4460,6 +4585,7 @@ impl Session {
         let delta = next - offset;
         if delta != 0 {
             t.scroll_display(crate::scroll::display_delta(offset, next));
+            self.history_read(&mut t);
         }
         delta
     }
@@ -4477,6 +4603,7 @@ impl Session {
         let delta = next - t.grid().display_offset() as i32;
         if delta != 0 {
             t.scroll_display(crate::scroll::display_delta(offset, next));
+            self.history_read(&mut t);
         }
         Some(delta)
     }
@@ -6870,6 +6997,80 @@ mod tests {
 
     /// The eviction counter (EasyTer's dropped counter, alacritty edition):
     /// flood far past a tiny scrollback cap and verify marks stay anchored.
+    /// A program that scrolls only the rows under its header, while the user
+    /// reads the scrollback, puts nothing into the history. Counting that as
+    /// evicted lines moved every mark, image and Claude row away from its
+    /// text.
+    #[test]
+    fn scrolling_under_a_fixed_header_evicts_nothing() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
+            process_chunk(&mut p, t, meta, &mut carry, bytes);
+        };
+        feed(&mut t, &mut meta, &b"line\r\n".repeat(20));
+        t.scroll_display(Scroll::Delta(3));
+        let history = t.grid().history_size();
+        feed(
+            &mut t,
+            &mut meta,
+            b"\x1b[2;6r\x1b[6;1Ha\r\nb\r\nc\r\nd\x1b[r",
+        );
+        assert_eq!(t.grid().history_size(), history);
+        assert_eq!(t.grid().display_offset(), 3, "the reader's place is kept");
+        assert_eq!(meta.evicted, 0);
+    }
+
+    /// The kept command, from the bytes a shell sends: `ps` with the nonce,
+    /// cmd without. Six rows, so most of the output is in the scrollback.
+    #[test]
+    fn a_long_output_keeps_its_command_in_sight() {
+        for nonce in [";n0nce", ""] {
+            let (mut t, mut p, mut meta, mut carry) = test_term();
+            let prompt =
+                format!("\x1b]133;D;1{nonce}\x07\x1b]133;A{nonce}\x07> \x1b]133;B{nonce}\x07");
+            let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
+                process_chunk(&mut p, t, meta, &mut carry, bytes);
+            };
+            feed(&mut t, &mut meta, prompt.as_bytes());
+            feed(&mut t, &mut meta, b"cargo build");
+            capture_command_core(&t, &mut meta);
+            feed(&mut t, &mut meta, b"\r\n");
+            // rows 1 to 20 are the output, 21 the next prompt
+            feed(&mut t, &mut meta, &b"out\r\n".repeat(20));
+            feed(&mut t, &mut meta, prompt.as_bytes());
+
+            let at = |top, oldest| sticky_command(&meta.marks, top, oldest);
+            let kept = at(5, 0).expect("the command is above the view");
+            assert_eq!((kept.abs, &*kept.cmd), (0, "cargo build"));
+            assert_eq!(kept.exit, if nonce.is_empty() { None } else { Some(1) });
+            assert_eq!(at(1, 0).map(|s| s.abs), Some(0), "its first output row");
+            assert_eq!(at(0, 0), None, "its own row is in view");
+            assert_eq!(at(5, 5), None, "nothing to scroll up to");
+            let open = meta.unproven_prompt.map(|(abs, _)| abs);
+            assert_eq!(last_output_range(&meta.marks, open), Some((1, 21)));
+
+            // an empty Enter does not hide the command before it
+            capture_command_core(&t, &mut meta);
+            feed(&mut t, &mut meta, b"\r\n");
+            feed(&mut t, &mut meta, prompt.as_bytes());
+            let open = meta.unproven_prompt.map(|(abs, _)| abs);
+            assert_eq!(last_output_range(&meta.marks, open), Some((1, 21)));
+        }
+    }
+
+    #[test]
+    fn claude_is_never_kept_over_its_own_screen() {
+        let mark = |cmd: &str| CmdMark {
+            abs: 0,
+            exit: None,
+            out: Some(1),
+            cmd: cmd.into(),
+        };
+        assert!(sticky_command(&[mark("vim claude.py")], 9, 0).is_some());
+        assert_eq!(sticky_command(&[mark("claude")], 9, 0), None);
+        assert_eq!(sticky_command(&[mark("")], 9, 0), None);
+    }
+
     #[test]
     fn marks_survive_scrollback_eviction() {
         let size = TermSize { cols: 20, rows: 4 };
@@ -9343,8 +9544,14 @@ mod measure_probes {
             );
         }
         // What a quiet pane keeps once `pack.rs` has been over its history.
-        let data = corpus("code", 8 * 1024 * 1024);
-        for scrollback in [10_000, 100_000] {
+        // Source code is the common case; `sgr` changes colour every few letters.
+        for (kind, mb, scrollback, most) in [
+            ("code", 8, 10_000, 0.3),
+            ("code", 8, 100_000, 0.3),
+            ("arabic", 32, 100_000, 0.65),
+            ("sgr", 64, 100_000, 0.65),
+        ] {
+            let data = corpus(kind, mb * 1024 * 1024);
             let before = private_mb();
             let mut t = term(scrollback);
             let mut p: Processor = Processor::new();
@@ -9355,12 +9562,12 @@ mod measure_probes {
             let took = start.elapsed();
             let packed = private_mb() - before;
             eprintln!(
-                "PROBE packed {scrollback:6} lines x 120 cols of source code: +{full:6.1} MB once full, +{packed:6.1} MB packed in {took:.1?}"
+                "PROBE packed {scrollback:6} lines x 120 cols of {kind}: +{full:6.1} MB once full, +{packed:6.1} MB packed in {took:.1?}"
             );
             assert_eq!(t.grid().history_size(), scrollback);
             assert!(
-                packed < full * 0.65,
-                "{scrollback}: packing gave too little back ({full:.1} -> {packed:.1} MB)"
+                packed < full * most,
+                "{kind} {scrollback}: packing gave too little back ({full:.1} -> {packed:.1} MB)"
             );
         }
     }

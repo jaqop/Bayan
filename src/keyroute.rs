@@ -512,7 +512,7 @@ impl App {
             KeyOwner::Shortcuts => self.shortcuts_input(event, el),
             KeyOwner::Settings => self.settings_input(event),
             KeyOwner::Cockpit => self.cockpit_input(event),
-            KeyOwner::Hints => self.hint_input(event),
+            KeyOwner::Hints => self.hint_input(event, shift),
             KeyOwner::Search => self.search_input(event, shift),
             KeyOwner::CopyMode => self.copy_mode_key(event, shift),
         }

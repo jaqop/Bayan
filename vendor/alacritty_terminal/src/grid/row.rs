@@ -1,5 +1,6 @@
 //! Defines the Row type which makes up lines in the grid.
 
+use std::cell::OnceCell;
 use std::cmp::{max, min};
 use std::iter;
 use std::ops::{Index, IndexMut};
@@ -15,16 +16,52 @@ use crate::term::cell::ResetDiscriminant;
 /// own overhead for a block.
 const MIN_PACKED_CELLS: usize = 8;
 
+/// The heap's bookkeeping for a frozen row: two more blocks than a plain one, and [`Frozen`] itself.
+const FROZEN_OVERHEAD: usize = 80;
+
+/// The stored cells of a packed row, encoded with [`GridCell::freeze`].
+#[derive(Clone, Debug)]
+struct Frozen<T> {
+    bytes: Box<[u8]>,
+
+    /// The cells again, from the first read until [`Row::drop_thawed`].
+    thawed: OnceCell<Box<[T]>>,
+
+    /// How many cells there are.
+    len: u32,
+
+    /// The last of them, which stands for the rest of the columns, is an empty one.
+    blank_tail: bool,
+}
+
+impl<T: GridCell> Frozen<T> {
+    #[inline]
+    fn cells(&self) -> &[T] {
+        self.thawed.get_or_init(|| T::thaw(&self.bytes).into_boxed_slice())
+    }
+}
+
+#[cfg(feature = "serde")]
+fn no_frozen<T>() -> Option<Box<Frozen<T>>> {
+    None
+}
+
 /// A row in the grid.
 ///
-/// A row is either plain, with a cell for every column, or packed: `inner` then ends with one cell
-/// that stands for every column from there to the end. Reading a packed row by column is the same
-/// as reading a plain one, and writing past what it stores makes it plain first. The cells of a
-/// packed row cannot be had as a slice, which is why there is no immutable range index here.
+/// A row is either plain, with a cell for every column, or packed: its last stored cell then stands
+/// for every column from there to the end. The stored cells of a packed row are in `inner`, or
+/// encoded as bytes in `frozen` where that is smaller. Reading a packed row by column is the same as
+/// reading a plain one, and writing past what it stores makes it plain first. The cells of a packed
+/// row cannot be had as a slice, which is why there is no immutable range index here.
 #[derive(Default, Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Row<T> {
+    /// Empty while the row is frozen.
     inner: Vec<T>,
+
+    /// The stored cells as bytes.
+    #[cfg_attr(feature = "serde", serde(skip, default = "no_frozen"))]
+    frozen: Option<Box<Frozen<T>>>,
 
     /// Number of columns. Larger than `inner.len()` only while the row is packed.
     columns: u32,
@@ -36,7 +73,7 @@ pub struct Row<T> {
     pub(crate) occ: u32,
 }
 
-impl<T: PartialEq> PartialEq for Row<T> {
+impl<T: GridCell + PartialEq> PartialEq for Row<T> {
     fn eq(&self, other: &Self) -> bool {
         if self.is_packed() || other.is_packed() {
             self.columns == other.columns
@@ -54,30 +91,78 @@ impl<T> Row<T> {
         self.inner.len() < self.columns as usize
     }
 
-    /// Store the run of equal cells at the end of the row as a single cell, when that saves enough
-    /// to be worth a new allocation.
+    /// Whether the cells are stored as bytes.
+    #[inline]
+    pub fn is_frozen(&self) -> bool {
+        self.frozen.is_some()
+    }
+
+    /// Whether a read of the frozen row left its cells behind.
+    #[inline]
+    pub fn is_thawed(&self) -> bool {
+        self.frozen.as_ref().is_some_and(|frozen| frozen.thawed.get().is_some())
+    }
+
+    /// Forget the cells a read of a frozen row left behind.
+    #[inline]
+    pub fn drop_thawed(&mut self) {
+        if let Some(frozen) = &mut self.frozen {
+            frozen.thawed.take();
+        }
+    }
+}
+
+impl<T: GridCell> Row<T> {
+    /// Store the row in as little memory as its content needs: the run of equal cells at the end as
+    /// a single cell, and what is left as bytes. Nothing changes where that saves too little to be
+    /// worth new allocations.
     pub fn pack(&mut self)
     where
-        T: Clone + PartialEq,
+        T: Default + PartialEq,
     {
-        if self.is_packed() {
+        if self.is_frozen() {
             return;
         }
         let Some((tail, body)) = self.inner.split_last() else { return };
         let used = body.iter().rposition(|cell| cell != tail).map_or(0, |i| i + 1);
-        if used + 1 + MIN_PACKED_CELLS > self.inner.len() {
-            return;
+        let stored = &self.inner[..=used];
+
+        let budget = std::mem::size_of_val(stored).saturating_sub(FROZEN_OVERHEAD);
+        if budget > 0 {
+            if let Some(bytes) = T::freeze(stored, budget) {
+                let blank_tail = *tail == T::default();
+                let len = stored.len() as u32;
+                self.frozen =
+                    Some(Box::new(Frozen { bytes, thawed: OnceCell::new(), len, blank_tail }));
+                self.inner = Vec::new();
+                return;
+            }
         }
-        // A new allocation and not `shrink_to_fit`, which may leave the block at its old size.
-        self.inner = self.inner[..=used].to_vec();
+
+        if used + 1 + MIN_PACKED_CELLS <= self.inner.len() {
+            // A new allocation and not `shrink_to_fit`, which may leave the block at its old size.
+            self.inner = self.inner[..=used].to_vec();
+        }
+    }
+
+    /// The cells that are stored, however they are.
+    #[inline]
+    pub(crate) fn stored(&self) -> &[T] {
+        match &self.frozen {
+            Some(frozen) => frozen.cells(),
+            None => &self.inner,
+        }
+    }
+
+    /// Whether the last cell is known to be an empty one, without decoding a frozen row.
+    #[inline]
+    pub(crate) fn ends_blank(&self) -> bool {
+        self.frozen.as_ref().is_some_and(|frozen| frozen.blank_tail)
     }
 
     /// Give every column its own cell again.
     #[inline]
-    fn unpack(&mut self)
-    where
-        T: Clone,
-    {
+    fn unpack(&mut self) {
         if self.is_packed() {
             self.unpack_slow();
         }
@@ -85,11 +170,14 @@ impl<T> Row<T> {
 
     #[cold]
     #[inline(never)]
-    fn unpack_slow(&mut self)
-    where
-        T: Clone,
-    {
+    fn unpack_slow(&mut self) {
         let columns = self.columns as usize;
+        if let Some(mut frozen) = self.frozen.take() {
+            self.inner = match frozen.thawed.take() {
+                Some(cells) => cells.into_vec(),
+                None => T::thaw(&frozen.bytes),
+            };
+        }
         if let Some(tail) = self.inner.last().cloned() {
             self.inner.reserve_exact(columns - self.inner.len());
             self.inner.resize(columns, tail);
@@ -101,11 +189,11 @@ impl<T: Default> Row<T> {
     /// Create a new terminal row.
     pub fn new(columns: usize) -> Row<T> {
         let inner = iter::repeat_with(T::default).take(columns).collect();
-        Row { inner, columns: columns as u32, occ: 0 }
+        Row { inner, frozen: None, columns: columns as u32, occ: 0 }
     }
 }
 
-impl<T: Clone + Default> Row<T> {
+impl<T: GridCell + Default> Row<T> {
     /// Increase the number of columns in the row.
     #[inline]
     pub fn grow(&mut self, columns: usize) {
@@ -113,19 +201,28 @@ impl<T: Clone + Default> Row<T> {
             return;
         }
 
-        self.unpack();
-        self.inner.resize_with(columns, T::default);
+        // The new columns are what the tail stands for already.
+        if !self.ends_blank() {
+            self.unpack();
+            // The old cells may differ from the new ones, so none of them is past `occ` any more.
+            self.occ = self.columns;
+            self.inner.resize_with(columns, T::default);
+        }
         self.columns = columns as u32;
     }
 
     /// Reduce the number of columns in the row.
     ///
     /// This will return all non-empty cells that were removed.
-    pub fn shrink(&mut self, columns: usize) -> Option<Vec<T>>
-    where
-        T: GridCell,
-    {
+    pub fn shrink(&mut self, columns: usize) -> Option<Vec<T>> {
         if self.len() <= columns {
+            return None;
+        }
+
+        // Only empty columns go, which a frozen row does not store one by one.
+        if self.frozen.as_ref().is_some_and(|f| f.blank_tail && f.len as usize <= columns) {
+            self.columns = columns as u32;
+            self.occ = min(self.occ, self.columns);
             return None;
         }
 
@@ -146,10 +243,19 @@ impl<T: Clone + Default> Row<T> {
     #[inline]
     pub fn reset<D>(&mut self, template: &T)
     where
-        T: ResetDiscriminant<D> + GridCell,
+        T: ResetDiscriminant<D>,
         D: PartialEq,
     {
-        debug_assert!(!self.inner.is_empty());
+        debug_assert!(self.columns > 0);
+
+        // Nothing of a frozen row is kept, so it is not decoded.
+        if self.frozen.take().is_some() {
+            let mut cell = T::default();
+            cell.reset(template);
+            self.inner = vec![cell; self.columns as usize];
+            self.occ = 0;
+            return;
+        }
         self.unpack();
 
         // Mark all cells as dirty if template cell changed.
@@ -171,7 +277,7 @@ impl<T: Clone + Default> Row<T> {
 impl<T> Row<T> {
     #[inline]
     pub fn from_vec(vec: Vec<T>, occ: usize) -> Row<T> {
-        Row { columns: vec.len() as u32, inner: vec, occ: occ as u32 }
+        Row { columns: vec.len() as u32, inner: vec, frozen: None, occ: occ as u32 }
     }
 
     #[inline]
@@ -180,8 +286,11 @@ impl<T> Row<T> {
     }
 
     #[inline]
-    pub fn last(&self) -> Option<&T> {
-        self.inner.last()
+    pub fn last(&self) -> Option<&T>
+    where
+        T: GridCell,
+    {
+        self.stored().last()
     }
 
     /// Check if all cells in the row are empty.
@@ -190,11 +299,11 @@ impl<T> Row<T> {
     where
         T: GridCell,
     {
-        self.inner.iter().all(GridCell::is_empty)
+        self.stored().iter().all(GridCell::is_empty)
     }
 }
 
-impl<T: Clone> Row<T> {
+impl<T: GridCell> Row<T> {
     #[inline]
     pub fn last_mut(&mut self) -> Option<&mut T> {
         self.unpack();
@@ -203,10 +312,7 @@ impl<T: Clone> Row<T> {
     }
 
     #[inline]
-    pub fn append(&mut self, vec: &mut Vec<T>)
-    where
-        T: GridCell,
-    {
+    pub fn append(&mut self, vec: &mut Vec<T>) {
         self.unpack();
         self.occ += vec.len() as u32;
         self.inner.append(vec);
@@ -249,7 +355,7 @@ impl<T: Clone> Row<T> {
     }
 }
 
-impl<T> Index<Column> for Row<T> {
+impl<T: GridCell> Index<Column> for Row<T> {
     type Output = T;
 
     #[inline]
@@ -261,16 +367,17 @@ impl<T> Index<Column> for Row<T> {
     }
 }
 
-impl<T> Row<T> {
-    /// The cell that stands for `index` in a packed row.
+impl<T: GridCell> Row<T> {
+    /// The cell for `index` in a packed row, where `inner` does not have it.
     #[inline]
     fn tail(&self, index: Column) -> &T {
         assert!(index.0 < self.len(), "column {} of a row of {}", index.0, self.len());
-        &self.inner[self.inner.len() - 1]
+        let stored = self.stored();
+        &stored[min(index.0, stored.len() - 1)]
     }
 }
 
-impl<T: Clone> IndexMut<Column> for Row<T> {
+impl<T: GridCell> IndexMut<Column> for Row<T> {
     #[inline]
     fn index_mut(&mut self, index: Column) -> &mut T {
         // The last cell of a packed row is shared, so it may not be written either.

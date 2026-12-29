@@ -1905,6 +1905,26 @@ fn link_underline(page: (u8, u8, u8)) -> (u8, u8, u8) {
     }
 }
 
+/// How a command ended, as the colour of its light in the gutter.
+fn exit_light(exit: Option<i32>) -> (u8, u8, u8) {
+    match exit {
+        Some(0) => (0x2e, 0xa0, 0x43),
+        Some(_) => (0xcf, 0x22, 0x2e),
+        None => (0x6e, 0x76, 0x81),
+    }
+}
+
+/// The row a kept command line covers in `pane`, for the painter and the
+/// click alike.
+pub(crate) fn sticky_rect(pane: Rect, cell_h: f32) -> Rect {
+    (
+        pane.0,
+        pane.1,
+        pane.2,
+        (cell_h.round() as i32 + 1).min(pane.3),
+    )
+}
+
 /// The wave under a misspelled word.
 fn spell_underline(page: (u8, u8, u8)) -> (u8, u8, u8) {
     if crate::theme::title_bar_dark_for(page) {
@@ -3139,6 +3159,11 @@ struct RowShape {
 
 /// Cache key: the exact rich-text content (text + color + style) + alignment.
 type RunKey = (Vec<Seg>, bool, bool, u32, bool);
+
+fn run_chars(key: &RunKey) -> usize {
+    key.0.iter().map(|seg| seg.text.chars().count()).sum()
+}
+
 type ContrastCache = std::collections::HashMap<((u8, u8, u8), (u8, u8, u8)), (u8, u8, u8)>;
 const CONTRAST_CACHE_CAP: usize = 4096;
 type CellGeometry = Vec<(i32, i32, bool)>; // visual x, width, logical RTL
@@ -3172,6 +3197,10 @@ pub(crate) fn validated_visual<'a>(
 /// fresh hot map starts — the working set survives, stale runs age out
 /// without a clear-everything stall (EasyTer's LRU lesson, generational).
 const CACHE_CAP: usize = 4096;
+/// The same turn-over by text: a shaped letter takes about 430 bytes, so the
+/// two maps held over 100 MB of lines nobody sees after a long output. Checked
+/// between frames, where what is on screen moves back from the cold map.
+const CACHE_CHARS: usize = 24 * 1024;
 
 pub struct Renderer {
     /// Presentation-only word wrapping. Packed columns identify the original
@@ -3258,6 +3287,8 @@ pub struct Renderer {
     contrast_cache: ContrastCache,
     cache_hot: std::collections::HashMap<RunKey, ShapedRun>,
     cache_cold: std::collections::HashMap<RunKey, ShapedRun>,
+    /// Characters in `cache_hot`, for [`CACHE_CHARS`].
+    hot_chars: usize,
     pub atlas: Atlas,
     family: String,
     /// the family Arabic runs in the terminal use; `None` keeps the
@@ -3295,7 +3326,7 @@ pub struct Renderer {
     /// M44: hint-jump chips `(pane rect, viewport row, logical col, label)`,
     /// set while hints are armed and cleared with them. Empty on a still
     /// frame, so the overlay costs nothing when idle (M14).
-    pub hint_chips: Vec<(Rect, usize, usize, String)>,
+    pub hint_chips: Vec<(Rect, usize, usize, String, bool)>,
     /// Pixels the settings ledger's row region is scrolled up. The theme
     /// tile, header, search and footer stay fixed; only the rows below the
     /// theme tile move. Clamped to `settings_scroll_max` by every layout pass.
@@ -3560,6 +3591,7 @@ impl Renderer {
             contrast_cache: std::collections::HashMap::new(),
             cache_hot: std::collections::HashMap::new(),
             cache_cold: std::collections::HashMap::new(),
+            hot_chars: 0,
             atlas: Atlas::new(),
             family,
             arabic_family,
@@ -3640,6 +3672,9 @@ impl Renderer {
     }
 
     pub fn begin_frame(&mut self) {
+        if self.hot_chars > CACHE_CHARS {
+            self.turn_cache_over();
+        }
         self.flow_rows.clear();
         self.flow_cells.clear();
         self.cell_geometry.clear();
@@ -4323,6 +4358,11 @@ impl Renderer {
         }
     }
 
+    fn turn_cache_over(&mut self) {
+        self.cache_cold = std::mem::take(&mut self.cache_hot);
+        self.hot_chars = 0;
+    }
+
     /// Get-or-shape a run. Hits are the common case: a terminal repaints
     /// the same content nearly every frame, and shaping is the expensive
     /// part of the CPU renderer (the honest 80% of what wgpu would buy).
@@ -4345,6 +4385,7 @@ impl Renderer {
             return key;
         }
         if let Some(run) = self.cache_cold.remove(&key) {
+            self.hot_chars += run_chars(&key);
             self.cache_hot.insert(key.clone(), run);
             return key;
         }
@@ -4404,8 +4445,9 @@ impl Renderer {
             .map(|r| r.line_w)
             .fold(0.0_f32, f32::max);
         if self.cache_hot.len() >= CACHE_CAP {
-            self.cache_cold = std::mem::take(&mut self.cache_hot);
+            self.turn_cache_over();
         }
+        self.hot_chars += run_chars(&key);
         self.cache_hot.insert(
             key.clone(),
             ShapedRun {
@@ -4444,6 +4486,7 @@ impl Renderer {
     pub fn language_changed(&mut self) {
         self.cache_hot.clear();
         self.cache_cold.clear();
+        self.hot_chars = 0;
     }
 
     /// Width of the widest of `labels`, bold as an active segment draws, plus
@@ -6358,11 +6401,7 @@ impl Renderer {
             if vrow < min_row || vrow >= rows as i64 {
                 continue;
             }
-            let color = match exit {
-                Some(0) => (0x2e, 0xa0, 0x43),
-                Some(_) => (0xcf, 0x22, 0x2e),
-                None => (0x6e, 0x76, 0x81),
-            };
+            let color = exit_light(exit);
             let y0 = y_at(vrow as i32);
             push_rect(
                 out,
@@ -6461,6 +6500,25 @@ impl Renderer {
         push_rect(out, clip, tx, ty, tw, th, c4(color, 40));
         let alpha = if hot { 200 } else { 130 };
         push_rect(out, clip, ux, uy, uw, uh, c4(color, alpha));
+    }
+
+    /// The command whose output fills a scrolled-back pane, on the pane's
+    /// first row ([`sticky_rect`]). The stripe is the gutter light of the
+    /// command: how it ended, or grey.
+    pub fn draw_sticky(&mut self, out: &mut Vec<Vertex>, pane: Rect, sticky: &crate::term::Sticky) {
+        let rect = sticky_rect(pane, self.cell_h);
+        let (x, y, w, h) = rect;
+        let band = self.surface(chrome_bar_bg(self.bg));
+        push_rect(out, rect, x, y, w, h, c4(band, 255));
+        let edge = self.edge_color(self.fg);
+        push_rect(out, rect, x, y + h - 1, w, 1, c4(edge, 70));
+        push_rect(out, rect, x, y, 3, h, c4(exit_light(sticky.exit), 255));
+        let ink = self.card_ink();
+        let text = self.fit_title(&sticky.cmd, ink, (w - 16) as f32);
+        if !text.is_empty() {
+            let key = self.ensure_shaped_dir(&[Seg::plain(text, ink)], true, true);
+            self.draw_key(key, out, rect, (x + 8) as f32, y, 1.0);
+        }
     }
 
     /// The link under the pointer, pinned to the bottom of the pane so a
@@ -10758,35 +10816,43 @@ impl Renderer {
         self.draw_run(&segs, true, out, whole, tx as f32, y + 4, 1.0);
     }
 
-    /// M44: one chip per hint label at its link's first cell. The anchor comes
+    /// M44: one chip per hint label at the first cell of what it stands for.
+    /// The chips lie on the grid, so they are placed and sized by the
+    /// terminal's cell, not the chrome's. The anchor comes
     /// from the shaped cell geometry the hit-test uses, so an RTL row lands on
     /// the glyph; a grid row falls back to column-exact math. Nothing is drawn
     /// while `hint_chips` is empty, so an idle frame pays nothing (M14).
     fn draw_hint_chips(&mut self, out: &mut Vec<Vertex>, whole: Rect) {
+        if self.hint_chips.is_empty() {
+            return;
+        }
+        let drawing_chrome = self.ui_text;
+        self.use_ui_metrics(false);
         let chips = self.hint_chips.clone();
-        for (pane, row, col, label) in chips {
+        for (pane, row, col, label, copies) in chips {
             let x = self
                 .cell_geometry
                 .get(&(pane, row, col))
                 .and_then(|g| g.first().map(|b| b.0))
                 .unwrap_or(pane.0 + (col as f32 * self.cell_w).round() as i32);
             let y = pane.1 + (row as f32 * self.cell_h).round() as i32;
-            let segs = [Seg::plain(label, self.card_ink())];
+            // Dark letters on a filled chip, so a label stands out from the
+            // text beside it. One that opens a link has the colour of links.
+            let ink = self.surface((0x1c, 0x21, 0x28));
+            let fill = if copies {
+                self.card_ink()
+            } else {
+                self.accent_color(LINK_UNDER)
+            };
+            let segs = [Seg::plain(label, ink)];
             let tw = self.measure(&segs, true);
             let pad = 3;
             let w = tw.ceil() as i32 + pad * 2;
             let h = self.cell_h.ceil() as i32;
-            push_rect(
-                out,
-                whole,
-                x,
-                y,
-                w,
-                h,
-                c4(self.surface((0x1c, 0x21, 0x28)), 255),
-            );
+            push_rect(out, whole, x, y, w, h, c4(fill, 255));
             self.draw_run(&segs, true, out, whole, (x + pad) as f32, y, 1.0);
         }
+        self.use_ui_metrics(drawing_chrome);
     }
 
     /// Pixel size of the \u{00d7}-style close control on a tab.
@@ -17395,10 +17461,94 @@ mod cache_tests {
             out.len()
         };
         let base = verts(&mut r);
-        r.hint_chips = vec![((10, 40, 200, 100), 0, 2, "a".into())];
+        r.hint_chips = vec![((10, 40, 200, 100), 0, 2, "a".into(), true)];
         assert!(verts(&mut r) > base, "chip drawn while armed");
         r.hint_chips = Vec::new();
         assert_eq!(verts(&mut r), base, "chip cleared with the hints");
+    }
+
+    /// The chrome's cell is smaller than the terminal's at most font sizes.
+    /// Chips measured with it drifted from their words, right and down.
+    #[test]
+    fn hint_chips_lie_on_the_terminals_grid() {
+        let config = crate::config::UserConfig {
+            font_size: Some(24.0),
+            ..Default::default()
+        };
+        let mut r = Renderer::new(1.5, &config, 0.0);
+        let (cell_w, cell_h) = (r.cell_w, r.cell_h);
+        assert!((r.ui_cell_w() - cell_w).abs() > 1.0, "the cells differ");
+        r.hint_chips = vec![((0, 0, 1900, 900), 10, 50, "a".into(), true)];
+        r.use_ui_metrics(true);
+        let mut out = Vec::new();
+        r.draw_hint_chips(&mut out, (0, 0, 1920, 1080));
+        let at = out[0].pos;
+        assert_eq!(at[0], (50.0 * cell_w).round());
+        assert_eq!(at[1], (10.0 * cell_h).round());
+        assert_eq!(out[4].pos[1] - at[1], cell_h.ceil());
+        assert_ne!(r.cell_w, cell_w, "the chrome goes on in its own metrics");
+    }
+
+    /// Lines that went by are let go; what is on screen is not shaped again.
+    #[test]
+    fn shaped_lines_that_went_by_are_dropped() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let on_screen = [Seg::plain("always here", FG)];
+        for i in 0..200 {
+            r.begin_frame();
+            let key: RunKey = (
+                on_screen.to_vec(),
+                false,
+                false,
+                r.metrics.font_size.to_bits(),
+                false,
+            );
+            let held = r.cache_hot.contains_key(&key) || r.cache_cold.contains_key(&key);
+            assert!(held || i == 0, "shaped again at {i}");
+            r.ensure_shaped(&on_screen, false);
+            for row in 0..5 {
+                let text = format!("{i}-{row} {}", "text ".repeat(40));
+                r.ensure_shaped(&[Seg::plain(text, FG)], false);
+            }
+        }
+        let held: usize = r
+            .cache_hot
+            .keys()
+            .chain(r.cache_cold.keys())
+            .map(run_chars)
+            .sum();
+        assert!(held < 3 * CACHE_CHARS, "{held} characters held");
+        assert_eq!(
+            r.hot_chars,
+            r.cache_hot.keys().map(run_chars).sum::<usize>()
+        );
+    }
+
+    /// The kept command covers one row and never leaves its pane.
+    #[test]
+    fn a_kept_command_stays_on_the_panes_first_row() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut sticky = crate::term::Sticky {
+            abs: 0,
+            cmd: "cargo test ملف ".repeat(40).into(),
+            exit: Some(1),
+        };
+        let pane = (50, 40, 300, 200);
+        let band = sticky_rect(pane, r.cell_h);
+        assert_eq!(band.3, r.cell_h.round() as i32 + 1);
+        let mut out = Vec::new();
+        r.draw_sticky(&mut out, pane, &sticky);
+        let texts = out.len();
+        assert!(texts > 6 * 6, "text is drawn, not only the band");
+        let (left, right) = (band.0 as f32, (band.0 + band.2) as f32);
+        let (top, bottom) = (band.1 as f32, (band.1 + band.3) as f32);
+        for v in &out {
+            assert!(v.pos[0] >= left && v.pos[0] <= right, "{:?}", v.pos);
+            assert!(v.pos[1] >= top && v.pos[1] <= bottom, "{:?}", v.pos);
+        }
+        // a pane too narrow for any text still draws, and does not panic
+        sticky.cmd = "ls".into();
+        r.draw_sticky(&mut out, (0, 0, 10, 4), &sticky);
     }
 
     /// Solid rects always reference page 0 (the white texel lives there).

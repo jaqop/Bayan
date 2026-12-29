@@ -77,6 +77,7 @@ mod pane_frame;
 mod passlock;
 mod paste;
 mod persist;
+mod pick;
 mod plugins;
 mod posh;
 mod process;
@@ -3187,8 +3188,8 @@ fn fuzzy_score(q: &str, label: &str) -> Option<i32> {
     Some(score)
 }
 
-/// M44: hint-jump labels over the focused pane's visible links. Chips hold
-/// owned spans captured at arm time; `invalidate_focused_links` drops the
+/// M44: hint-jump labels over the focused pane's visible links and over what
+/// can be copied from it (`pick.rs`). Chips hold owned picks captured at arm time; `invalidate_focused_links` drops the
 /// whole state whenever the link cache goes stale (damage, scroll, relayout),
 /// so a chip can never point at a row that moved under it.
 struct HintState {
@@ -3198,13 +3199,28 @@ struct HintState {
 
 struct HintChip {
     row: usize,
-    col: usize,
     label: String,
-    span: link::LinkSpan,
+    pick: link::Pick,
 }
 
-/// What the renderer draws: pane rect, viewport row, logical col, label.
-type HintChipView = (render::Rect, usize, usize, String);
+/// What the renderer draws: pane rect, viewport row, logical col, label, and
+/// whether the label copies rather than opens.
+type HintChipView = (render::Rect, usize, usize, String, bool);
+
+/// What a finished label does. A small letter opens a link and copies
+/// anything else; a capital copies either.
+fn hint_opens(pick: &link::Pick, capital: bool) -> Option<&link::LinkSpan> {
+    pick.link.as_ref().filter(|_| !capital)
+}
+
+/// The letter a hint label is typed with, by the key's place on the keyboard,
+/// so an Arabic layout types them too.
+fn hint_letter(physical: winit::keyboard::PhysicalKey) -> Option<char> {
+    let winit::keyboard::PhysicalKey::Code(code) = physical else {
+        return None;
+    };
+    keys::pc101_unshifted(code).filter(char::is_ascii_lowercase)
+}
 
 /// UI/UX 4d: a menu opens with no highlighted row. The sentinel is out of
 /// range, so no row draws selected and Enter cannot run an item by accident.
@@ -3244,17 +3260,23 @@ fn menu_arrow_sel(sel: usize, step: i32, selectable: &[bool]) -> usize {
     MENU_NO_SEL
 }
 
-/// Unique prefix-free lowercase labels: a..z for a small viewport, otherwise
-/// two letters throughout, so a typed prefix always narrows to one chip.
+/// `n` unique lowercase labels, none the start of another, so a typed prefix
+/// always narrows to one chip. As many of the first ones as can have a single
+/// letter do; the letters left over start the two-letter ones. At most 26².
 fn hint_labels(n: usize) -> Vec<String> {
-    let letter = |i: usize| char::from(b'a' + (i % 26) as u8);
-    if n <= 26 {
-        (0..n).map(|i| letter(i).to_string()).collect()
+    let letter = |i: usize| char::from(b'a' + i as u8);
+    let singles = if n <= 26 {
+        n
     } else {
-        (0..n)
-            .map(|i| format!("{}{}", letter(i / 26), letter(i)))
-            .collect()
-    }
+        // `s` singles leave room for (26 - s) * 26 pairs
+        (0..26).rev().find(|s| s + (26 - s) * 26 >= n).unwrap_or(0)
+    };
+    let pairs = (singles..26).flat_map(|a| (0..26).map(move |b| (a, b)));
+    (0..singles)
+        .map(|i| letter(i).to_string())
+        .chain(pairs.map(|(a, b)| format!("{}{}", letter(a), letter(b))))
+        .take(n)
+        .collect()
 }
 
 /// Ctrl+Shift+P: type to filter, arrows to move, Enter to run.
@@ -7093,6 +7115,48 @@ impl App {
     fn jump_command(&mut self, dir: i32) {
         let Some(s) = self.session() else { return };
         s.jump_to_command(dir);
+        if let Some(id) = self.focused_pane_id() {
+            self.drop_smooth(id);
+        }
+        self.invalidate_focused_links();
+        self.request_redraw();
+    }
+
+    /// Whether a scrolled-back pane may cover its first row with the command.
+    /// Not while that row can be what the user is after: a search hit, a
+    /// hint label, the end of a selection being dragged.
+    fn sticky_on(&self) -> bool {
+        self.config.sticky_command_on()
+            && self.search.is_none()
+            && self.hints.is_none()
+            && !self.mouse.selecting
+    }
+
+    /// The kept command line under `pos`: its pane and the command's row.
+    pub(crate) fn sticky_at(&self, pos: PhysicalPosition<f64>) -> Option<(usize, u64)> {
+        if !self.sticky_on() || self.overlay_blocks_mouse() {
+            return None;
+        }
+        let cell_h = self.renderer.as_ref()?.cell_h;
+        let tab = self.tabs.get(self.active)?;
+        let rects = self.pane_rects();
+        let (i, rect) = rects.iter().enumerate().find(|(_, rect)| {
+            render::rect_hit(render::sticky_rect(**rect, cell_h), pos.x, pos.y)
+        })?;
+        if !rect_visible(rect) {
+            return None;
+        }
+        let frame = &tab.panes.get(i)?.frame;
+        let sticky = frame.sticky.as_ref().filter(|_| !frame.vi_mode)?;
+        Some((i, sticky.abs))
+    }
+
+    /// A click on the kept command line: focus its pane and show the command.
+    pub(crate) fn back_to_command(&mut self, pane: usize, abs: u64) {
+        self.focus_pane_at(pane);
+        self.sync_focus(None);
+        let Some(s) = self.session() else { return };
+        s.scroll_to_abs(abs);
         if let Some(id) = self.focused_pane_id() {
             self.drop_smooth(id);
         }
@@ -11818,45 +11882,31 @@ impl App {
         }
     }
 
-    /// M44: label every visible link of the focused pane and own the keys
-    /// until a label completes, Esc cancels, or the links go stale.
+    /// M44: label every visible link of the focused pane, and what else can
+    /// be copied from it, and own the keys until a label completes, Esc
+    /// cancels, or the rows go stale.
     fn arm_hints(&mut self) {
-        let Some(id) = self.focused_pane_id() else {
+        // labels stand on whole rows
+        if let Some(id) = self.focused_pane_id() {
+            self.snap_smooth(id);
+        }
+        let Some(session) = self.session() else {
             return;
         };
-        let Some(rect) = self
-            .tabs
-            .get(self.active)
-            .and_then(|t| self.pane_rects().get(t.focused).copied())
-        else {
-            return;
-        };
-        let cell_h = self.renderer.as_ref().map(|r| r.cell_h).unwrap_or(0.0);
-        if cell_h <= 0.0 {
+        let mut picks = session.viewport_picks();
+        if picks.is_empty() {
             return;
         }
-        let rows = (rect.3 as f32 / cell_h).floor() as usize;
-        let mut chips: Vec<HintChip> = Vec::new();
-        for row in 0..rows {
-            for span in self.links_on(id, row as i32) {
-                chips.push(HintChip {
-                    row,
-                    col: span.start_col,
-                    label: String::new(),
-                    span,
-                });
-            }
-        }
-        chips.truncate(26 * 26);
-        if chips.is_empty() {
-            return;
-        }
-        let labels = hint_labels(chips.len());
-        for (chip, label) in chips.iter_mut().zip(labels) {
-            chip.label = label;
-        }
+        // The short labels go to links, then to what stands nearest the prompt.
+        picks.sort_by_key(|(row, pick)| (pick.link.is_none(), std::cmp::Reverse(*row)));
+        picks.truncate(26 * 26);
+        let labels = hint_labels(picks.len());
         self.hints = Some(HintState {
-            chips,
+            chips: picks
+                .into_iter()
+                .zip(labels)
+                .map(|((row, pick), label)| HintChip { row, label, pick })
+                .collect(),
             prefix: String::new(),
         });
         self.sync_hint_chips();
@@ -11874,7 +11924,10 @@ impl App {
                 .chips
                 .iter()
                 .filter(|c| c.label.starts_with(&h.prefix))
-                .map(|c| (rect, c.row, c.col, c.label.clone()))
+                .map(|c| {
+                    let copies = hint_opens(&c.pick, false).is_none();
+                    (rect, c.row, c.pick.start_col, c.label.clone(), copies)
+                })
                 .collect(),
             _ => Vec::new(),
         };
@@ -11884,23 +11937,20 @@ impl App {
     }
 
     /// M44: a letter narrows the labels; one match opens its link through the
-    /// same route a Ctrl+click uses, none cancels, Esc always cancels.
-    pub(crate) fn hint_input(&mut self, event: &KeyEvent) {
+    /// same route a Ctrl+click uses, or copies what it stands for
+    /// ([`hint_opens`]); none cancels, Esc always cancels.
+    pub(crate) fn hint_input(&mut self, event: &KeyEvent, shift: bool) {
         if matches!(event.logical_key, Key::Named(NamedKey::Escape)) {
             self.cancel_hints();
             return;
         }
-        let Some(c) = event.text.as_ref().and_then(|t| t.chars().next()) else {
+        let Some(c) = hint_letter(event.physical_key) else {
             return;
         };
-        let c = c.to_ascii_lowercase();
-        if !c.is_ascii_alphabetic() {
-            return;
-        }
         enum Next {
             Cancel,
             Narrow,
-            Open(link::LinkSpan),
+            Take(link::Pick),
         }
         let next = {
             let Some(h) = self.hints.as_mut() else {
@@ -11910,7 +11960,7 @@ impl App {
             let mut matching = h.chips.iter().filter(|ch| ch.label.starts_with(&h.prefix));
             match (matching.next(), matching.next()) {
                 (None, _) => Next::Cancel,
-                (Some(one), None) => Next::Open(one.span.clone()),
+                (Some(one), None) => Next::Take(one.pick.clone()),
                 _ => Next::Narrow,
             }
         };
@@ -11920,8 +11970,12 @@ impl App {
                 self.sync_hint_chips();
                 self.request_redraw();
             }
-            Next::Open(span) => {
+            Next::Take(pick) => {
                 self.cancel_hints();
+                let Some(span) = hint_opens(&pick, shift) else {
+                    self.set_clipboard(pick.text);
+                    return;
+                };
                 let action = span.activate(
                     None,
                     elevate::configured_editor(self.elevated, self.config.editor.as_deref()),
@@ -12292,6 +12346,7 @@ impl App {
             })
             .collect();
         let config_notice = self.config_notice.clone();
+        let sticky_on = self.sticky_on();
         // Owned Arc so a later `request_redraw` can borrow `self` while
         // this handle is still used for the present and the first show.
         let Some(window) = self.window.clone() else {
@@ -12472,6 +12527,10 @@ impl App {
                     let rows = frame.rows;
                     let visual = pane.visual_selection(frame.selection.as_ref());
                     renderer.draw_pane_with_selection(&mut verts, &view, frame, visual);
+                    if let Some(sticky) = frame.sticky.as_ref().filter(|_| sticky_on && !copy_mode)
+                    {
+                        renderer.draw_sticky(&mut verts, *rect, sticky);
+                    }
                     // Smooth scroll's sub-line remainder is the fraction's
                     // unit: lines in [0, 1) added to display_offset. Zero on
                     // the alternate screen and with smooth scroll off.
@@ -16315,8 +16374,11 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert_eq!(jump_offset(&marks, 100, 0, -1), Some(21));
         // from there (top=79), previous is 40 -> off = 61
         assert_eq!(jump_offset(&marks, 100, 21, -1), Some(61));
-        // and next from top=39 is 40 -> off = 61? no: 40 > 39 -> off = 100-40+1
-        assert_eq!(jump_offset(&marks, 100, 61, 1), Some(61));
+        // and next from there, with 40 on the second row, is 80
+        assert_eq!(jump_offset(&marks, 100, 61, 1), Some(21));
+        // below the last prompt is the live screen, and nothing below that
+        assert_eq!(jump_offset(&marks, 100, 21, 1), Some(0));
+        assert_eq!(jump_offset(&marks, 100, 0, 1), None);
         // nothing above the very first prompt
         assert_eq!(jump_offset(&marks, 100, 91, -1), None);
         // no marks, no jump
@@ -16761,18 +16823,45 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
     #[test]
     fn hint_labels_are_unique_and_prefix_free() {
         assert_eq!(hint_labels(3), vec!["a", "b", "c"]);
-        let big = hint_labels(30);
-        assert_eq!(big.len(), 30);
-        let mut set = std::collections::HashSet::new();
-        for l in &big {
-            assert!(set.insert(l.clone()), "duplicate label");
-            assert_eq!(l.len(), 2);
-        }
-        for a in &big {
-            for b in &big {
-                assert!(a == b || !b.starts_with(a.as_str()), "{a} prefixes {b}");
+        for n in [26, 27, 30, 51, 52, 400, 675, 676] {
+            let labels = hint_labels(n);
+            assert_eq!(labels.len(), n);
+            for (i, a) in labels.iter().enumerate() {
+                for b in &labels[i + 1..] {
+                    assert!(!b.starts_with(a.as_str()) && !a.starts_with(b.as_str()));
+                }
             }
         }
+        let singles = |n| hint_labels(n).iter().filter(|l| l.len() == 1).count();
+        assert_eq!((singles(27), singles(52), singles(676)), (25, 24, 0));
+    }
+
+    #[test]
+    fn a_hint_opens_links_and_copies_the_rest() {
+        let span = link::LinkSpan {
+            start_col: 0,
+            end_col: 9,
+            kind: link::LinkKind::Url {
+                uri: "https://a.b".into(),
+            },
+        };
+        let mut pick = link::Pick {
+            start_col: 0,
+            text: "https://a.b".into(),
+            link: Some(span.clone()),
+        };
+        assert_eq!(hint_opens(&pick, false), Some(&span));
+        assert_eq!(hint_opens(&pick, true), None, "a capital copies the link");
+        pick.link = None;
+        assert_eq!(hint_opens(&pick, false), None);
+    }
+
+    #[test]
+    fn hint_letters_go_by_the_key_not_the_layout() {
+        use winit::keyboard::{KeyCode, PhysicalKey};
+        assert_eq!(hint_letter(PhysicalKey::Code(KeyCode::KeyT)), Some('t'));
+        assert_eq!(hint_letter(PhysicalKey::Code(KeyCode::Digit1)), None);
+        assert_eq!(hint_letter(PhysicalKey::Code(KeyCode::ShiftLeft)), None);
     }
 
     #[test]
@@ -17276,24 +17365,33 @@ mod m38_tests {
             abs,
             exit: Some(0),
             out,
+            cmd: "x".into(),
         };
         // prompt at 10, Enter on 10 -> output 11..20, prompt at 20 (idle)
         assert_eq!(
-            term::last_output_range(&[m(10, Some(11)), m(20, None)]),
+            term::last_output_range(&[m(10, Some(11)), m(20, None)], None),
             Some((11, 20))
         );
         // an empty Enter at 20 printed nothing: the block before still counts
         let marks = [m(10, Some(11)), m(20, Some(21)), m(21, None)];
-        assert_eq!(term::last_output_range(&marks), Some((11, 20)));
+        assert_eq!(term::last_output_range(&marks, None), Some((11, 20)));
         // a wrapped command: Enter on the prompt's third row
         assert_eq!(
-            term::last_output_range(&[m(5, Some(8)), m(12, None)]),
+            term::last_output_range(&[m(5, Some(8)), m(12, None)], None),
             Some((8, 12))
         );
         // no submitted command, or only the current prompt
-        assert_eq!(term::last_output_range(&[m(3, None), m(9, None)]), None);
-        assert_eq!(term::last_output_range(&[m(3, Some(4))]), None);
-        assert_eq!(term::last_output_range(&[]), None);
+        assert_eq!(
+            term::last_output_range(&[m(3, None), m(9, None)], None),
+            None
+        );
+        assert_eq!(term::last_output_range(&[m(3, Some(4))], None), None);
+        assert_eq!(term::last_output_range(&[], None), None);
+        // cmd's open prompt has no mark: its row ends the last output
+        assert_eq!(
+            term::last_output_range(&[m(3, Some(4))], Some(9)),
+            Some((4, 9))
+        );
     }
 
     #[test]
@@ -18097,6 +18195,77 @@ mod scroll_app_tests {
         let range = sel.to_range(&t).expect("a multi-line range");
         assert_eq!(range.end.line, alacritty_terminal::index::Line(5));
         assert!(range.start.line < alacritty_terminal::index::Line(0));
+    }
+
+    /// The kept command line, from Enter at cmd's prompt to a click on it.
+    #[test]
+    fn a_click_on_the_kept_command_goes_back_to_it() {
+        let (mut app, _, _) = host(true);
+        let prompt = br"C:\src>";
+        feed(&app, prompt);
+        feed(&app, b"cargo build");
+        {
+            let session = &app.tabs[0].panes[0].session;
+            let term = session.test_term();
+            // where cmd's own mark says input begins
+            session.test_meta().unproven_prompt = Some((0, prompt.len()));
+            term::capture_command_core(&term, &mut session.test_meta());
+        }
+        feed(&app, b"\r\n");
+        for i in 0..60 {
+            feed(
+                &app,
+                format!("   Compiling crate-{i} v1.0.{i}\r\n").as_bytes(),
+            );
+        }
+        feed(&app, prompt);
+        let first_row = PhysicalPosition::new(30.0, 4.0);
+        let _ = selection_quads(&mut app);
+        assert_eq!(app.sticky_at(first_row), None, "the live screen is whole");
+
+        app.tabs[0].panes[0].session.scroll_display_by(20);
+        let _ = selection_quads(&mut app);
+        let kept = app.sticky_at(first_row);
+        assert_eq!(kept, Some((0, 0)));
+        assert_eq!(app.sticky_at(PhysicalPosition::new(30.0, 60.0)), None);
+        app.mouse.selecting = true;
+        assert_eq!(app.sticky_at(first_row), None, "a drag needs every row");
+        app.mouse.selecting = false;
+        app.config.sticky_command = Some(false);
+        assert_eq!(app.sticky_at(first_row), None);
+        app.config.sticky_command = None;
+
+        app.back_to_command(0, 0);
+        let _ = selection_quads(&mut app);
+        assert_eq!(app.sticky_at(first_row), None, "the command is in view");
+        let session = &app.tabs[0].panes[0].session;
+        let term = session.test_term();
+        assert_eq!(term.grid().display_offset(), term.grid().history_size());
+    }
+
+    #[test]
+    fn hints_label_links_first_and_everything_worth_copying() {
+        let (mut app, _, _) = host(true);
+        feed(
+            &app,
+            b"2a2d6a6 fix src/pick.rs\r\nsee https://a.example/x\r\n",
+        );
+        app.arm_hints();
+        let hints = app.hints.as_ref().expect("armed");
+        let seen: Vec<_> = hints
+            .chips
+            .iter()
+            .map(|c| {
+                (
+                    c.label.as_str(),
+                    c.pick.text.as_str(),
+                    c.pick.link.is_some(),
+                )
+            })
+            .collect();
+        assert_eq!(seen[0], ("a", "https://a.example/x", true));
+        assert!(seen.contains(&("b", "2a2d6a6", false)), "{seen:?}");
+        assert!(seen.iter().any(|(_, text, _)| *text == "src/pick.rs"));
     }
 
     /// The flicker signature: the highlight blinks to near-nothing mid-ease

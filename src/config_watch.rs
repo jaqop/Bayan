@@ -210,6 +210,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.copy_on_select,
             &mut overrode,
         ),
+        sticky_command: merge_field(
+            &base.sticky_command,
+            &live.sticky_command,
+            &file.sticky_command,
+            &mut overrode,
+        ),
         click_to_cursor: merge_field(
             &base.click_to_cursor,
             &live.click_to_cursor,

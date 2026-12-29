@@ -1758,7 +1758,7 @@ impl<T: EventListener> Handler for Term<T> {
                 let cursor = self.grid.cursor.point;
 
                 // If clearing more than one line.
-                if cursor.line > 1 {
+                if cursor.line > 0 {
                     // Fully clear all lines before the current line.
                     self.grid.reset_region(..cursor.line);
                 }
@@ -2516,7 +2516,7 @@ mod tests {
     use crate::index::{Column, Point, Side};
     use crate::selection::{Selection, SelectionType};
     use crate::term::cell::{Cell, Flags};
-    use crate::term::test::TermSize;
+    use crate::term::test::{TermSize, mock_term};
     use crate::vte::ansi::{self, CharsetIndex, Handler, StandardCharset};
 
     #[test]
@@ -3312,7 +3312,7 @@ mod tests {
             seed ^= seed << 5;
             seed % below
         };
-        const PARTS: [&str; 18] = [
+        const PARTS: [&str; 20] = [
             "short\r\n",
             "\r\n",
             "\x1b[31mred\x1b[0m\r\n",
@@ -3331,6 +3331,8 @@ mod tests {
             "\x1bM\x1bD\x1b[1K",
             "tab\tstop\r\n",
             "\x1b[4X\x1b[J",
+            "\x1b[4:3m\x1b[58:5:9mwave under e\u{301}\x1b[0m and\x1b[1;38;2;9;8;7m bold\x1b[0m\r\n",
+            "\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\r\n",
         ];
 
         for round in 0..40 {
@@ -3356,6 +3358,9 @@ mod tests {
                 if random(4) == 0 {
                     packed.grid.pack_history(random(80) as usize);
                 }
+                if random(8) == 0 {
+                    packed.grid.history_was_read();
+                }
 
                 let (a, b) = (&plain.grid, &packed.grid);
                 assert_eq!(a.display_offset(), b.display_offset(), "round {round} step {step}");
@@ -3367,6 +3372,53 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A line cleared in a color and then widened: the next clearing has to reach all of it.
+    #[test]
+    fn a_widened_line_is_cleared_whole() {
+        let mut row = crate::grid::Row::<Cell>::new(4);
+        row.reset(&Cell::from(Color::Indexed(4)));
+        row.grow(8);
+        row.reset(&Cell::default());
+        assert!((0..8).all(|i| row[Column(i)] == Cell::default()));
+    }
+
+    #[test]
+    fn frozen_history_gives_back_what_reading_decoded() {
+        let size = TermSize::new(100, 5);
+        let config = Config { scrolling_history: 50, ..Config::default() };
+        let mut term = Term::new(config, &size, VoidListener);
+        let mut parser: ansi::Processor = ansi::Processor::new();
+        parser.advance(&mut term, "some text\r\n".repeat(80).as_bytes());
+        term.grid.pack_history(usize::MAX);
+        assert!(term.grid[Line(-50)].is_frozen());
+        let decoded = |term: &Term<VoidListener>| {
+            (-50..0).filter(|&line| term.grid[Line(line)].is_thawed()).count()
+        };
+        assert_eq!(decoded(&term), 0);
+
+        // Reading keeps the lines frozen beside what it decoded.
+        assert_eq!(term.grid[Line(-50)][Column(5)].c, 't');
+        assert_eq!(term.grid[Line(-1)][Column(99)].c, ' ');
+        assert_eq!((decoded(&term), term.grid.unpacked_history()), (2, 0));
+        term.grid.history_was_read();
+        assert_eq!(term.grid.unpacked_history(), 50);
+        term.grid.pack_history(49);
+        assert_eq!((decoded(&term), term.grid.unpacked_history()), (1, 1));
+        term.grid.pack_history(49);
+        assert_eq!((decoded(&term), term.grid.unpacked_history()), (0, 0));
+
+        // A new width that no line reaches leaves them as they are.
+        term.resize(TermSize::new(120, 5));
+        term.resize(TermSize::new(20, 5));
+        assert!(term.grid[Line(-50)].is_frozen() && decoded(&term) == 0);
+        assert_eq!(term.grid[Line(-50)].len(), 20);
+
+        // Writing makes a line plain.
+        term.grid[Line(-50)][Column(0)].c = 'x';
+        assert!(!term.grid[Line(-50)].is_packed());
+        assert_eq!(term.grid[Line(-50)][Column(1)].c, 'o');
     }
 
     #[test]
@@ -3397,5 +3449,19 @@ mod tests {
         // A resize gives everything back to be looked at.
         term.resize(TermSize::new(90, 5));
         assert_eq!(term.grid.unpacked_history(), 50);
+    }
+
+    #[test]
+    fn clear_screen_above_from_second_line() {
+        let mut term = mock_term("abcd\r\nefgh\r\nijkl");
+        term.goto(1, 2);
+        term.clear_screen(ansi::ClearMode::Above);
+
+        assert_eq!(term.grid[Line(0)][Column(0)].c, ' ');
+        assert_eq!(term.grid[Line(0)][Column(3)].c, ' ');
+        assert_eq!(term.grid[Line(1)][Column(0)].c, ' ');
+        assert_eq!(term.grid[Line(1)][Column(2)].c, ' ');
+        assert_eq!(term.grid[Line(1)][Column(3)].c, 'h');
+        assert_eq!(term.grid[Line(2)][Column(0)].c, 'i');
     }
 }

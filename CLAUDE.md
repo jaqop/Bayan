@@ -20,7 +20,7 @@ selection and BiDi paths must do.
 | `paint.rs` | the same quads painted on the processor, for a PC with no usable GPU |
 | `damage.rs` | which rows of the window changed: a hash per 16 px band, for `paint.rs` |
 | `pace.rs` | how often output may read, wake and draw: rests as long as an expensive frame took, never for a key's echo |
-| `pack.rs` | gives back the blank cells of scrollback lines once a pane is quiet: one thread for all panes, 256 lines per lock, asleep with no timer when there is nothing to pack. The packing itself is in `vendor/alacritty_terminal` |
+| `pack.rs` | packs scrollback lines (blank rest dropped, then text and styles as bytes) once a pane is quiet: one thread for all panes, 256 lines per lock, asleep with no timer when there is nothing to pack. The packing itself is in `vendor/alacritty_terminal` |
 | `status.rs` | OSC 7501 program status (what Claude Code reports): records per pane, the summary the cockpit and the amber dot show, the support reply, which must go out before a DA1 answer and only reaches the program through the bundled console host |
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
@@ -31,6 +31,7 @@ selection and BiDi paths must do.
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
+| `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
 | `link.rs` | hyperlinks: OSC 8 spans, detected URLs and `path:line`, the narrow open policy |
 | `fonts.rs` | the installed-font scan: started before the event loop, indexed in `%LOCALAPPDATA%\Bayan\fonts.cache`; an elevated process never uses the index |
 | `osc7.rs` | OSC 7 cwd reports, parsed then gated by `term::accept_local_cwd` |
@@ -266,7 +267,14 @@ profile starts. Never when elevated, nor when the user's command says
 
 **A scrollback row is not a slice.** `pack.rs` may have packed it, so
 `vendor/alacritty_terminal` has no `row[a..b]` and no `row.iter()`: read by
-`Column`. Do not add them back; they would return a short row.
+`Column`. Do not add them back; they would return a short row. A row may also be
+frozen into bytes, and reading it keeps a decoded copy: any new code that walks
+the history must call `Session::history_read` afterwards, or that memory stays.
+
+**cmd's prompt is unproven, the command typed at it is not.** A bare `133;A`
+records no mark, because any program can print one. The mark comes from Enter
+(`capture_command_core`), so jumping between commands, copying the last output
+and the kept command line work in cmd without trusting its bytes.
 
 **An OpenGL texture array needs two layers.** `gpu::array_layers` is why text
 draws on the GL fallback; DX12 keeps the exact count for the memory gate.

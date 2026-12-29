@@ -28,6 +28,17 @@ pub trait GridCell: Clone {
 
     fn flags(&self) -> &Flags;
     fn flags_mut(&mut self) -> &mut Flags;
+
+    /// Encode cells as bytes for a line that is only kept. `None` when that takes more than `budget`
+    /// bytes, or the cells hold something with no byte form.
+    fn freeze(_cells: &[Self], _budget: usize) -> Option<Box<[u8]>> {
+        None
+    }
+
+    /// The cells [`GridCell::freeze`] was given.
+    fn thaw(_bytes: &[u8]) -> Vec<Self> {
+        unreachable!("no cells of this type are ever frozen")
+    }
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -141,6 +152,12 @@ pub struct Grid<T> {
     /// May be larger than the history.
     #[cfg_attr(feature = "serde", serde(skip))]
     unpacked: usize,
+
+    /// Number of the newest history lines that may still hold cells a read decoded.
+    ///
+    /// May be larger than the history.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    thawed: usize,
 }
 
 impl<T: GridCell + Default + PartialEq> Grid<T> {
@@ -154,25 +171,36 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             lines,
             columns,
             unpacked: 0,
+            thawed: 0,
         }
     }
 
     /// Number of history lines that a call to [`Grid::pack_history`] would look at.
     pub fn unpacked_history(&self) -> usize {
-        min(self.unpacked, self.history_size())
+        min(max(self.unpacked, self.thawed), self.history_size())
     }
 
-    /// Store up to `limit` history lines without their trailing blank cells, oldest first.
+    /// The history was read: the next calls to [`Grid::pack_history`] go over all of it, to drop the
+    /// cells that reading frozen lines left behind.
+    pub fn history_was_read(&mut self) {
+        self.thawed = usize::MAX;
+    }
+
+    /// Store up to `limit` history lines in as little memory as they need, oldest first.
     ///
     /// The content of the grid does not change. Lines that are written to later, or that come back
     /// to the screen, get their cells again on their own.
     pub fn pack_history(&mut self, limit: usize) {
-        let unpacked = self.unpacked_history();
-        let count = min(limit, unpacked);
+        let todo = self.unpacked_history();
+        let count = min(limit, todo);
         for offset in 0..count {
-            self.raw[Line(offset as i32 - unpacked as i32)].pack();
+            let row = &mut self.raw[Line(offset as i32 - todo as i32)];
+            row.drop_thawed();
+            row.pack();
         }
-        self.unpacked = unpacked - count;
+        let left = todo - count;
+        self.unpacked = min(self.unpacked, left);
+        self.thawed = min(self.thawed, left);
     }
 
     /// Update the size of the scrollback history.
@@ -288,11 +316,6 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             return;
         }
 
-        // Update display offset when not pinned to active area.
-        if self.display_offset != 0 {
-            self.display_offset = min(self.display_offset + positions, self.max_scroll_limit);
-        }
-
         // Only rotate the entire history if the active region starts at the top.
         if region.start == 0 {
             // Create scrollback for the new lines.
@@ -313,11 +336,19 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             // Rotate the entire line buffer upward.
             self.raw.rotate(-(positions as isize));
             self.unpacked = min(self.unpacked.saturating_add(positions), self.max_scroll_limit);
+            if self.thawed != 0 {
+                self.thawed = min(self.thawed.saturating_add(positions), self.max_scroll_limit);
+            }
 
             // Swap the fixed lines at the bottom back into position.
             let screen_lines = self.screen_lines() as i32;
             for i in (region.end.0..screen_lines).rev().map(Line::from) {
                 self.raw.swap(i, i - positions);
+            }
+
+            // Update display offset when not pinned to active area.
+            if self.display_offset != 0 {
+                self.display_offset = min(self.display_offset + positions, self.history_size());
             }
         } else {
             // Rotate lines without moving anything into history.
@@ -437,7 +468,7 @@ impl<T> Grid<T> {
     #[inline]
     pub fn iter_from(&self, point: Point) -> GridIterator<'_, T> {
         let end = Point::new(self.bottommost_line(), self.last_column());
-        GridIterator { grid: self, point, end }
+        GridIterator { grid: self, point, end, row: None }
     }
 
     /// Iterate over all visible cells.
@@ -451,7 +482,7 @@ impl<T> Grid<T> {
         let end_line = min(start.line + self.screen_lines(), self.bottommost_line());
         let end = Point::new(end_line, last_column);
 
-        GridIterator { grid: self, point: start, end }
+        GridIterator { grid: self, point: start, end, row: None }
     }
 
     #[inline]
@@ -462,14 +493,14 @@ impl<T> Grid<T> {
     #[inline]
     pub fn cursor_cell(&mut self) -> &mut T
     where
-        T: Clone,
+        T: GridCell,
     {
         let point = self.cursor.point;
         &mut self[point.line][point.column]
     }
 }
 
-impl<T: PartialEq> PartialEq for Grid<T> {
+impl<T: GridCell + PartialEq> PartialEq for Grid<T> {
     fn eq(&self, other: &Self) -> bool {
         // Compare struct fields and check result of grid comparison.
         self.raw.eq(&other.raw)
@@ -495,7 +526,7 @@ impl<T> IndexMut<Line> for Grid<T> {
     }
 }
 
-impl<T> Index<Point> for Grid<T> {
+impl<T: GridCell> Index<Point> for Grid<T> {
     type Output = T;
 
     #[inline]
@@ -504,7 +535,7 @@ impl<T> Index<Point> for Grid<T> {
     }
 }
 
-impl<T: Clone> IndexMut<Point> for Grid<T> {
+impl<T: GridCell> IndexMut<Point> for Grid<T> {
     #[inline]
     fn index_mut(&mut self, point: Point) -> &mut T {
         &mut self[point.line][point.column]
@@ -604,21 +635,51 @@ pub struct GridIterator<'a, T> {
 
     /// Last cell included in the iterator.
     end: Point,
+
+    /// The line of the last cell returned, and the cells stored for it. Finding them again for every
+    /// cell was most of the time a search took.
+    row: Option<(Line, &'a [T])>,
 }
 
-impl<'a, T> GridIterator<'a, T> {
+impl<'a, T: GridCell> GridIterator<'a, T> {
     /// Current iterator position.
     pub fn point(&self) -> Point {
         self.point
     }
 
     /// Cell at the current iterator position.
+    #[inline]
     pub fn cell(&self) -> &'a T {
-        &self.grid[self.point]
+        match self.row {
+            Some((line, stored)) if line == self.point.line => self.of(stored),
+            _ => &self.grid[self.point],
+        }
+    }
+
+    /// Cell the iterator just moved to.
+    #[inline]
+    fn moved(&mut self) -> Indexed<&'a T> {
+        let stored = match self.row {
+            Some((line, stored)) if line == self.point.line => stored,
+            _ => {
+                let stored = self.grid.raw[self.point.line].stored();
+                self.row = Some((self.point.line, stored));
+                stored
+            },
+        };
+        Indexed { cell: self.of(stored), point: self.point }
+    }
+
+    /// The cell at the current column, given the ones stored for the line. The last of them stands
+    /// for the columns after it.
+    #[inline]
+    fn of(&self, stored: &'a [T]) -> &'a T {
+        debug_assert!(self.point.column <= self.grid.last_column());
+        stored.get(self.point.column.0).unwrap_or_else(|| &stored[stored.len() - 1])
     }
 }
 
-impl<'a, T> Iterator for GridIterator<'a, T> {
+impl<'a, T: GridCell> Iterator for GridIterator<'a, T> {
     type Item = Indexed<&'a T>;
 
     fn next(&mut self) -> Option<Self::Item> {
@@ -635,7 +696,7 @@ impl<'a, T> Iterator for GridIterator<'a, T> {
             _ => self.point.column += Column(1),
         }
 
-        Some(Indexed { cell: &self.grid[self.point], point: self.point })
+        Some(self.moved())
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
@@ -662,7 +723,7 @@ pub trait BidirectionalIterator: Iterator {
     fn prev(&mut self) -> Option<Self::Item>;
 }
 
-impl<T> BidirectionalIterator for GridIterator<'_, T> {
+impl<T: GridCell> BidirectionalIterator for GridIterator<'_, T> {
     fn prev(&mut self) -> Option<Self::Item> {
         let topmost_line = self.grid.topmost_line();
         let last_column = self.grid.last_column();
@@ -680,6 +741,6 @@ impl<T> BidirectionalIterator for GridIterator<'_, T> {
             _ => self.point.column -= Column(1),
         }
 
-        Some(Indexed { cell: &self.grid[self.point], point: self.point })
+        Some(self.moved())
     }
 }

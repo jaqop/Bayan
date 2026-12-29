@@ -10,6 +10,8 @@ use crate::grid::{self, GridCell};
 use crate::index::Column;
 use crate::vte::ansi::{Color, Hyperlink as VteHyperlink, NamedColor};
 
+mod frozen;
+
 /// Maximum number of zerowidth characters to retain per grid cell.
 ///
 /// This enforces an upper bound on memory usage per cell, to ensure
@@ -258,6 +260,14 @@ impl GridCell for Cell {
     #[inline]
     fn reset(&mut self, template: &Self) {
         *self = Cell { bg: template.bg, ..Cell::default() };
+    }
+
+    fn freeze(cells: &[Self], budget: usize) -> Option<Box<[u8]>> {
+        frozen::freeze(cells, budget)
+    }
+
+    fn thaw(bytes: &[u8]) -> Vec<Self> {
+        frozen::thaw(bytes)
     }
 }
 
