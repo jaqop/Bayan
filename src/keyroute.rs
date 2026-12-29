@@ -309,11 +309,30 @@ pub(crate) fn page_direction(key: &Key) -> Option<i32> {
     }
 }
 
+/// A key that types nothing by itself.
+fn is_modifier(key: &Key) -> bool {
+    matches!(
+        key,
+        Key::Named(
+            NamedKey::Shift
+                | NamedKey::Control
+                | NamedKey::Alt
+                | NamedKey::AltGraph
+                | NamedKey::Super
+        )
+    )
+}
+
 impl App {
     /// `WindowEvent::KeyboardInput`.
     pub(crate) fn key_input(&mut self, event: &KeyEvent, el: &ActiveEventLoop) {
         match event.state {
             ElementState::Pressed => {
+                // Typing after a right-click paste: the next right-click
+                // pastes again. A modifier alone types nothing.
+                if !is_modifier(&event.logical_key) {
+                    self.right_paste = None;
+                }
                 // Hide-mouse-on-typing: a key press hides the pointer; the
                 // next pointer move (window_event) brings it back.
                 if self.config.hide_mouse_on_typing_on() {
@@ -359,6 +378,7 @@ impl App {
             Ime::Disabled => self.set_preedit(None),
             Ime::Enabled => {}
             Ime::Commit(text) => {
+                self.right_paste = None;
                 self.set_preedit(None);
                 if self.pending_paste.as_ref().is_some_and(|p| p.editing) {
                     // Arabic and CJK input reach the edit field as commits,
@@ -715,6 +735,11 @@ impl App {
     fn link_card_key(&mut self, event: &KeyEvent) {
         let enter = matches!(&event.logical_key, Key::Named(NamedKey::Enter));
         let escape = matches!(&event.logical_key, Key::Named(NamedKey::Escape));
+        self.answer_link_card(enter, escape);
+    }
+
+    /// Enter or Esc on the link card, from the keyboard or from its buttons.
+    pub(crate) fn answer_link_card(&mut self, enter: bool, escape: bool) {
         let may_open = self
             .blocked_link
             .as_ref()

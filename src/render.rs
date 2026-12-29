@@ -3348,10 +3348,16 @@ pub struct Renderer {
     /// fitted tab titles, keyed by (title, avail bits). A still frame must
     /// not re-measure prefixes into the shaped-run cache.
     title_fit: std::collections::HashMap<(String, u32), String>,
+    /// The buttons of the confirm card on screen, in the order of its hint,
+    /// and the one under the pointer. Empty while no card is drawn.
+    card_buttons: Vec<Rect>,
+    card_hover: Option<usize>,
 }
 
-/// Copy for the paste-confirm card. Grouped so `draw_paste_guard` stays
-/// under clippy's argument limit.
+/// Around the label of a confirm card's button, and between two buttons.
+const CARD_BUTTON_PAD: i32 = 12;
+const CARD_BUTTON_GAP: i32 = 10;
+
 /// One row of the palette or the right-click menu: what it does, and the
 /// shortcut that does the same (empty when there is none).
 pub struct MenuRow {
@@ -3363,6 +3369,8 @@ pub struct MenuRow {
     pub destructive: bool,
 }
 
+/// Copy for the paste-confirm card. Grouped so `draw_paste_guard` stays
+/// under clippy's argument limit.
 pub struct PasteCard<'a> {
     pub lines: usize,
     pub chars: usize,
@@ -3617,6 +3625,8 @@ impl Renderer {
             drag_tab_x: None,
             pane_swap_rect: None,
             title_fit: std::collections::HashMap::new(),
+            card_buttons: Vec::new(),
+            card_hover: None,
         }
     }
 
@@ -9710,13 +9720,15 @@ impl Renderer {
         let row_h = self.cell_h.ceil() as i32;
         let w = (self.cell_w * 62.0) as i32;
         let w = w.min(fw - 2 * pad);
-        let max_rows = ((fh - 4 * pad) / row_h - 2).max(0) as usize;
+        let button_h = self.card_button_h();
+        let max_rows = ((fh - 4 * pad - button_h) / row_h - 1).max(0) as usize;
         if w <= 2 * pad || max_rows == 0 {
             return;
         }
         let inner_w = w - 2 * pad;
         let rows = self.wrap_error_detail(detail, inner_w as f32);
-        let h = 2 * pad + (rows.len().min(max_rows) as i32 + 2) * row_h;
+        let shown = rows.len().min(max_rows) as i32 + 1;
+        let h = 2 * pad + shown * row_h + 6 + button_h;
         let (x, y) = ((fw - w) / 2, (fh - h) / 2);
         let whole = (0, 0, fw, fh);
         let clip = (x + pad, y + pad, inner_w, h - 2 * pad);
@@ -9732,7 +9744,6 @@ impl Renderer {
         );
         let err_stripe = self.focus_color((0xcf, 0x22, 0x2e));
         let row_fg = self.accent_color((0xf2, 0xcc, 0x60));
-        let keys_fg = self.muted_color((0x9a, 0xa4, 0xb2));
         push_rect(out, whole, x, y, w, 3, c4(err_stripe, 255));
 
         let keys = crate::lang::tr("Enter أو Esc للإغلاق", "Enter or Esc closes");
@@ -9745,8 +9756,7 @@ impl Renderer {
             rows.iter()
                 .take(max_rows)
                 .map(move |row| Seg::plain(*row, row_fg)),
-        )
-        .chain(std::iter::once(Seg::plain(keys, keys_fg)));
+        );
         for (i, seg) in lines.enumerate() {
             let seg = [seg];
             let tw = self.measure(&seg, true).ceil() as i32;
@@ -9761,6 +9771,10 @@ impl Renderer {
                 1.0,
             );
         }
+        let keys_w = self.card_buttons_w(keys).min(inner_w);
+        let left = crate::lang::lead_x(x, w, pad, keys_w);
+        let keys_y = clip.1 + shown * row_h + 6;
+        self.draw_card_buttons(out, clip, keys, (left, keys_y), inner_w);
     }
 
     /// A single line at the bottom of the window. A parse error uses the
@@ -9825,7 +9839,7 @@ impl Renderer {
             None => (target, None),
         };
         let extra = if rest_line.is_some() { 1.0 } else { 0.0 };
-        let h = (self.cell_h * (4.0 + extra)) as i32 + pad * 2 + 12;
+        let h = (self.cell_h * (3.0 + extra)) as i32 + self.card_button_h() + pad * 2 + 16;
         let x = (fw as i32 - w) / 2;
         let y = self.tab_bar_h() as i32 + (fh as i32 - h) / 3;
         let accent = if self.high_contrast {
@@ -9903,19 +9917,13 @@ impl Renderer {
             2.0
         };
         let (ar, en) = crate::link::card_key_lines(may_open);
-        let keys_ar = [Seg::plain(
-            ar.to_string(),
-            self.chrome_fg_or((0x9a, 0xa4, 0xb2)),
-        )];
-        self.draw_run(
-            &keys_ar,
-            true,
-            out,
-            whole,
-            (x + pad) as f32,
-            y + pad + (self.cell_h * keys_at) as i32 + 4,
-            1.0,
-        );
+        // Both keys close a refused link, so it has one button.
+        let keys = match ar.split_once('·') {
+            Some((enter, _)) if !may_open => enter,
+            _ => ar,
+        };
+        let keys_y = y + pad + (self.cell_h * keys_at) as i32 + 8;
+        self.draw_card_buttons(out, whole, keys, (x + pad, keys_y), w - pad * 2);
         if en.is_empty() {
             return;
         }
@@ -9929,7 +9937,7 @@ impl Renderer {
             out,
             whole,
             (x + pad) as f32,
-            y + pad + (self.cell_h * (keys_at + 1.0)) as i32 + 6,
+            keys_y + self.card_button_h() + 6,
             1.0,
         );
     }
@@ -9966,6 +9974,75 @@ impl Renderer {
         }
         let suffix: String = chars[chars.len() - best..].iter().collect();
         format!("…{suffix}")
+    }
+
+    /// Forget the last frame's card buttons, before this frame draws its own.
+    pub fn clear_card_buttons(&mut self) {
+        self.card_buttons.clear();
+    }
+
+    /// The button of the confirm card at a point, as its place in the hint.
+    pub fn card_button_at(&self, x: f64, y: f64) -> Option<usize> {
+        self.card_buttons.iter().position(|r| rect_hit(*r, x, y))
+    }
+
+    /// Light the button under the pointer. True when that changes the card.
+    pub fn hover_card_button(&mut self, at: Option<usize>) -> bool {
+        std::mem::replace(&mut self.card_hover, at) != at
+    }
+
+    fn card_button_h(&self) -> i32 {
+        self.cell_h.ceil() as i32 + 12
+    }
+
+    /// The width of `hint` drawn as buttons.
+    fn card_buttons_w(&mut self, hint: &str) -> i32 {
+        let labels: Vec<_> = hint.split('·').map(str::trim).collect();
+        let gaps = CARD_BUTTON_GAP * (labels.len() as i32 - 1);
+        labels.iter().fold(gaps, |w, label| {
+            let seg = [Seg::plain(*label, self.fg)];
+            w + self.measure(&seg, true).ceil() as i32 + CARD_BUTTON_PAD * 2
+        })
+    }
+
+    /// A card's key hint ("Enter confirm · Esc cancel") as one button per
+    /// key, from `x` over at most `room` pixels. The key stays in the label,
+    /// so one string in each language serves the keyboard and the mouse. A
+    /// row too wide for the card is squeezed, never cut.
+    fn draw_card_buttons(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        hint: &str,
+        (x, y): (i32, i32),
+        room: i32,
+    ) {
+        let scale = (room.max(1) as f32 / self.card_buttons_w(hint).max(1) as f32).min(1.0);
+        let px = |v: f32| (v * scale) as i32;
+        let h = self.card_button_h();
+        let mut left = x;
+        for (i, label) in hint.split('·').map(str::trim).enumerate() {
+            let seg = [Seg::plain(label, (0xee, 0xfb, 0xfa))];
+            let w = px(self.measure(&seg, true).ceil() + (CARD_BUTTON_PAD * 2) as f32);
+            let fill = match (i, self.card_hover == Some(i)) {
+                (0, false) => (0x1f, 0x5f, 0x58),
+                (0, true) => (0x28, 0x74, 0x6b),
+                (_, false) => (0x30, 0x40, 0x50),
+                (_, true) => (0x3f, 0x54, 0x69),
+            };
+            push_rect(out, clip, left, y, w, h, c4(fill, 255));
+            self.draw_run(
+                &seg,
+                true,
+                out,
+                clip,
+                (left + px(CARD_BUTTON_PAD as f32)) as f32,
+                y + (h - self.cell_h.ceil() as i32) / 2,
+                scale,
+            );
+            self.card_buttons.push((left, y, w, h));
+            left += w + px(CARD_BUTTON_GAP as f32);
+        }
     }
 
     /// The paste guard (EasyTer's protection): a multi-line/huge paste, or a
@@ -10007,29 +10084,24 @@ impl Renderer {
             card.reason,
             self.accent_color((0xf2, 0xcc, 0x60)),
         )];
-        let keys = [Seg::plain(
-            card.hint.unwrap_or(crate::lang::tr(
-                "Enter تأكيد   ·   Esc إلغاء",
-                "Enter confirm   ·   Esc cancel",
-            )),
-            self.chrome_fg_or((0x9a, 0xa4, 0xb2)),
-        )];
+        let keys = card.hint.unwrap_or(crate::lang::tr(
+            "Enter تأكيد   ·   Esc إلغاء",
+            "Enter confirm   ·   Esc cancel",
+        ));
         let pad = 18;
         // The card is as wide as its longest sentence, which depends on the
         // language; a window too narrow for that squeezes the line instead
         // of cutting it, because this text is a warning.
-        let widest = [&title, &why, &keys]
+        let widest = [&title, &why]
             .map(|line| self.measure(line, true).ceil() as i32)
             .into_iter()
-            .max()
-            .unwrap_or(0);
+            .fold(self.card_buttons_w(keys), i32::max);
         let w = ((self.cell_w * 62.0) as i32)
             .max(widest + pad * 2)
             .min(fw as i32 - 80);
-        let [title_fit, why_fit, keys_fit] =
-            [&title, &why, &keys].map(|line| self.squeeze(line, w - pad * 2));
+        let [title_fit, why_fit] = [&title, &why].map(|line| self.squeeze(line, w - pad * 2));
         let rows = card.preview.len().max(1);
-        let h = (self.cell_h * (3 + rows) as f32) as i32 + pad * 2 + 10;
+        let h = (self.cell_h * (2 + rows) as f32) as i32 + self.card_button_h() + pad * 2 + 10;
         let x = (fw as i32 - w) / 2;
         let y = self.tab_bar_h() as i32 + ((fh as i32 - h) / 3).max(0);
         // a ring of background around the card separates it from the text
@@ -10094,15 +10166,8 @@ impl Renderer {
                 1.0,
             );
         }
-        self.draw_run(
-            &keys,
-            true,
-            out,
-            whole,
-            (x + pad) as f32,
-            y + pad + (self.cell_h * (2 + rows) as f32) as i32 + 6,
-            keys_fit,
-        );
+        let keys_y = y + pad + (self.cell_h * (2 + rows) as f32) as i32 + 10;
+        self.draw_card_buttons(out, whole, keys, (x + pad, keys_y), w - pad * 2);
     }
 
     /// Window-level chrome: tab bar, search bar, Claude badge.
@@ -15190,6 +15255,74 @@ mod cache_tests {
                 );
             }
         }
+    }
+
+    /// Every key a card names is a button, in every language, inside the
+    /// window even when it is narrow, and a click between two hits neither.
+    #[test]
+    fn the_keys_of_a_card_are_buttons_that_can_be_clicked() {
+        use crate::lang::{self, tr, Lang};
+        let before = lang::get();
+        let mut r = test_renderer();
+        let mut out = Vec::new();
+        for lang in Lang::ALL {
+            lang::set(lang);
+            for fw in [1100, 420] {
+                for (hint, count) in [
+                    (
+                        tr(
+                            "Enter تأكيد · Esc إلغاء · Ctrl+E تحرير",
+                            "Enter confirm · Esc cancel · Ctrl+E edit",
+                        ),
+                        3,
+                    ),
+                    (
+                        tr(
+                            "Enter إرسال · Esc رجوع · Shift+Enter سطر جديد",
+                            "Enter send · Esc back · Shift+Enter new line",
+                        ),
+                        3,
+                    ),
+                ] {
+                    out.clear();
+                    r.clear_card_buttons();
+                    r.draw_paste_guard(
+                        &mut out,
+                        fw,
+                        700,
+                        &PasteCard {
+                            lines: 2,
+                            chars: 16,
+                            reason: "",
+                            preview: &["x".to_string()],
+                            heading: None,
+                            hint: Some(hint),
+                        },
+                    );
+                    let buttons = r.card_buttons.clone();
+                    assert_eq!(buttons.len(), count, "{hint}");
+                    let mut right = 0;
+                    for (i, &(x, y, w, h)) in buttons.iter().enumerate() {
+                        assert!(w > 0 && h > 0 && x >= right, "{hint} at {fw}");
+                        let middle = (x as f64 + w as f64 / 2.0, y as f64 + h as f64 / 2.0);
+                        assert_eq!(r.card_button_at(middle.0, middle.1), Some(i));
+                        assert_eq!(r.card_button_at(x as f64 - 1.0, middle.1), None);
+                        right = x + w;
+                    }
+                    assert!(right < fw as i32 - 40, "{hint} at {fw}: {right}");
+                }
+            }
+        }
+        lang::set(before);
+        r.clear_card_buttons();
+        r.draw_link_block(&mut out, 1100, 700, "r", "https://a.example", true);
+        assert_eq!(r.card_buttons.len(), 2, "open or close");
+        r.clear_card_buttons();
+        r.draw_link_block(&mut out, 1100, 700, "r", "x", false);
+        assert_eq!(r.card_buttons.len(), 1, "a refused link only closes");
+        r.clear_card_buttons();
+        r.draw_app_error(&mut out, 1100, 700, "t", "d");
+        assert_eq!(r.card_buttons.len(), 1);
     }
 
     #[test]

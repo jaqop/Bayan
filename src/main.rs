@@ -3488,6 +3488,8 @@ struct App {
     speller: spell::Speller,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
+    /// when a button of the confirm card was last clicked (`card_pointer`)
+    card_click: Option<Instant>,
     /// the right-click that just pasted: a second one opens the menu
     right_paste: Option<mouse::RightPaste>,
     /// a chosen correction on its way into the program
@@ -3889,6 +3891,7 @@ impl App {
             palette: None,
             speller: spell::Speller::default(),
             menu_word: None,
+            card_click: None,
             right_paste: None,
             spell_fix: None,
             detected_shells: Vec::new(),
@@ -10934,6 +10937,12 @@ impl App {
         self.clipboard.as_mut()
     }
 
+    /// Which text is on the clipboard, for [`mouse::RightPaste`].
+    fn clipboard_key(&mut self) -> Option<u64> {
+        let text = self.clipboard()?.get_text().ok()?;
+        Some(mouse::text_key(&text))
+    }
+
     fn clipboard_has_text(&mut self) -> bool {
         self.clipboard()
             .and_then(|c| c.get_text().ok())
@@ -12669,6 +12678,7 @@ impl App {
                         },
                     );
                 }
+                renderer.clear_card_buttons();
                 if let Some(p) = &self.pending_paste {
                     let (preview, heading, hint) = if p.editing {
                         // The edit cursor sits at the end: show the tail of
@@ -12730,6 +12740,8 @@ impl App {
                     );
                 }
                 if let Some(block) = &self.blocked_link {
+                    // It covers a paste card, whose buttons are out of sight
+                    renderer.clear_card_buttons();
                     if block.is_app_error {
                         renderer.draw_app_error(
                             &mut verts,
@@ -17899,8 +17911,8 @@ mod scroll_app_tests {
     }
 
     /// A paste that needs the confirm card has typed nothing yet, so the
-    /// second right-click takes the card down and opens the menu. A late one
-    /// leaves the card alone, like any click under a card.
+    /// second right-click takes the card down and opens the menu. A card
+    /// that no right-click raised stays, like under any other click.
     #[test]
     fn the_second_right_click_swaps_the_paste_card_for_the_menu() {
         let (mut app, id, _written) = host(true);
@@ -17909,15 +17921,14 @@ mod scroll_app_tests {
             (r.cell_w as f64, r.cell_h as f64)
         };
         app.cursor_pos = PhysicalPosition::new(cw * 10.5, ch * 5.5);
-        let now = Instant::now();
-        let long_ago = now.checked_sub(Duration::from_secs(60)).unwrap();
-        for (at, menu) in [(long_ago, false), (now, true)] {
+        let first = mouse::RightPaste {
+            pane: id,
+            text: None,
+            card: true,
+        };
+        for (first, menu) in [(None, false), (Some(first), true)] {
             app.arm_pending_paste("one\ntwo".into(), None);
-            app.right_paste = Some(mouse::RightPaste {
-                at,
-                pane: id,
-                card: true,
-            });
+            app.right_paste = first;
             app.right_press(false);
             assert_eq!(app.pending_paste.is_none(), menu);
             assert_eq!(
