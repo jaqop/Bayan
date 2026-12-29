@@ -1,0 +1,82 @@
+﻿; Bayan's installer (Inno Setup 6). scripts/package-release.ps1 compiles it from
+; the same verified folder it zips, so both downloads hold the same files:
+;   ISCC /DAppVersion=0.1.0 /DSourceDir=<folder> /DOutputDir=<folder> bayan.iss
+; Per user and without an administrator prompt. ~/.bayan (settings, session,
+; plugins) belongs to the user: neither install nor uninstall touches it.
+
+#ifndef AppVersion
+  #error Pass /DAppVersion
+#endif
+#ifndef SourceDir
+  #error Pass /DSourceDir
+#endif
+#ifndef OutputDir
+  #error Pass /DOutputDir
+#endif
+
+[Setup]
+; Never change AppId: an update finds the installed copy by it.
+AppId={{8E0B6C52-6E0F-4C0B-9A53-5B8C1D7A42F6}
+AppName=Bayan
+AppVersion={#AppVersion}
+AppVerName=Bayan {#AppVersion}
+AppPublisher=jaqop
+AppPublisherURL=https://github.com/jaqop/Bayan
+DefaultDirName={localappdata}\Programs\Bayan
+DisableProgramGroupPage=yes
+DisableDirPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputDir={#OutputDir}
+OutputBaseFilename=bayan-setup
+SetupIconFile=..\assets\bayan-latin.ico
+UninstallDisplayIcon={app}\bayan.exe,1
+UninstallDisplayName=Bayan (بيان)
+LicenseFile=..\LICENSE
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+#if FileExists(CompilerPath + "Languages\Arabic.isl")
+Name: "ar"; MessagesFile: "compiler:Languages\Arabic.isl"
+#endif
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion
+
+[Icons]
+; Icon 1 in bayan.exe is the blackletter B; icon 0, the default, is the Arabic
+; letter. A shortcut cannot follow the interface language.
+Name: "{autoprograms}\Bayan — بيان"; Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\bayan.exe"; IconIndex: 1
+Name: "{autodesktop}\Bayan — بيان"; Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\bayan.exe"; IconIndex: 1; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; Description: "{cm:LaunchProgram,Bayan}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// "Open Bayan here" is written by bayan.exe itself. Remove it only when it
+// points at the copy being uninstalled, not at another one the user keeps.
+procedure RemoveVerb(Key: String);
+var
+  Command: String;
+begin
+  if RegQueryStringValue(HKCU, Key + '\command', '', Command) then
+    if Pos(Lowercase(ExpandConstant('{app}\bayan.exe')), Lowercase(Command)) > 0 then
+      RegDeleteKeyIncludingSubkeys(HKCU, Key);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    RemoveVerb('Software\Classes\Directory\shell\Bayan');
+    RemoveVerb('Software\Classes\Directory\Background\shell\Bayan');
+  end;
+end;

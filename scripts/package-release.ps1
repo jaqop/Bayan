@@ -50,3 +50,16 @@ try {
     }
 } finally { $archive.Dispose() }
 Write-Output "Created $zip ($hash)"
+
+# The installer carries the folder that was just zipped and checked.
+$iscc = @((Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source,
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
+    Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6 is missing (ISCC.exe)' }
+& $iscc /Qp "/DAppVersion=$Version" "/DSourceDir=$dir" "/DOutputDir=$OutputDirectory" (Join-Path $repo 'installer/bayan.iss')
+if ($LASTEXITCODE -ne 0) { throw 'Installer did not compile' }
+$setup = Join-Path $OutputDirectory "bayan-setup.exe"
+$hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+"$hash  bayan-setup.exe" | Set-Content -LiteralPath "$setup.sha256" -Encoding ascii -NoNewline
+Write-Output "Created $setup ($hash)"
