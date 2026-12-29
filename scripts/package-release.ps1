@@ -59,7 +59,7 @@ $iscc = @((Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source,
 if (-not $iscc) { throw 'Inno Setup 6 is missing (ISCC.exe)' }
 & $iscc /Qp "/DAppVersion=$Version" "/DSourceDir=$dir" "/DOutputDir=$OutputDirectory" (Join-Path $repo 'installer/bayan.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer did not compile' }
-$setup = Join-Path $OutputDirectory "bayan-$Version-setup.exe"
+$setup = Join-Path $OutputDirectory "bayan-setup.exe"
 $hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  bayan-$Version-setup.exe" | Set-Content -LiteralPath "$setup.sha256" -Encoding ascii -NoNewline
+"$hash  bayan-setup.exe" | Set-Content -LiteralPath "$setup.sha256" -Encoding ascii -NoNewline
 Write-Output "Created $setup ($hash)"

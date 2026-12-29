@@ -65,16 +65,14 @@ jobs:
         run: ./scripts/package-release.ps1 -Version $env:PACKAGE_VERSION -SourceSha $env:BUILD_SOURCE_SHA
       - name: Install, check and uninstall
         shell: pwsh
-        env:
-          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
-        run: ./scripts/test-installer.ps1 -Setup "dist/bayan-$env:PACKAGE_VERSION-setup.exe"
+        run: ./scripts/test-installer.ps1 -Setup dist/bayan-setup.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bayan-release-windows
           if-no-files-found: error
           path: |
             dist/*.zip
-            dist/*-setup.exe
+            dist/bayan-setup.exe
             dist/*.sha256
 
   draft:
@@ -95,4 +93,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Bayan $RELEASE_TAG" --generate-notes dist/*.zip dist/*-setup.exe dist/*.sha256
+          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Bayan $RELEASE_TAG" --generate-notes dist/*.zip dist/bayan-setup.exe dist/*.sha256

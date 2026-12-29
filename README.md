@@ -11,16 +11,19 @@
 
 ## Download
 
-**[Download Bayan for Windows](https://github.com/jaqop/Bayan/releases/latest)**:
-open the newest release and run `bayan-*-setup.exe`. It installs for you alone,
-asks for no administrator, and Windows lists Bayan under installed apps, where
-you can remove it. To install nothing, take `bayan-*.zip` instead, unzip it
-anywhere and run `bayan.exe`. No Rust needed. The program is not signed yet,
-so Windows SmartScreen may ask: **More info**, then **Run anyway**.
+**[Download Bayan for Windows](https://github.com/jaqop/Bayan/releases/latest/download/bayan-setup.exe)**
+and run it. It installs for you alone, asks for no administrator, and Windows
+lists Bayan under installed apps, where you can remove it. The program is not
+signed yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
 
-**[حمّل بيان لويندوز](https://github.com/jaqop/Bayan/releases/latest)**: شغّل
-`bayan-*-setup.exe` من أحدث إصدار، وسيظهر بيان في قائمة برامج ويندوز ويُحذف منها.
-وإن لم ترد التثبيت فخذ `bayan-*.zip`، وفك ضغطه في أي مجلد، ثم شغّل `bayan.exe`.
+**[حمّل بيان لويندوز](https://github.com/jaqop/Bayan/releases/latest/download/bayan-setup.exe)**
+ثم شغّله. يُثبَّت لحسابك وحدك، ويظهر في قائمة برامج ويندوز ويُحذف منها.
+البرنامج غير موقّع بعد، فإن سألك ويندوز فاضغط **مزيد من المعلومات** ثم
+**التشغيل على أي حال**.
+
+To install nothing, take `bayan-*.zip` from
+[the newest release](https://github.com/jaqop/Bayan/releases/latest), unzip it
+anywhere and run `bayan.exe`. ومنه أيضًا نسخة بلا تثبيت.
 
 ## First minutes
 
