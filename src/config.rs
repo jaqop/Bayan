@@ -95,6 +95,10 @@ pub struct UserConfig {
     /// sent; clicks elsewhere still select text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub click_to_cursor: Option<bool>,
+    /// Scrolled back into a long output, keep its command on the pane's first
+    /// row (default on). A click on it goes back to the command.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sticky_command: Option<bool>,
     /// Clean copy. Absent means `claude_mode`: strip the TUI margin while
     /// Claude mode is on, and copy the grid bytes otherwise. See [`CopyConfig`].
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -887,6 +891,10 @@ impl UserConfig {
         self.click_to_cursor.unwrap_or(false)
     }
 
+    pub fn sticky_command_on(&self) -> bool {
+        self.sticky_command.unwrap_or(true)
+    }
+
     /// `copy.clean`. Missing, or anything other than `off` / `on`, is
     /// `claude_mode`.
     pub fn clean_copy(&self) -> crate::copyclean::CleanCopy {
@@ -1480,6 +1488,13 @@ mod tests {
             json, "{}",
             "an untouched config serializes to nothing: {json}"
         );
+    }
+
+    #[test]
+    fn sticky_command_defaults_on_and_can_be_turned_off() {
+        assert!(UserConfig::default().sticky_command_on());
+        let off: UserConfig = serde_json::from_str(r#"{"sticky_command":false}"#).unwrap();
+        assert!(!off.sticky_command_on());
     }
 
     #[test]

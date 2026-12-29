@@ -1905,6 +1905,26 @@ fn link_underline(page: (u8, u8, u8)) -> (u8, u8, u8) {
     }
 }
 
+/// How a command ended, as the colour of its light in the gutter.
+fn exit_light(exit: Option<i32>) -> (u8, u8, u8) {
+    match exit {
+        Some(0) => (0x2e, 0xa0, 0x43),
+        Some(_) => (0xcf, 0x22, 0x2e),
+        None => (0x6e, 0x76, 0x81),
+    }
+}
+
+/// The row a kept command line covers in `pane`, for the painter and the
+/// click alike.
+pub(crate) fn sticky_rect(pane: Rect, cell_h: f32) -> Rect {
+    (
+        pane.0,
+        pane.1,
+        pane.2,
+        (cell_h.round() as i32 + 1).min(pane.3),
+    )
+}
+
 /// The wave under a misspelled word.
 fn spell_underline(page: (u8, u8, u8)) -> (u8, u8, u8) {
     if crate::theme::title_bar_dark_for(page) {
@@ -3295,7 +3315,7 @@ pub struct Renderer {
     /// M44: hint-jump chips `(pane rect, viewport row, logical col, label)`,
     /// set while hints are armed and cleared with them. Empty on a still
     /// frame, so the overlay costs nothing when idle (M14).
-    pub hint_chips: Vec<(Rect, usize, usize, String)>,
+    pub hint_chips: Vec<(Rect, usize, usize, String, bool)>,
     /// Pixels the settings ledger's row region is scrolled up. The theme
     /// tile, header, search and footer stay fixed; only the rows below the
     /// theme tile move. Clamped to `settings_scroll_max` by every layout pass.
@@ -6358,11 +6378,7 @@ impl Renderer {
             if vrow < min_row || vrow >= rows as i64 {
                 continue;
             }
-            let color = match exit {
-                Some(0) => (0x2e, 0xa0, 0x43),
-                Some(_) => (0xcf, 0x22, 0x2e),
-                None => (0x6e, 0x76, 0x81),
-            };
+            let color = exit_light(exit);
             let y0 = y_at(vrow as i32);
             push_rect(
                 out,
@@ -6461,6 +6477,25 @@ impl Renderer {
         push_rect(out, clip, tx, ty, tw, th, c4(color, 40));
         let alpha = if hot { 200 } else { 130 };
         push_rect(out, clip, ux, uy, uw, uh, c4(color, alpha));
+    }
+
+    /// The command whose output fills a scrolled-back pane, on the pane's
+    /// first row ([`sticky_rect`]). The stripe is the gutter light of the
+    /// command: how it ended, or grey.
+    pub fn draw_sticky(&mut self, out: &mut Vec<Vertex>, pane: Rect, sticky: &crate::term::Sticky) {
+        let rect = sticky_rect(pane, self.cell_h);
+        let (x, y, w, h) = rect;
+        let band = self.surface(chrome_bar_bg(self.bg));
+        push_rect(out, rect, x, y, w, h, c4(band, 255));
+        let edge = self.edge_color(self.fg);
+        push_rect(out, rect, x, y + h - 1, w, 1, c4(edge, 70));
+        push_rect(out, rect, x, y, 3, h, c4(exit_light(sticky.exit), 255));
+        let ink = self.card_ink();
+        let text = self.fit_title(&sticky.cmd, ink, (w - 16) as f32);
+        if !text.is_empty() {
+            let key = self.ensure_shaped_dir(&[Seg::plain(text, ink)], true, true);
+            self.draw_key(key, out, rect, (x + 8) as f32, y, 1.0);
+        }
     }
 
     /// The link under the pointer, pinned to the bottom of the pane so a
@@ -10758,33 +10793,33 @@ impl Renderer {
         self.draw_run(&segs, true, out, whole, tx as f32, y + 4, 1.0);
     }
 
-    /// M44: one chip per hint label at its link's first cell. The anchor comes
+    /// M44: one chip per hint label at the first cell of what it stands for. The anchor comes
     /// from the shaped cell geometry the hit-test uses, so an RTL row lands on
     /// the glyph; a grid row falls back to column-exact math. Nothing is drawn
     /// while `hint_chips` is empty, so an idle frame pays nothing (M14).
     fn draw_hint_chips(&mut self, out: &mut Vec<Vertex>, whole: Rect) {
         let chips = self.hint_chips.clone();
-        for (pane, row, col, label) in chips {
+        for (pane, row, col, label, copies) in chips {
             let x = self
                 .cell_geometry
                 .get(&(pane, row, col))
                 .and_then(|g| g.first().map(|b| b.0))
                 .unwrap_or(pane.0 + (col as f32 * self.cell_w).round() as i32);
             let y = pane.1 + (row as f32 * self.cell_h).round() as i32;
-            let segs = [Seg::plain(label, self.card_ink())];
+            // Dark letters on a filled chip, so a label stands out from the
+            // text beside it. One that opens a link has the colour of links.
+            let ink = self.surface((0x1c, 0x21, 0x28));
+            let fill = if copies {
+                self.card_ink()
+            } else {
+                self.accent_color(LINK_UNDER)
+            };
+            let segs = [Seg::plain(label, ink)];
             let tw = self.measure(&segs, true);
             let pad = 3;
             let w = tw.ceil() as i32 + pad * 2;
             let h = self.cell_h.ceil() as i32;
-            push_rect(
-                out,
-                whole,
-                x,
-                y,
-                w,
-                h,
-                c4(self.surface((0x1c, 0x21, 0x28)), 255),
-            );
+            push_rect(out, whole, x, y, w, h, c4(fill, 255));
             self.draw_run(&segs, true, out, whole, (x + pad) as f32, y, 1.0);
         }
     }
@@ -17395,10 +17430,37 @@ mod cache_tests {
             out.len()
         };
         let base = verts(&mut r);
-        r.hint_chips = vec![((10, 40, 200, 100), 0, 2, "a".into())];
+        r.hint_chips = vec![((10, 40, 200, 100), 0, 2, "a".into(), true)];
         assert!(verts(&mut r) > base, "chip drawn while armed");
         r.hint_chips = Vec::new();
         assert_eq!(verts(&mut r), base, "chip cleared with the hints");
+    }
+
+    /// The kept command covers one row and never leaves its pane.
+    #[test]
+    fn a_kept_command_stays_on_the_panes_first_row() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let mut sticky = crate::term::Sticky {
+            abs: 0,
+            cmd: "cargo test ملف ".repeat(40).into(),
+            exit: Some(1),
+        };
+        let pane = (50, 40, 300, 200);
+        let band = sticky_rect(pane, r.cell_h);
+        assert_eq!(band.3, r.cell_h.round() as i32 + 1);
+        let mut out = Vec::new();
+        r.draw_sticky(&mut out, pane, &sticky);
+        let texts = out.len();
+        assert!(texts > 6 * 6, "text is drawn, not only the band");
+        let (left, right) = (band.0 as f32, (band.0 + band.2) as f32);
+        let (top, bottom) = (band.1 as f32, (band.1 + band.3) as f32);
+        for v in &out {
+            assert!(v.pos[0] >= left && v.pos[0] <= right, "{:?}", v.pos);
+            assert!(v.pos[1] >= top && v.pos[1] <= bottom, "{:?}", v.pos);
+        }
+        // a pane too narrow for any text still draws, and does not panic
+        sticky.cmd = "ls".into();
+        r.draw_sticky(&mut out, (0, 0, 10, 4), &sticky);
     }
 
     /// Solid rects always reference page 0 (the white texel lives there).

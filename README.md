@@ -1458,6 +1458,44 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       same letters in both orders share the later answer. The `!` shell mode of
       the box is not covered.
 
+- [x] **M51** — What the other Rust terminals had and Bayan did not. The code
+      of Alacritty, Rio, WezTerm, Zellij and Warp since March 2026 was read
+      against Bayan's. No code was copied from Warp (AGPL).
+      **Scrollback memory** (Rio's idea, own format). Once a pane is quiet, its
+      history is kept as text with a style per run instead of 24 bytes a cell,
+      and decoded when it is read. 100,000 lines at 120 columns, before and
+      after, on Linux: source code 98.6 to 16.2 MB, coloured to the end of the
+      line 110.7 to 17.1, Arabic with tashkeel 238 to 25.8. Costs: the first
+      search after packing takes 1.1 to 2 times as long (189 to 283 ms), later
+      ones the same; output over a packed Arabic history is slower (204 to
+      296 ms for the corpus); reading all of it brings the memory back for about
+      a second. Lines with hyperlinks are not compressed. A fuzz test feeds a
+      packed and a plain terminal the same input and compares every cell, and
+      the 45 Alacritty recordings pass.
+      **Four engine faults.** Three from Alacritty: a crash when a region
+      scrolls while the view is scrolled back, `CSI 1 J` leaving a line, and a
+      search that never ended. The fourth is still in Alacritty: a line cleared
+      in a colour and then widened kept the colour. The first one also made
+      Bayan's marks and pictures drift from their lines.
+      **Copy with one letter** (WezTerm's quick select). Ctrl+Shift+Q labelled
+      links only. It now also labels commit ids, paths, addresses, UUIDs and
+      long numbers: a letter opens a link and copies the rest, Shift+letter
+      copies either. The letters did nothing on an Arabic layout; they go by the
+      key now. `127.0.0.1:8080` was taken for a file and its line; no more.
+      **The command stays in sight** (Warp's sticky header). Scrolled back into
+      a long output, the pane's first row shows its command, with the colour of
+      how it ended; a click goes back to it. Never over Claude, a search, copy
+      mode or a drag. `"sticky_command": false` turns it off.
+      **cmd gets its marks.** Jumping between commands and copying the last
+      output did nothing in cmd. Enter at its prompt now records the command;
+      cmd reports no exit code, so its light is grey.
+      `{` and `}` move by paragraph in copy mode.
+      Not taken: Rio's faster parser (on Windows the console host is the slow
+      part), mode 2027, left and right margins, Warp's blocks and cloud agents.
+      Not proven: a live window. Wine's console host does not run a shell in
+      Bayan, so the two features were tested through the app's own click,
+      label and drawing code, not on a real Windows desktop.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,

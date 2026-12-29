@@ -211,6 +211,9 @@ pub(crate) struct Hits {
     pub card_open: bool,
     /// The pointer is on a scrollbar track. It beats a side resize, not a corner.
     pub on_scrollbar: bool,
+    /// The command line kept over a scrolled-back pane: the pane and the
+    /// command's row.
+    pub sticky: Option<(usize, u64)>,
 }
 
 /// Who owns a left press, before the terminal gets a say.
@@ -243,6 +246,8 @@ pub(crate) enum LeftPress {
     /// Tab-bar chrome under a confirm card: swallowed (R-02). Switching or
     /// closing a tab would hand the card to a pane it was not raised for.
     Blocked,
+    /// The command line kept over pane `.0`: scroll back to row `.1`.
+    StickyCommand(usize, u64),
     /// Nothing chrome-side. Link, program or local selection decide next.
     Terminal,
     /// The scrollbar track. Not a corner, and not a caption button.
@@ -314,6 +319,9 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
     if h.drag_strip {
         return LeftPress::DragStrip;
     }
+    if let Some((pane, abs)) = h.sticky {
+        return LeftPress::StickyCommand(pane, abs);
+    }
     LeftPress::Terminal
 }
 
@@ -331,6 +339,7 @@ pub(crate) fn cursor_for_press(
             Some(crate::Orientation::Column) => CursorIcon::NsResize,
             _ => CursorIcon::EwResize,
         },
+        LeftPress::StickyCommand(..) => CursorIcon::Pointer,
         LeftPress::Terminal if on_link => CursorIcon::Pointer,
         _ => CursorIcon::Default,
     }
@@ -524,6 +533,7 @@ impl App {
             group_chip: self.group_chip_at(pos),
             drag_strip: self.in_drag_strip(pos),
             card_open: self.card_open(),
+            sticky: self.sticky_at(pos),
         }
     }
 }
@@ -532,6 +542,29 @@ impl App {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn the_kept_command_takes_a_click_only_where_nothing_else_does() {
+        let on = Hits {
+            sticky: Some((1, 42)),
+            ..Hits::default()
+        };
+        assert_eq!(left_press(&on), LeftPress::StickyCommand(1, 42));
+        assert_eq!(
+            cursor_for_press(left_press(&on), None, false),
+            CursorIcon::Pointer
+        );
+        let bar = Hits {
+            on_scrollbar: true,
+            ..on
+        };
+        assert_eq!(left_press(&bar), LeftPress::Scrollbar);
+        let seam = Hits {
+            divider: Some(0),
+            ..on
+        };
+        assert_eq!(left_press(&seam), LeftPress::Divider(0));
+    }
 
     #[test]
     fn a_confirm_card_swallows_tab_bar_clicks() {

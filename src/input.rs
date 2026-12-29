@@ -552,8 +552,10 @@ impl App {
     fn hover(&mut self, position: PhysicalPosition<f64>) {
         self.update_scrollbar_hover(position.x, position.y);
         // The gutter is the bar's, even while it is faded. A cell, including
-        // the last column, is not in that gutter.
-        let cell = if self.bars.hover.is_some() {
+        // the last column, is not in that gutter. A kept command line covers
+        // the cells under it.
+        let sticky = self.sticky_at(position).is_some();
+        let cell = if self.bars.hover.is_some() || sticky {
             self.clear_link_hover();
             None
         } else {
@@ -576,7 +578,7 @@ impl App {
                 edge,
                 matches!(press, LeftPress::Divider(_)),
                 orientation,
-                self.link_hover.is_some(),
+                self.link_hover.is_some() || matches!(press, LeftPress::StickyCommand(..)),
             ));
             // caption/gear hover feedback; a redraw only when it changed.
             // Light the button only when the press will actually use it.
@@ -1268,6 +1270,7 @@ impl App {
                     }
                 }
             }
+            LeftPress::StickyCommand(pane, abs) => self.back_to_command(pane, abs),
             LeftPress::Terminal => self.terminal_left_press(),
         }
     }

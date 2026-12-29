@@ -2346,87 +2346,97 @@ struct CharLoc {
 /// Links on one viewport row. OSC 8 comes from the cell; the rest is
 /// scanned from the row's text, and never overwrites an OSC span.
 pub fn links_on_row<T: EventListener>(term: &Term<T>, viewport_row: usize) -> Vec<LinkSpan> {
-    let content = term.renderable_content();
-    let off = content.display_offset as i32;
-    let mut cells = Vec::new();
-    for cell in content.display_iter {
-        let vrow = cell.point.line.0 + off;
-        if vrow != viewport_row as i32 {
-            continue;
-        }
-        if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
-            continue;
-        }
-        let width = if cell.flags.contains(Flags::WIDE_CHAR) {
-            2
-        } else {
-            1
-        };
-        let hidden = cell.flags.intersects(Flags::HIDDEN);
-        // A hidden cell keeps no hyperlink. Copying the URI onto a blank
-        // would leave that column clickable.
-        let href = if hidden { None } else { cell.hyperlink() };
-        let ch = if hidden { ' ' } else { cell.c };
-        cells.push(RowCell {
-            col: cell.point.column.0,
-            width,
-            ch,
-            osc_id: href.as_ref().map(|h| h.id().to_string()),
-            osc_uri: href
-                .as_ref()
-                .map(|h| h.uri().to_string())
-                .filter(|u| !u.is_empty()),
-            hidden,
-        });
-    }
-    links_in_row(&cells)
+    links_on_viewport(term, viewport_row as i32)
 }
 
 /// Links on viewport row `vrow`, which may be `-1` when a smooth scroll
-/// has drawn the history line above the screen. Row 0 and below are the
-/// same scan as [`links_on_row`].
+/// has drawn the history line above the screen.
 pub fn links_on_viewport<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<LinkSpan> {
-    if vrow >= 0 {
-        return links_on_row(term, vrow as usize);
+    links_in_row(&viewport_cells(term, vrow))
+}
+
+/// What a hint label can take from a row: the text it copies, the columns
+/// it covers, and the link it opens when it is one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Pick {
+    pub start_col: usize,
+    pub text: String,
+    pub link: Option<LinkSpan>,
+}
+
+/// The links of a viewport row and, between them, what `pick.rs` finds.
+pub fn picks_on_viewport<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<Pick> {
+    let cells = viewport_cells(term, vrow);
+    let links = links_in_row(&cells);
+    let (text, map) = line_text(&cells);
+    let mut out: Vec<Pick> = links
+        .iter()
+        .map(|span| Pick {
+            start_col: span.start_col,
+            text: match &span.kind {
+                LinkKind::Osc { uri, .. } | LinkKind::Url { uri } => uri.clone(),
+                LinkKind::File { .. } => map
+                    .iter()
+                    .filter(|ch| ch.col >= span.start_col && ch.col < span.end_col)
+                    .map(|ch| &text[ch.byte..ch.byte_end])
+                    .collect(),
+            },
+            link: Some(span.clone()),
+        })
+        .collect();
+    for token in crate::pick::tokens(&text) {
+        if let Some((start_col, end_col)) = cols_covering(&map, token.start, token.end) {
+            if !range_overlaps(&links, start_col, end_col) {
+                out.push(Pick {
+                    start_col,
+                    text: text[token].to_string(),
+                    link: None,
+                });
+            }
+        }
     }
+    out.sort_by_key(|pick| pick.start_col);
+    out
+}
+
+/// The cells of one viewport row, wide spacers left out. Empty for a row
+/// outside the grid.
+fn viewport_cells<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<RowCell> {
     use alacritty_terminal::grid::Dimensions;
     use alacritty_terminal::index::{Column, Line};
-    let off = term.grid().display_offset() as i32;
-    let line = Line(vrow - off);
-    if line < term.topmost_line() || line > term.bottommost_line() {
+    let line = Line(vrow - term.grid().display_offset() as i32);
+    if line < term.topmost_line()
+        || line > term.bottommost_line()
+        || vrow >= term.screen_lines() as i32
+    {
         return Vec::new();
     }
-    let grid_row = &term.grid()[line];
-    let mut cells = Vec::new();
-    let mut col = 0;
-    while col < term.columns() {
-        let cell = &grid_row[Column(col)];
-        if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
-            col += 1;
-            continue;
-        }
-        let width = if cell.flags.contains(Flags::WIDE_CHAR) {
-            2
-        } else {
-            1
-        };
-        let hidden = cell.flags.intersects(Flags::HIDDEN);
-        let href = if hidden { None } else { cell.hyperlink() };
-        let ch = if hidden { ' ' } else { cell.c };
-        cells.push(RowCell {
-            col,
-            width,
-            ch,
-            osc_id: href.as_ref().map(|h| h.id().to_string()),
-            osc_uri: href
-                .as_ref()
-                .map(|h| h.uri().to_string())
-                .filter(|u| !u.is_empty()),
-            hidden,
-        });
-        col += 1;
-    }
-    links_in_row(&cells)
+    let row = &term.grid()[line];
+    (0..term.columns())
+        .map(|col| (col, &row[Column(col)]))
+        .filter(|(_, cell)| !cell.flags.contains(Flags::WIDE_CHAR_SPACER))
+        .map(|(col, cell)| {
+            let hidden = cell.flags.intersects(Flags::HIDDEN);
+            // A hidden cell keeps no hyperlink. Copying the URI onto a blank
+            // would leave that column clickable.
+            let href = if hidden { None } else { cell.hyperlink() };
+            RowCell {
+                col,
+                width: if cell.flags.contains(Flags::WIDE_CHAR) {
+                    2
+                } else {
+                    1
+                },
+                ch: if hidden { ' ' } else { cell.c },
+                osc_id: href.as_ref().map(|h| h.id().to_string()),
+                osc_uri: href
+                    .as_ref()
+                    .map(|h| h.uri().to_string())
+                    .filter(|u| !u.is_empty()),
+                hidden,
+            }
+        })
+        .collect()
 }
 
 fn links_in_row(cells: &[RowCell]) -> Vec<LinkSpan> {
@@ -2840,6 +2850,10 @@ fn try_colon(text: &str, chars: &[(usize, char)], i: usize) -> Option<FileHit> {
     let (start, _) = take_path(text, chars, i)?;
     let end_byte = chars.get(end_idx).map(|c| c.0).unwrap_or(text.len());
     let path = text[start..chars[i].0].to_string();
+    // `127.0.0.1:8080` is an address and its port, not a file and its line.
+    if path.parse::<std::net::Ipv4Addr>().is_ok() {
+        return None;
+    }
     Some(FileHit {
         start_byte: start,
         end_byte,
@@ -3201,6 +3215,12 @@ mod tests {
         let glued = "انظرhttps://example.com/docsالآن";
         assert_eq!(urls_in(glued), vec!["https://example.com/docs".to_string()]);
         assert!(urls_in(glued)[0].is_ascii());
+    }
+
+    #[test]
+    fn an_address_and_its_port_is_not_a_file_and_its_line() {
+        assert!(files_in("listening on 127.0.0.1:8080").is_empty());
+        assert!(!files_in("notes-1.0.0.1.md:8").is_empty());
     }
 
     #[test]

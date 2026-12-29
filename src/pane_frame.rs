@@ -90,6 +90,8 @@ pub struct PaneFrame {
     /// Command blocks in grid space: (prompt line, exit code), evictions
     /// subtracted behind the seam.
     pub marks: Vec<(usize, Option<i32>)>,
+    /// The command to keep in sight over a scrolled-back view.
+    pub sticky: Option<crate::term::Sticky>,
     /// Last mark with an exit code, in global space — the screen reader's
     /// finish announcement, which must survive eviction.
     pub last_finished: Option<(u64, Option<i32>)>,
@@ -148,6 +150,7 @@ impl PaneFrame {
             wrapped: Vec::new(),
             peek: Vec::new(),
             marks: Vec::new(),
+            sticky: None,
             last_finished: None,
             running_cmd: String::new(),
             claude: false,
