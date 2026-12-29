@@ -244,8 +244,8 @@ only transparency available on this path.
 `ShellExecuteW` with verb `runas` and exits. The new process receives
 `--elevated` and, if a profile was named, `-p <name>` only. It resolves
 that name with `shells::find_profile_by_name` (the stored command does not
-match). It does not restore `session.json` and does not spawn
-`config.shell`. It does not load `~/.bayan/plugins`, does not inject oh-my-posh, and does
+match). It does not restore `session.json`, does not load
+`layouts.json` and does not spawn `config.shell`. It does not load `~/.bayan/plugins`, does not inject oh-my-posh, and does
 not open the prompt picker. It does not use `config.json`'s `editor`
 template. `Code.exe` comes only from Program Files via
 `SHGetKnownFolderPath`. A missing editor is a reveal-only card: Enter runs

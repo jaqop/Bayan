@@ -125,10 +125,31 @@ pub(crate) fn card_button(place: usize, editing: bool) -> CardButton {
     }
 }
 
-/// Answering one card can raise the next (a script waiting for approval) at
-/// the same place, so the second half of a double click answers nothing.
-pub(crate) fn card_click_counts(last: Option<Instant>, now: Instant) -> bool {
-    last.is_none_or(|t| now.saturating_duration_since(t).as_millis() >= 500)
+/// The card on screen and when it was first drawn. `link` is the link card,
+/// which can come up over a paste card that has been there for a while.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct CardShown {
+    pub link: bool,
+    pub at: Instant,
+}
+
+/// Follow the cards from one frame to the next. `up` is the card this frame
+/// draws, with `link` as above.
+pub(crate) fn card_shown(
+    was: Option<CardShown>,
+    up: Option<bool>,
+    now: Instant,
+) -> Option<CardShown> {
+    let link = up?;
+    was.filter(|shown| shown.link == link)
+        .or(Some(CardShown { link, at: now }))
+}
+
+/// A card can come up under the pointer: a double Ctrl+click on a link that
+/// asks first, or one answered card raising the next. A click made before
+/// anyone could have read the card answers nothing.
+pub(crate) fn card_click_counts(shown: Option<CardShown>, now: Instant) -> bool {
+    shown.is_some_and(|s| now.saturating_duration_since(s.at).as_millis() >= 500)
 }
 
 /// 1 click = simple drag anchor, 2 = word, 3 = line.
@@ -278,9 +299,9 @@ impl App {
                 self.abandon_mouse();
                 self.right_paste = None;
                 self.swallow_guard_release = true;
-                let now = Instant::now();
-                if card_click_counts(self.card_click, now) {
-                    self.card_click = Some(now);
+                if card_click_counts(self.card_shown, Instant::now()) {
+                    // whatever the next frame draws is a card not read yet
+                    self.card_shown = None;
                     self.press_card_button(button, el);
                 }
                 true
@@ -1860,18 +1881,23 @@ mod tests {
     }
 
     #[test]
-    fn the_second_half_of_a_double_click_answers_no_card() {
+    fn a_click_answers_no_card_that_just_came_up() {
         use std::time::Duration;
-        let first = Instant::now();
-        assert!(card_click_counts(None, first));
-        assert!(!card_click_counts(
-            Some(first),
-            first + Duration::from_millis(200)
-        ));
-        assert!(card_click_counts(
-            Some(first),
-            first + Duration::from_millis(500)
-        ));
+        let t = Instant::now();
+        let after = |ms| t + Duration::from_millis(ms);
+        assert!(!card_click_counts(None, t), "not drawn yet");
+        let paste = card_shown(None, Some(false), t);
+        assert!(!card_click_counts(paste, after(200)));
+        assert!(card_click_counts(paste, after(500)));
+        // drawing the same card again does not start the wait over
+        let paste = card_shown(paste, Some(false), after(400));
+        assert!(card_click_counts(paste, after(500)));
+        // a link card over it does
+        let link = card_shown(paste, Some(true), after(600));
+        assert!(!card_click_counts(link, after(700)));
+        assert!(card_click_counts(link, after(1100)));
+        // and so does any card after none
+        assert_eq!(card_shown(link, None, after(1200)), None);
     }
 
     #[test]

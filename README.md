@@ -1528,6 +1528,19 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       lit under the pointer. The label is the same translated string, cut at
       its dots. One answer can raise the next card in the same place, so a
       second click within half a second answers nothing.
+
+- [x] **Security review of what landed since 5 December.** Two findings, both
+      from reading the code. No attack was run.
+      **Saved layouts reached the administrator window.** `layouts.json` holds
+      command lines and any program of the user can write it, but an elevated
+      window loaded it like the rest (M46), so a swapped command would have run
+      as administrator once its layout was picked. It is no longer read there.
+      A layout saved inside an administrator window lasts as long as the window.
+      **A card could be answered before it was read.** The half-second guard
+      counted from the last click on a card, so the second click of a double
+      Ctrl+click on a doubtful link could land on the button of the card the
+      first one raised. It now counts from the frame that first shows the card.
+      The keyboard is not covered: Enter still answers at once.
       A gap this closed: hosted runners are administrators, and the notice
       about that is such a card. It had covered the terminal in the
       `context-menu` smoke run, which passed on the notice's own ink. The
