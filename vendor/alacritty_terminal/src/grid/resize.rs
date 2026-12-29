@@ -105,7 +105,11 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         // Check if a row needs to be wrapped.
         let should_reflow = |row: &Row<T>| -> bool {
             let len = Column(row.len());
-            reflow && len.0 > 0 && len < columns && row[len - 1].flags().contains(Flags::WRAPLINE)
+            reflow
+                && len.0 > 0
+                && len < columns
+                && !row.ends_blank()
+                && row[len - 1].flags().contains(Flags::WRAPLINE)
         };
 
         self.columns = columns;
