@@ -103,7 +103,9 @@ pub struct UserConfig {
     /// Claude mode is on, and copy the grid bytes otherwise. See [`CopyConfig`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub copy: Option<CopyConfig>,
-    /// `"menu"` (default) or `"paste"`: what a right-click does at the prompt
+    /// What a right-click does at the prompt. Absent: the first one pastes
+    /// and a second one opens the menu. `"menu"` always opens the menu,
+    /// `"paste"` always pastes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub right_click: Option<String>,
     /// OSC 52 clipboard writes from the child. Off unless this is exactly
@@ -909,10 +911,14 @@ impl UserConfig {
         crate::lang::Lang::from_config(self.language.as_deref())
     }
 
-    /// Right-click outside a mouse-tracking program opens the context menu.
-    /// Only an explicit `"paste"` brings back M36's paste-on-right-click.
-    pub fn right_click_menu_on(&self) -> bool {
-        self.right_click.as_deref() != Some("paste")
+    /// What a right-click outside a mouse-tracking program does.
+    pub fn right_click_mode(&self) -> crate::mouse::RightMode {
+        use crate::mouse::RightMode;
+        match self.right_click.as_deref() {
+            Some("menu") => RightMode::Menu,
+            Some("paste") => RightMode::Paste,
+            _ => RightMode::PasteThenMenu,
+        }
     }
 
     /// True only for an explicit `"copy"`. `"paste"`, `"read"`, `"on"`, and

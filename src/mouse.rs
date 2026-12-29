@@ -138,20 +138,73 @@ pub enum RightClick {
     Program,
     /// A card or panel is up. Nothing is copied, pasted or reported.
     Blocked,
-    /// Open the context menu at the pointer (`right_click = "menu"`, the
-    /// default). Paste and copy are its first rows.
+    /// Open the context menu at the pointer. Paste and copy are its first
+    /// rows.
     Menu,
 }
 
-/// The menu takes the clicks that would have copied or pasted. A program
-/// that tracks the mouse still hears the click, Shift still keeps it local,
-/// and an overlay still blocks it, so the menu changes nothing about who
-/// owns the click, only what a local one does.
-pub fn with_menu(decision: RightClick, menu: bool) -> RightClick {
-    match decision {
-        RightClick::Copy | RightClick::Paste if menu => RightClick::Menu,
-        other => other,
+/// `right_click` in config.json: what a click that is ours does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RightMode {
+    /// The default. The first click pastes, a second one opens the menu.
+    PasteThenMenu,
+    /// `"menu"`: every click opens the menu.
+    Menu,
+    /// `"paste"`: every click pastes, and there is no menu.
+    Paste,
+}
+
+/// The menu takes clicks that would have copied or pasted, as `mode` says.
+/// `menu_first` is why this click should not paste even in the default mode:
+/// it is the second one, Shift is held, the clipboard has no text, or it is
+/// on a misspelled word. A selection still waiting to be copied
+/// (copy-on-select off) gets the menu too, which offers both. Who owns the
+/// click does not change: a program that tracks the mouse still hears it,
+/// and an overlay still blocks it.
+pub fn with_menu(
+    decision: RightClick,
+    mode: RightMode,
+    menu_first: impl FnOnce() -> bool,
+) -> RightClick {
+    match (decision, mode) {
+        (RightClick::Copy | RightClick::Paste, RightMode::Menu)
+        | (RightClick::Copy, RightMode::PasteThenMenu) => RightClick::Menu,
+        (RightClick::Paste, RightMode::PasteThenMenu) if menu_first() => RightClick::Menu,
+        _ => decision,
     }
+}
+
+/// A right-click that pasted, kept so the next one can be its second.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RightPaste {
+    pub at: std::time::Instant,
+    pub pane: u64,
+    /// The paste raised the confirm card instead of typing, so the second
+    /// click takes the card down before it opens the menu.
+    pub card: bool,
+}
+
+impl RightPaste {
+    /// Is a press at `now` on `pane` the second click of this one?
+    pub fn again(
+        &self,
+        now: std::time::Instant,
+        pane: Option<u64>,
+        within: std::time::Duration,
+    ) -> bool {
+        pane == Some(self.pane) && now.saturating_duration_since(self.at) <= within
+    }
+}
+
+/// How close two clicks are to be a double click: the user's own setting in
+/// Windows' mouse panel.
+pub fn double_click_time() -> std::time::Duration {
+    // SAFETY: takes no arguments and only reads a system setting.
+    #[cfg(windows)]
+    let ms = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() };
+    #[cfg(not(windows))]
+    let ms = 500;
+    std::time::Duration::from_millis(ms.into())
 }
 
 /// `overlay` wins, then the program (unless Shift keeps the click local),
@@ -1569,22 +1622,47 @@ mod tests {
     }
 
     #[test]
-    fn the_menu_replaces_local_copy_and_paste_only() {
+    fn a_right_click_pastes_first_and_opens_the_menu_second() {
         use RightClick::*;
-        assert_eq!(with_menu(Paste, true), Menu);
-        assert_eq!(with_menu(Copy, true), Menu);
-        assert_eq!(with_menu(Program, true), Program, "vim still hears it");
-        assert_eq!(with_menu(Blocked, true), Blocked);
+        let mode = RightMode::PasteThenMenu;
+        assert_eq!(with_menu(Paste, mode, || false), Paste);
+        assert_eq!(with_menu(Paste, mode, || true), Menu);
         assert_eq!(
-            with_menu(Paste, false),
-            Paste,
-            "right_click = paste keeps M36"
+            with_menu(Copy, mode, || false),
+            Menu,
+            "a selection not copied yet: the menu offers both"
         );
-        assert_eq!(with_menu(Copy, false), Copy);
-        // Shift on a tracking program is local, so it opens the menu
-        assert_eq!(
-            with_menu(right_click(false, true, true, false, true), true),
-            Menu
-        );
+        assert_eq!(with_menu(Program, mode, || true), Program);
+        assert_eq!(with_menu(Blocked, mode, || true), Blocked);
+    }
+
+    #[test]
+    fn right_click_menu_and_paste_modes_never_change_with_the_click() {
+        use RightClick::*;
+        for second in [false, true] {
+            let first = || second;
+            assert_eq!(with_menu(Paste, RightMode::Menu, first), Menu);
+            assert_eq!(with_menu(Copy, RightMode::Menu, first), Menu);
+            assert_eq!(with_menu(Program, RightMode::Menu, first), Program);
+            assert_eq!(with_menu(Blocked, RightMode::Menu, first), Blocked);
+            assert_eq!(with_menu(Paste, RightMode::Paste, first), Paste);
+            assert_eq!(with_menu(Copy, RightMode::Paste, first), Copy);
+        }
+    }
+
+    #[test]
+    fn the_second_right_click_is_soon_and_on_the_same_pane() {
+        use std::time::{Duration, Instant};
+        let at = Instant::now();
+        let first = RightPaste {
+            at,
+            pane: 7,
+            card: false,
+        };
+        let within = Duration::from_millis(500);
+        assert!(first.again(at + within, Some(7), within));
+        assert!(!first.again(at + within * 2, Some(7), within), "too late");
+        assert!(!first.again(at, Some(8), within), "another pane");
+        assert!(!first.again(at, None, within), "off the panes");
     }
 }

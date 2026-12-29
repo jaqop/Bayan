@@ -719,7 +719,11 @@ fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
             std::thread::sleep(Duration::from_millis(400));
             let mut r = Rect { left: 0, top: 0, right: 0, bottom: 0 };
             unsafe { GetClientRect(hwnd, &mut r) };
-            click(hwnd, (r.right - r.left) as usize, (r.bottom - r.top) as usize, fx, fy, right);
+            // Twice for the right button: the first click pastes when the
+            // clipboard has text, and the second always opens the menu.
+            for _ in 0..if right { 2 } else { 1 } {
+                click(hwnd, (r.right - r.left) as usize, (r.bottom - r.top) as usize, fx, fy, right);
+            }
             std::thread::sleep(Duration::from_millis(1200));
         }
         let (bmp, dpi) = capture(hwnd)?;

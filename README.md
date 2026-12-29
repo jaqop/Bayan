@@ -24,7 +24,8 @@ yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
 
 | To | Do |
 |---|---|
-| See the menu | right-click anywhere |
+| Paste | right-click: the first click pastes what you copied |
+| See the menu | right-click twice, or **Shift**+right-click to skip the paste |
 | Find any command | **Ctrl+Shift+P**, then type its name in your language, English or Arabic |
 | Change the look | click ⚙ in the tab bar |
 | See every tab | click ▤ beside it; it reads **+8** when eight tabs do not fit |
@@ -1507,6 +1508,19 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Limit: a hint label is a little wider than a cell and touches the second
       letter.
 
+- [x] **Right-click pastes first, the menu second.** M39 had given the whole
+      right button to the menu. Now a right-click pastes the copied text at
+      once, as in Windows Terminal, and a second one on the same pane within
+      Windows' own double-click time opens the menu. The paste does not wait to
+      see whether a second click comes, so a double click leaves the text
+      typed. Shift+right-click opens the menu without pasting. The menu also
+      comes on the first click when there is nothing to paste, on a misspelled
+      word, and on a selection that is not copied yet (copy-on-select off).
+      Text that needs the confirm card has not been typed, so there the second
+      click takes the card down and opens the menu. A program that tracks the
+      mouse still hears the click. `"right_click": "menu"` in config.json
+      always opens the menu, `"paste"` always pastes.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,
@@ -2198,8 +2212,8 @@ fails): `selftest-red` (the capture path sees real pixels), `arabic-connected`
 (shaped Arabic ink vs a spaces feed), `rtl-flush-right` (RTL paragraph flush
 right), `cyrillic-ltr` (Cyrillic stays left — universality), `tui-border-columns`
 and `cjk-columns` (Arabic / CJK fields keep the closing border on its grid
-column, PR #100's measurement automated), `context-menu` (a real right-click
-opens the menu), `palette`, `guard-card`, `settings-english` (overlay ink over
+column, PR #100's measurement automated), `context-menu` (two real right-clicks
+open the menu), `palette`, `guard-card`, `settings-english` (overlay ink over
 a quiet grid). Scenarios are isolated: the driver resets scenario functions
 and clears every `BAYAN_*` hook per scenario, so one cannot leak into the next.
 A failed scenario keeps its PNG; on CI the captures upload as artifacts.
