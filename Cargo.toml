@@ -186,6 +186,9 @@ portable-pty = { path = "vendor/portable-pty" }
 [lints.clippy]
 # every unsafe block carries a // SAFETY: comment; CI's -D warnings enforces it
 undocumented_unsafe_blocks = "warn"
+# a byte buffer is no place for a Win32 struct that holds a pointer: read the
+# struct from a Vec<u64>, as `shellint::current_user_sid` does
+cast_ptr_alignment = "warn"
 
 [dev-dependencies]
 # already in the tree through cosmic-text; checks bidi_table.rs

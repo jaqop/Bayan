@@ -18,7 +18,8 @@ of a scrollback is blank cells. What differs from upstream:
   `OnceCell` and keeps the result; `Grid::history_was_read` tells the packer to
   drop those copies, and a write makes the row plain. A row holding a hyperlink
   is never frozen, because its URI is shared with other cells. This adds a
-  pointer, so a row is five words and `Storage::swap` swaps five.
+  pointer, so a row is five words and `Storage::swap` swaps five. The compiler
+  checks that number; upstream's check is a `debug_assert`.
 - `grid/mod.rs`: `GridIterator` keeps the cells of the row it is on.
 - `grid/row.rs`: `Row::grow` marks the old width as occupied. Upstream does
   not, so a line cleared in a colour and then widened kept that colour after the
@@ -80,6 +81,11 @@ signature/pin acceptance, write locks, and a real console OSC 52 round trip.
 - `cmdbuilder.rs`: `env_keys()` exposes raw `OsStr` environment names so
   elevated-spawn sanitation also covers inherited registry values and names
   whose values are not Unicode. The normal command builder remains unchanged.
+- `reg_sz.rs`, `cmdbuilder.rs`: a `REG_EXPAND_SZ` environment value gets its NUL
+  before `ExpandEnvironmentStringsW` reads it. The registry does not promise
+  one, and upstream read past the end of the buffer.
+- `procthreadattr.rs`: the attribute list is zeroed words. Upstream used a
+  byte vector with `set_len` over memory it had not written.
 
 Elevated Git Bash uses a mandatory protected startup plan independently of
 OSC prompt integration. Startup/environment hooks are removed from the final

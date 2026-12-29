@@ -149,7 +149,9 @@ impl<T> Storage<T> {
     ///
     /// The default implementation from swap goes through a copy on the stack.
     pub fn swap(&mut self, a: Line, b: Line) {
-        debug_assert_eq!(mem::size_of::<Row<T>>(), mem::size_of::<usize>() * 5);
+        // Checked by the compiler: in a release build a row of another size would be
+        // swapped in part, or past its end.
+        const { assert!(mem::size_of::<Row<T>>() == mem::size_of::<usize>() * 5) };
 
         let a = self.compute_index(a);
         let b = self.compute_index(b);

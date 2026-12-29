@@ -1546,6 +1546,27 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `context-menu` smoke run, which passed on the notice's own ink. The
       driver now closes it with its button first.
 
+- [x] **Every `unsafe` block read.** The `unsafe-checker` skill joined
+      `skills-lock.json`, and its checklist was applied to the 213 `unsafe`
+      lines in `src` and to the vendored code Bayan runs on Windows. Four
+      faults, none seen to crash.
+      **Read past the end of a registry value.** Opening a tab expands the
+      `REG_EXPAND_SZ` variables of the system and the user, `Path` among them.
+      The registry does not promise a NUL, and portable-pty handed the bytes
+      over without one, so a value written without it was read on into whatever
+      followed. It is now cut at its NUL, or given one.
+      **Two buffers of bytes held structs with pointers.** The mux read the
+      user's SID that way, and portable-pty its process attribute list, which
+      was also never written before use. Windows' allocator aligns both, so it
+      worked by luck. Clippy's `cast_ptr_alignment` is now an error in CI.
+      **The row swap trusted a debug check.** `Storage::swap` moves five words,
+      and only a debug build asserted that a row is five words. The compiler
+      checks it now.
+      Left as they are: portable-pty's `kill` reports success as an error, and
+      its `Future` waits on a handle it has closed. Bayan ignores the first and
+      never calls the second. The skill's Miri step was not run: Miri cannot
+      call Win32.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,

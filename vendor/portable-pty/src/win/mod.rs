@@ -16,6 +16,7 @@ mod conpty_resolve;
 mod conpty_bundle;
 mod procthreadattr;
 mod psuedocon;
+pub(crate) mod reg_sz;
 
 pub(crate) use psuedocon::passthrough_active;
 
