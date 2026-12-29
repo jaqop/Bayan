@@ -3488,6 +3488,8 @@ struct App {
     speller: spell::Speller,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
+    /// when a button of the confirm card was last clicked (`card_pointer`)
+    card_click: Option<Instant>,
     /// the right-click that just pasted: a second one opens the menu
     right_paste: Option<mouse::RightPaste>,
     /// a chosen correction on its way into the program
@@ -3889,6 +3891,7 @@ impl App {
             palette: None,
             speller: spell::Speller::default(),
             menu_word: None,
+            card_click: None,
             right_paste: None,
             spell_fix: None,
             detected_shells: Vec::new(),
@@ -12675,6 +12678,7 @@ impl App {
                         },
                     );
                 }
+                renderer.clear_card_buttons();
                 if let Some(p) = &self.pending_paste {
                     let (preview, heading, hint) = if p.editing {
                         // The edit cursor sits at the end: show the tail of
@@ -12736,6 +12740,8 @@ impl App {
                     );
                 }
                 if let Some(block) = &self.blocked_link {
+                    // It covers a paste card, whose buttons are out of sight
+                    renderer.clear_card_buttons();
                     if block.is_app_error {
                         renderer.draw_app_error(
                             &mut verts,

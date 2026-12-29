@@ -1521,6 +1521,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       click takes the card down and opens the menu. A program that tracks the
       mouse still hears the click. `"right_click": "menu"` in config.json
       always opens the menu, `"paste"` always pastes.
+      **The cards take the mouse.** The keys under a confirm card ("Enter
+      confirm · Esc cancel · Ctrl+E edit") were only text, so whoever pasted
+      by mouse had to reach for the keyboard. Each is now a button that does
+      what its key does, on the paste card, the link card and the error card,
+      lit under the pointer. The label is the same translated string, cut at
+      its dots. One answer can raise the next card in the same place, so a
+      second click within half a second answers nothing.
+      A gap this closed: hosted runners are administrators, and the notice
+      about that is such a card. It had covered the terminal in the
+      `context-menu` smoke run, which passed on the notice's own ink. The
+      driver now closes it with its button first.
 
 ## SSH tabs and the session multiplexer
 
@@ -2215,7 +2226,8 @@ right), `cyrillic-ltr` (Cyrillic stays left — universality), `tui-border-colum
 and `cjk-columns` (Arabic / CJK fields keep the closing border on its grid
 column, PR #100's measurement automated), `context-menu` (a second real
 right-click, two seconds after the first, opens the menu),
-`right-click-paste` (one pastes), `palette`, `guard-card`, `settings-english` (overlay ink over
+`right-click-paste` (one pastes),
+`paste-card-click` (a real click on the card's first button sends it), `palette`, `guard-card`, `settings-english` (overlay ink over
 a quiet grid). Scenarios are isolated: the driver resets scenario functions
 and clears every `BAYAN_*` hook per scenario, so one cannot leak into the next.
 A failed scenario keeps its PNG; on CI the captures upload as artifacts.

@@ -735,6 +735,11 @@ impl App {
     fn link_card_key(&mut self, event: &KeyEvent) {
         let enter = matches!(&event.logical_key, Key::Named(NamedKey::Enter));
         let escape = matches!(&event.logical_key, Key::Named(NamedKey::Escape));
+        self.answer_link_card(enter, escape);
+    }
+
+    /// Enter or Esc on the link card, from the keyboard or from its buttons.
+    pub(crate) fn answer_link_card(&mut self, enter: bool, escape: bool) {
         let may_open = self
             .blocked_link
             .as_ref()

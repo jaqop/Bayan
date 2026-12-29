@@ -182,16 +182,41 @@ fn find_window(pid: u32) -> HWND {
     ctx.found
 }
 
-fn click(hwnd: HWND, bmp_w: usize, bmp_h: usize, fx: f64, fy: f64) {
+fn click(hwnd: HWND, bmp_w: usize, bmp_h: usize, fx: f64, fy: f64, right: bool) {
     unsafe {
         let mut p = Point { x: (bmp_w as f64 * fx) as i32, y: (bmp_h as f64 * fy) as i32 };
         ClientToScreen(hwnd, &mut p);
         SetCursorPos(p.x, p.y);
         std::thread::sleep(Duration::from_millis(250));
-        mouse_event(0x0008, 0, 0, 0, 0);
+        let (down, up) = if right { (0x0008, 0x0010) } else { (0x0002, 0x0004) };
+        mouse_event(down, 0, 0, 0, 0);
         std::thread::sleep(Duration::from_millis(100));
-        mouse_event(0x0010, 0, 0, 0, 0);
+        mouse_event(up, 0, 0, 0, 0);
     }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Click {
+    /// Right-clicks at a fraction of the window, and how many.
+    Right(f64, f64, u32),
+    /// The first button of the confirm card.
+    Confirm,
+}
+
+/// The middle of a confirm card's first button, found by its fill, lit or not.
+fn card_button(b: &Bmp) -> Option<(f64, f64)> {
+    let is = |p: (u8, u8, u8), q: (i32, i32, i32)| (p.0 as i32 - q.0).abs() <= 2 && (p.1 as i32 - q.1).abs() <= 2 && (p.2 as i32 - q.2).abs() <= 2;
+    let (mut n, mut x0, mut y0, mut x1, mut y1) = (0, b.w, b.h, 0, 0);
+    for y in 0..b.h {
+        for x in 0..b.w {
+            let p = b.pixel(x, y);
+            if is(p, (0x1f, 0x5f, 0x58)) || is(p, (0x28, 0x74, 0x6b)) {
+                n += 1;
+                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+            }
+        }
+    }
+    (n > 500).then(|| ((x0 + x1) as f64 / 2.0 / b.w as f64, (y0 + y1) as f64 / 2.0 / b.h as f64))
 }
 
 /// In a scenario's `env`: text to put on the clipboard before its clicks.
@@ -212,8 +237,7 @@ struct Scenario {
     env: Vec<(&'static str, String)>,
     settle: u64,
     ci_safe: bool,
-    /// Right-clicks at a fraction of the window, and how many.
-    click: Option<(f64, f64, u32)>,
+    click: Option<Click>,
     /// Files planted under the fresh home before launch: (relative path, body).
     plant: Vec<(&'static str, &'static str)>,
     /// A directory under the fresh home passed as the pane's `-d` start folder.
@@ -462,7 +486,7 @@ fn scenarios() -> Vec<Scenario> {
             env: vec![(CLIPBOARD, "x".into())],
             settle: 4,
             ci_safe: true,
-            click: Some((0.5, 0.5, 2)),
+            click: Some(Click::Right(0.5, 0.5, 2)),
             plant: vec![],
             cwd: None,
             assert: Box::new(assert_ink_region(0.55, 0.30, 0.95, 0.80)),
@@ -474,7 +498,7 @@ fn scenarios() -> Vec<Scenario> {
             env: vec![(CLIPBOARD, "W".repeat(1500))],
             settle: 4,
             ci_safe: true,
-            click: Some((0.5, 0.9, 1)),
+            click: Some(Click::Right(0.5, 0.9, 1)),
             plant: vec![],
             cwd: None,
             assert: Box::new(|b, dpi| {
@@ -539,6 +563,23 @@ fn scenarios() -> Vec<Scenario> {
             plant: vec![],
             cwd: None,
             assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
+        },
+        Scenario {
+            // A real left click on "Enter confirm" sends the three lines the
+            // card held, and the card goes.
+            name: "paste-card-click",
+            env: vec![("BAYAN_GUARD", "1".into())],
+            settle: 4,
+            ci_safe: true,
+            click: Some(Click::Confirm),
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                if card_button(b).is_some() {
+                    return Err("the card is still up".into());
+                }
+                assert_ink_region(0.0, 0.20, 0.10, 0.28)(b, dpi)
+            }),
         },
         Scenario {
             name: "settings-english",
@@ -747,7 +788,7 @@ fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
             let _ = child.wait();
             return Err(format!("no visible window owned by PID {pid}"));
         }
-        if let Some((fx, fy, clicks)) = sc.click {
+        if let Some(action) = sc.click {
             if let Some((_, text)) = sc.env.iter().find(|(k, _)| *k == CLIPBOARD) {
                 set_clipboard(text)?;
             }
@@ -755,13 +796,32 @@ fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
             std::thread::sleep(Duration::from_millis(400));
             let mut r = Rect { left: 0, top: 0, right: 0, bottom: 0 };
             unsafe { GetClientRect(hwnd, &mut r) };
-            for i in 0..clicks {
-                // Slower than any double click: the second one must open the
-                // menu however late it comes.
-                if i > 0 {
-                    std::thread::sleep(Duration::from_secs(2));
+            let at = |fx: f64, fy: f64, right: bool| click(hwnd, (r.right - r.left) as usize, (r.bottom - r.top) as usize, fx, fy, right);
+            // A hosted runner is an administrator, and Bayan says so on a
+            // card that takes every click meant for the terminal. Close it
+            // with its button. For `Confirm` the scenario's own card follows.
+            let mut answered = 0;
+            while let Some((fx, fy)) = card_button(&capture(hwnd)?.0) {
+                if answered == 3 {
+                    return Err("a card stays up after its button was clicked".into());
                 }
-                click(hwnd, (r.right - r.left) as usize, (r.bottom - r.top) as usize, fx, fy);
+                at(fx, fy, false);
+                answered += 1;
+                std::thread::sleep(Duration::from_millis(1000));
+            }
+            match action {
+                Click::Confirm if answered == 0 => return Err("no card button on screen".into()),
+                Click::Confirm => {}
+                Click::Right(fx, fy, clicks) => {
+                    for i in 0..clicks {
+                        // Slower than any double click: the second one must
+                        // open the menu however late it comes.
+                        if i > 0 {
+                            std::thread::sleep(Duration::from_secs(2));
+                        }
+                        at(fx, fy, true);
+                    }
+                }
             }
             std::thread::sleep(Duration::from_millis(1200));
         }

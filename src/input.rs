@@ -103,6 +103,34 @@ pub(crate) fn hover_cursor(
     chrome::cursor_for_press(press, orientation, on_link && edge.is_none() && !on_divider)
 }
 
+/// A button of the paste card, by its place in the card's hint: "Enter
+/// confirm · Esc cancel · Ctrl+E edit", or while editing "Enter send · Esc
+/// back · Shift+Enter new line".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CardButton {
+    Send,
+    Dismiss,
+    /// Into the editor, or back out of it.
+    Edit(bool),
+    Newline,
+}
+
+pub(crate) fn card_button(place: usize, editing: bool) -> CardButton {
+    match (place, editing) {
+        (0, _) => CardButton::Send,
+        (1, false) => CardButton::Dismiss,
+        (1, true) => CardButton::Edit(false),
+        (_, false) => CardButton::Edit(true),
+        (_, true) => CardButton::Newline,
+    }
+}
+
+/// Answering one card can raise the next (a script waiting for approval) at
+/// the same place, so the second half of a double click answers nothing.
+pub(crate) fn card_click_counts(last: Option<Instant>, now: Instant) -> bool {
+    last.is_none_or(|t| now.saturating_duration_since(t).as_millis() >= 500)
+}
+
 /// 1 click = simple drag anchor, 2 = word, 3 = line.
 pub(crate) fn selection_type(clicks: u8) -> SelectionType {
     match clicks {
@@ -211,7 +239,74 @@ impl App {
         if self.pending_close.is_some() && self.close_guard_pointer(event, el) {
             return true;
         }
-        self.palette.is_some() && self.palette_pointer(event, el)
+        if self.palette.is_some() {
+            return self.palette_pointer(event, el);
+        }
+        self.card_open() && self.card_pointer(event, el)
+    }
+
+    /// The buttons of the confirm card and the link card. Only they take the
+    /// pointer; the rest of the window goes on as it does under a card.
+    fn card_pointer(&mut self, event: &WindowEvent, el: &ActiveEventLoop) -> bool {
+        if let WindowEvent::CursorMoved { position, .. } = event {
+            self.cursor_pos = *position;
+        }
+        let (x, y) = (self.cursor_pos.x, self.cursor_pos.y);
+        let at = self.renderer.as_ref().and_then(|r| r.card_button_at(x, y));
+        match event {
+            WindowEvent::CursorMoved { .. } => {
+                if self
+                    .renderer
+                    .as_mut()
+                    .is_some_and(|r| r.hover_card_button(at))
+                {
+                    self.request_redraw();
+                }
+                if let (Some(_), Some(w)) = (at, &self.window) {
+                    w.set_cursor(CursorIcon::Pointer);
+                }
+                at.is_some()
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Left,
+                ..
+            } => {
+                let Some(button) = at else {
+                    return false;
+                };
+                self.abandon_mouse();
+                self.right_paste = None;
+                self.swallow_guard_release = true;
+                let now = Instant::now();
+                if card_click_counts(self.card_click, now) {
+                    self.card_click = Some(now);
+                    self.press_card_button(button, el);
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// What the key named on the button does.
+    fn press_card_button(&mut self, button: usize, el: &ActiveEventLoop) {
+        // the next card starts with no button lit
+        if let Some(r) = self.renderer.as_mut() {
+            r.hover_card_button(None);
+        }
+        // A link card is drawn over a paste card, so the button is its own.
+        if self.blocked_link.is_some() {
+            self.answer_link_card(button == 0, button == 1);
+        } else if let Some(p) = self.pending_paste.as_mut() {
+            match card_button(button, p.editing) {
+                CardButton::Send => self.confirm_pending(el),
+                CardButton::Dismiss => self.dismiss_paste_card(el),
+                CardButton::Edit(on) => p.editing = on,
+                CardButton::Newline => p.edit_push("\n"),
+            }
+        }
+        self.request_redraw();
     }
 
     /// A modal owns pointer input too: no tab changes, selections, dropped
@@ -1754,6 +1849,29 @@ mod tests {
         assert_eq!(palette_scroll(20, 0.25, 0.0, 10), (20, 0.25));
         // a nonzero step that moves no whole row still clamps to the list
         assert_eq!(palette_scroll(20, 0.0, -0.5, 10), (9, -0.5));
+    }
+
+    #[test]
+    fn a_card_button_does_what_its_key_does() {
+        use CardButton::*;
+        let row = |editing| [0, 1, 2].map(|place| card_button(place, editing));
+        assert_eq!(row(false), [Send, Dismiss, Edit(true)]);
+        assert_eq!(row(true), [Send, Edit(false), Newline]);
+    }
+
+    #[test]
+    fn the_second_half_of_a_double_click_answers_no_card() {
+        use std::time::Duration;
+        let first = Instant::now();
+        assert!(card_click_counts(None, first));
+        assert!(!card_click_counts(
+            Some(first),
+            first + Duration::from_millis(200)
+        ));
+        assert!(card_click_counts(
+            Some(first),
+            first + Duration::from_millis(500)
+        ));
     }
 
     #[test]
