@@ -3488,6 +3488,8 @@ struct App {
     speller: spell::Speller,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
+    /// the right-click that just pasted: a second one opens the menu
+    right_paste: Option<mouse::RightPaste>,
     /// a chosen correction on its way into the program
     spell_fix: Option<spell::Fix>,
     /// Live connection to `bayan --mux-server`. Absent unless `mux.enabled`
@@ -3887,6 +3889,7 @@ impl App {
             palette: None,
             speller: spell::Speller::default(),
             menu_word: None,
+            right_paste: None,
             spell_fix: None,
             detected_shells: Vec::new(),
             shell_profiles: Vec::new(),
@@ -10733,7 +10736,8 @@ impl App {
         link::click_owner(false, tracking, shift, ctrl, on_link)
     }
 
-    /// What this right click does, and the pane under the pointer. `None`
+    /// Who owns this right click, and the pane under the pointer, before
+    /// `right_click` in config.json puts the menu in (`right_press`). `None`
     /// off the panes: the tab bar and the padding neither copy nor paste.
     fn right_click_owner(&mut self) -> Option<(usize, mouse::RightClick)> {
         let overlay = self.overlay_blocks_mouse();
@@ -10742,11 +10746,7 @@ impl App {
         let shift = self.modifiers.shift_key();
         let sel = self.has_selection();
         let cos = self.config.copy_on_select_on();
-        let decision = mouse::right_click(overlay, tracking, shift, sel, cos);
-        Some((
-            pane,
-            mouse::with_menu(decision, self.config.right_click_menu_on()),
-        ))
+        Some((pane, mouse::right_click(overlay, tracking, shift, sel, cos)))
     }
 
     /// Press in a tracking mode, and not Shift (Shift keeps the gesture
@@ -10932,6 +10932,12 @@ impl App {
             self.clipboard = arboard::Clipboard::new().ok();
         }
         self.clipboard.as_mut()
+    }
+
+    fn clipboard_has_text(&mut self) -> bool {
+        self.clipboard()
+            .and_then(|c| c.get_text().ok())
+            .is_some_and(|t| !t.is_empty())
     }
 
     fn set_clipboard(&mut self, s: String) {
@@ -11129,10 +11135,7 @@ impl App {
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
         // Phase 4c: sample the clipboard once, at open time.
-        self.menu_clipboard_text = self
-            .clipboard()
-            .and_then(|c| c.get_text().ok())
-            .is_some_and(|t| !t.is_empty());
+        self.menu_clipboard_text = self.clipboard_has_text();
         self.menu_word = self.misspelled_at(self.cursor_pos);
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
         // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
@@ -17893,6 +17896,37 @@ mod scroll_app_tests {
         app.next_id = 1;
         app.size = TermSize { cols: 40, rows: 12 };
         app
+    }
+
+    /// A paste that needs the confirm card has typed nothing yet, so the
+    /// second right-click takes the card down and opens the menu. A late one
+    /// leaves the card alone, like any click under a card.
+    #[test]
+    fn the_second_right_click_swaps_the_paste_card_for_the_menu() {
+        let (mut app, id, _written) = host(true);
+        let (cw, ch) = {
+            let r = app.renderer.as_ref().unwrap();
+            (r.cell_w as f64, r.cell_h as f64)
+        };
+        app.cursor_pos = PhysicalPosition::new(cw * 10.5, ch * 5.5);
+        let now = Instant::now();
+        let long_ago = now.checked_sub(Duration::from_secs(60)).unwrap();
+        for (at, menu) in [(long_ago, false), (now, true)] {
+            app.arm_pending_paste("one\ntwo".into(), None);
+            app.right_paste = Some(mouse::RightPaste {
+                at,
+                pane: id,
+                card: true,
+            });
+            app.right_press(false);
+            assert_eq!(app.pending_paste.is_none(), menu);
+            assert_eq!(
+                app.palette
+                    .as_ref()
+                    .is_some_and(|p| p.mode.menu_anchor().is_some()),
+                menu
+            );
+        }
     }
 
     /// Right-click on a marked word, pick a suggestion: the caret walks to

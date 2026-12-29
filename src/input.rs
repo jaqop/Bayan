@@ -44,7 +44,7 @@ pub(crate) fn button_of(button: MouseButton) -> Option<mouse::Btn> {
 /// Where a press goes before anything is hit-tested.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Press {
-    /// Right copies, pastes or reports. It never touches chrome.
+    /// Right pastes, opens a menu, copies or reports.
     Right,
     /// Middle never touches chrome; it only reports when the program asked.
     Report(mouse::Btn),
@@ -275,7 +275,7 @@ impl App {
                     // a second right-click moves the menu to the new spot,
                     // on whichever pane is under it now
                     self.palette = None;
-                    self.right_press();
+                    self.right_press(true);
                     self.request_redraw();
                 }
                 true
@@ -1054,7 +1054,7 @@ impl App {
     ) {
         match state {
             ElementState::Pressed => match press_route(button) {
-                Press::Right => self.right_press(),
+                Press::Right => self.right_press(false),
                 Press::Report(b) => {
                     // middle-click on a tab closes it (browser convention);
                     // otherwise report to the program when it asked
@@ -1098,10 +1098,29 @@ impl App {
         }
     }
 
-    /// Right pastes (it copies a selection only when copy-on-select is
-    /// off), unless the program tracks the mouse and Shift is up. The
+    /// The first right-click pastes and a second one opens the menu
+    /// (`mouse::with_menu`), unless the program tracks the mouse and Shift
+    /// is up. `menu_up` is a click that moves a menu already open. The
     /// release is reported or ignored in `mouse_release`.
-    fn right_press(&mut self) {
+    pub(crate) fn right_press(&mut self, menu_up: bool) {
+        let now = Instant::now();
+        let under = self.locate(self.cursor_pos).map(|(_, id, _, _)| id);
+        let first = self
+            .right_paste
+            .take()
+            .filter(|p| p.again(now, under, mouse::double_click_time()));
+        // The first click only got as far as the confirm card. Nothing was
+        // typed, and the second click asks for the menu instead.
+        if first.is_some_and(|p| p.card)
+            && self
+                .pending_paste
+                .as_ref()
+                .is_some_and(|p| p.kind == crate::PendingKind::Paste)
+        {
+            self.pending_paste = None;
+            self.after_confirm_card();
+            self.request_redraw();
+        }
         // the tab bar first: its right-click is the shell menu
         let hits = self.chrome_hits(self.cursor_pos);
         match chrome::right_press(&hits, self.overlay_blocks_mouse()) {
@@ -1116,7 +1135,18 @@ impl App {
                 }
             }
         }
-        match self.right_click_owner() {
+        let mode = self.config.right_click_mode();
+        let decided = self.right_click_owner().map(|(pane, decision)| {
+            let decision = mouse::with_menu(decision, mode, || {
+                menu_up
+                    || first.is_some()
+                    || self.modifiers.shift_key()
+                    || self.misspelled_at(self.cursor_pos).is_some()
+                    || !self.clipboard_has_text()
+            });
+            (pane, decision)
+        });
+        match decided {
             Some((_, mouse::RightClick::Program)) => {
                 let _ = self.try_report_press(mouse::Btn::Right);
             }
@@ -1128,6 +1158,13 @@ impl App {
                 self.focus_pane_at(pane);
                 self.sync_focus(None);
                 self.paste();
+                self.right_paste = under
+                    .filter(|_| mode == mouse::RightMode::PasteThenMenu)
+                    .map(|pane| mouse::RightPaste {
+                        at: now,
+                        pane,
+                        card: self.pending_paste.is_some(),
+                    });
             }
             Some((pane, mouse::RightClick::Menu)) => {
                 // the menu acts on the pane that was clicked
@@ -1152,9 +1189,9 @@ impl App {
         self.set_clipboard(text);
         self.cursor_pos =
             PhysicalPosition::new(x as f64 + w as f64 / 2.0, y as f64 + h as f64 / 2.0);
-        self.right_press();
-        // With the menu on (the default), the click opened it: take its
-        // لصق row, which is what the user would click next.
+        self.right_press(false);
+        // Where the click opened the menu (`"right_click": "menu"`), take
+        // its لصق row, which is what the user would click next.
         if self
             .palette
             .as_ref()
