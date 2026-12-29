@@ -19,9 +19,14 @@ $entry = Get-ItemProperty -LiteralPath $uninstallKey
 if ($entry.DisplayName -notlike 'Bayan*') { throw "Wrong name in installed apps: $($entry.DisplayName)" }
 $link = Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Programs')) -Filter 'Bayan*.lnk'
 if (@($link).Count -ne 1) { throw 'Start menu shortcut missing' }
-$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link.FullName)
+# WScript.Shell takes the path through the ANSI code page and answers a blank
+# shortcut for a name it cannot hold, so read a copy with an ASCII name.
+$copy = Join-Path $env:TEMP "bayan-link-$PID.lnk"
+Copy-Item -LiteralPath $link.FullName -Destination $copy
+$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($copy)
 if ($shortcut.TargetPath -ne (Join-Path $app 'bayan.exe')) { throw "Wrong target: $($shortcut.TargetPath)" }
 if ($shortcut.IconLocation -ne "$(Join-Path $app 'bayan.exe'),1") { throw "Wrong icon: $($shortcut.IconLocation)" }
+Remove-Item -LiteralPath $copy
 
 $run = Start-Process -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
 if ($run.ExitCode -ne 0) { throw "Uninstall exited with $($run.ExitCode)" }
