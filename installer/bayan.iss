@@ -32,7 +32,7 @@ MinVersion=10.0.17763
 OutputDir={#OutputDir}
 OutputBaseFilename=bayan-{#AppVersion}-setup
 SetupIconFile=..\assets\bayan-latin.ico
-UninstallDisplayIcon={app}\bayan-b.ico
+UninstallDisplayIcon={app}\bayan.exe,1
 UninstallDisplayName=Bayan (بيان)
 LicenseFile=..\LICENSE
 Compression=lzma2
@@ -50,14 +50,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\assets\bayan-latin.ico"; DestDir: "{app}"; DestName: "bayan-b.ico"; Flags: ignoreversion
 
 [Icons]
-; The icon is its own file, not an index into bayan.exe, whose first icon is
-; the Arabic letter: a shortcut cannot follow the interface language, and
-; Windows keeps showing a picture it cached for a path it already knows.
-Name: "{autoprograms}\Bayan — بيان"; Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\bayan-b.ico"
-Name: "{autodesktop}\Bayan — بيان"; Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\bayan-b.ico"; Tasks: desktopicon
+; Icon 1 in bayan.exe is the blackletter B; icon 0, the default, is the Arabic
+; letter. A shortcut cannot follow the interface language.
+Name: "{autoprograms}\Bayan — بيان"; Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\bayan.exe"; IconIndex: 1
+Name: "{autodesktop}\Bayan — بيان"; Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; IconFilename: "{app}\bayan.exe"; IconIndex: 1; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; Description: "{cm:LaunchProgram,Bayan}"; Flags: nowait postinstall skipifsilent

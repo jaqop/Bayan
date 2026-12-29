@@ -12,7 +12,7 @@ Set-Content -LiteralPath $marker -Value 'kept'
 
 $run = Start-Process -FilePath (Resolve-Path $Setup) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
 if ($run.ExitCode -ne 0) { throw "Setup exited with $($run.ExitCode)" }
-foreach ($file in 'bayan.exe','conpty.dll','OpenConsole.exe','bayan-b.ico') {
+foreach ($file in 'bayan.exe','conpty.dll','OpenConsole.exe') {
     if (-not (Test-Path -LiteralPath (Join-Path $app $file))) { throw "Not installed: $file" }
 }
 $entry = Get-ItemProperty -LiteralPath $uninstallKey
@@ -21,7 +21,7 @@ $link = Get-ChildItem -LiteralPath ([Environment]::GetFolderPath('Programs')) -F
 if (@($link).Count -ne 1) { throw 'Start menu shortcut missing' }
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link.FullName)
 if ($shortcut.TargetPath -ne (Join-Path $app 'bayan.exe')) { throw "Wrong target: $($shortcut.TargetPath)" }
-if ($shortcut.IconLocation -ne "$(Join-Path $app 'bayan-b.ico'),0") { throw "Wrong icon: $($shortcut.IconLocation)" }
+if ($shortcut.IconLocation -ne "$(Join-Path $app 'bayan.exe'),1") { throw "Wrong icon: $($shortcut.IconLocation)" }
 
 $run = Start-Process -FilePath (Join-Path $app 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
 if ($run.ExitCode -ne 0) { throw "Uninstall exited with $($run.ExitCode)" }

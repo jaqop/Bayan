@@ -15,7 +15,8 @@
 open the newest release and run `bayan-*-setup.exe`. It installs for you alone,
 asks for no administrator, and Windows lists Bayan under installed apps, where
 you can remove it. To install nothing, take `bayan-*.zip` instead, unzip it
-anywhere and run `bayan.exe`. No Rust needed. The program is not signed yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
+anywhere and run `bayan.exe`. No Rust needed. The program is not signed yet,
+so Windows SmartScreen may ask: **More info**, then **Run anyway**.
 
 **[حمّل بيان لويندوز](https://github.com/jaqop/Bayan/releases/latest)**: شغّل
 `bayan-*-setup.exe` من أحدث إصدار، وسيظهر بيان في قائمة برامج ويندوز ويُحذف منها.
@@ -1513,9 +1514,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Windows did not list it and it could not be removed from there.
       `installer/bayan.iss` (Inno Setup 6) installs per user into
       `%LOCALAPPDATA%\Programs\Bayan` without an administrator, adds the Start
-      shortcut, and shows up in installed apps. The shortcut's icon is the
-      blackletter B in a file of its own: pointing an existing shortcut at the
-      B inside `bayan.exe` left the Start menu showing ب. Uninstalling keeps
+      shortcut, and shows up in installed apps. The shortcut shows
+      the blackletter B (icon 1 in `bayan.exe`), because a shortcut cannot
+      follow the interface language. Uninstalling keeps
       `~/.bayan`, and removes "Open Bayan here" only if it points at that copy.
       The release workflow installs, checks and uninstalls what it built.
       Not signed, and it does not update itself.
