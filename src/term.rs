@@ -4232,11 +4232,17 @@ impl Session {
         };
         let mut t = self.term.lock();
         let history = t.grid().history_size() as u64;
-        let Some((first, last)) =
+        let Some((first, mut last)) =
             crate::output_lines(start, end, evicted, history, t.screen_lines())
         else {
             return false;
         };
+        // cmd leaves an empty line before its prompt
+        while last > first
+            && text_of_grid_line(&t, alacritty_terminal::index::Line(last)).is_empty()
+        {
+            last -= 1;
+        }
         let mut sel = Selection::new(
             alacritty_terminal::selection::SelectionType::Lines,
             alacritty_terminal::index::Point::new(

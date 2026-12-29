@@ -11886,6 +11886,10 @@ impl App {
     /// be copied from it, and own the keys until a label completes, Esc
     /// cancels, or the rows go stale.
     fn arm_hints(&mut self) {
+        // labels stand on whole rows
+        if let Some(id) = self.focused_pane_id() {
+            self.snap_smooth(id);
+        }
         let Some(session) = self.session() else {
             return;
         };
@@ -16370,8 +16374,11 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert_eq!(jump_offset(&marks, 100, 0, -1), Some(21));
         // from there (top=79), previous is 40 -> off = 61
         assert_eq!(jump_offset(&marks, 100, 21, -1), Some(61));
-        // and next from top=39 is 40 -> off = 61? no: 40 > 39 -> off = 100-40+1
-        assert_eq!(jump_offset(&marks, 100, 61, 1), Some(61));
+        // and next from there, with 40 on the second row, is 80
+        assert_eq!(jump_offset(&marks, 100, 61, 1), Some(21));
+        // below the last prompt is the live screen, and nothing below that
+        assert_eq!(jump_offset(&marks, 100, 21, 1), Some(0));
+        assert_eq!(jump_offset(&marks, 100, 0, 1), None);
         // nothing above the very first prompt
         assert_eq!(jump_offset(&marks, 100, 91, -1), None);
         // no marks, no jump

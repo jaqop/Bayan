@@ -1492,9 +1492,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `{` and `}` move by paragraph in copy mode.
       Not taken: Rio's faster parser (on Windows the console host is the slow
       part), mode 2027, left and right margins, Warp's blocks and cloud agents.
-      Not proven: a live window. Wine's console host does not run a shell in
-      Bayan, so the two features were tested through the app's own click,
-      label and drawing code, not on a real Windows desktop.
+      On GitHub's Windows runner 100,000 lines of source code went from 302 to
+      18 MB, Arabic from 303 to 34.
+      The first live run on a Windows 11 PC at 150% found three faults the
+      tests had not. The hint labels were placed by the chrome's cell, not the
+      terminal's, and drifted off their words (links had this before).
+      Jump-to-next-command never moved after a jump up. And the pane kept 117 MB
+      after 100,000 lines, not 18: the renderer held up to 8,192 shaped lines
+      nobody saw, about 430 bytes a letter. They are now let go by letters, not
+      by lines.
 
 ## SSH tabs and the session multiplexer
 
