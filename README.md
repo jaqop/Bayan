@@ -1510,9 +1510,10 @@ specification; `src/keys.rs` carries the same key-encoding tests.
 
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
-      once, as in Windows Terminal, and a second one on the same pane within
-      Windows' own double-click time opens the menu. The paste does not wait to
-      see whether a second click comes, so a double click leaves the text
+      once, as in Windows Terminal, and a second one on the same pane opens the
+      menu, however late it comes. Typing, another button or newly copied text
+      starts over. The first version asked for a double click, and in real use
+      the second click came too late and pasted twice. The first paste stays
       typed. Shift+right-click opens the menu without pasting. The menu also
       comes on the first click when there is nothing to paste, on a misspelled
       word, and on a selection that is not copied yet (copy-on-select off).
@@ -2207,13 +2208,14 @@ cargo build --locked --manifest-path tools/perf-gate/Cargo.toml
 tools/perf-gate/target/debug/perf-gate.exe gui-smoke --binary target/release/bayan.exe
 ```
 
-Eleven scenarios pass, each proven non-vacuous (a wrong-expectation variant
+The scenarios pass, each proven non-vacuous (a wrong-expectation variant
 fails): `selftest-red` (the capture path sees real pixels), `arabic-connected`
 (shaped Arabic ink vs a spaces feed), `rtl-flush-right` (RTL paragraph flush
 right), `cyrillic-ltr` (Cyrillic stays left — universality), `tui-border-columns`
 and `cjk-columns` (Arabic / CJK fields keep the closing border on its grid
-column, PR #100's measurement automated), `context-menu` (two real right-clicks
-open the menu), `palette`, `guard-card`, `settings-english` (overlay ink over
+column, PR #100's measurement automated), `context-menu` (a second real
+right-click, two seconds after the first, opens the menu),
+`right-click-paste` (one pastes), `palette`, `guard-card`, `settings-english` (overlay ink over
 a quiet grid). Scenarios are isolated: the driver resets scenario functions
 and clears every `BAYAN_*` hook per scenario, so one cannot leak into the next.
 A failed scenario keeps its PNG; on CI the captures upload as artifacts.

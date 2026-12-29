@@ -174,37 +174,34 @@ pub fn with_menu(
     }
 }
 
-/// A right-click that pasted, kept so the next one can be its second.
+/// A right-click that pasted, kept so the next one can be its second. There
+/// is no time limit: a user who clicks slowly must not paste twice. Typing
+/// or pressing another button forgets it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RightPaste {
-    pub at: std::time::Instant,
     pub pane: u64,
+    /// `text_key` of what was pasted. Something newly copied is pasted again.
+    pub text: Option<u64>,
     /// The paste raised the confirm card instead of typing, so the second
     /// click takes the card down before it opens the menu.
     pub card: bool,
 }
 
 impl RightPaste {
-    /// Is a press at `now` on `pane` the second click of this one?
-    pub fn again(
-        &self,
-        now: std::time::Instant,
-        pane: Option<u64>,
-        within: std::time::Duration,
-    ) -> bool {
-        pane == Some(self.pane) && now.saturating_duration_since(self.at) <= within
+    /// Is a press on `pane`, with `text` on the clipboard, the second click
+    /// of this one? Under the card the clipboard does not matter: the click
+    /// answers the card.
+    pub fn again(&self, pane: Option<u64>, text: impl FnOnce() -> Option<u64>) -> bool {
+        pane == Some(self.pane) && (self.card || text() == self.text)
     }
 }
 
-/// How close two clicks are to be a double click: the user's own setting in
-/// Windows' mouse panel.
-pub fn double_click_time() -> std::time::Duration {
-    // SAFETY: takes no arguments and only reads a system setting.
-    #[cfg(windows)]
-    let ms = unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime() };
-    #[cfg(not(windows))]
-    let ms = 500;
-    std::time::Duration::from_millis(ms.into())
+/// Tells one clipboard text from another without keeping the text.
+pub fn text_key(text: &str) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut h = DefaultHasher::new();
+    text.hash(&mut h);
+    h.finish()
 }
 
 /// `overlay` wins, then the program (unless Shift keeps the click local),
@@ -1651,18 +1648,18 @@ mod tests {
     }
 
     #[test]
-    fn the_second_right_click_is_soon_and_on_the_same_pane() {
-        use std::time::{Duration, Instant};
-        let at = Instant::now();
-        let first = RightPaste {
-            at,
+    fn the_second_right_click_needs_the_same_pane_and_text_but_no_speed() {
+        let key = |t: &str| Some(text_key(t));
+        let mut first = RightPaste {
             pane: 7,
+            text: key("dir"),
             card: false,
         };
-        let within = Duration::from_millis(500);
-        assert!(first.again(at + within, Some(7), within));
-        assert!(!first.again(at + within * 2, Some(7), within), "too late");
-        assert!(!first.again(at, Some(8), within), "another pane");
-        assert!(!first.again(at, None, within), "off the panes");
+        assert!(first.again(Some(7), || key("dir")));
+        assert!(!first.again(Some(7), || key("مرحبا")), "newly copied");
+        assert!(!first.again(Some(8), || key("dir")), "another pane");
+        assert!(!first.again(None, || key("dir")), "off the panes");
+        first.card = true;
+        assert!(first.again(Some(7), || None), "the card is up");
     }
 }

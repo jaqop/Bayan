@@ -1052,6 +1052,9 @@ impl App {
         button: MouseButton,
         el: &ActiveEventLoop,
     ) {
+        if state == ElementState::Pressed && button != MouseButton::Right {
+            self.right_paste = None;
+        }
         match state {
             ElementState::Pressed => match press_route(button) {
                 Press::Right => self.right_press(false),
@@ -1103,12 +1106,11 @@ impl App {
     /// is up. `menu_up` is a click that moves a menu already open. The
     /// release is reported or ignored in `mouse_release`.
     pub(crate) fn right_press(&mut self, menu_up: bool) {
-        let now = Instant::now();
         let under = self.locate(self.cursor_pos).map(|(_, id, _, _)| id);
         let first = self
             .right_paste
             .take()
-            .filter(|p| p.again(now, under, mouse::double_click_time()));
+            .filter(|p| p.again(under, || self.clipboard_key()));
         // The first click only got as far as the confirm card. Nothing was
         // typed, and the second click asks for the menu instead.
         if first.is_some_and(|p| p.card)
@@ -1161,8 +1163,8 @@ impl App {
                 self.right_paste = under
                     .filter(|_| mode == mouse::RightMode::PasteThenMenu)
                     .map(|pane| mouse::RightPaste {
-                        at: now,
                         pane,
+                        text: self.clipboard_key(),
                         card: self.pending_paste.is_some(),
                     });
             }

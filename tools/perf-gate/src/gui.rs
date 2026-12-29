@@ -182,16 +182,28 @@ fn find_window(pid: u32) -> HWND {
     ctx.found
 }
 
-fn click(hwnd: HWND, bmp_w: usize, bmp_h: usize, fx: f64, fy: f64, right: bool) {
+fn click(hwnd: HWND, bmp_w: usize, bmp_h: usize, fx: f64, fy: f64) {
     unsafe {
         let mut p = Point { x: (bmp_w as f64 * fx) as i32, y: (bmp_h as f64 * fy) as i32 };
         ClientToScreen(hwnd, &mut p);
         SetCursorPos(p.x, p.y);
         std::thread::sleep(Duration::from_millis(250));
-        let (down, up) = if right { (0x0008, 0x0010) } else { (0x0002, 0x0004) };
-        mouse_event(down, 0, 0, 0, 0);
+        mouse_event(0x0008, 0, 0, 0, 0);
         std::thread::sleep(Duration::from_millis(100));
-        mouse_event(up, 0, 0, 0, 0);
+        mouse_event(0x0010, 0, 0, 0, 0);
+    }
+}
+
+/// In a scenario's `env`: text to put on the clipboard before its clicks.
+const CLIPBOARD: &str = "SMOKE_CLIPBOARD";
+
+fn set_clipboard(text: &str) -> Result<(), String> {
+    use std::io::Write;
+    let mut clip = Command::new("clip.exe").stdin(Stdio::piped()).spawn().map_err(|e| e.to_string())?;
+    clip.stdin.take().unwrap().write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    match clip.wait() {
+        Ok(s) if s.success() => Ok(()),
+        other => Err(format!("clip.exe: {other:?}")),
     }
 }
 
@@ -200,7 +212,8 @@ struct Scenario {
     env: Vec<(&'static str, String)>,
     settle: u64,
     ci_safe: bool,
-    click: Option<(f64, f64, bool)>,
+    /// Right-clicks at a fraction of the window, and how many.
+    click: Option<(f64, f64, u32)>,
     /// Files planted under the fresh home before launch: (relative path, body).
     plant: Vec<(&'static str, &'static str)>,
     /// A directory under the fresh home passed as the pane's `-d` start folder.
@@ -446,13 +459,33 @@ fn scenarios() -> Vec<Scenario> {
         },
         Scenario {
             name: "context-menu",
-            env: vec![],
+            env: vec![(CLIPBOARD, "x".into())],
             settle: 4,
             ci_safe: true,
-            click: Some((0.5, 0.5, true)),
+            click: Some((0.5, 0.5, 2)),
             plant: vec![],
             cwd: None,
             assert: Box::new(assert_ink_region(0.55, 0.30, 0.95, 0.80)),
+        },
+        Scenario {
+            // One right-click pastes: 1500 letters wrap over many rows of a
+            // window that otherwise holds one prompt. No menu may open.
+            name: "right-click-paste",
+            env: vec![(CLIPBOARD, "W".repeat(1500))],
+            settle: 4,
+            ci_safe: true,
+            click: Some((0.5, 0.9, 1)),
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                assert_ink_region(0.10, 0.25, 0.90, 0.35)(b, dpi)?;
+                let (x0, y0, x1, y1) = band(b, dpi, 0.05, 0.85, 0.95, 0.97);
+                if b.uniform(x0, y0, x1, y1) {
+                    Ok(())
+                } else {
+                    Err("something is drawn under the pointer: a menu?".into())
+                }
+            }),
         },
         Scenario {
             name: "palette",
@@ -714,15 +747,21 @@ fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
             let _ = child.wait();
             return Err(format!("no visible window owned by PID {pid}"));
         }
-        if let Some((fx, fy, right)) = sc.click {
+        if let Some((fx, fy, clicks)) = sc.click {
+            if let Some((_, text)) = sc.env.iter().find(|(k, _)| *k == CLIPBOARD) {
+                set_clipboard(text)?;
+            }
             unsafe { SetForegroundWindow(hwnd) };
             std::thread::sleep(Duration::from_millis(400));
             let mut r = Rect { left: 0, top: 0, right: 0, bottom: 0 };
             unsafe { GetClientRect(hwnd, &mut r) };
-            // Twice for the right button: the first click pastes when the
-            // clipboard has text, and the second always opens the menu.
-            for _ in 0..if right { 2 } else { 1 } {
-                click(hwnd, (r.right - r.left) as usize, (r.bottom - r.top) as usize, fx, fy, right);
+            for i in 0..clicks {
+                // Slower than any double click: the second one must open the
+                // menu however late it comes.
+                if i > 0 {
+                    std::thread::sleep(Duration::from_secs(2));
+                }
+                click(hwnd, (r.right - r.left) as usize, (r.bottom - r.top) as usize, fx, fy);
             }
             std::thread::sleep(Duration::from_millis(1200));
         }
