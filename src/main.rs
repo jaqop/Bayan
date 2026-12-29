@@ -1909,18 +1909,6 @@ fn layouts_path() -> Option<std::path::PathBuf> {
 }
 
 #[cfg(not(test))]
-fn load_layouts() -> Vec<layouts::Layout> {
-    layouts_path()
-        .map(|p| layouts::load(&p))
-        .unwrap_or_default()
-}
-
-#[cfg(test)]
-fn load_layouts() -> Vec<layouts::Layout> {
-    Vec::new()
-}
-
-#[cfg(not(test))]
 fn save_layouts(list: &[layouts::Layout]) {
     let Some(path) = layouts_path() else {
         return;
@@ -3488,8 +3476,8 @@ struct App {
     speller: spell::Speller,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
-    /// when a button of the confirm card was last clicked (`card_pointer`)
-    card_click: Option<Instant>,
+    /// the card on screen and since when: its buttons wait (`card_pointer`)
+    card_shown: Option<input::CardShown>,
     /// the right-click that just pasted: a second one opens the menu
     right_paste: Option<mouse::RightPaste>,
     /// a chosen correction on its way into the program
@@ -3881,6 +3869,7 @@ impl App {
         #[cfg(test)]
         let frecency = frecency::Frecency::default();
         // `run` loads the persisted history once elevation is known.
+        // The saved layouts too: they hold commands.
         let paste_history = paste::History::default();
         Self {
             posh: None,
@@ -3891,7 +3880,7 @@ impl App {
             palette: None,
             speller: spell::Speller::default(),
             menu_word: None,
-            card_click: None,
+            card_shown: None,
             right_paste: None,
             spell_fix: None,
             detected_shells: Vec::new(),
@@ -3958,7 +3947,7 @@ impl App {
             hints: None,
             macros: copymode::Macros::default(),
             macro_await: None,
-            layouts: load_layouts(),
+            layouts: Vec::new(),
             clipboard: None,
             auto_follow: true,
             claude_manual: false,
@@ -12679,6 +12668,12 @@ impl App {
                     );
                 }
                 renderer.clear_card_buttons();
+                let link_card = self.blocked_link.is_some();
+                self.card_shown = input::card_shown(
+                    self.card_shown,
+                    (link_card || self.pending_paste.is_some()).then_some(link_card),
+                    Instant::now(),
+                );
                 if let Some(p) = &self.pending_paste {
                     let (preview, heading, hint) = if p.editing {
                         // The edit cursor sits at the end: show the tail of
@@ -14588,6 +14583,9 @@ fn run(startup: Startup) -> Result<(), String> {
     #[cfg(not(test))]
     {
         app.paste_history = load_paste_history(&app.config, app.elevated);
+        app.layouts = layouts_path()
+            .map(|p| layouts::load_startup(app.elevated, &p))
+            .unwrap_or_default();
     }
     // The control API is opt-in and never served by an elevated window:
     // its pipe would let a medium-IL client drive a high-IL shell.

@@ -76,6 +76,16 @@ pub fn remove(list: &mut Vec<Layout>, name: &str) {
     list.retain(|l| l.name != name);
 }
 
+/// The layouts a window starts with. An administrator window gets none: the
+/// file holds command lines, and a standard-user process can write it. A
+/// layout saved in that window lives in its memory only.
+pub fn load_startup(elevated: bool, path: &std::path::Path) -> Vec<Layout> {
+    if elevated {
+        return Vec::new();
+    }
+    load(path)
+}
+
 /// Bounded load: a corrupt or oversized file yields nothing, never a panic.
 pub fn load(path: &std::path::Path) -> Vec<Layout> {
     let Ok(text) = std::fs::read_to_string(path) else {
@@ -168,6 +178,11 @@ mod tests {
         let list = vec![capture("work", &Node::single(), vec![pane("pwsh")]).unwrap()];
         save(&path, &list).unwrap();
         assert_eq!(load(&path), list);
+        assert_eq!(load_startup(false, &path), list);
+        assert!(
+            load_startup(true, &path).is_empty(),
+            "an administrator window runs no command from this file"
+        );
         std::fs::write(&path, b"{ not json").unwrap();
         assert!(load(&path).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
