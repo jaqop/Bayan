@@ -1501,6 +1501,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       after 100,000 lines, not 18: the renderer held up to 8,192 shaped lines
       nobody saw, about 430 bytes a letter. They are now let go by letters, not
       by lines.
+      The second live run passed all of it. The same 100,000-line file in the
+      same window, private bytes before, at the peak and 6 s after: main 219,
+      582, 582 MB; this 204, 469, 246 MB. Printing took 1.38 and 1.42 s.
+      Limit: a hint label is a little wider than a cell and touches the second
+      letter.
 
 ## SSH tabs and the session multiplexer
 
