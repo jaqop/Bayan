@@ -497,7 +497,10 @@ hotkey. Prefer that over pulling in WinRT/COM.
 ## Project skills
 
 `skills-lock.json` pins `rust-best-practices`, `rust-testing`,
-`m15-anti-pattern`, `windows-desktop-e2e`, and `webgpu-specs` (first-party from
-the wgpu repo — WebGPU/WGSL spec text for work on `gpu.rs`). The skill trees
+`m15-anti-pattern`, `windows-desktop-e2e`, `unsafe-checker` (for a change to an
+`unsafe` block or a Win32 call), and `webgpu-specs` (first-party from
+the wgpu repo — WebGPU/WGSL spec text for work on `gpu.rs`). Add one with
+`npx skills@1.7.6 add`: newer versions rewrite the lock and blank the hashes of
+the other skills. The skill trees
 themselves are not in the repo (`.gitignore`); `.claude/skills/` exists only
 after `skills experimental_install` restores them.

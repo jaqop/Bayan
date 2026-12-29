@@ -112,12 +112,8 @@ fn get_base_env() -> BTreeMap<OsString, EnvEntry> {
         fn reg_value_to_string(value: &RegValue) -> anyhow::Result<OsString> {
             match value.vtype {
                 RegType::REG_EXPAND_SZ => {
-                    let src = unsafe {
-                        std::slice::from_raw_parts(
-                            value.bytes.as_ptr() as *const u16,
-                            value.bytes.len() / 2,
-                        )
-                    };
+                    // Bayan: the registry does not promise a NUL, the call needs one.
+                    let src = crate::win::reg_sz::terminated_units(&value.bytes);
                     let size =
                         unsafe { ExpandEnvironmentStringsW(src.as_ptr(), std::ptr::null_mut(), 0) };
                     let mut buf = vec![0u16; size as usize + 1];

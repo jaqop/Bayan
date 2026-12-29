@@ -113,6 +113,9 @@ mod conpty_load;
 // Vendored portable-pty code: its unsafe blocks are upstream's to document.
 #[allow(clippy::undocumented_unsafe_blocks)]
 mod conpty_resolve;
+#[cfg(all(test, windows))]
+#[path = "../vendor/portable-pty/src/win/reg_sz.rs"]
+mod reg_sz;
 
 /// rgb -> "#rrggbb" for the config file.
 fn hex((r, g, b): (u8, u8, u8)) -> String {

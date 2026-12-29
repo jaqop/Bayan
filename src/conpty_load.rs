@@ -41,6 +41,20 @@ fn bundled_host_requires_both_a_valid_signature_and_the_exact_microsoft_digest()
 }
 
 #[test]
+fn a_registry_string_is_terminated_before_windows_reads_it() {
+    use crate::reg_sz::terminated_units;
+    let bytes = |s: &str| -> Vec<u8> { s.encode_utf16().flat_map(u16::to_le_bytes).collect() };
+    let path: Vec<u16> = r"%USERPROFILE%\أدوات".encode_utf16().chain([0]).collect();
+    // no NUL at all, the case that was read past its end
+    assert_eq!(terminated_units(&bytes(r"%USERPROFILE%\أدوات")), path);
+    assert_eq!(terminated_units(&bytes("%USERPROFILE%\\أدوات\0")), path);
+    assert_eq!(terminated_units(&bytes("%USERPROFILE%\\أدوات\0\0x")), path);
+    // an odd byte is not half a letter, and an empty value is an empty string
+    assert_eq!(terminated_units(&[b'a', 0, b'b']), [b'a' as u16, 0]);
+    assert_eq!(terminated_units(&[]), [0]);
+}
+
+#[test]
 fn elevation_never_loads_a_user_supplied_bundled_host() {
     assert!(crate::conpty_bundle::verify_pair(Path::new(r"C:\bayan\bayan.exe"), true).is_none());
 }

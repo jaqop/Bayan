@@ -2332,7 +2332,8 @@ pub(crate) mod os {
                 CloseHandle(token);
                 return Err("GetTokenInformation returned no length".into());
             }
-            let mut buf = vec![0u8; needed as usize];
+            // u64s, not bytes: TOKEN_USER starts with a pointer.
+            let mut buf = vec![0u64; needed.div_ceil(8) as usize];
             if GetTokenInformation(
                 token,
                 TokenUser,
@@ -2647,7 +2648,8 @@ pub(crate) mod os {
                 CloseHandle(token);
                 return Err("server token has no user".into());
             }
-            let mut buf = vec![0u8; needed as usize];
+            // u64s, not bytes: TOKEN_USER starts with a pointer.
+            let mut buf = vec![0u64; needed.div_ceil(8) as usize];
             if GetTokenInformation(
                 token,
                 TokenUser,
@@ -2672,7 +2674,8 @@ pub(crate) mod os {
         }
     }
 
-    /// SAFETY: `sid` is a valid SID pointer that stays alive for the copy.
+    /// # Safety
+    /// `sid` is a valid SID pointer that stays alive for the copy.
     unsafe fn sid_bytes(sid: *mut std::ffi::c_void) -> Vec<u8> {
         let len = windows_sys::Win32::Security::GetLengthSid(sid) as usize;
         if len == 0 || len > 256 {

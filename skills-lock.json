@@ -19,6 +19,12 @@
       "skillPath": "skills/rust-testing/SKILL.md",
       "computedHash": "9a8f2bb0e7aa498b56af699e4673fd3ec1f50c5cfe9019c86dc80a93ccd08e66"
     },
+    "unsafe-checker": {
+      "source": "zhanghandong/rust-skills",
+      "sourceType": "github",
+      "skillPath": "skills/unsafe-checker/SKILL.md",
+      "computedHash": "b76d79853846ea40ad42092c61de26da4561299b176768599751d5bcc13cf5db"
+    },
     "webgpu-specs": {
       "source": "gfx-rs/wgpu",
       "sourceType": "github",
