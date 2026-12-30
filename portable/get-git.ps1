@@ -12,7 +12,12 @@ try {
     Write-Host "Downloading $($pin.package) $($pin.tag), about 70 MB"
     & "$env:SystemRoot\System32\curl.exe" --fail --location --proto =https --progress-bar --output $archive "https://github.com/git-for-windows/git/releases/download/$($pin.tag)/$($pin.file)"
     if ($LASTEXITCODE -ne 0) { throw 'The download failed' }
-    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $pin.sha256) { throw 'The file is not the one expected, so it was not opened' }
+    # Not Get-FileHash: started from PowerShell 7, this one looks for its
+    # modules in the wrong place and does not find it.
+    $stream = [IO.File]::OpenRead($archive)
+    try { $hash = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($stream) | ForEach-Object { $_.ToString('x2') }) }
+    finally { $stream.Dispose() }
+    if ($hash -ne $pin.sha256) { throw 'The file is not the one expected, so it was not opened' }
     Write-Host 'Unpacking, about 440 MB'
     # The archive unpacks itself, then runs Git's post-install.bat, which
     # deletes itself as its last act.

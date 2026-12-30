@@ -55,9 +55,10 @@ try {
     $said = @(Get-Content -LiteralPath $log)
     $said | ForEach-Object { Write-Host $_ }
     if (-not (Test-Path -LiteralPath $done)) { throw 'The run did not finish' }
+    if ('get-git=0' -notin $said.Trim()) { throw 'Get Git.cmd failed' }
     $size = (Get-ChildItem -LiteralPath (Join-Path $data 'git') -Recurse -File -Force | Measure-Object Length -Sum).Sum
     Write-Host ('Git unpacked: {0:N0} MB' -f ($size / 1MB))
-    foreach ($line in 'get-git=0', "git version $($pin.tag.TrimStart('v'))", 'committed-one', 'https=0', '4', 'df-works') {
+    foreach ($line in "git version $($pin.tag.TrimStart('v'))", 'committed-one', 'https=0', '4', 'df-works') {
         if ($line -notin $said.Trim()) { throw "Not seen: $line" }
     }
     if ('stray' -in $said) { throw 'Bayan wrote to the user folder' }
