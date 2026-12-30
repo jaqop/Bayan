@@ -337,3 +337,37 @@ fn no_output_or_resize_panics() {
         }
     }
 }
+
+/// Reads as they are when much is printed: long, mostly colours and text, and
+/// cut inside a sequence. Such a read is taken apart, and only the cut
+/// sequence goes through the filters.
+#[test]
+fn a_long_read_cut_inside_a_colour_changes_nothing() {
+    for seed in 0..seeds(300) {
+        let mut rng = Rng::new(seed + 2_000_000);
+        let mut data = Vec::new();
+        while data.len() < 1500 {
+            let n = rng.below(256);
+            let piece = match rng.below(12) {
+                0..=5 => format!("\x1b[38;5;{n}m word{n} \x1b[0m"),
+                6 | 7 => format!("\x1b[1;4:3;48;2;{n};2;3mسطر 你好\x1b[m"),
+                8 => format!("\x1b[{};{}H", n % 6 + 1, n % 20 + 1),
+                9 => "\r\n".to_string(),
+                10 => format!("\x1b[{}K", n % 3),
+                // the one difference that is known: a folder told while an
+                // update is held (docs/CONFORMANCE.md)
+                _ => SEQUENCES[n % SEQUENCES.len()].replace("\x1b[?2026h", ""),
+            };
+            data.extend(piece.into_bytes());
+        }
+        let single = feed(&data, &mut || 1);
+        let long = feed(&data, &mut || rng.below(500) + 65);
+        assert!(
+            single == long,
+            "seed {seed}: \"{}\"\n  single {}\n  long   {}",
+            data.escape_ascii(),
+            single.brief(&long),
+            long.brief(&single)
+        );
+    }
+}

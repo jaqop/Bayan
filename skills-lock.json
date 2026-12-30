@@ -1,11 +1,35 @@
 {
   "version": 1,
   "skills": {
+    "benchmark-optimization-loop": {
+      "source": "affaan-m/everything-claude-code",
+      "sourceType": "github",
+      "skillPath": "skills/benchmark-optimization-loop/SKILL.md",
+      "computedHash": "1ebb27a3138d553422c35d6e81f467d7aa54297ef6754941b5c005c0fb3858cf"
+    },
+    "cargo-fuzz": {
+      "source": "trailofbits/skills",
+      "sourceType": "github",
+      "skillPath": "plugins/testing-handbook-skills/skills/cargo-fuzz/SKILL.md",
+      "computedHash": "9b30ab87e43c6c0bc5a97452b0051e7b0ec51205bc0293f40b92ce036046bec0"
+    },
+    "design-critique": {
+      "source": "anthropics/knowledge-work-plugins",
+      "sourceType": "github",
+      "skillPath": "design/skills/design-critique/SKILL.md",
+      "computedHash": "55100e100ac2789175128df2899e8ace3c8732300cd2719df26c57b13e391ff8"
+    },
     "m15-anti-pattern": {
       "source": "zhanghandong/rust-skills",
       "sourceType": "github",
       "skillPath": "skills/m15-anti-pattern/SKILL.md",
       "computedHash": "f1734c43801554dd73419f6586af343c04bdf33361318b658641c0c22d094842"
+    },
+    "mutation-testing": {
+      "source": "trailofbits/skills",
+      "sourceType": "github",
+      "skillPath": "plugins/mutation-testing/skills/mutation-testing/SKILL.md",
+      "computedHash": "1d96eca66128acdc042480f81b1fe1654307f0007d3b49fb51660fbf9607c1c6"
     },
     "rust-best-practices": {
       "source": "apollographql/skills",

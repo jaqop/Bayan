@@ -2346,3 +2346,29 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Proven** by pictures from Windows: the window in Arabic, Hebrew,
       Persian, Urdu, English, German, Russian, Japanese and Tamil, a wrong
       option in the window and in cmd, and a script that got its error at once.
+
+- [x] **M71** — Four working methods tried on Bayan, and what each one gave.
+      **Mutation testing**, on the lines this project changed in the vendored
+      engine: 460 small faults planted, one at a time. At most 188 of them went
+      unseen in CI, and 82 do now; most of those change only speed, tracing or
+      what is redrawn. Two causes. The engine's own 161 tests never ran, because
+      `cargo test` skips path crates, and one had been failing unseen since the
+      title stack was cut to 256: CI runs them now. And there was no rule for a
+      reset of what is saved with the cursor, for a run of wide letters against
+      the same letters one by one, or for the line being read while the window
+      changes size: `vt_rules.rs` has them.
+      **Fuzzing** (`fuzz/`): the same bytes to the engine in long reads and one
+      at a time, with resizes and the history packed. 574,268 runs in 20 minutes
+      found nothing.
+      **A look at the pictures of every scene**: tabs whose names start alike
+      all read `proje…`. A name that is cut now starts where it differs.
+      **One speed idea against a baseline**: a full read most often ends inside
+      a colour change, and that sent the whole read through every filter. Only
+      the cut sequence goes there now. Coloured output through `process_chunk`:
+      75 to 102 MB/s on Linux over five runs in turn, and 100 to 141 MB/s on the
+      hosted Windows (62 to 84% of vte alone); plain and Arabic text unchanged.
+      **Proven** by the tests named here and by the reader fuzz test: 30,000
+      seeds give the same 15 known differences before and after. A new test cuts
+      long coloured reads inside a sequence and compares screen, history, colours
+      and answers with one byte at a time: 6,000 streams, equal. Whether reads
+      on Windows end inside a sequence as often as in the probe was not measured.

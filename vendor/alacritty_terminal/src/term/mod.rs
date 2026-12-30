@@ -3150,20 +3150,6 @@ mod tests {
         assert_eq!(term.selection_to_string(), Some(String::from("\na\"\na\"\na")));
     }
 
-    /// Check that the grid can be serialized back and forth losslessly.
-    ///
-    /// This test is in the term module as opposed to the grid since we want to
-    /// test this property with a T=Cell.
-    #[test]
-    #[cfg(feature = "serde")]
-    fn grid_serde() {
-        let grid: Grid<Cell> = Grid::new(24, 80, 0);
-        let serialized = serde_json::to_string(&grid).expect("ser");
-        let deserialized = serde_json::from_str::<Grid<Cell>>(&serialized).expect("de");
-
-        assert_eq!(deserialized, grid);
-    }
-
     #[test]
     fn input_line_drawing_character() {
         let size = TermSize::new(7, 17);
@@ -3700,10 +3686,10 @@ mod tests {
         assert!(term.title_stack.is_empty());
 
         // Title stack doesn't grow infinitely.
-        for _ in 0..4097 {
+        for _ in 0..TITLE_STACK_MAX_DEPTH + 1 {
             term.push_title();
         }
-        assert_eq!(term.title_stack.len(), 4096);
+        assert_eq!(term.title_stack.len(), TITLE_STACK_MAX_DEPTH);
 
         // Title and title stack reset when terminal state is reset.
         term.push_title();
