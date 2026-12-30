@@ -1546,6 +1546,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and full screen, by the processor and by the GPU, at 150 % scale.
       **What did not work.** Painting through GDI, which reads slower on most
       runs, so it is only the fallback.
+- [x] **M57** — cmd types like a modern shell, and Bayan fits on a USB stick.
+      **Suggestions** (`suggest.rs`). While a command is typed, the rest of the
+      newest one that began the same way stands after the cursor in faded
+      letters. Right or End takes it, Ctrl+Right takes a word, and nothing is
+      sent before that. For cmd, bash and Windows PowerShell 5.1; pwsh, fish
+      and nu have their own. Ctrl+R in cmd lists the earlier commands. They
+      are kept in `~/.bayan/history.txt`; a command that looks like it holds a
+      password or a token, or that starts with a blank, is not, and an
+      administrator window neither reads nor writes the file. Off with
+      `"command_suggestions": false` or from the command palette.
+      **One alias list** (`aliases.rs`) for cmd, bash, zsh and PowerShell: type
+      `alias gs=git status` in the command palette, or fill `"aliases"` in
+      config.json. `$1`..`$9` and `$*` are the arguments. New tabs have them.
+      **Portable** (`portable.rs`). Make a folder `bayan-data` beside
+      `bayan.exe` and everything Bayan keeps goes there instead of `~/.bayan`.
+      A Git for Windows unpacked into `bayan-data\git` is offered as Git Bash,
+      and its tools are found by every shell.
+      **What did not work.** Defining a PowerShell alias through the provider:
+      `Remove-Item alias:..` means all aliases, not one named `..`.
 - [x] **Faster typing, behind a switch.** Bayan hands its frame over soon after
       the key; much of the rest is the road to the desktop, which seems to read
       a window's own surface later in its cycle than it takes a flip-model
