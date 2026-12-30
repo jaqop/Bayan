@@ -59,11 +59,17 @@ public static class Keep {
         return found;
     }
 
-    // Start with a standard token (SaferCreateLevel, normal user).
-    [DllImport("advapi32")] static extern bool SaferCreateLevel(uint scope, uint level, uint open, out IntPtr h, IntPtr r);
-    [DllImport("advapi32")] static extern bool SaferComputeTokenFromLevel(IntPtr level, IntPtr inTok, out IntPtr outTok, uint flags, IntPtr r);
-    [DllImport("advapi32")] static extern bool SetTokenInformation(IntPtr t, int cls, ref Label l, uint n);
+    // Start with a standard token. The runner's own is elevated, with UAC
+    // off, so there is no other half to borrow: filter it the way UAC would.
+    const uint LUA_TOKEN = 4;
+    [DllImport("kernel32")] static extern IntPtr GetCurrentProcess();
+    [DllImport("advapi32", SetLastError = true)] static extern bool OpenProcessToken(IntPtr p, uint access, out IntPtr t);
+    [DllImport("advapi32", SetLastError = true)] static extern bool CreateRestrictedToken(IntPtr t, uint flags, uint a, IntPtr b, uint c, IntPtr d, uint e, IntPtr f, out IntPtr r);
+    [DllImport("advapi32", SetLastError = true)] static extern bool SetTokenInformation(IntPtr t, int cls, ref Label l, uint n);
+    [DllImport("advapi32", SetLastError = true)] static extern bool SetTokenInformation(IntPtr t, int cls, ref IntPtr l, uint n);
     [DllImport("advapi32", CharSet = CharSet.Unicode)] static extern bool ConvertStringSidToSidW(string s, out IntPtr sid);
+    [DllImport("advapi32", CharSet = CharSet.Unicode)] static extern bool ConvertStringSecurityDescriptorToSecurityDescriptorW(string s, uint rev, out IntPtr sd, IntPtr n);
+    [DllImport("advapi32")] static extern bool GetSecurityDescriptorDacl(IntPtr sd, out bool present, out IntPtr acl, out bool defaulted);
     [DllImport("advapi32")] static extern bool GetTokenInformation(IntPtr t, int cls, out uint v, uint n, out uint got);
     [DllImport("advapi32", CharSet = CharSet.Unicode, SetLastError = true)]
     static extern bool CreateProcessAsUserW(IntPtr t, string app, StringBuilder cmd, IntPtr a, IntPtr b, bool inherit, uint flags, IntPtr env, string dir, ref Startup si, out Info pi);
@@ -72,21 +78,36 @@ public static class Keep {
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Startup {
         public int cb; public string r, desktop, title; public int x, y, w, h, cx, cy, fill, flags; public short show, n; public IntPtr r2, i, o, e;
     }
+    static void Must(bool ok, string what) {
+        if (!ok) throw new Exception(what + " failed: " + Marshal.GetLastWin32Error());
+    }
     public static uint Start(string exe, string args) {
-        IntPtr level, token, sid;
-        if (!SaferCreateLevel(2, 0x20000, 1, out level, IntPtr.Zero)) throw new Exception("SaferCreateLevel");
-        if (!SaferComputeTokenFromLevel(level, IntPtr.Zero, out token, 0, IntPtr.Zero)) throw new Exception("SaferComputeTokenFromLevel");
-        ConvertStringSidToSidW("S-1-16-8192", out sid);
-        var label = new Label { Sid = sid, Attributes = 0x20 };
-        if (!SetTokenInformation(token, 25, ref label, (uint)Marshal.SizeOf(label) + 12)) throw new Exception("medium integrity");
+        IntPtr own, token, sid, user, sd, acl;
         uint elevated, got;
-        GetTokenInformation(token, 20, out elevated, 4, out got);
+        bool present, defaulted;
+        string me = System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+        Must(OpenProcessToken(GetCurrentProcess(), 0xF01FF, out own), "OpenProcessToken");
+        GetTokenInformation(own, 20, out elevated, 4, out got);
+        if (elevated == 0) token = own;
+        else {
+            Must(CreateRestrictedToken(own, LUA_TOKEN, 0, IntPtr.Zero, 0, IntPtr.Zero, 0, IntPtr.Zero, out token), "CreateRestrictedToken");
+            // what it creates belongs to the user, not to the administrators
+            // it no longer is one of
+            ConvertStringSidToSidW(me, out user);
+            Must(SetTokenInformation(token, 4, ref user, (uint)IntPtr.Size), "token owner");
+            ConvertStringSecurityDescriptorToSecurityDescriptorW("D:(A;;GA;;;SY)(A;;GA;;;" + me + ")", 1, out sd, IntPtr.Zero);
+            GetSecurityDescriptorDacl(sd, out present, out acl, out defaulted);
+            Must(SetTokenInformation(token, 6, ref acl, (uint)IntPtr.Size), "token default DACL");
+            ConvertStringSidToSidW("S-1-16-8192", out sid);
+            var label = new Label { Sid = sid, Attributes = 0x20 };
+            Must(SetTokenInformation(token, 25, ref label, (uint)Marshal.SizeOf(label) + 12), "medium integrity");
+            GetTokenInformation(token, 20, out elevated, 4, out got);
+            if (elevated != 0) throw new Exception("the filtered token still counts as elevated");
+        }
         var si = new Startup(); si.cb = Marshal.SizeOf(si);
         Info pi;
         var cmd = new StringBuilder("\"" + exe + "\" " + args);
-        if (!CreateProcessAsUserW(token, exe, cmd, IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref si, out pi))
-            throw new Exception("CreateProcessAsUserW " + Marshal.GetLastWin32Error());
-        Console.WriteLine("started pid " + pi.Pid + ", token elevated: " + elevated);
+        Must(CreateProcessAsUserW(token, exe, cmd, IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref si, out pi), "CreateProcessAsUserW");
         return pi.Pid;
     }
 }
