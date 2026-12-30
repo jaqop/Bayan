@@ -54,6 +54,8 @@ mod git_refs;
 mod gpu;
 mod groups;
 mod handoff;
+#[cfg(test)]
+mod host_resize;
 mod icon;
 mod icons;
 mod images;
@@ -14539,6 +14541,7 @@ impl App {
                 renderer.draw_frame(&mut verts, fw, fh, sheet);
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
+                renderer.light_room = if bordered { sb_pad.min(room) } else { sb_pad };
                 let focused = rects.get(tab.focused).filter(|_| bordered);
                 let focused =
                     focused.map(|&(x, y, w, h)| (x - room, y - room, w + room * 2, h + room * 2));
@@ -16417,6 +16420,18 @@ unsafe extern "system" fn a11y_subclass_proc(
         return 0;
     }
     if let Some(api) = comctl_fns() {
+        // winit reports a button without its place, and Bayan takes the last
+        // motion's. When Windows delivers a press before the motion that led
+        // to it, the press would land where the pointer was. So the place goes
+        // first, as a motion; winit drops one that changes nothing.
+        // Not for the release winit posts when a move or a resize ends: it has
+        // no place in it, only zeros.
+        if mouse::is_button_message(msg) && lparam != 0 {
+            use windows_sys::Win32::UI::WindowsAndMessaging::WM_MOUSEMOVE;
+            // SAFETY: as below. A button and a motion carry the same two
+            // words: the keys held and the client position.
+            unsafe { (api.def)(hwnd, WM_MOUSEMOVE, wparam & 0xffff, lparam) };
+        }
         // SAFETY: DefSubclassProc was loaded from the same System32
         // comctl32 that installed this subclass. The pointers belong to
         // this call.

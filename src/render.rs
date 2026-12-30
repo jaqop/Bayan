@@ -1878,6 +1878,12 @@ fn exit_light(exit: Option<i32>) -> (u8, u8, u8) {
     }
 }
 
+/// The column of a pane's command lights: 3 px in the padding, 2 px clear of the
+/// text. With less than 5 px of `room` it moves toward the text.
+fn light_rect((px, py, _, ph): Rect, room: i32) -> Rect {
+    (px - room.clamp(0, 5), py, 3, ph)
+}
+
 /// The row a kept command line covers in `pane`, for the painter and the
 /// click alike.
 pub(crate) fn sticky_rect(pane: Rect, cell_h: f32) -> Rect {
@@ -2099,13 +2105,12 @@ pub(crate) fn line_wrapped_into<T: alacritty_terminal::event::EventListener>(
     viewport_row: usize,
     display_offset: i32,
 ) -> bool {
-    use alacritty_terminal::index::{Column, Line};
+    use alacritty_terminal::index::Line;
     let prev = Line(viewport_row as i32 - display_offset - 1);
     if prev < term.grid().topmost_line() {
         return false;
     }
-    let col = Column(term.columns().saturating_sub(1));
-    term.grid()[prev][col].flags.contains(Flags::WRAPLINE)
+    term.grid()[prev].wrap_end().is_some()
 }
 
 /// Today's alternate-screen / Claude rule on its own; the tests compare
@@ -3253,6 +3258,8 @@ pub struct Renderer {
     /// Inactive-pane overlay alpha (0..=120), read from config at build.
     /// High Contrast scales it to its own stronger dim. A change rebuilds.
     inactive_dim: u32,
+    /// Free pixels to the left of a pane's grid, for the command lights.
+    pub(crate) light_room: i32,
     /// Bar/underline cursor thickness percent (100 = historical), read from
     /// config at build. A change rebuilds.
     cursor_thickness: u32,
@@ -3729,6 +3736,7 @@ impl Renderer {
             trail: None,
             trail_cursor: None,
             inactive_dim: cfg.inactive_dim_alpha(),
+            light_room: 0,
             cursor_thickness: cfg.cursor_thickness_pct(),
             cursor_color_override: cfg.cursor_color_override(),
             unfocused_cursor_hollow: cfg.unfocused_cursor_hollow(),
@@ -6576,7 +6584,9 @@ impl Renderer {
             push_rect(out, clip, x0 + wpx - 1, y0, 1, hpx, c);
         }
 
-        // command-block lights in the pane's left gutter (EasyTer's bars)
+        // command-block lights in the pane's left gutter (EasyTer's bars),
+        // beside the first letter and not over it
+        let light = light_rect((px, py, pw, ph), self.light_room);
         for &(abs, exit) in view.marks {
             let vrow = abs as i64 - history as i64 + off as i64;
             let min_row = if shift > 0 { -1 } else { 0 };
@@ -6587,10 +6597,10 @@ impl Renderer {
             let y0 = y_at(vrow as i32);
             push_rect(
                 out,
-                clip,
-                px,
+                light,
+                light.0,
                 y0,
-                3,
+                light.2,
                 self.cell_h.round() as i32,
                 c4(color, 255),
             );
@@ -15971,6 +15981,16 @@ pub(crate) mod cache_tests {
             r.hot_chars,
             r.cache_hot.keys().map(run_chars).sum::<usize>()
         );
+    }
+
+    /// A command's light stays off the first letter wherever there is padding.
+    #[test]
+    fn a_commands_light_is_beside_the_text() {
+        let pane = (14, 40, 300, 200);
+        assert_eq!(light_rect(pane, 14), (9, 40, 3, 200));
+        assert_eq!(light_rect(pane, 4), (10, 40, 3, 200));
+        assert_eq!(light_rect(pane, 0), (14, 40, 3, 200));
+        assert_eq!(light_rect(pane, -2).0, 14);
     }
 
     /// The kept command covers one row and never leaves its pane.

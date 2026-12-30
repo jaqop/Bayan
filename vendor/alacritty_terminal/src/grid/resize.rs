@@ -22,10 +22,10 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         // Reflow rebuilds the lines it touches, and the edge between screen and history moves.
         self.unpacked = usize::MAX;
 
-        match self.lines.cmp(&lines) {
-            Ordering::Less => self.grow_lines(lines),
-            Ordering::Greater => self.shrink_lines(lines),
-            Ordering::Equal => (),
+        // Lines go last and come first, so that the columns reflow on the higher of the two
+        // screens. The console host does both in one step, and no row leaves its screen in between.
+        if self.lines < lines {
+            self.grow_lines(lines);
         }
 
         match self.columns.cmp(&columns) {
@@ -34,15 +34,19 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             Ordering::Equal => (),
         }
 
+        if self.lines > lines {
+            self.shrink_lines(lines);
+        }
+
         // Restore template cell.
         self.cursor.template = template;
     }
 
     /// Add lines to the visible area.
     ///
-    /// Alacritty keeps the cursor at the bottom of the terminal as long as there
-    /// is scrollback available. Once scrollback is exhausted, new lines are
-    /// simply added to the bottom of the screen.
+    /// They are blank ones under the text. Upstream pulls lines out of the history instead, but the
+    /// Windows console host has none to pull from, and where the two screens differ, everything it
+    /// writes afterwards lands on the wrong row.
     fn grow_lines<D>(&mut self, target: usize)
     where
         T: ResetDiscriminant<D>,
@@ -55,20 +59,10 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         self.lines = target;
 
         let history_size = self.history_size();
-        let from_history = min(history_size, lines_added);
-
-        // Move existing lines up for every line that couldn't be pulled from history.
-        if from_history != lines_added {
-            let delta = lines_added - from_history;
-            self.scroll_up(&(Line(0)..Line(target as i32)), delta);
-        }
-
-        // Move cursor down for every line pulled from history.
-        self.saved_cursor.point.line += from_history;
-        self.cursor.point.line += from_history;
-
-        self.display_offset = self.display_offset.saturating_sub(lines_added);
-        self.decrease_scroll_limit(lines_added);
+        let display_offset = self.display_offset;
+        self.scroll_up(&(Line(0)..Line(target as i32)), lines_added);
+        self.decrease_scroll_limit(self.history_size() - history_size);
+        self.display_offset = display_offset;
     }
 
     /// Remove lines from the visible area.
@@ -103,19 +97,18 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
     /// Grow number of columns in each row, reflowing if necessary.
     fn grow_columns(&mut self, reflow: bool, columns: usize) {
         // Check if a row needs to be wrapped.
-        let should_reflow = |row: &Row<T>| -> bool {
-            let len = Column(row.len());
-            reflow
-                && len.0 > 0
-                && len < columns
-                && !row.ends_blank()
-                && row[len - 1].flags().contains(Flags::WRAPLINE)
-        };
+        let wrap_end = |row: &Row<T>| row.wrap_end().filter(|&end| reflow && end < columns);
 
         self.columns = columns;
 
         let mut reversed: Vec<Row<T>> = Vec::with_capacity(self.raw.len());
         let mut cursor_line_delta = 0;
+
+        // Rows of the screen that went into the one above them.
+        let mut merged = 0;
+
+        // While scrolled back, the first visible line stays the first visible one.
+        let visible_history = self.lines..self.lines + self.display_offset;
 
         // Remove the linewrap special case, by moving the cursor outside of the grid.
         if self.cursor.input_needs_wrap && reflow {
@@ -127,13 +120,18 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
         for (i, mut row) in rows.drain(..).enumerate().rev() {
             // Check if reflowing should be performed.
-            let last_row = match reversed.last_mut() {
-                Some(last_row) if should_reflow(last_row) => last_row,
+            //
+            // The top of the screen never joins the history. The console host has forgotten the
+            // start of that line and keeps its rest where it is.
+            let joins = if i == self.lines - 1 { None } else { reversed.last().and_then(wrap_end) };
+            let (last_row, end) = match (reversed.last_mut(), joins) {
+                (Some(last_row), Some(end)) => (last_row, end),
                 _ => {
                     reversed.push(row);
                     continue;
                 },
             };
+            last_row.shrink(end);
 
             // Remove wrap flag before appending additional cells.
             if let Some(cell) = last_row.last_mut() {
@@ -189,20 +187,22 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
                 let line_delta = self.cursor.point.line - target.line;
 
                 if line_delta != 0 && row.is_clear() {
+                    merged += 1;
                     continue;
                 }
 
                 cursor_line_delta += line_delta.0 as usize;
             } else if row.is_clear() {
-                if i < self.display_offset {
-                    // Since we removed a line, rotate down the viewport.
-                    self.display_offset = self.display_offset.saturating_sub(1);
+                if visible_history.contains(&i) {
+                    self.display_offset -= 1;
                 }
 
                 // Rotate cursor down if content below them was pulled from history.
                 if i < cursor_buffer_line {
                     self.cursor.point.line += 1;
                 }
+
+                merged += usize::from(i < self.lines);
 
                 // Don't push line into the new buffer.
                 continue;
@@ -216,22 +216,11 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             reversed.push(row);
         }
 
-        // Make sure we have at least the viewport filled.
-        if reversed.len() < self.lines {
-            let delta = (self.lines - reversed.len()) as i32;
-            self.cursor.point.line = max(self.cursor.point.line - delta, Line(0));
-            reversed.resize_with(self.lines, || Row::new(columns));
-        }
-
-        // Pull content down to put cursor in correct position, or move cursor up if there's no
-        // more lines to delete below the cursor.
-        if cursor_line_delta != 0 {
-            let cursor_buffer_line = self.lines - self.cursor.point.line.0 as usize - 1;
-            let available = min(cursor_buffer_line, reversed.len() - self.lines);
-            let overflow = cursor_line_delta.saturating_sub(available);
-            reversed.truncate(reversed.len() + overflow - cursor_line_delta);
-            self.cursor.point.line = max(self.cursor.point.line - overflow, Line(0));
-        }
+        // Put blank rows under the text for the merged ones, where upstream pulls lines out of the
+        // history: see `grow_lines`.
+        reversed.resize_with(reversed.len() + merged, || Row::new(columns));
+        let up = (merged + cursor_line_delta) as i32;
+        self.cursor.point.line = max(self.cursor.point.line - up, Line(0));
 
         // Reverse iterator and fill all rows that are still too short.
         let mut new_raw = Vec::with_capacity(reversed.len());
@@ -257,6 +246,13 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             self.cursor.input_needs_wrap = false;
             self.cursor.point.column += 1;
         }
+
+        // Rows added to the screen, and how far the cursor went above it, for `fill_blank_rows`.
+        let mut added = 0;
+        let mut above = 0;
+
+        // While scrolled back, the first visible line stays the first visible one.
+        let visible_history = self.lines..self.lines + self.display_offset;
 
         let mut new_raw = Vec::with_capacity(self.raw.len());
         let mut buffered: Option<Vec<T>> = None;
@@ -286,6 +282,23 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
                             // whitespace and need to wrap it like normal content.
                             Vec::new()
                         } else {
+                            // A line that broke at the top of the screen, and is all in the
+                            // history now, is put together again.
+                            let broken = row.wrap_end().filter(|&end| end < columns);
+                            if let Some(end) = broken.filter(|_| reflow && i > self.lines) {
+                                let mut cells = row.front_split_off(end);
+                                cells[end - 1].flags_mut().remove(Flags::WRAPLINE);
+                                if cells[end - 1].flags().contains(Flags::LEADING_WIDE_CHAR_SPACER)
+                                {
+                                    cells.pop();
+                                }
+                                buffered = Some(cells);
+                                if visible_history.contains(&i) {
+                                    self.display_offset -= 1;
+                                }
+                                break;
+                            }
+
                             // Since it fits, just push the existing line without any reflow.
                             new_raw.push(row);
                             break;
@@ -327,7 +340,9 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
                 if wrapped
                     .last()
-                    .map(|c| c.flags().contains(Flags::WRAPLINE) && i >= 1)
+                    // The rest of the last history line stays out of the screen, see
+                    // `grow_columns`.
+                    .map(|c| c.flags().contains(Flags::WRAPLINE) && i >= 1 && i != self.lines)
                     .unwrap_or(false)
                     && wrapped.len() < columns
                 {
@@ -345,6 +360,9 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
                     if (i == cursor_buffer_line && self.cursor.point.column < columns)
                         || i < cursor_buffer_line
                     {
+                        if self.cursor.point.line == 0 {
+                            above += 1;
+                        }
                         self.cursor.point.line = max(self.cursor.point.line - 1, Line(0));
                     }
 
@@ -362,8 +380,11 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
                     }
                     row = Row::from_vec(wrapped, occ);
 
-                    if i < self.display_offset {
-                        // Since we added a new line, rotate up the viewport.
+                    if i < self.lines {
+                        added += 1;
+                    }
+
+                    if visible_history.contains(&i) {
                         self.display_offset += 1;
                     }
                 }
@@ -372,6 +393,12 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
         // Reverse iterator and use it as the new grid storage.
         let mut reversed: Vec<Row<T>> = new_raw.drain(..).rev().collect();
+        if reflow {
+            added -= self.fill_blank_rows(&mut reversed, added, above);
+        }
+        if self.display_offset != 0 {
+            self.display_offset += added;
+        }
         reversed.truncate(self.max_scroll_limit + self.lines);
         self.raw.replace_inner(reversed);
 
@@ -392,5 +419,20 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
         // Clamp the saved cursor to the grid.
         self.saved_cursor.point.column = min(self.saved_cursor.point.column, Column(columns - 1));
+    }
+
+    /// Let the `added` rows of a reflow use up blank rows under the text, instead of pushing the
+    /// top of the screen into the history.
+    ///
+    /// The Windows console host reflows its own copy of the screen from the top. Where the two
+    /// differ, everything it writes afterwards lands on the wrong row. `rows` is bottom first, and
+    /// `above` is how many rows the cursor should be over the screen, where it was held at line 0.
+    /// Returns how many blank rows went.
+    fn fill_blank_rows(&mut self, rows: &mut Vec<Row<T>>, added: usize, above: usize) -> usize {
+        let below_cursor = self.lines - self.cursor.point.line.0 as usize - 1 + above;
+        let blank = rows.iter().take(min(added, below_cursor)).take_while(|r| r.is_clear()).count();
+        rows.drain(..blank);
+        self.cursor.point.line += blank.saturating_sub(above);
+        blank
     }
 }
