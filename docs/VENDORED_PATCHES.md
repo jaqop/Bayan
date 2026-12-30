@@ -39,6 +39,9 @@ of a scrollback is blank cells. What differs from upstream:
   `unicode-segmentation`. Tests are in Bayan's `src/term.rs`.
 - `term/mod.rs`: DECRQM for mode 2027 answers 3, permanently set.
 - `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
+- `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
+  its row at once. Wide and combining characters, insert mode, a line drawing
+  charset and a row that holds wide cells still go through `input`.
 
 `packing_the_history_never_changes_the_grid` feeds two terminals the same random
 output and resizes, packs one of them at random moments, and compares every
@@ -46,6 +49,17 @@ cell. When refreshing the crate, also run upstream's recordings against it: copy
 `alacritty_terminal/tests` beside `src` in a scratch folder and add
 `"columns": <len of inner>` to the rows of each `grid.json`, which is how the 45
 of them were run for this change.
+
+# Local vte changes
+
+`vendor/vte` is vte 0.15.0 from crates.io, without its `doc`, `tests` and
+`.builds` folders. What differs from upstream:
+
+- `lib.rs`: text between controls reaches `Perform::print_str` as a run. Its
+  default calls `print` for each character, so other users see no difference.
+- `ansi.rs`: `Handler::input_str`, whose default calls `input` for each
+  character. `REP` repeats the last character of the run.
+- `lib.rs`: the digits of a CSI sequence are read in one loop.
 
 # Local portable-pty changes
 

@@ -16,12 +16,12 @@ use winit::keyboard::{Key, KeyCode, KeyLocation, NamedKey, PhysicalKey};
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
 use crate::input::zoomed;
-use crate::{copymode, key_letter, keybinds, keyboard_zoom, link, App, UserEvent};
+use crate::{copymode, keep, key_letter, keybinds, keyboard_zoom, link, App, UserEvent};
 
 /// Which open overlay a key press belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum KeyOwner {
-    /// A pending close: Enter closes, Esc keeps.
+    /// A pending close; `keep::card_key` reads its keys.
     CloseGuard,
     /// A pending paste or drop: Enter sends, Esc drops.
     PasteGuard,
@@ -525,8 +525,8 @@ impl App {
         };
         match owner {
             KeyOwner::CloseGuard => {
-                if let Some(close) = enter_or_escape(&event.logical_key) {
-                    self.resolve_close(close, el);
+                if let Some(answer) = keep::card_key(&event.logical_key, self.card_can_keep()) {
+                    self.resolve_close(answer, el);
                 }
                 self.request_redraw();
             }

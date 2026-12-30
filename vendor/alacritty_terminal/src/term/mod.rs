@@ -17,7 +17,7 @@ use crate::event::{Event, EventListener};
 use crate::grid::{Dimensions, Grid, GridIterator, Scroll};
 use crate::index::{self, Boundary, Column, Direction, Line, Point, Side};
 use crate::selection::{Selection, SelectionRange, SelectionType};
-use crate::term::cell::{Cell, Flags, LineLength};
+use crate::term::cell::{Cell, CellExtra, Flags, LineLength};
 use crate::term::color::Colors;
 use crate::vi_mode::{ViModeCursor, ViMotion};
 use crate::vte::ansi::{
@@ -1096,6 +1096,78 @@ impl<T> Dimensions for Term<T> {
 }
 
 impl<T: EventListener> Handler for Term<T> {
+    /// Text without controls, a row at a time. Characters that are not plainly one cell wide,
+    /// insert mode, a line drawing charset and a row that holds wide cells go through
+    /// [`Self::input`].
+    ///
+    /// The plain ones all start their own cluster (`cluster::stands_alone`).
+    fn input_str(&mut self, mut text: &str) {
+        if self.mode.contains(TermMode::INSERT)
+            || self.grid.cursor.charsets[self.active_charset] != StandardCharset::Ascii
+        {
+            text.chars().for_each(|c| self.input(c));
+            return;
+        }
+        let columns = self.columns();
+        while let Some(first) = text.chars().next() {
+            let parked = self.grid.cursor.input_needs_wrap;
+            if !is_plain_narrow(first) || (parked && !self.mode.contains(TermMode::LINE_WRAP)) {
+                self.input(first);
+                text = &text[first.len_utf8()..];
+                continue;
+            }
+            if parked {
+                self.wrapline();
+            }
+            let line = self.grid.cursor.point.line;
+            let start = self.grid.cursor.point.column.0;
+            let room = columns - start;
+            // How much of the text is plain, and fits.
+            let mut count = 0;
+            let mut taken = 0;
+            let ascii = text.as_bytes()[..room.min(text.len())]
+                .iter()
+                .fold(true, |all, b| all & b.is_ascii());
+            if ascii {
+                count = room.min(text.len());
+                taken = count;
+            }
+            for c in text[taken..].chars().take(room - count) {
+                if !is_plain_narrow(c) {
+                    break;
+                }
+                count += 1;
+                taken += c.len_utf8();
+            }
+            let (run, rest) = text.split_at(taken);
+            let Cell { fg, bg, flags, extra, .. } = self.grid.cursor.template.clone();
+            let wide = Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER;
+            let col = start + count;
+            let cells = self.grid[line].range_mut(Column(start), Column(col));
+            if cells.iter().fold(Flags::empty(), |all, c| all | c.flags).intersects(wide) {
+                run.chars().for_each(|c| self.input(c));
+                text = rest;
+                continue;
+            }
+            if taken == count {
+                for (cell, &b) in cells.iter_mut().zip(run.as_bytes()) {
+                    put(cell, b as char, fg, bg, flags, &extra);
+                }
+            } else {
+                for (cell, c) in cells.iter_mut().zip(run.chars()) {
+                    put(cell, c, fg, bg, flags, &extra);
+                }
+            }
+            if col < columns {
+                self.grid.cursor.point.column = Column(col);
+            } else {
+                self.grid.cursor.point.column = Column(columns - 1);
+                self.grid.cursor.input_needs_wrap = true;
+            }
+            text = rest;
+        }
+    }
+
     /// A character to be displayed.
     #[inline(never)]
     fn input(&mut self, c: char) {
@@ -3513,5 +3585,38 @@ mod tests {
         assert_eq!(term.grid[Line(1)][Column(2)].c, ' ');
         assert_eq!(term.grid[Line(1)][Column(3)].c, 'h');
         assert_eq!(term.grid[Line(2)][Column(0)].c, 'i');
+    }
+}
+
+/// One cell wide, without asking the width table: printable ASCII, and the letters and digits
+/// of Arabic, Cyrillic, Greek and accented Latin.
+#[inline]
+fn is_plain_narrow(c: char) -> bool {
+    matches!(c, ' '..='~'
+        | '\u{c0}'..='\u{2ff}'
+        | '\u{391}'..='\u{3a1}'
+        | '\u{3a3}'..='\u{3ff}'
+        | '\u{400}'..='\u{482}'
+        | '\u{48a}'..='\u{52f}'
+        | '\u{620}'..='\u{64a}'
+        | '\u{660}'..='\u{66f}'
+        | '\u{671}'..='\u{6d3}')
+}
+
+#[inline(always)]
+fn put(
+    cell: &mut Cell,
+    c: char,
+    fg: Color,
+    bg: Color,
+    flags: Flags,
+    extra: &Option<Arc<CellExtra>>,
+) {
+    cell.c = c;
+    cell.fg = fg;
+    cell.bg = bg;
+    cell.flags = flags;
+    if cell.extra.is_some() || extra.is_some() {
+        cell.extra = extra.clone();
     }
 }

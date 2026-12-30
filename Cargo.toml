@@ -184,6 +184,7 @@ codegen-units = 1
 # (fix 4fe1195) and is not in a crates.io release. FontSystem::new is the
 # same call; the on-disk font cache in that range is opt-in.
 [patch.crates-io]
+vte = { path = "vendor/vte" }
 alacritty_terminal = { path = "vendor/alacritty_terminal" }
 cosmic-text = { git = "https://github.com/pop-os/cosmic-text", rev = "4fe1195e6451d6aaa3dc383895d6fd366ea9fc7b" }
 # portable-pty 0.9 loads conpty.dll by bare name. The vendored copy resolves

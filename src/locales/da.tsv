@@ -363,3 +363,12 @@ Changes	Ændringer
 Not a Git repository	Ikke et Git-lager
 Git was not found	Git blev ikke fundet
 No changes	Ingen ændringer
+Keep running	Lad køre
+Stop	Stop
+Cancel	Annuller
+Ask	Spørg
+If kept, they run until you sign out of Windows.	Hvis de beholdes, kører de, indtil du logger af Windows.
+When the window closes	Når vinduet lukkes
+Open Bayan	Åbn Bayan
+Stop programs and quit	Stop programmer og afslut
+Your programs are still running. Open Bayan to return to them.	Dine programmer kører stadig. Åbn Bayan for at vende tilbage til dem.

@@ -55,6 +55,7 @@ mod images;
 mod input;
 mod issues;
 mod jumplist;
+mod keep;
 mod keybinds;
 mod keyroute;
 mod keys;
@@ -285,19 +286,6 @@ enum CloseTarget {
     Tab(usize),
     /// the whole window (the titlebar X)
     Window,
-}
-
-/// Return true when the window may close; otherwise retain a confirmation.
-fn prepare_window_close(pending: &mut Option<CloseTarget>, confirm: bool, running: usize) -> bool {
-    if matches!(pending, Some(CloseTarget::Window)) {
-        return false;
-    }
-    if confirm && running > 0 {
-        *pending = Some(CloseTarget::Window);
-        return false;
-    }
-    *pending = None;
-    true
 }
 
 fn consume_guard_release(pending: &mut bool, state: ElementState, button: MouseButton) -> bool {
@@ -3648,6 +3636,8 @@ struct App {
     /// The startup window is created hidden and is not this: the first
     /// frame still has to paint.
     hidden: std::cell::Cell<bool>,
+    /// The window was closed and its programs go on (`keep.rs`).
+    kept: bool,
     /// the settings panel (Ctrl+,) with its selected row, when open
     settings: Option<usize>,
     settings_query: String,
@@ -4017,6 +4007,7 @@ impl App {
             occluded: std::cell::Cell::new(false),
             minimized: std::cell::Cell::new(false),
             hidden: std::cell::Cell::new(false),
+            kept: false,
             settings: None,
             settings_query: String::new(),
             settings_focus: None,
@@ -4180,6 +4171,7 @@ impl App {
 
     /// Quake summon and the toast click: the window is being put on screen.
     fn reveal_window(&mut self) {
+        self.set_kept(false);
         self.hidden.set(false);
         self.minimized.set(false);
         self.occluded.set(false);
@@ -4513,6 +4505,11 @@ impl App {
 
     /// How the first window opens. Read once at creation, so this saves the
     /// choice for the next launch (F11 still toggles fullscreen live).
+    fn set_on_close(&mut self, on: keep::OnClose) {
+        self.remember(on.as_str().to_string(), |c, v| c.on_close = Some(v));
+        self.request_redraw();
+    }
+
     fn set_startup_mode(&mut self, mode: config::StartupMode) {
         self.remember(mode.as_str().to_string(), |c, v| c.startup_mode = Some(v));
         self.request_redraw();
@@ -4811,6 +4808,96 @@ impl App {
         let _ = big;
     }
 
+    /// Close the window and leave its programs running. The tabs are written
+    /// now, because a sign-out may leave no time for it later.
+    fn keep_running(&mut self) {
+        self.pending_close = None;
+        self.abandon_mouse();
+        // a failure raises its card, which is there when the window returns
+        self.save_state();
+        self.set_kept(true);
+        self.hidden.set(true);
+        if let Some(w) = &self.window {
+            w.set_visible(false);
+        }
+        #[cfg(windows)]
+        if let Some(h) = self.hwnd() {
+            toast::show(
+                h,
+                tr("بيان", "Bayan"),
+                tr(
+                    "برامجك ما تزال تعمل. افتح بيان لتعود إليها.",
+                    "Your programs are still running. Open Bayan to return to them.",
+                ),
+            );
+        }
+    }
+
+    /// The mark a new launch looks for, and the tray icon's hover text.
+    fn set_kept(&mut self, kept: bool) {
+        if self.kept == kept {
+            return;
+        }
+        self.kept = kept;
+        #[cfg(windows)]
+        if let Some(h) = self.hwnd() {
+            keep::mark(h, kept);
+        }
+        self.refresh_tray_tip();
+    }
+
+    fn refresh_tray_tip(&self) {
+        #[cfg(windows)]
+        if let Some(h) = self.hwnd() {
+            let running = if self.kept {
+                self.running_names()
+            } else {
+                Vec::new()
+            };
+            toast::set_tip(h, &keep::tray_tip(&running));
+        }
+    }
+
+    /// What the tray icon and Windows asked of a window that may be hidden.
+    #[cfg(windows)]
+    fn poll_keep(&mut self, el: &ActiveEventLoop) {
+        use std::sync::atomic::Ordering::Relaxed;
+        if keep::SESSION_END_HIT.swap(false, Relaxed) {
+            self.quit(el);
+            return;
+        }
+        let menu = keep::TRAY_MENU_HIT.swap(false, Relaxed);
+        let hover = keep::TRAY_HOVER_HIT.swap(false, Relaxed);
+        if !self.kept {
+            return;
+        }
+        if hover {
+            self.refresh_tray_tip();
+        }
+        let Some(h) = self.hwnd().filter(|_| menu) else {
+            return;
+        };
+        let picked = keep::tray_menu(
+            h,
+            tr("فتح بيان", "Open Bayan"),
+            tr("إيقاف البرامج والخروج", "Stop programs and quit"),
+            lang::rtl(),
+        );
+        match picked {
+            Some(keep::TrayPick::Show) => self.reveal_window(),
+            Some(keep::TrayPick::Stop) => self.quit(el),
+            None => {}
+        }
+    }
+
+    /// The close card offers to keep the programs: the window's card, when
+    /// the setting is "ask", and never for an administrator window.
+    fn card_can_keep(&self) -> bool {
+        matches!(self.pending_close, Some(CloseTarget::Window))
+            && !self.elevated
+            && self.config.on_close() == keep::OnClose::Ask
+    }
+
     /// Remove the tray icon, persist the session, leave. Every exit path
     /// funnels here so no ghost icon lingers in the tray.
     fn quit(&mut self, el: &ActiveEventLoop) {
@@ -4847,13 +4934,15 @@ impl App {
         el.exit();
     }
 
-    fn resolve_close(&mut self, confirm: bool, el: &ActiveEventLoop) {
-        if let Some(target) = self.pending_close.take().filter(|_| confirm) {
-            match target {
+    fn resolve_close(&mut self, answer: keep::Answer, el: &ActiveEventLoop) {
+        match (answer, self.pending_close.take()) {
+            (keep::Answer::Keep, Some(CloseTarget::Window)) => self.keep_running(),
+            (keep::Answer::Stop, Some(target)) => match target {
                 CloseTarget::Pane(ti, pi) => self.remove_pane(ti, pi, el),
                 CloseTarget::Tab(ti) => self.remove_tab(ti, el),
                 CloseTarget::Window => self.quit(el),
-            }
+            },
+            _ => {}
         }
         self.request_redraw();
     }
@@ -6483,11 +6572,25 @@ impl App {
 
     /// How many panes across all tabs are mid-command right now.
     fn running_count(&self) -> usize {
+        self.running_names().len()
+    }
+
+    /// The commands closing the window would end, as they may be shown: what
+    /// runs at a prompt, and the tabs whose own command is a program (SSH
+    /// among them).
+    fn running_names(&self) -> Vec<String> {
         self.tabs
             .iter()
             .flat_map(|t| &t.panes)
-            .filter(|p| !p.session.closing_ends().is_empty())
-            .count()
+            .filter(|p| p.ended.is_none())
+            .filter_map(|p| {
+                let ends = p.session.closing_ends();
+                if !ends.is_empty() {
+                    return Some(chrome_text(&ends));
+                }
+                keep::is_program(&p.command).then(|| chrome_text(&p.command))
+            })
+            .collect()
     }
 
     /// The language list's choice: the first entry follows Windows, the rest
@@ -7067,6 +7170,12 @@ impl App {
             self.toggle_hide_bar();
         } else if render::rect_hit(lay.close_toggle, px, py) {
             self.toggle_confirm_close();
+        } else if let Some(i) = lay
+            .on_close_btns
+            .iter()
+            .position(|&b| render::rect_hit(b, px, py))
+        {
+            self.set_on_close(keep::OnClose::ALL[i]);
         } else if render::rect_hit(lay.wheel_speed_minus, px, py) {
             self.change_wheel_speed(-1);
         } else if render::rect_hit(lay.wheel_speed_plus, px, py) {
@@ -13028,6 +13137,7 @@ impl App {
             .collect();
         palette_views.reverse();
         let close_msg = self.pending_close.map(|target| self.close_message(target));
+        let can_keep = self.card_can_keep();
         let tip_covered = self.tip_covered();
         let rects = self.pane_rects();
         let sb_content = self.content_rect();
@@ -13354,6 +13464,7 @@ impl App {
                             ),
                             hide_single_tab: self.config.hide_single_tab_on(),
                             confirm_close: self.config.confirm_close_on(),
+                            on_close: self.config.on_close(),
                             wheel_speed_pct: (self.config.wheel_multiplier() * 100.0).round()
                                 as i32,
                             copy_trim_trailing: self.config.copy_trim_trailing_on(),
@@ -13525,6 +13636,7 @@ impl App {
                         px.width as usize,
                         px.height as usize,
                         msg,
+                        can_keep,
                     );
                 }
                 // Phase 3: the hover tooltip is topmost — after every overlay.
@@ -14454,6 +14566,8 @@ impl ApplicationHandler<UserEvent> for App {
         if SUMMON_HIT.swap(false, std::sync::atomic::Ordering::Relaxed) {
             self.reveal_window();
         }
+        #[cfg(windows)]
+        self.poll_keep(el);
         // High Contrast or the text-size slider changed. Re-read now; a
         // rebuild applies it on the next frame, without restarting.
         if A11Y_DIRTY.swap(false, std::sync::atomic::Ordering::Relaxed) {
@@ -14792,6 +14906,12 @@ fn dispatch() -> Result<(), String> {
     if args.next().is_some_and(|a| a == "--mux-server") && args.next().is_none() {
         return mux::run_mux_server();
     }
+    // Likewise not a user-facing flag: the uninstaller's own.
+    #[cfg(windows)]
+    if std::env::args_os().skip(1).eq(["--end-kept"]) {
+        keep::end_kept();
+        return Ok(());
+    }
     match cli::parse(std::env::args_os().skip(1))? {
         cli::CliAction::Help => {
             present(cli::HELP);
@@ -14905,6 +15025,13 @@ fn dispatch() -> Result<(), String> {
                 // too would run the WSL probe twice.
                 (None, launch.profile, None)
             };
+            // Opening Bayan returns to the programs a closed window left
+            // running. Any argument asks for something of its own, so only a
+            // bare launch does this, and never an administrator's.
+            #[cfg(windows)]
+            if !elevated && std::env::args_os().len() == 1 && keep::show_kept() {
+                return Ok(());
+            }
             run(Startup {
                 directory,
                 profile_name,
@@ -14949,6 +15076,7 @@ unsafe extern "system" fn a11y_subclass_proc(
 ) -> windows_sys::Win32::Foundation::LRESULT {
     use windows_sys::Win32::UI::WindowsAndMessaging::WM_NCDESTROY;
     note_a11y_message(msg);
+    keep::note_message(hwnd, msg, wparam);
     if msg == WM_NCDESTROY && !hwnd.is_null() {
         if let Some(api) = comctl_fns() {
             // SAFETY: this hwnd was subclassed with this procedure and id.
@@ -14982,6 +15110,7 @@ unsafe extern "system" fn a11y_call_hook(
         // that lives for this call.
         let cwp = &*(lparam as *const windows_sys::Win32::UI::WindowsAndMessaging::CWPSTRUCT);
         note_a11y_message(cwp.message);
+        keep::note_message(cwp.hwnd, cwp.message, cwp.wParam);
         let ours = A11Y_HWND.load(std::sync::atomic::Ordering::Relaxed);
         if cwp.message == windows_sys::Win32::UI::WindowsAndMessaging::WM_NCDESTROY
             && cwp.hwnd == ours
@@ -15180,7 +15309,18 @@ fn run(startup: Startup) -> Result<(), String> {
                 if event == toast::NIN_BALLOONUSERCLICK || event == toast::WM_LBUTTONUP {
                     SUMMON_HIT.store(true, std::sync::atomic::Ordering::Relaxed);
                 }
+                if event == toast::WM_CONTEXTMENU {
+                    keep::TRAY_MENU_HIT.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+                if event == toast::WM_MOUSEMOVE {
+                    keep::TRAY_HOVER_HIT.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
                 return true; // ours either way
+            }
+            // a plain launch found this kept window
+            if m.message != 0 && m.message == keep::show_message() {
+                SUMMON_HIT.store(true, std::sync::atomic::Ordering::Relaxed);
+                return true;
             }
             false
         });
@@ -16948,24 +17088,6 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             ElementState::Released,
             MouseButton::Left
         ));
-    }
-
-    #[test]
-    fn window_close_replaces_pane_confirmation_and_preserves_window_guard() {
-        let mut pending = Some(CloseTarget::Pane(0, 0));
-        assert!(!prepare_window_close(&mut pending, true, 2));
-        assert!(matches!(pending, Some(CloseTarget::Window)));
-        assert!(!prepare_window_close(&mut pending, true, 2));
-
-        let mut pending = None;
-        assert!(!prepare_window_close(&mut pending, true, 1));
-        assert!(matches!(pending, Some(CloseTarget::Window)));
-
-        for (confirm, running) in [(false, 2), (true, 0)] {
-            let mut pending = Some(CloseTarget::Pane(0, 0));
-            assert!(prepare_window_close(&mut pending, confirm, running));
-            assert!(pending.is_none());
-        }
     }
 
     #[test]
