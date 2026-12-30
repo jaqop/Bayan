@@ -86,6 +86,11 @@ refreshing it; do not overwrite the tree with a clean upstream archive.
   each pseudoconsole. Elevated processes never use the optional bundle.
   The 1.22+ Microsoft rewrite forwards VT by default; historical bit 0x8
   now selects grapheme width and is not used for passthrough.
+- `psuedocon.rs`: right after the program starts, `ReleasePseudoConsole`
+  (bundled host, Windows 11 24H2) lets the output pipe end with the last
+  program in the console. Without the export a thread waits for the program
+  and closes the console. Upstream leaves that to the caller, and Bayan's
+  reader was never told that a shell had ended.
 - The Windows dependency section adds `sha2` and `serde_json`, already
   present in Bayan's locked dependency graph. No crate version was upgraded.
 

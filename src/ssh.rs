@@ -35,7 +35,7 @@ pub enum SshError {
 /// One palette row: what we pass to ssh, and the tab's title.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostItem {
-    /// Token after `--`: a config alias, or `user@host`.
+    /// A config alias, or `user@host`, either with `:port`.
     pub token: String,
     /// Tab title. The host, without `user@`.
     pub title: String,
@@ -102,6 +102,7 @@ pub struct SshTarget {
 }
 
 impl SshTarget {
+    #[cfg(test)]
     pub fn host(host: impl Into<String>) -> Self {
         Self {
             host: host.into(),
@@ -109,6 +110,18 @@ impl SshTarget {
             port: None,
             identity: None,
         }
+    }
+
+    /// The text this target is saved and listed as: `user@host:port`.
+    pub fn token(&self) -> String {
+        let user = self.user.as_ref().map(|u| format!("{u}@"));
+        let port = self.port.map(|p| format!(":{p}"));
+        format!(
+            "{}{}{}",
+            user.unwrap_or_default(),
+            self.host,
+            port.unwrap_or_default()
+        )
     }
 }
 
@@ -145,25 +158,45 @@ pub fn build_ssh_args(target: &SshTarget) -> Result<Vec<String>, SshError> {
     Ok(args)
 }
 
-/// A `Host` token or a typed `user@host`. Wildcards never parse.
+/// A `Host` token or a typed `user@host`, either with `:port`. Wildcards
+/// never parse.
 pub fn target_from_token(token: &str) -> Result<SshTarget, SshError> {
     let token = token.trim();
-    if let Some((user, host)) = token.split_once('@') {
-        if host.contains('@') || user.is_empty() {
-            return Err(SshError::BadHost);
-        }
+    let (user, rest) = match token.split_once('@') {
+        Some((user, rest)) => (Some(user), rest),
+        None => (None, token),
+    };
+    let (host, port) = match rest.split_once(':') {
+        Some((host, port)) => (host, Some(parse_port(port)?)),
+        None => (rest, None),
+    };
+    if let Some(user) = user {
         validate_piece(user)?;
-        validate_piece(host)?;
-        Ok(SshTarget {
-            host: host.to_string(),
-            user: Some(user.to_string()),
-            port: None,
-            identity: None,
-        })
-    } else {
-        validate_piece(token)?;
-        Ok(SshTarget::host(token))
     }
+    validate_piece(host)?;
+    Ok(SshTarget {
+        host: host.to_string(),
+        user: user.map(str::to_string),
+        port,
+        identity: None,
+    })
+}
+
+/// Digits only: `u16::from_str` would take `+22` as well.
+fn parse_port(text: &str) -> Result<u16, SshError> {
+    if !text.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(SshError::BadHost);
+    }
+    match text.parse() {
+        Ok(port) if port != 0 => Ok(port),
+        _ => Err(SshError::BadHost),
+    }
+}
+
+/// A plain host name, for the places where a user or a port has a field of
+/// its own.
+pub fn is_host_name(host: &str) -> bool {
+    validate_piece(host).is_ok()
 }
 
 fn validate_piece(s: &str) -> Result<(), SshError> {
@@ -208,13 +241,12 @@ pub fn command_line(exe: &Path, args: &[String]) -> String {
     };
     for arg in args {
         line.push(' ');
-        // A spaced argument (an identity path under "C:\Users\First Last")
-        // is quoted so the line round-trips through split_command. Arguments
-        // never contain a quote (validate_identity rejects them; the rest are
-        // option tokens), so no inner escaping is needed.
-        if arg.contains([' ', '\t']) {
+        // A spaced argument (an identity path under "C:\Users\First Last", a
+        // remote command) is quoted, with its own quotes doubled, so the line
+        // round-trips through split_command.
+        if arg.is_empty() || arg.contains([' ', '\t', '"']) {
             line.push('"');
-            line.push_str(arg);
+            line.push_str(&arg.replace('"', "\"\""));
             line.push('"');
         } else {
             line.push_str(arg);
@@ -227,14 +259,14 @@ pub fn command_line(exe: &Path, args: &[String]) -> String {
 /// asked. A session that stayed up a minute resets the budget.
 pub const RECONNECT_MAX: u32 = 3;
 
-/// SSH's own farewell on a broken connection. A clean `exit` on the remote
-/// prints none of these, so a drop can be told from a logout without the
-/// child's exit code (the PTY reader does not own the child).
+/// SSH's own farewell on a broken connection, looked for in the last lines
+/// of a pane that has ended. The exit code says whether the connection
+/// failed; this says whether trying again can help. A mux pane has no exit
+/// code, so there it answers both, and a phrase like `echo "broken pipe"`
+/// just before a clean exit costs one reconnect card.
 ///
 /// Lines are joined before matching: a narrow pane wraps the farewell
-/// mid-word. The documented cost is a rare echoed phrase (`echo "broken
-/// pipe"`) marking a drop that never happened — at worst one reconnect
-/// card on a clean exit; Esc closes it.
+/// mid-word.
 pub fn drop_message(text: &str) -> bool {
     let joined: String = text.chars().filter(|&c| c != '\n' && c != '\r').collect();
     let lower = joined.to_ascii_lowercase();
@@ -253,8 +285,22 @@ pub fn drop_message(text: &str) -> bool {
     .any(|message| lower.contains(message))
 }
 
-/// What an exited SSH pane gets. `dropped` is [`drop_message`] on its
-/// output; `stable` means it lived at least a minute (budget reset).
+/// What OpenSSH exits with when the connection failed or broke. After a
+/// logout it passes on the remote shell's own code instead. A connection
+/// that broke ends it with -1, and Windows keeps all 32 bits of that.
+const FAILED: [u32; 2] = [255, u32::MAX];
+
+/// Whether `command` is one [`build_ssh_args`] made for a single remote
+/// command: something stands after the destination. Its output is the point,
+/// and running it a second time is not ours to decide.
+pub fn runs_one_command(command: &str) -> bool {
+    let (_, args) = crate::term::split_command(command);
+    args.iter()
+        .position(|a| a == "--")
+        .is_some_and(|dash| args.len() > dash + 2)
+}
+
+/// What an exited SSH pane gets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SshExit {
     /// A clean logout, or not SSH: close as usual.
@@ -263,14 +309,33 @@ pub enum SshExit {
     Retry(u32),
     /// Ask: Enter reconnects, Esc closes.
     Card,
+    /// Leave the output on screen until a key closes it.
+    Keep,
 }
 
-pub fn ssh_exit_choice(dropped: bool, auto: bool, attempt: u32, stable: bool) -> SshExit {
-    if !dropped {
+/// How an SSH pane ended.
+pub struct Ended<'a> {
+    /// The client's exit code; `None` when the process is not ours (mux).
+    pub code: Option<u32>,
+    /// The last lines on screen, where the client says why it stopped.
+    pub last: &'a str,
+    pub one_command: bool,
+    /// It lived at least a minute, and that resets the retry budget.
+    pub stable: bool,
+}
+
+pub fn ssh_exit_choice(ended: &Ended, auto: bool, attempt: u32) -> SshExit {
+    if ended.one_command {
+        return SshExit::Keep;
+    }
+    let dropped = drop_message(ended.last);
+    if !ended.code.map_or(dropped, |code| FAILED.contains(&code)) {
         return SshExit::Close;
     }
-    let attempt = if stable { 0 } else { attempt };
-    if auto && attempt < RECONNECT_MAX {
+    // A refused key or a changed host key fails the same way every time:
+    // only a lost connection is worth trying again without asking.
+    let attempt = if ended.stable { 0 } else { attempt };
+    if auto && dropped && attempt < RECONNECT_MAX {
         SshExit::Retry(attempt + 1)
     } else {
         SshExit::Card
@@ -377,10 +442,7 @@ fn push_host(items: &mut Vec<HostItem>, token: &str) {
     let Ok(target) = target_from_token(token) else {
         return;
     };
-    let token = match &target.user {
-        Some(user) => format!("{user}@{}", target.host),
-        None => target.host.clone(),
-    };
+    let token = target.token();
     if items.iter().any(|h| h.token == token) {
         return;
     }
@@ -557,6 +619,13 @@ mod tests {
             "user@",
             "@host",
             "a@b@c",
+            "host:",
+            "host:0",
+            "host:99999",
+            "host:+22",
+            "host:-oProxyCommand=calc",
+            "host:22:22",
+            ":22",
         ] {
             assert!(
                 target_from_token(bad).is_err(),
@@ -567,6 +636,23 @@ mod tests {
                 "built argv for {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_port_after_the_host_becomes_p_and_survives_the_host_list() {
+        let target = target_from_token("me@example.com:2222").unwrap();
+        assert_eq!(target.port, Some(2222));
+        assert_eq!(target.token(), "me@example.com:2222");
+        assert_eq!(
+            build_ssh_args(&target).unwrap(),
+            ["-p", "2222", "--", "me@example.com"]
+        );
+        let hosts = host_list(&["box:2200".into(), "box".into()], "Host box\n");
+        let tokens: Vec<_> = hosts.iter().map(|h| h.token.as_str()).collect();
+        assert_eq!(tokens, ["box:2200", "box"], "two ports are two servers");
+        assert!(is_host_name("example.com"));
+        assert!(!is_host_name("example.com:22"));
+        assert!(!is_host_name("me@example.com"));
     }
 
     #[test]
@@ -693,16 +779,76 @@ host Second
 
     #[test]
     fn the_exit_choice_budgets_retries_and_resets_after_a_stable_session() {
-        // a clean logout always closes, whatever the config
-        assert_eq!(ssh_exit_choice(false, true, 0, false), SshExit::Close);
+        let ended = |code, last| Ended {
+            code,
+            last,
+            one_command: false,
+            stable: false,
+        };
+        let drop = "client_loop: send disconnect: Connection reset by peer";
+        // a logout closes, whatever the last command on the server returned
+        // and whatever it had printed
+        for code in [0, 1, 130] {
+            let e = ended(Some(code), "curl: (7) Connection refused\nlogout");
+            assert_eq!(ssh_exit_choice(&e, true, 0), SshExit::Close);
+        }
         // auto retries are capped, then the user is asked
-        assert_eq!(ssh_exit_choice(true, true, 0, false), SshExit::Retry(1));
-        assert_eq!(ssh_exit_choice(true, true, 2, false), SshExit::Retry(3));
-        assert_eq!(ssh_exit_choice(true, true, 3, false), SshExit::Card);
-        // a minute of stable connection resets the budget
-        assert_eq!(ssh_exit_choice(true, true, 3, true), SshExit::Retry(1));
+        let lost = ended(Some(255), drop);
+        assert_eq!(ssh_exit_choice(&lost, true, 0), SshExit::Retry(1));
+        assert_eq!(ssh_exit_choice(&lost, true, 2), SshExit::Retry(3));
+        assert_eq!(ssh_exit_choice(&lost, true, 3), SshExit::Card);
+        // Windows hands on the -1 of a broken connection whole
+        let broke = ended(Some(u32::MAX), drop);
+        assert_eq!(ssh_exit_choice(&broke, true, 0), SshExit::Retry(1));
         // manual mode asks immediately
-        assert_eq!(ssh_exit_choice(true, false, 0, false), SshExit::Card);
+        assert_eq!(ssh_exit_choice(&lost, false, 0), SshExit::Card);
+        // a minute of stable connection resets the budget
+        let stable = Ended {
+            stable: true,
+            ..ended(Some(255), drop)
+        };
+        assert_eq!(ssh_exit_choice(&stable, true, 3), SshExit::Retry(1));
+        // failing the same way again is no use: ask, and say why
+        for why in [
+            "ana@h: Permission denied (publickey).",
+            "Host key verification failed.",
+            "ssh: Could not resolve hostname h: No such host is known.",
+        ] {
+            let e = ended(Some(255), why);
+            assert_eq!(ssh_exit_choice(&e, true, 0), SshExit::Card, "{why}");
+        }
+        // a mux pane has no exit code: its last lines decide
+        assert_eq!(
+            ssh_exit_choice(&ended(None, drop), true, 0),
+            SshExit::Retry(1)
+        );
+        assert_eq!(
+            ssh_exit_choice(&ended(None, "logout"), true, 0),
+            SshExit::Close
+        );
+        // one remote command is never run again; its output stays
+        for code in [0, 255] {
+            let e = Ended {
+                one_command: true,
+                ..ended(Some(code), drop)
+            };
+            assert_eq!(ssh_exit_choice(&e, true, 0), SshExit::Keep);
+        }
+    }
+
+    #[test]
+    fn a_remote_command_survives_the_stored_line() {
+        let exe = Path::new(r"C:\Windows\System32\OpenSSH\ssh.exe");
+        let run = r#"echo "a  b" 'c' $HOME"#;
+        let args: Vec<String> = ["--", "lin", run].map(String::from).into();
+        let line = command_line(exe, &args);
+        assert_eq!(crate::term::split_command(&line).1, args);
+        assert!(runs_one_command(&line));
+        let args: Vec<String> = ["-p", "22", "--", "lin"].map(String::from).into();
+        let line = command_line(exe, &args);
+        assert_eq!(crate::term::split_command(&line).1, args);
+        assert!(!runs_one_command(&line));
+        assert!(!runs_one_command("cmd.exe"));
     }
 
     #[test]

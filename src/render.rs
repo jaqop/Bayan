@@ -951,8 +951,8 @@ pub fn image_sprites(
         };
         let x = clip.0 as f32 + col as f32 * cell_w;
         let y = clip.1 as f32 + vrow as f32 * cell_h + scroll_px.max(0) as f32;
-        let w = snap.cols as f32 * cell_w;
-        let h = snap.rows as f32 * cell_h;
+        let w = snap.shown.0 * cell_w;
+        let h = snap.shown.1 * cell_h;
         let mut verts = Vec::new();
         push_quad(
             &mut verts,

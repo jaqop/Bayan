@@ -10,14 +10,16 @@ use std::ffi::OsString;
 use std::io::Error as IoError;
 use std::os::windows::ffi::OsStringExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::{mem, ptr};
 use winapi::shared::minwindef::DWORD;
 use winapi::shared::winerror::{HRESULT, S_OK};
 use winapi::um::handleapi::*;
 use winapi::um::processthreadsapi::*;
+use winapi::um::synchapi::WaitForSingleObject;
 use winapi::um::winbase::{
-    CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, STARTF_USESTDHANDLES, STARTUPINFOEXW,
+    CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, INFINITE, STARTF_USESTDHANDLES,
+    STARTUPINFOEXW,
 };
 use winapi::um::wincon::COORD;
 use winapi::um::winnt::HANDLE;
@@ -40,6 +42,8 @@ struct ConPtyFuncs {
         unsafe extern "system" fn(COORD, HANDLE, HANDLE, DWORD, *mut HPCON) -> HRESULT,
     ResizePseudoConsole: unsafe extern "system" fn(HPCON, COORD) -> HRESULT,
     ClosePseudoConsole: unsafe extern "system" fn(HPCON),
+    /// Windows 11 24H2 and the bundled host. `None` before that.
+    ReleasePseudoConsole: Option<unsafe extern "system" fn(HPCON) -> HRESULT>,
     _module: usize,
     _verified_pair: Option<conpty_bundle::VerifiedPair>,
 }
@@ -59,6 +63,7 @@ fn load_conpty() -> ConPtyFuncs {
             CreatePseudoConsole: mem::transmute(resolved.create_pseudo_console),
             ResizePseudoConsole: mem::transmute(resolved.resize_pseudo_console),
             ClosePseudoConsole: mem::transmute(resolved.close_pseudo_console),
+            ReleasePseudoConsole: resolved.release_pseudo_console.map(|f| mem::transmute(f)),
             _module: resolved.module as usize,
             _verified_pair: None,
         }
@@ -76,11 +81,13 @@ fn load_bundled() -> Option<ConPtyFuncs> {
         unsafe { FreeLibrary(module as _) };
         return None;
     };
+    let release = SystemLoader.get_proc_address(module, "ReleasePseudoConsole").ok();
     // SAFETY: these exports have the same documented ABI as kernel32's.
     Some(unsafe { ConPtyFuncs {
         CreatePseudoConsole: mem::transmute(create),
         ResizePseudoConsole: mem::transmute(resize),
         ClosePseudoConsole: mem::transmute(close),
+        ReleasePseudoConsole: release.map(|f| mem::transmute(f)),
         _module: module as usize,
         _verified_pair: Some(pair),
     } })
@@ -106,14 +113,36 @@ pub(crate) fn passthrough_active() -> bool {
 pub struct PsuedoCon {
     con: HPCON,
     api: &'static ConPtyFuncs,
+    open: Arc<Open>,
 }
 
 unsafe impl Send for PsuedoCon {}
 unsafe impl Sync for PsuedoCon {}
 
+/// Whether the pseudoconsole is still open. The waiter of
+/// `end_with_its_programs` may close it before `PsuedoCon` is dropped, and a
+/// closed handle must be neither closed again nor resized.
+struct Open(Mutex<bool>);
+
+impl Open {
+    fn lock(&self) -> std::sync::MutexGuard<'_, bool> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn close(&self, api: &ConPtyFuncs, con: HPCON) {
+        // Only the flag is guarded: on Windows 10 the call below waits until
+        // the output pipe is drained, and a resize must not wait with it.
+        if !mem::replace(&mut *self.lock(), false) {
+            return;
+        }
+        // SAFETY: the flag was true, so this is the only close of `con`.
+        unsafe { (api.ClosePseudoConsole)(con) };
+    }
+}
+
 impl Drop for PsuedoCon {
     fn drop(&mut self) {
-        unsafe { (self.api.ClosePseudoConsole)(self.con) };
+        self.open.close(self.api, self.con);
     }
 }
 
@@ -137,10 +166,14 @@ impl PsuedoCon {
         // SAFETY: live pipe handles and output pointer, matched ConPTY ABI.
         let result = unsafe { (api.CreatePseudoConsole)(size, input.as_raw_handle() as _, output.as_raw_handle() as _, flags, &mut con) };
         ensure!(result == S_OK, "failed to create pseudo console: HRESULT {}", result);
-        Ok(Self { con, api })
+        Ok(Self { con, api, open: Arc::new(Open(Mutex::new(true))) })
     }
 
     pub fn resize(&self, size: COORD) -> Result<(), Error> {
+        let open = self.open.lock();
+        if !*open {
+            return Ok(()); // its program ended; there is nothing to resize
+        }
         let result = unsafe { (self.api.ResizePseudoConsole)(self.con, size) };
         ensure!(
             result == S_OK,
@@ -210,8 +243,31 @@ impl PsuedoCon {
         let _main_thread = unsafe { OwnedHandle::from_raw_handle(pi.hThread as _) };
         let proc = unsafe { OwnedHandle::from_raw_handle(pi.hProcess as _) };
 
+        self.end_with_its_programs(&proc);
         Ok(WinChild {
             proc: Mutex::new(proc),
         })
+    }
+
+    /// Let the output pipe end when the last program in the console does.
+    /// The pseudoconsole counts as a client of its own console, so without
+    /// this the pipe stays open after the shell is gone and its reader is
+    /// never told. `ReleasePseudoConsole` drops that count; where Windows
+    /// does not have it, a thread closes the console once `proc` ends.
+    fn end_with_its_programs(&self, proc: &OwnedHandle) {
+        if let Some(release) = self.api.ReleasePseudoConsole {
+            // SAFETY: `con` is open and has its first client. It still has
+            // to be closed after this, which `Drop` does.
+            if unsafe { release(self.con) } == S_OK {
+                return;
+            }
+        }
+        let Ok(proc) = proc.try_clone() else { return };
+        let (open, api, con) = (Arc::clone(&self.open), self.api, self.con as usize);
+        let _ = std::thread::Builder::new().name("conpty-exit".into()).spawn(move || {
+            // SAFETY: `proc` is a process handle this thread owns.
+            unsafe { WaitForSingleObject(proc.as_raw_handle() as _, INFINITE) };
+            open.close(api, con as HPCON);
+        });
     }
 }
