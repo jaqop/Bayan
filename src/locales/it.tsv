@@ -364,7 +364,6 @@ Changes	Modifiche
 Not a Git repository	Non è un repository Git
 Git was not found	Git non trovato
 No changes	Nessuna modifica
-<<<<<<< HEAD
 Blue	Blu
 Tab color	Colore della scheda
 Move to group	Sposta in un gruppo
@@ -376,9 +375,7 @@ Close tab	Chiudi scheda
 Commands	Comandi
 Output	Output
 Go to side panel	Vai al pannello laterale
-=======
 No room for another pane here	Qui non c'è spazio per un altro riquadro
->>>>>>> origin/main
 Keep running	Lascia in esecuzione
 Stop	Interrompi
 Cancel	Annulla

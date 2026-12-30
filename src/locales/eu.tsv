@@ -364,7 +364,6 @@ Changes	Aldaketak
 Not a Git repository	Ez da Git biltegi bat
 Git was not found	Ez da Git aurkitu
 No changes	Aldaketarik ez
-<<<<<<< HEAD
 Blue	Urdina
 Tab color	Fitxaren kolorea
 Move to group	Eraman taldera
@@ -376,9 +375,7 @@ Close tab	Itxi fitxa
 Commands	Komandoak
 Output	Irteera
 Go to side panel	Joan alboko panelera
-=======
 No room for another pane here	Hemen ez da beste panelik sartzen
->>>>>>> origin/main
 Keep running	Utzi martxan
 Stop	Gelditu
 Cancel	Utzi

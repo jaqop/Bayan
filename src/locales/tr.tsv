@@ -364,7 +364,6 @@ Changes	Değişiklikler
 Not a Git repository	Git deposu değil
 Git was not found	Git bulunamadı
 No changes	Değişiklik yok
-<<<<<<< HEAD
 Blue	Mavi
 Tab color	Sekme rengi
 Move to group	Gruba taşı
@@ -376,9 +375,7 @@ Close tab	Sekmeyi kapat
 Commands	Komutlar
 Output	Çıktı
 Go to side panel	Yan panele git
-=======
 No room for another pane here	Burada başka bir bölme için yer yok
->>>>>>> origin/main
 Keep running	Çalışmaya devam etsin
 Stop	Durdur
 Cancel	İptal

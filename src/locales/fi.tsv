@@ -364,7 +364,6 @@ Changes	Muutokset
 Not a Git repository	Ei Git-tietovarasto
 Git was not found	Gitiä ei löytynyt
 No changes	Ei muutoksia
-<<<<<<< HEAD
 Blue	Sininen
 Tab color	Välilehden väri
 Move to group	Siirrä ryhmään
@@ -376,9 +375,7 @@ Close tab	Sulje välilehti
 Commands	Komennot
 Output	Tuloste
 Go to side panel	Siirry sivupaneeliin
-=======
 No room for another pane here	Tähän ei mahdu toista ruutua
->>>>>>> origin/main
 Keep running	Jätä käyntiin
 Stop	Lopeta
 Cancel	Peruuta

@@ -364,7 +364,6 @@ Changes	Зміни
 Not a Git repository	Це не репозиторій Git
 Git was not found	Git не знайдено
 No changes	Немає змін
-<<<<<<< HEAD
 Blue	Синій
 Tab color	Колір вкладки
 Move to group	Перемістити до групи
@@ -376,9 +375,7 @@ Close tab	Закрити вкладку
 Commands	Команди
 Output	Вивід
 Go to side panel	Перейти до бічної панелі
-=======
 No room for another pane here	Тут немає місця для ще однієї панелі
->>>>>>> origin/main
 Keep running	Залишити працювати
 Stop	Зупинити
 Cancel	Скасувати

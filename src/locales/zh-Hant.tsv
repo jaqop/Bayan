@@ -364,7 +364,6 @@ Changes	變更
 Not a Git repository	不是 Git 儲存庫
 Git was not found	找不到 Git
 No changes	沒有變更
-<<<<<<< HEAD
 Blue	藍色
 Tab color	分頁顏色
 Move to group	移至群組
@@ -376,9 +375,7 @@ Close tab	關閉分頁
 Commands	命令
 Output	輸出
 Go to side panel	前往側邊面板
-=======
 No room for another pane here	此處沒有空間再放一個窗格
->>>>>>> origin/main
 Keep running	繼續執行
 Stop	停止
 Cancel	取消

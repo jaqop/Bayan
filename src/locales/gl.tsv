@@ -364,7 +364,6 @@ Changes	Cambios
 Not a Git repository	Non é un repositorio Git
 Git was not found	Non se atopou Git
 No changes	Sen cambios
-<<<<<<< HEAD
 Blue	Azul
 Tab color	Cor da lapela
 Move to group	Mover a un grupo
@@ -376,9 +375,7 @@ Close tab	Pechar a lapela
 Commands	Ordes
 Output	Saída
 Go to side panel	Ir ao panel lateral
-=======
 No room for another pane here	Aquí non cabe outro panel
->>>>>>> origin/main
 Keep running	Deixar en marcha
 Stop	Deter
 Cancel	Cancelar

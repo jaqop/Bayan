@@ -364,7 +364,6 @@ Changes	Atharraichean
 Not a Git repository	Chan e ionad-tasgaidh Git a th' ann
 Git was not found	Cha deach Git a lorg
 No changes	Gun atharraichean
-<<<<<<< HEAD
 Blue	Gorm
 Tab color	Dath an taba
 Move to group	Gluais gu buidheann
@@ -376,9 +375,7 @@ Close tab	Dùin an taba
 Commands	Àitheantan
 Output	Às-chur
 Go to side panel	Rach gun phanail-taoibh
-=======
 No room for another pane here	Chan eil àite ann airson leòsan eile an-seo
->>>>>>> origin/main
 Keep running	Cùm a' ruith
 Stop	Stad
 Cancel	Sguir dheth

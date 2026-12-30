@@ -364,7 +364,6 @@ Changes	Mabadiliko
 Not a Git repository	Si hazina ya Git
 Git was not found	Git haikupatikana
 No changes	Hakuna mabadiliko
-<<<<<<< HEAD
 Blue	Buluu
 Tab color	Rangi ya kichupo
 Move to group	Hamishia kwenye kikundi
@@ -376,9 +375,7 @@ Close tab	Funga kichupo
 Commands	Amri
 Output	Matokeo
 Go to side panel	Nenda kwenye paneli ya pembeni
-=======
 No room for another pane here	Hakuna nafasi ya paneli nyingine hapa
->>>>>>> origin/main
 Keep running	Ziendelee kufanya kazi
 Stop	Simamisha
 Cancel	Ghairi

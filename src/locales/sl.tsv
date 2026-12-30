@@ -364,7 +364,6 @@ Changes	Spremembe
 Not a Git repository	Ni skladišče Git
 Git was not found	Gita ni bilo mogoče najti
 No changes	Ni sprememb
-<<<<<<< HEAD
 Blue	Modra
 Tab color	Barva zavihka
 Move to group	Premakni v skupino
@@ -376,9 +375,7 @@ Close tab	Zapri zavihek
 Commands	Ukazi
 Output	Izhod
 Go to side panel	Pojdi na stransko ploščo
-=======
 No room for another pane here	Tukaj ni prostora za še eno podokno
->>>>>>> origin/main
 Keep running	Naj tečejo
 Stop	Ustavi
 Cancel	Prekliči

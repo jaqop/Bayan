@@ -364,7 +364,6 @@ Changes	O‘zgarishlar
 Not a Git repository	Git repozitoriysi emas
 Git was not found	Git topilmadi
 No changes	O‘zgarish yo‘q
-<<<<<<< HEAD
 Blue	Ko‘k
 Tab color	Varaq rangi
 Move to group	Guruhga ko‘chirish
@@ -376,9 +375,7 @@ Close tab	Varaqni yopish
 Commands	Buyruqlar
 Output	Chiqish
 Go to side panel	Yon panelga o‘tish
-=======
 No room for another pane here	Bu yerda yana bir panel uchun joy yoʻq
->>>>>>> origin/main
 Keep running	Ishlayversin
 Stop	To‘xtatish
 Cancel	Bekor qilish

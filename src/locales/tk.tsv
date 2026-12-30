@@ -364,7 +364,6 @@ Changes	Üýtgeşmeler
 Not a Git repository	Git ammary däl
 Git was not found	Git tapylmady
 No changes	Üýtgeşme ýok
-<<<<<<< HEAD
 Blue	Gök
 Tab color	Goýma reňki
 Move to group	Topara geçir
@@ -376,9 +375,7 @@ Close tab	Goýmany ýap
 Commands	Buýruklar
 Output	Çykyş
 Go to side panel	Gapdal panele geç
-=======
 No room for another pane here	Bu ýerde başga panel üçin ýer ýok
->>>>>>> origin/main
 Keep running	Işlesin
 Stop	Duruz
 Cancel	Ýatyr

@@ -364,7 +364,6 @@ Changes	Αλλαγές
 Not a Git repository	Δεν είναι αποθετήριο Git
 Git was not found	Το Git δεν βρέθηκε
 No changes	Καμία αλλαγή
-<<<<<<< HEAD
 Blue	Μπλε
 Tab color	Χρώμα καρτέλας
 Move to group	Μετακίνηση σε ομάδα
@@ -376,9 +375,7 @@ Close tab	Κλείσιμο καρτέλας
 Commands	Εντολές
 Output	Έξοδος
 Go to side panel	Μετάβαση στο πλαϊνό πλαίσιο
-=======
 No room for another pane here	Δεν χωράει άλλο τμήμα εδώ
->>>>>>> origin/main
 Keep running	Να συνεχίσουν
 Stop	Διακοπή
 Cancel	Άκυρο

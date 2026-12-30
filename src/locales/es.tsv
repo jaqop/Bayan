@@ -364,7 +364,6 @@ Changes	Cambios
 Not a Git repository	No es un repositorio Git
 Git was not found	No se encontró Git
 No changes	Sin cambios
-<<<<<<< HEAD
 Blue	Azul
 Tab color	Color de la pestaña
 Move to group	Mover a un grupo
@@ -376,9 +375,7 @@ Close tab	Cerrar pestaña
 Commands	Comandos
 Output	Salida
 Go to side panel	Ir al panel lateral
-=======
 No room for another pane here	Aquí no cabe otro panel
->>>>>>> origin/main
 Keep running	Dejar en marcha
 Stop	Detener
 Cancel	Cancelar

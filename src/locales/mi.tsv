@@ -364,7 +364,6 @@ Changes	Ngā panonitanga
 Not a Git repository	Ehara i te pātaka Git
 Git was not found	Kāore i kitea a Git
 No changes	Kāore he panonitanga
-<<<<<<< HEAD
 Blue	Kikorangi
 Tab color	Tae ripa
 Move to group	Neke ki te rōpū
@@ -376,9 +375,7 @@ Close tab	Katia te ripa
 Commands	Ngā whakahau
 Output	Putanga
 Go to side panel	Haere ki te papa taha
-=======
 No room for another pane here	Kāore he wāhi mō tētahi atu pae i konei
->>>>>>> origin/main
 Keep running	Me rere tonu
 Stop	Whakamutua
 Cancel	Whakakore

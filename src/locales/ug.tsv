@@ -364,7 +364,6 @@ Changes	ئۆزگىرىشلەر
 Not a Git repository	Git ئامبىرى ئەمەس
 Git was not found	Git تېپىلمىدى
 No changes	ئۆزگىرىش يوق
-<<<<<<< HEAD
 Blue	كۆك
 Tab color	بەتكۈچ رەڭگى
 Move to group	گۇرۇپپىغا يۆتكەش
@@ -376,9 +375,7 @@ Close tab	بەتكۈچنى تاقاش
 Commands	بۇيرۇقلار
 Output	چىقىرىش
 Go to side panel	يان تاختىغا ئۆتۈش
-=======
 No room for another pane here	بۇ يەردە يەنە بىر كۆزنەكچىگە ئورۇن يوق
->>>>>>> origin/main
 Keep running	داۋاملىق ئىجرا قىلسۇن
 Stop	توختات
 Cancel	بىكار قىل

@@ -364,7 +364,6 @@ Changes	Izinguquko
 Not a Git repository	Akusona isitoreji se-Git
 Git was not found	I-Git ayitholakalanga
 No changes	Azikho izinguquko
-<<<<<<< HEAD
 Blue	Okwesibhakabhaka
 Tab color	Umbala wethebhu
 Move to group	Hambisa eqenjini
@@ -376,9 +375,7 @@ Close tab	Vala ithebhu
 Commands	Imiyalo
 Output	Okukhiphayo
 Go to side panel	Iya kuphaneli eseceleni
-=======
 No room for another pane here	Ayikho indawo yelinye iphaneli lapha
->>>>>>> origin/main
 Keep running	Aziqhubeke zisebenza
 Stop	Misa
 Cancel	Khansela

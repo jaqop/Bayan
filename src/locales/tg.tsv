@@ -364,7 +364,6 @@ Changes	Тағйирот
 Not a Git repository	Ин анбори Git нест
 Git was not found	Git ёфт нашуд
 No changes	Тағйирот нест
-<<<<<<< HEAD
 Blue	Кабуд
 Tab color	Ранги варақа
 Move to group	Кӯчонидан ба гурӯҳ
@@ -376,9 +375,7 @@ Close tab	Пӯшидани варақа
 Commands	Фармонҳо
 Output	Хуруҷ
 Go to side panel	Гузаштан ба панели паҳлуӣ
-=======
 No room for another pane here	Дар ин ҷо барои панели дигар ҷой нест
->>>>>>> origin/main
 Keep running	Кор кардан гирад
 Stop	Қатъ кардан
 Cancel	Бекор кардан

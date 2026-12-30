@@ -364,7 +364,6 @@ Changes	Pakeitimai
 Not a Git repository	Tai ne „Git“ saugykla
 Git was not found	„Git“ nerasta
 No changes	Pakeitimų nėra
-<<<<<<< HEAD
 Blue	Mėlyna
 Tab color	Skirtuko spalva
 Move to group	Perkelti į grupę
@@ -376,9 +375,7 @@ Close tab	Uždaryti skirtuką
 Commands	Komandos
 Output	Išvestis
 Go to side panel	Eiti į šoninį skydelį
-=======
 No room for another pane here	Čia nėra vietos dar vienam polangiui
->>>>>>> origin/main
 Keep running	Palikti veikti
 Stop	Sustabdyti
 Cancel	Atšaukti

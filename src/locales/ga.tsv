@@ -364,7 +364,6 @@ Changes	Athruithe
 Not a Git repository	Ní stór Git é seo
 Git was not found	Níor aimsíodh Git
 No changes	Gan athruithe
-<<<<<<< HEAD
 Blue	Gorm
 Tab color	Dath an chluaisín
 Move to group	Bog go grúpa
@@ -376,9 +375,7 @@ Close tab	Dún an cluaisín
 Commands	Orduithe
 Output	Aschur
 Go to side panel	Téigh go dtí an painéal taoibh
-=======
 No room for another pane here	Níl spás do phána eile anseo
->>>>>>> origin/main
 Keep running	Coinnigh ag rith
 Stop	Stop
 Cancel	Cealaigh

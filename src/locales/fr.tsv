@@ -364,7 +364,6 @@ Changes	Modifications
 Not a Git repository	Pas un dépôt Git
 Git was not found	Git est introuvable
 No changes	Aucune modification
-<<<<<<< HEAD
 Blue	Bleu
 Tab color	Couleur de l'onglet
 Move to group	Déplacer vers un groupe
@@ -376,9 +375,7 @@ Close tab	Fermer l'onglet
 Commands	Commandes
 Output	Sortie
 Go to side panel	Aller au panneau latéral
-=======
 No room for another pane here	Pas de place pour un autre volet ici
->>>>>>> origin/main
 Keep running	Laisser tourner
 Stop	Arrêter
 Cancel	Annuler

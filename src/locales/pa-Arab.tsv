@@ -364,7 +364,6 @@ Changes	تبدیلیاں
 Not a Git repository	ایہ Git ریپوزٹری نہیں
 Git was not found	Git نہیں لبھیا
 No changes	کوئی تبدیلی نہیں
-<<<<<<< HEAD
 Blue	نیلا
 Tab color	ٹیب دا رنگ
 Move to group	گروپ وچ لے جاؤ
@@ -376,9 +375,7 @@ Close tab	ٹیب بند کرو
 Commands	کمانڈاں
 Output	آؤٹ پٹ
 Go to side panel	پاسے والے پینل تے جاؤ
-=======
 No room for another pane here	ایتھے ہور پین لئی تھاں نہیں
->>>>>>> origin/main
 Keep running	چلدے رہن
 Stop	روکو
 Cancel	منسوخ کرو

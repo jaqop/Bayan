@@ -364,7 +364,6 @@ Changes	ପରିବର୍ତ୍ତନଗୁଡ଼ିକ
 Not a Git repository	ଏହା Git ରିପୋଜିଟୋରୀ ନୁହେଁ
 Git was not found	Git ମିଳିଲା ନାହିଁ
 No changes	କୌଣସି ପରିବର୍ତ୍ତନ ନାହିଁ
-<<<<<<< HEAD
 Blue	ନୀଳ
 Tab color	ଟାବ୍‌ର ରଙ୍ଗ
 Move to group	ଗୋଷ୍ଠୀକୁ ନିଅନ୍ତୁ
@@ -376,9 +375,7 @@ Close tab	ଟାବ୍ ବନ୍ଦ କରନ୍ତୁ
 Commands	କମାଣ୍ଡ
 Output	ଆଉଟପୁଟ୍
 Go to side panel	ପାର୍ଶ୍ୱ ପ୍ୟାନେଲକୁ ଯାଆନ୍ତୁ
-=======
 No room for another pane here	ଏଠାରେ ଆଉ ଏକ ପେନ୍ ପାଇଁ ସ୍ଥାନ ନାହିଁ
->>>>>>> origin/main
 Keep running	ଚାଲୁ ରଖନ୍ତୁ
 Stop	ବନ୍ଦ କରନ୍ତୁ
 Cancel	ବାତିଲ କରନ୍ତୁ

@@ -364,7 +364,6 @@ Changes	Változások
 Not a Git repository	Nem Git-tároló
 Git was not found	A Git nem található
 No changes	Nincs változás
-<<<<<<< HEAD
 Blue	Kék
 Tab color	Lap színe
 Move to group	Áthelyezés csoportba
@@ -376,9 +375,7 @@ Close tab	Lap bezárása
 Commands	Parancsok
 Output	Kimenet
 Go to side panel	Ugrás az oldalsó panelre
-=======
 No room for another pane here	Itt nem fér el több panel
->>>>>>> origin/main
 Keep running	Fusson tovább
 Stop	Leállítás
 Cancel	Mégse

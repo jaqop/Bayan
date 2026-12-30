@@ -364,7 +364,6 @@ Changes	Ndryshimet
 Not a Git repository	Nuk është depo Git
 Git was not found	Git nuk u gjet
 No changes	Asnjë ndryshim
-<<<<<<< HEAD
 Blue	Blu
 Tab color	Ngjyra e skedës
 Move to group	Zhvendos te grupi
@@ -376,9 +375,7 @@ Close tab	Mbyll skedën
 Commands	Komandat
 Output	Dalja
 Go to side panel	Shko te paneli anësor
-=======
 No room for another pane here	Këtu nuk ka vend për një panel tjetër
->>>>>>> origin/main
 Keep running	Lëri të punojnë
 Stop	Ndalo
 Cancel	Anulo

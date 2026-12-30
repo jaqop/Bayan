@@ -364,7 +364,6 @@ Changes	পরিবর্তন
 Not a Git repository	এটি Git রিপোজিটরি নয়
 Git was not found	Git পাওয়া যায়নি
 No changes	কোনো পরিবর্তন নেই
-<<<<<<< HEAD
 Blue	নীল
 Tab color	ট্যাবের রং
 Move to group	গ্রুপে সরান
@@ -376,9 +375,7 @@ Close tab	ট্যাব বন্ধ করুন
 Commands	কমান্ড
 Output	আউটপুট
 Go to side panel	পাশের প্যানেলে যান
-=======
 No room for another pane here	এখানে আরেকটি প্যানের জায়গা নেই
->>>>>>> origin/main
 Keep running	চলতে দিন
 Stop	থামান
 Cancel	বাতিল

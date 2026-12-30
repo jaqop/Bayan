@@ -364,7 +364,6 @@ Changes	ለውጥታት
 Not a Git repository	መኽዘን Git ኣይኮነን
 Git was not found	Git ኣይተረኽበን
 No changes	ለውጢ የለን
-<<<<<<< HEAD
 Blue	ሰማያዊ
 Tab color	ሕብሪ ታብ
 Move to group	ናብ ጉጅለ ኣግዕዝ
@@ -376,9 +375,7 @@ Close tab	ታብ ዕጾ
 Commands	ትእዛዛት
 Output	ውጽኢት
 Go to side panel	ናብ ጎናዊ ፓነል ኪድ
-=======
 No room for another pane here	ኣብዚ ንኻልእ ክፍሊ ቦታ የለን
->>>>>>> origin/main
 Keep running	ክሰርሑ ግደፍ
 Stop	ኣቋርጽ
 Cancel	ሰርዝ

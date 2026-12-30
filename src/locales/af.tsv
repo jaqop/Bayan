@@ -364,7 +364,6 @@ Changes	Veranderinge
 Not a Git repository	Nie 'n Git-bewaarplek nie
 Git was not found	Git is nie gevind nie
 No changes	Geen veranderinge nie
-<<<<<<< HEAD
 Blue	Blou
 Tab color	Oortjiekleur
 Move to group	Skuif na groep
@@ -376,9 +375,7 @@ Close tab	Sluit oortjie
 Commands	Opdragte
 Output	Uitvoer
 Go to side panel	Gaan na sypaneel
-=======
 No room for another pane here	Geen plek vir nog 'n paneel hier nie
->>>>>>> origin/main
 Keep running	Hou aan loop
 Stop	Stop
 Cancel	Kanselleer

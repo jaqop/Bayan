@@ -364,7 +364,6 @@ Changes	Zmeny
 Not a Git repository	Nie je repozitár Git
 Git was not found	Git sa nenašiel
 No changes	Žiadne zmeny
-<<<<<<< HEAD
 Blue	Modrá
 Tab color	Farba karty
 Move to group	Presunúť do skupiny
@@ -376,9 +375,7 @@ Close tab	Zavrieť kartu
 Commands	Príkazy
 Output	Výstup
 Go to side panel	Prejsť na bočný panel
-=======
 No room for another pane here	Ďalší panel sa sem nezmestí
->>>>>>> origin/main
 Keep running	Nechať bežať
 Stop	Ukončiť
 Cancel	Zrušiť

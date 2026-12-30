@@ -364,7 +364,6 @@ Changes	Endringar
 Not a Git repository	Ikkje eit Git-depot
 Git was not found	Fann ikkje Git
 No changes	Ingen endringar
-<<<<<<< HEAD
 Blue	Blå
 Tab color	Fanefarge
 Move to group	Flytt til gruppe
@@ -376,9 +375,7 @@ Close tab	Lukk fane
 Commands	Kommandoar
 Output	Utdata
 Go to side panel	Gå til sidepanelet
-=======
 No room for another pane here	Det er ikkje plass til ei rute til her
->>>>>>> origin/main
 Keep running	La køyre vidare
 Stop	Stopp
 Cancel	Avbryt

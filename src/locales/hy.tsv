@@ -364,7 +364,6 @@ Changes	Փոփոխություններ
 Not a Git repository	Git պահոց չէ
 Git was not found	Git-ը չի գտնվել
 No changes	Փոփոխություններ չկան
-<<<<<<< HEAD
 Blue	Կապույտ
 Tab color	Ներդիրի գույնը
 Move to group	Տեղափոխել խումբ
@@ -376,9 +375,7 @@ Close tab	Փակել ներդիրը
 Commands	Հրամաններ
 Output	Ելք
 Go to side panel	Անցնել կողային վահանակ
-=======
 No room for another pane here	Այստեղ տեղ չկա ևս մեկ վահանակի համար
->>>>>>> origin/main
 Keep running	Թողնել
 Stop	Կանգնեցնել
 Cancel	Չեղարկել
