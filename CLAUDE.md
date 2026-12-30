@@ -89,6 +89,9 @@ Measure before optimizing, in release builds:
   bytes once the scrollback is full and after as much again.
   `measure_reader_stages` times each pass `process_chunk` makes over a read on
   its own, so a slow one shows up by name.
+- **Building a frame**, headless: `measure_frame_building`, run the same way,
+  prints the time to copy the grid and to build its quads for a full screen of
+  Latin, coloured and Arabic text with one letter changing per frame.
 - **Key-to-frame latency**, live: `cargo build --release --features dev-hooks`,
   then `scripts\measure-latency.ps1 -Exe <that exe>`. It types through
   SendInput (only while Bayan has the foreground) and summarises the
