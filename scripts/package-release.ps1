@@ -24,7 +24,8 @@ if ((Test-Path -LiteralPath $dir) -or (Test-Path -LiteralPath $zip)) {
 if (-not (Test-Path -LiteralPath $BinaryPath -PathType Leaf)) { throw 'Release binary missing' }
 New-Item -ItemType Directory -Path $dir -Force | Out-Null
 Copy-Item -LiteralPath $BinaryPath -Destination (Join-Path $dir 'bayan.exe')
-foreach ($file in @('LICENSE','NOTICE','README.md','fonts/OFL.txt','fonts/OFL-KawkabMono.txt')) {
+foreach ($file in @('LICENSE','NOTICE','README.md','fonts/OFL.txt','fonts/OFL-KawkabMono.txt',
+    'fonts/OFL-NotoColorEmoji.txt','fonts/LICENSE-SymbolsNerdFont.txt')) {
     Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $dir
 }
 # Downloads the pinned pair and verifies both hashes and Microsoft signatures.
@@ -42,7 +43,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $required = @('bayan.exe','conpty.dll','OpenConsole.exe','ConPTY-LICENSE.txt',
-        'LICENSE','NOTICE','README.md','OFL.txt','OFL-KawkabMono.txt','build-identity.json')
+        'LICENSE','NOTICE','README.md','OFL.txt','OFL-KawkabMono.txt',
+        'OFL-NotoColorEmoji.txt','LICENSE-SymbolsNerdFont.txt','build-identity.json')
     $required = @($required | ForEach-Object { "$name/$_" })
     $present = @($archive.Entries | Where-Object { $_.Name } | ForEach-Object { $_.FullName.Replace('\','/') })
     if ($present.Count -ne $required.Count -or @($required | Where-Object { $_ -notin $present }).Count) {

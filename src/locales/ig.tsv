@@ -227,6 +227,7 @@ Font size	Nha mkpụrụedemede
 Arabic font	Mkpụrụedemede Arabik
 Cursor	Kọsọ
 Cursor blink	Mgbọ kọsọ
+Cursor trail	Akara ụzọ kọsọ
 Scrollback (new tabs)	Akụkọ (taabụ ọhụrụ)
 Padding	Oghere ime
 Window opacity	Ịgba ọchịchịrị windo
@@ -356,3 +357,9 @@ Add to dictionary	Tinye n'akwụkwọ ọkọwa okwu
 Turn English spell check on or off	Gbanwuo ma ọ bụ gbanyụọ nnyocha mkpoputa Bekee
 Faster typing, more memory	Ide ngwa ngwa, ebe nchekwa karịa
 Applies after restart	Ọ na-arụ ọrụ mgbe ịmalitegharịrị
+Side panel	Panelụ akụkụ
+Files	Faịlụ
+Changes	Mgbanwe
+Not a Git repository	Ọ bụghị ebe nchekwa Git
+Git was not found	Ahụghị Git
+No changes	Enweghị mgbanwe

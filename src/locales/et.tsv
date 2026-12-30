@@ -227,6 +227,7 @@ Font size	Fondi suurus
 Arabic font	Araabia font
 Cursor	Kursor
 Cursor blink	Vilkuv kursor
+Cursor trail	Kursori jälg
 Scrollback (new tabs)	Ajalugu (uued kaardid)
 Padding	Sisemine veeris
 Window opacity	Akna katvus
@@ -356,3 +357,9 @@ Add to dictionary	Lisa sõnastikku
 Turn English spell check on or off	Lülita inglise keele õigekirjakontroll sisse või välja
 Faster typing, more memory	Kiirem tippimine, rohkem mälu
 Applies after restart	Rakendub pärast taaskäivitamist
+Side panel	Külgpaneel
+Files	Failid
+Changes	Muudatused
+Not a Git repository	See pole Giti hoidla
+Git was not found	Giti ei leitud
+No changes	Muudatusi pole

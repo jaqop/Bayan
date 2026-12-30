@@ -227,6 +227,7 @@ Font size	Taille de police
 Arabic font	Police arabe
 Cursor	Curseur
 Cursor blink	Clignotement du curseur
+Cursor trail	Traînée du curseur
 Scrollback (new tabs)	Historique (nouveaux onglets)
 Padding	Marges
 Window opacity	Opacité de la fenêtre
@@ -356,3 +357,9 @@ Add to dictionary	Ajouter au dictionnaire
 Turn English spell check on or off	Activer ou désactiver la vérification orthographique de l'anglais
 Faster typing, more memory	Frappe plus rapide, plus de mémoire
 Applies after restart	S'applique après redémarrage
+Side panel	Panneau latéral
+Files	Fichiers
+Changes	Modifications
+Not a Git repository	Pas un dépôt Git
+Git was not found	Git est introuvable
+No changes	Aucune modification

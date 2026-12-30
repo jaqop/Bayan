@@ -227,6 +227,7 @@ Font size	Ubungakanani befonti
 Arabic font	Ifonti yesi-Arabhu
 Cursor	Ikhesa
 Cursor blink	Ukuqhwanyaza kwekhesa
+Cursor trail	Umkhondo wekhesa
 Scrollback (new tabs)	Imbali (iithebhu ezintsha)
 Padding	Isithuba sangaphakathi
 Window opacity	Ukungabonakali kwefestile
@@ -356,3 +357,9 @@ Add to dictionary	Yongeza kwisichazi-magama
 Turn English spell check on or off	Vula okanye uvale uhlolo lopelo lwesiNgesi
 Faster typing, more memory	Ukuchwetheza okukhawulezayo, imemori engakumbi
 Applies after restart	Isebenza emva kokuqalisa kwakhona
+Side panel	Iphaneli esecaleni
+Files	Iifayile
+Changes	Utshintsho
+Not a Git repository	Asiyondawo yokugcina yeGit
+Git was not found	IGit ayifunyanwanga
+No changes	Akukho tshintsho

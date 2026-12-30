@@ -227,6 +227,7 @@ Font size	ఫాంట్ పరిమాణం
 Arabic font	అరబిక్ ఫాంట్
 Cursor	కర్సర్
 Cursor blink	కర్సర్ మినుకు
+Cursor trail	కర్సర్ జాడ
 Scrollback (new tabs)	చరిత్ర (కొత్త ట్యాబ్‌లు)
 Padding	లోపలి అంచు
 Window opacity	విండో అపారదర్శకత
@@ -356,3 +357,9 @@ Add to dictionary	నిఘంటువుకు జోడించు
 Turn English spell check on or off	ఇంగ్లీష్ అక్షరక్రమ తనిఖీని ఆన్ లేదా ఆఫ్ చేయండి
 Faster typing, more memory	వేగవంతమైన టైపింగ్, ఎక్కువ మెమరీ
 Applies after restart	పునఃప్రారంభం తర్వాత వర్తిస్తుంది
+Side panel	పక్క ప్యానెల్
+Files	ఫైళ్లు
+Changes	మార్పులు
+Not a Git repository	ఇది Git రిపోజిటరీ కాదు
+Git was not found	Git కనబడలేదు
+No changes	మార్పులు లేవు

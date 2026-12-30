@@ -227,6 +227,7 @@ Font size	Şriftiň ölçegi
 Arabic font	Arap şrifti
 Cursor	Kursor
 Cursor blink	Kursoryň ýanyp-öçmegi
+Cursor trail	Kursoryň yzy
 Scrollback (new tabs)	Taryh (täze goýmalar)
 Padding	Içki gyra
 Window opacity	Penjiräniň dykyzlygy
@@ -356,3 +357,9 @@ Add to dictionary	Sözlüge goş
 Turn English spell check on or off	Iňlis dilinde ýazuw barlagyny aç ýa-da öçür
 Faster typing, more memory	Has çalt ýazmak, köp ýat
 Applies after restart	Täzeden başladylandan soň ulanylýar
+Side panel	Gapdal panel
+Files	Faýllar
+Changes	Üýtgeşmeler
+Not a Git repository	Git ammary däl
+Git was not found	Git tapylmady
+No changes	Üýtgeşme ýok

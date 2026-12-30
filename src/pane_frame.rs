@@ -66,11 +66,6 @@ pub struct PaneFrame {
     pub cursor: RenderableCursor,
     /// The grid cursor, even while hidden — the screen-reader stamp uses it.
     pub grid_cursor: Point,
-    /// Previous grid cursor and when it moved, for the optional short trail.
-    pub trail_cursor: Option<(Point, std::time::Instant)>,
-    /// False until the first real capture, so startup draws no trail from
-    /// the zero point `PaneFrame::new` starts with.
-    cursor_seen: bool,
     /// The native selection, for visual-range validation.
     pub selection: Option<Selection>,
     /// The resolved range, for draw fallback and the stamp.
@@ -141,8 +136,6 @@ impl PaneFrame {
                 shape: CursorShape::Block,
             },
             grid_cursor: Point::new(Line(0), Column(0)),
-            trail_cursor: None,
-            cursor_seen: false,
             selection: None,
             selection_range: None,
             cells: Vec::new(),
@@ -182,12 +175,7 @@ impl PaneFrame {
         self.alt_screen = term.mode().contains(TermMode::ALT_SCREEN);
         self.vi_mode = term.mode().contains(TermMode::VI);
         self.cursor = content.cursor;
-        let next_cursor = term.grid().cursor.point;
-        if self.cursor_seen && self.grid_cursor != next_cursor {
-            self.trail_cursor = Some((self.grid_cursor, std::time::Instant::now()));
-        }
-        self.grid_cursor = next_cursor;
-        self.cursor_seen = true;
+        self.grid_cursor = term.grid().cursor.point;
         self.selection = term.selection.clone();
         self.selection_range = content.selection;
 

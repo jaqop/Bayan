@@ -227,6 +227,7 @@ Font size	Bogolo jwa fonto
 Arabic font	Fonto ya Searabia
 Cursor	Khesara
 Cursor blink	Go panya ga khesara
+Cursor trail	Motlhala wa khesara
 Scrollback (new tabs)	Hisitori (dithebe tse disha)
 Padding	Sebaka sa ka fa teng
 Window opacity	Bokima jwa fensetere
@@ -356,3 +357,9 @@ Add to dictionary	Tsenya mo thanodising
 Turn English spell check on or off	Tshuba kgotsa o time tlhatlhobo ya mopeleto wa Seesimane
 Faster typing, more memory	Go tlanya ka bonako, memori e ntsi
 Applies after restart	E dira morago ga go simolola gape
+Side panel	Phanele e e fa thoko
+Files	Difaele
+Changes	Diphetogo
+Not a Git repository	Ga se polokelo ya Git
+Git was not found	Git ga e a bonwa
+No changes	Ga go na diphetogo

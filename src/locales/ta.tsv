@@ -227,6 +227,7 @@ Font size	எழுத்துரு அளவு
 Arabic font	அரபு எழுத்துரு
 Cursor	கர்சர்
 Cursor blink	கர்சர் சிமிட்டல்
+Cursor trail	கர்சர் தடம்
 Scrollback (new tabs)	வரலாறு (புதிய தாவல்கள்)
 Padding	உள் ஓரம்
 Window opacity	சாளர ஒளிபுகாமை
@@ -356,3 +357,9 @@ Add to dictionary	அகராதியில் சேர்
 Turn English spell check on or off	ஆங்கில எழுத்துப்பிழை சரிபார்ப்பை இயக்கு அல்லது முடக்கு
 Faster typing, more memory	வேகமான தட்டச்சு, அதிக நினைவகம்
 Applies after restart	மறுதொடக்கத்திற்குப் பிறகு பொருந்தும்
+Side panel	பக்கப் பலகம்
+Files	கோப்புகள்
+Changes	மாற்றங்கள்
+Not a Git repository	இது Git களஞ்சியம் அல்ல
+Git was not found	Git கிடைக்கவில்லை
+No changes	மாற்றங்கள் இல்லை
