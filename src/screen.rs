@@ -147,6 +147,30 @@ fn together(a: &[(u32, u32)], b: &[(u32, u32)]) -> Vec<(u32, u32)> {
     out
 }
 
+/// EXPERIMENT: `BAYAN_PRESENT` = any of `hw`, `blt`, `tear`, joined by `-`.
+#[cfg(windows)]
+#[derive(Clone, Copy)]
+struct Trial {
+    hw: bool,
+    blt: bool,
+    tear: bool,
+}
+
+#[cfg(windows)]
+fn trial() -> Trial {
+    static T: std::sync::OnceLock<Trial> = std::sync::OnceLock::new();
+    *T.get_or_init(|| {
+        let v = crate::dev_hook("BAYAN_PRESENT")
+            .map(|v| v.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        Trial {
+            hw: v.contains("hw"),
+            blt: v.contains("blt"),
+            tear: v.contains("tear"),
+        }
+    })
+}
+
 /// A swapchain on WARP. Nothing is rendered by the device: it only carries
 /// finished pixels to the desktop.
 #[cfg(windows)]
@@ -183,6 +207,7 @@ impl Flip {
             DXGI_USAGE_RENDER_TARGET_OUTPUT,
         };
         let (mut device, mut context) = (None, None);
+        let trial = trial();
         let desc = DXGI_SWAP_CHAIN_DESC1 {
             Width: size.0,
             Height: size.1,
@@ -192,10 +217,15 @@ impl Flip {
                 Quality: 0,
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
-            BufferCount: Self::BUFFERS,
+            BufferCount: if trial.blt { 1 } else { Self::BUFFERS },
             // Sequential, because a buffer has to keep its rows: only the ones
             // that changed are sent.
-            SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
+            SwapEffect: if trial.blt {
+                windows::Win32::Graphics::Dxgi::DXGI_SWAP_EFFECT_SEQUENTIAL
+            } else {
+                DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL
+            },
+            Flags: if trial.tear { 2048 } else { 0 },
             ..Default::default()
         };
         // SAFETY: every pointer is to a local that outlives the call. The
@@ -204,7 +234,11 @@ impl Flip {
         unsafe {
             D3D11CreateDevice(
                 None,
-                D3D_DRIVER_TYPE_WARP,
+                if trial.hw {
+                    windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE
+                } else {
+                    D3D_DRIVER_TYPE_WARP
+                },
                 HMODULE::default(),
                 D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED,
                 None,
@@ -243,7 +277,7 @@ impl Flip {
                 size.0,
                 size.1,
                 DXGI_FORMAT_UNKNOWN,
-                DXGI_SWAP_CHAIN_FLAG(0),
+                DXGI_SWAP_CHAIN_FLAG(if trial().tear { 2048 } else { 0 }),
             )?;
         }
         self.size = size;
@@ -285,7 +319,9 @@ impl Flip {
                     0,
                 );
             }
-            self.chain.Present(0, DXGI_PRESENT(0)).ok()
+            self.chain
+                .Present(0, DXGI_PRESENT(if trial().tear { 512 } else { 0 }))
+                .ok()
         }
     }
 }
