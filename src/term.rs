@@ -4221,6 +4221,11 @@ impl Session {
         self.gate.until()
     }
 
+    /// See [`crate::pace::Gate::hurry`].
+    pub fn look_sooner(&mut self, now: std::time::Instant, every: std::time::Duration) {
+        self.gate.hurry(now, every);
+    }
+
     /// That time has come: is there output to read?
     pub fn look_again(&mut self, now: std::time::Instant, every: std::time::Duration) -> bool {
         self.gate.reopen(&self.wake, now, every)
