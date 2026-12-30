@@ -2413,3 +2413,14 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       a script, as `string.rep` and `table.move` already did.
       **Proven** by tests for cmd's prompt, a proven one and a foreign one,
       idle and busy, and for sorting and joining in Lua.
+
+- [x] **The three big files are split by subject.** `main.rs` had 23,000
+      lines, `render.rs` 18,400 and `term.rs` 10,900; now 7,500, 4,200 and
+      5,100. The methods of the window are now in `src/app/`, one file per subject, those of the
+      painter in `src/render/`, scrolling, copying and searching in
+      `src/term/history.rs`, and the tests in files of their own. Before that,
+      the registry code and the small Win32 helpers became one copy each
+      (`hkcu.rs`, `win32.rs`), and the literals that were written out many
+      times got a constructor. Nothing changes in what the program does.
+      **Proven:** a comparison of every word before and after found none lost,
+      and the same tests run as before.

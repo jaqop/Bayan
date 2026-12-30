@@ -10,12 +10,15 @@ selection and BiDi paths must do.
 
 | File | Role |
 |---|---|
-| `main.rs` | event loop, tabs, panes, settings panel, cockpit, OSC handling; `window_event` only dispatches |
+| `main.rs` | the entry point, the event loop, and the types the window is made of (`App`, `Tab`, `Pane`); `window_event` only dispatches |
+| `app/` | `App`'s methods, one file per subject (tabs, panes, palette, clipboard…); each file's first line says what is in it. A new method goes in the file of its subject, not in `main.rs` |
+| `tests/` | the tests of `main.rs`. Tests of `render.rs` and `term.rs` are in `render/` and `term/` |
 | `chrome.rs` | window chrome hit-testing (edges, caption buttons, tab bar, dividers, drag strip) and the left-press order |
 | `input.rs` | pointer routing: buttons, motion, wheel, drops, and the pointer side of the close guard and palette |
 | `scroll.rs` | smooth scrollback: sub-line pixel offset, wheel easing, and when that offset is cleared |
 | `keyroute.rs` | keyboard routing: which overlay owns a press, then the window chords before `keys.rs` encodes it |
 | `render.rs` | the dual text engine + shaped-run cache (see below) |
+| `render/` | `Renderer`'s methods, one file per subject: `text.rs` shapes and draws a row, `pane.rs` a pane, `bar.rs` the tab bar, `cards.rs` the dialogs |
 | `screen.rs` | what puts frames on screen: the processor through a flip-model swapchain on WARP (GDI if that fails), then the GPU once frames get expensive (`Demand`) |
 | `gpu.rs` | wgpu: one pipeline, one 2048² atlas, one draw call per frame. On a CPU adapter (WARP) it only shows what `paint.rs` drew |
 | `paint.rs` | the same quads painted on the processor, large areas by several threads: how every opaque window starts |
@@ -27,6 +30,7 @@ selection and BiDi paths must do.
 | `status.rs` | OSC 7501 program status (what Claude Code reports): records per pane, the summary the cockpit and the amber dot show, the support reply, which must go out before a DA1 answer and only reaches the program through the bundled console host |
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
+| `term/history.rs` | scrolling, selecting, copying and searching a pane's text |
 | `reader_fuzz.rs` | test-only: made-up output through `process_chunk`. Where a read ends must not change the screen or the replies, and nothing panics. A new scanner on that path gets its sequence in `SEQUENCES`; `BAYAN_FUZZ_SEEDS=<n>` runs longer |
 | `vt_rules.rs` | test-only: what control sequences do to the engine's screen and what it answers, one line per rule. A fix in the vendored engine gets its rule here, because Windows runs it |
 | `fuzz/` | libFuzzer on the vendored engine: long reads against one byte at a time with the history packed. Not in CI; `docs/CONFORMANCE.md` |
@@ -73,7 +77,7 @@ selection and BiDi paths must do.
 | `dialog.rs` | the message window for `--help` and start errors: Windows' task dialog, right to left where the language is, plain message box without it. The newer common controls load only for it (`assets/dialog.manifest`), never at an ordinary start |
 | `cli.rs` | argv: `#45`'s `-d`/`--cwd`, plus profile, `--` command, `--maximized`, `--elevated`, handoff, help, version |
 | `skin.rs` | the interface's colours, worked out from the theme's background, text and palette, or the system's under High Contrast. Chrome takes every colour from `self.skin`, never a literal; measures are in `render.rs`'s `mod pt`, in points |
-| `settings.rs` | the settings card, a child module of `render.rs`: one table of rows (`Row`), pages, control kinds, one layout that drawing and clicks share. A new setting is a `Row` with a label, a page and a control, plus its value and its change in `main.rs` (`setting_value`, `change_setting`) |
+| `settings.rs` | the settings card, a child module of `render.rs`: one table of rows (`Row`), pages, control kinds, one layout that drawing and clicks share. A new setting is a `Row` with a label, a page and a control, plus its value and its change in `app/settings_panel.rs` (`setting_value`, `change_setting`) |
 | `icons.rs` | the interface's icons: a Lucide subset packed into `fonts/BayanIcons.ttf` at private codes |
 | `look.rs` | test-only: paints each scene of the interface through `paint.rs` into a picture, no window needed: `BAYAN_LOOK=<folder> cargo test -- --ignored pictures_of_the_interface` |
 | `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |
