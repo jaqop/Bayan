@@ -196,16 +196,12 @@ mod os {
         CreateMutexW, OpenMutexW, ReleaseMutex, WaitForSingleObject, SYNCHRONIZATION_SYNCHRONIZE,
     };
 
-    fn wide(name: &str) -> Vec<u16> {
-        name.encode_utf16().chain(std::iter::once(0)).collect()
-    }
-
     /// A named mutex, closed when dropped.
     pub struct Mutex(HANDLE);
 
     impl Mutex {
         pub fn new(name: &str) -> Option<Self> {
-            let name = wide(name);
+            let name = crate::win32::wide(name);
             // SAFETY: `name` is zero-terminated and outlives the call; null
             // attributes mean the default security of this user.
             let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
@@ -221,7 +217,7 @@ mod os {
     }
 
     pub fn exists(name: &str) -> bool {
-        let name = wide(name);
+        let name = crate::win32::wide(name);
         // SAFETY: zero-terminated name; the handle is closed at once.
         unsafe {
             let handle = OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, 0, name.as_ptr());

@@ -13832,7 +13832,7 @@ pub(crate) mod cache_tests {
             assert!(paint(&mut r, false, false).contains(&skin.hover));
             r.hover_caption = Some(2);
             assert!(paint(&mut r, false, false).contains(&CLOSE_HOVER));
-            assert!(crate::theme::contrast_ratio((0xff, 0xff, 0xff), CLOSE_HOVER) >= 3.0);
+            assert!(crate::a11y::contrast_ratio((0xff, 0xff, 0xff), CLOSE_HOVER) >= 3.0);
         }
     }
 
@@ -13862,7 +13862,7 @@ pub(crate) mod cache_tests {
                 "spelling wave on the dark page",
             ),
         ] {
-            let ratio = crate::theme::contrast_ratio(ink, ground);
+            let ratio = crate::a11y::contrast_ratio(ink, ground);
             assert!(ratio >= 3.0, "{name} is {ratio}:1, want >= 3");
         }
     }
@@ -13932,7 +13932,7 @@ pub(crate) mod cache_tests {
                 continue;
             }
             checked += 1;
-            let ratio = crate::theme::contrast_ratio(ink, fill.4);
+            let ratio = crate::a11y::contrast_ratio(ink, fill.4);
             if ratio < 4.5 {
                 bad.push(format!("{ink:?} on {:?} is {ratio:.2}:1", fill.4));
             }
@@ -14981,7 +14981,7 @@ pub(crate) mod cache_tests {
                 ..Default::default()
             };
             let r = Renderer::new(1.0, &cfg, 0.0);
-            let ratio = crate::theme::contrast_ratio;
+            let ratio = crate::a11y::contrast_ratio;
             let skin = &r.skin;
             assert!(ratio(skin.accent, skin.frame) >= 3.0, "ON track {theme:?}");
             assert!(
