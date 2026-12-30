@@ -163,25 +163,37 @@ fn path_len(text: &str, start: usize, first: &str) -> usize {
     if let Some(end) = first.find(['<', '>', '|']) {
         return end;
     }
-    if !is_drive(first) {
+    if first.contains("://") {
         return first.len();
     }
     let illegal = |c: char| matches!(c, '<' | '>' | '|' | '"' | '*' | '?' | ':');
-    let reach = 2 + rest[2..].find(illegal).unwrap_or(rest.len() - 2);
+    let drive = if is_drive(first) { 2 } else { 0 };
+    let reach = rest[drive..]
+        .find(illegal)
+        .map_or(rest.len(), |at| drive + at);
     if matches!(before.trim(), "" | "PS") && rest[reach..].starts_with('>') {
         return reach;
     }
+    // In a left-to-right row (`Directory of C:\\...`) the words of a name in a
+    // right-to-left script read as one piece, and cutting between them would
+    // swap them. In a right-to-left row the next word is more likely prose.
+    let ltr = super::auto_paragraph_dir(text.chars()) != super::ParagraphDir::Rtl;
+    let rtl = |c: Option<char>| c.is_some_and(crate::bidi::is_rtl_script);
     let mut end = first.len();
     let (mut at, mut gap) = (0, 0);
     for word in rest.split_inclusive(char::is_whitespace) {
-        let value = trim_end(word);
+        let value = trim_end(&word[..word.len().min(reach.saturating_sub(at))]);
         let next = at + value.len();
         if at > 0 {
-            if next > reach || is_path(value) || gap == 3 {
+            if value.is_empty() || is_path(value) || gap == 3 {
                 break;
             }
             gap += 1;
-            if value.contains('\\') {
+            let same_name = ltr
+                && rtl(value.chars().next())
+                && rest[..end].trim_end().len() == rest[..at].trim_end().len()
+                && rtl(rest[..end].chars().last());
+            if drive > 0 && value.contains('\\') || same_name {
                 (end, gap) = (next, 0);
             }
         }
@@ -430,14 +442,18 @@ mod tests {
             (r#"cat "/home/أحمد/ملف جديد" الآن"#, "/home/أحمد/ملف جديد"),
             (
                 r"C:\Program Files (x86)\ملف مهم",
-                r"C:\Program Files (x86)\ملف",
+                r"C:\Program Files (x86)\ملف مهم",
             ),
+            (r" Directory of C:\bt\מה זה שם", r"C:\bt\מה זה שם"),
+            ("ls /home/أحمد/ملف جديد", "/home/أحمد/ملف جديد"),
             // Prose after a path stays outside it.
             (r"افتح C:\أحمد\ملف.txt ثم الجديد\آخر", r"C:\أحمد\ملف.txt"),
             (r"افتح C:\أحمد الآن > بعدها", r"C:\أحمد"),
             (r"من C:\أحمد إلى D:\سارة", r"C:\أحمد"),
             (r"في C:\أحمد، ثم الجديد\آخر", r"C:\أحمد"),
             (r"C:\שלום", r"C:\שלום"),
+            (r"C:\שלום is here", r"C:\שלום"),
+            ("السعر https://a.b/ج د", "https://a.b/ج"),
         ] {
             let found = super::spans(text);
             let first = found.first().expect(text);
@@ -460,6 +476,10 @@ mod tests {
             (
                 r"C:\צבע ירוק>echo שלום",
                 ["C:", "ירוק", "צבע", "echo", "שלום"],
+            ),
+            (
+                r"Directory of C:\bt\שם חדש>",
+                ["Dir", "C:", "bt", "חדש", "שם"],
             ),
         ] {
             for dir in [ParagraphDir::Ltr, ParagraphDir::Rtl] {

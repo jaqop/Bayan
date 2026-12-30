@@ -248,9 +248,10 @@ pub fn encode_input(input: &EncodeInput<'_>) -> Option<Vec<u8>> {
 }
 
 /// The key's own letter is not a Latin one: Arabic, Hebrew, Cyrillic, Greek.
+/// One key can give two: B on an Arabic layout is لا.
 fn has_no_latin(unmod: &Key) -> bool {
     matches!(unmod, Key::Character(s)
-        if one_char(s).is_some_and(|c| c.is_alphabetic() && c > '\u{24F}'))
+        if s.chars().next().is_some_and(|c| c.is_alphabetic() && c > '\u{24F}'))
 }
 
 /// AltGr text. Windows delivers AltGr as Ctrl+Alt, and winit's `text`
@@ -740,6 +741,7 @@ mod tests {
             ("и", 'b', false, "\u{1b}b"),
             ("נ", 'b', false, "\u{1b}b"),
             ("ب", 'f', false, "\u{1b}f"),
+            ("لا", 'b', false, "\u{1b}b"),
             ("β", 'b', true, "\u{1b}B"),
             // a Latin letter with an accent has a key of its own
             ("é", 'e', false, "\u{1b}é"),
