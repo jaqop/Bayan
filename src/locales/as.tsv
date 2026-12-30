@@ -363,3 +363,12 @@ Changes	সালসলনিসমূহ
 Not a Git repository	এইটো Git ভঁৰাল নহয়
 Git was not found	Git পোৱা নগ'ল
 No changes	কোনো সালসলনি নাই
+Keep running	চলি থাকক
+Stop	বন্ধ কৰক
+Cancel	বাতিল কৰক
+Ask	সোধক
+If kept, they run until you sign out of Windows.	ৰাখিলে, আপুনি Windowsৰ পৰা ছাইন আউট নকৰালৈকে সেইবোৰ চলি থাকিব।
+When the window closes	উইণ্ড' বন্ধ হ'লে
+Open Bayan	Bayan খোলক
+Stop programs and quit	প্ৰ'গ্ৰাম বন্ধ কৰি প্ৰস্থান কৰক
+Your programs are still running. Open Bayan to return to them.	আপোনাৰ প্ৰ'গ্ৰামবোৰ এতিয়াও চলি আছে। সেইবোৰলৈ উভতিবলৈ Bayan খোলক।

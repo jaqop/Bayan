@@ -363,3 +363,12 @@ Changes	Endringar
 Not a Git repository	Ikkje eit Git-depot
 Git was not found	Fann ikkje Git
 No changes	Ingen endringar
+Keep running	La køyre vidare
+Stop	Stopp
+Cancel	Avbryt
+Ask	Spør
+If kept, they run until you sign out of Windows.	Viss dei blir haldne, køyrer dei til du loggar av Windows.
+When the window closes	Når vindauget blir lukka
+Open Bayan	Opne Bayan
+Stop programs and quit	Stopp programma og avslutt
+Your programs are still running. Open Bayan to return to them.	Programma dine køyrer framleis. Opne Bayan for å gå tilbake til dei.

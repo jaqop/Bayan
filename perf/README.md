@@ -250,6 +250,29 @@ next hosted run says which side the time is on.
 Subcommands: `perf-gate latency`, `perf-gate idle` (tools/perf-gate).
 `scripts/measure-latency.ps1` stays the local SendInput tool.
 
+### 2026-12-30: the first keys on a machine are the shell's
+
+From M53 on, key->frame p95 read 12.6, 21.4 and 51 ms in three of 15 jobs, with drawing at 1.0 to 1.5 ms p95. Before it, one job of 42 read above 10. The
+limit is 20. Runs of the builds before (1e7db38) and after (3f26653), per key:
+
+| Runs | p95 before | p95 after |
+|---|---|---|
+| by turns on six machines, 48 each, the machine's first run in "before" | 1.9 to 4.1 ms | 1.3 to 4.7 ms |
+| the first typing after five starts, 16 fresh machines each | 1.7 to 3.8 ms | 1.4 to 3.8 ms |
+| the two runs after that, 32 each | 1.8 to 3.7 ms | 1.1 to 3.9 ms |
+
+Bayan did not get slower. What differs is the first key on a fresh machine,
+which waits for the shell before a byte comes back: 41 to 57 ms before, and 342
+to 969 ms after on 14 of 16, 13 of them with a second key of 7 to 85 ms. The older build
+does the same (243 to 719 ms) when no start has come before it. So the likely
+reason is the startup step: it stops Bayan once the renderer is ready, which M53
+made sooner, and the shell is stopped before it has loaded. p95 of 50 keys
+forgives two slow ones, so a third key late for any reason failed the job.
+
+`perf-gate latency` now types 10 keys in a run it throws away, then measures.
+The baseline and the limit are unchanged. Every key's time is printed, so a slow
+run shows which keys were late.
+
 ### 2026-12-27: a painter for machines with no GPU
 
 The hosted runner has no GPU, so these figures are what `src/paint.rs`

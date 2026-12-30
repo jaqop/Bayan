@@ -363,3 +363,12 @@ Changes	Промени
 Not a Git repository	Не е хранилище на Git
 Git was not found	Git не е намерен
 No changes	Няма промени
+Keep running	Да продължат
+Stop	Спиране
+Cancel	Отказ
+Ask	Питай
+If kept, they run until you sign out of Windows.	Ако ги оставите, работят, докато излезете от Windows.
+When the window closes	При затваряне на прозореца
+Open Bayan	Отваряне на Bayan
+Stop programs and quit	Спиране на програмите и изход
+Your programs are still running. Open Bayan to return to them.	Програмите ви още работят. Отворете Bayan, за да се върнете към тях.

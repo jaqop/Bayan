@@ -44,6 +44,7 @@ selection and BiDi paths must do.
 | `lang.rs` | interface language: the Windows display language unless config.json names one, English when it has no translation. `tr("عربي", "English")` pairs at the point of use, `trf` with `{name}` slots. Every other language is a row in `LOCALES` and `locales/<id>.tsv` keyed by the English text; `every_string_is_translated` fails on a missing one in any of them, so a new string needs all of them. The longest matching locale tag wins (`zh-tw` over `zh`). `rtl()`, `lead_x`/`trail_x` for which edge text starts from. Never give a label a fixed width measured in Arabic or English |
 | `icon.rs` | the app icon's letter: ب for languages in the Arabic script, B for the rest; window, taskbar and tray follow the interface language live. The exe file and pins made from it stay ب |
 | `tooltip.rs` | the one hover-tooltip system: delay and placement, pure and tested |
+| `keep.rs` | programs outlive the window: closing hides it and its process stays; a bare launch finds it by a window property and brings it back. `on_close`, the close card's keys, the tray menu |
 | `keys.rs` | keyboard → VT byte sequences (ported from EasyTer) |
 | `kitty.rs` | kitty keyboard protocol encoder, layout-aware alternate keys |
 | `layout.rs` | a tab's split tree: side-by-side and stacked splits nest in any mix; leaves index the tab's flat pane list. The side-by-side seam widens to hold a scrollbar |
@@ -289,6 +290,14 @@ and the kept command line work in cmd without trusting its bytes.
 
 **An OpenGL texture array needs two layers.** `gpu::array_layers` is why text
 draws on the GL fallback; DX12 keeps the exact count for the memory gate.
+
+**A closed window that kept its programs is the same process, hidden.** Nothing
+is handed over, so do not move shells to `mux.rs` for this. Closing a hidden
+window (`WM_CLOSE`) must end it, or an installer and a task manager cannot; so
+must `WM_ENDSESSION`, which is sent and only the subclass sees. An elevated
+window is never kept. Every path that shows the window goes through
+`reveal_window`, which takes the mark off. `scripts/test-keep.ps1` runs the
+whole cycle on Windows, with a standard token: hosted runners are elevated.
 
 **The GPU is not opened at startup.** A DX12 device costs 160 ms and 150 MB in
 the driver, so an opaque window starts on `screen::Software` and asks for the
