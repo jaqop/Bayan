@@ -354,6 +354,8 @@ All tabs	Tüm sekmeler
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan'a hoş geldiniz. Menü için sağ tıklayın · Tüm komutlar için Ctrl+Shift+P · Ayarlar için ⚙
 Waiting for you	Sizi bekliyor
 Turn command suggestions on or off	Komut önerilerini aç veya kapat
+Turn Tab completion of commands in cmd on or off	cmd'de komutları Tab ile tamamlamayı aç veya kapat
+Show or hide the Git branch in cmd	cmd'de Git dalını göster veya gizle
 Add to dictionary	Sözlüğe ekle
 Turn English spell check on or off	İngilizce yazım denetimini aç veya kapat
 Faster typing, more memory	Daha hızlı yazma, daha çok bellek
@@ -385,3 +387,6 @@ When the window closes	Pencere kapanırken
 Open Bayan	Bayan'ı aç
 Stop programs and quit	Programları durdur ve çık
 Your programs are still running. Open Bayan to return to them.	Programlarınız hâlâ çalışıyor. Onlara dönmek için Bayan'ı açın.
+Log output to a file	Çıktıyı dosyaya kaydet
+Logging to the file stopped	Dosyaya kayıt durdu
+Logging to the file started	Dosyaya kayıt başladı

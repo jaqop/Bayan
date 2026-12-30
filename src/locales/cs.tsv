@@ -354,6 +354,8 @@ All tabs	Všechny karty
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Vítejte v Bayan. Pravým tlačítkem otevřete nabídku · Ctrl+Shift+P všechny příkazy · ⚙ nastavení
 Waiting for you	Čeká na vás
 Turn command suggestions on or off	Zapnout nebo vypnout návrhy příkazů
+Turn Tab completion of commands in cmd on or off	Zapnout nebo vypnout doplňování příkazů klávesou Tab v cmd
+Show or hide the Git branch in cmd	Zobrazit nebo skrýt větev Gitu v cmd
 Add to dictionary	Přidat do slovníku
 Turn English spell check on or off	Zapnout nebo vypnout kontrolu anglického pravopisu
 Faster typing, more memory	Rychlejší psaní, více paměti
@@ -385,3 +387,6 @@ When the window closes	Při zavření okna
 Open Bayan	Otevřít Bayan
 Stop programs and quit	Ukončit programy a zavřít
 Your programs are still running. Open Bayan to return to them.	Vaše programy stále běží. Vrátíte se k nim otevřením Bayanu.
+Log output to a file	Zapisovat výstup do souboru
+Logging to the file stopped	Zápis do souboru se zastavil
+Logging to the file started	Zápis do souboru začal

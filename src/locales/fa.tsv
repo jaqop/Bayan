@@ -354,6 +354,8 @@ All tabs	همهٔ زبانه‌ها
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	به Bayan خوش آمدید. کلیک راست برای منو · Ctrl+Shift+P برای همهٔ فرمان‌ها · ⚙ برای تنظیمات
 Waiting for you	در انتظار شما
 Turn command suggestions on or off	روشن یا خاموش کردن پیشنهاد فرمان‌ها
+Turn Tab completion of commands in cmd on or off	روشن یا خاموش کردن تکمیل فرمان‌ها با Tab در cmd
+Show or hide the Git branch in cmd	نمایش یا پنهان کردن شاخهٔ Git در cmd
 Add to dictionary	افزودن به واژه‌نامه
 Turn English spell check on or off	روشن یا خاموش کردن غلط‌یاب املایی انگلیسی
 Faster typing, more memory	تایپ سریع‌تر، حافظهٔ بیشتر
@@ -385,3 +387,6 @@ When the window closes	هنگام بستن پنجره
 Open Bayan	باز کردن Bayan
 Stop programs and quit	توقف برنامه‌ها و خروج
 Your programs are still running. Open Bayan to return to them.	برنامه‌های شما هنوز اجرا می‌شوند. برای بازگشت به آن‌ها Bayan را باز کنید.
+Log output to a file	ثبت خروجی در فایل
+Logging to the file stopped	ثبت در فایل متوقف شد
+Logging to the file started	ثبت در فایل آغاز شد

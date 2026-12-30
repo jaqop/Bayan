@@ -1589,6 +1589,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       resizes, about 40 pixels differ, as many on the default route. A quiet
       window drew no frame to move to the card with, so the card being ready
       now asks for one: 0.2 to 0.3 s after the start, by itself.
+- [x] **M63** — cmd knows Git: its commands at Tab, its branch at the prompt.
+      **Tab** (`complete.rs`). `git swi` and Tab writes `switch`; `git switch f`
+      and Tab goes on with a branch. One answer is written, several are carried
+      as far as they agree, and then a list opens. For the commands and common
+      options of git, and the commands of cargo, docker, dotnet, gh, npm, pip,
+      pnpm, rustup, scoop and winget. With no answer the key is cmd's own and
+      completes a file name, as before. Off with `"tab_completion": false`.
+      **The branch** stands in faded letters at the far end of the prompt's
+      row, for as long as the row has room. It is drawn, not printed, so it is
+      never copied and the prompt never waits for it. Off with
+      `"git_branch": false`; both are in the command palette too.
+      **Git is never run for either** (`git_refs.rs`), nor is its configuration
+      read: a folder's configuration can name programs for Git to start.
+      `HEAD` and the names of the refs are read as files, on a thread of their
+      own, on local drives only. So the branch says nothing about unsaved
+      changes, and a repository in the reftable format shows none. A branch
+      whose name cmd would run as a command (`a&calc`) is not offered.
+      cmd's prompt now reports its folder, so a new tab opens where cmd stands.
+      Neither works in an administrator window.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The
@@ -1894,6 +1913,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Limits.** SFTP and forwards take keys, not passwords. iTerm2 pictures
       are PNG only. A picture does not push the cursor down (see Inline
       images).
+
+- [x] **Coloured blanks after Arabic text had cracks in them.** On a shaped
+      row the cells past the text got a rounded place and a rounded width, so
+      where a cell is not a whole number of pixels, a one-pixel line of the
+      pane's colour showed between two cells of the same background. Both edges
+      are rounded now, as on the plain grid, and selection there uses the same
+      boxes. Counted on one screen of Arabic with a coloured block, at 150 %:
+      299 broken pixels before, none after. Found by a script that waited for
+      a colour and had one of the cracks under its probe.
 
 ## SSH tabs and the session multiplexer
 

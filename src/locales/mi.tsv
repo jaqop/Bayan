@@ -354,6 +354,8 @@ All tabs	Ngā ripa katoa
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Nau mai ki Bayan. Pāwhiri matau mō te tahua · Ctrl+Shift+P mō ngā whakahau katoa · ⚙ mō ngā tautuhinga
 Waiting for you	E tatari ana ki a koe
 Turn command suggestions on or off	Whakakā, whakaweto rānei i ngā tūtohu tono
+Turn Tab completion of commands in cmd on or off	Whakakā, whakaweto rānei i te whakaoti tono mā te Tab i cmd
+Show or hide the Git branch in cmd	Whakaatu, huna rānei i te peka Git i cmd
 Add to dictionary	Tāpiri ki te papakupu
 Turn English spell check on or off	Whakakā, whakaweto rānei i te arowhai tātaki kupu Ingarihi
 Faster typing, more memory	Pato tere ake, nui ake te pūmahara
@@ -385,3 +387,6 @@ When the window closes	Ina kati te matapihi
 Open Bayan	Huakina a Bayan
 Stop programs and quit	Whakamutua ngā papatono ka puta
 Your programs are still running. Open Bayan to return to them.	Kei te rere tonu ō papatono. Huakina a Bayan kia hoki atu ki a rātou.
+Log output to a file	Tuhia te putanga ki tētahi kōnae
+Logging to the file stopped	Kua mutu te tuhi ki te kōnae
+Logging to the file started	Kua tīmata te tuhi ki te kōnae

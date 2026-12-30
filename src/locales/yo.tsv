@@ -354,6 +354,8 @@ All tabs	Gbogbo táàbù
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Káàbọ̀ sí Bayan. Tẹ ọ̀tún fún àkójọ · Ctrl+Shift+P fún gbogbo àṣẹ · ⚙ fún ètò
 Waiting for you	Ó ń dúró dè ọ́
 Turn command suggestions on or off	Tan tàbí pa àwọn àbá àṣẹ
+Turn Tab completion of commands in cmd on or off	Tan tàbí pa ìparí àṣẹ pẹ̀lú Tab nínú cmd
+Show or hide the Git branch in cmd	Fi ẹ̀ka Git hàn tàbí pamọ́ nínú cmd
 Add to dictionary	Fi kún ìwé atúmọ̀ èdè
 Turn English spell check on or off	Tan tàbí pa àyẹ̀wò àkọtọ́ Gẹ̀ẹ́sì
 Faster typing, more memory	Títẹ̀ yíyára, ìrántí púpọ̀ sí i
@@ -385,3 +387,6 @@ When the window closes	Nígbà tí fèrèsé bá tì
 Open Bayan	Ṣí Bayan
 Stop programs and quit	Dá àwọn ètò dúró kí o sì jáde
 Your programs are still running. Open Bayan to return to them.	Àwọn ètò rẹ ṣì ń ṣiṣẹ́. Ṣí Bayan láti padà sí wọn.
+Log output to a file	Kọ àbájáde sínú fáìlì
+Logging to the file stopped	Kíkọ sínú fáìlì ti dúró
+Logging to the file started	Kíkọ sínú fáìlì ti bẹ̀rẹ̀

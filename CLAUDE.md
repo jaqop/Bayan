@@ -27,6 +27,7 @@ selection and BiDi paths must do.
 | `status.rs` | OSC 7501 program status (what Claude Code reports): records per pane, the summary the cockpit and the amber dot show, the support reply, which must go out before a DA1 answer and only reaches the program through the bundled console host |
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
+| `reader_fuzz.rs` | test-only: made-up output through `process_chunk`. Where a read ends must not change the screen or the replies, and nothing panics. A new scanner on that path gets its sequence in `SEQUENCES`; `BAYAN_FUZZ_SEEDS=<n>` runs longer |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
 | `claude_box.rs` | Claude's input box: its rows, and the direction of the row at the caret, read from where Claude put the caret's blank |
 | `bidi_table.rs` | Claude's table rows, visual → logical over the whole row, borders included. `unicode-bidi` is a dev-dependency only: the tests send rows through the real algorithm and back |
@@ -34,6 +35,7 @@ selection and BiDi paths must do.
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
+| `pane_log.rs` | one pane's output to a file while it runs (Ctrl+Shift+F6, off until asked for): lines are taken as they leave the screen, never from the byte stream, and written outside the terminal lock |
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
 | `link.rs` | hyperlinks: OSC 8 spans, detected URLs and `path:line`, the narrow open policy |
 | `fonts.rs` | the installed-font scan: started before the event loop, indexed in `%LOCALAPPDATA%\Bayan\fonts.cache`; an elevated process never uses the index |
@@ -53,6 +55,8 @@ selection and BiDi paths must do.
 | `localpath.rs` | no-follow walk: is a drive path local in every component, links read but not followed (link probe, new-tab cwd) |
 | `mru.rs` | most-recently-used tab order for Ctrl+Tab, walkable within one group |
 | `suggest.rs` | the rest of a command from earlier ones, faded after the cursor (cmd, bash, PowerShell 5.1), and `history.txt`; `keep` decides what may be written to disk |
+| `complete.rs` | Tab at an idle cmd prompt: word tables for git and other tools, what several answers share, or a list. `None` leaves the key to cmd |
+| `git_refs.rs` | the branch and ref names read from `.git` as plain files on one thread. Never runs git, never reads a git config; a name cmd could run is not offered |
 | `aliases.rs` | one alias list as doskey macros, bash/zsh and PowerShell functions; never in an administrator shell |
 | `portable.rs` | `bayan-data` beside the exe in place of `~/.bayan`, and the Git inside it. Ask `config::bayan_dir()` for a path, never `USERPROFILE` |
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
@@ -197,6 +201,15 @@ cleared on that wakeup too.
 painter's cells only, so the command read off the screen at Enter, copy,
 search and the screen reader never see it. A key that goes out clears it,
 because it was about the text before that key.
+
+**Nothing of a repository runs because a shell stands in it.** The branch at
+cmd's prompt and the names Tab offers come from `git_refs.rs`, which opens
+`HEAD`, `packed-refs` and the `refs` folder behind the same local-path gate as
+a new tab. Do not call `git` there, and do not read `.git/config`: it can name
+programs to start. `SessionMeta::prompt_cwd` comes only from the `cwd=` on the
+B mark of `cmd_setup` and ends at Enter, so the prompt of a PowerShell or an ssh
+started in cmd gets neither the branch nor the Tab. Tab works from the line on
+screen, so it waits until the keys before it are echoed (`echo_due`).
 
 **Claude mode is narrow on purpose.** Claude Code (Ink) applies BiDi itself on
 Windows and emits Arabic in reversed visual order, so `bidi.rs` reverses UAX#9
@@ -521,6 +534,7 @@ key identity or typed text:
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
+| `BAYAN_COMPLETE=1` | with `BAYAN_TYPE`, press Tab once cmd has echoed all of that text |
 | `BAYAN_SPELL=<menu\|n>` | right-click the first misspelled word of the focused pane, or write the first suggestion over `n` of them, as the menu would. Feed the text with `BAYAN_TYPE` or the control API |
 | `BAYAN_POSH=1` | open the oh-my-posh prompt picker at startup |
 | `BAYAN_TOAST=<title\|1>` | fire a sample toast at startup (M19 A/B loops without rebuilding) |

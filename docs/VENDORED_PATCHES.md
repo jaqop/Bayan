@@ -41,6 +41,8 @@ of a scrollback is blank cells. What differs from upstream:
 - `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
 - `term/mod.rs`: `primary_grid` and `primary_grid_mut`, the grid with the
   scrollback whichever screen is shown. Bayan counts evicted lines on it.
+- `event.rs`, `term/mod.rs`: `EventListener::reply` and `Term::reply`, so a reply
+  made outside the parser keeps its place among the parser's own.
 - `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
   its row at once. Wide and combining characters, insert mode, a line drawing
   charset and a row that holds wide cells still go through `input`.
@@ -78,6 +80,9 @@ differs from upstream:
 - `ansi.rs`: `Handler::input_str`, whose default calls `input` for each
   character. `REP` repeats the last character of the run.
 - `lib.rs`: the digits of a CSI sequence are read in one loop.
+- `lib.rs`: when a read ends inside a character, only that character is taken
+  from the next one. Upstream drops a whole character that follows it when
+  another begins before the fourth byte.
 
 # Local portable-pty changes
 

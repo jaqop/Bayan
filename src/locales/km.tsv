@@ -354,6 +354,8 @@ All tabs	ថេបទាំងអស់
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	សូមស្វាគមន៍មកកាន់ Bayan។ ចុចស្ដាំសម្រាប់ម៉ឺនុយ · Ctrl+Shift+P សម្រាប់ពាក្យបញ្ជាទាំងអស់ · ⚙ សម្រាប់ការកំណត់
 Waiting for you	កំពុងរង់ចាំអ្នក
 Turn command suggestions on or off	បើក ឬបិទការណែនាំពាក្យបញ្ជា
+Turn Tab completion of commands in cmd on or off	បើក ឬបិទការបំពេញពាក្យបញ្ជាដោយ Tab ក្នុង cmd
+Show or hide the Git branch in cmd	បង្ហាញ ឬលាក់មែក Git ក្នុង cmd
 Add to dictionary	បន្ថែមទៅវចនានុក្រម
 Turn English spell check on or off	បើក ឬបិទការពិនិត្យអក្ខរាវិរុទ្ធភាសាអង់គ្លេស
 Faster typing, more memory	វាយអក្សរលឿនជាង ប្រើមេម៉ូរីច្រើនជាង
@@ -385,3 +387,6 @@ When the window closes	ពេលបិទបង្អួច
 Open Bayan	បើក Bayan
 Stop programs and quit	បញ្ឈប់កម្មវិធីហើយចេញ
 Your programs are still running. Open Bayan to return to them.	កម្មវិធីរបស់អ្នកនៅតែដំណើរការ។ បើក Bayan ដើម្បីត្រឡប់ទៅវិញ។
+Log output to a file	កត់ត្រាលទ្ធផលទៅក្នុងឯកសារ
+Logging to the file stopped	ការកត់ត្រាទៅក្នុងឯកសារបានឈប់
+Logging to the file started	ការកត់ត្រាទៅក្នុងឯកសារបានចាប់ផ្តើម

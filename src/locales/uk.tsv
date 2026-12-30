@@ -354,6 +354,8 @@ All tabs	Усі вкладки
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Вітаємо в Bayan. Меню — права кнопка миші · Ctrl+Shift+P усі команди · ⚙ налаштування
 Waiting for you	Чекає на вас
 Turn command suggestions on or off	Увімкнути або вимкнути підказки команд
+Turn Tab completion of commands in cmd on or off	Увімкнути або вимкнути доповнення команд клавішею Tab у cmd
+Show or hide the Git branch in cmd	Показати або сховати гілку Git у cmd
 Add to dictionary	Додати до словника
 Turn English spell check on or off	Увімкнути або вимкнути перевірку англійського правопису
 Faster typing, more memory	Швидше введення, більше пам'яті
@@ -385,3 +387,6 @@ When the window closes	Під час закриття вікна
 Open Bayan	Відкрити Bayan
 Stop programs and quit	Зупинити програми та вийти
 Your programs are still running. Open Bayan to return to them.	Ваші програми ще працюють. Відкрийте Bayan, щоб повернутися до них.
+Log output to a file	Записувати вивід у файл
+Logging to the file stopped	Запис у файл зупинено
+Logging to the file started	Запис у файл розпочато

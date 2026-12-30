@@ -354,6 +354,8 @@ All tabs	Barcha varaqlar
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayanga xush kelibsiz. Menyu uchun oʻng tugma · Barcha buyruqlar uchun Ctrl+Shift+P · Sozlamalar uchun ⚙
 Waiting for you	Sizni kutmoqda
 Turn command suggestions on or off	Buyruq takliflarini yoqish yoki oʻchirish
+Turn Tab completion of commands in cmd on or off	cmd da buyruqlarni Tab bilan toʻldirishni yoqish yoki oʻchirish
+Show or hide the Git branch in cmd	cmd da Git shoxini koʻrsatish yoki yashirish
 Add to dictionary	Lugʻatga qoʻshish
 Turn English spell check on or off	Ingliz tili imlosini tekshirishni yoqish yoki oʻchirish
 Faster typing, more memory	Tezroq yozish, koʻproq xotira
@@ -385,3 +387,6 @@ When the window closes	Oyna yopilganda
 Open Bayan	Bayan’ni ochish
 Stop programs and quit	Dasturlarni to‘xtatib chiqish
 Your programs are still running. Open Bayan to return to them.	Dasturlaringiz hali ishlayapti. Ularga qaytish uchun Bayan’ni oching.
+Log output to a file	Chiqishni faylga yozish
+Logging to the file stopped	Faylga yozish toʻxtadi
+Logging to the file started	Faylga yozish boshlandi

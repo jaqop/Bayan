@@ -354,6 +354,8 @@ All tabs	Dithebe tsotlhe
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	O amogetswe mo Bayan. Tobetsa ka fa mojeng go bona menyu · Ctrl+Shift+P ditaelo tsotlhe · ⚙ dithulaganyo
 Waiting for you	E go letile
 Turn command suggestions on or off	Tshuba kgotsa o time ditshitshinyo tsa ditaelo
+Turn Tab completion of commands in cmd on or off	Tshuba kgotsa o time go feleletsa ditaelo ka Tab mo cmd
+Show or hide the Git branch in cmd	Bontsha kgotsa o fitlhe kala ya Git mo cmd
 Add to dictionary	Tsenya mo thanodising
 Turn English spell check on or off	Tshuba kgotsa o time tlhatlhobo ya mopeleto wa Seesimane
 Faster typing, more memory	Go tlanya ka bonako, memori e ntsi
@@ -385,3 +387,6 @@ When the window closes	Fa letlhabaphefo le tswalwa
 Open Bayan	Bula Bayan
 Stop programs and quit	Emisa mananeo o tswe
 Your programs are still running. Open Bayan to return to them.	Mananeo a gago a santse a dira. Bula Bayan go boela kwa go one.
+Log output to a file	Kwala dipoelo mo faeleng
+Logging to the file stopped	Go kwala mo faeleng go emisitse
+Logging to the file started	Go kwala mo faeleng go simolotse

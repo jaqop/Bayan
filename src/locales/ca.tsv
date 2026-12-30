@@ -354,6 +354,8 @@ All tabs	Totes les pestanyes
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Us donem la benvinguda a Bayan. Clic dret per al menú · Ctrl+Shift+P per a totes les ordres · ⚙ per a la configuració
 Waiting for you	T'està esperant
 Turn command suggestions on or off	Activa o desactiva els suggeriments d'ordres
+Turn Tab completion of commands in cmd on or off	Activa o desactiva la compleció d'ordres amb Tab al cmd
+Show or hide the Git branch in cmd	Mostra o amaga la branca de Git al cmd
 Add to dictionary	Afegeix al diccionari
 Turn English spell check on or off	Activa o desactiva la correcció ortogràfica de l'anglès
 Faster typing, more memory	Escriptura més ràpida, més memòria
@@ -385,3 +387,6 @@ When the window closes	En tancar la finestra
 Open Bayan	Obre Bayan
 Stop programs and quit	Atura els programes i surt
 Your programs are still running. Open Bayan to return to them.	Els teus programes encara funcionen. Obre Bayan per tornar-hi.
+Log output to a file	Desa la sortida en un fitxer
+Logging to the file stopped	S'ha aturat el registre al fitxer
+Logging to the file started	Ha començat el registre al fitxer

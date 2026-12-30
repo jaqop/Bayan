@@ -354,6 +354,8 @@ All tabs	Alle faner
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkomen til Bayan. Høgreklikk for menyen · Ctrl+Shift+P for alle kommandoar · ⚙ for innstillingar
 Waiting for you	Ventar på deg
 Turn command suggestions on or off	Slå kommandoforslag på eller av
+Turn Tab completion of commands in cmd on or off	Slå Tab-fullføring av kommandoar i cmd av eller på
+Show or hide the Git branch in cmd	Vis eller gøym Git-greina i cmd
 Add to dictionary	Legg til i ordlista
 Turn English spell check on or off	Slå engelsk stavekontroll på eller av
 Faster typing, more memory	Raskare skriving, meir minne
@@ -385,3 +387,6 @@ When the window closes	Når vindauget blir lukka
 Open Bayan	Opne Bayan
 Stop programs and quit	Stopp programma og avslutt
 Your programs are still running. Open Bayan to return to them.	Programma dine køyrer framleis. Opne Bayan for å gå tilbake til dei.
+Log output to a file	Skriv utdata til ei fil
+Logging to the file stopped	Skrivinga til fila stoppa
+Logging to the file started	Skrivinga til fila har starta

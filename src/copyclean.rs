@@ -21,9 +21,9 @@
 //! when Claude mode is on.
 
 use alacritty_terminal::event::EventListener;
-use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::index::{Column, Line};
-use alacritty_terminal::term::cell::{Flags, LineLength};
+use alacritty_terminal::term::cell::{Cell, Flags, LineLength};
 use alacritty_terminal::term::Term;
 
 /// One selected grid row, top to bottom, in stored cell order.
@@ -149,6 +149,10 @@ fn logical_rows(rows: &[CopyRow], claude: bool) -> Vec<CopyRow> {
         .map(|row| strip_tui_margin(&row.text, row.col).to_string())
         .collect();
     let gutter = uniform_gutter(&bare);
+    restore_rows(rows, bare, gutter)
+}
+
+fn restore_rows(rows: &[CopyRow], bare: Vec<String>, gutter: Option<&'static str>) -> Vec<CopyRow> {
     rows.iter()
         .zip(bare)
         .enumerate()
@@ -346,7 +350,7 @@ pub(crate) fn selection_rows<T: EventListener>(term: &Term<T>) -> Vec<CopyRow> {
         } else {
             last_col
         };
-        let wrapped = !range.is_block && end_col.0 + 1 >= cols && row_wraps(term, line);
+        let wrapped = !range.is_block && end_col.0 + 1 >= cols && row_wraps(term.grid(), line);
         let text = cells_to_string(term, line, start_col, end_col);
         let has_padding = row_has_padding(&text, start_col.0);
         rows.push(CopyRow {
@@ -374,7 +378,7 @@ pub(crate) fn visual_selection_text<T: EventListener>(
             if let (Some(line), Some(row)) = (previous, rows.last_mut()) {
                 let adjacent = point.line.0 == line.0 + 1;
                 let claude_wrap = adjacent && selection.claude_word_wraps.contains(&line);
-                row.wrapped = adjacent && (claude_wrap || row_wraps(term, line));
+                row.wrapped = adjacent && (claude_wrap || row_wraps(term.grid(), line));
                 if claude_wrap {
                     row.text.push(' ');
                 }
@@ -413,35 +417,73 @@ pub(crate) fn visual_selection_text<T: EventListener>(
 /// Full retained history plus the screen, without changing the selection
 /// or viewport. Restore each visual Claude row before joining soft wraps.
 pub(crate) fn history_text<T: EventListener>(term: &Term<T>, claude: bool) -> String {
-    let last = Column(term.columns().saturating_sub(1));
-    let rows: Vec<_> = (-(term.grid().history_size() as i32)..term.screen_lines() as i32)
-        .map(|i| {
-            let line = Line(i);
-            let text = cells_to_string(term, line, Column(0), last);
-            CopyRow {
-                has_padding: row_has_padding(&text, 0),
-                text,
-                wrapped: row_wraps(term, line),
-                col: 0,
-            }
-        })
-        .collect();
+    let first = -(term.grid().history_size() as i32);
+    let rows = grid_rows(term.grid(), first, term.screen_lines() as i32);
     clipboard_text("", &rows, true, claude)
 }
 
-fn row_wraps<T>(term: &Term<T>, line: Line) -> bool {
-    let row = &term.grid()[line];
+/// Rows around a batch that a Claude row is read with: a table row takes its
+/// columns from the nearest border line.
+const AROUND: i32 = 40;
+
+/// Grid lines `first..end` as text, one entry per row, those from
+/// `claude_from` on in logical order. Soft wraps are left to the caller.
+/// Nothing is taken off a box or a table, however few of its rows are asked
+/// for.
+pub(crate) fn rows(
+    grid: &Grid<Cell>,
+    first: i32,
+    end: i32,
+    claude_from: Option<i32>,
+) -> Vec<CopyRow> {
+    let claude_from = claude_from.unwrap_or(i32::MAX);
+    let mut rows = grid_rows(grid, first, end.min(claude_from));
+    let start = first.max(claude_from);
+    if start < end {
+        let from = (start - AROUND)
+            .max(claude_from)
+            .max(-(grid.history_size() as i32));
+        let to = (end + AROUND).min(grid.screen_lines() as i32);
+        let near = grid_rows(grid, from, to);
+        let restored = restore_rows(&near, vec![String::new(); near.len()], None);
+        rows.extend(
+            restored
+                .into_iter()
+                .skip((start - from) as usize)
+                .take((end - start) as usize),
+        );
+    }
+    rows
+}
+
+fn grid_rows(grid: &Grid<Cell>, first: i32, end: i32) -> Vec<CopyRow> {
+    let last = Column(grid.columns().saturating_sub(1));
+    (first..end)
+        .map(|i| {
+            let line = Line(i);
+            let text = grid_text(grid, line, Column(0), last);
+            CopyRow {
+                has_padding: row_has_padding(&text, 0),
+                text,
+                wrapped: row_wraps(grid, line),
+                col: 0,
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn row_wraps(grid: &Grid<Cell>, line: Line) -> bool {
+    let row = &grid[line];
     let len = row.line_length().0;
     len > 0 && row[Column(len - 1)].flags.contains(Flags::WRAPLINE)
 }
 
-pub(crate) fn cells_to_string<T>(
-    term: &Term<T>,
-    line: Line,
-    mut start: Column,
-    end: Column,
-) -> String {
-    let row = &term.grid()[line];
+pub(crate) fn cells_to_string<T>(term: &Term<T>, line: Line, start: Column, end: Column) -> String {
+    grid_text(term.grid(), line, start, end)
+}
+
+fn grid_text(grid: &Grid<Cell>, line: Line, mut start: Column, end: Column) -> String {
+    let row = &grid[line];
     if start.0 > 0 && row[start].flags.contains(Flags::WIDE_CHAR_SPACER) {
         start = Column(start.0 - 1);
     }

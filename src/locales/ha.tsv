@@ -354,6 +354,8 @@ All tabs	Duk shafuka
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Barka da zuwa Bayan. Danna dama don menu · Ctrl+Shift+P don duk umarni · ⚙ don saituna
 Waiting for you	Yana jiran ka
 Turn command suggestions on or off	Kunna ko kashe shawarwarin umarni
+Turn Tab completion of commands in cmd on or off	Kunna ko kashe cika umarni da Tab a cmd
+Show or hide the Git branch in cmd	Nuna ko ɓoye reshen Git a cmd
 Add to dictionary	Ƙara cikin ƙamus
 Turn English spell check on or off	Kunna ko kashe binciken rubutun Turanci
 Faster typing, more memory	Rubutu mafi sauri, ƙarin ƙwaƙwalwa
@@ -385,3 +387,6 @@ When the window closes	Lokacin rufe taga
 Open Bayan	Buɗe Bayan
 Stop programs and quit	Tsayar da shirye-shirye ka fita
 Your programs are still running. Open Bayan to return to them.	Shirye-shiryenka suna aiki har yanzu. Buɗe Bayan don komawa gare su.
+Log output to a file	Rubuta sakamako a fayil
+Logging to the file stopped	Rubutu a fayil ya tsaya
+Logging to the file started	Rubutu a fayil ya fara

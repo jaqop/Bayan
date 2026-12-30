@@ -354,6 +354,8 @@ All tabs	Vsi zavihki
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Dobrodošli v Bayanu. Desni klik za meni · Ctrl+Shift+P za vse ukaze · ⚙ za nastavitve
 Waiting for you	Čaka na vas
 Turn command suggestions on or off	Vklopi ali izklopi predloge ukazov
+Turn Tab completion of commands in cmd on or off	Vklopi ali izklopi dopolnjevanje ukazov s tipko Tab v cmd
+Show or hide the Git branch in cmd	Pokaži ali skrij vejo Git v cmd
 Add to dictionary	Dodaj v slovar
 Turn English spell check on or off	Vklopi ali izklopi preverjanje angleškega črkovanja
 Faster typing, more memory	Hitrejše tipkanje, več pomnilnika
@@ -385,3 +387,6 @@ When the window closes	Ob zapiranju okna
 Open Bayan	Odpri Bayan
 Stop programs and quit	Ustavi programe in končaj
 Your programs are still running. Open Bayan to return to them.	Vaši programi še tečejo. Odprite Bayan, da se vrnete k njim.
+Log output to a file	Zapisuj izhod v datoteko
+Logging to the file stopped	Zapisovanje v datoteko se je ustavilo
+Logging to the file started	Zapisovanje v datoteko se je začelo

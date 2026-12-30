@@ -354,6 +354,8 @@ All tabs	Semua tab
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Selamat datang ke Bayan. Klik kanan untuk menu · Ctrl+Shift+P untuk semua perintah · ⚙ untuk tetapan
 Waiting for you	Menunggu anda
 Turn command suggestions on or off	Hidupkan atau matikan cadangan perintah
+Turn Tab completion of commands in cmd on or off	Hidupkan atau matikan pelengkapan arahan dengan Tab dalam cmd
+Show or hide the Git branch in cmd	Tunjukkan atau sembunyikan cabang Git dalam cmd
 Add to dictionary	Tambah pada kamus
 Turn English spell check on or off	Hidupkan atau matikan semakan ejaan bahasa Inggeris
 Faster typing, more memory	Menaip lebih pantas, lebih banyak memori
@@ -385,3 +387,6 @@ When the window closes	Apabila tetingkap ditutup
 Open Bayan	Buka Bayan
 Stop programs and quit	Hentikan atur cara dan keluar
 Your programs are still running. Open Bayan to return to them.	Atur cara anda masih berjalan. Buka Bayan untuk kembali kepadanya.
+Log output to a file	Rekod output ke fail
+Logging to the file stopped	Rakaman ke fail telah berhenti
+Logging to the file started	Rakaman ke fail telah bermula

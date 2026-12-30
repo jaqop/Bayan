@@ -354,6 +354,8 @@ All tabs	Gach cluaisín
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Fáilte go Bayan. Deaschliceáil don roghchlár · Ctrl+Shift+P do gach ordú · ⚙ do na socruithe
 Waiting for you	Ag fanacht leat
 Turn command suggestions on or off	Cuir moltaí orduithe ar siúl nó as
+Turn Tab completion of commands in cmd on or off	Cuir comhlánú orduithe le Tab in cmd ar siúl nó as
+Show or hide the Git branch in cmd	Taispeáin nó folaigh an brainse Git in cmd
 Add to dictionary	Cuir leis an bhfoclóir
 Turn English spell check on or off	Cuir seiceáil litrithe an Bhéarla ar siúl nó as
 Faster typing, more memory	Clóscríobh níos tapúla, níos mó cuimhne
@@ -385,3 +387,6 @@ When the window closes	Nuair a dhúntar an fhuinneog
 Open Bayan	Oscail Bayan
 Stop programs and quit	Stop na cláir agus scoir
 Your programs are still running. Open Bayan to return to them.	Tá do chláir fós ag rith. Oscail Bayan chun filleadh orthu.
+Log output to a file	Logáil an t-aschur i gcomhad
+Logging to the file stopped	Stop an logáil sa chomhad
+Logging to the file started	Thosaigh an logáil sa chomhad

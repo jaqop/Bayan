@@ -354,6 +354,8 @@ All tabs	Alle tabbladen
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Welkom bij Bayan. Rechtsklik voor het menu · Ctrl+Shift+P voor alle opdrachten · ⚙ voor instellingen
 Waiting for you	Wacht op u
 Turn command suggestions on or off	Opdrachtsuggesties in- of uitschakelen
+Turn Tab completion of commands in cmd on or off	Aanvullen van opdrachten met Tab in cmd in- of uitschakelen
+Show or hide the Git branch in cmd	De Git-branch in cmd tonen of verbergen
 Add to dictionary	Toevoegen aan woordenboek
 Turn English spell check on or off	Engelse spellingcontrole in- of uitschakelen
 Faster typing, more memory	Sneller typen, meer geheugen
@@ -385,3 +387,6 @@ When the window closes	Bij het sluiten van het venster
 Open Bayan	Bayan openen
 Stop programs and quit	Programma's stoppen en afsluiten
 Your programs are still running. Open Bayan to return to them.	Je programma's draaien nog. Open Bayan om ernaar terug te keren.
+Log output to a file	Uitvoer naar een bestand schrijven
+Logging to the file stopped	Schrijven naar het bestand is gestopt
+Logging to the file started	Schrijven naar het bestand is gestart

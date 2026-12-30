@@ -354,6 +354,8 @@ All tabs	Todos os separadores
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Boas-vindas ao Bayan. Clique direito para o menu · Ctrl+Shift+P para todos os comandos · ⚙ para as definições
 Waiting for you	À sua espera
 Turn command suggestions on or off	Ativar ou desativar as sugestões de comandos
+Turn Tab completion of commands in cmd on or off	Ativar ou desativar a conclusão de comandos com Tab no cmd
+Show or hide the Git branch in cmd	Mostrar ou ocultar o ramo do Git no cmd
 Add to dictionary	Adicionar ao dicionário
 Turn English spell check on or off	Ativar ou desativar a verificação ortográfica de inglês
 Faster typing, more memory	Escrita mais rápida, mais memória
@@ -385,3 +387,6 @@ When the window closes	Ao fechar a janela
 Open Bayan	Abrir o Bayan
 Stop programs and quit	Parar os programas e sair
 Your programs are still running. Open Bayan to return to them.	Os seus programas ainda estão em execução. Abra o Bayan para voltar a eles.
+Log output to a file	Gravar a saída num ficheiro
+Logging to the file stopped	A gravação no ficheiro parou
+Logging to the file started	A gravação no ficheiro começou

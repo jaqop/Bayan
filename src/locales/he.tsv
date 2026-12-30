@@ -354,6 +354,8 @@ All tabs	כל הלשוניות
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ברוכים הבאים אל Bayan. לחיצה ימנית לתפריט · Ctrl+Shift+P לכל הפקודות · ⚙ להגדרות
 Waiting for you	ממתין לך
 Turn command suggestions on or off	הפעלה או כיבוי של הצעות לפקודות
+Turn Tab completion of commands in cmd on or off	הפעלה או כיבוי של השלמת פקודות עם Tab ב-cmd
+Show or hide the Git branch in cmd	הצגה או הסתרה של ענף ה-Git ב-cmd
 Add to dictionary	הוספה למילון
 Turn English spell check on or off	הפעלה או כיבוי של בדיקת האיות באנגלית
 Faster typing, more memory	הקלדה מהירה יותר, יותר זיכרון
@@ -385,3 +387,6 @@ When the window closes	בעת סגירת החלון
 Open Bayan	פתיחת Bayan
 Stop programs and quit	עצירת התוכניות ויציאה
 Your programs are still running. Open Bayan to return to them.	התוכניות שלך עדיין פועלות. כדי לחזור אליהן פותחים את Bayan.
+Log output to a file	רישום הפלט לקובץ
+Logging to the file stopped	הרישום לקובץ נעצר
+Logging to the file started	הרישום לקובץ התחיל
