@@ -227,6 +227,7 @@ Font size	Clómhéid
 Arabic font	Cló Arabach
 Cursor	Cúrsóir
 Cursor blink	Cúrsóir caochta
+Cursor trail	Rian an chúrsóra
 Scrollback (new tabs)	Stair (cluaisíní nua)
 Padding	Imeall istigh
 Window opacity	Teimhneacht na fuinneoige
@@ -356,3 +357,9 @@ Add to dictionary	Cuir leis an bhfoclóir
 Turn English spell check on or off	Cuir seiceáil litrithe an Bhéarla ar siúl nó as
 Faster typing, more memory	Clóscríobh níos tapúla, níos mó cuimhne
 Applies after restart	Cuirtear i bhfeidhm tar éis atosú
+Side panel	Painéal taoibh
+Files	Comhaid
+Changes	Athruithe
+Not a Git repository	Ní stór Git é seo
+Git was not found	Níor aimsíodh Git
+No changes	Gan athruithe

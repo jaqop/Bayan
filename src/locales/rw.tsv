@@ -227,6 +227,7 @@ Font size	Ingano y'inyuguti
 Arabic font	Imyandikire y'Icyarabu
 Cursor	Akerekana
 Cursor blink	Guhumbya kw'akerekana
+Cursor trail	Inzira y'akerekana
 Scrollback (new tabs)	Amateka (udukirizo dushya)
 Padding	Umwanya w'imbere
 Window opacity	Ukutabonerana kw'idirishya
@@ -356,3 +357,9 @@ Add to dictionary	Ongeraho mu nkoranyamagambo
 Turn English spell check on or off	Fungura cyangwa ufunge isuzuma ry'imyandikire y'Icyongereza
 Faster typing, more memory	Kwandika byihuse, ububiko bwinshi
 Applies after restart	Bikurikizwa nyuma yo kongera gutangiza
+Side panel	Umwanya wo ku ruhande
+Files	Amadosiye
+Changes	Impinduka
+Not a Git repository	Si ububiko bwa Git
+Git was not found	Git ntiyabonetse
+No changes	Nta mpinduka

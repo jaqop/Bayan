@@ -227,6 +227,7 @@ Font size	خەت چوڭلۇقى
 Arabic font	ئەرەبچە خەت نۇسخىسى
 Cursor	نۇر بەلگە
 Cursor blink	نۇر بەلگىنىڭ چاقنىشى
+Cursor trail	نۇر بەلگە ئىزى
 Scrollback (new tabs)	تارىخ (يېڭى بەتكۈچلەر)
 Padding	ئىچكى گىرۋەك
 Window opacity	كۆزنەكنىڭ سۈزۈكسىزلىكى
@@ -356,3 +357,9 @@ Add to dictionary	لۇغەتكە قوشۇش
 Turn English spell check on or off	ئىنگلىزچە ئىملا تەكشۈرۈشنى ئېچىش ياكى تاقاش
 Faster typing, more memory	تېخىمۇ تېز كىرگۈزۈش، كۆپرەك ئەسلەك
 Applies after restart	قايتا قوزغاتقاندىن كېيىن كۈچكە ئىگە
+Side panel	يان تاختا
+Files	ھۆججەتلەر
+Changes	ئۆزگىرىشلەر
+Not a Git repository	Git ئامبىرى ئەمەس
+Git was not found	Git تېپىلمىدى
+No changes	ئۆزگىرىش يوق

@@ -227,6 +227,7 @@ Font size	Laki ng font
 Arabic font	Font na Arabe
 Cursor	Cursor
 Cursor blink	Kumukurap na cursor
+Cursor trail	Bakas ng cursor
 Scrollback (new tabs)	History (mga bagong tab)
 Padding	Panloob na margin
 Window opacity	Opacity ng window
@@ -356,3 +357,9 @@ Add to dictionary	Idagdag sa diksiyonaryo
 Turn English spell check on or off	I-on o i-off ang pagsusuri ng ispeling sa Ingles
 Faster typing, more memory	Mas mabilis na pag-type, mas maraming memory
 Applies after restart	Ilalapat pagkatapos mag-restart
+Side panel	Panel sa gilid
+Files	Mga file
+Changes	Mga pagbabago
+Not a Git repository	Hindi ito Git repository
+Git was not found	Hindi nahanap ang Git
+No changes	Walang pagbabago

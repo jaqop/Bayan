@@ -227,6 +227,7 @@ Font size	اندازهٔ قلم
 Arabic font	قلم عربی
 Cursor	مکان‌نما
 Cursor blink	چشمک زدن مکان‌نما
+Cursor trail	ردّ مکان‌نما
 Scrollback (new tabs)	تاریخچه (زبانه‌های جدید)
 Padding	حاشیهٔ داخلی
 Window opacity	کدری پنجره
@@ -356,3 +357,9 @@ Add to dictionary	افزودن به واژه‌نامه
 Turn English spell check on or off	روشن یا خاموش کردن غلط‌یاب املایی انگلیسی
 Faster typing, more memory	تایپ سریع‌تر، حافظهٔ بیشتر
 Applies after restart	پس از راه‌اندازی مجدد اعمال می‌شود
+Side panel	پنل کناری
+Files	فایل‌ها
+Changes	تغییرات
+Not a Git repository	مخزن Git نیست
+Git was not found	Git پیدا نشد
+No changes	بدون تغییر

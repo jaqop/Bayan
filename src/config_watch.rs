@@ -321,6 +321,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.scrollbar,
             &mut overrode,
         ),
+        side_panel: merge_field(
+            &base.side_panel,
+            &live.side_panel,
+            &file.side_panel,
+            &mut overrode,
+        ),
         system_apps_light: merge_field(
             &base.system_apps_light,
             &live.system_apps_light,

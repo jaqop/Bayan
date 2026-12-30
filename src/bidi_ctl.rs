@@ -424,6 +424,10 @@ pub enum StreamItem {
     /// `ESC c`. The bytes themselves are also emitted, so alacritty performs
     /// its own RIS; the caller resets BiDi state after feeding them.
     Ris,
+    /// XTVERSION: a program asks which terminal this is. Not a BiDi control,
+    /// but the VT parser has no name for it, and this filter already holds a
+    /// CSI that two reads cut in half.
+    Version,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -716,6 +720,15 @@ impl StreamFilter {
                 items.push(StreamItem::Bdsm(mode));
                 return;
             }
+        }
+
+        if final_byte == b'q' && inter.is_empty() && matches!(params, b">" | b">0") {
+            self.seal_osc(out);
+            if !out.is_empty() {
+                items.push(StreamItem::Bytes(std::mem::take(out)));
+            }
+            items.push(StreamItem::Version);
+            return;
         }
 
         if final_byte == b'k' && inter == *b" " {
@@ -1331,7 +1344,7 @@ mod tests {
                     match item {
                         StreamItem::Ris => ris_items += 1,
                         StreamItem::Bytes(b) => vte_filt.advance(&mut filt_w, &b),
-                        StreamItem::Bdsm(_) | StreamItem::Scp(_) => {}
+                        StreamItem::Bdsm(_) | StreamItem::Scp(_) | StreamItem::Version => {}
                     }
                 }
             }

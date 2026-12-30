@@ -52,10 +52,12 @@ pub enum Action {
     MoveTabBack,
     MoveTabForward,
     HintJump,
+    SidePanel,
+    PromptStyle,
 }
 
 impl Action {
-    pub const ALL: [Action; 39] = [
+    pub const ALL: [Action; 41] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
@@ -95,6 +97,8 @@ impl Action {
         Action::MoveTabBack,
         Action::MoveTabForward,
         Action::HintJump,
+        Action::SidePanel,
+        Action::PromptStyle,
     ];
 
     /// The config.json key.
@@ -139,6 +143,8 @@ impl Action {
             Action::MoveTabBack => "move-tab-back",
             Action::MoveTabForward => "move-tab-forward",
             Action::HintJump => "hint-jump",
+            Action::SidePanel => "side-panel",
+            Action::PromptStyle => "prompt-style",
         }
     }
 
@@ -211,6 +217,12 @@ impl Action {
                 crate::lang::pick(lang, "نقل التبويب لليمين", "Move tab right")
             }
             Action::HintJump => crate::lang::pick(lang, "قفز إلى رابط", "Hint jump"),
+            Action::SidePanel => crate::lang::pick(lang, "اللوحة الجانبية", "Side panel"),
+            Action::PromptStyle => crate::lang::pick(
+                lang,
+                "شكل الموجِّه — معاينة حيّة",
+                "Prompt style — live preview",
+            ),
         }
     }
 
@@ -313,6 +325,9 @@ impl Action {
             // Q for quick-jump: H is clear-scrollback, and Ctrl+Alt would
             // collide with AltGr on Arabic layouts.
             Action::HintJump => c(true, true, Letter('q')),
+            // The button at the bar's far left does the same.
+            Action::SidePanel => c(true, false, F(8)),
+            Action::PromptStyle => c(true, false, F(10)),
         }
     }
 }

@@ -227,6 +227,7 @@ Font size	Veľkosť písma
 Arabic font	Arabské písmo
 Cursor	Kurzor
 Cursor blink	Blikanie kurzora
+Cursor trail	Stopa kurzora
 Scrollback (new tabs)	História (nové karty)
 Padding	Vnútorný okraj
 Window opacity	Krytie okna
@@ -356,3 +357,9 @@ Add to dictionary	Pridať do slovníka
 Turn English spell check on or off	Zapnúť alebo vypnúť kontrolu anglického pravopisu
 Faster typing, more memory	Rýchlejšie písanie, viac pamäte
 Applies after restart	Použije sa po reštarte
+Side panel	Bočný panel
+Files	Súbory
+Changes	Zmeny
+Not a Git repository	Nie je repozitár Git
+Git was not found	Git sa nenašiel
+No changes	Žiadne zmeny

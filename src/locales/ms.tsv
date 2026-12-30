@@ -227,6 +227,7 @@ Font size	Saiz fon
 Arabic font	Fon Arab
 Cursor	Kursor
 Cursor blink	Kursor berkelip
+Cursor trail	Jejak kursor
 Scrollback (new tabs)	Sejarah (tab baharu)
 Padding	Jidar dalam
 Window opacity	Kelegapan tetingkap
@@ -356,3 +357,9 @@ Add to dictionary	Tambah pada kamus
 Turn English spell check on or off	Hidupkan atau matikan semakan ejaan bahasa Inggeris
 Faster typing, more memory	Menaip lebih pantas, lebih banyak memori
 Applies after restart	Digunakan selepas dimulakan semula
+Side panel	Panel sisi
+Files	Fail
+Changes	Perubahan
+Not a Git repository	Bukan repositori Git
+Git was not found	Git tidak ditemui
+No changes	Tiada perubahan

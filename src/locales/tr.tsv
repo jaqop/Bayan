@@ -227,6 +227,7 @@ Font size	Yazı tipi boyutu
 Arabic font	Arapça yazı tipi
 Cursor	İmleç
 Cursor blink	İmlecin yanıp sönmesi
+Cursor trail	İmleç izi
 Scrollback (new tabs)	Geçmiş (yeni sekmeler)
 Padding	İç boşluk
 Window opacity	Pencere opaklığı
@@ -356,3 +357,9 @@ Add to dictionary	Sözlüğe ekle
 Turn English spell check on or off	İngilizce yazım denetimini aç veya kapat
 Faster typing, more memory	Daha hızlı yazma, daha çok bellek
 Applies after restart	Yeniden başlatınca uygulanır
+Side panel	Yan panel
+Files	Dosyalar
+Changes	Değişiklikler
+Not a Git repository	Git deposu değil
+Git was not found	Git bulunamadı
+No changes	Değişiklik yok

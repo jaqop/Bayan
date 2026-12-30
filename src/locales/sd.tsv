@@ -227,6 +227,7 @@ Font size	فونٽ جي سائيز
 Arabic font	عربي فونٽ
 Cursor	ڪرسر
 Cursor blink	ڪرسر جو ٽمڪڻ
+Cursor trail	ڪرسر جو نشان
 Scrollback (new tabs)	تاريخ (نوان ٽئب)
 Padding	اندريون حاشيو
 Window opacity	ونڊو جي غير شفافيت
@@ -356,3 +357,9 @@ Add to dictionary	لغت ۾ شامل ڪريو
 Turn English spell check on or off	انگريزي املا جي چڪاس کوليو يا بند ڪريو
 Faster typing, more memory	تيز ٽائپنگ، وڌيڪ ميموري
 Applies after restart	ٻيهر شروع ڪرڻ کان پوءِ لاڳو ٿئي ٿو
+Side panel	پاسي وارو پينل
+Files	فائلون
+Changes	تبديليون
+Not a Git repository	هي Git ريپوزٽري ناهي
+Git was not found	Git نه مليو
+No changes	ڪا تبديلي ناهي
