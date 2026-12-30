@@ -281,7 +281,6 @@ Search settings…	Nemi saituna…
 Silent	Shiru
 Sound	Sauti
 Alert	Gargaɗi
-Click to change · Esc closes	Danna don canjawa · Esc yana rufewa
 Search…	Nema…
 Press the new shortcut…	Danna sabon gajeren maɓalli…
 Enter change · Delete default · Esc close	Enter canja · Delete na asali · Esc rufe
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Ba a iya gudanar da rubutun ba
 Open Bayan here	Buɗe Bayan a nan
 More commands…	Ƙarin umarni…
 Open the session file	Buɗe fayil ɗin zama
-More settings	Ƙarin saituna
-Fewer settings	Rage saituna
 All tabs	Duk shafuka
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Barka da zuwa Bayan. Danna dama don menu · Ctrl+Shift+P don duk umarni · ⚙ don saituna
 Waiting for you	Yana jiran ka

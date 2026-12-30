@@ -42,6 +42,13 @@ pub fn visible(tip: &Tip, now: Instant) -> bool {
     now.duration_since(tip.since) >= DELAY
 }
 
+/// The tip came due and no frame was asked for it yet. `asked` is the `since`
+/// of the last tip a frame was asked for. Once per tip: asking on every turn of
+/// the loop makes each frame ask for the next, for as long as the tip shows.
+pub fn wants_frame(tip: &Tip, asked: Option<Instant>, now: Instant) -> bool {
+    visible(tip, now) && asked != Some(tip.since)
+}
+
 /// Something is drawn over what the tip points at, so it must not show. The
 /// tip paints last: left alone, the shell menu's own button named itself on
 /// top of the menu's first rows. The settings panel has tips of its own,
@@ -128,6 +135,18 @@ mod tests {
         assert!(!visible(&tip, t0 + Duration::from_millis(499)));
         assert!(visible(&tip, t0 + DELAY));
         assert!(visible(&tip, t0 + Duration::from_secs(2)));
+    }
+
+    #[test]
+    fn a_showing_tip_asks_for_one_frame() {
+        let t0 = Instant::now();
+        let tip = retarget(None, (0, 0, 10, 10), "x", t0).unwrap();
+        assert!(!wants_frame(&tip, None, t0), "still resting");
+        assert!(wants_frame(&tip, None, t0 + DELAY));
+        assert!(!wants_frame(&tip, Some(t0), t0 + DELAY * 4));
+        let t1 = t0 + DELAY * 4;
+        let next = retarget(Some(tip), (20, 0, 10, 10), "y", t1).unwrap();
+        assert!(wants_frame(&next, Some(t0), t1 + DELAY), "the next tip");
     }
 
     #[test]

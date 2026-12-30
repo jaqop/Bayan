@@ -281,7 +281,6 @@ Search settings…	ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಹುಡು
 Silent	ಮೌನ
 Sound	ಧ್ವನಿ
 Alert	ಎಚ್ಚರಿಕೆ
-Click to change · Esc closes	ಬದಲಿಸಲು ಕ್ಲಿಕ್ ಮಾಡಿ · Esc ಮುಚ್ಚುತ್ತದೆ
 Search…	ಹುಡುಕಿ…
 Press the new shortcut…	ಹೊಸ ಶಾರ್ಟ್‌ಕಟ್ ಒತ್ತಿ…
 Enter change · Delete default · Esc close	Enter ಬದಲಿಸಿ · Delete ಡೀಫಾಲ್ಟ್ · Esc ಮುಚ್ಚಿ
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	ಸ್ಕ್ರಿಪ್ಟ್
 Open Bayan here	Bayan ಇಲ್ಲಿ ತೆರೆಯಿರಿ
 More commands…	ಇನ್ನಷ್ಟು ಆದೇಶಗಳು…
 Open the session file	ಸೆಷನ್ ಫೈಲ್ ತೆರೆಯಿರಿ
-More settings	ಇನ್ನಷ್ಟು ಸೆಟ್ಟಿಂಗ್‌ಗಳು
-Fewer settings	ಕಡಿಮೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳು
 All tabs	ಎಲ್ಲಾ ಟ್ಯಾಬ್‌ಗಳು
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan ಗೆ ಸ್ವಾಗತ. ಮೆನುಗಾಗಿ ಬಲ ಕ್ಲಿಕ್ · ಎಲ್ಲಾ ಆದೇಶಗಳಿಗೆ Ctrl+Shift+P · ಸೆಟ್ಟಿಂಗ್‌ಗಳಿಗೆ ⚙
 Waiting for you	ನಿಮಗಾಗಿ ಕಾಯುತ್ತಿದೆ

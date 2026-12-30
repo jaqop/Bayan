@@ -281,7 +281,6 @@ Search settings…	Bilatu ezarpenetan…
 Silent	Isila
 Sound	Soinua
 Alert	Abisua
-Click to change · Esc closes	Egin klik aldatzeko · Esc itxi
 Search…	Bilatu…
 Press the new shortcut…	Sakatu lasterbide berria…
 Enter change · Delete default · Esc close	Enter aldatu · Delete lehenetsia · Esc itxi
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Ezin izan da scripta exekutatu
 Open Bayan here	Ireki Bayan hemen
 More commands…	Komando gehiago…
 Open the session file	Ireki saioaren fitxategia
-More settings	Ezarpen gehiago
-Fewer settings	Ezarpen gutxiago
 All tabs	Fitxa guztiak
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Ongi etorri Bayanera. Eskuineko klika menurako · Ctrl+Shift+P komando guztietarako · ⚙ ezarpenetarako
 Waiting for you	Zure zain

@@ -61,6 +61,10 @@ selection and BiDi paths must do.
 | `portable.rs` | `bayan-data` beside the exe in place of `~/.bayan`, and the Git inside it. Ask `config::bayan_dir()` for a path, never `USERPROFILE` |
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
 | `cli.rs` | argv: `#45`'s `-d`/`--cwd`, plus profile, `--` command, `--maximized`, `--elevated`, handoff, help, version |
+| `skin.rs` | the interface's colours, worked out from the theme's background, text and palette, or the system's under High Contrast. Chrome takes every colour from `self.skin`, never a literal; measures are in `render.rs`'s `mod pt`, in points |
+| `settings.rs` | the settings card, a child module of `render.rs`: one table of rows (`Row`), pages, control kinds, one layout that drawing and clicks share. A new setting is a `Row` with a label, a page and a control, plus its value and its change in `main.rs` (`setting_value`, `change_setting`) |
+| `icons.rs` | the interface's icons: a Lucide subset packed into `fonts/BayanIcons.ttf` at private codes |
+| `look.rs` | test-only: paints each scene of the interface through `paint.rs` into a picture, no window needed: `BAYAN_LOOK=<folder> cargo test -- --ignored pictures_of_the_interface` |
 | `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
 | `elevate.rs` | `--elevated` → `ShellExecuteW` verb `runas` only; argv is `--elevated` and optional `-p <name>` |
@@ -239,6 +243,12 @@ the same fields as the painter, so both use `TuiSplit`.
 **Arabic-Indic digits are not Arabic letters.** `٠-٩` and Persian `۰-۹` form
 weak LTR runs; ١٧٥ must stay ١٧٥. `is_arabic_letter` excludes them explicitly.
 
+**The terminal's sheet is what the frame leaves, not a quad.** The panes' ground
+is the frame's clear colour, under inline images, so `draw_frame` paints the
+window around the sheet, corners included. A filled sheet would cover images.
+The bar is laid out left to right from its start, and `flip` mirrors it for a
+right-to-left language: compare positions through `flip`, not raw x.
+
 **A font size is pixels at 100%, not points.** The code says points, but
 nothing multiplies by 96/72: Bayan's 16 is Windows Terminal's 12.
 
@@ -264,7 +274,7 @@ it onto a whole line first.
 **Chords resolve by PHYSICAL key.** Ctrl+T must fire when that key's logical
 char is "ف". This is the Arabic-layout guarantee and it extends to user
 rebindings. Note the scar: Ctrl+, for settings lost this fight, which is why
-there is also a clickable gear button. Prefer a click target over a punctuation
+settings is also in the bar's menu button (…). Prefer a click target over a punctuation
 chord for anything new.
 
 **The M18 rustybuzz bypass is retired — do not resurrect it.** M20 moved to

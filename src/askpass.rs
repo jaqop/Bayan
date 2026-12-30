@@ -586,6 +586,22 @@ impl Asks {
     }
 }
 
+/// A card as ssh would raise it, for the pictures of `look.rs`.
+#[cfg(test)]
+pub fn for_a_picture(prompt: &str, typed: &str) -> Asks {
+    let mut asks = Asks::default();
+    asks.begin(1, "me@example.com", None);
+    let (reply, prompt) = (mpsc::channel().0, prompt.to_string());
+    let question = Question {
+        run: 1,
+        prompt,
+        reply,
+    };
+    asks.arrive(question, Instant::now());
+    asks.card_mut().expect("the card is up").entry.push(typed);
+    asks
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -281,7 +281,6 @@ Search settings…	Nyaka dipeakanyo…
 Silent	Setu
 Sound	Modumo
 Alert	Temošo
-Click to change · Esc closes	Kgotla go fetola · Esc e a tswalela
 Search…	Nyaka…
 Press the new shortcut…	Kgotla kgaoletšo ye mpsha…
 Enter change · Delete default · Esc close	Enter fetola · Delete tlwaelo · Esc tswalela
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Sengwalwa ga se sa šoma. Dint
 Open Bayan here	Bula Bayan mo
 More commands…	Ditaelo tše dingwe…
 Open the session file	Bula faele ya lenaneo
-More settings	Dipeakanyo tše ntši
-Fewer settings	Dipeakanyo tše nnyane
 All tabs	Dithepe ka moka
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	O amogetšwe go Bayan. Kgotla ka go ja go bona menyu · Ctrl+Shift+P ditaelo ka moka · ⚙ dipeakanyo
 Waiting for you	E go letile
