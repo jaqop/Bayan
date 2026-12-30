@@ -382,3 +382,6 @@ When the window closes	Meta tingħalaq it-tieqa
 Open Bayan	Iftaħ Bayan
 Stop programs and quit	Waqqaf il-programmi u oħroġ
 Your programs are still running. Open Bayan to return to them.	Il-programmi tiegħek għadhom għaddejjin. Iftaħ Bayan biex terġa' lura għalihom.
+Log output to a file	Irreġistra l-output f'fajl
+Logging to the file stopped	Ir-reġistrazzjoni fil-fajl waqfet
+Logging to the file started	Ir-reġistrazzjoni fil-fajl bdiet

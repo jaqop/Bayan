@@ -382,3 +382,6 @@ When the window closes	Penjire ýapylanda
 Open Bayan	Bayan-y aç
 Stop programs and quit	Programmalary duruz we çyk
 Your programs are still running. Open Bayan to return to them.	Programmalaryňyz entek işleýär. Olara dolanmak üçin Bayan-y açyň.
+Log output to a file	Çykyşy faýla ýaz
+Logging to the file stopped	Faýla ýazmak bes edildi
+Logging to the file started	Faýla ýazmak başlandy

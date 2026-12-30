@@ -382,3 +382,6 @@ When the window closes	വിൻഡോ അടയ്ക്കുമ്പോൾ
 Open Bayan	Bayan തുറക്കുക
 Stop programs and quit	പ്രോഗ്രാമുകൾ നിർത്തി പുറത്തുകടക്കുക
 Your programs are still running. Open Bayan to return to them.	നിങ്ങളുടെ പ്രോഗ്രാമുകൾ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു. അവയിലേക്ക് മടങ്ങാൻ Bayan തുറക്കുക.
+Log output to a file	ഔട്ട്പുട്ട് ഒരു ഫയലിൽ രേഖപ്പെടുത്തുക
+Logging to the file stopped	ഫയലിൽ രേഖപ്പെടുത്തുന്നത് നിലച്ചു
+Logging to the file started	ഫയലിൽ രേഖപ്പെടുത്തുന്നത് തുടങ്ങി

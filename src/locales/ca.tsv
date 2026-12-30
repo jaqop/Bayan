@@ -382,3 +382,6 @@ When the window closes	En tancar la finestra
 Open Bayan	Obre Bayan
 Stop programs and quit	Atura els programes i surt
 Your programs are still running. Open Bayan to return to them.	Els teus programes encara funcionen. Obre Bayan per tornar-hi.
+Log output to a file	Desa la sortida en un fitxer
+Logging to the file stopped	S'ha aturat el registre al fitxer
+Logging to the file started	Ha començat el registre al fitxer

@@ -366,6 +366,7 @@ fn action_icon(a: Action) -> char {
         Action::SearchRegex => icons::REGEX,
         Action::GlobalSearch => icons::SEARCH_ALL,
         Action::ExportHistory | Action::ExportHistoryTimed => icons::EXPORT,
+        Action::LogOutput => icons::FILE,
         Action::Settings => icons::SETTINGS,
         Action::Copy | Action::CopyClean => icons::COPY,
         Action::SelectAll => icons::SELECT,

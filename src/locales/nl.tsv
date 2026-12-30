@@ -382,3 +382,6 @@ When the window closes	Bij het sluiten van het venster
 Open Bayan	Bayan openen
 Stop programs and quit	Programma's stoppen en afsluiten
 Your programs are still running. Open Bayan to return to them.	Je programma's draaien nog. Open Bayan om ernaar terug te keren.
+Log output to a file	Uitvoer naar een bestand schrijven
+Logging to the file stopped	Schrijven naar het bestand is gestopt
+Logging to the file started	Schrijven naar het bestand is gestart

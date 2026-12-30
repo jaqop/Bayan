@@ -382,3 +382,6 @@ When the window closes	መስኮት ክዕጾ ከሎ
 Open Bayan	Bayan ክፈት
 Stop programs and quit	ፕሮግራማት ኣቋሪጽካ ውጻእ
 Your programs are still running. Open Bayan to return to them.	ፕሮግራማትኩም ገና ይሰርሑ ኣለዉ። ናብኦም ንምምላስ Bayan ክፈቱ።
+Log output to a file	ውጽኢት ናብ ፋይል መዝግብ
+Logging to the file stopped	ናብ ፋይል ምምዝጋብ ደው ኢሉ
+Logging to the file started	ናብ ፋይል ምምዝጋብ ጀሚሩ

@@ -82,6 +82,7 @@ mod pace;
 mod pack;
 mod paint;
 mod pane_frame;
+mod pane_log;
 mod passlock;
 mod paste;
 mod persist;
@@ -1011,6 +1012,8 @@ pub enum UserEvent {
     PtyWrite(u64, String),
     /// Input was rejected or the background pipe writer failed.
     PtyWriteFailed(u64, String),
+    /// Pane `id`'s log file could not be written; its logging has stopped.
+    LogFailed(u64, String),
     /// The font system finished loading on its background thread.
     RendererReady(Box<render::Renderer>),
     /// `App::warm_gpu` has its answer: the GPU can take over the window.
@@ -1091,6 +1094,17 @@ pub enum UserEvent {
 struct ConfigNotice {
     text: String,
     until: Option<Instant>,
+}
+
+/// The notice that a pane's logging started goes with the pane.
+fn drop_log_notice(notice: &mut Option<ConfigNotice>, session: &Session) {
+    let Some(path) = session.log_path() else {
+        return;
+    };
+    let path = path.display().to_string();
+    if notice.as_ref().is_some_and(|n| n.text.ends_with(&path)) {
+        *notice = None;
+    }
 }
 
 impl From<accesskit_winit::Event> for UserEvent {
@@ -1352,6 +1366,7 @@ impl Tab {
                 0
             },
         );
+        let label = tab_log_label(label, self.panes.iter().any(|pane| pane.session.logging()));
         tab_pause_label(
             label,
             self.panes.iter().any(|pane| pane.session.output_paused()),
@@ -1429,6 +1444,16 @@ fn zoom_rects(content: render::Rect, panes: usize, focused: usize) -> Vec<render
 /// panes have none.
 fn rect_visible(rect: &render::Rect) -> bool {
     rect.2 > 0 && rect.3 > 0
+}
+
+/// `● ` while a pane's output is being written to a file: output can hold
+/// secrets, so this may not go unseen.
+fn tab_log_label(label: String, logging: bool) -> String {
+    if logging {
+        format!("● {label}")
+    } else {
+        label
+    }
 }
 
 fn tab_pause_label(label: String, paused: bool) -> String {
@@ -6604,6 +6629,7 @@ impl App {
             }
             ExportHistory => self.export_scrollback(false),
             ExportHistoryTimed => self.export_scrollback(true),
+            LogOutput => self.toggle_log(),
             Copy => {
                 self.copy_selection(false);
             }
@@ -10082,6 +10108,7 @@ impl App {
         let removed: Vec<u64> = t.panes.iter().map(|p| p.id).collect();
         dismiss_paste_for(&mut self.pending_paste, &removed);
         for mut pane in t.panes.drain(..) {
+            drop_log_notice(&mut self.config_notice, &pane.session);
             pane.session.kill();
         }
         if self.tabs.is_empty() {
@@ -10124,6 +10151,7 @@ impl App {
         dismiss_paste_for(&mut self.pending_paste, &[removed]);
         let mut pane = t.panes.remove(pi);
         t.layout.remove(pi);
+        drop_log_notice(&mut self.config_notice, &pane.session);
         pane.session.kill();
         if t.panes.is_empty() {
             let gone = self.tabs.remove(ti);
@@ -12625,6 +12653,46 @@ impl App {
         self.request_redraw();
     }
 
+    /// Start or stop writing the focused pane's output to a file.
+    fn toggle_log(&mut self) {
+        // `~/.bayan` belongs to the user, and so could be a link by now
+        if !elevate::may_write_bayan(self.elevated) {
+            self.report_error(
+                tr("نافذة مسؤول", "Administrator window"),
+                tr("توقف التسجيل في الملف", "Logging to the file stopped"),
+            );
+            return;
+        }
+        let Some(session) = self.session() else {
+            return;
+        };
+        let result = if session.logging() {
+            session.stop_log().map(|path| {
+                path.map(|path| format!("{}: {}", tr("حُفظ السجل", "History saved"), path.display()))
+            })
+        } else {
+            session
+                .start_log(&config::bayan_dir().join("logs"))
+                .map(|path| {
+                    let started = tr("بدأ التسجيل في الملف", "Logging to the file started");
+                    Some(format!("● {started}: {}", path.display()))
+                })
+        };
+        match result {
+            Ok(text) => {
+                self.config_notice = text.map(|text| ConfigNotice {
+                    text,
+                    until: Some(Instant::now() + std::time::Duration::from_secs(8)),
+                })
+            }
+            Err(error) => self.report_error(
+                tr("توقف التسجيل في الملف", "Logging to the file stopped"),
+                &error.to_string(),
+            ),
+        }
+        self.request_redraw();
+    }
+
     fn export_scrollback(&mut self, with_times: bool) {
         use std::io::Write;
         let claude = self.claude_active();
@@ -13219,6 +13287,7 @@ impl App {
         };
         self.abandon_mouse();
         let mut old = std::mem::replace(&mut self.tabs[ti].panes[pi], new);
+        drop_log_notice(&mut self.config_notice, &old.session);
         old.session.kill();
         self.relayout_active();
         self.sync_focus(None);
@@ -14071,7 +14140,7 @@ impl App {
                     focused.map(|&(x, y, w, h)| (x - room, y - room, w + room * 2, h + room * 2));
                 renderer.draw_dividers(&mut verts, &divider_lines, focused);
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
-                term::set_claude_follow(auto_follow, self.config.bidi_mode());
+                term::set_claude_follow(auto_follow, claude_manual, self.config.bidi_mode());
                 let mut focused_copy = false;
                 for (pi, (pane, rect)) in tab.panes.iter_mut().zip(&rects).enumerate() {
                     if !rect_visible(rect) {
@@ -15071,6 +15140,12 @@ impl ApplicationHandler<UserEvent> for App {
                         self.report_error(tr("تعذر إرسال الإدخال", "Could not send input"), &error);
                     }
                 }
+            }
+            UserEvent::LogFailed(_, error) => {
+                self.report_error(
+                    tr("توقف التسجيل في الملف", "Logging to the file stopped"),
+                    &error,
+                );
             }
             UserEvent::ClipboardLoad(id, kind) => self.request_clipboard_read(id, kind),
             UserEvent::ClipboardSet(id, text) => {
@@ -19025,6 +19100,8 @@ mod m38_tests {
         // the password lock leads: it changes where a secret may go
         assert_eq!(tab_label("Bayan", false, true, 0), "🔒 Bayan");
         assert_eq!(tab_label("Bayan", true, true, 0), "🔒 » Bayan");
+        assert_eq!(tab_log_label("Bayan".into(), false), "Bayan");
+        assert_eq!(tab_log_label("Bayan".into(), true), "● Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), false), "Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), true), "⏸ Bayan");
     }

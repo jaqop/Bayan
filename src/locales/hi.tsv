@@ -382,3 +382,6 @@ When the window closes	विंडो बंद होने पर
 Open Bayan	Bayan खोलें
 Stop programs and quit	प्रोग्राम रोककर बाहर निकलें
 Your programs are still running. Open Bayan to return to them.	आपके प्रोग्राम अब भी चल रहे हैं। उन पर लौटने के लिए Bayan खोलें।
+Log output to a file	आउटपुट को फ़ाइल में लिखें
+Logging to the file stopped	फ़ाइल में लिखना रुक गया
+Logging to the file started	फ़ाइल में लिखना शुरू हुआ

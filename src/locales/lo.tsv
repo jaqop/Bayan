@@ -382,3 +382,6 @@ When the window closes	ເມື່ອປິດໜ້າຕ່າງ
 Open Bayan	ເປີດ Bayan
 Stop programs and quit	ຢຸດໂປຣແກຣມແລ້ວອອກ
 Your programs are still running. Open Bayan to return to them.	ໂປຣແກຣມຂອງທ່ານຍັງເຮັດວຽກຢູ່. ເປີດ Bayan ເພື່ອກັບໄປຫາພວກມັນ.
+Log output to a file	ບັນທຶກຜົນລັບລົງໄຟລ໌
+Logging to the file stopped	ການບັນທຶກລົງໄຟລ໌ຢຸດແລ້ວ
+Logging to the file started	ການບັນທຶກລົງໄຟລ໌ເລີ່ມແລ້ວ

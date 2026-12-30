@@ -382,3 +382,6 @@ When the window closes	Pri zatvorení okna
 Open Bayan	Otvoriť Bayan
 Stop programs and quit	Ukončiť programy a zavrieť
 Your programs are still running. Open Bayan to return to them.	Vaše programy stále bežia. Vrátite sa k nim otvorením Bayanu.
+Log output to a file	Zapisovať výstup do súboru
+Logging to the file stopped	Zápis do súboru sa zastavil
+Logging to the file started	Zápis do súboru sa začal

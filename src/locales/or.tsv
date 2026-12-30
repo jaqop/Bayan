@@ -382,3 +382,6 @@ When the window closes	ୱିଣ୍ଡୋ ବନ୍ଦ ହେବାବେଳେ
 Open Bayan	Bayan ଖୋଲନ୍ତୁ
 Stop programs and quit	ପ୍ରୋଗ୍ରାମ ବନ୍ଦ କରି ବାହାରନ୍ତୁ
 Your programs are still running. Open Bayan to return to them.	ଆପଣଙ୍କ ପ୍ରୋଗ୍ରାମ ଏବେ ବି ଚାଲୁଛି। ସେଗୁଡ଼ିକୁ ଫେରିବାକୁ Bayan ଖୋଲନ୍ତୁ।
+Log output to a file	ଆଉଟପୁଟ୍‌କୁ ଏକ ଫାଇଲ୍‌ରେ ଲେଖନ୍ତୁ
+Logging to the file stopped	ଫାଇଲ୍‌ରେ ଲେଖିବା ବନ୍ଦ ହେଲା
+Logging to the file started	ଫାଇଲ୍‌ରେ ଲେଖିବା ଆରମ୍ଭ ହେଲା

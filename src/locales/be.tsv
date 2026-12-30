@@ -382,3 +382,6 @@ When the window closes	Пры закрыцці акна
 Open Bayan	Адкрыць Bayan
 Stop programs and quit	Спыніць праграмы і выйсці
 Your programs are still running. Open Bayan to return to them.	Вашы праграмы яшчэ працуюць. Адкрыйце Bayan, каб вярнуцца да іх.
+Log output to a file	Запісваць вывад у файл
+Logging to the file stopped	Запіс у файл спыніўся
+Logging to the file started	Запіс у файл пачаўся

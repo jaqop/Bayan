@@ -425,6 +425,8 @@ pub struct SessionMeta {
     /// Wall-clock arrival time of absolute grid lines, for timestamped
     /// history export. Entries older than the scrollback are pruned.
     pub line_times: crate::line_times::LineTimes,
+    /// The file this pane's output is being written to, when the user asked.
+    pub log: Option<crate::pane_log::PaneLog>,
     /// User opted in (`keyboard.kitty_protocol`). Off: the parser is built
     /// with `kitty_keyboard: false`, so its stack is never touched, and a
     /// query is answered `CSI ?0u` by us. ConPTY may swallow the ESC of a
@@ -1368,13 +1370,18 @@ fn trusted_cwd(data: &[u8], running: bool, alt: bool, nonce: &str) -> Option<Str
 static CLAUDE_FOLLOW_OFF: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 const FOLLOW_MANUAL: u8 = 1;
 const FOLLOW_NO_BIDI: u8 = 2;
+/// The manual switch is on: every row is shown restored.
+const FOLLOW_ALL: u8 = 4;
 
 /// The window's side of [`settle_claude`]: Claude mode follows the running
 /// program (not the manual switch), and the configured BiDi mode.
-pub(crate) fn set_claude_follow(auto: bool, mode: crate::bidi_ctl::BidiReorder) {
+pub(crate) fn set_claude_follow(auto: bool, manual: bool, mode: crate::bidi_ctl::BidiReorder) {
     let mut off = 0;
     if !auto {
         off |= FOLLOW_MANUAL;
+        if manual {
+            off |= FOLLOW_ALL;
+        }
     }
     if mode == crate::bidi_ctl::BidiReorder::Off {
         off |= FOLLOW_NO_BIDI;
@@ -1389,6 +1396,21 @@ fn restores_on_its_own(off: u8, pane: Option<crate::bidi_ctl::BidiReorder>) -> b
         None => off & FOLLOW_NO_BIDI != 0,
     };
     off & FOLLOW_MANUAL == 0 && !bidi_off
+}
+
+/// The absolute line from which the pane's log turns rows into logical order:
+/// the rows the window shows restored, and no others.
+fn logged_claude(meta: &SessionMeta) -> Option<u64> {
+    logged_claude_from(CLAUDE_FOLLOW_OFF.load(Ordering::Relaxed), meta)
+}
+
+fn logged_claude_from(off: u8, meta: &SessionMeta) -> Option<u64> {
+    if restores_on_its_own(off, meta.bidi_reorder) {
+        return meta.claude_from_abs;
+    }
+    // the same question with the manual switch left out: is BiDi on?
+    (off & FOLLOW_ALL != 0 && restores_on_its_own(off & !FOLLOW_MANUAL, meta.bidi_reorder))
+        .then_some(0)
 }
 
 /// Claude is about to stop being the running program (an OSC 133 A or D that
@@ -2332,6 +2354,10 @@ fn apply_image_pieces<T: EventListener>(
         }
     }
     record_line_times(t, meta);
+    let claude = logged_claude(meta);
+    if let Some(log) = meta.log.as_mut() {
+        log.collect(t.primary_grid(), meta.evicted, claude);
+    }
     ev
 }
 
@@ -2374,8 +2400,12 @@ fn feed_region<T: EventListener>(
                 feed_counted(parser, t, meta, &bytes[pos..abs_s], replies);
                 meta.images.evict(meta.evicted);
                 apply_grid_op(kind, t, meta);
+                log_before_clear(kind, t, meta);
                 feed_counted(parser, t, meta, &bytes[abs_s..abs_e], replies);
                 meta.images.evict(meta.evicted);
+                if let (GridOp::Ris, Some(log)) = (kind, meta.log.as_mut()) {
+                    log.screen_was_reset(t.primary_grid(), meta.evicted);
+                }
                 pos = abs_e;
             }
             None => {
@@ -2387,11 +2417,26 @@ fn feed_region<T: EventListener>(
     }
 }
 
+#[derive(Clone, Copy)]
 enum GridOp {
     Ed(u16),
     El(u16),
     Alt(bool),
     Ris,
+}
+
+/// What the pane's log has not taken yet goes to it before the program throws
+/// it away: `clear` moves the screen into the scrollback and empties that in
+/// one read.
+fn log_before_clear<T: EventListener>(kind: GridOp, t: &Term<T>, meta: &mut SessionMeta) {
+    let claude = logged_claude(meta);
+    if let Some(log) = meta.log.as_mut() {
+        match kind {
+            GridOp::Ed(3) => log.collect_all(t.primary_grid(), meta.evicted, claude),
+            GridOp::Ris => log.finish(t.primary_grid(), meta.evicted, claude),
+            _ => {}
+        }
+    }
 }
 
 fn apply_grid_op<T: EventListener>(kind: GridOp, t: &Term<T>, meta: &mut SessionMeta) {
@@ -3287,6 +3332,8 @@ pub struct Session {
     /// in the pipe and applies backpressure instead of being dropped or
     /// accumulated in an unbounded Bayan-side queue.
     output_paused: Arc<AtomicBool>,
+    /// `SessionMeta::log` is set. The tab label asks on every frame.
+    logging: Arc<AtomicBool>,
     /// One queued `Wakeup` is enough however many reads it covers: the window
     /// looks at the grid, not at the event. Windows delivers a paint only
     /// once the event queue is empty, so an event per read starved it.
@@ -3634,6 +3681,8 @@ impl Session {
         let parser = Arc::new(Mutex::new(Processor::new()));
         let output_paused = Arc::new(AtomicBool::new(false));
         let reader_paused = Arc::clone(&output_paused);
+        let logging = Arc::new(AtomicBool::new(false));
+        let reader_logging = Arc::clone(&logging);
         let capture_term = Arc::clone(&term);
         let capture_meta = Arc::clone(&meta);
         let error_proxy = proxy.clone();
@@ -3705,7 +3754,16 @@ impl Session {
                     std::thread::park_timeout(std::time::Duration::from_millis(25));
                 }
                 let read_at = std::time::Instant::now();
-                match reader.read(&mut buf) {
+                // One byte can be one line. While the pane is logged, a read
+                // may not bring more lines than the scrollback keeps for the
+                // log to take them from.
+                let logged = reader_logging.load(Ordering::Acquire);
+                let room = if logged {
+                    (scrollback / 2).clamp(256, PTY_READ)
+                } else {
+                    PTY_READ
+                };
+                match reader.read(&mut buf[..room]) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
                         let got_at = std::time::Instant::now();
@@ -3752,7 +3810,14 @@ impl Session {
                                 replies,
                             );
                             let sync = p.sync_timeout().sync_timeout();
+                            let log = m.log.as_ref().map(|log| log.sink.clone());
                             drop((p, m, t));
+                            if let Some(Err(error)) = log.map(|log| log.flush()) {
+                                meta2.lock_or_recover().log = None;
+                                reader_logging.store(false, Ordering::Release);
+                                let _ =
+                                    proxy.send_event(UserEvent::LogFailed(id, error.to_string()));
+                            }
                             crate::prof::reader_read(
                                 n,
                                 got_at - read_at,
@@ -3805,8 +3870,11 @@ impl Session {
                         {
                             break; // the event loop is gone; still reset below
                         }
-                        if let Some(pause) = reads.pause(std::time::Instant::now(), n) {
-                            std::thread::sleep(pause);
+                        // a read that filled its room is not a small one
+                        if n < room {
+                            if let Some(pause) = reads.pause(std::time::Instant::now(), n) {
+                                std::thread::sleep(pause);
+                            }
                         }
                     }
                 }
@@ -3843,6 +3911,7 @@ impl Session {
             integration_dir: integration.disarm(),
             parser,
             output_paused,
+            logging,
             wake,
             gate: Default::default(),
             backlog,
@@ -3896,6 +3965,7 @@ impl Session {
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
             output_paused: Arc::new(AtomicBool::new(false)),
+            logging: Arc::new(AtomicBool::new(false)),
             wake: Default::default(),
             gate: Default::default(),
         };
@@ -4054,6 +4124,43 @@ impl Session {
         let paused = !self.output_paused();
         self.set_output_paused(paused);
         paused
+    }
+
+    pub fn logging(&self) -> bool {
+        self.logging.load(Ordering::Acquire)
+    }
+
+    /// The file this pane is being written to right now.
+    pub fn log_path(&self) -> Option<std::path::PathBuf> {
+        let meta = self.meta.lock_or_recover();
+        meta.log.as_ref().map(|log| log.path.clone())
+    }
+
+    /// Start writing this pane's output to a new file in `dir`.
+    pub fn start_log(&self, dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        let t = self.term.lock();
+        let mut m = self.meta.lock_or_recover();
+        let log = crate::pane_log::PaneLog::start(dir, t.primary_grid(), m.evicted)?;
+        let path = log.path.clone();
+        m.log = Some(log);
+        self.logging.store(true, Ordering::Release);
+        Ok(path)
+    }
+
+    /// Write what is still on the screen and close the file.
+    pub fn stop_log(&self) -> std::io::Result<Option<std::path::PathBuf>> {
+        let log = {
+            let t = self.term.lock();
+            let mut m = self.meta.lock_or_recover();
+            let Some(mut log) = m.log.take() else {
+                return Ok(None);
+            };
+            self.logging.store(false, Ordering::Release);
+            log.finish(t.primary_grid(), m.evicted, logged_claude(&m));
+            log
+        };
+        log.sink.flush()?;
+        Ok(Some(log.path))
     }
 
     /// The last OSC-reported working directory.
@@ -4729,6 +4836,8 @@ impl Session {
     /// A mux pane's hook runs once; detach disarms it first so this does
     /// not kill the server-side process.
     pub fn kill(&mut self) {
+        // the pane is closing: there is nowhere left to report a failure
+        let _ = self.stop_log();
         // A paused reader must be released or it would never observe the
         // child's exit and finish the session thread.
         self.output_paused.store(false, Ordering::Release);
@@ -4809,7 +4918,19 @@ impl Session {
         // SCP stamps and image anchors no longer name the text they were
         // written on. The text-area map is taken after both: a query on the
         // reader already holds the term lock and then that map.
-        self.term.lock().resize(size);
+        {
+            let mut t = self.term.lock();
+            let mut m = self.meta.lock_or_recover();
+            let evicted = m.evicted;
+            let place = m
+                .log
+                .as_ref()
+                .map(|log| log.before_resize(t.primary_grid(), evicted));
+            t.resize(size);
+            if let (Some(log), Some(place)) = (m.log.as_mut(), place) {
+                log.after_resize(t.primary_grid(), evicted, place);
+            }
+        }
         self.backlog.resized();
         if reflow {
             after_resize(&mut self.meta.lock_or_recover());
@@ -7179,6 +7300,19 @@ mod tests {
         assert!(!restores_on_its_own(FOLLOW_NO_BIDI, None));
         assert!(restores_on_its_own(FOLLOW_NO_BIDI, Some(Full)));
         assert!(!restores_on_its_own(FOLLOW_MANUAL, Some(Full)));
+        // the log follows what the window shows, the manual switch included
+        let mut meta = SessionMeta {
+            claude_from_abs: Some(7),
+            ..SessionMeta::default()
+        };
+        let all = FOLLOW_MANUAL | FOLLOW_ALL;
+        assert_eq!(logged_claude_from(0, &meta), Some(7));
+        assert_eq!(logged_claude_from(FOLLOW_NO_BIDI, &meta), None);
+        assert_eq!(logged_claude_from(FOLLOW_MANUAL, &meta), None);
+        assert_eq!(logged_claude_from(all, &meta), Some(0));
+        assert_eq!(logged_claude_from(all | FOLLOW_NO_BIDI, &meta), None);
+        meta.bidi_reorder = Some(Off);
+        assert_eq!(logged_claude_from(all, &meta), None);
     }
 
     /// While a command of our own prompt runs, a mark in its output is not

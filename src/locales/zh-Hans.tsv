@@ -382,3 +382,6 @@ When the window closes	关闭窗口时
 Open Bayan	打开 Bayan
 Stop programs and quit	停止程序并退出
 Your programs are still running. Open Bayan to return to them.	你的程序仍在运行。打开 Bayan 即可返回。
+Log output to a file	将输出记录到文件
+Logging to the file stopped	已停止记录到文件
+Logging to the file started	已开始记录到文件

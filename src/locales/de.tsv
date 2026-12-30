@@ -382,3 +382,6 @@ When the window closes	Beim Schließen des Fensters
 Open Bayan	Bayan öffnen
 Stop programs and quit	Programme beenden und schließen
 Your programs are still running. Open Bayan to return to them.	Ihre Programme laufen noch. Öffnen Sie Bayan, um zu ihnen zurückzukehren.
+Log output to a file	Ausgabe in eine Datei schreiben
+Logging to the file stopped	Schreiben in die Datei wurde beendet
+Logging to the file started	Schreiben in die Datei hat begonnen

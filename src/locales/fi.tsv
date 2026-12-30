@@ -382,3 +382,6 @@ When the window closes	Ikkunaa suljettaessa
 Open Bayan	Avaa Bayan
 Stop programs and quit	Lopeta ohjelmat ja sulje
 Your programs are still running. Open Bayan to return to them.	Ohjelmasi ovat yhä käynnissä. Palaa niihin avaamalla Bayan.
+Log output to a file	Tallenna tuloste tiedostoon
+Logging to the file stopped	Tallennus tiedostoon keskeytyi
+Logging to the file started	Tallennus tiedostoon alkoi
