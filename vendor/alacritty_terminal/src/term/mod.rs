@@ -41,7 +41,10 @@ pub const MIN_COLUMNS: usize = 2;
 pub const MIN_SCREEN_LINES: usize = 1;
 
 /// Max size of the window title stack.
-const TITLE_STACK_MAX_DEPTH: usize = 4096;
+const TITLE_STACK_MAX_DEPTH: usize = 256;
+
+/// Longest window title kept, in bytes. The stack holds a copy of it per level.
+const TITLE_MAX_BYTES: usize = 4096;
 
 /// Default semantic escape characters.
 pub const SEMANTIC_ESCAPE_CHARS: &str = ",│`|:\"' ()[]{}<>\t";
@@ -2626,6 +2629,14 @@ impl<T: EventListener> Handler for Term<T> {
     fn set_title(&mut self, title: Option<String>) {
         trace!("Setting title to '{title:?}'");
 
+        let title = title.map(|mut title| {
+            let mut end = cmp::min(title.len(), TITLE_MAX_BYTES);
+            while !title.is_char_boundary(end) {
+                end -= 1;
+            }
+            title.truncate(end);
+            title
+        });
         self.title.clone_from(&title);
 
         let title_event = match title {

@@ -204,6 +204,21 @@ pub fn run(
         .ok()
 }
 
+/// Does no ignore file of `dir` lead off this machine? Reads the links, never
+/// what they point at.
+fn ignore_files_are_local(dir: &Path) -> bool {
+    [".gitignore", ".ignore"].iter().all(|name| {
+        let file = dir.join(name);
+        let linked = file
+            .symlink_metadata()
+            .is_ok_and(|m| m.file_type().is_symlink());
+        !linked
+            || file
+                .to_str()
+                .is_some_and(|p| crate::localpath::walk_live(p) == crate::localpath::Walk::Local)
+    })
+}
+
 fn walk(o: &Opts, cancel: &AtomicBool, sink: &mut (impl FnMut(Batch) + Send)) {
     // Re-gate the root on the worker: a UNC/SMB path must never reach the
     // walker. accept_local_cwd rejects UNC, device, and non-drive paths.
@@ -248,6 +263,20 @@ fn walk(o: &Opts, cancel: &AtomicBool, sink: &mut (impl FnMut(Batch) + Send)) {
     let mut walker = ignore::WalkBuilder::new(&root);
     // D2: honor ignore files even outside a git repository.
     walker.require_git(false);
+    // `.git/info/exclude` is not read. The crate finds it through a `.git`
+    // that may be a file, and opens whatever path that file names.
+    walker.git_exclude(false);
+    // It opens ignore files through links too, so a link has to end on a
+    // local drive: a folder with another one is passed over, and one at the
+    // top or above it turns ignore files off.
+    if !root.ancestors().all(ignore_files_are_local) {
+        walker.ignore(false).git_ignore(false).parents(false);
+    }
+    walker.filter_entry(|entry| {
+        !entry.file_type().is_some_and(|t| t.is_dir())
+            || entry.depth() == 0
+            || ignore_files_are_local(entry.path())
+    });
     walker.hidden(true);
     walker.follow_links(false);
     walker.max_filesize(Some(MAX_FILESIZE));
@@ -518,6 +547,27 @@ mod tests {
         // SAFETY: `h` came from CreateFileW and is closed exactly once.
         unsafe { CloseHandle(h) };
         assert_ne!(ok, 0, "plant the junction");
+    }
+
+    #[test]
+    fn a_folder_brings_no_ignore_rules_from_outside() {
+        let root = temp_root("outside-rules");
+        let other = temp_root("outside-rules-other");
+        std::fs::create_dir_all(other.join("info")).unwrap();
+        std::fs::write(other.join("commondir"), ".").unwrap();
+        std::fs::write(other.join("info/exclude"), "note.txt\n").unwrap();
+        std::fs::write(root.join("note.txt"), "needle\n").unwrap();
+        std::fs::write(root.join(".git"), format!("gitdir: {}\n", other.display())).unwrap();
+        let o = Opts {
+            root: root.clone(),
+            pattern: "needle".into(),
+            kind: Kind::Literal,
+            max_hits: 50,
+        };
+        let h = hits(&collect(o, Arc::new(AtomicBool::new(false))));
+        assert_eq!(h.len(), 1, "{h:?}");
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&other);
     }
 
     #[cfg(windows)]
