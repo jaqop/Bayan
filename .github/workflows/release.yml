@@ -19,6 +19,7 @@ on:
       - 'resources/ConPTY-LICENSE.txt'
       - 'resources/git.json'
       - 'portable/**'
+      - 'docs/releases/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'LICENSE'
@@ -59,6 +60,9 @@ jobs:
           $version = ($metadata | ConvertFrom-Json).packages[0].version
           if ($env:REF_TYPE -eq 'tag' -and "v$version" -ne $env:REF_NAME) {
             throw 'Tag does not match Cargo.toml version'
+          }
+          if (-not (Test-Path -LiteralPath "docs/releases/v$version.md")) {
+            throw "Release notes missing: docs/releases/v$version.md"
           }
           "version=$version" >> $env:GITHUB_OUTPUT
       # Deliberately no branch-written Rust cache for release packaging.
@@ -101,6 +105,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      # For the release notes in docs/releases.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: bayan-release-windows
@@ -111,4 +119,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Bayan $RELEASE_TAG" --generate-notes dist/*.zip dist/bayan-setup.exe dist/*.sha256
+          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Bayan $RELEASE_TAG" --notes-file "docs/releases/$RELEASE_TAG.md" dist/*.zip dist/bayan-setup.exe dist/*.sha256
