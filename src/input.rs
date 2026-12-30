@@ -273,8 +273,8 @@ impl App {
         if self.pending_close.is_some() && self.close_guard_pointer(event, el) {
             return true;
         }
-        // it lies over the palette the SFTP browser is in
-        if self.ask_visible() {
+        // a card lies over the palette, as in the SFTP browser
+        if self.palette.is_some() && self.card_open() || self.ask_visible() {
             self.card_pointer(event, el);
             return matches!(
                 event,

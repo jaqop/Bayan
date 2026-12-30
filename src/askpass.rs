@@ -106,10 +106,17 @@ pub enum Kind {
 pub fn classify(prompt: &str) -> Kind {
     let shown = |s: &str| crate::link::preview(s.trim(), 200);
     if prompt.starts_with("The authenticity of host ") {
+        // The title names the host. The fingerprint is there to be compared,
+        // so it has a row to itself.
         let lines = prompt.lines().map(str::trim);
         return Kind::NewHost(
             lines
+                .skip(1)
                 .filter(|l| !l.is_empty() && !l.starts_with("Are you sure"))
+                .flat_map(|l| match l.split_once(" key fingerprint is ") {
+                    Some((kind, print)) => vec![kind, print.trim_end_matches('.')],
+                    None => vec![l],
+                })
                 .take(6)
                 .map(shown)
                 .collect(),
@@ -140,7 +147,12 @@ pub fn classify(prompt: &str) -> Kind {
 /// the user named, and that server must not get the other one's password.
 fn asker(prompt: &str) -> Option<String> {
     let who = if let Some(rest) = prompt.strip_prefix("The authenticity of host '") {
-        rest.split_once('\'')?.0
+        let who = rest.split_once('\'')?.0;
+        // "[h]:2200 ([h]:2200)" when the name is an address
+        match who.split_once(" (") {
+            Some((name, address)) if address.trim_end_matches(')') == name => name,
+            _ => who,
+        }
     } else if let Some(rest) = prompt.strip_prefix('(') {
         rest.split_once(") ")?.0
     } else {
@@ -545,7 +557,7 @@ mod tests {
             panic!("not a new host");
         };
         assert_eq!(lines.len(), 3);
-        assert_eq!(lines[1], "ED25519 key fingerprint is SHA256:abc.");
+        assert_eq!(lines[..2], ["ED25519", "SHA256:abc"]);
         assert_eq!(
             classify("Are you sure you want to continue connecting (yes/no)? "),
             Kind::Refuse
@@ -592,6 +604,8 @@ mod tests {
         assert_eq!(who("eve@jump's password: "), "eve@jump");
         assert_eq!(who("(eve@jump) Password for bank: "), "eve@jump");
         assert_eq!(who(NEW_HOST), "h (1.2.3.4)");
+        let same = NEW_HOST.replace("h (1.2.3.4)", "[::1]:22 ([::1]:22)");
+        assert_eq!(who(&same), "[::1]:22");
         assert_eq!(asker("Enter passphrase for key 'C:\\k': "), None);
         let mut asks = Asks::default();
         asks.begin(1, "bank", None);

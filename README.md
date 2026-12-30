@@ -1789,10 +1789,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and Arabic over SSH, forwards both ways, all three picture protocols in
       cmd and over SSH, typing to all panes, JSON and Lua plugins, and both
       exports.
-      **Not proven:** a key login to Windows' own OpenSSH server (the run's
-      account fell back to its password), a server across a real network, and
-      Ctrl+C over telnet: the test server hung up on it, with any client.
-      **Limits.** SFTP and forwards take keys, not passwords. iTerm2 pictures
+      **Not proven:** a server across a real network, and Ctrl+C over telnet: the test server hung up on it, with any client.
+      **Limits.** iTerm2 pictures
       are PNG only. A picture does not push the cursor down (see Inline
       images).
 - [x] **A password for SFTP and port forwards** — they had no terminal to ask
@@ -1814,6 +1812,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       server that asks, which behind a jump host is not always the one that was
       opened. Keys on their way to the terminal when the card comes up do not
       answer it. Time spent at the card is not counted as a slow connection.
+      **Proven live**, on a hosted Windows machine: a new server, a wrong and
+      then a right password, a pasted one, 40 seconds of thinking, Esc, two
+      forwards asking one after the other, and Windows' own OpenSSH server by
+      password and by key (a group rule had kept the test account out before).
+      The window's memory held the password once while the browser was open and
+      not at all after it closed; no command line and no file ever held it. A
+      changed key offered nothing to accept.
+      **The live round found** the fingerprint running out of the card, the one
+      thing there is to compare: it has its own row now, and a card squeezes a
+      row that is too long. It also showed that the reason of a failed SFTP step
+      was drawn under the palette it was about.
       **Limits.** An ssh client older than 8.5 does not mark a server's own
       questions, so there a jump host can word one like ssh's.
 

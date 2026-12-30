@@ -13802,6 +13802,52 @@ impl App {
                         },
                     );
                 }
+                if let Some((rows, sel, capturing, flash)) = &shortcuts_view {
+                    renderer.draw_shortcuts(
+                        &mut verts,
+                        px.width as usize,
+                        px.height as usize,
+                        rows,
+                        *sel,
+                        *capturing,
+                        flash.as_deref(),
+                    );
+                }
+                for view in &palette_views {
+                    if let Some(anchor) = view.anchor {
+                        renderer.draw_menu(
+                            &mut verts,
+                            px.width as usize,
+                            px.height as usize,
+                            &view.rows,
+                            view.sel,
+                            view.first,
+                            anchor,
+                            &view.query,
+                        );
+                    } else {
+                        renderer.draw_palette(
+                            &mut verts,
+                            px.width as usize,
+                            px.height as usize,
+                            &view.query,
+                            &view.rows,
+                            view.sel,
+                        );
+                    }
+                }
+                if let Some((names, previews, sel)) = &posh_view {
+                    renderer.draw_posh(
+                        &mut verts,
+                        px.width as usize,
+                        px.height as usize,
+                        names,
+                        previews,
+                        *sel,
+                    );
+                }
+                // The cards come after the palette, as they do for the keys: a
+                // failed SFTP step reopens the list and says why over it.
                 renderer.clear_card_buttons();
                 let link_card = self.blocked_link.is_some();
                 let card = if link_card {
@@ -13893,50 +13939,6 @@ impl App {
                             block.confirm.is_some(),
                         );
                     }
-                }
-                if let Some((rows, sel, capturing, flash)) = &shortcuts_view {
-                    renderer.draw_shortcuts(
-                        &mut verts,
-                        px.width as usize,
-                        px.height as usize,
-                        rows,
-                        *sel,
-                        *capturing,
-                        flash.as_deref(),
-                    );
-                }
-                for view in &palette_views {
-                    if let Some(anchor) = view.anchor {
-                        renderer.draw_menu(
-                            &mut verts,
-                            px.width as usize,
-                            px.height as usize,
-                            &view.rows,
-                            view.sel,
-                            view.first,
-                            anchor,
-                            &view.query,
-                        );
-                    } else {
-                        renderer.draw_palette(
-                            &mut verts,
-                            px.width as usize,
-                            px.height as usize,
-                            &view.query,
-                            &view.rows,
-                            view.sel,
-                        );
-                    }
-                }
-                if let Some((names, previews, sel)) = &posh_view {
-                    renderer.draw_posh(
-                        &mut verts,
-                        px.width as usize,
-                        px.height as usize,
-                        names,
-                        previews,
-                        *sel,
-                    );
                 }
                 if let Some(card) = self.asks.card().filter(|_| ask_card) {
                     // over the palette the SFTP browser is in

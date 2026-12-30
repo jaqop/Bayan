@@ -11419,6 +11419,7 @@ impl Renderer {
                 line.clone(),
                 self.chrome_fg_or((0xc5, 0xcd, 0xd6)),
             )];
+            let fit = self.squeeze(&shown, w - pad * 2);
             self.draw_run(
                 &shown,
                 true,
@@ -11426,7 +11427,7 @@ impl Renderer {
                 whole,
                 (x + pad) as f32,
                 y + pad + (self.cell_h * (2 + i) as f32) as i32,
-                1.0,
+                fit,
             );
         }
         let keys_y = y + pad + (self.cell_h * (2 + rows) as f32) as i32 + 10;
