@@ -390,6 +390,10 @@ When the window closes	בעת סגירת החלון
 Open Bayan	פתיחת Bayan
 Stop programs and quit	עצירת התוכניות ויציאה
 Your programs are still running. Open Bayan to return to them.	התוכניות שלך עדיין פועלות. כדי לחזור אליהן פותחים את Bayan.
+Compare this key with the one the server's owner gave you	השוו את המפתח הזה למפתח שנתן לכם בעל השרת
+The server says: {text}	השרת אומר: {text}
+New server: trust {host}?	שרת חדש: לתת אמון ב-{host}?
+Password for {host}	סיסמה עבור {host}
 Log output to a file	רישום הפלט לקובץ
 Logging to the file stopped	הרישום לקובץ נעצר
 Logging to the file started	הרישום לקובץ התחיל

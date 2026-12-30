@@ -390,6 +390,10 @@ When the window closes	Beim Zoumaache vun der Fënster
 Open Bayan	Bayan opmaachen
 Stop programs and quit	Programmer stoppen an zoumaachen
 Your programs are still running. Open Bayan to return to them.	Är Programmer lafen nach. Maacht Bayan op, fir dohin zréckzekommen.
+Compare this key with the one the server's owner gave you	Vergläicht dëse Schlëssel mat deem, deen Iech de Besëtzer vum Server ginn huet
+The server says: {text}	De Server seet: {text}
+New server: trust {host}?	Neie Server: {host} vertrauen?
+Password for {host}	Passwuert fir {host}
 Log output to a file	Ausgab an e Fichier schreiwen
 Logging to the file stopped	D'Schreiwen an de Fichier gouf gestoppt
 Logging to the file started	D'Schreiwen an de Fichier huet ugefaangen

@@ -390,6 +390,10 @@ When the window closes	Fa letlhabaphefo le tswalwa
 Open Bayan	Bula Bayan
 Stop programs and quit	Emisa mananeo o tswe
 Your programs are still running. Open Bayan to return to them.	Mananeo a gago a santse a dira. Bula Bayan go boela kwa go one.
+Compare this key with the one the server's owner gave you	Bapisa khii e le e mong wa seva a go e fileng
+The server says: {text}	Seva ya re: {text}
+New server: trust {host}?	Seva e ntšhwa: o tshepa {host}?
+Password for {host}	Khunololamoraba ya {host}
 Log output to a file	Kwala dipoelo mo faeleng
 Logging to the file stopped	Go kwala mo faeleng go emisitse
 Logging to the file started	Go kwala mo faeleng go simolotse

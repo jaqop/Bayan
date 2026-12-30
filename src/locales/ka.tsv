@@ -390,6 +390,10 @@ When the window closes	ფანჯრის დახურვისას
 Open Bayan	Bayan-ის გახსნა
 Stop programs and quit	პროგრამების შეჩერება და გასვლა
 Your programs are still running. Open Bayan to return to them.	თქვენი პროგრამები ჯერ კიდევ მუშაობს. მათთან დასაბრუნებლად გახსენით Bayan.
+Compare this key with the one the server's owner gave you	შეადარეთ ეს გასაღები სერვერის მფლობელის მოცემულს
+The server says: {text}	სერვერი ამბობს: {text}
+New server: trust {host}?	ახალი სერვერი: ენდობით {host}-ს?
+Password for {host}	{host}-ის პაროლი
 Log output to a file	გამოტანის ჩაწერა ფაილში
 Logging to the file stopped	ფაილში ჩაწერა შეწყდა
 Logging to the file started	ფაილში ჩაწერა დაიწყო

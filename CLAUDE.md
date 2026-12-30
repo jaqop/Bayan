@@ -33,6 +33,7 @@ selection and BiDi paths must do.
 | `bidi_table.rs` | Claude's table rows, visual → logical over the whole row, borders included. `unicode-bidi` is a dev-dependency only: the tests send rows through the real algorithm and back |
 | `claude_rows.rs` | Claude's rows after Claude ends: rewritten into logical order in the grid when the prompt returns, and the TUI field rule the painter shares |
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
+| `host_resize.rs` | test-only: a recording of the console host around real resizes, replayed; after each step its screen and the pane's must be equal |
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
 | `pane_log.rs` | one pane's output to a file while it runs (Ctrl+Shift+F6, off until asked for): lines are taken as they leave the screen, never from the byte stream, and written outside the terminal lock |
@@ -75,6 +76,7 @@ selection and BiDi paths must do.
 | `spell.rs` | English spell check of the line being typed (Claude's box, quoted prose in a command): which words are prose, a verdict per word from Windows' `ISpellChecker` on its own thread, and the correction, which looks at the screen before it deletes |
 | `ssh.rs` | OpenSSH tab: System32 `ssh.exe`, `~/.ssh/config` hosts, injection-safe argv |
 | `sftp.rs` | the SFTP browser: `sftp.exe` batches, each a new login that starts with `cd` to the folder on screen |
+| `askpass.rs` | the card that answers ssh for SFTP and forwards (password, new host key): `bayan.exe` is ssh's own askpass helper, a per-connection key guards the pipe, answers are wiped and only an open SFTP browser keeps one. A changed key never becomes a question |
 | `forwards.rs` | port forwards: contained `ssh -N` children, the reason of one that ends |
 | `telnet.rs` | telnet as a pane fed by a socket in this process. Never a child: a program without a console of its own gets none from ConPTY |
 | `ctl.rs` | the control pipe behind `--ctl`: one JSON line in, one out |
@@ -294,6 +296,13 @@ desktop behind the window — `LWA_ALPHA` blends the whole window uniformly and
 bypasses DWM's blur, so the layered-window transparency Bayan already has and
 the accent blur are mutually exclusive. The existing `opacity` setting is the
 only transparency available on this path.
+
+**A resize pulls nothing out of the scrollback.** The console host keeps its own
+copy of the screen, has no scrollback, and reflows from the top. So a higher or
+wider pane gets blank rows under the text, and the pane is resized before the
+host (`Session::resize`), which asks for the cursor right after. Filling the new
+rows from the history looks nicer and puts everything the shell writes next on
+the wrong row.
 
 **Elevation is a UAC prompt and nothing else.** `--elevated` calls
 `ShellExecuteW` with verb `runas` and exits. The new process receives

@@ -78,6 +78,12 @@ pub fn keep(command: &str) -> bool {
             r"|://[^/\s:@]+:[^/\s@]+@|\s(-u|--user)[\s=]*[^\s:]+:\S",
             // mysql -psecret, sshpass -p, net user name password
             r"|\bmysql\w*\b.*\s-p\S|\bsshpass\b|\bnet1?(\.exe)?\s+user\s+\S+\s+[^/\s]",
+            // net use \\server\share password, cmdkey /pass:, schtasks /rp, plink -pw
+            r"|\bnet1?(\.exe)?\s+use\b.*\\\\\S+(\s+/\S+)*\s+[^/\s*]|[/-]pass([\s:=]|$)|\s/rp\b|\s-pw\b",
+            r"|\brasdial\S*\s+\S+\s+[^/\s]+\s+\S|\bredis-cli\S*\s.*-a\s|\bldap\w+\b.*\s-w\s*\S",
+            // /p or -p with the password apart, or against it
+            r"|\b(schtasks|tasklist|taskkill|systeminfo|psexec\w*)\b.*\s[/-]p[\s:]",
+            r"|\b(sqlcmd|osql|bcp|7z\w*|(un)?rar)\b.*\s-h?p\s*\S",
             r"|\bgh[pousr]_\w|\bgithub_pat_|\bsk-\w|\bxox[a-z]-|\bAKIA\w|\bAIza\w|\beyJ\w",
         ))
         .expect("the pattern is a constant")
@@ -338,6 +344,16 @@ mod tests {
             "curl -H \"Authorization: x\" y",
             "docker login --password x",
             "deploy a8Kq2LmZ9xWv4RtY7bNc",
+            r"net use Z: \\srv\share Hunter2 /user:DOM\bob",
+            r"net use \\srv\share /user:bob Hunter2",
+            "cmdkey /add:srv /user:bob /pass:Hunter2",
+            "openssl enc -pass pass:x -in a",
+            "plink -pw Hunter2 me@host",
+            "sqlcmd -S srv -U sa -P Hunter2",
+            "schtasks /create /tn x /rp Hunter2",
+            "psexec \\\\srv -u bob -p Hunter2 cmd",
+            "7z a -pHunter2 a.7z b",
+            "rasdial office bob Hunter2",
             " echo typed after a blank",
             "echo \u{202e}x",
             "",
@@ -350,6 +366,13 @@ mod tests {
             "cargo test --release -- --ignored measure_",
             "mysql -u root -p",
             "net user",
+            r"net use Z: \\srv\share /persistent:yes",
+            r"net use Z: \\srv\share *",
+            "net use",
+            "taskkill /F /PID 1234",
+            "pytest --pass-through",
+            "7z x a.7z",
+            "sqlcmd -S srv -E",
             "ssh -p 2222 me@host",
             "cd المشروع",
         ] {

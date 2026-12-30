@@ -390,6 +390,10 @@ When the window closes	ونڊو بند ٿيڻ وقت
 Open Bayan	Bayan کوليو
 Stop programs and quit	پروگرام روڪي نڪرو
 Your programs are still running. Open Bayan to return to them.	توهان جا پروگرام اڃا هلي رهيا آهن. انهن ڏانهن موٽڻ لاءِ Bayan کوليو.
+Compare this key with the one the server's owner gave you	هن ڪنجي کي ان سان ڀيٽيو جيڪا سرور جي مالڪ توهان کي ڏني
+The server says: {text}	سرور چوي ٿو: {text}
+New server: trust {host}?	نئون سرور: {host} تي ڀروسو ڪجي؟
+Password for {host}	{host} لاءِ پاسورڊ
 Log output to a file	آئوٽ پُٽ فائل ۾ لکو
 Logging to the file stopped	فائل ۾ لکڻ بند ٿي ويو
 Logging to the file started	فائل ۾ لکڻ شروع ٿي ويو

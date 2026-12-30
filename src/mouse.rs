@@ -394,6 +394,14 @@ pub fn cell_at(
     })
 }
 
+/// Is `msg` a button of the mouse going down or up over the window's own area?
+/// `WM_LBUTTONDOWN` (0x0201) to `WM_MBUTTONDBLCLK` (0x0209), and the side
+/// buttons, 0x020B to 0x020D. The wheel (0x020A) carries a screen position.
+#[cfg(any(windows, test))]
+pub fn is_button_message(msg: u32) -> bool {
+    matches!(msg, 0x0201..=0x0209 | 0x020B..=0x020D)
+}
+
 /// The point of a pane nearest to the pointer. A drag that leaves the pane goes
 /// on along its edge: motion comes in steps, so without this the last letters
 /// before the edge stay out, and in a right-to-left line those are the first.
@@ -942,6 +950,17 @@ mod tests {
 
     /// The font-independent half of the lam-alef fix: whichever order the
     /// shaper lists the pair in, ل keeps the right half and ا gets the left.
+    #[test]
+    fn only_client_buttons_carry_a_place() {
+        for msg in [0x0201, 0x0202, 0x0204, 0x0205, 0x0207, 0x020B, 0x020C] {
+            assert!(is_button_message(msg), "{msg:#x}");
+        }
+        // Motion, the vertical and sideways wheel, a title-bar press.
+        for msg in [0x0200, 0x020A, 0x020E, 0x00A1] {
+            assert!(!is_button_message(msg), "{msg:#x}");
+        }
+    }
+
     #[test]
     fn a_drag_past_the_edge_stays_on_the_edge() {
         let rect = (14, 50, 1000, 400);

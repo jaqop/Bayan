@@ -74,13 +74,24 @@ enum Piece<'a> {
 fn expand(value: &str, mut write: impl FnMut(&mut String, Piece<'_>, bool)) -> String {
     let mut out = String::new();
     let mut quoted = false;
+    let mut single_until = 0;
     let mut takes_args = false;
     let mut from = 0;
     let bytes = value.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'"' {
-            quoted = !quoted;
+        match bytes[i] {
+            _ if i < single_until => {
+                i += 1;
+                continue;
+            }
+            b'"' => quoted = !quoted,
+            // one with no partner is an apostrophe
+            b'\'' if !quoted => {
+                let close = value[i + 1..].find('\'');
+                single_until = close.map_or(0, |n| i + 1 + n);
+            }
+            _ => {}
         }
         let piece = match (bytes[i], bytes.get(i + 1)) {
             (b'$', Some(b'*')) => Piece::All,
@@ -150,45 +161,102 @@ fn posix(list: &Aliases) -> String {
     out
 }
 
-/// Appended to the `-Command` script. A PowerShell alias wins over a function
-/// of the same name (`ls`), so that one goes first.
+/// A word such as `C:\src\$1` in double quotes, because PowerShell reads an
+/// index into `$args` in the middle of a bare word as text.
+fn quote_glued(value: &str) -> String {
+    let mut out = String::new();
+    // where a command stands, a quoted word would only be printed
+    let mut command = true;
+    let mut quote = None;
+    for word in value.split_inclusive(' ') {
+        let open = quote.is_some();
+        for c in word.chars() {
+            match quote {
+                Some(q) if q == c => quote = None,
+                None if matches!(c, '"' | '\'') => quote = Some(c),
+                _ => {}
+            }
+        }
+        let text = word.trim_end();
+        let takes = |n: usize| {
+            text.as_bytes()
+                .get(n + 1)
+                .is_some_and(|b| b"*123456789".contains(b))
+        };
+        let glued = text.len() > 2 && text.match_indices('$').any(|(n, _)| takes(n));
+        if !open && !command && glued && !text.contains(['"', '\'', '(', ')', '{', '}', ';', '|']) {
+            out.push_str(&format!("\"{text}\"{}", &word[text.len()..]));
+        } else {
+            out.push_str(word);
+        }
+        if !text.is_empty() {
+            command = !open && text.ends_with(['|', ';', '&', '{', '(']);
+        }
+    }
+    out
+}
+
+/// Windows refuses a command line above 32,767 characters, and the rest of
+/// the script has to fit too.
+const PS_ROOM: usize = 24_000;
+
+/// Defines one alias. A PowerShell alias wins over a function of the same name
+/// (`ls`), so that one goes first. `$o`: the value starts with its own name,
+/// so it needs a program or a cmdlet of that name behind it. Without one
+/// (`ls`, `cd`) PowerShell's own meaning stays. `alias:..` is the provider's
+/// path for every alias there is, so a name of dots never reaches Remove-Item.
+const PS_DEFINE: &str = " $__by_a={param($n,$b,$o)try{\
+if($o -and -not(Get-Command $n -CommandType Application,Cmdlet -ErrorAction Ignore)){return};\
+if($n -match '[^.]'){Remove-Item ('alias:'+$n) -Force -ErrorAction Ignore};\
+. ([scriptblock]::Create('function global:'+$n+'{'+$b+'}'))}catch{}};";
+
+/// Appended to the `-Command` script.
 pub(crate) fn powershell(list: &Aliases) -> String {
     let mut out = String::new();
+    // a double quote goes out as two characters
+    let mut room = PS_ROOM;
     for (name, value) in usable(list) {
-        let body = expand(value, |out, piece, quoted| match (piece, quoted) {
-            (Piece::Text(text), _) => out.push_str(text),
-            (Piece::All, false) => out.push_str("@args"),
-            (Piece::All, true) => out.push_str("$args"),
-            (Piece::Nth(d), quoted) => {
-                let n = d as u8 - b'1';
-                out.push_str(&if quoted {
-                    format!("$($args[{n}])")
-                } else {
-                    format!("$args[{n}]")
-                });
+        let body = expand(&quote_glued(value), |out, piece, quoted| {
+            match (piece, quoted) {
+                (Piece::Text(text), _) => out.push_str(text),
+                (Piece::All, false) => out.push_str("@args"),
+                (Piece::All, true) => out.push_str("$args"),
+                (Piece::Nth(d), quoted) => {
+                    let n = d as u8 - b'1';
+                    out.push_str(&if quoted {
+                        format!("$($args[{n}])")
+                    } else {
+                        format!("$args[{n}]")
+                    });
+                }
             }
         });
-        let body = if names_itself(name, value) {
+        let own = names_itself(name, value);
+        let body = if own {
             format!(
-                "& (Get-Command {name} -CommandType Application -TotalCount 1){}",
+                "& (Get-Command {name} -CommandType Application,Cmdlet -TotalCount 1){}",
                 &body[name.len()..]
             )
         } else {
             body
         };
-        // `alias:..` is the provider's path for every alias there is, so a
-        // name of dots alone must not reach Remove-Item
-        let clear = if name.bytes().all(|b| b == b'.') {
-            String::new()
-        } else {
-            format!("Remove-Item 'alias:{name}' -Force -ErrorAction Ignore;")
+        let define = format!(
+            ". $__by_a '{name}' '{}' {};",
+            body.replace('\'', "''"),
+            i32::from(own)
+        );
+        let long = define.encode_utf16().count() + define.matches('"').count();
+        let Some(left) = room.checked_sub(long) else {
+            break;
         };
-        out.push_str(&format!(
-            " try{{{clear}. ([scriptblock]::Create('function global:{name}{{{}}}'))}}catch{{}};",
-            body.replace('\'', "''")
-        ));
+        room = left;
+        out.push_str(&define);
     }
-    out
+    if out.is_empty() {
+        return out;
+    }
+    // dot-sourced, so what it sets is taken out again
+    format!("{PS_DEFINE}{out}Remove-Variable __by_a,n,b,o -ErrorAction Ignore;")
 }
 
 /// Add the list to a shell about to start. Never for an administrator's.
@@ -268,9 +336,57 @@ mod tests {
         assert!(sh.contains("git commit -m \"$1\"\n"), "{sh}");
         assert!(sh.contains("echo \"$2\" \"$1\"\n"), "{sh}");
         let ps = powershell(&l);
-        assert!(ps.contains("git status @args}'"), "{ps}");
-        assert!(ps.contains("git commit -m \"$($args[0])\"}'"), "{ps}");
-        assert!(ps.contains("echo $args[1] $args[0]}'"), "{ps}");
+        assert!(ps.contains("'git status @args'"), "{ps}");
+        assert!(ps.contains("'git commit -m \"$($args[0])\"'"), "{ps}");
+        assert!(ps.contains("'echo $args[1] $args[0]'"), "{ps}");
+    }
+
+    #[test]
+    fn a_dollar_in_single_quotes_belongs_to_the_program() {
+        let l = list(&[("col", "awk '{print $1}'"), ("it", "echo don't $1")]);
+        assert_eq!(
+            doskey(&l),
+            "col=awk '{print $$1}' $*\r\nit=echo don't $1\r\n"
+        );
+        assert!(
+            posix(&l).contains(r"awk '\''{print $1}'\'' "),
+            "{}",
+            posix(&l)
+        );
+        assert!(powershell(&l).contains("awk ''{print $1}'' @args"));
+    }
+
+    #[test]
+    fn an_argument_inside_a_word_reaches_powershell_whole() {
+        for (value, want) in [
+            (r"cd C:\src\$1", r#"cd "C:\src\$1""#),
+            (
+                "docker run -p $1:80 nginx",
+                r#"docker run -p "$1:80" nginx"#,
+            ),
+            ("git log --author=$1 $2", r#"git log "--author=$1" $2"#),
+            ("echo $1 | grep a$2", r#"echo $1 | grep "a$2""#),
+            ("$1x a", "$1x a"),
+            ("say \"a b$1\" 'c d$1'", "say \"a b$1\" 'c d$1'"),
+            ("% { $_.a($1) }", "% { $_.a($1) }"),
+        ] {
+            assert_eq!(quote_glued(value), want);
+        }
+    }
+
+    #[test]
+    fn a_long_list_still_starts_powershell() {
+        let l: Aliases = (0..400)
+            .map(|i| (format!("a{i}"), "echo \"$1\" ".repeat(20)))
+            .collect();
+        let script = powershell(&l);
+        assert!(script.len() + script.matches('"').count() < 25_000);
+        assert!(script.contains("'a0'") && script.ends_with("Ignore;"));
+        // a list of a usual length goes in whole
+        let l: Aliases = (0..300)
+            .map(|i| (format!("a{i}"), "git commit -m x".into()))
+            .collect();
+        assert_eq!(powershell(&l).matches("git commit").count(), 300);
     }
 
     #[test]
@@ -411,9 +527,13 @@ mod tests {
             ("bad", "echo \"open"),
             ("hi", "echo 'a b' $2 \"<$1>\""),
             ("ls", "echo mine"),
+            // no program behind it: PowerShell's own meaning stays
+            ("gcm", "gcm -x"),
+            ("tag", "echo <$1>.txt"),
+            ("Get-Date", "Get-Date -Year 1999 -Format $1"),
         ]);
         let script = format!(
-            "{} hi 'x  y' z; ls q; ..; (Get-Alias).Count -gt 50",
+            "{} hi 'x  y' z; ls q; ..; (Get-Alias).Count -gt 50; (gcm gcm).CommandType; tag 'p q'; Get-Date yyyy; Test-Path variable:n",
             powershell(&l)
         );
         let shell = std::path::Path::new("powershell.exe");
@@ -421,6 +541,9 @@ mod tests {
             shell,
             &["-NoProfile", "-NonInteractive", "-Command", &script],
         );
-        assert_eq!(out, "a b\nz\n<x  y>\nmine\nq\nup\nTrue\n");
+        assert_eq!(
+            out,
+            "a b\nz\n<x  y>\nmine\nq\nup\nTrue\nAlias\n<p q>.txt\n1999\nFalse\n"
+        );
     }
 }

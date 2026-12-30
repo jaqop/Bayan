@@ -126,24 +126,32 @@ pub(crate) fn card_button(place: usize, editing: bool) -> CardButton {
     }
 }
 
-/// The card on screen and when it was first drawn. `link` is the link card,
-/// which can come up over a paste card that has been there for a while.
+/// The cards with buttons. A link card can come up over a paste card that has
+/// been there for a while; ssh's question waits for both.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CardKind {
+    Paste,
+    Link,
+    Ask,
+}
+
+/// The card on screen and when it was first drawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct CardShown {
-    pub link: bool,
+    pub kind: CardKind,
     pub at: Instant,
 }
 
 /// Follow the cards from one frame to the next. `up` is the card this frame
-/// draws, with `link` as above.
+/// draws.
 pub(crate) fn card_shown(
     was: Option<CardShown>,
-    up: Option<bool>,
+    up: Option<CardKind>,
     now: Instant,
 ) -> Option<CardShown> {
-    let link = up?;
-    was.filter(|shown| shown.link == link)
-        .or(Some(CardShown { link, at: now }))
+    let kind = up?;
+    was.filter(|shown| shown.kind == kind)
+        .or(Some(CardShown { kind, at: now }))
 }
 
 /// A card can come up under the pointer: a double Ctrl+click on a link that
@@ -273,6 +281,21 @@ impl App {
         if self.pending_close.is_some() && self.close_guard_pointer(event, el) {
             return true;
         }
+        // A card lies over the palette, as in the SFTP browser. Without one
+        // the window's own edges and buttons go on working beside the card.
+        if self.palette.is_some() && self.card_open() {
+            self.card_pointer(event, el);
+            return matches!(
+                event,
+                WindowEvent::CursorMoved { .. }
+                    | WindowEvent::MouseInput { .. }
+                    | WindowEvent::MouseWheel { .. }
+                    | WindowEvent::DroppedFile(_)
+            );
+        }
+        if self.ask_visible() && matches!(event, WindowEvent::DroppedFile(_)) {
+            return true;
+        }
         if self.palette.is_some() {
             return self.palette_pointer(event, el);
         }
@@ -328,6 +351,10 @@ impl App {
         // the next card starts with no button lit
         if let Some(r) = self.renderer.as_mut() {
             r.hover_card_button(None);
+        }
+        if self.ask_visible() {
+            self.answer_ask(button == 0);
+            return;
         }
         // A link card is drawn over a paste card, so the button is its own.
         if self.blocked_link.is_some() {
@@ -1349,6 +1376,7 @@ impl App {
                                 Some((_, mouse::RightClick::Blocked)) | None => {}
                                 Some((pane, _)) => {
                                     self.focus_pane_at(pane);
+                                    self.leave_side();
                                     self.sync_focus(None);
                                     self.paste();
                                 }
@@ -1439,6 +1467,8 @@ impl App {
             }
             Some((pane, mouse::RightClick::Paste)) => {
                 self.focus_pane_at(pane);
+                // Enter has to run what was pasted, not a row of the panel
+                self.leave_side();
                 self.sync_focus(None);
                 self.paste();
                 self.right_paste = under
@@ -1452,6 +1482,7 @@ impl App {
             Some((pane, mouse::RightClick::Menu)) => {
                 // the menu acts on the pane that was clicked
                 self.focus_pane_at(pane);
+                self.leave_side();
                 self.sync_focus(None);
                 self.open_context_menu();
             }
@@ -2075,14 +2106,14 @@ mod tests {
         let t = Instant::now();
         let after = |ms| t + Duration::from_millis(ms);
         assert!(!card_click_counts(None, t), "not drawn yet");
-        let paste = card_shown(None, Some(false), t);
+        let paste = card_shown(None, Some(CardKind::Paste), t);
         assert!(!card_click_counts(paste, after(200)));
         assert!(card_click_counts(paste, after(500)));
         // drawing the same card again does not start the wait over
-        let paste = card_shown(paste, Some(false), after(400));
+        let paste = card_shown(paste, Some(CardKind::Paste), after(400));
         assert!(card_click_counts(paste, after(500)));
         // a link card over it does
-        let link = card_shown(paste, Some(true), after(600));
+        let link = card_shown(paste, Some(CardKind::Link), after(600));
         assert!(!card_click_counts(link, after(700)));
         assert!(card_click_counts(link, after(1100)));
         // and so does any card after none

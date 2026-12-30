@@ -390,6 +390,10 @@ When the window closes	Meta tingħalaq it-tieqa
 Open Bayan	Iftaħ Bayan
 Stop programs and quit	Waqqaf il-programmi u oħroġ
 Your programs are still running. Open Bayan to return to them.	Il-programmi tiegħek għadhom għaddejjin. Iftaħ Bayan biex terġa' lura għalihom.
+Compare this key with the one the server's owner gave you	Qabbel din iċ-ċavetta ma' dik li tak sid is-server
+The server says: {text}	Is-server jgħid: {text}
+New server: trust {host}?	Server ġdid: tafda lil {host}?
+Password for {host}	Password għal {host}
 Log output to a file	Irreġistra l-output f'fajl
 Logging to the file stopped	Ir-reġistrazzjoni fil-fajl waqfet
 Logging to the file started	Ir-reġistrazzjoni fil-fajl bdiet

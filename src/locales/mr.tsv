@@ -390,6 +390,10 @@ When the window closes	विंडो बंद होताना
 Open Bayan	Bayan उघडा
 Stop programs and quit	प्रोग्राम थांबवून बाहेर पडा
 Your programs are still running. Open Bayan to return to them.	तुमचे प्रोग्राम अजून चालू आहेत. त्यांच्याकडे परतण्यासाठी Bayan उघडा.
+Compare this key with the one the server's owner gave you	ही की सर्व्हरच्या मालकाने दिलेल्या कीशी ताडून पाहा
+The server says: {text}	सर्व्हर म्हणतो: {text}
+New server: trust {host}?	नवीन सर्व्हर: {host} वर विश्वास ठेवायचा?
+Password for {host}	{host} चा पासवर्ड
 Log output to a file	आउटपुट फाइलमध्ये नोंदवा
 Logging to the file stopped	फाइलमध्ये नोंदवणे थांबले
 Logging to the file started	फाइलमध्ये नोंदवणे सुरू झाले

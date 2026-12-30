@@ -390,6 +390,10 @@ When the window closes	विन्डो बन्द हुँदा
 Open Bayan	Bayan खोल्नुहोस्
 Stop programs and quit	प्रोग्राम रोकेर बाहिरिनुहोस्
 Your programs are still running. Open Bayan to return to them.	तपाईंका प्रोग्राम अझै चलिरहेका छन्। तिनमा फर्कन Bayan खोल्नुहोस्।
+Compare this key with the one the server's owner gave you	यो कुञ्जी सर्भरको मालिकले दिएको कुञ्जीसँग दाँज्नुहोस्
+The server says: {text}	सर्भर भन्छ: {text}
+New server: trust {host}?	नयाँ सर्भर: {host} लाई विश्वास गर्ने?
+Password for {host}	{host} को पासवर्ड
 Log output to a file	आउटपुट फाइलमा लेख्नुहोस्
 Logging to the file stopped	फाइलमा लेख्न रोकियो
 Logging to the file started	फाइलमा लेख्न सुरु भयो

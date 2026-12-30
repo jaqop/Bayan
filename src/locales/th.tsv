@@ -390,6 +390,10 @@ When the window closes	เมื่อปิดหน้าต่าง
 Open Bayan	เปิด Bayan
 Stop programs and quit	หยุดโปรแกรมแล้วออก
 Your programs are still running. Open Bayan to return to them.	โปรแกรมของคุณยังทำงานอยู่ เปิด Bayan เพื่อกลับไปหาโปรแกรมเหล่านั้น
+Compare this key with the one the server's owner gave you	เทียบคีย์นี้กับคีย์ที่เจ้าของเซิร์ฟเวอร์ให้คุณไว้
+The server says: {text}	เซิร์ฟเวอร์แจ้งว่า: {text}
+New server: trust {host}?	เซิร์ฟเวอร์ใหม่: เชื่อถือ {host} หรือไม่?
+Password for {host}	รหัสผ่านของ {host}
 Log output to a file	บันทึกเอาต์พุตลงไฟล์
 Logging to the file stopped	การบันทึกลงไฟล์หยุดแล้ว
 Logging to the file started	เริ่มบันทึกลงไฟล์แล้ว

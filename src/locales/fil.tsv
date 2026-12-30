@@ -390,6 +390,10 @@ When the window closes	Kapag isinara ang window
 Open Bayan	Buksan ang Bayan
 Stop programs and quit	Ihinto ang mga programa at lumabas
 Your programs are still running. Open Bayan to return to them.	Tumatakbo pa ang iyong mga programa. Buksan ang Bayan para balikan ang mga ito.
+Compare this key with the one the server's owner gave you	Ihambing ang key na ito sa ibinigay sa iyo ng may-ari ng server
+The server says: {text}	Sabi ng server: {text}
+New server: trust {host}?	Bagong server: pagkakatiwalaan ang {host}?
+Password for {host}	Password para sa {host}
 Log output to a file	Itala ang output sa isang file
 Logging to the file stopped	Huminto ang pagtatala sa file
 Logging to the file started	Nagsimula ang pagtatala sa file

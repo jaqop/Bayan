@@ -146,6 +146,8 @@ pub struct Launch {
     /// `-M` / `--maximized`: this window opens maximized. It does not
     /// change the saved rectangle a later "restore down" returns to.
     pub maximized: bool,
+    /// `--new-window`: do not bring the saved tabs back.
+    pub new_window: bool,
 }
 
 /// The process the launch tab starts. A `--` command is already split, so
@@ -207,16 +209,21 @@ where
                         .ok_or_else(|| format!("--telnet needs a host\n{USAGE}"))?,
                 )?;
                 // an optional port follows; anything else is not consumed
-                let port = match args.next() {
+                let target = match args.next() {
                     Some(p) => {
                         let p = text(p)?;
-                        match p.parse::<u16>() {
-                            Ok(port) if port != 0 => port,
-                            _ => return Err(format!("--telnet port must be 1-65535\n{USAGE}")),
+                        if !p.parse::<u16>().is_ok_and(|port| port != 0) {
+                            return Err(format!("--telnet port must be 1-65535\n{USAGE}"));
                         }
+                        format!("{host}:{p}")
                     }
-                    None => 23,
+                    None => host.clone(),
                 };
+                // A host the window would not connect to ends here. Its tab
+                // would start this line as a process: a window that opens
+                // another, without end.
+                let (host, port) = crate::telnet::target(&target)
+                    .ok_or_else(|| format!("--telnet: not a host name: {host}\n{USAGE}"))?;
                 // The window opens this command line itself, without a
                 // process (`telnet::pane_target`).
                 return Ok(CliAction::Launch(Launch {
@@ -341,6 +348,7 @@ where
         command,
         elevated,
         maximized,
+        new_window,
     }))
 }
 
@@ -628,6 +636,14 @@ mod tests {
                 .unwrap(),
             ["bayan.exe", "--telnet", "example.com", "2323"]
         );
+        assert_eq!(
+            launch(&["--telnet", "example.com:2323"]).command.unwrap(),
+            ["bayan.exe", "--telnet", "example.com", "2323"]
+        );
+        for refused in ["::1", "me@host", "-x", "a b", "h:0", ""] {
+            assert!(parse(["--telnet", refused]).is_err(), "{refused}");
+        }
+        assert!(parse(["--telnet", "h:1", "2"]).is_err());
         assert!(parse(["--telnet"]).is_err());
         assert!(parse(["--telnet", "h", "0"]).is_err());
         assert!(parse(["--telnet", "h", "abc"]).is_err());
