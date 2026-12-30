@@ -6958,7 +6958,12 @@ impl Renderer {
         let ink = self.skin.text;
         let muted = self.skin.dim;
         let picked_fill = c4(self.skin.sel, 255);
-        let hover_fill = c4(self.skin.hover, 255);
+        // the system's hover colour is its card's, and the ink on it is not
+        let hover_fill = if self.high_contrast {
+            picked_fill
+        } else {
+            c4(self.skin.hover, 255)
+        };
         let on_fill = self.skin.sel_text;
         let line = self.cell_h.ceil() as i32;
         let icon_w = (self.cell_h * 1.2).round() as i32;

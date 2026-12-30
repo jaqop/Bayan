@@ -625,6 +625,9 @@ fn changes(folder: &Path, panel: &SideConfig) -> (String, Vec<Row>) {
     let Some(git) = git() else {
         return note(crate::tr("لم يُعثر على Git", "Git was not found"));
     };
+    if !is_its_own(&git, top) {
+        return note(crate::tr("ليس مستودع Git", "Not a Git repository"));
+    }
     let mut cmd = std::process::Command::new(git);
     cmd.current_dir(top)
         // this looks, and must not get in the way of a Git the user runs
@@ -649,6 +652,20 @@ fn changes(folder: &Path, panel: &SideConfig) -> (String, Vec<Row>) {
             )))
         }
     }
+}
+
+/// Does Git, started in `top`, read the `.git` that stands there? One that is
+/// no repository is passed over, and Git goes on to a folder above, which the
+/// user was not asked about. A `.git` file is followed or refused, never passed.
+fn is_its_own(git: &Path, top: &Path) -> bool {
+    if top.join(".git").is_file() {
+        return true;
+    }
+    let mut cmd = std::process::Command::new(git);
+    // finds the repository and runs nothing in it
+    cmd.current_dir(top).args(["rev-parse", "--git-dir"]);
+    crate::process::run_with_timeout(cmd, GIT_LIMIT)
+        .is_some_and(|out| out.status.success() && out.stdout.trim_ascii() == b".git")
 }
 
 /// The folder at or above `folder` that holds a `.git`. The entry itself is
@@ -952,6 +969,16 @@ mod tests {
         panel.trust(&root);
         changes(&root, &panel);
         assert!(root.join("ran").exists());
+
+        // Trust in a folder whose `.git` is none does not reach the one above.
+        std::fs::remove_file(root.join("ran")).unwrap();
+        let inner = root.join("inner");
+        std::fs::create_dir_all(inner.join(".git")).unwrap();
+        let mut panel = SideConfig::default();
+        panel.trust(&inner);
+        let (_, rows) = changes(&inner, &panel);
+        assert_eq!(rows[0].kind, Kind::Note);
+        assert!(!root.join("ran").exists());
         std::fs::remove_dir_all(&root).unwrap();
     }
 
