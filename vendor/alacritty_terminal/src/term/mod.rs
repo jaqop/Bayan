@@ -290,6 +290,10 @@ pub struct Term<T> {
     /// Index into `charsets`, pointing to what ASCII is currently being mapped to.
     active_charset: CharsetIndex,
 
+    /// What DECSC saves besides the grid's cursor, for the active and inactive screen.
+    saved_state: SavedState,
+    inactive_saved_state: SavedState,
+
     /// Tabstops.
     tabs: TabStops,
 
@@ -328,6 +332,13 @@ pub struct Term<T> {
 
     /// Config directly for the terminal.
     config: Config,
+}
+
+/// The part of DECSC's state that is not in the grid's cursor.
+#[derive(Debug, Default, Clone, Copy)]
+struct SavedState {
+    origin: bool,
+    active_charset: CharsetIndex,
 }
 
 /// Configuration options for the [`Term`].
@@ -434,6 +445,8 @@ impl<T> Term<T> {
             inactive_keyboard_mode_stack: Default::default(),
             keyboard_mode_stack: Default::default(),
             active_charset: Default::default(),
+            saved_state: Default::default(),
+            inactive_saved_state: Default::default(),
             vi_mode_cursor: Default::default(),
             cursor_style: Default::default(),
             colors: color::Colors::default(),
@@ -736,7 +749,7 @@ impl<T> Term<T> {
             self.inactive_grid.cursor = self.grid.cursor.clone();
 
             // Drop information about the primary screens saved cursor.
-            self.grid.saved_cursor = self.grid.cursor.clone();
+            self.save_cursor();
 
             // Reset alternate screen contents.
             self.inactive_grid.reset_region(..);
@@ -748,7 +761,13 @@ impl<T> Term<T> {
         self.set_keyboard_mode(keyboard_mode, KeyboardModesApplyBehavior::Replace);
 
         mem::swap(&mut self.grid, &mut self.inactive_grid);
+        mem::swap(&mut self.saved_state, &mut self.inactive_saved_state);
         self.mode ^= TermMode::ALT_SCREEN;
+        if !self.mode.contains(TermMode::ALT_SCREEN) {
+            // Leaving restores the cursor that entering saved, and what goes with it.
+            self.active_charset = self.saved_state.active_charset;
+            self.mode.set(TermMode::ORIGIN, self.saved_state.origin);
+        }
         self.selection = None;
         self.mark_fully_damaged();
     }
@@ -759,6 +778,23 @@ impl<T> Term<T> {
         T: EventListener,
     {
         self.event_proxy.reply(text)
+    }
+
+    /// DECSC: the grid's cursor, origin mode and the charset in use.
+    fn save_cursor(&mut self) {
+        self.grid.saved_cursor = self.grid.cursor.clone();
+        self.saved_state = SavedState {
+            origin: self.mode.contains(TermMode::ORIGIN),
+            active_charset: self.active_charset,
+        };
+    }
+
+    /// Put the cursor in `line`, counted from the top of the screen whatever the origin mode is.
+    fn move_to_line(&mut self, line: Line) {
+        self.damage_cursor();
+        self.grid.cursor.point.line = line;
+        self.damage_cursor();
+        self.grid.cursor.input_needs_wrap = false;
     }
 
     /// Scroll screen down.
@@ -1121,6 +1157,48 @@ impl<T> Dimensions for Term<T> {
     }
 }
 
+/// The SGR parameters that give a cell the look of `cell`, as DECRQSS reports them.
+fn sgr_of(cell: &Cell) -> String {
+    use std::fmt::Write;
+
+    let mut sgr = String::from("0");
+    for (flag, param) in [
+        (Flags::BOLD, ";1"),
+        (Flags::DIM, ";2"),
+        (Flags::ITALIC, ";3"),
+        (Flags::UNDERLINE, ";4"),
+        (Flags::DOUBLE_UNDERLINE, ";4:2"),
+        (Flags::UNDERCURL, ";4:3"),
+        (Flags::DOTTED_UNDERLINE, ";4:4"),
+        (Flags::DASHED_UNDERLINE, ";4:5"),
+        (Flags::INVERSE, ";7"),
+        (Flags::HIDDEN, ";8"),
+        (Flags::STRIKEOUT, ";9"),
+    ] {
+        if cell.flags.contains(flag) {
+            sgr.push_str(param);
+        }
+    }
+
+    // The first of the eight base colors; the bright ones are 60 higher, the rest 8 higher.
+    for (color, base) in [(Some(cell.fg), 30), (Some(cell.bg), 40), (cell.underline_color(), 50)] {
+        let _ = match color {
+            Some(Color::Spec(rgb)) => {
+                write!(sgr, ";{}:2::{}:{}:{}", base + 8, rgb.r, rgb.g, rgb.b)
+            },
+            Some(Color::Indexed(index)) => write!(sgr, ";{}:5:{index}", base + 8),
+            Some(Color::Named(named)) if (named as usize) < 8 => {
+                write!(sgr, ";{}", base + named as usize)
+            },
+            Some(Color::Named(named)) if (named as usize) < 16 => {
+                write!(sgr, ";{}", base + 52 + named as usize)
+            },
+            _ => Ok(()),
+        };
+    }
+    sgr
+}
+
 impl<T: EventListener> Handler for Term<T> {
     /// Text without controls, a row at a time. Characters that are not plainly one cell wide,
     /// insert mode, a line drawing charset and a row that holds wide cells go through
@@ -1293,6 +1371,10 @@ impl<T: EventListener> Handler for Term<T> {
             }
         }
 
+        self.scroll_region = Line(0)..Line(self.screen_lines() as i32);
+        self.mode.remove(TermMode::ORIGIN);
+        self.goto(0, 0);
+
         self.mark_fully_damaged();
     }
 
@@ -1324,7 +1406,10 @@ impl<T: EventListener> Handler for Term<T> {
     #[inline]
     fn goto_col(&mut self, col: usize) {
         trace!("Going to column: {col}");
-        self.goto(self.grid.cursor.point.line.0, col)
+        self.damage_cursor();
+        self.grid.cursor.point.column = cmp::min(Column(col), self.last_column());
+        self.damage_cursor();
+        self.grid.cursor.input_needs_wrap = false;
     }
 
     #[inline]
@@ -1359,18 +1444,24 @@ impl<T: EventListener> Handler for Term<T> {
     fn move_up(&mut self, lines: usize) {
         trace!("Moving up: {lines}");
 
-        let line = self.grid.cursor.point.line - lines;
-        let column = self.grid.cursor.point.column;
-        self.goto(line.0, column.0)
+        // The top margin stops a cursor that starts at or below it.
+        let line = self.grid.cursor.point.line;
+        let top = if line >= self.scroll_region.start { self.scroll_region.start } else { Line(0) };
+        self.move_to_line(cmp::max(line - lines, top));
     }
 
     #[inline]
     fn move_down(&mut self, lines: usize) {
         trace!("Moving down: {lines}");
 
-        let line = self.grid.cursor.point.line + lines;
-        let column = self.grid.cursor.point.column;
-        self.goto(line.0, column.0)
+        // The bottom margin stops a cursor that starts at or above it.
+        let line = self.grid.cursor.point.line;
+        let bottom = if line < self.scroll_region.end {
+            self.scroll_region.end - 1
+        } else {
+            self.bottommost_line()
+        };
+        self.move_to_line(cmp::min(line + lines, bottom));
     }
 
     #[inline]
@@ -1481,7 +1572,11 @@ impl<T: EventListener> Handler for Term<T> {
                 self.event_proxy.send_event(Event::PtyWrite(text));
             },
             6 => {
-                let pos = self.grid.cursor.point;
+                let mut pos = self.grid.cursor.point;
+                // The report counts lines the way CUP does.
+                if self.mode.contains(TermMode::ORIGIN) {
+                    pos.line -= self.scroll_region.start.0 as usize;
+                }
                 let text = format!("\x1b[{};{}R", pos.line + 1, pos.column + 1);
                 self.event_proxy.send_event(Event::PtyWrite(text));
             },
@@ -1493,16 +1588,16 @@ impl<T: EventListener> Handler for Term<T> {
     fn move_down_and_cr(&mut self, lines: usize) {
         trace!("Moving down and cr: {lines}");
 
-        let line = self.grid.cursor.point.line + lines;
-        self.goto(line.0, 0)
+        self.move_down(lines);
+        self.goto_col(0);
     }
 
     #[inline]
     fn move_up_and_cr(&mut self, lines: usize) {
         trace!("Moving up and cr: {lines}");
 
-        let line = self.grid.cursor.point.line - lines;
-        self.goto(line.0, 0)
+        self.move_up(lines);
+        self.goto_col(0);
     }
 
     /// Insert tab at cursor position.
@@ -1763,7 +1858,7 @@ impl<T: EventListener> Handler for Term<T> {
     fn save_cursor_position(&mut self) {
         trace!("Saving cursor position");
 
-        self.grid.saved_cursor = self.grid.cursor.clone();
+        self.save_cursor();
     }
 
     #[inline]
@@ -1773,6 +1868,8 @@ impl<T: EventListener> Handler for Term<T> {
         self.damage_cursor();
         self.grid.cursor = self.grid.saved_cursor.clone();
         self.damage_cursor();
+        self.active_charset = self.saved_state.active_charset;
+        self.mode.set(TermMode::ORIGIN, self.saved_state.origin);
     }
 
     #[inline]
@@ -1982,6 +2079,8 @@ impl<T: EventListener> Handler for Term<T> {
             mem::swap(&mut self.grid, &mut self.inactive_grid);
         }
         self.active_charset = Default::default();
+        self.saved_state = Default::default();
+        self.inactive_saved_state = Default::default();
         self.cursor_style = None;
         self.grid.reset();
         self.inactive_grid.reset();
@@ -1999,6 +2098,25 @@ impl<T: EventListener> Handler for Term<T> {
         self.mode.insert(TermMode::default());
 
         self.event_proxy.send_event(Event::CursorBlinkingChange);
+        self.mark_fully_damaged();
+    }
+
+    /// DECSTR: modes, margins, colors and charsets go back to their defaults. The screen, the
+    /// scrollback, the tab stops and the cursor's place stay.
+    fn soft_reset(&mut self) {
+        trace!("Soft reset");
+
+        self.mode.remove(
+            TermMode::INSERT | TermMode::ORIGIN | TermMode::APP_CURSOR | TermMode::APP_KEYPAD,
+        );
+        self.mode.insert(TermMode::SHOW_CURSOR | TermMode::LINE_WRAP);
+        self.scroll_region = Line(0)..Line(self.screen_lines() as i32);
+        self.active_charset = Default::default();
+        self.grid.cursor.charsets = Default::default();
+        self.grid.cursor.template = Default::default();
+        self.grid.cursor.input_needs_wrap = false;
+        self.grid.saved_cursor = Default::default();
+        self.saved_state = Default::default();
         self.mark_fully_damaged();
     }
 
@@ -2176,7 +2294,10 @@ impl<T: EventListener> Handler for Term<T> {
             NamedPrivateMode::Utf8Mouse => self.mode.remove(TermMode::UTF8_MOUSE),
             NamedPrivateMode::AlternateScroll => self.mode.remove(TermMode::ALTERNATE_SCROLL),
             NamedPrivateMode::LineWrap => self.mode.remove(TermMode::LINE_WRAP),
-            NamedPrivateMode::Origin => self.mode.remove(TermMode::ORIGIN),
+            NamedPrivateMode::Origin => {
+                self.mode.remove(TermMode::ORIGIN);
+                self.goto(0, 0);
+            },
             NamedPrivateMode::ColumnMode => self.deccolm(),
             NamedPrivateMode::BlinkingCursor => {
                 let style = self.cursor_style.get_or_insert(self.config.default_cursor_style);
@@ -2276,6 +2397,29 @@ impl<T: EventListener> Handler for Term<T> {
             },
             NamedMode::LineFeedNewLine => self.mode.remove(TermMode::LINE_FEED_NEW_LINE),
         }
+    }
+
+    #[inline]
+    fn report_setting(&mut self, name: &[u8]) {
+        trace!("Reporting setting {name:?}");
+        let text = match name {
+            b"m" => format!("\x1bP1$r{}m\x1b\\", sgr_of(&self.grid.cursor.template)),
+            b"r" => {
+                let region = &self.scroll_region;
+                format!("\x1bP1$r{};{}r\x1b\\", region.start.0 + 1, region.end.0)
+            },
+            b" q" => {
+                let style = self.cursor_style.unwrap_or(self.config.default_cursor_style);
+                let shape = match style.shape {
+                    CursorShape::Underline => 4,
+                    CursorShape::Beam => 6,
+                    _ => 2,
+                };
+                format!("\x1bP1$r{} q\x1b\\", shape - u8::from(style.blinking))
+            },
+            _ => String::from("\x1bP0$r\x1b\\"),
+        };
+        self.event_proxy.send_event(Event::PtyWrite(text));
     }
 
     #[inline]

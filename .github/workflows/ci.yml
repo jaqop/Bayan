@@ -22,8 +22,8 @@ env:
 jobs:
   # Windows only, deliberately. Bayan is bound to the platform: ConPTY via
   # portable-pty, Shell_NotifyIcon toasts, RegisterHotKey, DX12-first wgpu,
-  # and a windows-sys dependency. A Linux job would not compile, so there
-  # isn't one — rather than a matrix full of exclusions.
+  # and a windows-sys dependency. The one Linux build is `conformance` below,
+  # which runs the engine and not the program.
   test:
     name: build + test (stable, windows)
     runs-on: windows-latest
@@ -254,10 +254,27 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
 
+  # The reader and the engine under a public conformance suite. The suite needs
+  # a Unix pty, so this is the one job that builds Bayan on Linux. It fails on
+  # a test that is not in tests/conformance/esctest-known.txt.
+  conformance:
+    name: terminal conformance (esctest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Compare with the known failures
+        run: scripts/conformance.sh
+
   # RustSec advisories against Cargo.lock. Fails on a known vulnerability;
   # unmaintained or yanked crates print as warnings and do not fail it. It
-  # reads the lockfile and compiles nothing, so it is the one job that does
-  # not need Windows. At the time of writing it reports one warning:
+  # reads the lockfile and compiles nothing, so it does not need Windows. At the time of writing it reports one warning:
   # ttf-parser (via cosmic-text -> fontdb) is unmaintained upstream.
   audit:
     name: cargo audit

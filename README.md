@@ -1780,6 +1780,21 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         half-width punctuation.
       **Limits.** A number that follows a bracket inside a right-to-left Claude
       row can still land on the wrong side of it.
+- [x] **The engine under a conformance suite and made-up output.** The reader
+      and the engine now run without a window on Linux, under esctest2, in CI;
+      `docs/CONFORMANCE.md` says what that covers and what still fails. What it
+      found:
+      - A letter was lost when a read ended inside the one before it.
+      - Answers to a program's questions could leave in another order than the
+        questions came.
+      - Relative cursor moves went through the scroll margins, and landed on the
+        wrong row in origin mode. The cursor was reported from the wrong row
+        there, and a restored cursor forgot origin mode and its charset.
+      - `CSI ! p`, the soft reset programs send to leave a clean terminal, did
+        nothing.
+      - Neovim over ssh ran with 256 colours: it asks the terminal which colour
+        is set, and Bayan did not answer.
+      **Not done.** Left and right margins, rectangles and protected cells.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the

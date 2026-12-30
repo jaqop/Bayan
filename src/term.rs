@@ -196,6 +196,7 @@ fn split_command_with(cmd: &str, exists: impl Fn(&str) -> bool) -> (String, Vec<
 /// shell later starts inherits it. The prompt reads it from the variable.
 pub(crate) const NONCE_ENV: &str = "BAYAN_PROMPT_NONCE";
 
+#[cfg(windows)]
 #[link(name = "advapi32")]
 extern "system" {
     /// `SystemFunction036` is `RtlGenRandom`. 32 hex characters from it go
@@ -219,7 +220,16 @@ fn fresh_prompt_nonce() -> String {
     nonce_hex(fill_random(&mut bytes).then_some(bytes))
 }
 
+/// Fill `buf` from the kernel. False when it refuses.
+#[cfg(not(windows))]
+pub(crate) fn fill_random(buf: &mut [u8]) -> bool {
+    use std::io::Read;
+    !buf.is_empty()
+        && std::fs::File::open("/dev/urandom").is_ok_and(|mut f| f.read_exact(buf).is_ok())
+}
+
 /// Fill `buf` from `RtlGenRandom`. False when the OS RNG refuses.
+#[cfg(windows)]
 pub(crate) fn fill_random(buf: &mut [u8]) -> bool {
     if buf.is_empty() {
         return false;
@@ -5378,6 +5388,14 @@ pub(crate) fn output_text_since_term<T: alacritty_terminal::event::EventListener
 #[cfg(test)]
 #[path = "reader_fuzz.rs"]
 mod reader_fuzz;
+
+#[cfg(test)]
+#[path = "vt_rules.rs"]
+mod vt_rules;
+
+#[cfg(all(test, unix))]
+#[path = "vt_host.rs"]
+mod vt_host;
 
 #[cfg(test)]
 mod tests {

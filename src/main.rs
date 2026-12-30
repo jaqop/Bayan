@@ -873,8 +873,14 @@ mod prof {
         replace_frame_counters(&tmp, &dest);
     }
 
+    #[cfg(not(windows))]
+    fn replace_frame_counters(from: &std::path::Path, to: &std::path::Path) {
+        let _ = std::fs::rename(from, to);
+    }
+
     /// Replace `dest` with `from` in one directory operation so a reader
     /// never observes a half-written line.
+    #[cfg(windows)]
     fn replace_frame_counters(from: &std::path::Path, to: &std::path::Path) {
         use std::os::windows::ffi::OsStrExt;
         let wide = |path: &std::path::Path| -> Vec<u16> {

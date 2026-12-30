@@ -43,6 +43,17 @@ of a scrollback is blank cells. What differs from upstream:
   scrollback whichever screen is shown. Bayan counts evicted lines on it.
 - `event.rs`, `term/mod.rs`: `EventListener::reply` and `Term::reply`, so a reply
   made outside the parser keeps its place among the parser's own.
+- `term/mod.rs`: the scroll margins and origin mode follow the DEC manuals.
+  Upstream moved the cursor through them with CUU, CUD, CNL and CPL, added the
+  margin twice when a relative move met origin mode, reported the cursor from
+  the top of the screen in that mode, and kept the margins after DECALN.
+  DECRST 6 homes the cursor.
+- `term/mod.rs`: DECSC also saves origin mode and the charset in use, for each
+  screen, and leaving the alternate screen restores them.
+- `term/mod.rs`: `soft_reset` (DECSTR, `CSI ! p`), which upstream ignores, and
+  `report_setting` (DECRQSS) for the colours, the margins and the cursor shape.
+  Neovim asks the first to know whether 24-bit colour works when `COLORTERM`
+  did not come along, as over ssh. Tests for these are in `src/vt_rules.rs`.
 - `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
   its row at once. Wide and combining characters, insert mode, a line drawing
   charset and a row that holds wide cells still go through `input`.
@@ -79,6 +90,8 @@ differs from upstream:
   default calls `print` for each character, so other users see no difference.
 - `ansi.rs`: `Handler::input_str`, whose default calls `input` for each
   character. `REP` repeats the last character of the run.
+- `ansi.rs`: `Handler::soft_reset` and `Handler::report_setting`, and LF, VT and
+  FF call `Handler::newline`, so new-line mode (`CSI 20 h`) has an effect.
 - `lib.rs`: the digits of a CSI sequence are read in one loop.
 - `lib.rs`: when a read ends inside a character, only that character is taken
   from the next one. Upstream drops a whole character that follows it when
