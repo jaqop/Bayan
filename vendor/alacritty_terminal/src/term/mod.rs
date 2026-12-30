@@ -1117,7 +1117,7 @@ impl<T: EventListener> Handler for Term<T> {
         }
 
         // A character that continues the previous one shares its cells.
-        if c as u32 >= 0x300 && self.grid.cursor.point.column.0 > 0 {
+        if !cluster::stands_alone(c) && self.grid.cursor.point.column.0 > 0 {
             let (line, column) = self.cell_before_cursor();
             let cell = &self.grid[line][column];
             let marks = cell.zerowidth().unwrap_or_default();
