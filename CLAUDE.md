@@ -36,6 +36,7 @@ selection and BiDi paths must do.
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
 | `link.rs` | hyperlinks: OSC 8 spans, detected URLs and `path:line`, the narrow open policy |
 | `fonts.rs` | the installed-font scan: started before the event loop, indexed in `%LOCALAPPDATA%\Bayan\fonts.cache`; an elevated process never uses the index |
+| `bundled_fonts.rs` | the free terminal fonts inside the program: a family joins the font database only when it is the one in use, so the rest cost no startup, no memory and no stray fallback. The default font, and the Arabic drawn when a terminal font has none |
 | `osc7.rs` | OSC 7 cwd reports, parsed then gated by `term::accept_local_cwd` |
 | `mouse.rs` | mouse tracking modes 1000/1002/1003, SGR vs X10, focus events (1004), who owns a right-click (menu, paste, program) |
 | `keybinds.rs` | action registry + chord map |
@@ -203,6 +204,9 @@ the same fields as the painter, so both use `TuiSplit`.
 
 **Arabic-Indic digits are not Arabic letters.** `٠-٩` and Persian `۰-۹` form
 weak LTR runs; ١٧٥ must stay ١٧٥. `is_arabic_letter` excludes them explicitly.
+
+**A font size is pixels at 100%, not points.** The code says points, but
+nothing multiplies by 96/72: Bayan's 16 is Windows Terminal's 12.
 
 **Combining marks travel with their base.** Tashkeel, shadda, tanwin — a plain
 `.rev()` puts marks before the letter they sit on. Reverse clusters, not chars.
