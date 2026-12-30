@@ -216,7 +216,8 @@ pub struct UserConfig {
     /// The Git branch beside cmd's prompt (default on). `git_refs.rs`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub git_branch: Option<bool>,
-    /// Command aliases for cmd, bash, zsh and PowerShell: `aliases.rs`.
+    /// Command aliases for cmd, bash, zsh and PowerShell: `aliases.rs`. With
+    /// `shell_integration` off only PowerShell has them.
     /// Example: `{ "gs": "git status", "gc": "git commit -m \"$1\"" }`.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub aliases: crate::aliases::Aliases,

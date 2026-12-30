@@ -89,14 +89,21 @@ pub fn load_startup(elevated: bool, path: &std::path::Path) -> Vec<Layout> {
 }
 
 /// Bounded load: a corrupt or oversized file yields nothing, never a panic.
+/// A corrupt one is moved to `layouts.json.bad`, because the next layout
+/// saved would be written over it.
 pub fn load(path: &std::path::Path) -> Vec<Layout> {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return Vec::new();
-    };
-    let Ok(list) = serde_json::from_str::<Vec<Layout>>(&text) else {
-        return Vec::new();
-    };
-    list.into_iter()
+    let _ = crate::persist::set_aside_unless(path, |text| {
+        serde_json::from_str::<Vec<Layout>>(text).is_ok()
+    });
+    read(path).unwrap_or_default()
+}
+
+/// The layouts in the file now. `None` when there is no file that reads.
+pub fn read(path: &std::path::Path) -> Option<Vec<Layout>> {
+    let bytes = std::fs::read(path).ok()?;
+    let list: Vec<Layout> = serde_json::from_str(crate::persist::text(&bytes)?).ok()?;
+    let list = list
+        .into_iter()
         .filter(|l| {
             !l.name.is_empty()
                 && !l.panes.is_empty()
@@ -104,7 +111,8 @@ pub fn load(path: &std::path::Path) -> Vec<Layout> {
                 && leaf_count(&l.tree) == l.panes.len()
         })
         .take(CAP)
-        .collect()
+        .collect();
+    Some(list)
 }
 
 pub fn save(path: &std::path::Path, list: &[Layout]) -> std::io::Result<()> {
@@ -114,6 +122,29 @@ pub fn save(path: &std::path::Path, list: &[Layout]) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_that_does_not_parse_is_kept_aside() {
+        let dir = std::env::temp_dir().join(format!("bayan-layouts-bad-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("layouts.json");
+        let good = capture("work", &Node::single(), vec![pane("pwsh")]).unwrap();
+        let json = serde_json::to_string(&vec![good]).unwrap();
+        // a BOM, as Notepad writes it, is not damage
+        std::fs::write(&path, format!("\u{feff}{json}")).unwrap();
+        assert_eq!(load(&path).len(), 1);
+        for damaged in [json.replace(']', ",]").into_bytes(), vec![0xff, 0xfe, 0x5b]] {
+            std::fs::write(&path, &damaged).unwrap();
+            assert!(load(&path).is_empty());
+            assert!(!path.exists());
+            assert_eq!(
+                std::fs::read(dir.join("layouts.json.bad")).unwrap(),
+                damaged
+            );
+        }
+        assert!(load(&path).is_empty(), "no file is an empty list");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     fn pane(cmd: &str) -> SavedPane {
         SavedPane {

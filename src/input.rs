@@ -1376,6 +1376,7 @@ impl App {
                                 Some((_, mouse::RightClick::Blocked)) | None => {}
                                 Some((pane, _)) => {
                                     self.focus_pane_at(pane);
+                                    self.leave_side();
                                     self.sync_focus(None);
                                     self.paste();
                                 }
@@ -1466,6 +1467,8 @@ impl App {
             }
             Some((pane, mouse::RightClick::Paste)) => {
                 self.focus_pane_at(pane);
+                // Enter has to run what was pasted, not a row of the panel
+                self.leave_side();
                 self.sync_focus(None);
                 self.paste();
                 self.right_paste = under
@@ -1479,6 +1482,7 @@ impl App {
             Some((pane, mouse::RightClick::Menu)) => {
                 // the menu acts on the pane that was clicked
                 self.focus_pane_at(pane);
+                self.leave_side();
                 self.sync_focus(None);
                 self.open_context_menu();
             }

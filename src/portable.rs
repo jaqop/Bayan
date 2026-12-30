@@ -43,12 +43,12 @@ pub fn bash() -> Option<PathBuf> {
     bash.is_file().then_some(bash)
 }
 
-/// `PATH` with that Git's programs at its end.
-pub fn path_with_tools() -> Option<std::ffi::OsString> {
+/// `path`, the one the new shell would have had, with that Git's programs at
+/// its end.
+pub fn path_with_tools(path: &std::ffi::OsStr) -> Option<std::ffi::OsString> {
     let git = bash()?.ancestors().nth(3)?.to_path_buf();
-    let path = std::env::var_os("PATH").unwrap_or_default();
     let tools = [git.join("cmd"), git.join(r"usr\bin")];
-    std::env::join_paths(std::env::split_paths(&path).chain(tools)).ok()
+    std::env::join_paths(std::env::split_paths(path).chain(tools)).ok()
 }
 
 #[cfg(test)]
