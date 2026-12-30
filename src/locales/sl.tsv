@@ -227,6 +227,7 @@ Font size	Velikost pisave
 Arabic font	Arabska pisava
 Cursor	Kazalec
 Cursor blink	Utripanje kazalca
+Cursor trail	Sled kazalca
 Scrollback (new tabs)	Zgodovina (novi zavihki)
 Padding	Notranji rob
 Window opacity	Prekrivnost okna
@@ -357,3 +358,9 @@ Add to dictionary	Dodaj v slovar
 Turn English spell check on or off	Vklopi ali izklopi preverjanje angleškega črkovanja
 Faster typing, more memory	Hitrejše tipkanje, več pomnilnika
 Applies after restart	Velja po ponovnem zagonu
+Side panel	Stranska plošča
+Files	Datoteke
+Changes	Spremembe
+Not a Git repository	Ni skladišče Git
+Git was not found	Gita ni bilo mogoče najti
+No changes	Ni sprememb

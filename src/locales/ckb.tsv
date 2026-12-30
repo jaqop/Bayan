@@ -227,6 +227,7 @@ Font size	قەبارەی فۆنت
 Arabic font	فۆنتی عەرەبی
 Cursor	نیشاندەر
 Cursor blink	چاوترووکانی نیشاندەر
+Cursor trail	شوێنپێی نیشاندەر
 Scrollback (new tabs)	مێژوو (تابە نوێیەکان)
 Padding	پەراوێزی ناوەوە
 Window opacity	ناڕوونی پەنجەرە
@@ -357,3 +358,9 @@ Add to dictionary	زیادکردن بۆ فەرهەنگ
 Turn English spell check on or off	پشکنینی ڕێنووسی ئینگلیزی بکەرەوە یان بیکوژێنەوە
 Faster typing, more memory	نووسینی خێراتر، بیرگەی زیاتر
 Applies after restart	دوای دەستپێکردنەوە جێبەجێ دەبێت
+Side panel	پانێڵی لاتەنیشت
+Files	فایلەکان
+Changes	گۆڕانکارییەکان
+Not a Git repository	کۆگای Git نییە
+Git was not found	Git نەدۆزرایەوە
+No changes	هیچ گۆڕانکارییەک نییە

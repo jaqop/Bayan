@@ -227,6 +227,7 @@ Font size	Ukubwa wa fonti
 Arabic font	Fonti ya Kiarabu
 Cursor	Kishale
 Cursor blink	Kishale kumeta
+Cursor trail	Njia ya kishale
 Scrollback (new tabs)	Historia (vichupo vipya)
 Padding	Nafasi ya ndani
 Window opacity	Upevu wa dirisha
@@ -357,3 +358,9 @@ Add to dictionary	Ongeza kwenye kamusi
 Turn English spell check on or off	Washa au zima ukaguzi wa tahajia ya Kiingereza
 Faster typing, more memory	Kuandika haraka zaidi, kumbukumbu zaidi
 Applies after restart	Hutumika baada ya kuanzisha upya
+Side panel	Paneli ya kando
+Files	Faili
+Changes	Mabadiliko
+Not a Git repository	Si hazina ya Git
+Git was not found	Git haikupatikana
+No changes	Hakuna mabadiliko

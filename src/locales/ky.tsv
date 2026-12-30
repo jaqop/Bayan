@@ -227,6 +227,7 @@ Font size	Ариптин өлчөмү
 Arabic font	Араб ариби
 Cursor	Курсор
 Cursor blink	Курсордун өчүп-күйүшү
+Cursor trail	Курсордун изи
 Scrollback (new tabs)	Таржымал (жаңы өтмөктөр)
 Padding	Ички чет
 Window opacity	Терезенин тунук эместиги
@@ -357,3 +358,9 @@ Add to dictionary	Сөздүккө кошуу
 Turn English spell check on or off	Англис орфографиясын текшерүүнү күйгүзүү же өчүрүү
 Faster typing, more memory	Тезирээк терүү, көбүрөөк эс
 Applies after restart	Кайра иштеткенден кийин колдонулат
+Side panel	Каптал панель
+Files	Файлдар
+Changes	Өзгөрүүлөр
+Not a Git repository	Git репозиторийи эмес
+Git was not found	Git табылган жок
+No changes	Өзгөрүү жок

@@ -227,6 +227,7 @@ Font size	ಫಾಂಟ್ ಗಾತ್ರ
 Arabic font	ಅರೇಬಿಕ್ ಫಾಂಟ್
 Cursor	ಕರ್ಸರ್
 Cursor blink	ಮಿನುಗುವ ಕರ್ಸರ್
+Cursor trail	ಕರ್ಸರ್ ಜಾಡು
 Scrollback (new tabs)	ಇತಿಹಾಸ (ಹೊಸ ಟ್ಯಾಬ್‌ಗಳು)
 Padding	ಒಳ ಅಂಚು
 Window opacity	ವಿಂಡೋ ಅಪಾರದರ್ಶಕತೆ
@@ -357,3 +358,9 @@ Add to dictionary	ನಿಘಂಟಿಗೆ ಸೇರಿಸಿ
 Turn English spell check on or off	ಇಂಗ್ಲಿಷ್ ಕಾಗುಣಿತ ಪರಿಶೀಲನೆಯನ್ನು ಆನ್ ಅಥವಾ ಆಫ್ ಮಾಡಿ
 Faster typing, more memory	ವೇಗದ ಟೈಪಿಂಗ್, ಹೆಚ್ಚು ಮೆಮೊರಿ
 Applies after restart	ಮರುಪ್ರಾರಂಭದ ನಂತರ ಅನ್ವಯಿಸುತ್ತದೆ
+Side panel	ಬದಿಯ ಫಲಕ
+Files	ಫೈಲ್‌ಗಳು
+Changes	ಬದಲಾವಣೆಗಳು
+Not a Git repository	ಇದು Git ರೆಪೊಸಿಟರಿ ಅಲ್ಲ
+Git was not found	Git ಕಂಡುಬಂದಿಲ್ಲ
+No changes	ಯಾವುದೇ ಬದಲಾವಣೆಗಳಿಲ್ಲ

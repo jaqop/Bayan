@@ -19,6 +19,7 @@ on:
       - 'NOTICE'
       - 'README.md'
       - 'fonts/OFL*.txt'
+      - 'fonts/LICENSE*.txt'
   workflow_dispatch:
 
 permissions: {}

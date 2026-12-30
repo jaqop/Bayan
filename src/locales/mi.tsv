@@ -227,6 +227,7 @@ Font size	Rahi momotuhi
 Arabic font	Momotuhi Ārapi
 Cursor	Pehu
 Cursor blink	Kimokimo pehu
+Cursor trail	Ara pehu
 Scrollback (new tabs)	Hītori (ripa hou)
 Padding	Āputa roto
 Window opacity	Te mātotoru o te matapihi
@@ -357,3 +358,9 @@ Add to dictionary	Tāpiri ki te papakupu
 Turn English spell check on or off	Whakakā, whakaweto rānei i te arowhai tātaki kupu Ingarihi
 Faster typing, more memory	Pato tere ake, nui ake te pūmahara
 Applies after restart	Ka hāngai i muri i te tīmata anō
+Side panel	Papa taha
+Files	Ngā kōnae
+Changes	Ngā panonitanga
+Not a Git repository	Ehara i te pātaka Git
+Git was not found	Kāore i kitea a Git
+No changes	Kāore he panonitanga

@@ -227,6 +227,7 @@ Font size	Şrift ölçüsü
 Arabic font	Ərəb şrifti
 Cursor	Kursor
 Cursor blink	Kursorun yanıb-sönməsi
+Cursor trail	Kursorun izi
 Scrollback (new tabs)	Tarixçə (yeni vərəqlər)
 Padding	Daxili kənar
 Window opacity	Pəncərənin qeyri-şəffaflığı
@@ -357,3 +358,9 @@ Add to dictionary	Lüğətə əlavə et
 Turn English spell check on or off	İngilis dili orfoqrafiya yoxlamasını aç və ya söndür
 Faster typing, more memory	Daha sürətli yazı, daha çox yaddaş
 Applies after restart	Yenidən başladıqdan sonra tətbiq olunur
+Side panel	Yan panel
+Files	Fayllar
+Changes	Dəyişikliklər
+Not a Git repository	Git repozitoriyası deyil
+Git was not found	Git tapılmadı
+No changes	Dəyişiklik yoxdur

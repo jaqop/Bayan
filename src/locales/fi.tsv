@@ -227,6 +227,7 @@ Font size	Fonttikoko
 Arabic font	Arabialainen fontti
 Cursor	Kohdistin
 Cursor blink	Kohdistimen vilkkuminen
+Cursor trail	Kohdistimen jälki
 Scrollback (new tabs)	Historia (uudet välilehdet)
 Padding	Reunukset
 Window opacity	Ikkunan peittävyys
@@ -357,3 +358,9 @@ Add to dictionary	Lisää sanastoon
 Turn English spell check on or off	Ota englannin oikeinkirjoituksen tarkistus käyttöön tai poista se käytöstä
 Faster typing, more memory	Nopeampi kirjoitus, enemmän muistia
 Applies after restart	Tulee voimaan uudelleenkäynnistyksen jälkeen
+Side panel	Sivupaneeli
+Files	Tiedostot
+Changes	Muutokset
+Not a Git repository	Ei Git-tietovarasto
+Git was not found	Gitiä ei löytynyt
+No changes	Ei muutoksia

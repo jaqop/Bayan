@@ -227,6 +227,7 @@ Font size	Teckenstorlek
 Arabic font	Arabiskt teckensnitt
 Cursor	Markör
 Cursor blink	Blinkande markör
+Cursor trail	Markörspår
 Scrollback (new tabs)	Historik (nya flikar)
 Padding	Marginal
 Window opacity	Fönstrets opacitet
@@ -357,3 +358,9 @@ Add to dictionary	Lägg till i ordlistan
 Turn English spell check on or off	Slå på eller av engelsk stavningskontroll
 Faster typing, more memory	Snabbare skrivning, mer minne
 Applies after restart	Gäller efter omstart
+Side panel	Sidopanel
+Files	Filer
+Changes	Ändringar
+Not a Git repository	Inte ett Git-arkiv
+Git was not found	Git hittades inte
+No changes	Inga ändringar

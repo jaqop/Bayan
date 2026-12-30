@@ -227,6 +227,7 @@ Font size	Fonta lielums
 Arabic font	Arābu fonts
 Cursor	Kursors
 Cursor blink	Mirgojošs kursors
+Cursor trail	Kursora pēda
 Scrollback (new tabs)	Vēsture (jaunās cilnes)
 Padding	Iekšējā apmale
 Window opacity	Loga necaurredzamība
@@ -357,3 +358,9 @@ Add to dictionary	Pievienot vārdnīcai
 Turn English spell check on or off	Ieslēgt vai izslēgt angļu valodas pareizrakstības pārbaudi
 Faster typing, more memory	Ātrāka rakstīšana, vairāk atmiņas
 Applies after restart	Stājas spēkā pēc restartēšanas
+Side panel	Sānu panelis
+Files	Faili
+Changes	Izmaiņas
+Not a Git repository	Nav Git repozitorijs
+Git was not found	Git nav atrasts
+No changes	Nav izmaiņu

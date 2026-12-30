@@ -227,6 +227,7 @@ Font size	फन्टको आकार
 Arabic font	अरबी फन्ट
 Cursor	कर्सर
 Cursor blink	कर्सर झिम्किने
+Cursor trail	कर्सरको धर्को
 Scrollback (new tabs)	इतिहास (नयाँ ट्याब)
 Padding	भित्री किनारा
 Window opacity	विन्डोको अपारदर्शिता
@@ -357,3 +358,9 @@ Add to dictionary	शब्दकोशमा थप्नुहोस्
 Turn English spell check on or off	अङ्ग्रेजी हिज्जे जाँच खोल्नुहोस् वा बन्द गर्नुहोस्
 Faster typing, more memory	छिटो टाइपिङ, बढी मेमोरी
 Applies after restart	पुनः सुरु गरेपछि लागू हुन्छ
+Side panel	छेउको प्यानल
+Files	फाइलहरू
+Changes	परिवर्तनहरू
+Not a Git repository	यो Git रिपोजिटरी होइन
+Git was not found	Git फेला परेन
+No changes	कुनै परिवर्तन छैन

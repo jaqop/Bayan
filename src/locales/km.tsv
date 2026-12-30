@@ -227,6 +227,7 @@ Font size	ទំហំអក្សរ
 Arabic font	ពុម្ពអក្សរអារ៉ាប់
 Cursor	ទស្សន៍ទ្រនិច
 Cursor blink	ទស្សន៍ទ្រនិចភ្លិបភ្លែត
+Cursor trail	ដានទស្សន៍ទ្រនិច
 Scrollback (new tabs)	ប្រវត្តិ (ថេបថ្មី)
 Padding	រឹមខាងក្នុង
 Window opacity	ភាពស្រអាប់របស់បង្អួច
@@ -357,3 +358,9 @@ Add to dictionary	បន្ថែមទៅវចនានុក្រម
 Turn English spell check on or off	បើក ឬបិទការពិនិត្យអក្ខរាវិរុទ្ធភាសាអង់គ្លេស
 Faster typing, more memory	វាយអក្សរលឿនជាង ប្រើមេម៉ូរីច្រើនជាង
 Applies after restart	អនុវត្តបន្ទាប់ពីចាប់ផ្ដើមឡើងវិញ
+Side panel	ផ្ទាំងចំហៀង
+Files	ឯកសារ
+Changes	ការផ្លាស់ប្ដូរ
+Not a Git repository	មិនមែនជាឃ្លាំង Git ទេ
+Git was not found	រកមិនឃើញ Git
+No changes	គ្មានការផ្លាស់ប្ដូរ

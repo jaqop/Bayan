@@ -227,6 +227,7 @@ Font size	Daqs tat-tipa
 Arabic font	Tipa Għarbija
 Cursor	Cursor
 Cursor blink	Cursor iteptep
+Cursor trail	Traċċa tal-cursor
 Scrollback (new tabs)	Storja (tabs ġodda)
 Padding	Marġni ta' ġewwa
 Window opacity	Opaċità tat-tieqa
@@ -357,3 +358,9 @@ Add to dictionary	Żid mad-dizzjunarju
 Turn English spell check on or off	Ixgħel jew itfi l-iċċekkjar tal-ortografija Ingliża
 Faster typing, more memory	Ittajpjar aktar mgħaġġel, aktar memorja
 Applies after restart	Japplika wara li terġa' tibda
+Side panel	Pannell tal-ġenb
+Files	Fajls
+Changes	Bidliet
+Not a Git repository	Mhux repożitorju Git
+Git was not found	Git ma nstabx
+No changes	L-ebda bidla

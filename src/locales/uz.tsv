@@ -227,6 +227,7 @@ Font size	Shrift oʻlchami
 Arabic font	Arab shrifti
 Cursor	Kursor
 Cursor blink	Kursor miltillashi
+Cursor trail	Kursor izi
 Scrollback (new tabs)	Tarix (yangi varaqlar)
 Padding	Ichki hoshiya
 Window opacity	Oyna noshaffofligi
@@ -357,3 +358,9 @@ Add to dictionary	Lugʻatga qoʻshish
 Turn English spell check on or off	Ingliz tili imlosini tekshirishni yoqish yoki oʻchirish
 Faster typing, more memory	Tezroq yozish, koʻproq xotira
 Applies after restart	Qayta ishga tushirilgandan keyin qoʻllanadi
+Side panel	Yon panel
+Files	Fayllar
+Changes	O‘zgarishlar
+Not a Git repository	Git repozitoriysi emas
+Git was not found	Git topilmadi
+No changes	O‘zgarish yo‘q

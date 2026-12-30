@@ -54,6 +54,7 @@ selection and BiDi paths must do.
 | `portable.rs` | `bayan-data` beside the exe in place of `~/.bayan`, and the Git inside it. Ask `config::bayan_dir()` for a path, never `USERPROFILE` |
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
 | `cli.rs` | argv: `#45`'s `-d`/`--cwd`, plus profile, `--` command, `--maximized`, `--elevated`, handoff, help, version |
+| `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
 | `elevate.rs` | `--elevated` → `ShellExecuteW` verb `runas` only; argv is `--elevated` and optional `-p <name>` |
 | `jumplist.rs` | taskbar Jump List (`ICustomDestinationList`) and the explicit AppUserModelID |
@@ -65,6 +66,7 @@ selection and BiDi paths must do.
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
 | `lua_host.rs` | sandboxed `config.lua` and allowlisted executable plugins |
+| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. Its folders pass the same gate as a new tab's cwd |
 | `scrollbar.rs` | per-pane scrollbar in the padding or the split seam: thumb from viewport/total and `display_offset`, hit-tested only outside the grid |
 | `config.rs` | `~/.bayan/config.json`, optional and BOM-tolerant. `scrollbar.position` (`right`/`left`/`hidden`), `scrollbar.width`, `scrollbar.autohide` |
 | `config_watch.rs` | reload that file on change: debounce, rename-replace saves, keep the last good config on a parse error |
@@ -92,6 +94,9 @@ Measure before optimizing, in release builds:
   bytes once the scrollback is full and after as much again.
   `measure_reader_stages` times each pass `process_chunk` makes over a read on
   its own, so a slow one shows up by name.
+- **Building a frame**, headless: `measure_frame_building`, run the same way,
+  prints the time to copy the grid and to build its quads for a full screen of
+  Latin, coloured and Arabic text with one letter changing per frame.
 - **Key-to-frame latency**, live: `cargo build --release --features dev-hooks`,
   then `scripts\measure-latency.ps1 -Exe <that exe>`. It types through
   SendInput (only while Bayan has the foreground) and summarises the
@@ -120,7 +125,7 @@ tighter check is `first frame presented` over `screen ready` within one
 start, which held at 1.18 to 1.24 and fails above 1.40. Key-to-frame p95
 is gated too, from `BAYAN_TAP` (not SendInput): baseline 10 ms, fail
 above 20 ms, and fewer than 40 samples fails. Idle private memory fails
-above 126.2 MB. A visible idle window must present and redraw zero times.
+above 44 MB. A visible idle window must present and redraw zero times.
 The minimized window is measured and report-only until
 `MINIMIZED_REDRAW_REQUIRED` is set. `perf/README.md` has the hosted runs.
 
@@ -314,7 +319,7 @@ have no GPU, so CI runs the live pixel proofs a second time with
 `BAYAN_SHADER=1`; that is the only cover the shader gets.
 
 **Bare F-keys belong to the program.** Bayan's defaults are Ctrl+F2, F3, F6,
-F7, F9. F11 is the one exception.
+F7, F8, F9, F10. F11 is the one exception.
 
 **Shell integration is opt-out and shell-specific.** PowerShell's prompt
 wrapper is in `shellint.rs`. Git Bash, MSYS bash, WSL bash and WSL zsh
@@ -472,8 +477,10 @@ key identity or typed text:
 | `BAYAN_ARABIC_FONT=<family>` | draw terminal Arabic in that font for this run (config.json untouched) — with `BAYAN_TYPE`, compare Arabic fonts side by side |
 | `BAYAN_LANG=<id>` | start in that language (`en`, `ja`, `de`…, an id from `LOCALES`) without touching `config.json` |
 | `BAYAN_SHELLS=1` | open the tab bar's shell menu at startup, as a right-click on the bar would (it fills in when shell detection reports) |
+| `BAYAN_MENU=<menu\|shells\|history\|themes>` | open the right-click menu once the renderer is ready, with that menu open beside it |
 | `BAYAN_GROUPS=1` | add a second tab to the first group, then open a second group of one tab: the group chip and the per-group tab bar |
 | `BAYAN_COCKPIT=1` | open the agent cockpit |
+| `BAYAN_SIDE=<tabs\|files\|changes>` | start with the side panel open on that list, `config.json` untouched |
 | `BAYAN_GUARD=1` | arm the PASTE guard with a 3-line sample (not the close guard — the name misleads) |
 | `BAYAN_TYPE=<text>` | feed text into the first pane's PTY — the hook for ligature and shaping checks. Not the latency probe: it skips `key_sent` |
 | `BAYAN_TAP=<n>` | after the prompt is quiet, call `type_key` `n` times (`a`, then Backspace, 150 ms apart). CI key->frame path. Capped at 200 |

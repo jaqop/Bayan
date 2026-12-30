@@ -227,6 +227,7 @@ Font size	ফন্টের আকার
 Arabic font	আরবি ফন্ট
 Cursor	কার্সর
 Cursor blink	কার্সরের মিটমিট
+Cursor trail	কার্সরের রেখা
 Scrollback (new tabs)	ইতিহাস (নতুন ট্যাব)
 Padding	ভেতরের মার্জিন
 Window opacity	উইন্ডোর অস্বচ্ছতা
@@ -357,3 +358,9 @@ Add to dictionary	অভিধানে যোগ করুন
 Turn English spell check on or off	ইংরেজি বানান পরীক্ষা চালু বা বন্ধ করুন
 Faster typing, more memory	দ্রুত টাইপিং, বেশি মেমরি
 Applies after restart	পুনরায় চালুর পরে প্রযোজ্য হয়
+Side panel	পার্শ্ব প্যানেল
+Files	ফাইল
+Changes	পরিবর্তন
+Not a Git repository	এটি Git রিপোজিটরি নয়
+Git was not found	Git পাওয়া যায়নি
+No changes	কোনো পরিবর্তন নেই

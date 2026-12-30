@@ -227,6 +227,7 @@ Font size	ଫଣ୍ଟ ଆକାର
 Arabic font	ଆରବୀ ଫଣ୍ଟ
 Cursor	କର୍ସର
 Cursor blink	କର୍ସର ଝପକ
+Cursor trail	କର୍ସରର ଚିହ୍ନ
 Scrollback (new tabs)	ଇତିହାସ (ନୂଆ ଟାବ୍)
 Padding	ଭିତର ମାର୍ଜିନ୍
 Window opacity	ୱିଣ୍ଡୋର ଅସ୍ୱଚ୍ଛତା
@@ -357,3 +358,9 @@ Add to dictionary	ଅଭିଧାନରେ ଯୋଡ଼ନ୍ତୁ
 Turn English spell check on or off	ଇଂରାଜୀ ବନାନ ଯାଞ୍ଚ ଚାଲୁ କିମ୍ବା ବନ୍ଦ କରନ୍ତୁ
 Faster typing, more memory	ଦ୍ରୁତ ଟାଇପିଂ, ଅଧିକ ମେମୋରି
 Applies after restart	ପୁନଃଆରମ୍ଭ ପରେ ଲାଗୁ ହୁଏ
+Side panel	ପାର୍ଶ୍ୱ ପ୍ୟାନେଲ
+Files	ଫାଇଲଗୁଡ଼ିକ
+Changes	ପରିବର୍ତ୍ତନଗୁଡ଼ିକ
+Not a Git repository	ଏହା Git ରିପୋଜିଟୋରୀ ନୁହେଁ
+Git was not found	Git ମିଳିଲା ନାହିଁ
+No changes	କୌଣସି ପରିବର୍ତ୍ତନ ନାହିଁ

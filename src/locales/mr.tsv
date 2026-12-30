@@ -227,6 +227,7 @@ Font size	फॉन्ट आकार
 Arabic font	अरबी फॉन्ट
 Cursor	कर्सर
 Cursor blink	कर्सर लुकलुकणे
+Cursor trail	कर्सरचा माग
 Scrollback (new tabs)	इतिहास (नवीन टॅब)
 Padding	आतील समास
 Window opacity	विंडोची अपारदर्शकता
@@ -357,3 +358,9 @@ Add to dictionary	शब्दकोशात जोडा
 Turn English spell check on or off	इंग्रजी शुद्धलेखन तपासणी चालू किंवा बंद करा
 Faster typing, more memory	जलद टायपिंग, अधिक मेमरी
 Applies after restart	पुन्हा सुरू केल्यानंतर लागू होते
+Side panel	बाजूचे पॅनेल
+Files	फाइल्स
+Changes	बदल
+Not a Git repository	ही Git रिपॉझिटरी नाही
+Git was not found	Git सापडले नाही
+No changes	कोणतेही बदल नाहीत

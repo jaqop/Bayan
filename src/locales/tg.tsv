@@ -227,6 +227,7 @@ Font size	Андозаи шрифт
 Arabic font	Шрифти арабӣ
 Cursor	Курсор
 Cursor blink	Милт-милти курсор
+Cursor trail	Пайи курсор
 Scrollback (new tabs)	Таърих (варақаҳои нав)
 Padding	Ҳошияи дарунӣ
 Window opacity	Ношаффофии равзана
@@ -357,3 +358,9 @@ Add to dictionary	Ба луғат илова кардан
 Turn English spell check on or off	Фаъол ё ғайрифаъол кардани санҷиши имлои англисӣ
 Faster typing, more memory	Чопи тезтар, хотираи бештар
 Applies after restart	Пас аз бозоғозӣ татбиқ мешавад
+Side panel	Лавҳаи паҳлӯӣ
+Files	Файлҳо
+Changes	Тағйирот
+Not a Git repository	Ин анбори Git нест
+Git was not found	Git ёфт нашуд
+No changes	Тағйирот нест

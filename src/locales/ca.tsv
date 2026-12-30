@@ -227,6 +227,7 @@ Font size	Mida de la lletra
 Arabic font	Lletra àrab
 Cursor	Cursor
 Cursor blink	Parpelleig del cursor
+Cursor trail	Rastre del cursor
 Scrollback (new tabs)	Historial (pestanyes noves)
 Padding	Marge interior
 Window opacity	Opacitat de la finestra
@@ -357,3 +358,9 @@ Add to dictionary	Afegeix al diccionari
 Turn English spell check on or off	Activa o desactiva la correcció ortogràfica de l'anglès
 Faster typing, more memory	Escriptura més ràpida, més memòria
 Applies after restart	S'aplica després de reiniciar
+Side panel	Tauler lateral
+Files	Fitxers
+Changes	Canvis
+Not a Git repository	No és un repositori Git
+Git was not found	No s'ha trobat Git
+No changes	Cap canvi

@@ -227,6 +227,7 @@ Font size	Տառաչափ
 Arabic font	Արաբերեն տառատեսակ
 Cursor	Նշորդ
 Cursor blink	Նշորդի թարթում
+Cursor trail	Նշորդի հետք
 Scrollback (new tabs)	Պատմություն (նոր ներդիրներ)
 Padding	Ներքին լուսանցք
 Window opacity	Պատուհանի անթափանցություն
@@ -357,3 +358,9 @@ Add to dictionary	Ավելացնել բառարանում
 Turn English spell check on or off	Միացնել կամ անջատել անգլերենի ուղղագրության ստուգումը
 Faster typing, more memory	Ավելի արագ մուտքագրում, ավելի շատ հիշողություն
 Applies after restart	Կիրառվում է վերագործարկումից հետո
+Side panel	Կողային վահանակ
+Files	Ֆայլեր
+Changes	Փոփոխություններ
+Not a Git repository	Git պահոց չէ
+Git was not found	Git-ը չի գտնվել
+No changes	Փոփոխություններ չկան

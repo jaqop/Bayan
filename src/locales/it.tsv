@@ -227,6 +227,7 @@ Font size	Dimensione carattere
 Arabic font	Carattere arabo
 Cursor	Cursore
 Cursor blink	Cursore lampeggiante
+Cursor trail	Scia del cursore
 Scrollback (new tabs)	Cronologia (nuove schede)
 Padding	Margini interni
 Window opacity	Opacità finestra
@@ -357,3 +358,9 @@ Add to dictionary	Aggiungi al dizionario
 Turn English spell check on or off	Attiva o disattiva il controllo ortografico dell'inglese
 Faster typing, more memory	Digitazione più rapida, più memoria
 Applies after restart	Si applica dopo il riavvio
+Side panel	Pannello laterale
+Files	File
+Changes	Modifiche
+Not a Git repository	Non è un repository Git
+Git was not found	Git non trovato
+No changes	Nessuna modifica

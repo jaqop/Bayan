@@ -227,6 +227,7 @@ Font size	Размер на шрифта
 Arabic font	Арабски шрифт
 Cursor	Курсор
 Cursor blink	Мигане на курсора
+Cursor trail	Следа на курсора
 Scrollback (new tabs)	История (нови раздели)
 Padding	Вътрешен отстъп
 Window opacity	Плътност на прозореца
@@ -357,3 +358,9 @@ Add to dictionary	Добавяне в речника
 Turn English spell check on or off	Включване или изключване на проверката на английския правопис
 Faster typing, more memory	По-бързо писане, повече памет
 Applies after restart	Прилага се след рестартиране
+Side panel	Страничен панел
+Files	Файлове
+Changes	Промени
+Not a Git repository	Не е хранилище на Git
+Git was not found	Git не е намерен
+No changes	Няма промени

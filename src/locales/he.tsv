@@ -227,6 +227,7 @@ Font size	גודל גופן
 Arabic font	גופן ערבי
 Cursor	סמן
 Cursor blink	הבהוב סמן
+Cursor trail	שובל הסמן
 Scrollback (new tabs)	היסטוריה (לשוניות חדשות)
 Padding	שוליים פנימיים
 Window opacity	אטימות החלון
@@ -357,3 +358,9 @@ Add to dictionary	הוספה למילון
 Turn English spell check on or off	הפעלה או כיבוי של בדיקת האיות באנגלית
 Faster typing, more memory	הקלדה מהירה יותר, יותר זיכרון
 Applies after restart	חל לאחר הפעלה מחדש
+Side panel	חלונית צד
+Files	קבצים
+Changes	שינויים
+Not a Git repository	זה לא מאגר Git
+Git was not found	Git לא נמצא
+No changes	אין שינויים

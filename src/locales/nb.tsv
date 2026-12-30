@@ -227,6 +227,7 @@ Font size	Skriftstørrelse
 Arabic font	Arabisk skrift
 Cursor	Markør
 Cursor blink	Blinkende markør
+Cursor trail	Markørspor
 Scrollback (new tabs)	Historikk (nye faner)
 Padding	Marg
 Window opacity	Vinduets dekkevne
@@ -357,3 +358,9 @@ Add to dictionary	Legg til i ordlisten
 Turn English spell check on or off	Slå engelsk stavekontroll på eller av
 Faster typing, more memory	Raskere skriving, mer minne
 Applies after restart	Gjelder etter omstart
+Side panel	Sidepanel
+Files	Filer
+Changes	Endringer
+Not a Git repository	Ikke et Git-depot
+Git was not found	Fant ikke Git
+No changes	Ingen endringer

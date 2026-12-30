@@ -227,6 +227,7 @@ Font size	ਫੌਂਟ ਦਾ ਆਕਾਰ
 Arabic font	ਅਰਬੀ ਫੌਂਟ
 Cursor	ਕਰਸਰ
 Cursor blink	ਝਪਕਦਾ ਕਰਸਰ
+Cursor trail	ਕਰਸਰ ਦੀ ਲਕੀਰ
 Scrollback (new tabs)	ਇਤਿਹਾਸ (ਨਵੀਆਂ ਟੈਬਾਂ)
 Padding	ਅੰਦਰਲਾ ਹਾਸ਼ੀਆ
 Window opacity	ਵਿੰਡੋ ਦੀ ਅਪਾਰਦਰਸ਼ਤਾ
@@ -357,3 +358,9 @@ Add to dictionary	ਸ਼ਬਦਕੋਸ਼ ਵਿੱਚ ਜੋੜੋ
 Turn English spell check on or off	ਅੰਗਰੇਜ਼ੀ ਸ਼ਬਦ-ਜੋੜ ਜਾਂਚ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ
 Faster typing, more memory	ਤੇਜ਼ ਟਾਈਪਿੰਗ, ਵੱਧ ਮੈਮੋਰੀ
 Applies after restart	ਮੁੜ-ਚਾਲੂ ਕਰਨ ਤੋਂ ਬਾਅਦ ਲਾਗੂ ਹੁੰਦਾ ਹੈ
+Side panel	ਪਾਸੇ ਦਾ ਪੈਨਲ
+Files	ਫਾਈਲਾਂ
+Changes	ਤਬਦੀਲੀਆਂ
+Not a Git repository	ਇਹ Git ਰਿਪੋਜ਼ਟਰੀ ਨਹੀਂ ਹੈ
+Git was not found	Git ਨਹੀਂ ਮਿਲਿਆ
+No changes	ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ

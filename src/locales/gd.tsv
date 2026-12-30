@@ -227,6 +227,7 @@ Font size	Meud a' chrutha-chlò
 Arabic font	Cruth-clò Arabach
 Cursor	Cùrsair
 Cursor blink	Cùrsair priobach
+Cursor trail	Lorg a’ chùrsair
 Scrollback (new tabs)	Eachdraidh (tabaichean ùra)
 Padding	Iomall a-staigh
 Window opacity	Doilleireachd na h-uinneige
@@ -357,3 +358,9 @@ Add to dictionary	Cuir ris an fhaclair
 Turn English spell check on or off	Cuir dearbhadh-litreachaidh na Beurla air no dheth
 Faster typing, more memory	Taidhpeadh nas luaithe, barrachd cuimhne
 Applies after restart	Bidh seo an sàs às dèidh ath-thòiseachadh
+Side panel	Panail taoibh
+Files	Faidhlichean
+Changes	Atharraichean
+Not a Git repository	Chan e ionad-tasgaidh Git a th' ann
+Git was not found	Cha deach Git a lorg
+No changes	Gun atharraichean

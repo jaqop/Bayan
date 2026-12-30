@@ -227,6 +227,7 @@ Font size	字号
 Arabic font	阿拉伯语字体
 Cursor	光标
 Cursor blink	光标闪烁
+Cursor trail	光标拖尾
 Scrollback (new tabs)	回滚行数 (新标签页)
 Padding	内边距
 Window opacity	窗口不透明度
@@ -357,3 +358,9 @@ Add to dictionary	添加到词典
 Turn English spell check on or off	开启或关闭英语拼写检查
 Faster typing, more memory	更快的输入显示，占用更多内存
 Applies after restart	重启后生效
+Side panel	侧边栏
+Files	文件
+Changes	更改
+Not a Git repository	不是 Git 仓库
+Git was not found	未找到 Git
+No changes	没有更改

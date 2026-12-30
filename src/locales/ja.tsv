@@ -227,6 +227,7 @@ Font size	フォントサイズ
 Arabic font	アラビア語フォント
 Cursor	カーソル
 Cursor blink	カーソルの点滅
+Cursor trail	カーソルの軌跡
 Scrollback (new tabs)	スクロールバック (新しいタブ)
 Padding	余白
 Window opacity	ウィンドウの不透明度
@@ -357,3 +358,9 @@ Add to dictionary	辞書に追加
 Turn English spell check on or off	英語のスペルチェックのオン/オフを切り替える
 Faster typing, more memory	入力表示を高速化（メモリ増）
 Applies after restart	再起動後に適用されます
+Side panel	サイドパネル
+Files	ファイル
+Changes	変更
+Not a Git repository	Git リポジトリではありません
+Git was not found	Git が見つかりません
+No changes	変更はありません

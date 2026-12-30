@@ -227,6 +227,7 @@ Font size	Rozmiar czcionki
 Arabic font	Czcionka arabska
 Cursor	Kursor
 Cursor blink	Miganie kursora
+Cursor trail	Ślad kursora
 Scrollback (new tabs)	Historia (nowe karty)
 Padding	Margines wewnętrzny
 Window opacity	Krycie okna
@@ -357,3 +358,9 @@ Add to dictionary	Dodaj do słownika
 Turn English spell check on or off	Włącz lub wyłącz sprawdzanie pisowni angielskiej
 Faster typing, more memory	Szybsze pisanie, więcej pamięci
 Applies after restart	Działa po ponownym uruchomieniu
+Side panel	Panel boczny
+Files	Pliki
+Changes	Zmiany
+Not a Git repository	To nie jest repozytorium Git
+Git was not found	Nie znaleziono Gita
+No changes	Brak zmian

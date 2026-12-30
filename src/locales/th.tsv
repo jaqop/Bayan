@@ -227,6 +227,7 @@ Font size	ขนาดแบบอักษร
 Arabic font	แบบอักษรอาหรับ
 Cursor	เคอร์เซอร์
 Cursor blink	เคอร์เซอร์กะพริบ
+Cursor trail	รอยเคอร์เซอร์
 Scrollback (new tabs)	ประวัติ (แท็บใหม่)
 Padding	ระยะขอบด้านใน
 Window opacity	ความทึบของหน้าต่าง
@@ -357,3 +358,9 @@ Add to dictionary	เพิ่มลงในพจนานุกรม
 Turn English spell check on or off	เปิดหรือปิดการตรวจตัวสะกดภาษาอังกฤษ
 Faster typing, more memory	พิมพ์เร็วขึ้น ใช้หน่วยความจำมากขึ้น
 Applies after restart	มีผลหลังจากเริ่มใหม่
+Side panel	แผงด้านข้าง
+Files	ไฟล์
+Changes	การเปลี่ยนแปลง
+Not a Git repository	ไม่ใช่ที่เก็บ Git
+Git was not found	ไม่พบ Git
+No changes	ไม่มีการเปลี่ยนแปลง

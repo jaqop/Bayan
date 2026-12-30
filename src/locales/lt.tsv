@@ -227,6 +227,7 @@ Font size	Šrifto dydis
 Arabic font	Arabiškas šriftas
 Cursor	Žymeklis
 Cursor blink	Mirksintis žymeklis
+Cursor trail	Žymeklio pėdsakas
 Scrollback (new tabs)	Istorija (nauji skirtukai)
 Padding	Vidinė paraštė
 Window opacity	Lango nepermatomumas
@@ -357,3 +358,9 @@ Add to dictionary	Įtraukti į žodyną
 Turn English spell check on or off	Įjungti arba išjungti anglų kalbos rašybos tikrinimą
 Faster typing, more memory	Greitesnis rašymas, daugiau atminties
 Applies after restart	Taikoma paleidus iš naujo
+Side panel	Šoninis skydelis
+Files	Failai
+Changes	Pakeitimai
+Not a Git repository	Tai ne „Git“ saugykla
+Git was not found	„Git“ nerasta
+No changes	Pakeitimų nėra

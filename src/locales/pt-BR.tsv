@@ -227,6 +227,7 @@ Font size	Tamanho da fonte
 Arabic font	Fonte árabe
 Cursor	Cursor
 Cursor blink	Cursor piscante
+Cursor trail	Rastro do cursor
 Scrollback (new tabs)	Histórico (novas abas)
 Padding	Margem interna
 Window opacity	Opacidade da janela
@@ -357,3 +358,9 @@ Add to dictionary	Adicionar ao dicionário
 Turn English spell check on or off	Ativar ou desativar a verificação ortográfica do inglês
 Faster typing, more memory	Digitação mais rápida, mais memória
 Applies after restart	Aplica-se após reiniciar
+Side panel	Painel lateral
+Files	Arquivos
+Changes	Alterações
+Not a Git repository	Não é um repositório Git
+Git was not found	O Git não foi encontrado
+No changes	Nenhuma alteração

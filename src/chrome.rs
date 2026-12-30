@@ -207,6 +207,10 @@ pub(crate) struct Hits {
     /// The group chip at the bar's leading edge (2+ groups only).
     pub group_chip: bool,
     pub drag_strip: bool,
+    /// The side panel's button at the bar's far left.
+    pub side_button: bool,
+    /// What of the open side panel is under the pointer.
+    pub side: Option<crate::side::Hit>,
     /// A confirm card (paste, drop, plugin, link) is up.
     pub card_open: bool,
     /// The pointer is on a scrollbar track. It beats a side resize, not a corner.
@@ -241,6 +245,10 @@ pub(crate) enum LeftPress {
     CloseTab(usize),
     /// The group chip steps to the next group.
     NextGroup,
+    /// The button that shows the side panel, and hides it.
+    SidePanel,
+    /// Something in the side panel.
+    Side(crate::side::Hit),
     /// Empty title strip: double-click maximises, drag moves.
     DragStrip,
     /// Tab-bar chrome under a confirm card: swallowed (R-02). Switching or
@@ -288,7 +296,9 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
             || h.divider.is_some()
             || h.tab.is_some()
             || h.tab_close.is_some()
-            || h.group_chip)
+            || h.group_chip
+            || h.side_button
+            || h.side.is_some())
     {
         return LeftPress::Blocked;
     }
@@ -301,8 +311,14 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
     if h.gear {
         return LeftPress::OpenSettings;
     }
+    if h.side_button {
+        return LeftPress::SidePanel;
+    }
     if h.cockpit_open {
         return LeftPress::Cockpit(h.cockpit_row);
+    }
+    if let Some(hit) = h.side {
+        return LeftPress::Side(hit);
     }
     if let Some(i) = h.divider {
         return LeftPress::Divider(i);
@@ -339,6 +355,7 @@ pub(crate) fn cursor_for_press(
             Some(crate::Orientation::Column) => CursorIcon::NsResize,
             _ => CursorIcon::EwResize,
         },
+        LeftPress::Side(crate::side::Hit::Edge) => CursorIcon::EwResize,
         LeftPress::StickyCommand(..) => CursorIcon::Pointer,
         LeftPress::Terminal if on_link => CursorIcon::Pointer,
         _ => CursorIcon::Default,
@@ -350,6 +367,8 @@ pub(crate) fn cursor_for_press(
 pub(crate) enum RightPress {
     /// The tab bar: a menu of the installed shells, one new tab each.
     ShellMenu,
+    /// A row of the side panel.
+    Side(usize),
     /// Chrome that has no right-click meaning (caption buttons, the gear,
     /// a resize edge) or a bar under a card or an open panel: nothing.
     Ignore,
@@ -368,9 +387,15 @@ pub(crate) fn right_press(h: &Hits, overlay: bool) -> RightPress {
         || h.group_chip
         || h.tab_control.is_some()
         || h.drag_strip;
-    let other_chrome = h.edge.is_some() || h.caption.is_some() || h.gear || h.session;
+    let other_chrome =
+        h.edge.is_some() || h.caption.is_some() || h.gear || h.session || h.side_button;
     if other_chrome || (on_bar && (overlay || h.card_open)) {
         RightPress::Ignore
+    } else if let Some(hit) = h.side {
+        match hit {
+            crate::side::Hit::Row(row) if !overlay && !h.card_open => RightPress::Side(row),
+            _ => RightPress::Ignore,
+        }
     } else if on_bar {
         RightPress::ShellMenu
     } else {
@@ -440,6 +465,7 @@ impl App {
         if r.settings_button_hit(pw, pos.x, pos.y)
             || r.tabs_button_hit(pw, pos.x, pos.y)
             || r.tab_control_hit(pw, pos.x, pos.y).is_some()
+            || r.side_button_hit(pos.x, pos.y)
         {
             return false;
         }
@@ -532,6 +558,11 @@ impl App {
             tab_close: self.tab_close_at(pos),
             group_chip: self.group_chip_at(pos),
             drag_strip: self.in_drag_strip(pos),
+            side_button: self
+                .renderer
+                .as_ref()
+                .is_some_and(|r| r.side_button_hit(pos.x, pos.y)),
+            side: self.side_at(pos),
             card_open: self.card_open(),
             sticky: self.sticky_at(pos),
         }
@@ -564,6 +595,42 @@ mod tests {
             ..on
         };
         assert_eq!(left_press(&seam), LeftPress::Divider(0));
+    }
+
+    #[test]
+    fn the_side_panel_answers_a_click_unless_a_card_is_over_it() {
+        use crate::side::Hit;
+        let row = Hits {
+            side: Some(Hit::Row(2)),
+            ..Hits::default()
+        };
+        assert_eq!(left_press(&row), LeftPress::Side(Hit::Row(2)));
+        assert_eq!(right_press(&row, false), RightPress::Side(2));
+        assert_eq!(right_press(&row, true), RightPress::Ignore);
+        let card = Hits {
+            card_open: true,
+            ..row
+        };
+        assert_eq!(left_press(&card), LeftPress::Blocked);
+        assert_eq!(right_press(&card, false), RightPress::Ignore);
+        let cockpit = Hits {
+            cockpit_open: true,
+            ..row
+        };
+        assert_eq!(left_press(&cockpit), LeftPress::Cockpit(None));
+        let button = Hits {
+            side_button: true,
+            ..Hits::default()
+        };
+        assert_eq!(left_press(&button), LeftPress::SidePanel);
+        let edge = Hits {
+            side: Some(Hit::Edge),
+            ..Hits::default()
+        };
+        assert_eq!(
+            cursor_for_press(left_press(&edge), None, false),
+            CursorIcon::EwResize
+        );
     }
 
     #[test]

@@ -227,6 +227,7 @@ Font size	Schrëftgréisst
 Arabic font	Arabesch Schrëft
 Cursor	Cursor
 Cursor blink	Blénkende Cursor
+Cursor trail	Cursor-Spuer
 Scrollback (new tabs)	Verlaf (nei Tabs)
 Padding	Bannenzege Rand
 Window opacity	Fënsterdeckkraaft
@@ -357,3 +358,9 @@ Add to dictionary	An den Dictionnaire setzen
 Turn English spell check on or off	Englesch Orthographie-Kontroll un- oder ausschalten
 Faster typing, more memory	Méi séier tippen, méi Späicher
 Applies after restart	Gëllt nom Neistart
+Side panel	Säitepanneau
+Files	Dateien
+Changes	Ännerungen
+Not a Git repository	Kee Git-Repository
+Git was not found	Git gouf net fonnt
+No changes	Keng Ännerungen

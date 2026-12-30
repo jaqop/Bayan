@@ -68,6 +68,7 @@ mod line_times;
 mod link;
 mod localpath;
 mod lua_host;
+mod menu;
 mod mouse;
 mod mru;
 mod mux;
@@ -96,6 +97,7 @@ mod sftp;
 mod shellint;
 mod shellintel;
 mod shells;
+mod side;
 mod spell;
 mod ssh;
 mod status;
@@ -211,13 +213,15 @@ struct WakeInputs {
     notice: Option<Instant>,
     /// A running command's timeout countdown needs a one-second tick.
     countdown: Option<Instant>,
-    /// The optional cursor trail's final fade deadline.
+    /// The next frame of the optional cursor trail.
     trail: Option<Instant>,
     /// Screen reader. Not a paint, so it still wakes a hidden window.
     reader: Option<Instant>,
     tooltip: Option<Instant>,
     /// Output waiting for its turn to be drawn ([`pace`]).
     output: Option<Instant>,
+    /// The side panel wants its list read again.
+    side: Option<Instant>,
 }
 
 /// The next `ControlFlow` deadline, and whether the busy-dot pulse paints
@@ -235,8 +239,8 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
             wake = Some(wake.map_or(at, |earliest| earliest.min(at)));
         }
     };
-    let pulse_redraw =
-        src.shown && (src.background_busy || src.countdown.is_some() || src.trail.is_some());
+    let flying = src.trail.is_some_and(|at| now >= at);
+    let pulse_redraw = src.shown && (src.background_busy || src.countdown.is_some() || flying);
     if src.shown {
         if src.background_busy {
             push(Some(now + pulse));
@@ -249,6 +253,7 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.trail);
         push(src.tooltip);
         push(src.output);
+        push(src.side);
     }
     push(src.reader);
     WakePlan { pulse_redraw, wake }
@@ -1008,6 +1013,8 @@ pub enum UserEvent {
     /// Highlight rows a burst did not run: (generation, rows). The picker
     /// clears those claims so a later visit can ask again.
     PoshDropped(u64, Vec<usize>),
+    /// A list the side panel asked for.
+    Side(side::Reply),
     /// The spell checker's answer about one word.
     Spelled(String, spell::Verdict),
     /// Pane `id`'s shell exited.
@@ -2137,8 +2144,10 @@ enum PaletteRow {
     MoveToGroup(Option<u32>),
     /// open the palette in rename-the-group mode
     OpenRenameGroup,
-    /// open the shell menu (from the pane's right-click menu)
-    OpenShellMenu,
+    /// open this menu beside the row
+    Sub(menu::Sub),
+    /// wear this theme; shown live while the row is selected
+    Theme(ThemePick),
     /// name the active group; `None` gives it back its number
     RenameGroup(Option<String>),
     /// open the SSH host list
@@ -2243,6 +2252,30 @@ enum PaletteRow {
     /// Phase 4a: a group divider. Never selectable, never run; arrow
     /// navigation and hit-testing skip it, and a query drops it.
     Separator,
+}
+
+/// What a theme row stands for: Windows' own choice or one side of it, or a
+/// scheme by its place in [`render::gallery`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ThemePick {
+    Mode(theme::ThemeChoice),
+    Named(usize),
+}
+
+/// Every scheme's row, the current one marked.
+fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)> {
+    let plugins = plugins::registry().themes.iter().map(|t| t.name.as_str());
+    let names = render::THEMES.iter().map(|t| t.name).chain(plugins);
+    names
+        .enumerate()
+        .map(|(i, name)| {
+            let mark = if current == Some(i) { " ✓" } else { "" };
+            (
+                PaletteRow::Theme(ThemePick::Named(i)),
+                format!("{prefix}{}{mark}", chrome_text(name)),
+            )
+        })
+        .collect()
 }
 
 /// The palette rows that open another list or a file. Their names are fixed,
@@ -2388,10 +2421,15 @@ fn context_menu_rows(
     // Tabs
     sep(&mut rows);
     add(&mut rows, NewTab, NewTab.label());
-    rows.push((
-        PaletteRow::OpenShellMenu,
-        tr("تبويب جديد بطرفية…", "New tab with shell…").to_string(),
-    ));
+    let shells = tr("تبويب جديد بطرفية…", "New tab with shell…");
+    let mut sub = |kind, label: &str| {
+        // the arrow at the end of the row says there is more
+        let label = label.trim_end_matches('…').to_string();
+        rows.push((PaletteRow::Sub(kind), label));
+    };
+    sub(menu::Sub::Shells, shells);
+    sub(menu::Sub::History, tr("سجل", "History"));
+    sub(menu::Sub::Themes, tr("المظهر", "Theme"));
     // Everything else is one row away, in the list that can be searched. The
     // menu carried up to 23 rows, and people could not find Paste in it.
     sep(&mut rows);
@@ -2662,6 +2700,8 @@ enum PaletteMode {
     ContextMenu { at: (f64, f64) },
     /// The tab bar's shell list, anchored under the pointer.
     ShellMenu { at: (f64, f64) },
+    /// A menu opened by a row of the menu under it.
+    SubMenu { at: (f64, f64) },
     /// SSH hosts from config.json and `~/.ssh/config`.
     SshHosts,
     /// Type a `user@host`; Enter saves it to config.json and connects.
@@ -2701,7 +2741,7 @@ impl PaletteMode {
     /// The popup's window anchor, when this mode is a right-click menu.
     fn menu_anchor(self) -> Option<(f64, f64)> {
         match self {
-            Self::ContextMenu { at } | Self::ShellMenu { at } => Some(at),
+            Self::ContextMenu { at } | Self::ShellMenu { at } | Self::SubMenu { at } => Some(at),
             _ => None,
         }
     }
@@ -3311,11 +3351,28 @@ struct Palette {
     extras: Vec<(PaletteRow, String)>,
     pressed: Option<(usize, PaletteRow)>,
     wheel: f32,
+    /// the first row on screen, in a menu longer than the window
+    first: usize,
+    /// the menu whose selected row opened this one; still on screen
+    under: Option<Box<Palette>>,
 }
 
-/// A frame's snapshot of the palette: (query, row labels, selected row,
-/// the right-click anchor when it is the menu).
-type PaletteView = (String, Vec<render::MenuRow>, usize, Option<(f64, f64)>);
+impl Palette {
+    /// This one, then each menu under it.
+    fn chain(&self) -> impl Iterator<Item = &Palette> {
+        std::iter::successors(Some(self), |p| p.under.as_deref())
+    }
+}
+
+/// A frame's snapshot of the palette, or of one of the menus on screen.
+struct PaletteView {
+    query: String,
+    rows: Vec<render::MenuRow>,
+    sel: usize,
+    first: usize,
+    /// where the menu hangs from; `None` for the centred palette
+    anchor: Option<(f64, f64)>,
+}
 
 /// A frame's snapshot of the picker: (names, previews, selected row).
 type PoshView = (Vec<String>, Vec<Option<Vec<u8>>>, usize);
@@ -3509,6 +3566,7 @@ struct App {
     palette: Option<Palette>,
     /// spelling verdicts, and the thread that gives them (`spell.rs`)
     speller: spell::Speller,
+    side: side::Side,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
     /// the card on screen and since when: its buttons wait (`card_pointer`)
@@ -3517,6 +3575,8 @@ struct App {
     right_paste: Option<mouse::RightPaste>,
     /// a chosen correction on its way into the program
     spell_fix: Option<spell::Fix>,
+    /// the theme on screen because its row is selected, not chosen yet
+    theme_preview: Option<ThemePick>,
     /// Live connection to `bayan --mux-server`. Absent unless `mux.enabled`
     /// and a mux action has already needed it. Closing the window does not
     /// kill this process when a session was detached.
@@ -3686,6 +3746,8 @@ struct App {
     /// BAYAN_PASTE's text, waiting for the first renderer: a right click
     /// needs cell metrics to land on a pane.
     debug_paste: Option<String>,
+    /// `BAYAN_MENU`'s value, waiting for the same.
+    debug_menu: Option<String>,
     /// `BAYAN_SPELL`: open the menu on a marked word, or correct this many.
     debug_spell: Option<DebugSpell>,
     /// `BAYAN_TAP`: keys still to deliver through `type_key`.
@@ -3918,10 +3980,12 @@ impl App {
             spawn_group: None,
             palette: None,
             speller: spell::Speller::default(),
+            side: side::Side::default(),
             menu_word: None,
             card_shown: None,
             right_paste: None,
             spell_fix: None,
+            theme_preview: None,
             detected_shells: Vec::new(),
             shell_profiles: Vec::new(),
             shell_profiles_ready: false,
@@ -4011,6 +4075,7 @@ impl App {
             normal_geom: None,
             keys_held_away: Vec::new(),
             debug_paste: None,
+            debug_menu: None,
             debug_spell: None,
             tap: None,
             last_pty: None,
@@ -5347,6 +5412,8 @@ impl App {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
         }
+        let prefix = format!("{} — ", tr("المظهر", "Theme"));
+        extras.extend(theme_rows(self.active_theme(), &prefix));
         extras
     }
 
@@ -5453,8 +5520,125 @@ impl App {
             extras,
             pressed: None,
             wheel: 0.0,
+            first: 0,
+            under: None,
         });
         self.request_redraw();
+    }
+
+    /// Open the menu a row holds, beside that row. By key it opens on its
+    /// first row (the current theme, among themes); under the pointer nothing
+    /// is chosen yet.
+    fn open_submenu(&mut self, kind: menu::Sub, by_key: bool) {
+        let Some(parent) = self.palette.as_ref() else {
+            return;
+        };
+        let current = self.active_theme();
+        let rows = match kind {
+            menu::Sub::Shells => {
+                shell_menu_rows(&self.shell_profiles, &self.config.shell_program())
+            }
+            menu::Sub::History => menu::HISTORY
+                .iter()
+                .map(|&a| (PaletteRow::Builtin(a), a.label().to_string()))
+                .collect(),
+            menu::Sub::Themes => {
+                let mut rows: Vec<_> = theme::APPEARANCE_SEGMENTS
+                    .iter()
+                    .map(|&c| (PaletteRow::Theme(ThemePick::Mode(c)), c.label().to_string()))
+                    .collect();
+                rows.push((PaletteRow::Separator, String::new()));
+                rows.extend(theme_rows(current, ""));
+                rows
+            }
+        };
+        let count = self.rows_of(parent, &parent.query).len();
+        let Some(layout) = self.geometry_of(parent, count) else {
+            return;
+        };
+        let Some(&(_, row)) = layout.rows.iter().find(|(i, _)| *i == parent.sel) else {
+            return;
+        };
+        let Some((r, w)) = self.renderer.as_ref().zip(self.window.as_ref()) else {
+            return;
+        };
+        let size = w.inner_size();
+        let (fw, fh) = (size.width as usize, size.height as usize);
+        let (_, _, mw, mh) = r.menu_layout(fw, fh, rows.len(), 0, (0.0, 0.0)).card;
+        let frame = (fw as i32, fh as i32);
+        let (x, y) = menu::beside(layout.card, row, (mw, mh), frame, lang::rtl());
+        let at = render::menu_anchor_for((x as f64, y as f64), mw);
+        let sel = if by_key {
+            rows.iter()
+                .position(|(r, _)| {
+                    current.is_some_and(|i| *r == PaletteRow::Theme(ThemePick::Named(i)))
+                })
+                .unwrap_or(0)
+        } else {
+            MENU_NO_SEL
+        };
+        self.palette = Some(Palette {
+            query: String::new(),
+            mode: PaletteMode::SubMenu { at },
+            sel,
+            extras: rows,
+            pressed: None,
+            wheel: 0.0,
+            first: 0,
+            under: self.palette.take().map(Box::new),
+        });
+        self.keep_menu_row_in_view();
+        self.request_redraw();
+    }
+
+    /// Scroll a long menu so the selected row is on screen.
+    fn keep_menu_row_in_view(&mut self) {
+        let Some(p) = self.palette.as_ref() else {
+            return;
+        };
+        let count = self.palette_rows(&p.query).len();
+        let shown = self.geometry_of(p, count).map_or(0, |l| l.rows.len());
+        if let Some(p) = self.palette.as_mut() {
+            p.first = menu::first_in_view(p.first, p.sel, shown, count);
+        }
+    }
+
+    /// Back to the menu under this one. False when there is none.
+    fn close_submenu(&mut self) -> bool {
+        let Some(under) = self.palette.as_mut().and_then(|p| p.under.take()) else {
+            return false;
+        };
+        self.palette = Some(*under);
+        self.request_redraw();
+        true
+    }
+
+    /// A theme row that is selected shows on the window at once; leaving it
+    /// brings the user's own colours back. Nothing is saved until it is run.
+    fn sync_theme_preview(&mut self) {
+        let row = self.palette.as_ref().and_then(|p| {
+            let on = p.sel != MENU_NO_SEL;
+            on.then(|| self.palette_rows(&p.query).into_iter().nth(p.sel))?
+        });
+        let want = match row {
+            Some((PaletteRow::Theme(pick), _)) => Some(pick),
+            _ => None,
+        };
+        if want == self.theme_preview {
+            return;
+        }
+        self.theme_preview = want;
+        let colors = match want {
+            Some(ThemePick::Mode(choice)) => theme::pair(choice, self.config.system_apps_light),
+            Some(ThemePick::Named(i)) => match render::gallery().get(i) {
+                Some(t) => theme::Colors::from_parts(t.bg, t.fg, t.palette),
+                None => return,
+            },
+            None => render::resolved_colors(&self.config),
+        };
+        if let Some(r) = self.renderer.as_mut() {
+            r.set_colors(colors.bg, colors.fg, colors.palette);
+        }
     }
 
     /// The palette owns the keyboard while open: type to filter, arrows to
@@ -5485,8 +5669,26 @@ impl App {
             return;
         };
         match &event.logical_key {
+            Key::Named(k @ (NamedKey::ArrowLeft | NamedKey::ArrowRight))
+                if p.mode.menu_anchor().is_some() =>
+            {
+                // toward the reading end goes in, the other way comes back
+                let inward = (*k == NamedKey::ArrowLeft) == lang::rtl();
+                let (q, sel) = (p.query.clone(), p.sel);
+                if !inward {
+                    self.close_submenu();
+                } else if let Some((PaletteRow::Sub(kind), _)) =
+                    self.palette_rows(&q).into_iter().nth(sel)
+                {
+                    self.open_submenu(kind, true);
+                }
+                return;
+            }
             Key::Named(NamedKey::Escape) => {
                 let mode = p.mode;
+                if self.close_submenu() {
+                    return;
+                }
                 self.palette = None;
                 match mode {
                     // the upload input backs out to the listing, not out
@@ -5514,6 +5716,7 @@ impl App {
                 if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
                     p.sel = menu_arrow_sel(p.sel, step, &selectable);
+                    self.keep_menu_row_in_view();
                 }
             }
             Key::Named(NamedKey::Enter) => {
@@ -5526,7 +5729,10 @@ impl App {
                     return;
                 }
                 if let Some((row, _)) = self.palette_rows(&q).into_iter().nth(sel) {
-                    self.palette_run(row, el);
+                    match row {
+                        PaletteRow::Sub(kind) => self.open_submenu(kind, true),
+                        row => self.palette_run(row, el),
+                    }
                     return;
                 }
                 self.palette = None;
@@ -5536,7 +5742,7 @@ impl App {
             }
             Key::Character(c) => {
                 p.query.push_str(c);
-                p.sel = 0; // a new filter invalidates the old position
+                (p.sel, p.first) = (0, 0); // a new filter invalidates the old position
             }
             // winit names the space bar; without this a label with a space
             // in it (most Arabic labels, every tab name of two words) could
@@ -5556,9 +5762,13 @@ impl App {
     /// is case-insensitive and substring, on the label the user actually sees —
     /// searching a hidden id would be a guessing game.
     fn palette_rows(&self, query: &str) -> Vec<(PaletteRow, String)> {
-        let Some(p) = self.palette.as_ref() else {
-            return self.search_palette_rows(query, &[]);
-        };
+        match self.palette.as_ref() {
+            Some(p) => self.rows_of(p, query),
+            None => self.search_palette_rows(query, &[]),
+        }
+    }
+
+    fn rows_of(&self, p: &Palette, query: &str) -> Vec<(PaletteRow, String)> {
         match p.mode {
             PaletteMode::Rename(target) => rename_rows(target, query),
             PaletteMode::ContextMenu { .. } => filter_palette_rows(self.context_rows(), query),
@@ -5583,7 +5793,8 @@ impl App {
                     )]
                 }
             }
-            PaletteMode::SshHosts
+            PaletteMode::SubMenu { .. }
+            | PaletteMode::SshHosts
             | PaletteMode::SshIdentity
             | PaletteMode::Detached
             | PaletteMode::QuickOpen
@@ -5650,6 +5861,9 @@ impl App {
     }
 
     fn palette_run(&mut self, row: PaletteRow, el: &ActiveEventLoop) {
+        if let PaletteRow::Sub(kind) = row {
+            return self.open_submenu(kind, false);
+        }
         self.palette = None;
         // Leaving the project-search mode (any row but a hit, which cancels
         // itself) stops the background walk.
@@ -5658,7 +5872,15 @@ impl App {
         }
         match row {
             // Phase 4a: a divider does nothing, ever.
-            PaletteRow::Separator => {}
+            PaletteRow::Separator | PaletteRow::Sub(_) => {}
+            PaletteRow::Theme(ThemePick::Named(i)) => {
+                self.apply_theme(i);
+                self.save_config();
+            }
+            PaletteRow::Theme(ThemePick::Mode(choice)) => {
+                self.set_appearance(choice);
+                self.save_config();
+            }
             PaletteRow::OpenSessionFile => self.open_session_file(),
             PaletteRow::SpellFix(with) => {
                 if let Some((pane, word)) = self.menu_word.take() {
@@ -5744,7 +5966,6 @@ impl App {
             PaletteRow::ShowGroup(g) => self.show_group(g),
             PaletteRow::MoveToGroup(g) => self.move_tab_to_group(g),
             PaletteRow::OpenRenameGroup => self.open_rename_group(),
-            PaletteRow::OpenShellMenu => self.open_shell_menu(),
             PaletteRow::RenameGroup(name) => self.rename_group(name),
             PaletteRow::OpenSsh => self.open_ssh_menu(),
             PaletteRow::SshHost(token) => self.open_ssh_host(&token),
@@ -5973,6 +6194,8 @@ impl App {
                 self.remove_pane(ti, pi, el);
             }
             HintJump => self.arm_hints(),
+            SidePanel => self.toggle_side(),
+            PromptStyle => self.open_posh(),
             Search | SearchRegex => {
                 let (selected, restore) = self.focused_pane().map_or((None, false), |pane| {
                     pane.session.selection_seed(pane.visual_selection.as_ref())
@@ -6443,7 +6666,8 @@ impl App {
         self.json_config = decision.config.clone();
         let language = decision.plan.language && runtime.lang() != self.config.lang();
         // the bar's side and width decide the gutter, so the grid moves
-        let bar_moved = runtime.scrollbar != self.config.scrollbar;
+        let bar_moved = runtime.scrollbar != self.config.scrollbar
+            || runtime.side_panel != self.config.side_panel;
         // renderer-stored appearance: a file edit rebuilds like a panel edit
         let appearance_changed = self.config.inactive_dim_alpha() != runtime.inactive_dim_alpha()
             || self.config.cursor_thickness_pct() != runtime.cursor_thickness_pct()
@@ -6846,6 +7070,12 @@ impl App {
             .position(|&b| render::rect_hit(b, px, py))
         {
             self.set_cursor_style(config::CursorStyle::ALL[i]);
+        } else if render::rect_hit(lay.trail_toggle, px, py) {
+            let on = !self.config.cursor_trail_on();
+            self.remember(on, |c, v| c.cursor_trail = Some(v));
+            if let Some(r) = self.renderer.as_mut() {
+                r.cursor_trail = on;
+            }
         } else if render::rect_hit(lay.blink_toggle, px, py) {
             self.toggle_blink();
         } else if render::rect_hit(lay.scroll_minus, px, py) {
@@ -7205,6 +7435,186 @@ impl App {
                 }
             })
             .collect()
+    }
+
+    /// Pixels the open side panel takes from the panes.
+    fn side_width(&self) -> i32 {
+        let (Some(r), Some(w)) = (self.renderer.as_ref(), self.window.as_ref()) else {
+            return 0;
+        };
+        if !self.config.side_panel.open {
+            return 0;
+        }
+        let win_w = w.inner_size().width as i32;
+        self.config.side_panel.width_px(win_w, r.scale())
+    }
+
+    /// The list the panel shows. An administrator window has fewer.
+    fn side_section(&self) -> side::Section {
+        let section = self.config.side_panel.section();
+        if side::Section::all(self.elevated).contains(&section) {
+            section
+        } else {
+            side::Section::Tabs
+        }
+    }
+
+    fn side_geo(&self) -> Option<(side::Geo, side::Section)> {
+        let width = self.side_width();
+        let (r, w) = (self.renderer.as_ref()?, self.window.as_ref()?);
+        let section = self.side_section();
+        let h = w.inner_size().height as i32;
+        (width > 0).then(|| (r.side_geo(width, h, section, self.elevated), section))
+    }
+
+    fn side_count(&self) -> usize {
+        match self.side_section() {
+            side::Section::Tabs => self.tabs.len(),
+            _ => self.side.rows.len(),
+        }
+    }
+
+    pub(crate) fn side_at(&self, pos: PhysicalPosition<f64>) -> Option<side::Hit> {
+        let (geo, section) = self.side_geo()?;
+        geo.hit(section, self.side_count(), self.side.scroll, pos.x, pos.y)
+    }
+
+    /// The button and Ctrl+F8: show the panel, or hide it.
+    fn toggle_side(&mut self) {
+        let mut panel = self.config.side_panel.clone();
+        panel.open = !panel.open;
+        self.remember(panel, |c, v| c.side_panel = v);
+        self.side.hover = None;
+        self.side.now(Instant::now());
+        self.relayout_active();
+        self.save_side();
+        self.request_redraw();
+    }
+
+    /// The panel's state is not worth an error card: an administrator window
+    /// and a broken config.json keep it for this run only.
+    fn save_side(&mut self) {
+        if elevate::may_write_bayan(self.elevated) && self.config_load_error.is_none() {
+            self.save_config();
+        }
+    }
+
+    fn drag_side_edge(&mut self, x: f64) {
+        let Some(scale) = self.renderer.as_ref().map(|r| r.scale()) else {
+            return;
+        };
+        let mut panel = self.config.side_panel.clone();
+        panel.drag_to(x, scale);
+        if panel != self.config.side_panel {
+            self.remember(panel, |c, v| c.side_panel = v);
+            self.relayout_active();
+            self.request_redraw();
+        }
+    }
+
+    fn side_click(&mut self, hit: side::Hit, el: &ActiveEventLoop) {
+        match hit {
+            side::Hit::Edge => self.side.dragging = true,
+            side::Hit::Section(section) => {
+                if section != self.side_section() {
+                    let mut panel = self.config.side_panel.clone();
+                    panel.set_section(section);
+                    self.remember(panel, |c, v| c.side_panel = v);
+                    self.side.section_changed(Instant::now());
+                    self.save_side();
+                }
+            }
+            side::Hit::Row(i) if self.side_section() == side::Section::Tabs => self.switch_tab(i),
+            side::Hit::Row(i) => {
+                let Some(row) = self.side.rows.get(i).cloned() else {
+                    return;
+                };
+                match row.kind {
+                    side::Kind::Folder { .. } => self.side.toggle(&row.path, Instant::now()),
+                    side::Kind::File | side::Kind::Change(_) => self.edit_local_file(&row.path),
+                    side::Kind::Note => {}
+                }
+            }
+            side::Hit::Close(i) => self.request_close_tab(i, el),
+            side::Hit::Blank => {}
+        }
+        self.request_redraw();
+    }
+
+    /// A right click on a file writes its path at the prompt, as dropping the
+    /// file on the pane would.
+    fn side_insert(&mut self, i: usize) {
+        if self.side_section() == side::Section::Tabs {
+            return;
+        }
+        let row = self.side.rows.get(i);
+        if let Some(path) = row
+            .filter(|row| row.kind != side::Kind::Note)
+            .map(|row| row.path.clone())
+        {
+            self.drop_file(&path);
+            self.request_redraw();
+        }
+    }
+
+    fn scroll_side(&mut self, by: i32) {
+        let Some((geo, _)) = self.side_geo() else {
+            return;
+        };
+        let to = (self.side.scroll - by).clamp(0, geo.max_scroll(self.side_count()));
+        if to != self.side.scroll {
+            self.side.scroll = to;
+            self.side.hover = self.side_at(self.cursor_pos);
+            self.request_redraw();
+        }
+    }
+
+    /// The section's name, or the whole path of a row.
+    fn side_tip(&self, pos: PhysicalPosition<f64>) -> Option<(render::Rect, String)> {
+        let (geo, section) = self.side_geo()?;
+        match self.side_at(pos)? {
+            side::Hit::Section(s) => {
+                let i = geo.shown.iter().position(|&shown| shown == s)?;
+                Some((geo.sections[i], s.label().to_string()))
+            }
+            // only what is cut short: a card over the list hides the next rows
+            side::Hit::Row(i) if section != side::Section::Tabs => {
+                let row = self.side.rows.get(i)?;
+                let cut = self.renderer.as_ref()?.side_row_cut(&geo, row);
+                let path = chrome_text(&row.path.display().to_string());
+                cut.then(|| (geo.row(i, self.side.scroll), path))
+            }
+            _ => None,
+        }
+    }
+
+    /// Ask for a new list when it is time. Returns when to wake for the next.
+    fn step_side(&mut self, now: Instant) -> Option<Instant> {
+        let section = self.side_section();
+        if !self.config.side_panel.open || section == side::Section::Tabs {
+            return None;
+        }
+        self.side.follow(self.focused_pane_id(), now);
+        let due = self.side.deadline()?;
+        if now < due {
+            return Some(due);
+        }
+        let roots = self.session().map(|s| s.cwds()).unwrap_or_default();
+        let proxy = self.proxy.clone();
+        self.side.ask(section, roots, || {
+            side::start(move |reply| proxy.send_event(UserEvent::Side(reply)).is_ok())
+        });
+        None
+    }
+
+    fn side_answered(&mut self, reply: side::Reply) {
+        let section = self.side_section();
+        if self.side.answered(reply, section, Instant::now()) {
+            if let Some((geo, _)) = self.side_geo() {
+                self.side.scroll = self.side.scroll.min(geo.max_scroll(self.side_count()));
+            }
+            self.request_redraw();
+        }
     }
 
     /// Keyboard handling while the cockpit is open.
@@ -8743,10 +9153,11 @@ impl App {
         let bar = r.tab_bar_h().round() as i32;
         // the padding setting insets the whole content area evenly
         let pad = self.padding_physical();
+        let side = self.side_width();
         Some((
-            pad,
+            side + pad,
             bar + pad,
-            (px.width as i32 - pad * 2).max(1),
+            (px.width as i32 - side - pad * 2).max(1),
             (px.height as i32 - bar - pad * 2).max(1),
         ))
     }
@@ -9075,20 +9486,6 @@ impl App {
             .get(tab.focused)
             .and_then(|pane| pane.frame.cmd_started)
             .is_some_and(|started| command_timeout_remaining(started, now, timeout) > 0)
-    }
-
-    /// When the current cursor trail needs its final fade paint.
-    fn cursor_trail_deadline(&self) -> Option<Instant> {
-        if !self.config.cursor_trail_on() {
-            return None;
-        }
-        let (_, at) = self
-            .tabs
-            .get(self.active)
-            .and_then(|tab| tab.panes.get(tab.focused))
-            .and_then(|pane| pane.frame.trail_cursor)?;
-        (at.elapsed() < std::time::Duration::from_millis(180))
-            .then(|| at + std::time::Duration::from_millis(180))
     }
 
     /// The group chip's text and its amber dot, while there is more than
@@ -9543,12 +9940,24 @@ impl App {
             self.spawn_tab(None);
             self.new_group();
         }
+        // debug hook: BAYAN_MENU=<menu|shells|history|themes> opens the
+        // right-click menu in the window's middle, and that menu inside it
+        if let Some(v) = dev_hook("BAYAN_MENU") {
+            self.debug_menu = v.to_str().map(str::to_string);
+        }
         // debug hook: BAYAN_SHELLS=1 opens the tab bar's shell menu as a
         // right-click on the bar would, anchored inside the bar; it fills
         // in when shell detection reports
         if dev_hook("BAYAN_SHELLS").is_some() {
             self.cursor_pos = PhysicalPosition::new(240.0, 20.0);
             self.open_shell_menu();
+        }
+        // debug hook: BAYAN_SIDE=<tabs|files|changes> starts with the side
+        // panel open on that list, config.json untouched
+        if let Some(v) = dev_hook("BAYAN_SIDE") {
+            self.config.side_panel.open = true;
+            self.config.side_panel.section = v.to_string_lossy().into_owned();
+            self.relayout_active();
         }
         if dev_hook("BAYAN_COCKPIT").is_some() {
             self.cockpit = true;
@@ -9688,6 +10097,7 @@ impl App {
             if let Some(text) = self.debug_paste.take() {
                 self.debug_right_click_paste(text);
             }
+            self.debug_open_menu();
         }
         self.request_redraw();
     }
@@ -10016,6 +10426,7 @@ impl App {
             Some(p) => {
                 let mut h = screen_reader::stamp_mix(h, 1);
                 h = screen_reader::stamp_mix(h, p.sel as u64);
+                h = screen_reader::stamp_mix(h, p.chain().count() as u64);
                 h = screen_reader::stamp_mix(h, u64::from(p.mode.menu_anchor().is_some()));
                 h = screen_reader::stamp_mix(h, u64::from(p.mode.is_shell_menu()));
                 h = screen_reader::stamp_str(h, &p.query);
@@ -11268,7 +11679,7 @@ impl App {
             // fit below it, so it flipped to the top of the window
             if let Some(r) = &self.renderer {
                 let (fw, fh) = (size.width as usize, size.height as usize);
-                let (x, y, mw, mh) = r.menu_layout(fw, fh, rows, at).card;
+                let (x, y, mw, mh) = r.menu_layout(fw, fh, rows, 0, at).card;
                 let pos = w.outer_position().unwrap_or_default();
                 let work = monitor_work_areas(&live_monitor_rects());
                 let origin = clamp_menu_to_work(
@@ -11286,6 +11697,27 @@ impl App {
         // chooses, so Enter cannot run an item the user never picked.
         if let Some(p) = self.palette.as_mut() {
             p.sel = MENU_NO_SEL;
+        }
+    }
+
+    fn debug_open_menu(&mut self) {
+        let size = self.window.as_ref().map(|w| w.inner_size());
+        let Some((which, size)) = self.debug_menu.take().zip(size) else {
+            return;
+        };
+        self.cursor_pos = PhysicalPosition::new(size.width as f64 / 2.0, 120.0);
+        self.open_context_menu();
+        let kind = match which.as_str() {
+            "shells" => menu::Sub::Shells,
+            "history" => menu::Sub::History,
+            "themes" => menu::Sub::Themes,
+            _ => return,
+        };
+        let rows = self.context_rows();
+        let row = rows.iter().position(|(r, _)| *r == PaletteRow::Sub(kind));
+        if let (Some(row), Some(p)) = (row, self.palette.as_mut()) {
+            p.sel = row;
+            self.open_submenu(kind, true);
         }
     }
 
@@ -12404,6 +12836,7 @@ impl App {
     /// tab. `RedrawRequested` checks first; do not add an early return in
     /// front of that count.
     fn redraw(&mut self) {
+        self.sync_theme_preview();
         crate::prof::note_redraw();
         if let Some(gpu) = self.gpu.as_mut() {
             gpu.forget_wait();
@@ -12471,6 +12904,14 @@ impl App {
         } else {
             Vec::new()
         };
+        let side_geo = self.side_geo();
+        let side_tabs = match side_geo {
+            Some((_, side::Section::Tabs)) => self.cockpit_entries(),
+            _ => Vec::new(),
+        };
+        if let Some(r) = self.renderer.as_mut() {
+            r.side_open = side_geo.is_some();
+        }
         let settings_open = self.settings.is_some();
         let settings_theme = self.active_theme();
         let settings_size = self.config.font_size.unwrap_or(render::DEFAULT_FONT_SIZE) as i32;
@@ -12531,22 +12972,57 @@ impl App {
             .as_ref()
             .map(|p| (p.names.clone(), p.previews.clone(), p.sel));
         // computed before the renderer is borrowed, like close_msg above
-        let palette_view: Option<PaletteView> = self.palette.as_ref().map(|p| {
+        let themes = match self.palette {
+            Some(_) => render::gallery(),
+            None => Vec::new(),
+        };
+        let palette_view = |p: &Palette| {
             // every built-in row shows its live shortcut, so the menu and the
             // palette teach the keys (a rebinding shows up here too)
             let rows: Vec<render::MenuRow> = self
-                .palette_rows(&p.query)
+                .rows_of(p, &p.query)
                 .into_iter()
                 .map(|(row, label)| render::MenuRow {
+                    // in the theme menu the swatch is the picture
+                    icon: menu::icon(&row).filter(|_| {
+                        !matches!(p.mode, PaletteMode::SubMenu { .. })
+                            || !matches!(row, PaletteRow::Theme(_))
+                    }),
+                    submenu: matches!(row, PaletteRow::Sub(_)),
+                    swatch: match &row {
+                        PaletteRow::Theme(ThemePick::Named(i)) => {
+                            themes.get(*i).map(|t| render::swatch(t.bg, &t.palette))
+                        }
+                        PaletteRow::Theme(ThemePick::Mode(c)) => {
+                            let c = theme::pair(*c, self.config.system_apps_light);
+                            Some(render::swatch(c.bg, &c.palette))
+                        }
+                        _ => None,
+                    },
                     hint: row_shortcut(&self.keymap, &row),
                     separator: matches!(row, PaletteRow::Separator),
-                    destructive: matches!(row, PaletteRow::Builtin(keybinds::Action::ClosePane)),
+                    destructive: p.mode.menu_anchor().is_some()
+                        && matches!(row, PaletteRow::Builtin(keybinds::Action::ClosePane)),
                     label,
                 })
                 .collect();
             let sel = menu_view_sel(p.sel, rows.len());
-            (p.query.clone(), rows, sel, p.mode.menu_anchor())
-        });
+            PaletteView {
+                query: p.query.clone(),
+                rows,
+                sel,
+                first: p.first,
+                anchor: p.mode.menu_anchor(),
+            }
+        };
+        // a menu under another is drawn first
+        let mut palette_views: Vec<PaletteView> = self
+            .palette
+            .iter()
+            .flat_map(|p| p.chain())
+            .map(palette_view)
+            .collect();
+        palette_views.reverse();
         let close_msg = self.pending_close.map(|target| self.close_message(target));
         let tip_covered = self.tip_covered();
         let rects = self.pane_rects();
@@ -12824,6 +13300,9 @@ impl App {
                     focused_claude,
                     elevate::title_badge(self.elevated),
                 );
+                if let Some((geo, section)) = &side_geo {
+                    renderer.draw_side(&mut verts, geo, *section, &self.side, &side_tabs);
+                }
                 if self.cockpit {
                     renderer.draw_cockpit(
                         &mut verts,
@@ -12857,6 +13336,7 @@ impl App {
                             arabic_font: &settings_arabic,
                             cursor: cursor_style,
                             cursor_blink: self.config.cursor_blink_on(),
+                            cursor_trail: self.config.cursor_trail_on(),
                             scrollback: self.config.scrollback_lines(),
                             copy_on_select: self.config.copy_on_select_on(),
                             ligatures: self.config.ligatures.unwrap_or(true),
@@ -13002,25 +13482,26 @@ impl App {
                         flash.as_deref(),
                     );
                 }
-                if let Some((q, rows, sel, menu)) = &palette_view {
-                    if let Some(anchor) = menu {
+                for view in &palette_views {
+                    if let Some(anchor) = view.anchor {
                         renderer.draw_menu(
                             &mut verts,
                             px.width as usize,
                             px.height as usize,
-                            rows,
-                            *sel,
-                            *anchor,
-                            q,
+                            &view.rows,
+                            view.sel,
+                            view.first,
+                            anchor,
+                            &view.query,
                         );
                     } else {
                         renderer.draw_palette(
                             &mut verts,
                             px.width as usize,
                             px.height as usize,
-                            q,
-                            rows,
-                            *sel,
+                            &view.query,
+                            &view.rows,
+                            view.sel,
                         );
                     }
                 }
@@ -13290,6 +13771,9 @@ impl App {
             let now = Instant::now();
             self.tabs[ti].panes[pi].last_output = Some(now);
             self.last_pty = Some(now);
+            if self.focused_pane_id() == Some(id) {
+                self.side.output(now);
+            }
             // One read of the new lines feeds both captured build issues and
             // the notify-only triggers. The cursor advances even with no
             // triggers, so a later config reload starts at today's output.
@@ -13783,6 +14267,9 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Cwd(id, cwd) => {
+                if self.focused_pane_id() == Some(id) {
+                    self.side.now(Instant::now());
+                }
                 // A directory change is one visit. A prompt that re-reports
                 // the same folder is not: otherwise every Enter would rank
                 // the current folder higher by typing alone.
@@ -13850,6 +14337,7 @@ impl ApplicationHandler<UserEvent> for App {
                 if let Some(text) = self.debug_paste.take() {
                     self.debug_right_click_paste(text);
                 }
+                self.debug_open_menu();
                 self.request_redraw();
             }
             UserEvent::Exit(id) => {
@@ -13915,6 +14403,7 @@ impl ApplicationHandler<UserEvent> for App {
                     self.request_posh_preview();
                 }
             }
+            UserEvent::Side(reply) => self.side_answered(reply),
             UserEvent::Spelled(word, verdict) => {
                 if self.speller.answered(word, verdict) {
                     self.request_redraw();
@@ -14096,6 +14585,7 @@ impl ApplicationHandler<UserEvent> for App {
         if output.is_some_and(|at| now >= at) {
             self.request_redraw();
         }
+        let side = if shown { self.step_side(now) } else { None };
         let plan = plan_idle(
             now,
             BUSY_PULSE,
@@ -14109,10 +14599,11 @@ impl ApplicationHandler<UserEvent> for App {
                 countdown: self
                     .command_timeout_ticking(now)
                     .then(|| now + std::time::Duration::from_secs(1)),
-                trail: self.cursor_trail_deadline(),
+                trail: self.renderer.as_ref().and_then(|r| r.trail_deadline(now)),
                 reader,
                 tooltip,
                 output,
+                side,
             },
         );
         if plan.pulse_redraw {
@@ -14166,8 +14657,11 @@ impl ApplicationHandler<UserEvent> for App {
             WindowEvent::CursorLeft { .. } => {
                 self.clear_link_hover();
                 self.clear_scrollbar_pointer();
+                if self.side.hover.take().is_some() {
+                    self.request_redraw();
+                }
                 if let Some(r) = self.renderer.as_mut() {
-                    if r.hover_tab.take().is_some() {
+                    if r.hover_tab.take().is_some() | std::mem::take(&mut r.hover_side_button) {
                         self.request_redraw();
                     }
                 }
@@ -15142,6 +15636,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -15167,6 +15662,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -15193,6 +15689,7 @@ mod tests {
                     reader: None,
                     tooltip: None,
                     output: Some(at),
+                    side: None,
                 },
             )
         };
@@ -15219,6 +15716,7 @@ mod tests {
                 reader: Some(at),
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -15242,6 +15740,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -15290,6 +15789,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -15310,6 +15810,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!hidden.pulse_redraw);
@@ -16596,7 +17097,8 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             .iter()
             .filter(|(r, _)| *r != PaletteRow::Separator)
             .count();
-        assert!(actions <= 13, "a short menu, even with a split: {actions}");
+        // two more than it was: the history and theme menus each cost a row
+        assert!(actions <= 15, "a short menu, even with a split: {actions}");
         assert!(
             rows.iter().any(|(r, _)| *r == PaletteRow::MoreCommands),
             "and a way to everything else"
@@ -17750,7 +18252,7 @@ mod m38_tests {
             &labels[..4],
             ["Copy selection", "Copy clean", "Select All", "Paste"]
         );
-        assert!(labels.iter().any(|l| l == "New tab with shell…"));
+        assert!(labels.iter().any(|l| l == "New tab with shell"));
         let rows = shell_menu_rows(&[], "cmd.exe");
         assert_eq!(rows[1].1, "Command Prompt · default");
         assert_eq!(broadcast_note(2).as_deref(), Some(" — goes to 3 panes"));
@@ -17838,21 +18340,21 @@ mod m38_tests {
         assert!(split.iter().any(|l| l == "إلغاء تكبير اللوحة"));
         assert!(split.iter().any(|l| l == "إيقاف الكتابة في كل اللوحات"));
         // every row is a keymap action, so the menu cannot drift from the
-        // keys — except the two rows that open a list: the shells, and
-        // every command
+        // keys — except the rows that open a list: the menus inside this
+        // one, and every command
         let rows = context_menu_rows(true, 3, false, false, true);
         assert!(rows.iter().all(|(r, _)| matches!(
             r,
             PaletteRow::Builtin(_)
-                | PaletteRow::OpenShellMenu
+                | PaletteRow::Sub(_)
                 | PaletteRow::MoreCommands
                 | PaletteRow::Separator
         )));
         assert_eq!(
             rows.iter()
-                .filter(|(r, _)| *r == PaletteRow::OpenShellMenu)
+                .filter(|(r, _)| matches!(r, PaletteRow::Sub(_)))
                 .count(),
-            1
+            3
         );
     }
 

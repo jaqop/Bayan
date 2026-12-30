@@ -227,6 +227,7 @@ Font size	Betűméret
 Arabic font	Arab betűtípus
 Cursor	Kurzor
 Cursor blink	Villogó kurzor
+Cursor trail	Kurzor nyomvonala
 Scrollback (new tabs)	Előzmények (új lapok)
 Padding	Belső margó
 Window opacity	Ablak fedettsége
@@ -357,3 +358,9 @@ Add to dictionary	Hozzáadás a szótárhoz
 Turn English spell check on or off	Angol helyesírás-ellenőrzés be- vagy kikapcsolása
 Faster typing, more memory	Gyorsabb gépelés, több memória
 Applies after restart	Újraindítás után lép életbe
+Side panel	Oldalpanel
+Files	Fájlok
+Changes	Változások
+Not a Git repository	Nem Git-tároló
+Git was not found	A Git nem található
+No changes	Nincs változás

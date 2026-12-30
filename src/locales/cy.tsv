@@ -227,6 +227,7 @@ Font size	Maint y ffont
 Arabic font	Ffont Arabeg
 Cursor	Cyrchwr
 Cursor blink	Cyrchwr yn fflachio
+Cursor trail	Trywydd y cyrchwr
 Scrollback (new tabs)	Hanes (tabiau newydd)
 Padding	Ymyl fewnol
 Window opacity	Didreiddedd y ffenestr
@@ -357,3 +358,9 @@ Add to dictionary	Ychwanegu at y geiriadur
 Turn English spell check on or off	Troi gwirio sillafu Saesneg ymlaen neu i ffwrdd
 Faster typing, more memory	Teipio cyflymach, mwy o gof
 Applies after restart	Yn berthnasol ar ôl ailgychwyn
+Side panel	Panel ochr
+Files	Ffeiliau
+Changes	Newidiadau
+Not a Git repository	Nid yw'n ystorfa Git
+Git was not found	Ni chafwyd hyd i Git
+No changes	Dim newidiadau

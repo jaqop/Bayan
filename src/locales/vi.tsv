@@ -227,6 +227,7 @@ Font size	Cỡ chữ
 Arabic font	Phông chữ Ả Rập
 Cursor	Con trỏ
 Cursor blink	Con trỏ nhấp nháy
+Cursor trail	Vệt con trỏ
 Scrollback (new tabs)	Lịch sử (thẻ mới)
 Padding	Lề trong
 Window opacity	Độ đục cửa sổ
@@ -357,3 +358,9 @@ Add to dictionary	Thêm vào từ điển
 Turn English spell check on or off	Bật hoặc tắt kiểm tra chính tả tiếng Anh
 Faster typing, more memory	Gõ nhanh hơn, tốn thêm bộ nhớ
 Applies after restart	Áp dụng sau khi khởi động lại
+Side panel	Bảng bên
+Files	Tệp
+Changes	Thay đổi
+Not a Git repository	Không phải kho Git
+Git was not found	Không tìm thấy Git
+No changes	Không có thay đổi

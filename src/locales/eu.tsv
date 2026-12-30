@@ -227,6 +227,7 @@ Font size	Letra-tamaina
 Arabic font	Letra-tipo arabiarra
 Cursor	Kurtsorea
 Cursor blink	Kurtsore keinukaria
+Cursor trail	Kurtsorearen arrastoa
 Scrollback (new tabs)	Historia (fitxa berriak)
 Padding	Barne-marjina
 Window opacity	Leihoaren opakutasuna
@@ -357,3 +358,9 @@ Add to dictionary	Gehitu hiztegira
 Turn English spell check on or off	Aktibatu edo desaktibatu ingelesezko ortografia-zuzentzailea
 Faster typing, more memory	Idazketa azkarragoa, memoria gehiago
 Applies after restart	Berrabiarazi ondoren aplikatzen da
+Side panel	Alboko panela
+Files	Fitxategiak
+Changes	Aldaketak
+Not a Git repository	Ez da Git biltegi bat
+Git was not found	Ez da Git aurkitu
+No changes	Aldaketarik ez

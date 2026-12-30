@@ -227,6 +227,7 @@ Font size	Tamaño da letra
 Arabic font	Letra árabe
 Cursor	Cursor
 Cursor blink	Escintileo do cursor
+Cursor trail	Ronsel do cursor
 Scrollback (new tabs)	Historial (lapelas novas)
 Padding	Marxe interior
 Window opacity	Opacidade da xanela
@@ -357,3 +358,9 @@ Add to dictionary	Engadir ao dicionario
 Turn English spell check on or off	Activar ou desactivar a corrección ortográfica do inglés
 Faster typing, more memory	Escritura máis rápida, máis memoria
 Applies after restart	Aplícase despois de reiniciar
+Side panel	Panel lateral
+Files	Ficheiros
+Changes	Cambios
+Not a Git repository	Non é un repositorio Git
+Git was not found	Non se atopou Git
+No changes	Sen cambios

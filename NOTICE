@@ -36,11 +36,30 @@ License, Version 1.1. The full license text is in fonts/OFL.txt.
   fonts/Amiri-Bold.ttf       Amiri
   fonts/KawkabMono-Regular.ttf  Kawkab Mono (copyright notice and licence
                                 in fonts/OFL-KawkabMono.txt)
+  fonts/NotoColorEmoji-flagsonly.ttf  Noto Color Emoji, the country flags only
+                                (from googlefonts/noto-emoji; licence in
+                                fonts/OFL-NotoColorEmoji.txt)
 
 Amiri is bundled so that connected Arabic renders correctly from a fresh
 clone, with no font installation step. Kawkab Mono is bundled so every
 user has a monospaced Arabic font to pick in Settings → Arabic font, even
 on a PC that has none installed. It is redistributed unmodified.
+
+--------------------------------------------------------------------------
+Symbols Nerd Font Mono — MIT
+--------------------------------------------------------------------------
+
+fonts/SymbolsNerdFontMono-Regular.ttf comes unmodified from nerd-fonts
+v3.5.1, https://github.com/ryanoasis/nerd-fonts, Copyright (c) 2014 Ryan L
+McIntyre. Licence in fonts/LICENSE-SymbolsNerdFont.txt.
+
+--------------------------------------------------------------------------
+Colour themes from iTerm2-Color-Schemes — MIT
+--------------------------------------------------------------------------
+
+Sixteen of the colour themes in src/render.rs take their values from
+https://github.com/mbadolato/iTerm2-Color-Schemes, Copyright (c) 2011 to
+Present Mark Badolato, under the MIT licence printed below for Lua.
 
 --------------------------------------------------------------------------
 Lua 5.4 — MIT
