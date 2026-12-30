@@ -1454,6 +1454,8 @@ impl App {
                 self.sync_focus(None);
                 self.open_context_menu();
             }
+            // on a seam or the padding: the menu of the pane with the keyboard
+            None if !self.overlay_blocks_mouse() => self.open_context_menu(),
             Some((_, mouse::RightClick::Blocked)) | None => {}
         }
     }
