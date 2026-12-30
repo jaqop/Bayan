@@ -3569,6 +3569,17 @@ fn face_covers_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool 
         .any(|f| db.with_face_data(f.id, data_covers_arabic).unwrap_or(false))
 }
 
+/// The bundled Arabic for a terminal font without any, made usable: an
+/// installed copy of the same name may be a version from before it had Arabic.
+fn load_auto_arabic(db: &mut cosmic_text::fontdb::Database) -> &'static str {
+    use crate::bundled_fonts::{load, replace, ARABIC};
+    load(db, ARABIC);
+    if !face_covers_arabic(db, ARABIC) {
+        replace(db, ARABIC);
+    }
+    ARABIC
+}
+
 /// Does `family` have italics, but none for Arabic? Cascadia is so: asked for
 /// its italic, an Arabic word would leave the font for any other that has it.
 fn italic_lacks_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool {
@@ -4034,9 +4045,7 @@ impl Renderer {
         // one. Left to the fallback search it would be Segoe UI, whose
         // letters are not made for a grid
         let own_arabic = face_covers_arabic(font_system.db(), &family);
-        let auto_arabic = (!own_arabic
-            && crate::bundled_fonts::load(font_system.db_mut(), crate::bundled_fonts::ARABIC))
-        .then_some(crate::bundled_fonts::ARABIC);
+        let auto_arabic = (!own_arabic).then(|| load_auto_arabic(font_system.db_mut()));
         let arabic_upright = italic_lacks_arabic(
             font_system.db(),
             arabic_family.as_deref().or(auto_arabic).unwrap_or(&family),
@@ -16666,6 +16675,23 @@ mod cache_tests {
         assert!(crate::bundled_fonts::FAMILIES
             .iter()
             .all(|f| r.font_choices().iter().any(|c| c == f.name)));
+    }
+
+    /// Seen on the hosted runner: a Cascadia Mono without Arabic was there, and its
+    /// name alone sent the Arabic to Segoe UI.
+    #[test]
+    fn an_installed_cascadia_without_arabic_gives_way_to_the_bundled_one() {
+        use crate::bundled_fonts::ARABIC;
+        let mut db = cosmic_text::fontdb::Database::new();
+        // the italic has the right name and no Arabic, like the old version
+        let old = include_bytes!("../fonts/terminal/CascadiaMono-Italic.ttf");
+        db.load_font_data(old.to_vec());
+        assert!(!face_covers_arabic(&db, ARABIC));
+        load_auto_arabic(&mut db);
+        assert!(face_covers_arabic(&db, ARABIC));
+        let faces = db.faces().count();
+        load_auto_arabic(&mut db);
+        assert_eq!(db.faces().count(), faces, "a copy with Arabic is kept");
     }
 
     /// In every bundled font, in every style: Latin comes from the font

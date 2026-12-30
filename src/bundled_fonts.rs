@@ -91,6 +91,21 @@ pub fn load(db: &mut Database, name: &str) -> bool {
     installed(db, name)
 }
 
+/// Drop the installed copy of `name` for this run and use the bundled one.
+/// For an installed copy too old to do the job: Cascadia Mono had no Arabic
+/// in its first years, and the hosted Windows runner acts as if it has one.
+pub fn replace(db: &mut Database, name: &str) {
+    let old: Vec<_> = db
+        .faces()
+        .filter(|f| f.families.iter().any(|(n, _)| n == name))
+        .map(|f| f.id)
+        .collect();
+    for id in old {
+        db.remove_face(id);
+    }
+    load(db, name);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
