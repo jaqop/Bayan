@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	ປຽບທຽບກ�
 The server says: {text}	ເຊີບເວີບອກວ່າ: {text}
 New server: trust {host}?	ເຊີບເວີໃໝ່: ເຊື່ອຖື {host} ບໍ?
 Password for {host}	ລະຫັດຜ່ານຂອງ {host}
+Log output to a file	ບັນທຶກຜົນລັບລົງໄຟລ໌
+Logging to the file stopped	ການບັນທຶກລົງໄຟລ໌ຢຸດແລ້ວ
+Logging to the file started	ການບັນທຶກລົງໄຟລ໌ເລີ່ມແລ້ວ

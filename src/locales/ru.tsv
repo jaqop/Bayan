@@ -390,3 +390,6 @@ Compare this key with the one the server's owner gave you	Сравните эт�
 The server says: {text}	Сервер сообщает: {text}
 New server: trust {host}?	Новый сервер: доверять {host}?
 Password for {host}	Пароль для {host}
+Log output to a file	Записывать вывод в файл
+Logging to the file stopped	Запись в файл остановлена
+Logging to the file started	Запись в файл началась

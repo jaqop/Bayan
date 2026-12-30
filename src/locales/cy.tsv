@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Cymharwch yr allwedd h
 The server says: {text}	Mae'r gweinydd yn dweud: {text}
 New server: trust {host}?	Gweinydd newydd: ymddiried yn {host}?
 Password for {host}	Cyfrinair ar gyfer {host}
+Log output to a file	Cofnodi'r allbwn i ffeil
+Logging to the file stopped	Stopiodd y cofnodi i'r ffeil
+Logging to the file started	Dechreuodd y cofnodi i'r ffeil

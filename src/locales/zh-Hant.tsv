@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	請將此金鑰與伺�
 The server says: {text}	伺服器訊息：{text}
 New server: trust {host}?	新伺服器：信任 {host}？
 Password for {host}	{host} 的密碼
+Log output to a file	將輸出記錄到檔案
+Logging to the file stopped	已停止記錄到檔案
+Logging to the file started	已開始記錄到檔案

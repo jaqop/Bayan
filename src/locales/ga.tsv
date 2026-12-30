@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Cuir an eochair seo i 
 The server says: {text}	Deir an freastalaí: {text}
 New server: trust {host}?	Freastalaí nua: muinín a chur in {host}?
 Password for {host}	Pasfhocal do {host}
+Log output to a file	Logáil an t-aschur i gcomhad
+Logging to the file stopped	Stop an logáil sa chomhad
+Logging to the file started	Thosaigh an logáil sa chomhad

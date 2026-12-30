@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	ነዚ መፍትሕ �
 The server says: {text}	ሰርቨር ይብል፦ {text}
 New server: trust {host}?	ሓድሽ ሰርቨር፦ ን{host} ትኣምንዎ ዶ?
 Password for {host}	መሕለፊ ቃል ን{host}
+Log output to a file	ውጽኢት ናብ ፋይል መዝግብ
+Logging to the file stopped	ናብ ፋይል ምምዝጋብ ደው ኢሉ
+Logging to the file started	ናብ ፋይል ምምዝጋብ ጀሚሩ

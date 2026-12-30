@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Võrrelge seda võtit 
 The server says: {text}	Server ütleb: {text}
 New server: trust {host}?	Uus server: kas usaldada {host}?
 Password for {host}	Parool: {host}
+Log output to a file	Kirjuta väljund faili
+Logging to the file stopped	Faili kirjutamine peatus
+Logging to the file started	Faili kirjutamine algas

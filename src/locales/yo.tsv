@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Fi kọ́kọ́rọ́ 
 The server says: {text}	Sáfà sọ pé: {text}
 New server: trust {host}?	Sáfà tuntun: ṣé o gbẹ́kẹ̀ lé {host}?
 Password for {host}	Ọ̀rọ̀ aṣínà fún {host}
+Log output to a file	Kọ àbájáde sínú fáìlì
+Logging to the file stopped	Kíkọ sínú fáìlì ti dúró
+Logging to the file started	Kíkọ sínú fáìlì ti bẹ̀rẹ̀

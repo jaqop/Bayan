@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Krahasojeni këtë çe
 The server says: {text}	Serveri thotë: {text}
 New server: trust {host}?	Server i ri: t'i besohet {host}?
 Password for {host}	Fjalëkalimi për {host}
+Log output to a file	Regjistro daljen në një skedar
+Logging to the file stopped	Regjistrimi në skedar u ndal
+Logging to the file started	Regjistrimi në skedar filloi

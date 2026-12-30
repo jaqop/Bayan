@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Vergelyk hierdie sleut
 The server says: {text}	Die bediener sê: {text}
 New server: trust {host}?	Nuwe bediener: vertrou {host}?
 Password for {host}	Wagwoord vir {host}
+Log output to a file	Skryf uitvoer na 'n lêer
+Logging to the file stopped	Skryf na die lêer het gestop
+Logging to the file started	Skryf na die lêer het begin

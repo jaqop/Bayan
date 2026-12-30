@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	この鍵をサーバ�
 The server says: {text}	サーバーからの表示: {text}
 New server: trust {host}?	新しいサーバー: {host} を信頼しますか?
 Password for {host}	{host} のパスワード
+Log output to a file	出力をファイルに記録
+Logging to the file stopped	ファイルへの記録が停止しました
+Logging to the file started	ファイルへの記録を開始しました

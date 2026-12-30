@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	இந்தச் ச
 The server says: {text}	சேவையகம் சொல்வது: {text}
 New server: trust {host}?	புதிய சேவையகம்: {host} ஐ நம்பலாமா?
 Password for {host}	{host} க்கான கடவுச்சொல்
+Log output to a file	வெளியீட்டைக் கோப்பில் பதிவு செய்
+Logging to the file stopped	கோப்பில் பதிவு செய்வது நின்றது
+Logging to the file started	கோப்பில் பதிவு செய்வது தொடங்கியது

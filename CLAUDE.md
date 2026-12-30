@@ -34,6 +34,7 @@ selection and BiDi paths must do.
 | `bidi_ctl.rs` | BDSM / SCP (terminal-wg BiDi controls), filtered out of the PTY stream before the parser |
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
+| `pane_log.rs` | one pane's output to a file while it runs (Ctrl+Shift+F6, off until asked for): lines are taken as they leave the screen, never from the byte stream, and written outside the terminal lock |
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
 | `link.rs` | hyperlinks: OSC 8 spans, detected URLs and `path:line`, the narrow open policy |
 | `fonts.rs` | the installed-font scan: started before the event loop, indexed in `%LOCALAPPDATA%\Bayan\fonts.cache`; an elevated process never uses the index |

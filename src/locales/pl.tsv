@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Porównaj ten klucz z 
 The server says: {text}	Serwer podaje: {text}
 New server: trust {host}?	Nowy serwer: zaufać {host}?
 Password for {host}	Hasło do {host}
+Log output to a file	Zapisuj wyjście do pliku
+Logging to the file stopped	Zapisywanie do pliku zostało przerwane
+Logging to the file started	Rozpoczęto zapisywanie do pliku

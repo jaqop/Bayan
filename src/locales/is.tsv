@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Berðu þennan lykil s
 The server says: {text}	Þjónninn segir: {text}
 New server: trust {host}?	Nýr þjónn: treysta {host}?
 Password for {host}	Lykilorð fyrir {host}
+Log output to a file	Skrá úttak í skrá
+Logging to the file stopped	Skráning í skrána stöðvaðist
+Logging to the file started	Skráning í skrána hófst

@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	So khóa này với kh
 The server says: {text}	Máy chủ báo: {text}
 New server: trust {host}?	Máy chủ mới: tin cậy {host}?
 Password for {host}	Mật khẩu của {host}
+Log output to a file	Ghi đầu ra vào tệp
+Logging to the file stopped	Đã dừng ghi vào tệp
+Logging to the file started	Đã bắt đầu ghi vào tệp

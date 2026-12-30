@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Bu açary serweriň e�
 The server says: {text}	Serwer diýýär: {text}
 New server: trust {host}?	Täze serwer: {host} ynamlymy?
 Password for {host}	{host} üçin parol
+Log output to a file	Çykyşy faýla ýaz
+Logging to the file stopped	Faýla ýazmak bes edildi
+Logging to the file started	Faýla ýazmak başlandy

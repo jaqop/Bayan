@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	આ કી સર્�
 The server says: {text}	સર્વર કહે છે: {text}
 New server: trust {host}?	નવું સર્વર: {host} પર ભરોસો કરવો?
 Password for {host}	{host} માટે પાસવર્ડ
+Log output to a file	આઉટપુટ ફાઇલમાં નોંધો
+Logging to the file stopped	ફાઇલમાં નોંધણી બંધ થઈ
+Logging to the file started	ફાઇલમાં નોંધણી શરૂ થઈ

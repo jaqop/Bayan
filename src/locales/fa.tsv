@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	این کلید را �
 The server says: {text}	سرور می‌گوید: {text}
 New server: trust {host}?	سرور جدید: به {host} اعتماد می‌کنید؟
 Password for {host}	گذرواژهٔ {host}
+Log output to a file	ثبت خروجی در فایل
+Logging to the file stopped	ثبت در فایل متوقف شد
+Logging to the file started	ثبت در فایل آغاز شد

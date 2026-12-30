@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Vergelijk deze sleutel
 The server says: {text}	De server meldt: {text}
 New server: trust {host}?	Nieuwe server: {host} vertrouwen?
 Password for {host}	Wachtwoord voor {host}
+Log output to a file	Uitvoer naar een bestand schrijven
+Logging to the file stopped	Schrijven naar het bestand is gestopt
+Logging to the file started	Schrijven naar het bestand is gestart

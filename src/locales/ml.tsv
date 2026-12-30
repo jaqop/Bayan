@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	ഈ കീ സെർ�
 The server says: {text}	സെർവർ പറയുന്നു: {text}
 New server: trust {host}?	പുതിയ സെർവർ: {host} വിശ്വസിക്കണോ?
 Password for {host}	{host}-നുള്ള പാസ്‌വേഡ്
+Log output to a file	ഔട്ട്പുട്ട് ഒരു ഫയലിൽ രേഖപ്പെടുത്തുക
+Logging to the file stopped	ഫയലിൽ രേഖപ്പെടുത്തുന്നത് നിലച്ചു
+Logging to the file started	ഫയലിൽ രേഖപ്പെടുത്തുന്നത് തുടങ്ങി

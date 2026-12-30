@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	ही की सर�
 The server says: {text}	सर्वर म्हणटा: {text}
 New server: trust {host}?	नवो सर्वर: {host} चेर विस्वास दवरचो?
 Password for {host}	{host} खातीर पासवर्ड
+Log output to a file	आवटपूट फायलींत नोंद करात
+Logging to the file stopped	फायलींत नोंद करप थांबलें
+Logging to the file started	फायलींत नोंद करप सुरू जालें

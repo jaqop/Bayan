@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	이 키를 서버 소�
 The server says: {text}	서버 메시지: {text}
 New server: trust {host}?	새 서버: {host}을(를) 신뢰할까요?
 Password for {host}	{host}의 비밀번호
+Log output to a file	출력을 파일에 기록
+Logging to the file stopped	파일 기록이 중단되었습니다
+Logging to the file started	파일 기록이 시작되었습니다

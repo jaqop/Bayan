@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Palyginkite šį rakt�
 The server says: {text}	Serveris praneša: {text}
 New server: trust {host}?	Naujas serveris: pasitikėti {host}?
 Password for {host}	{host} slaptažodis
+Log output to a file	Įrašyti išvestį į failą
+Logging to the file stopped	Įrašymas į failą sustojo
+Logging to the file started	Įrašymas į failą prasidėjo

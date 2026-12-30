@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Gereranya uru rufunguz
 The server says: {text}	Seriveri iravuga: {text}
 New server: trust {host}?	Seriveri nshya: wizeye {host}?
 Password for {host}	Ijambobanga rya {host}
+Log output to a file	Andika ibisohoka mu idosiye
+Logging to the file stopped	Kwandika mu idosiye byahagaze
+Logging to the file started	Kwandika mu idosiye byatangiye

@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Jämför nyckeln med d
 The server says: {text}	Servern säger: {text}
 New server: trust {host}?	Ny server: lita på {host}?
 Password for {host}	Lösenord för {host}
+Log output to a file	Skriv utdata till en fil
+Logging to the file stopped	Skrivningen till filen stoppades
+Logging to the file started	Skrivningen till filen har startat

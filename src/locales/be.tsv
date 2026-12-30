@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Параўнайце �
 The server says: {text}	Сервер паведамляе: {text}
 New server: trust {host}?	Новы сервер: давяраць {host}?
 Password for {host}	Пароль для {host}
+Log output to a file	Запісваць вывад у файл
+Logging to the file stopped	Запіс у файл спыніўся
+Logging to the file started	Запіс у файл пачаўся

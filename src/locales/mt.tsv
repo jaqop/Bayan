@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Qabbel din iċ-ċavett
 The server says: {text}	Is-server jgħid: {text}
 New server: trust {host}?	Server ġdid: tafda lil {host}?
 Password for {host}	Password għal {host}
+Log output to a file	Irreġistra l-output f'fajl
+Logging to the file stopped	Ir-reġistrazzjoni fil-fajl waqfet
+Logging to the file started	Ir-reġistrazzjoni fil-fajl bdiet

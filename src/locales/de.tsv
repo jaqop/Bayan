@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Vergleichen Sie diesen
 The server says: {text}	Der Server meldet: {text}
 New server: trust {host}?	Neuer Server: {host} vertrauen?
 Password for {host}	Passwort für {host}
+Log output to a file	Ausgabe in eine Datei schreiben
+Logging to the file stopped	Schreiben in die Datei wurde beendet
+Logging to the file started	Schreiben in die Datei hat begonnen

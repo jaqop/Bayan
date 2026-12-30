@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Sammenlign denne nøgl
 The server says: {text}	Serveren siger: {text}
 New server: trust {host}?	Ny server: stol på {host}?
 Password for {host}	Adgangskode til {host}
+Log output to a file	Skriv output til en fil
+Logging to the file stopped	Skrivning til filen stoppede
+Logging to the file started	Skrivning til filen er startet

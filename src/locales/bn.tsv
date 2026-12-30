@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	এই কী-টি �
 The server says: {text}	সার্ভার বলছে: {text}
 New server: trust {host}?	নতুন সার্ভার: {host} বিশ্বাস করবেন?
 Password for {host}	{host}-এর পাসওয়ার্ড
+Log output to a file	আউটপুট একটি ফাইলে লিখুন
+Logging to the file stopped	ফাইলে লেখা বন্ধ হয়েছে
+Logging to the file started	ফাইলে লেখা শুরু হয়েছে

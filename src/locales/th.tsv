@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	เทียบคี�
 The server says: {text}	เซิร์ฟเวอร์แจ้งว่า: {text}
 New server: trust {host}?	เซิร์ฟเวอร์ใหม่: เชื่อถือ {host} หรือไม่?
 Password for {host}	รหัสผ่านของ {host}
+Log output to a file	บันทึกเอาต์พุตลงไฟล์
+Logging to the file stopped	การบันทึกลงไฟล์หยุดแล้ว
+Logging to the file started	เริ่มบันทึกลงไฟล์แล้ว

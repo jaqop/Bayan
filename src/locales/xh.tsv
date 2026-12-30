@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Thelekisa esi sitshixo
 The server says: {text}	Iseva ithi: {text}
 New server: trust {host}?	Iseva entsha: uyamthemba {host}?
 Password for {host}	Iphasiwedi ye-{host}
+Log output to a file	Bhala isiphumo kwifayile
+Logging to the file stopped	Ukubhala kwifayile kumile
+Logging to the file started	Ukubhala kwifayile kuqalile

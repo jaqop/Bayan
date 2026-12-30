@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	השוו את המפת
 The server says: {text}	השרת אומר: {text}
 New server: trust {host}?	שרת חדש: לתת אמון ב-{host}?
 Password for {host}	סיסמה עבור {host}
+Log output to a file	רישום הפלט לקובץ
+Logging to the file stopped	הרישום לקובץ נעצר
+Logging to the file started	הרישום לקובץ התחיל

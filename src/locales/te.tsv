@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	ఈ కీని స�
 The server says: {text}	సర్వర్ చెబుతోంది: {text}
 New server: trust {host}?	కొత్త సర్వర్: {host} ని నమ్మాలా?
 Password for {host}	{host} కోసం పాస్‌వర్డ్
+Log output to a file	అవుట్‌పుట్‌ను ఫైల్‌లో నమోదు చేయి
+Logging to the file stopped	ఫైల్‌లో నమోదు ఆగిపోయింది
+Logging to the file started	ఫైల్‌లో నమోదు ప్రారంభమైంది

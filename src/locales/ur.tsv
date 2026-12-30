@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	اس کلید کا م�
 The server says: {text}	سرور کہتا ہے: {text}
 New server: trust {host}?	نیا سرور: {host} پر بھروسا کریں؟
 Password for {host}	{host} کا پاس ورڈ
+Log output to a file	آؤٹ پٹ فائل میں لکھیں
+Logging to the file stopped	فائل میں لکھنا رک گیا
+Logging to the file started	فائل میں لکھنا شروع ہو گیا

@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Bu açarı serverin sa
 The server says: {text}	Server deyir: {text}
 New server: trust {host}?	Yeni server: {host} etibarlıdır?
 Password for {host}	{host} üçün parol
+Log output to a file	Çıxışı fayla yaz
+Logging to the file stopped	Fayla yazma dayandı
+Logging to the file started	Fayla yazma başladı

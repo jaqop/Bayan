@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Kwatanta wannan makull
 The server says: {text}	Sabar ta ce: {text}
 New server: trust {host}?	Sabuwar sabar: a amince da {host}?
 Password for {host}	Kalmar sirri ta {host}
+Log output to a file	Rubuta sakamako a fayil
+Logging to the file stopped	Rubutu a fayil ya tsaya
+Logging to the file started	Rubutu a fayil ya fara

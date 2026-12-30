@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Бу ачкычны с
 The server says: {text}	Сервер әйтә: {text}
 New server: trust {host}?	Яңа сервер: {host} ышанычлымы?
 Password for {host}	{host} серсүзе
+Log output to a file	Чыгышны файлга язу
+Logging to the file stopped	Файлга язу туктады
+Logging to the file started	Файлга язу башланды

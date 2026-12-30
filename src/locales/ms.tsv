@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	Bandingkan kunci ini d
 The server says: {text}	Pelayan berkata: {text}
 New server: trust {host}?	Pelayan baharu: percayai {host}?
 Password for {host}	Kata laluan untuk {host}
+Log output to a file	Rekod output ke fail
+Logging to the file stopped	Rakaman ke fail telah berhenti
+Logging to the file started	Rakaman ke fail telah bermula

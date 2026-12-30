@@ -19,6 +19,7 @@ pub enum Action {
     SearchRegex,
     ExportHistory,
     ExportHistoryTimed,
+    LogOutput,
     Settings,
     Copy,
     SelectAll,
@@ -58,13 +59,14 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 42] = [
+    pub const ALL: [Action; 43] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
         Action::SearchRegex,
         Action::ExportHistory,
         Action::ExportHistoryTimed,
+        Action::LogOutput,
         Action::Settings,
         Action::Copy,
         Action::SelectAll,
@@ -112,6 +114,7 @@ impl Action {
             Action::SearchRegex => "search-regex",
             Action::ExportHistory => "export-history",
             Action::ExportHistoryTimed => "export-history-timed",
+            Action::LogOutput => "log-output",
             Action::Settings => "settings",
             Action::Copy => "copy",
             Action::SelectAll => "select-all",
@@ -208,6 +211,9 @@ impl Action {
             Action::ExportHistoryTimed => {
                 crate::lang::pick(lang, "تصدير السجل بالوقت", "Export history with timestamps")
             }
+            Action::LogOutput => {
+                crate::lang::pick(lang, "تسجيل الناتج في ملف", "Log output to a file")
+            }
             Action::Fullscreen => crate::lang::pick(lang, "ملء الشاشة", "Full screen"),
             Action::ClearScrollback => crate::lang::pick(lang, "مسح السجل", "Clear scrollback"),
             Action::ResetTerminal => {
@@ -299,6 +305,8 @@ impl Action {
             Action::ExportHistory => c(true, true, Letter('s')),
             // Ctrl+F6: a discoverable second export, leaving Ctrl+Shift+S plain.
             Action::ExportHistoryTimed => c(true, false, F(6)),
+            // With Shift beside it: the same history, written as it comes.
+            Action::LogOutput => c(true, true, F(6)),
             // Y for yank, cleaned. X is copy mode.
             Action::CopyClean => c(true, true, Letter('y')),
             // Bare F11, the key every terminal and browser uses. A program

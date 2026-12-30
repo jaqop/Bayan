@@ -389,3 +389,6 @@ Compare this key with the one the server's owner gave you	ही की सर�
 The server says: {text}	सर्व्हर म्हणतो: {text}
 New server: trust {host}?	नवीन सर्व्हर: {host} वर विश्वास ठेवायचा?
 Password for {host}	{host} चा पासवर्ड
+Log output to a file	आउटपुट फाइलमध्ये नोंदवा
+Logging to the file stopped	फाइलमध्ये नोंदवणे थांबले
+Logging to the file started	फाइलमध्ये नोंदवणे सुरू झाले
