@@ -62,14 +62,7 @@ pub fn mistake(error: &str) -> String {
 pub fn errors_are_read() -> bool {
     #[cfg(windows)]
     {
-        use windows_sys::Win32::Storage::FileSystem::{
-            GetFileType, FILE_TYPE_DISK, FILE_TYPE_PIPE,
-        };
-        use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE};
-        // SAFETY: both take plain values. A missing or closed handle is
-        // answered with "unknown".
-        let kind = unsafe { GetFileType(GetStdHandle(STD_ERROR_HANDLE)) };
-        kind == FILE_TYPE_DISK || kind == FILE_TYPE_PIPE
+        output_kind(windows_sys::Win32::System::Console::STD_ERROR_HANDLE) == Output::Captured
     }
     #[cfg(not(windows))]
     {
@@ -522,6 +515,42 @@ fn write_console_win(text: &str) -> bool {
             &mut written,
             std::ptr::null(),
         ) != 0
+    }
+}
+
+/// Where an output of this process goes, for text that a person or a script may read.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[cfg(windows)]
+pub enum Output {
+    /// Started from Explorer: there is none.
+    None,
+    /// A pipe or a file someone reads.
+    Captured,
+    /// A console, or NUL.
+    Device,
+}
+
+#[cfg(windows)]
+pub fn stdout_kind() -> Output {
+    output_kind(windows_sys::Win32::System::Console::STD_OUTPUT_HANDLE)
+}
+
+#[cfg(windows)]
+fn output_kind(which: u32) -> Output {
+    use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+    use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_DISK, FILE_TYPE_PIPE};
+    use windows_sys::Win32::System::Console::GetStdHandle;
+    // SAFETY: GetStdHandle takes a number, and GetFileType only asks about
+    // the handle it returned.
+    unsafe {
+        let out = GetStdHandle(which);
+        if out.is_null() || out == INVALID_HANDLE_VALUE {
+            return Output::None;
+        }
+        match GetFileType(out) {
+            FILE_TYPE_DISK | FILE_TYPE_PIPE => Output::Captured,
+            _ => Output::Device,
+        }
     }
 }
 

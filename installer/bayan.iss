@@ -90,11 +90,29 @@ begin
       RegDeleteKeyIncludingSubkeys(HKCU, Key);
 end;
 
+// The name Windows puts on alerts, written by bayan.exe for its own path.
+procedure RemoveAlertName();
+var
+  Ids: TArrayOfString;
+  Key, Exe: String;
+  I: Integer;
+begin
+  if RegGetSubkeyNames(HKCU, 'Software\Classes\AppUserModelId', Ids) then
+    for I := 0 to GetArrayLength(Ids) - 1 do
+    begin
+      Key := 'Software\Classes\AppUserModelId\' + Ids[I];
+      if (Pos('Bayan.Terminal.', Ids[I]) = 1) and RegQueryStringValue(HKCU, Key, 'Exe', Exe) then
+        if CompareText(Exe, ExpandConstant('{app}\bayan.exe')) = 0 then
+          RegDeleteKeyIncludingSubkeys(HKCU, Key);
+    end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
     RemoveVerb('Software\Classes\Directory\shell\Bayan');
     RemoveVerb('Software\Classes\Directory\Background\shell\Bayan');
+    RemoveAlertName();
   end;
 end;
