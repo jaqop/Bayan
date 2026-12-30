@@ -276,6 +276,26 @@ fn assert_ink_region(x0: f64, y0: f64, x1: f64, y1: f64) -> impl Fn(&Bmp, u32) -
     }
 }
 
+/// The line between two panes side by side, low in the middle of the window.
+/// It is a hairline, and `ink_count` steps over every other pixel, so each
+/// column is read here. An administrator notice dims it: any step counts, as
+/// long as the same column has it on three rows.
+fn seam(b: &Bmp) -> Result<(), String> {
+    let columns = (b.w * 48 / 100)..(b.w * 52 / 100);
+    let row = |part: usize| -> Vec<(u8, u8, u8)> {
+        columns.clone().map(|x| b.pixel(x, b.h * part / 100)).collect()
+    };
+    let rows = [row(82), row(87), row(92)];
+    let differs = |r: &[(u8, u8, u8)], i: usize| {
+        let (a, g) = (r[i], r[0]);
+        a.0.abs_diff(g.0) > 6 || a.1.abs_diff(g.1) > 6 || a.2.abs_diff(g.2) > 6
+    };
+    if (0..rows[0].len()).any(|i| rows.iter().all(|r| differs(r, i))) {
+        return Ok(());
+    }
+    Err(format!("no line between the panes in columns {columns:?}: {:?}", rows[1]))
+}
+
 /// Report `state`, then run `then`.
 fn agent_command(state: &str, then: &str) -> String {
     format!("Write-Host -NoNewline \"$([char]27)]7501;state={state}:app=probe$([char]7)\"; {then}\r")
@@ -539,7 +559,7 @@ fn scenarios() -> Vec<Scenario> {
                 assert_ink_region(0.55, 0.08, 0.90, 0.18)(b, dpi)?;
                 // and nothing but the seam between two panes is down here,
                 // below the card of an administrator window
-                assert_ink_region(0.48, 0.80, 0.52, 0.95)(b, dpi)
+                seam(b)
             }),
         },
         Scenario {
