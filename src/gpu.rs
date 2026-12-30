@@ -403,6 +403,9 @@ impl Gpu {
 
     /// Lose the device on purpose (`BAYAN_LOSE_GPU`).
     pub fn lose(&self) {
+        // wgpu tells of it only once the frames on their way are done, and in
+        // a poll. A device the driver takes away is told of at once.
+        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
         self.device.destroy();
         let _ = self.device.poll(wgpu::PollType::Poll);
     }

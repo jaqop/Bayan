@@ -1075,6 +1075,10 @@ fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
         }
         Err(e) => {
             println!("FAIL {}: {e} (artifacts: {})", sc.name, root.display());
+            // what Bayan itself said, which is gone with the runner
+            for line in fs::read_to_string(root.join("stderr.txt")).unwrap_or_default().lines().take(20) {
+                println!("  {line}");
+            }
             false
         }
     }

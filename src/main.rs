@@ -4796,10 +4796,11 @@ impl App {
         }
         #[cfg(windows)]
         if self.gpu.is_none() {
-            let wake = self.config.fast_screen().then(|| self.proxy.clone());
+            // never the fast route: it starts by copying to the window, and
+            // Windows ignores that once a GPU has shown a frame there
             self.gpu = self.hwnd().map(|h| {
                 screen::Screen::Software(Box::new(screen::Software::new(
-                    h, px.width, px.height, wake,
+                    h, px.width, px.height, None,
                 )))
             });
         }
@@ -15082,6 +15083,10 @@ impl App {
         self.raise_waiting_reconnect();
         crate::prof::note_redraw();
         self.drew_at = Some(Instant::now());
+        // a frame for a GPU that is gone would name textures it no longer has
+        if self.gpu.as_ref().is_some_and(screen::Screen::is_dead) {
+            self.replace_lost_gpu();
+        }
         if let Some(gpu) = self.gpu.as_mut() {
             gpu.forget_wait();
         }
