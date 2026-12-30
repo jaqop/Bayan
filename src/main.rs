@@ -11,6 +11,7 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 mod a11y;
+mod aliases;
 mod bidi;
 mod bidi_ctl;
 mod bidi_table;
@@ -82,6 +83,7 @@ mod paste;
 mod persist;
 mod pick;
 mod plugins;
+mod portable;
 mod posh;
 mod process;
 mod profiles;
@@ -100,6 +102,7 @@ mod side;
 mod spell;
 mod ssh;
 mod status;
+mod suggest;
 mod telnet;
 mod term;
 mod theme;
@@ -1893,32 +1896,17 @@ fn state_path() -> Option<std::path::PathBuf> {
     if let Some(path) = SESSION_FILE.with(|slot| slot.borrow().clone()) {
         return Some(path);
     }
-    let home = std::env::var("USERPROFILE").ok()?;
-    Some(
-        std::path::Path::new(&home)
-            .join(".bayan")
-            .join("session.json"),
-    )
+    Some(config::bayan_dir().join("session.json"))
 }
 
 #[cfg(not(test))]
 fn frecency_path() -> Option<std::path::PathBuf> {
-    let home = std::env::var("USERPROFILE").ok()?;
-    Some(
-        std::path::Path::new(&home)
-            .join(".bayan")
-            .join("frecency.json"),
-    )
+    Some(config::bayan_dir().join("frecency.json"))
 }
 
 #[cfg(not(test))]
 fn layouts_path() -> Option<std::path::PathBuf> {
-    let home = std::env::var("USERPROFILE").ok()?;
-    Some(
-        std::path::Path::new(&home)
-            .join(".bayan")
-            .join("layouts.json"),
-    )
+    Some(config::bayan_dir().join("layouts.json"))
 }
 
 #[cfg(not(test))]
@@ -1970,12 +1958,7 @@ fn save_frecency(table: &frecency::Frecency) {
 
 #[cfg(not(test))]
 fn paste_history_path() -> Option<std::path::PathBuf> {
-    let home = std::env::var("USERPROFILE").ok()?;
-    Some(
-        std::path::Path::new(&home)
-            .join(".bayan")
-            .join("paste_history.json"),
-    )
+    Some(config::bayan_dir().join("paste_history.json"))
 }
 
 /// Memory-only unless the config explicitly persists it. An elevated
@@ -2263,6 +2246,12 @@ enum PaletteRow {
     SpellLearn(String),
     /// turn the English spell check on or off
     SpellToggle,
+    /// turn command suggestions and their history on or off
+    SuggestToggle,
+    /// put this earlier command in place of the one being typed
+    Recall(String),
+    /// save this alias to config.json; an empty value removes it
+    SetAlias(String, String),
     /// Phase 4a: a group divider. Never selectable, never run; arrow
     /// navigation and hit-testing skip it, and a query drops it.
     Separator,
@@ -2294,7 +2283,7 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 9] = [
+const LIST_ROWS: [PaletteRow; 10] = [
     PaletteRow::OpenSsh,
     PaletteRow::OpenSnippets,
     PaletteRow::OpenPasteHistory,
@@ -2304,6 +2293,7 @@ const LIST_ROWS: [PaletteRow; 9] = [
     PaletteRow::OpenTelnet,
     PaletteRow::OpenSessionFile,
     PaletteRow::SpellToggle,
+    PaletteRow::SuggestToggle,
 ];
 
 fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
@@ -2322,8 +2312,42 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
             "تشغيل التدقيق الإملائي للإنجليزية أو إيقافه",
             "Turn English spell check on or off",
         ),
+        PaletteRow::SuggestToggle => pick(
+            lang,
+            "تشغيل اقتراحات الأوامر أو إيقافها",
+            "Turn command suggestions on or off",
+        ),
         _ => return None,
     })
+}
+
+/// `alias gs=git status` in the palette saves it, `alias` lists them, and
+/// `alias gs=` takes one out. New tabs have them.
+fn alias_rows(list: &aliases::Aliases, query: &str) -> Vec<(PaletteRow, String)> {
+    let query = query.trim_start();
+    if !query.starts_with("alias") {
+        return Vec::new();
+    }
+    if let Some((name, value)) = aliases::parse(query) {
+        let label = if value.is_empty() {
+            if !list.contains_key(&name) {
+                return Vec::new();
+            }
+            format!("{}: alias {name}", tr("حذف", "Delete"))
+        } else {
+            format!("alias {name}={} ⏎", chrome_text(&value))
+        };
+        return vec![(PaletteRow::SetAlias(name, value), label)];
+    }
+    // Enter on one of these writes it again, which changes nothing
+    list.iter()
+        .map(|(name, value)| {
+            (
+                PaletteRow::SetAlias(name.clone(), value.clone()),
+                format!("alias {name}={}", chrome_text(value)),
+            )
+        })
+        .collect()
 }
 
 /// Does the palette's lowercase query find this row? By the label on screen,
@@ -2697,6 +2721,8 @@ enum PaletteMode {
     Snippets,
     /// This window's clipboard paste history, newest first.
     PasteHistory,
+    /// Ctrl+R in cmd: earlier commands, newest first.
+    CommandHistory,
     /// Explicit paste transformations applied to the clipboard.
     PasteTransform,
     /// The port-forward manager.
@@ -3810,6 +3836,8 @@ struct App {
     /// Directory visits for the palette's frecency rows. Loaded at startup
     /// and written at quit; tests never touch the user's home directory.
     frecency: frecency::Frecency,
+    /// Earlier commands, and the one suggested while typing.
+    history: suggest::History,
     /// This window's clipboard paste history. Persisted only when the
     /// config says so; an elevated window neither loads nor saves it.
     paste_history: paste::History,
@@ -4122,6 +4150,7 @@ impl App {
             copy_count: 0,
             triggers: trigger::TriggerSet::compile(&[]),
             frecency,
+            history: suggest::History::default(),
             paste_history,
             sftp: None,
             sftp_gen: 0,
@@ -5961,6 +5990,7 @@ impl App {
             | PaletteMode::History
             | PaletteMode::Snippets
             | PaletteMode::PasteHistory
+            | PaletteMode::CommandHistory
             | PaletteMode::PasteTransform
             | PaletteMode::SftpHosts
             | PaletteMode::Sftp
@@ -5980,6 +6010,9 @@ impl App {
         let q = query.trim().to_lowercase();
         let hit = |label: &str| q.is_empty() || label.to_lowercase().contains(&q);
         let mut rows: Vec<(PaletteRow, String)> = Vec::new();
+        if !self.elevated {
+            rows.extend(alias_rows(&self.config.aliases, query));
+        }
         let bidi_now = self.focused_bidi_mode();
         for a in keybinds::Action::ALL {
             let label = if a == keybinds::Action::BidiToggle {
@@ -6048,6 +6081,22 @@ impl App {
             PaletteRow::SpellToggle => {
                 let on = !self.config.spell_check_on();
                 self.remember(on, |c, v| c.spell_check = Some(v));
+                self.save_config();
+            }
+            PaletteRow::SuggestToggle => {
+                let on = !self.config.command_suggestions_on();
+                self.remember(on, |c, v| c.command_suggestions = Some(v));
+                self.save_config();
+            }
+            PaletteRow::Recall(command) => self.recall_command(&command),
+            PaletteRow::SetAlias(name, value) => {
+                self.remember((name, value), |c, (name, value)| {
+                    if value.is_empty() {
+                        c.aliases.remove(&name);
+                    } else {
+                        c.aliases.insert(name, value);
+                    }
+                });
                 self.save_config();
             }
             PaletteRow::MoreCommands => self.open_palette(String::new()),
@@ -8150,6 +8199,7 @@ impl App {
             self.elevated,
             Arc::clone(&self.image_budget),
             self.config.shell_integration_on(),
+            &self.config.aliases,
             env,
         ) {
             Ok(session) => {
@@ -12707,6 +12757,117 @@ impl App {
     /// A CR/LF written to the focused pane submits whatever it was typing.
     /// At a password prompt the secret is on its way: drop the lock now;
     /// the next output re-arms it if the prompt comes back.
+    /// From the photographs just taken: remember what was entered, then find
+    /// the rest of what is being typed in the focused pane.
+    fn refresh_suggestions(&mut self) {
+        let on = self.config.command_suggestions_on() && !self.elevated;
+        for pane in self.tabs.iter_mut().flat_map(|tab| &mut tab.panes) {
+            pane.frame.ghost.clear();
+            let kind = suggest::Kind::of(pane.session.shell()).filter(|_| on);
+            for entered in pane.frame.submitted.drain(..) {
+                if let Some(kind) = kind {
+                    self.history.record(kind, &entered);
+                }
+            }
+        }
+        // a broadcast types in several panes, each at its own place
+        if !on || !self.broadcast_targets().is_empty() {
+            return;
+        }
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return;
+        };
+        let Some(pane) = tab.panes.get_mut(tab.focused) else {
+            return;
+        };
+        let typed = suggest::Kind::of(pane.session.shell()).zip(suggest::typed(&pane.frame));
+        if let Some((kind, typed)) = typed {
+            let rest = self.history.rest_of(kind, &typed).unwrap_or_default();
+            pane.frame.ghost.push_str(rest);
+        }
+    }
+
+    /// Take the suggestion on screen, or its first word. False when there is
+    /// none, and the key is the shell's.
+    fn take_suggestion(&mut self, all: bool) -> bool {
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return false;
+        };
+        let Some(pane) = tab.panes.get_mut(tab.focused) else {
+            return false;
+        };
+        let ghost = std::mem::take(&mut pane.frame.ghost);
+        if ghost.is_empty() {
+            return false;
+        }
+        let taken = if all { &ghost } else { suggest::word(&ghost) };
+        pane.session.write(taken.as_bytes());
+        self.last_input = Instant::now();
+        true
+    }
+
+    /// A key went out, so the suggestion on screen is about older text. The
+    /// echo's frame brings the next one.
+    fn drop_suggestion(&mut self) {
+        if let Some(tab) = self.tabs.get_mut(self.active) {
+            if let Some(pane) = tab.panes.get_mut(tab.focused) {
+                pane.frame.ghost.clear();
+            }
+        }
+    }
+
+    /// Ctrl+R at an idle cmd prompt: the earlier commands, filtered by what
+    /// is typed already. bash and PowerShell have their own.
+    fn open_command_history(&mut self) -> bool {
+        if self.elevated || !self.config.command_suggestions_on() {
+            return false;
+        }
+        let Some(pane) = self
+            .tabs
+            .get(self.active)
+            .and_then(|t| t.panes.get(t.focused))
+        else {
+            return false;
+        };
+        let kind = suggest::Kind::Cmd;
+        if suggest::Kind::of(pane.session.shell()) != Some(kind) {
+            return false;
+        }
+        let Some(typed) = suggest::typed(&pane.frame) else {
+            return false;
+        };
+        let rows: Vec<_> = self
+            .history
+            .recent(kind)
+            .map(|command| (PaletteRow::Recall(command.into()), chrome_text(command)))
+            .collect();
+        if rows.is_empty() {
+            return false;
+        }
+        self.open_palette_rows(PaletteMode::CommandHistory, typed.trim().into(), rows);
+        true
+    }
+
+    /// Rub out what is typed and write `command` in its place, without Enter.
+    fn recall_command(&mut self, command: &str) {
+        let Some(pane) = self
+            .tabs
+            .get_mut(self.active)
+            .and_then(|t| t.panes.get_mut(t.focused))
+        else {
+            return;
+        };
+        // read again: the prompt may have changed while the list was open
+        pane.session.fill_frame(&mut pane.frame, None);
+        let Some(typed) = suggest::typed(&pane.frame) else {
+            return;
+        };
+        let mut keys = vec![0x7f; typed.chars().count()];
+        keys.extend(command.as_bytes());
+        pane.session.snap_to_bottom();
+        pane.session.write(&keys);
+    }
+
     fn note_submit(&mut self, bytes: &[u8]) {
         if !bytes.contains(&b'\r') && !bytes.contains(&b'\n') {
             return;
@@ -13173,6 +13334,7 @@ impl App {
                 pane.session.fill_facts(&mut pane.frame);
             }
         }
+        self.refresh_suggestions();
         // Before a client, this is a flag check. After one, an unchanged
         // stamp does not walk the grid; a flood builds at about 10 Hz.
         self.publish_reader();
@@ -15721,6 +15883,9 @@ fn run(startup: Startup) -> Result<(), String> {
     #[cfg(not(test))]
     {
         app.paste_history = load_paste_history(&app.config, app.elevated);
+        // no path when elevated: nothing is read, and nothing is written
+        let file = (!app.elevated).then(|| config::bayan_dir().join("history.txt"));
+        app.history = suggest::History::new(file);
         app.layouts = layouts_path()
             .map(|p| layouts::load_startup(app.elevated, &p))
             .unwrap_or_default();
@@ -19072,6 +19237,79 @@ mod scroll_app_tests {
                 menu
             );
         }
+    }
+
+    /// cmd, from the bytes it prints to the keys that go back: a command is
+    /// remembered at Enter, offered when the next one starts like it, and
+    /// sent only when it is taken.
+    #[test]
+    fn an_earlier_command_is_offered_and_taken() {
+        let (mut app, _, written) = host(true);
+        app.tabs[0].panes[0].session.set_shell_for_test("cmd.exe");
+        let mut row = 0;
+        let mut prompt = |app: &mut App, typed: &str| {
+            let session = &app.tabs[0].panes[0].session;
+            let mut parser: alacritty_terminal::vte::ansi::Processor =
+                alacritty_terminal::vte::ansi::Processor::new();
+            row += 1;
+            let screen = format!("\x1b[{row};1HC:\\>{typed}");
+            parser.advance(&mut *session.test_term(), screen.as_bytes());
+            session.test_meta().unproven_prompt = Some((row as u64 - 1, 4));
+        };
+        let look = |app: &mut App| {
+            let pane = &mut app.tabs[0].panes[0];
+            pane.session.fill_frame(&mut pane.frame, None);
+            app.refresh_suggestions();
+            app.tabs[0].panes[0].frame.ghost.clone()
+        };
+        let enter = |app: &App| {
+            let session = &app.tabs[0].panes[0].session;
+            let term = session.test_term();
+            term::capture_command_core(&term, &mut session.test_meta());
+        };
+        prompt(&mut app, "git status --short");
+        assert_eq!(look(&mut app), "", "nothing to go by yet");
+        enter(&app);
+        prompt(&mut app, "set TOKEN=1");
+        enter(&app);
+        prompt(&mut app, "git");
+        assert_eq!(look(&mut app), " status --short");
+        assert!(app.take_suggestion(false));
+        assert_eq!(written.wait(), b" status");
+        assert!(!app.take_suggestion(true), "one press, one answer");
+        look(&mut app);
+        assert!(app.take_suggestion(true));
+        assert_eq!(written.wait(), b" status --short");
+
+        assert!(app.open_command_history());
+        let rows = app.palette_rows("");
+        assert_eq!(rows.len(), 1, "the token is not in the list");
+        app.palette = None;
+        app.recall_command("git status --short");
+        assert_eq!(written.wait(), b"\x7f\x7f\x7fgit status --short");
+
+        app.config.command_suggestions = Some(false);
+        assert_eq!(look(&mut app), "");
+        assert!(!app.open_command_history());
+        app.config.command_suggestions = None;
+        app.elevated = true;
+        assert_eq!(look(&mut app), "");
+    }
+
+    #[test]
+    fn the_palette_saves_and_removes_an_alias() {
+        let mut list = aliases::Aliases::new();
+        let set = |n: &str, v: &str| PaletteRow::SetAlias(n.into(), v.into());
+        assert!(alias_rows(&list, "git").is_empty());
+        let rows = alias_rows(&list, "alias gs=git status");
+        assert!(rows[0].0 == set("gs", "git status"));
+        assert!(
+            alias_rows(&list, "alias gs=").is_empty(),
+            "nothing to remove"
+        );
+        list.insert("gs".into(), "git status".into());
+        assert!(alias_rows(&list, "alias gs=")[0].0 == set("gs", ""));
+        assert_eq!(alias_rows(&list, "alias")[0].1, "alias gs=git status");
     }
 
     /// Right-click on a marked word, pick a suggestion: the caret walks to

@@ -205,6 +205,14 @@ pub struct UserConfig {
     /// Mark misspelled English in the line being typed (default on).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spell_check: Option<bool>,
+    /// Suggest the rest of a command from earlier ones, in faded letters, and
+    /// remember commands in `history.txt` (default on). `suggest.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub command_suggestions: Option<bool>,
+    /// Command aliases for cmd, bash, zsh and PowerShell: `aliases.rs`.
+    /// Example: `{ "gs": "git status", "gc": "git commit -m \"$1\"" }`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub aliases: crate::aliases::Aliases,
     /// Toasts that a PROGRAM asks for through OSC 9 / 777 / 99 (default
     /// OFF). Any output can carry these — a remote host over ssh, a `cat`'d
     /// file, an install script — so they are opt-in. When on, the toast
@@ -1034,6 +1042,10 @@ impl UserConfig {
         self.spell_check.unwrap_or(true)
     }
 
+    pub fn command_suggestions_on(&self) -> bool {
+        self.command_suggestions.unwrap_or(true)
+    }
+
     pub fn notifications_on(&self) -> bool {
         self.notifications.unwrap_or(true)
     }
@@ -1294,10 +1306,13 @@ pub fn parse_hex(s: &str) -> Option<(u8, u8, u8)> {
     ))
 }
 
-/// `~/.bayan` — config, session, plugin log and the plugins directory all
-/// live here. Falls back to the current directory if USERPROFILE is unset,
+/// `~/.bayan`, or `bayan-data` beside a portable copy (`portable.rs`) —
+/// config, session, plugin log and the plugins directory all live here. Falls back to the current directory if USERPROFILE is unset,
 /// so nothing panics on an odd environment.
 pub fn bayan_dir() -> std::path::PathBuf {
+    if let Some(dir) = crate::portable::data_dir() {
+        return dir.to_path_buf();
+    }
     match std::env::var_os("USERPROFILE") {
         Some(home) => std::path::Path::new(&home).join(".bayan"),
         None => std::path::PathBuf::from(".bayan"),

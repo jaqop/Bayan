@@ -783,6 +783,13 @@ fn arabic_chars(n: usize) -> String {
 
 /// SGR 2 (faint): two thirds of each channel. Widened before the multiply —
 /// `u8 * 2` overflows for any channel above 127, which is most foregrounds.
+/// Text that is offered, not typed: half way to the background, so it reads as
+/// fainter on a light theme too, where [`dim`] would make it darker.
+fn faded(fg: (u8, u8, u8), bg: (u8, u8, u8)) -> (u8, u8, u8) {
+    let mix = |a: u8, b: u8| ((a as u16 * 9 + b as u16 * 11) / 20) as u8;
+    (mix(fg.0, bg.0), mix(fg.1, bg.1), mix(fg.2, bg.2))
+}
+
 fn dim((r, g, b): (u8, u8, u8)) -> (u8, u8, u8) {
     let f = |c: u8| (c as u16 * 2 / 3) as u8;
     (f(r), f(g), f(b))
@@ -6777,6 +6784,25 @@ impl Renderer {
                     cell.style = (cell.style & !UL_KIND) | ST_UNDERLINE | (UL_CURLY << UL_SHIFT);
                     cell.ul = ink;
                 }
+            }
+        }
+
+        // Into the row's own cells, so an Arabic folder in the prompt shapes
+        // and orders the row with the suggestion in it.
+        if let Some(cells) = lines
+            .get_mut((frame.grid_cursor.line.0 + off) as usize)
+            .filter(|_| !frame.ghost.is_empty())
+        {
+            let from = frame.grid_cursor.column.0;
+            let shown = crate::suggest::shown(&frame.ghost, frame.columns.saturating_sub(from));
+            let faded = if self.grid_follows_hc {
+                self.fg
+            } else {
+                faded(self.fg, self.bg)
+            };
+            for (cell, c) in cells.iter_mut().filter(|c| c.col >= from).zip(shown) {
+                cell.c = c;
+                cell.fg = faded;
             }
         }
 
@@ -18341,6 +18367,59 @@ mod cache_tests {
         out.clear();
         r.draw_pane_with_selection(&mut out, &view, &frame, None);
         assert!(out.iter().all(|v| v.color != red));
+    }
+
+    /// The suggestion is painted after what is typed, also behind an Arabic
+    /// folder name, and the cells under it stay as they were.
+    #[test]
+    fn a_suggestion_is_painted_after_the_cursor() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let size = crate::term::TermSize { cols: 40, rows: 3 };
+        for prompt in ["C:\\>git", "C:\\مشروع>git"] {
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            let mut p: Processor = Processor::new();
+            p.advance(&mut t, prompt.as_bytes());
+            let mut frame = crate::pane_frame::PaneFrame::new();
+            frame.capture_grid(&t);
+            let view = PaneView {
+                rect: (0, 0, 800, 200),
+                focused: false,
+                cursor: crate::config::CursorStyle::Block,
+                cursor_on: false,
+                bordered: false,
+                frame_room: 0,
+                claude: false,
+                claude_from: None,
+                search_match: None,
+                marks: &[],
+                link_hover: None,
+                link_tip: None,
+                reorder: true,
+                line_dir: &[],
+                bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                scroll_px: 0,
+                peek_dir: ParagraphDir::Default,
+            };
+            let grey = c4(faded(r.fg, r.bg), 255);
+            let mut xs = |frame: &crate::pane_frame::PaneFrame, grey_only: bool| {
+                let mut out = Vec::new();
+                r.draw_pane_with_selection(&mut out, &view, frame, None);
+                out.iter()
+                    .filter(|v| (v.color == grey) == grey_only)
+                    .map(|v| v.pos[0])
+                    .collect::<Vec<f32>>()
+            };
+            assert!(xs(&frame, true).is_empty(), "{prompt}");
+            let typed_end = xs(&frame, false).into_iter().fold(0.0, f32::max);
+            frame.ghost = " status".into();
+            let ghost = xs(&frame, true);
+            let from = ghost.iter().copied().fold(f32::MAX, f32::min);
+            assert!(from + 1.0 >= typed_end, "{prompt}: {from} < {typed_end}");
+            assert_eq!(frame.cells.iter().filter(|c| c.c == 's').count(), 0);
+        }
     }
 
     /// Underline on an Arabic row used to vanish: the BiDi path shaped the
