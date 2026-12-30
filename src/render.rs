@@ -3242,9 +3242,6 @@ pub struct Renderer {
     /// Whether an unfocused pane draws a hollow outline cursor, read from
     /// config at build. A change rebuilds.
     unfocused_cursor_hollow: bool,
-    /// Split-pane border thickness in pixels (1 = historical), read from
-    /// config at build. A change rebuilds.
-    pane_border: u32,
     /// Render bold text in the bright palette (bold-as-bright), read from
     /// config at build. A change rebuilds.
     bold_as_bright: bool,
@@ -3648,7 +3645,6 @@ impl Renderer {
             cursor_thickness: cfg.cursor_thickness_pct(),
             cursor_color_override: cfg.cursor_color_override(),
             unfocused_cursor_hollow: cfg.unfocused_cursor_hollow(),
-            pane_border: cfg.pane_border_px(),
             bold_as_bright: cfg.bold_as_bright_on(),
             min_contrast: cfg.min_contrast(),
             bold_weight: cfg.bold_weight(),
@@ -13974,15 +13970,12 @@ pub(crate) mod cache_tests {
         let r = Renderer::new(1.0, &d, 0.0);
         assert_eq!(r.cursor_color_override, None);
         assert!(!r.unfocused_cursor_hollow);
-        assert_eq!(r.pane_border, 1);
-        let cfg: crate::config::UserConfig = serde_json::from_str(
-            r##"{"cursor_color":"#22d3ee","unfocused_cursor":"hollow","pane_border":4}"##,
-        )
-        .unwrap();
+        let cfg: crate::config::UserConfig =
+            serde_json::from_str(r##"{"cursor_color":"#22d3ee","unfocused_cursor":"hollow"}"##)
+                .unwrap();
         let r2 = Renderer::new(1.0, &cfg, 0.0);
         assert_eq!(r2.cursor_color_override, Some((0x22, 0xd3, 0xee)));
         assert!(r2.unfocused_cursor_hollow);
-        assert_eq!(r2.pane_border, 4);
         // the override wins over the theme-derived colour
         assert_eq!(r2.cursor_color(), (0x22, 0xd3, 0xee));
     }
