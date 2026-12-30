@@ -5804,9 +5804,9 @@ impl App {
     /// first row (the current theme, among themes); under the pointer nothing
     /// is chosen yet.
     fn open_submenu(&mut self, kind: menu::Sub, by_key: bool) {
-        let Some(parent) = self.palette.as_ref() else {
+        if self.palette.is_none() {
             return;
-        };
+        }
         let current = self.active_theme();
         let rows = match kind {
             menu::Sub::Shells => {
