@@ -60,6 +60,7 @@ Full screen	全画面表示
 Clear scrollback	スクロールバックを消去
 Reset terminal modes	端末モードをリセット
 Duplicate tab	タブを複製
+Reopen closed tab	閉じたタブを開き直す
 Move tab left	タブを左へ移動
 Move tab right	タブを右へ移動
 Hint jump	リンクへジャンプ

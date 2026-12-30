@@ -60,6 +60,7 @@ Full screen	Pełny ekran
 Clear scrollback	Wyczyść historię
 Reset terminal modes	Zresetuj tryby terminala
 Duplicate tab	Duplikuj kartę
+Reopen closed tab	Otwórz ponownie zamkniętą kartę
 Move tab left	Przesuń kartę w lewo
 Move tab right	Przesuń kartę w prawo
 Hint jump	Skocz do łącza

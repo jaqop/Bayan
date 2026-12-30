@@ -60,6 +60,7 @@ Full screen	სრული ეკრანი
 Clear scrollback	ისტორიის გასუფთავება
 Reset terminal modes	ტერმინალის რეჟიმების ჩამოყრა
 Duplicate tab	ჩანართის დუბლირება
+Reopen closed tab	დახურული ჩანართის ხელახლა გახსნა
 Move tab left	ჩანართის მარცხნივ გადატანა
 Move tab right	ჩანართის მარჯვნივ გადატანა
 Hint jump	ბმულზე გადასვლა

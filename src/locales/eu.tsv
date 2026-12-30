@@ -60,6 +60,7 @@ Full screen	Pantaila osoa
 Clear scrollback	Garbitu historia
 Reset terminal modes	Berrezarri terminalaren moduak
 Duplicate tab	Bikoiztu fitxa
+Reopen closed tab	Ireki berriro itxitako fitxa
 Move tab left	Eraman fitxa ezkerrera
 Move tab right	Eraman fitxa eskuinera
 Hint jump	Joan esteka batera

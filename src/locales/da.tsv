@@ -60,6 +60,7 @@ Full screen	Fuld skærm
 Clear scrollback	Ryd historik
 Reset terminal modes	Nulstil terminaltilstande
 Duplicate tab	Duplikér fane
+Reopen closed tab	Genåbn lukket fane
 Move tab left	Flyt fane til venstre
 Move tab right	Flyt fane til højre
 Hint jump	Hop til link

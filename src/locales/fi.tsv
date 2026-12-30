@@ -60,6 +60,7 @@ Full screen	Koko näyttö
 Clear scrollback	Tyhjennä historia
 Reset terminal modes	Palauta päätteen tilat
 Duplicate tab	Monista välilehti
+Reopen closed tab	Avaa suljettu välilehti uudelleen
 Move tab left	Siirrä välilehti vasemmalle
 Move tab right	Siirrä välilehti oikealle
 Hint jump	Siirry linkkiin

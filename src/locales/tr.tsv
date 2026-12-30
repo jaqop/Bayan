@@ -60,6 +60,7 @@ Full screen	Tam ekran
 Clear scrollback	Geçmişi temizle
 Reset terminal modes	Terminal modlarını sıfırla
 Duplicate tab	Sekmeyi çoğalt
+Reopen closed tab	Kapatılan sekmeyi yeniden aç
 Move tab left	Sekmeyi sola taşı
 Move tab right	Sekmeyi sağa taşı
 Hint jump	Bağlantıya atla

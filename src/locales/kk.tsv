@@ -60,6 +60,7 @@ Full screen	Толық экран
 Clear scrollback	Тарихты тазалау
 Reset terminal modes	Терминал режимдерін қалпына келтіру
 Duplicate tab	Қойындының көшірмесін жасау
+Reopen closed tab	Жабылған қойындыны қайта ашу
 Move tab left	Қойындыны солға жылжыту
 Move tab right	Қойындыны оңға жылжыту
 Hint jump	Сілтемеге өту

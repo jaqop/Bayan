@@ -60,6 +60,7 @@ Full screen	ເຕັມໜ້າຈໍ
 Clear scrollback	ລ້າງປະຫວັດ
 Reset terminal modes	ຣີເຊັດໂໝດເທີມິນອນ
 Duplicate tab	ສຳເນົາແທັບ
+Reopen closed tab	ເປີດແທັບທີ່ປິດໄປຄືນໃໝ່
 Move tab left	ຍ້າຍແທັບໄປຊ້າຍ
 Move tab right	ຍ້າຍແທັບໄປຂວາ
 Hint jump	ໄປຫາລິ້ງ

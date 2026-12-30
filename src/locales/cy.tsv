@@ -60,6 +60,7 @@ Full screen	Sgrin lawn
 Clear scrollback	Clirio'r hanes
 Reset terminal modes	Ailosod moddau'r derfynell
 Duplicate tab	Dyblygu'r tab
+Reopen closed tab	Ailagor y tab a gaewyd
 Move tab left	Symud y tab i'r chwith
 Move tab right	Symud y tab i'r dde
 Hint jump	Neidio i ddolen

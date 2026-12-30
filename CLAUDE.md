@@ -529,6 +529,7 @@ key identity or typed text:
 | `BAYAN_TAP=<n>` | after the prompt is quiet, call `type_key` `n` times (`a`, then Backspace, 150 ms apart). CI key->frame path. Capped at 200 |
 | `BAYAN_IDLE_BUSY=1` | open a second tab, leave it in the background, and keep pumping output so the minimized redraw probe has a busy tab |
 | `BAYAN_TABS=<n>` | open tabs until there are `n` (capped at 32), each running this start's `-- argv` when there is one, then switch back to the first. The many-tabs memory probe |
+| `BAYAN_REOPEN=1` | open a second tab, close the first, and bring it back as Ctrl+Shift+T would; with `BAYAN_SPLIT` its panes have to return too |
 | `BAYAN_FRAME_COUNTERS=1` | with `BAYAN_PROFILE`, atomically replace `%TEMP%\bayan_frame_counters.txt` (`redraws=N presents=M`) on each redraw entry and successful present. The latency probe leaves this unset |
 | `BAYAN_SHADER=1` | open the GPU at once and draw through the shader, even where the adapter is the processor |
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |

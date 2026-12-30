@@ -512,6 +512,20 @@ fn scenarios() -> Vec<Scenario> {
             assert: Box::new(assert_ink_region(0.35, 0.10, 0.65, 0.40)),
         },
         Scenario {
+            // A split tab is closed and reopened: a prompt in each half again.
+            name: "reopen-tab",
+            env: vec![("BAYAN_SPLIT", "1".into()), ("BAYAN_REOPEN", "1".into())],
+            settle: 8,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                assert_ink_region(0.02, 0.10, 0.40, 0.30)(b, dpi)?;
+                assert_ink_region(0.55, 0.10, 0.90, 0.30)(b, dpi)
+            }),
+        },
+        Scenario {
             name: "cyrillic-ltr",
             env: vec![("BAYAN_TYPE", "echo Привет мир это длинная строка текста\r".into())],
             settle: 10,

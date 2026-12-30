@@ -60,6 +60,7 @@ Full screen	Celozaslonsko
 Clear scrollback	Počisti zgodovino
 Reset terminal modes	Ponastavi načine terminala
 Duplicate tab	Podvoji zavihek
+Reopen closed tab	Znova odpri zaprti zavihek
 Move tab left	Premakni zavihek levo
 Move tab right	Premakni zavihek desno
 Hint jump	Skoči na povezavo

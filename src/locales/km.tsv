@@ -60,6 +60,7 @@ Full screen	ពេញអេក្រង់
 Clear scrollback	សម្អាតប្រវត្តិ
 Reset terminal modes	កំណត់របៀបស្ថានីយឡើងវិញ
 Duplicate tab	ស្ទួនថេប
+Reopen closed tab	បើកថេបដែលបានបិទឡើងវិញ
 Move tab left	ផ្លាស់ថេបទៅឆ្វេង
 Move tab right	ផ្លាស់ថេបទៅស្ដាំ
 Hint jump	លោតទៅតំណ

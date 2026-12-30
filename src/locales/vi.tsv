@@ -60,6 +60,7 @@ Full screen	Toàn màn hình
 Clear scrollback	Xóa lịch sử
 Reset terminal modes	Đặt lại chế độ terminal
 Duplicate tab	Nhân đôi thẻ
+Reopen closed tab	Mở lại thẻ đã đóng
 Move tab left	Chuyển thẻ sang trái
 Move tab right	Chuyển thẻ sang phải
 Hint jump	Nhảy đến liên kết

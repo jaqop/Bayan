@@ -60,6 +60,7 @@ Full screen	Tela cheia
 Clear scrollback	Limpar histórico
 Reset terminal modes	Redefinir modos do terminal
 Duplicate tab	Duplicar aba
+Reopen closed tab	Reabrir aba fechada
 Move tab left	Mover aba para a esquerda
 Move tab right	Mover aba para a direita
 Hint jump	Ir para um link

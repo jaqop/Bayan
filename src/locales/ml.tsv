@@ -60,6 +60,7 @@ Full screen	പൂർണ്ണ സ്ക്രീൻ
 Clear scrollback	ചരിത്രം മായ്ക്കുക
 Reset terminal modes	ടെർമിനൽ മോഡുകൾ പുനഃക്രമീകരിക്കുക
 Duplicate tab	ടാബിന്റെ പകർപ്പെടുക്കുക
+Reopen closed tab	അടച്ച ടാബ് വീണ്ടും തുറക്കുക
 Move tab left	ടാബ് ഇടത്തേക്ക് നീക്കുക
 Move tab right	ടാബ് വലത്തേക്ക് നീക്കുക
 Hint jump	ലിങ്കിലേക്ക് പോകുക

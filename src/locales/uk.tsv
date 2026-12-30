@@ -60,6 +60,7 @@ Full screen	На весь екран
 Clear scrollback	Очистити історію
 Reset terminal modes	Скинути режими термінала
 Duplicate tab	Дублювати вкладку
+Reopen closed tab	Знову відкрити закриту вкладку
 Move tab left	Пересунути вкладку ліворуч
 Move tab right	Пересунути вкладку праворуч
 Hint jump	Перейти до посилання

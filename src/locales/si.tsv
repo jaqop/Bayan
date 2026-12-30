@@ -60,6 +60,7 @@ Full screen	පූර්ණ තිරය
 Clear scrollback	ඉතිහාසය මකන්න
 Reset terminal modes	ටර්මිනල් ප්‍රකාර යළි සකසන්න
 Duplicate tab	පටිත්ත අනුපිටපත් කරන්න
+Reopen closed tab	වැසූ පටිත්ත නැවත අරින්න
 Move tab left	පටිත්ත වමට ගෙනයන්න
 Move tab right	පටිත්ත දකුණට ගෙනයන්න
 Hint jump	සබැඳියට යන්න

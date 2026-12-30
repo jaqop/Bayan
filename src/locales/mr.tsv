@@ -60,6 +60,7 @@ Full screen	पूर्ण स्क्रीन
 Clear scrollback	इतिहास साफ करा
 Reset terminal modes	टर्मिनल मोड रीसेट करा
 Duplicate tab	टॅबची प्रत बनवा
+Reopen closed tab	बंद केलेला टॅब पुन्हा उघडा
 Move tab left	टॅब डावीकडे हलवा
 Move tab right	टॅब उजवीकडे हलवा
 Hint jump	दुव्यावर जा

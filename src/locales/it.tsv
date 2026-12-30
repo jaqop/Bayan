@@ -60,6 +60,7 @@ Full screen	Schermo intero
 Clear scrollback	Cancella cronologia
 Reset terminal modes	Reimposta modalità del terminale
 Duplicate tab	Duplica scheda
+Reopen closed tab	Riapri scheda chiusa
 Move tab left	Sposta scheda a sinistra
 Move tab right	Sposta scheda a destra
 Hint jump	Vai a un link

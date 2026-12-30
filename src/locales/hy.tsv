@@ -60,6 +60,7 @@ Full screen	Լիաէկրան
 Clear scrollback	Մաքրել պատմությունը
 Reset terminal modes	Վերակայել տերմինալի ռեժիմները
 Duplicate tab	Կրկնօրինակել ներդիրը
+Reopen closed tab	Վերաբացել փակված ներդիրը
 Move tab left	Տեղափոխել ներդիրը ձախ
 Move tab right	Տեղափոխել ներդիրը աջ
 Hint jump	Անցնել հղմանը

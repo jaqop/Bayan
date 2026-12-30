@@ -60,6 +60,7 @@ Full screen	Teljes képernyő
 Clear scrollback	Előzmények törlése
 Reset terminal modes	Terminálmódok alaphelyzetbe
 Duplicate tab	Lap kettőzése
+Reopen closed tab	Bezárt lap újranyitása
 Move tab left	Lap mozgatása balra
 Move tab right	Lap mozgatása jobbra
 Hint jump	Ugrás hivatkozásra

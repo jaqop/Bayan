@@ -60,6 +60,7 @@ Full screen	Celá obrazovka
 Clear scrollback	Vymazať históriu
 Reset terminal modes	Obnoviť režimy terminálu
 Duplicate tab	Duplikovať kartu
+Reopen closed tab	Znova otvoriť zatvorenú kartu
 Move tab left	Posunúť kartu doľava
 Move tab right	Posunúť kartu doprava
 Hint jump	Prejsť na odkaz

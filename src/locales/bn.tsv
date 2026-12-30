@@ -60,6 +60,7 @@ Full screen	পূর্ণ স্ক্রিন
 Clear scrollback	ইতিহাস মুছুন
 Reset terminal modes	টার্মিনাল মোড রিসেট করুন
 Duplicate tab	ট্যাবের প্রতিলিপি করুন
+Reopen closed tab	বন্ধ করা ট্যাব আবার খুলুন
 Move tab left	ট্যাব বাঁয়ে সরান
 Move tab right	ট্যাব ডানে সরান
 Hint jump	লিঙ্কে যান

@@ -60,6 +60,7 @@ Full screen	Цел екран
 Clear scrollback	Исчисти историја
 Reset terminal modes	Ресетирај режими на терминалот
 Duplicate tab	Дуплирај јазиче
+Reopen closed tab	Повторно отвори го затвореното јазиче
 Move tab left	Помести јазиче налево
 Move tab right	Помести јазиче надесно
 Hint jump	Скокни на врска

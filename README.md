@@ -1608,6 +1608,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       whose name cmd would run as a command (`a&calc`) is not offered.
       cmd's prompt now reports its folder, so a new tab opens where cmd stands.
       Neither works in an administrator window.
+- [x] **M64** — Ctrl+Shift+T brings back the tab closed last.
+      It returns with its splits, folders, shells, name, colour and group, and
+      so do the nine closed before it, one per press. It is also in a tab's
+      menu and in the command palette. With nothing to bring back, the keys
+      open a new tab, as they did until now.
+      **Shells come back, what ran in them does not**: no command is started
+      again, and the old output is gone. A tab that was an SSH connection, or
+      was opened to run one command, comes back as the default shell, without
+      its old name, so that a local prompt never wears a server's name.
+      The list is in memory and ends with the window.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The
@@ -2238,7 +2248,7 @@ command palette and a `keybinds` key:
 | Clear scrollback | Ctrl+Shift+H | `clear-scrollback` |
 | Reset terminal modes | Ctrl+Shift+J | `reset-terminal` |
 | New window | Ctrl+Shift+N | `new-window` |
-| Duplicate tab | Ctrl+Shift+T | `duplicate-tab` |
+| Duplicate tab | Ctrl+Shift+D | `duplicate-tab` |
 
 - **Full screen** is winit's borderless mode on the monitor the window is
   on. The saved window rectangle ignores it, the way it ignores maximized,

@@ -60,6 +60,7 @@ Full screen	Тулы экран
 Clear scrollback	Тарихны чистарту
 Reset terminal modes	Терминал режимнарын ташлату
 Duplicate tab	Кыстыргыч күчермәсен ясау
+Reopen closed tab	Ябылган кыстыргычны яңадан ачу
 Move tab left	Кыстыргычны сулга күчерү
 Move tab right	Кыстыргычны уңга күчерү
 Hint jump	Сылтамага күчү

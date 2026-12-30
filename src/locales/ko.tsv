@@ -60,6 +60,7 @@ Full screen	전체 화면
 Clear scrollback	스크롤 기록 지우기
 Reset terminal modes	터미널 모드 초기화
 Duplicate tab	탭 복제
+Reopen closed tab	닫은 탭 다시 열기
 Move tab left	탭을 왼쪽으로 이동
 Move tab right	탭을 오른쪽으로 이동
 Hint jump	링크로 이동

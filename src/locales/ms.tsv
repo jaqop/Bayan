@@ -60,6 +60,7 @@ Full screen	Skrin penuh
 Clear scrollback	Kosongkan sejarah
 Reset terminal modes	Tetapkan semula mod terminal
 Duplicate tab	Gandakan tab
+Reopen closed tab	Buka semula tab yang ditutup
 Move tab left	Alihkan tab ke kiri
 Move tab right	Alihkan tab ke kanan
 Hint jump	Lompat ke pautan

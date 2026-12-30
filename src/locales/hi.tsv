@@ -60,6 +60,7 @@ Full screen	पूर्ण स्क्रीन
 Clear scrollback	इतिहास साफ़ करें
 Reset terminal modes	टर्मिनल मोड रीसेट करें
 Duplicate tab	टैब की प्रति बनाएँ
+Reopen closed tab	बंद किया टैब फिर खोलें
 Move tab left	टैब बाएँ ले जाएँ
 Move tab right	टैब दाएँ ले जाएँ
 Hint jump	लिंक पर जाएँ

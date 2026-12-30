@@ -60,6 +60,7 @@ Full screen	Cijeli ekran
 Clear scrollback	Očisti historiju
 Reset terminal modes	Vrati načine terminala
 Duplicate tab	Dupliciraj karticu
+Reopen closed tab	Ponovo otvori zatvorenu karticu
 Move tab left	Pomakni karticu lijevo
 Move tab right	Pomakni karticu desno
 Hint jump	Skoči na link

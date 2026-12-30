@@ -60,6 +60,7 @@ Full screen	Täisekraan
 Clear scrollback	Tühjenda ajalugu
 Reset terminal modes	Lähtesta terminali režiimid
 Duplicate tab	Tee kaardist koopia
+Reopen closed tab	Ava suletud kaart uuesti
 Move tab left	Nihuta kaart vasakule
 Move tab right	Nihuta kaart paremale
 Hint jump	Hüppa lingile

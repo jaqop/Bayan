@@ -60,6 +60,7 @@ Full screen	Pantalla completa
 Clear scrollback	Esborra l'historial
 Reset terminal modes	Restableix els modes del terminal
 Duplicate tab	Duplica la pestanya
+Reopen closed tab	Torna a obrir la pestanya tancada
 Move tab left	Mou la pestanya a l'esquerra
 Move tab right	Mou la pestanya a la dreta
 Hint jump	Salta a un enllaç

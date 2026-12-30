@@ -60,6 +60,7 @@ Full screen	Helskärm
 Clear scrollback	Rensa historik
 Reset terminal modes	Återställ terminallägen
 Duplicate tab	Duplicera flik
+Reopen closed tab	Öppna stängd flik igen
 Move tab left	Flytta flik åt vänster
 Move tab right	Flytta flik åt höger
 Hint jump	Hoppa till länk

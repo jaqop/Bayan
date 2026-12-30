@@ -60,6 +60,7 @@ Full screen	Цял екран
 Clear scrollback	Изчистване на историята
 Reset terminal modes	Нулиране на режимите на терминала
 Duplicate tab	Дублиране на раздела
+Reopen closed tab	Отваряне отново на затворения раздел
 Move tab left	Преместване на раздела наляво
 Move tab right	Преместване на раздела надясно
 Hint jump	Към връзка

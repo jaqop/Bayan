@@ -60,6 +60,7 @@ Full screen	全螢幕
 Clear scrollback	清除捲動緩衝
 Reset terminal modes	重設終端機模式
 Duplicate tab	複製分頁
+Reopen closed tab	重新開啟關閉的分頁
 Move tab left	左移分頁
 Move tab right	右移分頁
 Hint jump	跳到連結

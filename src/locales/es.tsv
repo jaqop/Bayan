@@ -60,6 +60,7 @@ Full screen	Pantalla completa
 Clear scrollback	Borrar historial
 Reset terminal modes	Restablecer modos del terminal
 Duplicate tab	Duplicar pestaña
+Reopen closed tab	Volver a abrir la pestaña cerrada
 Move tab left	Mover pestaña a la izquierda
 Move tab right	Mover pestaña a la derecha
 Hint jump	Saltar a un enlace

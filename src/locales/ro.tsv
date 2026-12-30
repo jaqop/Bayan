@@ -60,6 +60,7 @@ Full screen	Ecran complet
 Clear scrollback	Șterge istoricul
 Reset terminal modes	Resetează modurile terminalului
 Duplicate tab	Dublează fila
+Reopen closed tab	Redeschide fila închisă
 Move tab left	Mută fila la stânga
 Move tab right	Mută fila la dreapta
 Hint jump	Salt la un link

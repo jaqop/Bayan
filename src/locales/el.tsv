@@ -60,6 +60,7 @@ Full screen	Πλήρης οθόνη
 Clear scrollback	Εκκαθάριση ιστορικού
 Reset terminal modes	Επαναφορά λειτουργιών τερματικού
 Duplicate tab	Διπλασιασμός καρτέλας
+Reopen closed tab	Άνοιγμα ξανά της κλειστής καρτέλας
 Move tab left	Μετακίνηση καρτέλας αριστερά
 Move tab right	Μετακίνηση καρτέλας δεξιά
 Hint jump	Μετάβαση σε σύνδεσμο

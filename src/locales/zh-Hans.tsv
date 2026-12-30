@@ -60,6 +60,7 @@ Full screen	全屏
 Clear scrollback	清除回滚内容
 Reset terminal modes	重置终端模式
 Duplicate tab	复制标签页
+Reopen closed tab	重新打开关闭的标签页
 Move tab left	左移标签页
 Move tab right	右移标签页
 Hint jump	跳转到链接

@@ -60,6 +60,7 @@ Full screen	Plein écran
 Clear scrollback	Effacer l'historique
 Reset terminal modes	Réinitialiser les modes du terminal
 Duplicate tab	Dupliquer l'onglet
+Reopen closed tab	Rouvrir l'onglet fermé
 Move tab left	Déplacer l'onglet à gauche
 Move tab right	Déplacer l'onglet à droite
 Hint jump	Aller à un lien

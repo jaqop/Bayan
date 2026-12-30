@@ -60,6 +60,7 @@ Full screen	Ecrã inteiro
 Clear scrollback	Limpar histórico
 Reset terminal modes	Repor modos do terminal
 Duplicate tab	Duplicar separador
+Reopen closed tab	Reabrir separador fechado
 Move tab left	Mover separador para a esquerda
 Move tab right	Mover separador para a direita
 Hint jump	Ir para uma ligação

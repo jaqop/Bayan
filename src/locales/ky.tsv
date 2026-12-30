@@ -60,6 +60,7 @@ Full screen	Толук экран
 Clear scrollback	Таржымалды тазалоо
 Reset terminal modes	Терминал режимдерин кайра коюу
 Duplicate tab	Өтмөктүн көчүрмөсүн түзүү
+Reopen closed tab	Жабылган өтмөктү кайра ачуу
 Move tab left	Өтмөктү солго жылдыруу
 Move tab right	Өтмөктү оңго жылдыруу
 Hint jump	Шилтемеге өтүү

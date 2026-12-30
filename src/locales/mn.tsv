@@ -60,6 +60,7 @@ Full screen	Бүтэн дэлгэц
 Clear scrollback	Түүхийг цэвэрлэх
 Reset terminal modes	Терминалын горимыг дахин тохируулах
 Duplicate tab	Табыг хувилах
+Reopen closed tab	Хаасан табыг дахин нээх
 Move tab left	Табыг зүүн тийш зөөх
 Move tab right	Табыг баруун тийш зөөх
 Hint jump	Холбоос руу очих

@@ -61,6 +61,7 @@ Full screen	Во весь экран
 Clear scrollback	Очистить историю
 Reset terminal modes	Сбросить режимы терминала
 Duplicate tab	Дублировать вкладку
+Reopen closed tab	Открыть закрытую вкладку снова
 Move tab left	Сдвинуть вкладку влево
 Move tab right	Сдвинуть вкладку вправо
 Hint jump	Переход к ссылке

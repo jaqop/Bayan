@@ -60,6 +60,7 @@ Full screen	เต็มหน้าจอ
 Clear scrollback	ล้างประวัติ
 Reset terminal modes	รีเซ็ตโหมดเทอร์มินัล
 Duplicate tab	ทำสำเนาแท็บ
+Reopen closed tab	เปิดแท็บที่ปิดไปอีกครั้ง
 Move tab left	ย้ายแท็บไปทางซ้าย
 Move tab right	ย้ายแท็บไปทางขวา
 Hint jump	ข้ามไปที่ลิงก์

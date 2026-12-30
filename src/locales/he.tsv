@@ -60,6 +60,7 @@ Full screen	מסך מלא
 Clear scrollback	ניקוי היסטוריה
 Reset terminal modes	איפוס מצבי מסוף
 Duplicate tab	שכפול לשונית
+Reopen closed tab	פתיחה מחדש של הלשונית שנסגרה
 Move tab left	הזזת לשונית שמאלה
 Move tab right	הזזת לשונית ימינה
 Hint jump	קפיצה לקישור
