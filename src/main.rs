@@ -16,6 +16,7 @@ mod bidi;
 mod bidi_ctl;
 mod bidi_table;
 mod boxdraw;
+mod bundled_fonts;
 mod chrome;
 mod claude_box;
 mod claude_rows;
