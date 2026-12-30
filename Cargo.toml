@@ -178,11 +178,12 @@ codegen-units = 1
 # cosmic-text 0.19.0 always passes None into BidiInfo, so the status bar
 # cannot force a paragraph level. Direction::LeftToRight landed in 5631bfb
 # (fix 4fe1195) and is not in a crates.io release. FontSystem::new is the
-# same call; the on-disk font cache in that range is opt-in.
+# same call; the on-disk font cache in that range is opt-in. Vendored for the
+# order of a right-to-left word in two styles (docs/VENDORED_PATCHES.md).
 [patch.crates-io]
 vte = { path = "vendor/vte" }
 alacritty_terminal = { path = "vendor/alacritty_terminal" }
-cosmic-text = { git = "https://github.com/pop-os/cosmic-text", rev = "4fe1195e6451d6aaa3dc383895d6fd366ea9fc7b" }
+cosmic-text = { path = "vendor/cosmic-text" }
 # portable-pty 0.9 loads conpty.dll by bare name. The vendored copy resolves
 # CreatePseudoConsole / ResizePseudoConsole / ClosePseudoConsole from
 # kernel32 via LoadLibraryExW(..., LOAD_LIBRARY_SEARCH_SYSTEM32).

@@ -880,7 +880,7 @@ impl App {
                     .position(|&t| render::rect_hit(t, px, py))
                 {
                     if let Some(t) = render::gallery().get(i) {
-                        target = Some((lay.theme_tiles[i], t.name.to_string()));
+                        target = Some((lay.theme_tiles[i], t.label().to_string()));
                     }
                 } else if render::rect_hit(lay.font_prev, px, py) {
                     target = Some((lay.font_prev, r.family().to_string()));

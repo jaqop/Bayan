@@ -50,6 +50,22 @@ cell. When refreshing the crate, also run upstream's recordings against it: copy
 `"columns": <len of inner>` to the rows of each `grid.json`, which is how the 45
 of them were run for this change.
 
+# Local cosmic-text changes
+
+`vendor/cosmic-text` is commit `4fe1195e6451d6aaa3dc383895d6fd366ea9fc7b` of
+<https://github.com/pop-os/cosmic-text>, with only its `src`, licences and
+README. `Cargo.toml` lost the benches, examples and dev-dependencies. What
+differs from upstream:
+
+- `shape.rs`, `ShapeWord::build`: a word is shaped in one piece for each font,
+  weight or slant in it, and the pieces were laid left to right even in a
+  right-to-left word. `(מהיר)` with its first bracket in another font, or a bold
+  Arabic word with a plain colon after it, put the wrong end first. Each later
+  piece of a right-to-left word now goes to the left of the ones before it.
+  Upstream's main branch still had this on 2026-12-30.
+  `a_right_to_left_word_in_two_styles_stays_in_order` in `src/render.rs` checks
+  it.
+
 # Local vte changes
 
 `vendor/vte` is vte 0.15.0 from crates.io, without its `doc`, `tests` and

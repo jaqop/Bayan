@@ -2275,7 +2275,7 @@ enum ThemePick {
 /// Every scheme's row, the current one marked.
 fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)> {
     let plugins = plugins::registry().themes.iter().map(|t| t.name.as_str());
-    let names = render::THEMES.iter().map(|t| t.name).chain(plugins);
+    let names = render::THEMES.iter().map(|t| t.label()).chain(plugins);
     names
         .enumerate()
         .map(|(i, name)| {
