@@ -53,6 +53,13 @@ of a scrollback is blank cells. What differs from upstream:
   the cell before the cursor, and U+FE0F widens that cell to two. The bundled
   console host measures text this way, so the cursor stays where it says. Adds
   `unicode-segmentation`. Tests are in Bayan's `src/term.rs`.
+- `term/width.rs`, `term/cluster.rs`: vowels written after their letter
+  (Bengali, Tamil, Kannada, Malayalam and others), half-width katakana's voiced
+  marks and the soft hyphen take a cell, where `unicode-width` gives none.
+  Stacked consonants are one cluster only in the scripts of Unicode 15.1, so
+  not in Khmer, Javanese or Balinese. Both are what the bundled console host
+  does; its widths for 3,700 strings were read off it with a probe. The rules
+  are in Bayan's `src/vt_rules.rs`.
 - `term/mod.rs`: DECRQM for mode 2027 answers 3, permanently set.
 - `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
 - `term/mod.rs`: `primary_grid` and `primary_grid_mut`, the grid with the

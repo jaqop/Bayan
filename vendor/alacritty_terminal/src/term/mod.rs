@@ -28,6 +28,7 @@ use crate::vte::ansi::{
 
 pub mod cell;
 mod cluster;
+mod width;
 pub mod color;
 pub mod search;
 
@@ -1295,7 +1296,7 @@ impl<T: EventListener> Handler for Term<T> {
     #[inline(never)]
     fn input(&mut self, c: char) {
         // Number of cells the char will occupy.
-        let width = match c.width() {
+        let width = match width::width(c) {
             Some(width) => width,
             None => return,
         };
