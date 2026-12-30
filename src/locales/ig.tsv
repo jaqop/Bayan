@@ -281,7 +281,6 @@ Search settings…	Chọọ ntọala…
 Silent	Dị jụụ
 Sound	Ụda
 Alert	Ịdọ aka ná ntị
-Click to change · Esc closes	Pịa ka ịgbanwee · Esc na-emechi
 Search…	Chọọ…
 Press the new shortcut…	Pịa ụzọ mkpirisi ọhụrụ…
 Enter change · Delete default · Esc close	Enter gbanwee · Delete nke ndabara · Esc mechie
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Enweghị ike ịgba skripti. 
 Open Bayan here	Mepee Bayan ebe a
 More commands…	Iwu ndị ọzọ…
 Open the session file	Mepee faịlụ oge
-More settings	Ntọala ndị ọzọ
-Fewer settings	Ntọala ole na ole
 All tabs	Taabụ niile
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Nnọọ na Bayan. Pịa aka nri maka menu · Ctrl+Shift+P maka iwu niile · ⚙ maka ntọala
 Waiting for you	Na-eche gị
 Turn command suggestions on or off	Gbanwuo ma ọ bụ gbanyụọ aro iwu
+Turn Tab completion of commands in cmd on or off	Gbanye ma ọ bụ gbanyụọ iji Tab mezue iwu na cmd
+Show or hide the Git branch in cmd	Gosi ma ọ bụ zoo alaka Git na cmd
 Add to dictionary	Tinye n'akwụkwọ ọkọwa okwu
 Turn English spell check on or off	Gbanwuo ma ọ bụ gbanyụọ nnyocha mkpoputa Bekee
 Faster typing, more memory	Ide ngwa ngwa, ebe nchekwa karịa
@@ -363,6 +362,8 @@ Files	Faịlụ
 Changes	Mgbanwe
 Not a Git repository	Ọ bụghị ebe nchekwa Git
 Git was not found	Ahụghị Git
+Trust this folder and show its changes	Tụkwasị folda a obi ma gosi mgbanwe ya
+Could not read the changes	Enweghị ike ịgụ mgbanwe ndị ahụ
 No changes	Enweghị mgbanwe
 Blue	Anụnụ anụnụ
 Tab color	Agba taabụ

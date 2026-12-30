@@ -281,7 +281,6 @@ Search settings…	搜索设置…
 Silent	静音
 Sound	声音
 Alert	警报
-Click to change · Esc closes	点击更改 · Esc 关闭
 Search…	搜索…
 Press the new shortcut…	请按下新的快捷键…
 Enter change · Delete default · Esc close	Enter 更改 · Delete 默认 · Esc 关闭
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	无法运行脚本。详情见
 Open Bayan here	在此处打开 Bayan
 More commands…	更多命令…
 Open the session file	打开会话文件
-More settings	更多设置
-Fewer settings	更少设置
 All tabs	所有标签页
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	欢迎使用 Bayan。右键打开菜单 · Ctrl+Shift+P 查看所有命令 · ⚙ 打开设置
 Waiting for you	正在等你
 Turn command suggestions on or off	开启或关闭命令建议
+Turn Tab completion of commands in cmd on or off	开启或关闭 cmd 中的 Tab 命令补全
+Show or hide the Git branch in cmd	显示或隐藏 cmd 中的 Git 分支
 Add to dictionary	添加到词典
 Turn English spell check on or off	开启或关闭英语拼写检查
 Faster typing, more memory	更快的输入显示，占用更多内存
@@ -363,6 +362,8 @@ Files	文件
 Changes	更改
 Not a Git repository	不是 Git 仓库
 Git was not found	未找到 Git
+Trust this folder and show its changes	信任此文件夹并显示其更改
+Could not read the changes	无法读取更改
 No changes	没有更改
 Blue	蓝色
 Tab color	标签页颜色

@@ -525,6 +525,9 @@ impl App {
                     return;
                 }
             }
+            if !ctrl && *key == Key::Named(NamedKey::Tab) && self.complete_command() {
+                return;
+            }
             if ctrl && key_letter(event) == Some('r') && self.open_command_history() {
                 return;
             }

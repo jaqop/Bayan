@@ -28,6 +28,9 @@ of a scrollback is blank cells. What differs from upstream:
   while scrolled back), `3eb1538` (`CSI 1 J` cleared one line too few) and
   `407c398` (search over a wide character with no spacer). The first also stops
   Bayan from counting lines as evicted when only a region scrolled.
+- `grid/mod.rs`, `grid/row.rs`: with a full history, `scroll_up` prefetches the
+  row it will reuse two scrolls later (x86-64 only). Resetting a row reads its
+  cells, and the oldest row has usually left the cache.
 - `grid/mod.rs`: `Grid::pack_history(limit)` packs history lines, oldest first,
   and looks at each line once; `Grid::unpacked_history` says how many are left.
   `GridCell` requires `Clone`.

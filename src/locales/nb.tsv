@@ -281,7 +281,6 @@ Search settings…	Søk i innstillinger…
 Silent	Stille
 Sound	Lyd
 Alert	Varsel
-Click to change · Esc closes	Klikk for å endre · Esc lukker
 Search…	Søk…
 Press the new shortcut…	Trykk den nye snarveien…
 Enter change · Delete default · Esc close	Enter endre · Delete standard · Esc lukk
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Kunne ikke kjøre skriptet. De
 Open Bayan here	Åpne Bayan her
 More commands…	Flere kommandoer…
 Open the session file	Åpne øktfilen
-More settings	Flere innstillinger
-Fewer settings	Færre innstillinger
 All tabs	Alle faner
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkommen til Bayan. Høyreklikk for menyen · Ctrl+Shift+P for alle kommandoer · ⚙ for innstillinger
 Waiting for you	Venter på deg
 Turn command suggestions on or off	Slå kommandoforslag på eller av
+Turn Tab completion of commands in cmd on or off	Slå Tab-fullføring av kommandoer i cmd av eller på
+Show or hide the Git branch in cmd	Vis eller skjul Git-grenen i cmd
 Add to dictionary	Legg til i ordlisten
 Turn English spell check on or off	Slå engelsk stavekontroll på eller av
 Faster typing, more memory	Raskere skriving, mer minne
@@ -363,6 +362,8 @@ Files	Filer
 Changes	Endringer
 Not a Git repository	Ikke et Git-depot
 Git was not found	Fant ikke Git
+Trust this folder and show its changes	Stol på denne mappen og vis endringene
+Could not read the changes	Kunne ikke lese endringene
 No changes	Ingen endringer
 Blue	Blå
 Tab color	Fanefarge

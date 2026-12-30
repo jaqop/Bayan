@@ -281,7 +281,6 @@ Search settings…	Meklēt iestatījumus…
 Silent	Klusums
 Sound	Skaņa
 Alert	Brīdinājums
-Click to change · Esc closes	Klikšķiniet, lai mainītu · Esc aizver
 Search…	Meklēt…
 Press the new shortcut…	Nospiediet jauno saīsni…
 Enter change · Delete default · Esc close	Enter mainīt · Delete noklusējums · Esc aizvērt
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Skriptu nevar palaist. Sīkāk
 Open Bayan here	Atvērt Bayan šeit
 More commands…	Vairāk komandu…
 Open the session file	Atvērt sesijas failu
-More settings	Vairāk iestatījumu
-Fewer settings	Mazāk iestatījumu
 All tabs	Visas cilnes
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Laipni lūdzam Bayan. Izvēlne ar labo klikšķi · Ctrl+Shift+P visas komandas · ⚙ iestatījumi
 Waiting for you	Gaida jūs
 Turn command suggestions on or off	Ieslēgt vai izslēgt komandu ieteikumus
+Turn Tab completion of commands in cmd on or off	Ieslēgt vai izslēgt komandu pabeigšanu ar Tab cmd logā
+Show or hide the Git branch in cmd	Rādīt vai slēpt Git zaru cmd logā
 Add to dictionary	Pievienot vārdnīcai
 Turn English spell check on or off	Ieslēgt vai izslēgt angļu valodas pareizrakstības pārbaudi
 Faster typing, more memory	Ātrāka rakstīšana, vairāk atmiņas
@@ -363,6 +362,8 @@ Files	Faili
 Changes	Izmaiņas
 Not a Git repository	Nav Git repozitorijs
 Git was not found	Git nav atrasts
+Trust this folder and show its changes	Uzticēties šai mapei un rādīt tās izmaiņas
+Could not read the changes	Izmaiņas neizdevās nolasīt
 No changes	Nav izmaiņu
 Blue	Zila
 Tab color	Cilnes krāsa

@@ -281,7 +281,6 @@ Search settings…	ค้นหาการตั้งค่า…
 Silent	เงียบ
 Sound	เสียง
 Alert	การเตือน
-Click to change · Esc closes	คลิกเพื่อเปลี่ยน · Esc ปิด
 Search…	ค้นหา…
 Press the new shortcut…	กดทางลัดใหม่…
 Enter change · Delete default · Esc close	Enter เปลี่ยน · Delete ค่าเริ่มต้น · Esc ปิด
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	เรียกใช้สค
 Open Bayan here	เปิด Bayan ที่นี่
 More commands…	คำสั่งเพิ่มเติม…
 Open the session file	เปิดไฟล์เซสชัน
-More settings	การตั้งค่าเพิ่มเติม
-Fewer settings	แสดงการตั้งค่าน้อยลง
 All tabs	แท็บทั้งหมด
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ยินดีต้อนรับสู่ Bayan คลิกขวาเพื่อเปิดเมนู · Ctrl+Shift+P สำหรับคำสั่งทั้งหมด · ⚙ สำหรับการตั้งค่า
 Waiting for you	กำลังรอคุณ
 Turn command suggestions on or off	เปิดหรือปิดคำแนะนำคำสั่ง
+Turn Tab completion of commands in cmd on or off	เปิดหรือปิดการเติมคำสั่งด้วย Tab ใน cmd
+Show or hide the Git branch in cmd	แสดงหรือซ่อนสาขา Git ใน cmd
 Add to dictionary	เพิ่มลงในพจนานุกรม
 Turn English spell check on or off	เปิดหรือปิดการตรวจตัวสะกดภาษาอังกฤษ
 Faster typing, more memory	พิมพ์เร็วขึ้น ใช้หน่วยความจำมากขึ้น
@@ -363,6 +362,8 @@ Files	ไฟล์
 Changes	การเปลี่ยนแปลง
 Not a Git repository	ไม่ใช่ที่เก็บ Git
 Git was not found	ไม่พบ Git
+Trust this folder and show its changes	เชื่อถือโฟลเดอร์นี้และแสดงการเปลี่ยนแปลง
+Could not read the changes	อ่านการเปลี่ยนแปลงไม่ได้
 No changes	ไม่มีการเปลี่ยนแปลง
 Blue	น้ำเงิน
 Tab color	สีแท็บ

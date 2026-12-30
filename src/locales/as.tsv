@@ -281,7 +281,6 @@ Search settings…	ছেটিং সন্ধান কৰক…
 Silent	নীৰৱ
 Sound	শব্দ
 Alert	সতৰ্কবাণী
-Click to change · Esc closes	সলনি কৰিবলৈ ক্লিক কৰক · Esc বন্ধ কৰে
 Search…	সন্ধান কৰক…
 Press the new shortcut…	নতুন শ্বৰ্টকাট টিপক…
 Enter change · Delete default · Esc close	Enter সলনি · Delete ডিফল্ট · Esc বন্ধ
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	স্ক্ৰিপ্ট �
 Open Bayan here	Bayan ইয়াত খোলক
 More commands…	আৰু কমাণ্ড…
 Open the session file	অধিবেশন ফাইল খোলক
-More settings	অধিক ছেটিং
-Fewer settings	কম ছেটিং
 All tabs	সকলো টেব
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan লৈ স্বাগতম। মেনুৰ বাবে সোঁ ক্লিক · সকলো কমাণ্ডৰ বাবে Ctrl+Shift+P · ছেটিঙৰ বাবে ⚙
 Waiting for you	আপোনাৰ বাবে অপেক্ষা কৰি আছে
 Turn command suggestions on or off	আদেশৰ পৰামৰ্শ অন বা অফ কৰক
+Turn Tab completion of commands in cmd on or off	cmd ত Tab ৰে কমাণ্ড সম্পূৰ্ণ কৰা অন বা অফ কৰক
+Show or hide the Git branch in cmd	cmd ত Git শাখা দেখুৱাওক বা লুকুৱাওক
 Add to dictionary	অভিধানত যোগ কৰক
 Turn English spell check on or off	ইংৰাজী বানান পৰীক্ষা অন বা অফ কৰক
 Faster typing, more memory	দ্ৰুত টাইপিং, অধিক মেমৰি
@@ -363,6 +362,8 @@ Files	ফাইলসমূহ
 Changes	সালসলনিসমূহ
 Not a Git repository	এইটো Git ভঁৰাল নহয়
 Git was not found	Git পোৱা নগ'ল
+Trust this folder and show its changes	এই ফোল্ডাৰটো বিশ্বাস কৰক আৰু ইয়াৰ সালসলনি দেখুৱাওক
+Could not read the changes	সালসলনি পঢ়িব পৰা নগ'ল
 No changes	কোনো সালসলনি নাই
 Blue	নীলা
 Tab color	টেবৰ ৰং

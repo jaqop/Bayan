@@ -281,7 +281,6 @@ Search settings…	Nyaka dipeakanyo…
 Silent	Setu
 Sound	Modumo
 Alert	Temošo
-Click to change · Esc closes	Kgotla go fetola · Esc e a tswalela
 Search…	Nyaka…
 Press the new shortcut…	Kgotla kgaoletšo ye mpsha…
 Enter change · Delete default · Esc close	Enter fetola · Delete tlwaelo · Esc tswalela
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Sengwalwa ga se sa šoma. Dint
 Open Bayan here	Bula Bayan mo
 More commands…	Ditaelo tše dingwe…
 Open the session file	Bula faele ya lenaneo
-More settings	Dipeakanyo tše ntši
-Fewer settings	Dipeakanyo tše nnyane
 All tabs	Dithepe ka moka
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	O amogetšwe go Bayan. Kgotla ka go ja go bona menyu · Ctrl+Shift+P ditaelo ka moka · ⚙ dipeakanyo
 Waiting for you	E go letile
 Turn command suggestions on or off	Bulela goba o tima ditšhišinyo tša ditaelo
+Turn Tab completion of commands in cmd on or off	Bulela goba o time go feleletša ditaelo ka Tab ka go cmd
+Show or hide the Git branch in cmd	Bontšha goba o fihle lekala la Git ka go cmd
 Add to dictionary	Oketša go pukuntšu
 Turn English spell check on or off	Bulela goba o tima tekolo ya mopeleto wa Seisemane
 Faster typing, more memory	Go tlanya ka lebelo, memori ye ntši
@@ -363,6 +362,8 @@ Files	Difaele
 Changes	Diphetogo
 Not a Git repository	Ga se polokelo ya Git
 Git was not found	Git ga e hwetšwe
+Trust this folder and show its changes	Bota foltara ye gomme o bontšhe diphetogo tša yona
+Could not read the changes	Ga se ra kgona go bala diphetogo
 No changes	Ga go diphetogo
 Blue	Talalerata
 Tab color	Mmala wa thepe

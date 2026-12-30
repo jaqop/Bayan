@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
 
+use crate::icons;
 use crate::render::Rect;
 
 /// Width before the edge is dragged, in points.
@@ -51,9 +52,9 @@ impl Section {
 
     pub fn icon(self) -> char {
         match self {
-            Section::Tabs => '\u{eb17}',
-            Section::Files => '\u{ea83}',
-            Section::Changes => '\u{ea68}',
+            Section::Tabs => icons::LIST,
+            Section::Files => icons::FOLDER,
+            Section::Changes => icons::CHANGES,
         }
     }
 
@@ -75,6 +76,11 @@ pub struct SideConfig {
     pub section: String,
     /// In points. 0 is the default width.
     pub width: u32,
+    /// Repositories the user let Git read here. Git runs programs that a
+    /// repository's own settings name, so a folder nobody vouched for is not
+    /// opened with it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trusted: Vec<String>,
 }
 
 impl SideConfig {
@@ -99,6 +105,17 @@ impl SideConfig {
         .into();
     }
 
+    fn trusts(&self, repository: &Path) -> bool {
+        let path = repository.to_string_lossy();
+        self.trusted.iter().any(|t| t.eq_ignore_ascii_case(&path))
+    }
+
+    pub fn trust(&mut self, repository: &Path) {
+        if !self.trusts(repository) {
+            self.trusted.push(repository.to_string_lossy().into_owned());
+        }
+    }
+
     /// Pixels in a window `win_w` wide: never more than 45% of it.
     pub fn width_px(&self, win_w: i32, scale: f32) -> i32 {
         let points = if self.width == 0 { WIDTH } else { self.width };
@@ -106,7 +123,7 @@ impl SideConfig {
         px(points.max(MIN_WIDTH)).min(win_w * 45 / 100).max(0)
     }
 
-    /// The edge was dragged to `x`.
+    /// The edge was dragged to `x` pixels from the window's side.
     pub fn drag_to(&mut self, x: f64, scale: f32) {
         self.width = ((x / f64::from(scale.max(0.1))) as u32).clamp(MIN_WIDTH, 2000);
     }
@@ -122,6 +139,8 @@ pub enum Kind {
     Change(char),
     /// A sentence in place of a list.
     Note,
+    /// The row that lets Git read the repository at `path`.
+    Trust,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -170,7 +189,7 @@ pub struct Geo {
 impl Geo {
     /// `line` is the height of a line of interface text.
     pub fn new(
-        (y, w, h): (i32, i32, i32),
+        (x, y, w, h): (i32, i32, i32, i32),
         line: i32,
         section: Section,
         shown: &'static [Section],
@@ -179,16 +198,21 @@ impl Geo {
         let each = w / shown.len() as i32;
         let mut sections = [(0, 0, 0, 0); 3];
         for (i, rect) in sections.iter_mut().take(shown.len()).enumerate() {
-            *rect = (i as i32 * each, y, each, bar);
+            *rect = (
+                crate::lang::lead_x(x, w, i as i32 * each, each),
+                y,
+                each,
+                bar,
+            );
         }
-        let head = (0, y + bar, w, line + 10);
+        let head = (x, y + bar, w, line + 10);
         let top = head.1 + head.3;
         Self {
-            panel: (0, y, w, h),
+            panel: (x, y, w, h),
             sections,
             shown,
             head,
-            list: (0, top, w, (y + h - top).max(0)),
+            list: (x, top, w, (y + h - top).max(0)),
             row_h: match section {
                 Section::Tabs => line * 2 + 12,
                 _ => line + 6,
@@ -230,7 +254,8 @@ impl Geo {
 
     pub fn hit(&self, section: Section, rows: usize, scroll: i32, x: f64, y: f64) -> Option<Hit> {
         let on = |r: Rect| crate::render::rect_hit(r, x, y);
-        let edge = f64::from(self.panel.2);
+        // the border with the panes: the panel is on the reading side
+        let edge = f64::from(crate::lang::trail_x(self.panel.0, self.panel.2, 0, 0));
         let tall = y >= f64::from(self.panel.1) && y < f64::from(self.panel.1 + self.panel.3);
         if tall && (x - edge).abs() <= EDGE_GRAB {
             return Some(Hit::Edge);
@@ -317,6 +342,7 @@ pub struct Ask {
     /// Where the pane is, best first.
     roots: Vec<String>,
     open: HashSet<PathBuf>,
+    panel: SideConfig,
 }
 
 /// The list that was read.
@@ -381,6 +407,20 @@ impl Side {
         self.now(now);
     }
 
+    /// config.json was changed by another window or by hand.
+    pub fn reconfigured(&mut self, was: &SideConfig, is: &SideConfig, now: Instant) {
+        if !is.open {
+            self.sel = None;
+            self.hover = None;
+            self.dragging = false;
+        }
+        if was.section != is.section {
+            self.section_changed(now);
+        } else if was.open != is.open || was.trusted != is.trusted {
+            self.now(now);
+        }
+    }
+
     /// When the next list is wanted. `None` while one is being read.
     pub fn deadline(&self) -> Option<Instant> {
         self.due.filter(|_| !self.waiting)
@@ -399,6 +439,7 @@ impl Side {
         &mut self,
         section: Section,
         roots: Vec<String>,
+        panel: SideConfig,
         start: impl FnOnce() -> Option<Sender<Ask>>,
     ) {
         self.due = None;
@@ -408,6 +449,7 @@ impl Side {
             section,
             roots,
             open: self.open.clone(),
+            panel,
         };
         if self.worker.is_none() {
             self.worker = start();
@@ -465,7 +507,7 @@ fn answer(ask: &Ask) -> Reply {
             tree(root, 0, &ask.open, &mut rows);
             (file_name(root), rows)
         }
-        (Some(root), Section::Changes) => changes(Path::new(root)),
+        (Some(root), Section::Changes) => changes(Path::new(root), &ask.panel),
         _ => (String::new(), Vec::new()),
     };
     Reply {
@@ -554,12 +596,23 @@ fn git() -> Option<PathBuf> {
 }
 
 /// The branch, and a row for every changed file.
-fn changes(folder: &Path) -> (String, Vec<Row>) {
+fn changes(folder: &Path, panel: &SideConfig) -> (String, Vec<Row>) {
     let note = |text| (String::new(), vec![Row::note(text)]);
-    let no_repository = || note(crate::tr("ليس مستودع Git", "Not a Git repository"));
-    let Some(top) = folder.ancestors().find(|p| p.join(".git").exists()) else {
-        return no_repository();
+    let Some(top) = repository(folder) else {
+        return note(crate::tr("ليس مستودع Git", "Not a Git repository"));
     };
+    if !panel.trusts(top) {
+        let ask = crate::tr(
+            "ثق بهذا المجلد واعرض تغييراته",
+            "Trust this folder and show its changes",
+        );
+        let row = Row {
+            path: top.to_path_buf(),
+            kind: Kind::Trust,
+            ..Row::note(ask)
+        };
+        return (file_name(top), vec![row]);
+    }
     let Some(git) = git() else {
         return note(crate::tr("لم يُعثر على Git", "Git was not found"));
     };
@@ -577,8 +630,24 @@ fn changes(folder: &Path) -> (String, Vec<Row>) {
             }
             (branch, rows)
         }
-        _ => no_repository(),
+        // Git says why in its first line: a folder of another account, …
+        failed => {
+            let said = failed.map(|out| String::from_utf8_lossy(&out.stderr).into_owned());
+            let why = said.as_deref().and_then(|said| said.lines().next());
+            note(why.unwrap_or(crate::tr(
+                "تعذرت قراءة التغييرات",
+                "Could not read the changes",
+            )))
+        }
     }
+}
+
+/// The folder at or above `folder` that holds a `.git`. The entry itself is
+/// looked at, never what a link there leads to.
+fn repository(folder: &Path) -> Option<&Path> {
+    folder
+        .ancestors()
+        .find(|p| p.join(".git").symlink_metadata().is_ok())
 }
 
 /// `git status --porcelain=v1 -z --branch`.
@@ -623,7 +692,7 @@ mod tests {
     use super::*;
 
     fn geo(section: Section) -> Geo {
-        Geo::new((40, 300, 600), 20, section, Section::all(false))
+        Geo::new((0, 40, 300, 600), 20, section, Section::all(false))
     }
 
     #[test]
@@ -654,6 +723,7 @@ mod tests {
 
     #[test]
     fn the_pointer_finds_what_is_drawn_under_it() {
+        crate::lang::set(crate::lang::Lang::En);
         let g = geo(Section::Files);
         let hit = |x, y| g.hit(Section::Files, 3, 0, x, y);
         assert_eq!(hit(10.0, 50.0), Some(Hit::Section(Section::Tabs)));
@@ -667,6 +737,15 @@ mod tests {
         assert_eq!(hit(320.0, 300.0), None);
         // above the panel is the tab bar
         assert_eq!(hit(300.0, 20.0), None);
+        // in Arabic the panel is on the right: its first section too, and the
+        // border with the panes is its left edge
+        crate::lang::set(crate::lang::Lang::Ar);
+        let g = Geo::new((700, 40, 300, 600), 20, Section::Files, Section::all(false));
+        let hit = |x, y| g.hit(Section::Files, 3, 0, x, y);
+        assert_eq!(hit(980.0, 50.0), Some(Hit::Section(Section::Tabs)));
+        assert_eq!(hit(710.0, 50.0), Some(Hit::Section(Section::Changes)));
+        assert_eq!(hit(699.0, 300.0), Some(Hit::Edge));
+        assert_eq!(hit(998.0, 300.0), Some(Hit::Blank));
     }
 
     #[test]
@@ -705,7 +784,9 @@ mod tests {
         side.output(t);
         side.output(t + Duration::from_millis(500));
         assert_eq!(side.deadline(), Some(t + QUIET));
-        side.ask(Section::Files, Vec::new(), || start(|_| true));
+        side.ask(Section::Files, Vec::new(), SideConfig::default(), || {
+            start(|_| true)
+        });
         assert_eq!(side.deadline(), None);
         side.output(t + Duration::from_secs(1));
         // not while the last one is still being read
@@ -777,7 +858,7 @@ mod tests {
 
     #[test]
     fn the_keyboard_row_stays_on_screen_and_on_its_file() {
-        let geo = Geo::new((40, 260, 300), 20, Section::Files, Section::all(false));
+        let geo = Geo::new((0, 40, 260, 300), 20, Section::Files, Section::all(false));
         assert_eq!(geo.reveal(0, 500), 0);
         let far = geo.reveal(50, 0);
         let (_, y, _, h) = geo.row(50, far);
@@ -804,6 +885,86 @@ mod tests {
         };
         assert!(side.answered(reply, Section::Files, now));
         assert_eq!(side.sel, Some(2));
+    }
+
+    #[test]
+    fn git_reads_only_a_repository_the_user_trusted() {
+        let root = std::env::temp_dir().join(format!("bayan-trust-{}", std::process::id()));
+        let inner = root.join("a").join("b");
+        std::fs::create_dir_all(&inner).unwrap();
+        // not a repository Git would accept: only finding it matters here
+        std::fs::write(root.join(".git"), "gitdir: nowhere").unwrap();
+        let mut panel = SideConfig::default();
+        let (_, rows) = changes(&inner, &panel);
+        assert_eq!(rows.len(), 1);
+        assert_eq!((rows[0].kind, &rows[0].path), (Kind::Trust, &root));
+
+        panel.trust(&root);
+        panel.trust(&root);
+        assert_eq!(panel.trusted.len(), 1);
+        assert!(!panel.trusts(&inner), "a repository inside asks for itself");
+        let (_, rows) = changes(&inner, &panel);
+        assert_eq!(rows[0].kind, Kind::Note);
+        let saved = serde_json::to_string(&panel).unwrap();
+        assert_eq!(serde_json::from_str::<SideConfig>(&saved).unwrap(), panel);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Git runs a program named by the repository's own settings while it
+    /// only compares files. None of that before the user said yes.
+    #[test]
+    fn opening_the_list_runs_nothing_the_repository_names() {
+        let Some(git) = git() else {
+            assert!(std::env::var_os("GITHUB_ACTIONS").is_none(), "Git");
+            return;
+        };
+        let root = std::env::temp_dir().join(format!("bayan-filter-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let run = |args: &[&str]| {
+            let mut cmd = std::process::Command::new(&git);
+            assert!(cmd
+                .current_dir(&root)
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success());
+        };
+        run(&["init", "-q"]);
+        std::fs::write(root.join("f"), "one").unwrap();
+        run(&["add", "f"]);
+        run(&["config", "filter.x.clean", "echo ran > ran; cat"]);
+        std::fs::write(root.join(".gitattributes"), "f filter=x").unwrap();
+        std::fs::write(root.join("f"), "two").unwrap();
+        let mut panel = SideConfig::default();
+        changes(&root, &panel);
+        assert!(!root.join("ran").exists());
+        // the test can tell: a trusted repository's filter does run
+        panel.trust(&root);
+        changes(&root, &panel);
+        assert!(root.join("ran").exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_config_changed_elsewhere_drops_the_old_list() {
+        let t = Instant::now();
+        let config = |section: &str| SideConfig {
+            open: true,
+            section: section.into(),
+            ..SideConfig::default()
+        };
+        let mut side = Side {
+            rows: vec![Row::note("x")],
+            sel: Some(0),
+            ..Side::default()
+        };
+        side.reconfigured(&config("files"), &config("files"), t);
+        assert_eq!((side.rows.len(), side.deadline()), (1, None));
+        side.reconfigured(&config("files"), &config("changes"), t);
+        assert_eq!((side.rows.len(), side.deadline()), (0, Some(t)));
+        side.reconfigured(&config("changes"), &SideConfig::default(), t);
+        assert_eq!(side.sel, None, "the keys go back to the terminal");
     }
 
     #[test]

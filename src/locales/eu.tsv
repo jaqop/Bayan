@@ -281,7 +281,6 @@ Search settings…	Bilatu ezarpenetan…
 Silent	Isila
 Sound	Soinua
 Alert	Abisua
-Click to change · Esc closes	Egin klik aldatzeko · Esc itxi
 Search…	Bilatu…
 Press the new shortcut…	Sakatu lasterbide berria…
 Enter change · Delete default · Esc close	Enter aldatu · Delete lehenetsia · Esc itxi
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Ezin izan da scripta exekutatu
 Open Bayan here	Ireki Bayan hemen
 More commands…	Komando gehiago…
 Open the session file	Ireki saioaren fitxategia
-More settings	Ezarpen gehiago
-Fewer settings	Ezarpen gutxiago
 All tabs	Fitxa guztiak
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Ongi etorri Bayanera. Eskuineko klika menurako · Ctrl+Shift+P komando guztietarako · ⚙ ezarpenetarako
 Waiting for you	Zure zain
 Turn command suggestions on or off	Aktibatu edo desaktibatu komandoen iradokizunak
+Turn Tab completion of commands in cmd on or off	Aktibatu edo desaktibatu komandoak Tab bidez osatzea cmd-n
+Show or hide the Git branch in cmd	Erakutsi edo ezkutatu Git adarra cmd-n
 Add to dictionary	Gehitu hiztegira
 Turn English spell check on or off	Aktibatu edo desaktibatu ingelesezko ortografia-zuzentzailea
 Faster typing, more memory	Idazketa azkarragoa, memoria gehiago
@@ -363,6 +362,8 @@ Files	Fitxategiak
 Changes	Aldaketak
 Not a Git repository	Ez da Git biltegi bat
 Git was not found	Ez da Git aurkitu
+Trust this folder and show its changes	Fidatu karpeta honetaz eta erakutsi haren aldaketak
+Could not read the changes	Ezin izan dira aldaketak irakurri
 No changes	Aldaketarik ez
 Blue	Urdina
 Tab color	Fitxaren kolorea

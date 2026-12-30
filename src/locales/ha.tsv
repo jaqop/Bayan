@@ -281,7 +281,6 @@ Search settings…	Nemi saituna…
 Silent	Shiru
 Sound	Sauti
 Alert	Gargaɗi
-Click to change · Esc closes	Danna don canjawa · Esc yana rufewa
 Search…	Nema…
 Press the new shortcut…	Danna sabon gajeren maɓalli…
 Enter change · Delete default · Esc close	Enter canja · Delete na asali · Esc rufe
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Ba a iya gudanar da rubutun ba
 Open Bayan here	Buɗe Bayan a nan
 More commands…	Ƙarin umarni…
 Open the session file	Buɗe fayil ɗin zama
-More settings	Ƙarin saituna
-Fewer settings	Rage saituna
 All tabs	Duk shafuka
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Barka da zuwa Bayan. Danna dama don menu · Ctrl+Shift+P don duk umarni · ⚙ don saituna
 Waiting for you	Yana jiran ka
 Turn command suggestions on or off	Kunna ko kashe shawarwarin umarni
+Turn Tab completion of commands in cmd on or off	Kunna ko kashe cika umarni da Tab a cmd
+Show or hide the Git branch in cmd	Nuna ko ɓoye reshen Git a cmd
 Add to dictionary	Ƙara cikin ƙamus
 Turn English spell check on or off	Kunna ko kashe binciken rubutun Turanci
 Faster typing, more memory	Rubutu mafi sauri, ƙarin ƙwaƙwalwa
@@ -363,6 +362,8 @@ Files	Fayiloli
 Changes	Canje-canje
 Not a Git repository	Ba ma'ajiyar Git ba ce
 Git was not found	Ba a sami Git ba
+Trust this folder and show its changes	Amince da wannan babban fayil ka nuna sauye-sauyensa
+Could not read the changes	An kasa karanta sauye-sauyen
 No changes	Babu canje-canje
 Blue	Shuɗi
 Tab color	Launin shafi

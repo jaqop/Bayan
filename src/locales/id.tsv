@@ -281,7 +281,6 @@ Search settings…	Cari setelan…
 Silent	Senyap
 Sound	Suara
 Alert	Peringatan
-Click to change · Esc closes	Klik untuk mengubah · Esc menutup
 Search…	Cari…
 Press the new shortcut…	Tekan pintasan baru…
 Enter change · Delete default · Esc close	Enter ubah · Delete bawaan · Esc tutup
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Skrip tidak dapat dijalankan. 
 Open Bayan here	Buka Bayan di sini
 More commands…	Perintah lainnya…
 Open the session file	Buka berkas sesi
-More settings	Lebih banyak setelan
-Fewer settings	Lebih sedikit setelan
 All tabs	Semua tab
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Selamat datang di Bayan. Klik kanan untuk menu · Ctrl+Shift+P untuk semua perintah · ⚙ untuk setelan
 Waiting for you	Menunggu Anda
 Turn command suggestions on or off	Aktifkan atau nonaktifkan saran perintah
+Turn Tab completion of commands in cmd on or off	Aktifkan atau nonaktifkan pelengkapan perintah dengan Tab di cmd
+Show or hide the Git branch in cmd	Tampilkan atau sembunyikan cabang Git di cmd
 Add to dictionary	Tambahkan ke kamus
 Turn English spell check on or off	Aktifkan atau nonaktifkan pemeriksaan ejaan bahasa Inggris
 Faster typing, more memory	Mengetik lebih cepat, memori lebih banyak
@@ -363,6 +362,8 @@ Files	File
 Changes	Perubahan
 Not a Git repository	Bukan repositori Git
 Git was not found	Git tidak ditemukan
+Trust this folder and show its changes	Percayai folder ini dan tampilkan perubahannya
+Could not read the changes	Perubahan tidak dapat dibaca
 No changes	Tidak ada perubahan
 Blue	Biru
 Tab color	Warna tab

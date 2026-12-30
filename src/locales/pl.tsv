@@ -281,7 +281,6 @@ Search settings…	Szukaj ustawień…
 Silent	Cisza
 Sound	Dźwięk
 Alert	Alert
-Click to change · Esc closes	Kliknij, aby zmienić · Esc zamyka
 Search…	Szukaj…
 Press the new shortcut…	Naciśnij nowy skrót…
 Enter change · Delete default · Esc close	Enter zmień · Delete domyślny · Esc zamknij
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Nie można uruchomić skryptu.
 Open Bayan here	Otwórz Bayan tutaj
 More commands…	Więcej poleceń…
 Open the session file	Otwórz plik sesji
-More settings	Więcej ustawień
-Fewer settings	Mniej ustawień
 All tabs	Wszystkie karty
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Witaj w Bayan. Prawy przycisk myszy otwiera menu · Ctrl+Shift+P wszystkie polecenia · ⚙ ustawienia
 Waiting for you	Czeka na Ciebie
 Turn command suggestions on or off	Włącz lub wyłącz podpowiedzi poleceń
+Turn Tab completion of commands in cmd on or off	Włącz lub wyłącz uzupełnianie poleceń klawiszem Tab w cmd
+Show or hide the Git branch in cmd	Pokaż lub ukryj gałąź Git w cmd
 Add to dictionary	Dodaj do słownika
 Turn English spell check on or off	Włącz lub wyłącz sprawdzanie pisowni angielskiej
 Faster typing, more memory	Szybsze pisanie, więcej pamięci
@@ -363,6 +362,8 @@ Files	Pliki
 Changes	Zmiany
 Not a Git repository	To nie jest repozytorium Git
 Git was not found	Nie znaleziono Gita
+Trust this folder and show its changes	Zaufaj temu folderowi i pokaż jego zmiany
+Could not read the changes	Nie udało się odczytać zmian
 No changes	Brak zmian
 Blue	Niebieski
 Tab color	Kolor karty

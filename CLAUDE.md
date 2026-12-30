@@ -57,10 +57,16 @@ selection and BiDi paths must do.
 | `localpath.rs` | no-follow walk: is a drive path local in every component, links read but not followed (link probe, new-tab cwd) |
 | `mru.rs` | most-recently-used tab order for Ctrl+Tab, walkable within one group |
 | `suggest.rs` | the rest of a command from earlier ones, faded after the cursor (cmd, bash, PowerShell 5.1), and `history.txt`; `keep` decides what may be written to disk |
+| `complete.rs` | Tab at an idle cmd prompt: word tables for git and other tools, what several answers share, or a list. `None` leaves the key to cmd |
+| `git_refs.rs` | the branch and ref names read from `.git` as plain files on one thread. Never runs git, never reads a git config; a name cmd could run is not offered |
 | `aliases.rs` | one alias list as doskey macros, bash/zsh and PowerShell functions; never in an administrator shell |
 | `portable.rs` | `bayan-data` beside the exe in place of `~/.bayan`, and the Git inside it. Ask `config::bayan_dir()` for a path, never `USERPROFILE` |
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
 | `cli.rs` | argv: `#45`'s `-d`/`--cwd`, plus profile, `--` command, `--maximized`, `--elevated`, handoff, help, version |
+| `skin.rs` | the interface's colours, worked out from the theme's background, text and palette, or the system's under High Contrast. Chrome takes every colour from `self.skin`, never a literal; measures are in `render.rs`'s `mod pt`, in points |
+| `settings.rs` | the settings card, a child module of `render.rs`: one table of rows (`Row`), pages, control kinds, one layout that drawing and clicks share. A new setting is a `Row` with a label, a page and a control, plus its value and its change in `main.rs` (`setting_value`, `change_setting`) |
+| `icons.rs` | the interface's icons: a Lucide subset packed into `fonts/BayanIcons.ttf` at private codes |
+| `look.rs` | test-only: paints each scene of the interface through `paint.rs` into a picture, no window needed: `BAYAN_LOOK=<folder> cargo test -- --ignored pictures_of_the_interface` |
 | `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
 | `elevate.rs` | `--elevated` → `ShellExecuteW` verb `runas` only; argv is `--elevated` and optional `-p <name>` |
@@ -77,7 +83,7 @@ selection and BiDi paths must do.
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
 | `lua_host.rs` | sandboxed `config.lua` and allowlisted executable plugins |
-| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. `Side::sel` is the keyboard's row (Ctrl+Shift+F8), `None` while the keys are the terminal's. Its folders pass the same gate as a new tab's cwd |
+| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. `Side::sel` is the keyboard's row (Ctrl+Shift+F8), `None` while the keys are the terminal's. Its folders pass the same gate as a new tab's cwd, and Git runs only in a repository listed in `side_panel.trusted`: the user's click on the panel's first row puts it there |
 | `scrollbar.rs` | per-pane scrollbar in the padding or the split seam: thumb from viewport/total and `display_offset`, hit-tested only outside the grid |
 | `config.rs` | `~/.bayan/config.json`, optional and BOM-tolerant. `scrollbar.position` (`right`/`left`/`hidden`), `scrollbar.width`, `scrollbar.autohide` |
 | `config_watch.rs` | reload that file on change: debounce, rename-replace saves, keep the last good config on a parse error |
@@ -202,6 +208,15 @@ painter's cells only, so the command read off the screen at Enter, copy,
 search and the screen reader never see it. A key that goes out clears it,
 because it was about the text before that key.
 
+**Nothing of a repository runs because a shell stands in it.** The branch at
+cmd's prompt and the names Tab offers come from `git_refs.rs`, which opens
+`HEAD`, `packed-refs` and the `refs` folder behind the same local-path gate as
+a new tab. Do not call `git` there, and do not read `.git/config`: it can name
+programs to start. `SessionMeta::prompt_cwd` comes only from the `cwd=` on the
+B mark of `cmd_setup` and ends at Enter, so the prompt of a PowerShell or an ssh
+started in cmd gets neither the branch nor the Tab. Tab works from the line on
+screen, so it waits until the keys before it are echoed (`echo_due`).
+
 **Claude mode is narrow on purpose.** Claude Code (Ink) applies BiDi itself on
 Windows and emits Arabic in reversed visual order, so `bidi.rs` reverses UAX#9
 rule L2 to get logical order back. Every other full-screen program — vim,
@@ -229,6 +244,12 @@ the same fields as the painter, so both use `TuiSplit`.
 **Arabic-Indic digits are not Arabic letters.** `٠-٩` and Persian `۰-۹` form
 weak LTR runs; ١٧٥ must stay ١٧٥. `is_arabic_letter` excludes them explicitly.
 
+**The terminal's sheet is what the frame leaves, not a quad.** The panes' ground
+is the frame's clear colour, under inline images, so `draw_frame` paints the
+window around the sheet, corners included. A filled sheet would cover images.
+The bar is laid out left to right from its start, and `flip` mirrors it for a
+right-to-left language: compare positions through `flip`, not raw x.
+
 **A font size is pixels at 100%, not points.** The code says points, but
 nothing multiplies by 96/72: Bayan's 16 is Windows Terminal's 12.
 
@@ -254,7 +275,7 @@ it onto a whole line first.
 **Chords resolve by PHYSICAL key.** Ctrl+T must fire when that key's logical
 char is "ف". This is the Arabic-layout guarantee and it extends to user
 rebindings. Note the scar: Ctrl+, for settings lost this fight, which is why
-there is also a clickable gear button. Prefer a click target over a punctuation
+settings is also in the bar's menu button (…). Prefer a click target over a punctuation
 chord for anything new.
 
 **The M18 rustybuzz bypass is retired — do not resurrect it.** M20 moved to
@@ -525,6 +546,7 @@ key identity or typed text:
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
+| `BAYAN_COMPLETE=1` | with `BAYAN_TYPE`, press Tab once cmd has echoed all of that text |
 | `BAYAN_SPELL=<menu\|n>` | right-click the first misspelled word of the focused pane, or write the first suggestion over `n` of them, as the menu would. Feed the text with `BAYAN_TYPE` or the control API |
 | `BAYAN_POSH=1` | open the oh-my-posh prompt picker at startup |
 | `BAYAN_TOAST=<title\|1>` | fire a sample toast at startup (M19 A/B loops without rebuilding) |

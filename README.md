@@ -32,13 +32,14 @@ anywhere and run `bayan.exe`. ومنه أيضًا نسخة بلا تثبيت.
 | Paste | right-click: the first click pastes what you copied |
 | See the menu | right-click twice, or **Shift**+right-click to skip the paste |
 | Find any command | **Ctrl+Shift+P**, then type its name in your language, English or Arabic |
-| Change the look | click ⚙ in the tab bar |
-| See every tab | click ▤ beside it; it reads **+8** when eight tabs do not fit |
+| Change the look | click **…** in the tab bar, then Theme or Settings |
+| See every tab | click **+8** after the last tab, when eight tabs do not fit |
+| Show tabs, files and changes beside the terminal | the first button of the bar |
 | Open a tab, close a pane | **Ctrl+T**, **Ctrl+Shift+W** |
 | Keep programs running without the window | close it and press **Enter**; open Bayan to return |
 
 The interface follows the Windows display language, in 99 languages. The button
-at the top of the settings panel lists them all, with a search. The
+under the pages of the settings lists them all, with a search. The
 translations have not been read by native speakers yet: a correction is one line
 in `src/locales/<id>.tsv`. Cherokee, K'iche', Quechua and Wolof are not
 translated and get English. A new language is that one file and one entry in
@@ -1589,6 +1590,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       resizes, about 40 pixels differ, as many on the default route. A quiet
       window drew no frame to move to the card with, so the card being ready
       now asks for one: 0.2 to 0.3 s after the start, by itself.
+- [x] **M63** — cmd knows Git: its commands at Tab, its branch at the prompt.
+      **Tab** (`complete.rs`). `git swi` and Tab writes `switch`; `git switch f`
+      and Tab goes on with a branch. One answer is written, several are carried
+      as far as they agree, and then a list opens. For the commands and common
+      options of git, and the commands of cargo, docker, dotnet, gh, npm, pip,
+      pnpm, rustup, scoop and winget. With no answer the key is cmd's own and
+      completes a file name, as before. Off with `"tab_completion": false`.
+      **The branch** stands in faded letters at the far end of the prompt's
+      row, for as long as the row has room. It is drawn, not printed, so it is
+      never copied and the prompt never waits for it. Off with
+      `"git_branch": false`; both are in the command palette too.
+      **Git is never run for either** (`git_refs.rs`), nor is its configuration
+      read: a folder's configuration can name programs for Git to start.
+      `HEAD` and the names of the refs are read as files, on a thread of their
+      own, on local drives only. So the branch says nothing about unsaved
+      changes, and a repository in the reftable format shows none. A branch
+      whose name cmd would run as a command (`a&calc`) is not offered.
+      cmd's prompt now reports its folder, so a new tab opens where cmd stands.
+      Neither works in an administrator window.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The
@@ -1619,7 +1639,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and was repainted every 600 ms, so it never moved. Now the cursor
       stretches toward the place it jumps to and lands in under 0.4 seconds.
       Typing starts no trail, and nothing is drawn once it lands. It is off
-      until switched on in Settings, More settings.
+      until switched on in Settings, Cursor.
       **Left out.** Retro-screen filters need a GPU pass over every frame, and
       Bayan's windows mostly run without the GPU.
 - [x] **M56** — A side panel for those who want one. It is closed at first, and
@@ -1631,6 +1651,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       click opens a folder, or a file in the editor; a right-click writes the
       path at the prompt, quoted for the shell, as dropping the file would.
       **Changes**, what `git status` says there, with the branch.
+      It asks once for each repository before Git reads it.
       The edge drags to any width. In a right-to-left language the rows start
       on the right.
       **It costs nothing while closed**, and little while open: a thread reads
@@ -1746,6 +1767,89 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the bundled one is used.
 
       **Not done.** No screen reader has read the tree.
+- [x] **M61** — A new look, part 1: type, colours, the tab bar and the menus.
+      **The interface has its own type.** It was written in the terminal's
+      monospaced font at 16 px. It is now Segoe UI at 14, and what is a command
+      or a path stays monospaced.
+      **One set of colours.** `skin.rs` works them out from the terminal's own
+      background, text and palette: the window's frame, the sheet the terminal
+      is on, cards, lines, one accent. Every theme gets chrome that matches it,
+      and a test reads each ink against each ground in every theme of the
+      gallery. High Contrast still uses the system's colours. The default dark
+      background is a neutral grey instead of blue-black, the light one white.
+      **The bar.** The terminal is a sheet with round corners inside the
+      window's frame. A tab has the icon of what runs in it, and only the one
+      on screen is filled. The arrows, the shell chevron, the gear and the
+      Claude label are gone from the bar: there is a button for the side panel,
+      the tabs, a plus, a search and one menu (…). A right-click on the bar
+      still lists the shells, and the wheel over it goes from tab to tab, in
+      place of the arrows. **In a right-to-left language the whole bar is
+      mirrored**, window buttons included, and the side panel is on the right.
+      **The menus.** The pointer's menu starts with copy, paste, search and
+      select all side by side, icon over name. Rows are taller, a divider is a
+      thin line and not an empty row, and every icon is from one set (Lucide,
+      ISC licence) at one size.
+      **Cards** have buttons in the accent, in red or quiet, and a notice is a
+      small card under the bar, clear of the line being typed on.
+      **Proven** by tests of the bar's and the menu's places in both
+      directions, and by looking at every scene drawn by the processor's
+      painter (`src/look.rs` writes them as pictures), in Arabic and English,
+      dark and light.
+      **Part 2: the settings have pages.** They were one column of 44 tight
+      rows behind a "More settings" button. Now seven pages stand where reading
+      starts (Appearance, Font, Cursor, Tabs, Behavior, Notifications, System)
+      and the open one shows its rows in groups. The card keeps its size from
+      page to page, a long page scrolls by pixels, and the search looks through
+      all of them, in the shown language, English or Arabic. A theme is a small
+      picture of a session in its colours with its name under it. A list of
+      fonts or shells opens under the control it belongs to and marks the one
+      in use. Up and down walk the rows, left and right change them, Tab
+      reaches the pages. **Inside**, a row was a field in four structures and a
+      block in five functions. It is now one line in a table (`settings.rs`),
+      placed, drawn and clicked by one piece of code. **Proven** by a test that
+      lays out every page in every language, in a wide and a narrow window, and
+      finds no name on its control and nothing outside the card.
+      **Part 3: cards, lists and split panes.** Every card that asks something
+      (paste, link, error, close, prompt style, the cockpit) has one frame: an
+      icon that says what kind it is, a title, the text from the edge where
+      reading starts, and its buttons at the other. The coloured strip along
+      the top is gone, and in Arabic nothing starts on the left any more except
+      a command or a path, which sits in a box of its own. The cockpit is
+      columns: the tab's icon, its name, what it does, and a dot only when it
+      works or waits. The shortcuts editor lost its leader dots and has round
+      keycaps, the command palette has the settings' search field, and the
+      search bar is on the left in a right-to-left language. A menu is as wide
+      as its words: one width for all cut Russian and German names. **Split
+      panes** no longer have a box each. One thin line stands in the middle of
+      the seam and runs to the window's edge, and the panes without the
+      keyboard are faded a quarter (`inactive_dim`, 64 where it was 34). High
+      Contrast keeps a frame round the pane with the keyboard, because fading
+      alone is not enough there. **Proven** by a test that finds no cut name in
+      the menus in any language, one that checks the lines meet and stay off
+      the panes, and pictures of every card in Arabic and English, dark and
+      light. **A screen reader** is told where the keyboard is in the settings,
+      the shortcuts and the cockpit, which were silent to it. The seam costs 17
+      pixels where it cost 8, one column at most of most fonts. With no padding
+      it is still one pixel.
+      **Tried in real windows** on a hosted Windows machine: Narrator reads the
+      settings aloud ("Window opacity: 100%"), High Contrast, 125% and 150%,
+      twelve tabs, the wheel over the bar, in Arabic and English. It showed that
+      the first window at 150% on a full HD screen reached behind the taskbar.
+      It is kept inside the desktop now. A review of the whole change found
+      seven more faults, fixed with it: the end of a menu out of reach in a
+      window a little too short, Ctrl+Alt+Left moving a tab right in the
+      mirrored bar, link addresses, a scrollbar and the cockpit's progress too
+      faint on a light theme, prompt previews in the wrong font, and a theme
+      chosen by the arrows out of view.
+      A day of use on a real PC found the next ones. Twelve tabs hid seven of
+      themselves instead of getting narrower, and a window 480 pixels wide
+      showed no tab at all: tabs now share the bar, the longest give way first,
+      and the one on screen always shows. The shortcuts editor squeezed 42 rows
+      into a short window until none could be read: it is one column that
+      scrolls. The arrows put on every theme they passed: they move a ring now,
+      and Enter picks. The theme menu opened by key turned a light window dark,
+      because it started on another row than the theme in use.
+
 - [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
       had been used in Arabic. Each language was typed, deleted, copied and
       searched in a real window on Windows, by key codes under that language's
@@ -1917,6 +2021,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       299 broken pixels before, none after. Found by a script that waited for
       a colour and had one of the cracks under its probe.
 
+- [x] **Plain text is read about a fifth faster.** With a full scrollback every
+      new line reuses the oldest one, which has to be read back from main
+      memory to be emptied. A sampler put 60 % of the reading time there. The
+      line due two scrolls later is now asked for ahead of time.
+      In a window with 10,000 lines of scrollback, six rounds each by turns:
+      plain text 151 to 187 MB/s (medians). Coloured text, Arabic, typing
+      and idle memory did not move.
+      **Tried and dropped:** emptying a line with one bulk fill was a little
+      slower, and storing each line in its small form as it leaves the screen
+      more than halved the speed of plain text.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,
@@ -1995,7 +2110,7 @@ shells is still a separate item.
 
 ## Settings
 
-Everything lives in the in-app panel (Ctrl+, or the tab-bar gear); the
+Everything lives in the in-app panel (Ctrl+, or the tab bar's **…** menu); the
 shortcuts editor is the الاختصارات button in its header. State persists to
 `~/.bayan/config.json` — optional, human-editable, BOM-tolerant, and every
 key falls back to a sane default:

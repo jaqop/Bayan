@@ -281,7 +281,6 @@ Search settings…	Ҷустуҷӯи танзимот…
 Silent	Бесадо
 Sound	Садо
 Alert	Огоҳӣ
-Click to change · Esc closes	Барои тағйир клик кунед · Esc мепӯшад
 Search…	Ҷустуҷӯ…
 Press the new shortcut…	Миёнбури навро пахш кунед…
 Enter change · Delete default · Esc close	Enter тағйир · Delete пешфарз · Esc пӯшидан
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Скрипт иҷро нашу
 Open Bayan here	Bayan-ро ин ҷо кушодан
 More commands…	Фармонҳои дигар…
 Open the session file	Кушодани файли сеанс
-More settings	Танзимоти бештар
-Fewer settings	Танзимоти камтар
 All tabs	Ҳамаи варақаҳо
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Ба Bayan хуш омадед. Клики рост барои меню · Ctrl+Shift+P барои ҳамаи фармонҳо · ⚙ барои танзимот
 Waiting for you	Шуморо интизор аст
 Turn command suggestions on or off	Фаъол ё ғайрифаъол кардани пешниҳоди фармонҳо
+Turn Tab completion of commands in cmd on or off	Пурракунии фармонҳоро бо Tab дар cmd фаъол ё ғайрифаъол кунед
+Show or hide the Git branch in cmd	Шохаи Git-ро дар cmd нишон диҳед ё пинҳон кунед
 Add to dictionary	Ба луғат илова кардан
 Turn English spell check on or off	Фаъол ё ғайрифаъол кардани санҷиши имлои англисӣ
 Faster typing, more memory	Чопи тезтар, хотираи бештар
@@ -363,6 +362,8 @@ Files	Файлҳо
 Changes	Тағйирот
 Not a Git repository	Ин анбори Git нест
 Git was not found	Git ёфт нашуд
+Trust this folder and show its changes	Ба ин ҷузвдон бовар карда, тағйироташро нишон додан
+Could not read the changes	Тағйиротро хондан нашуд
 No changes	Тағйирот нест
 Blue	Кабуд
 Tab color	Ранги варақа

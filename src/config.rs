@@ -209,6 +209,13 @@ pub struct UserConfig {
     /// remember commands in `history.txt` (default on). `suggest.rs`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub command_suggestions: Option<bool>,
+    /// Tab completes the words of git, npm, docker and others in cmd
+    /// (default on). `complete.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_completion: Option<bool>,
+    /// The Git branch beside cmd's prompt (default on). `git_refs.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub git_branch: Option<bool>,
     /// Command aliases for cmd, bash, zsh and PowerShell: `aliases.rs`.
     /// Example: `{ "gs": "git status", "gc": "git commit -m \"$1\"" }`.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -852,7 +859,7 @@ pub const WHEEL_SPEED_STEPS: [u32; 6] = [50, 100, 150, 200, 300, 400];
 /// Paste confirm-card character-limit presets.
 pub const PASTE_WARN_STEPS: [u32; 6] = [500, 1_000, 2_000, 5_000, 10_000, 20_000];
 /// Inactive-pane dim presets (overlay alpha, 0..=120).
-pub const INACTIVE_DIM_STEPS: [u32; 6] = [0, 20, 34, 50, 80, 120];
+pub const INACTIVE_DIM_STEPS: [u32; 6] = [0, 20, 40, 64, 90, 120];
 /// Cursor thickness presets, percent (100 = the historical width).
 pub const CURSOR_THICK_STEPS: [u32; 6] = [50, 75, 100, 150, 200, 300];
 /// Split-pane border thickness presets, pixels (1 = the historical hairline).
@@ -1046,6 +1053,14 @@ impl UserConfig {
         self.command_suggestions.unwrap_or(true)
     }
 
+    pub fn tab_completion_on(&self) -> bool {
+        self.tab_completion.unwrap_or(true)
+    }
+
+    pub fn git_branch_on(&self) -> bool {
+        self.git_branch.unwrap_or(true)
+    }
+
     pub fn notifications_on(&self) -> bool {
         self.notifications.unwrap_or(true)
     }
@@ -1134,7 +1149,7 @@ impl UserConfig {
 
     /// Inactive-pane overlay alpha, 0..=120. Absent keeps the historical 34.
     pub fn inactive_dim_alpha(&self) -> u32 {
-        self.inactive_dim.unwrap_or(34).min(120)
+        self.inactive_dim.unwrap_or(64).min(120)
     }
 
     /// True only for an explicit `"after_current"`; anything else (including
@@ -2063,10 +2078,10 @@ mod tests {
         assert!(saved.contains("\"paste_warn_chars\":500"), "{saved}");
     }
 
-    /// Tier-1 inactive dim: default 34, clamps to 0..=120, round-trips.
+    /// Tier-1 inactive dim: default 64, clamps to 0..=120, round-trips.
     #[test]
-    fn inactive_dim_defaults_to_34_and_clamps() {
-        assert_eq!(UserConfig::default().inactive_dim_alpha(), 34);
+    fn inactive_dim_defaults_to_64_and_clamps() {
+        assert_eq!(UserConfig::default().inactive_dim_alpha(), 64);
         let zero: UserConfig = serde_json::from_str(r#"{"inactive_dim":0}"#).unwrap();
         assert_eq!(zero.inactive_dim_alpha(), 0);
         let wild: UserConfig = serde_json::from_str(r#"{"inactive_dim":9000}"#).unwrap();

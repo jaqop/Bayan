@@ -281,7 +281,6 @@ Search settings…	Пошук налад…
 Silent	Ціха
 Sound	Гук
 Alert	Папярэджанне
-Click to change · Esc closes	Націсніце, каб змяніць · Esc закрывае
 Search…	Пошук…
 Press the new shortcut…	Націсніце новае спалучэнне…
 Enter change · Delete default · Esc close	Enter змяніць · Delete прадвызначана · Esc закрыць
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Не ўдалося запус
 Open Bayan here	Адкрыць Bayan тут
 More commands…	Больш каманд…
 Open the session file	Адкрыць файл сеанса
-More settings	Больш налад
-Fewer settings	Менш налад
 All tabs	Усе ўкладкі
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Вітаем у Bayan. Правы клік для меню · Ctrl+Shift+P для ўсіх каманд · ⚙ для налад
 Waiting for you	Чакае вас
 Turn command suggestions on or off	Уключыць або выключыць прапановы каманд
+Turn Tab completion of commands in cmd on or off	Уключыць або выключыць дапаўненне каманд клавішай Tab у cmd
+Show or hide the Git branch in cmd	Паказаць або схаваць галіну Git у cmd
 Add to dictionary	Дадаць у слоўнік
 Turn English spell check on or off	Уключыць або выключыць праверку англійскага правапісу
 Faster typing, more memory	Хутчэйшы ўвод, больш памяці
@@ -363,6 +362,8 @@ Files	Файлы
 Changes	Змены
 Not a Git repository	Не рэпазіторый Git
 Git was not found	Git не знойдзены
+Trust this folder and show its changes	Давяраць гэтай папцы і паказаць яе змены
+Could not read the changes	Не ўдалося прачытаць змены
 No changes	Няма змен
 Blue	Сіні
 Tab color	Колер укладкі

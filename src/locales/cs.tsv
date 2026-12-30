@@ -281,7 +281,6 @@ Search settings…	Hledat v nastavení…
 Silent	Ticho
 Sound	Zvuk
 Alert	Výstraha
-Click to change · Esc closes	Kliknutím změníte · Esc zavře
 Search…	Hledat…
 Press the new shortcut…	Stiskněte novou zkratku…
 Enter change · Delete default · Esc close	Enter změnit · Delete výchozí · Esc zavřít
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Skript nelze spustit. Podrobno
 Open Bayan here	Otevřít Bayan zde
 More commands…	Další příkazy…
 Open the session file	Otevřít soubor relace
-More settings	Více nastavení
-Fewer settings	Méně nastavení
 All tabs	Všechny karty
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Vítejte v Bayan. Pravým tlačítkem otevřete nabídku · Ctrl+Shift+P všechny příkazy · ⚙ nastavení
 Waiting for you	Čeká na vás
 Turn command suggestions on or off	Zapnout nebo vypnout návrhy příkazů
+Turn Tab completion of commands in cmd on or off	Zapnout nebo vypnout doplňování příkazů klávesou Tab v cmd
+Show or hide the Git branch in cmd	Zobrazit nebo skrýt větev Gitu v cmd
 Add to dictionary	Přidat do slovníku
 Turn English spell check on or off	Zapnout nebo vypnout kontrolu anglického pravopisu
 Faster typing, more memory	Rychlejší psaní, více paměti
@@ -363,6 +362,8 @@ Files	Soubory
 Changes	Změny
 Not a Git repository	Není repozitář Git
 Git was not found	Git nebyl nalezen
+Trust this folder and show its changes	Důvěřovat této složce a zobrazit její změny
+Could not read the changes	Změny se nepodařilo načíst
 No changes	Žádné změny
 Blue	Modrá
 Tab color	Barva karty

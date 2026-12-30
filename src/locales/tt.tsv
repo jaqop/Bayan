@@ -281,7 +281,6 @@ Search settings…	Көйләүләрдән эзләү…
 Silent	Тавышсыз
 Sound	Тавыш
 Alert	Кисәтү
-Click to change · Esc closes	Үзгәртү өчен басыгыз · Esc яба
 Search…	Эзләү…
 Press the new shortcut…	Яңа тезмәгә басыгыз…
 Enter change · Delete default · Esc close	Enter үзгәртү · Delete килешенгән · Esc ябу
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Скриптны эшләте�
 Open Bayan here	Bayan монда ачу
 More commands…	Тагын боерыклар…
 Open the session file	Сеанс файлын ачу
-More settings	Күбрәк көйләү
-Fewer settings	Азрак көйләү
 All tabs	Барлык кыстыргычлар
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan программасына рәхим итегез. Меню өчен уң төймә · Барлык боерыклар өчен Ctrl+Shift+P · Көйләүләр өчен ⚙
 Waiting for you	Сезне көтә
 Turn command suggestions on or off	Боерык тәкъдимнәрен кабызу яки сүндерү
+Turn Tab completion of commands in cmd on or off	cmd эчендә командаларны Tab белән тулыландыруны кабызу яки сүндерү
+Show or hide the Git branch in cmd	cmd эчендә Git тармагын күрсәтү яки яшерү
 Add to dictionary	Сүзлеккә өстәү
 Turn English spell check on or off	Инглиз орфографиясен тикшерүне кабызу яки сүндерү
 Faster typing, more memory	Тизрәк җыю, күбрәк хәтер
@@ -363,6 +362,8 @@ Files	Файллар
 Changes	Үзгәрешләр
 Not a Git repository	Git репозиторие түгел
 Git was not found	Git табылмады
+Trust this folder and show its changes	Бу папкага ышанып, үзгәрешләрен күрсәтү
+Could not read the changes	Үзгәрешләрне укып булмады
 No changes	Үзгәрешләр юк
 Blue	Зәңгәр
 Tab color	Кыстыргыч төсе

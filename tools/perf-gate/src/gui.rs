@@ -203,17 +203,27 @@ enum Click {
     Confirm,
 }
 
+/// The accent of the default dark and light themes (`skin.rs`), which fills a
+/// confirm card's first button.
+const ACCENTS: [(u8, u8, u8); 2] = [(0x6d, 0xc1, 0x74), (0x19, 0x78, 0x34)];
+
 /// The middle of a confirm card's first button, found by its fill, lit or not.
+/// Only runs of 12 pixels count, so an icon or a letter in the accent does not.
 fn card_button(b: &Bmp) -> Option<(f64, f64)> {
-    let is = |p: (u8, u8, u8), q: (i32, i32, i32)| (p.0 as i32 - q.0).abs() <= 2 && (p.1 as i32 - q.1).abs() <= 2 && (p.2 as i32 - q.2).abs() <= 2;
+    let near = |p: (u8, u8, u8), q: (u8, u8, u8)| p.0.abs_diff(q.0) <= 2 && p.1.abs_diff(q.1) <= 2 && p.2.abs_diff(q.2) <= 2;
     let (mut n, mut x0, mut y0, mut x1, mut y1) = (0, b.w, b.h, 0, 0);
     for y in 0..b.h {
-        for x in 0..b.w {
-            let p = b.pixel(x, y);
-            if is(p, (0x1f, 0x5f, 0x58)) || is(p, (0x28, 0x74, 0x6b)) {
-                n += 1;
-                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+        let mut run = 0;
+        for x in 0..=b.w {
+            if x < b.w && ACCENTS.iter().any(|&q| near(b.pixel(x, y), q)) {
+                run += 1;
+                continue;
             }
+            if run >= 12 {
+                n += run;
+                (x0, y0, x1, y1) = (x0.min(x - run), y0.min(y), x1.max(x - 1), y1.max(y));
+            }
+            run = 0;
         }
     }
     (n > 500).then(|| ((x0 + x1) as f64 / 2.0 / b.w as f64, (y0 + y1) as f64 / 2.0 / b.h as f64))
@@ -271,17 +281,20 @@ fn agent_command(state: &str, then: &str) -> String {
     format!("Write-Host -NoNewline \"$([char]27)]7501;state={state}:app=probe$([char]7)\"; {then}\r")
 }
 
-/// Is the attention dot on screen? Its colour is also the theme's yellow, so
-/// look for its shape: no letter holds a solid block of 6 by 6 pixels. The
-/// administrator notice of a hosted runner dims the cockpit to 41%, so the
-/// proportions of the colour count and not its brightness.
+/// The dot of a program that waits, in the default dark and light themes.
+const WAITING: [(i32, i32, i32); 2] = [(0xe3, 0xb3, 0x41), (0x8f, 0x5f, 0x00)];
+
+/// Is the attention dot on screen? Text may have its colour too, so look for
+/// its shape: no letter holds a solid block of 6 by 6 pixels. The
+/// administrator notice of a hosted runner dims the cockpit to about half, so
+/// the proportions of the colour count and not its brightness.
 fn amber_dot(b: &Bmp) -> bool {
     const SIDE: usize = 6;
-    let amber = |p: &[u8]| {
+    let like = |p: &[u8], (r, g, bl): (i32, i32, i32)| {
         let [blue, green, red] = [p[0], p[1], p[2]].map(i32::from);
-        red >= 80 && (green * 242 - red * 204).abs() <= 242 * 6 && (blue * 242 - red * 96).abs() <= 242 * 6
+        red >= 56 && (green * r - red * g).abs() <= r * 6 && (blue * r - red * bl).abs() <= r * 6
     };
-    let amber: Vec<bool> = b.px.chunks_exact(4).map(amber).collect();
+    let amber: Vec<bool> = b.px.chunks_exact(4).map(|p| WAITING.iter().any(|&w| like(p, w))).collect();
     let rows: Vec<&[bool]> = amber.chunks_exact(b.w).collect();
     rows.windows(SIDE).any(|band| (0..=b.w.saturating_sub(SIDE)).any(|x| band.iter().all(|r| r[x..].iter().take(SIDE).all(|&on| on))))
 }
@@ -325,6 +338,8 @@ fn red_border_check(b: &Bmp) -> Result<(), String> {
     }
     Ok(())
 }
+
+const CMD_CONFIG: &str = "{\"font_family\":\"Kawkab Mono\",\"font_size\":16.0,\"padding\":0,\"opacity\":1.0,\"cursor_blink\":false,\"shell\":\"cmd.exe\",\"fg\":\"#ffffff\",\"bg\":\"#000000\"}";
 
 fn scenarios() -> Vec<Scenario> {
     vec![
@@ -467,6 +482,47 @@ fn scenarios() -> Vec<Scenario> {
                     Err(format!("the brightest pixel where the suggestion ends is {brightest}, not a faded letter"))
                 }
             }),
+        },
+        Scenario {
+            // A standard token too. Tab writes the rest of the branch's name
+            // in full letters, and the branch stands faded at the far end.
+            name: "git-tab",
+            env: vec![("PROMPT", "$G$S".into()), ("BAYAN_TYPE", "git switch fea".into()), ("BAYAN_COMPLETE", "1".into())],
+            settle: 8,
+            ci_safe: false,
+            click: None,
+            plant: vec![
+                (".bayan/config.json", CMD_CONFIG),
+                ("repo/.git/HEAD", "ref: refs/heads/main\n"),
+                ("repo/.git/refs/heads/main", "0\n"),
+                ("repo/.git/packed-refs", "# pack-refs with: peeled\n0 refs/heads/feature/written-by-tab\n"),
+            ],
+            cwd: Some("repo"),
+            assert: Box::new(|b, dpi| {
+                let top = (60.0 * dpi as f64 / 96.0) as usize;
+                let brightest = |from: f64, to: f64| {
+                    let (from, to) = ((b.w as f64 * from) as usize, (b.w as f64 * to) as usize);
+                    let px = (top..b.h / 2).flat_map(|y| (from..to).map(move |x| (x, y)));
+                    px.map(|(x, y)| b.pixel(x, y).1).max().unwrap_or(0)
+                };
+                let (name, branch) = (brightest(0.24, 0.32), brightest(0.88, 0.98));
+                if name > 200 && (90..=140).contains(&branch) {
+                    Ok(())
+                } else {
+                    Err(format!("the name Tab writes is at {name}, not white; the branch at {branch}, not faded"))
+                }
+            }),
+        },
+        Scenario {
+            // Two commands start so: Tab opens the list.
+            name: "git-tab-list",
+            env: vec![("PROMPT", "$G$S".into()), ("BAYAN_TYPE", "git sta".into()), ("BAYAN_COMPLETE", "1".into())],
+            settle: 8,
+            ci_safe: false,
+            click: None,
+            plant: vec![(".bayan/config.json", CMD_CONFIG)],
+            cwd: Some(".bayan"),
+            assert: Box::new(assert_ink_region(0.35, 0.10, 0.65, 0.40)),
         },
         Scenario {
             name: "cyrillic-ltr",

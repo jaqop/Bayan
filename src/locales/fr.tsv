@@ -281,7 +281,6 @@ Search settings…	Rechercher un paramètre…
 Silent	Muet
 Sound	Son
 Alert	Alerte
-Click to change · Esc closes	Cliquez pour modifier · Esc ferme
 Search…	Rechercher…
 Press the new shortcut…	Appuyez sur le nouveau raccourci…
 Enter change · Delete default · Esc close	Enter modifier · Suppr par défaut · Esc fermer
@@ -348,12 +347,12 @@ The script could not run. Details are in lua.log.	Le script n'a pas pu s'exécut
 Open Bayan here	Ouvrir Bayan ici
 More commands…	Autres commandes…
 Open the session file	Ouvrir le fichier de session
-More settings	Plus de paramètres
-Fewer settings	Moins de paramètres
 All tabs	Tous les onglets
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bienvenue dans Bayan. Clic droit pour le menu · Ctrl+Shift+P pour toutes les commandes · ⚙ pour les paramètres
 Waiting for you	Vous attend
 Turn command suggestions on or off	Activer ou désactiver les suggestions de commandes
+Turn Tab completion of commands in cmd on or off	Activer ou désactiver la complétion des commandes avec Tab dans cmd
+Show or hide the Git branch in cmd	Afficher ou masquer la branche Git dans cmd
 Add to dictionary	Ajouter au dictionnaire
 Turn English spell check on or off	Activer ou désactiver la vérification orthographique de l'anglais
 Faster typing, more memory	Frappe plus rapide, plus de mémoire
@@ -363,6 +362,8 @@ Files	Fichiers
 Changes	Modifications
 Not a Git repository	Pas un dépôt Git
 Git was not found	Git est introuvable
+Trust this folder and show its changes	Faire confiance à ce dossier et afficher ses modifications
+Could not read the changes	Impossible de lire les modifications
 No changes	Aucune modification
 Blue	Bleu
 Tab color	Couleur de l'onglet
