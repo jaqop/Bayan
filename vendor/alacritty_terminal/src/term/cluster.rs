@@ -41,11 +41,12 @@ pub fn may_continue(c: char, before: Option<char>) -> bool {
 /// Is `c` part of the cluster in a cell that holds `base` and `marks`?
 pub fn continues(base: char, marks: &[char], c: char) -> bool {
     let mut text = String::with_capacity(16);
-    // Without the consonant before it, a virama joins no other.
+    // Two cells hold no more of such a stack than two cells' worth.
     if marks.iter().any(|&mark| stacks_only_in_newer_unicode(mark)) {
-        text.extend(marks.last());
-        text.push(c);
-        return text.graphemes(true).count() == 1;
+        let cells = |c: &char| super::width::width(*c).unwrap_or(0);
+        if cells(&base) + marks.iter().map(cells).sum::<usize>() >= 2 {
+            return false;
+        }
     }
     text.push(base);
     text.extend(marks);
@@ -56,8 +57,9 @@ pub fn continues(base: char, marks: &[char], c: char) -> bool {
 /// Signs that stack the next consonant under this one, in the scripts where
 /// Unicode called the two one cluster only after 15.1. The console host goes
 /// by 15.1, which knew Devanagari, Bengali, Gujarati, Odia, Telugu and
-/// Malayalam: in Khmer or Javanese it starts a new cluster at that consonant,
-/// and a vowel after it takes a cell of its own.
+/// Malayalam. In Khmer it starts a new cluster at each stacked consonant, so
+/// the word gets a cell for each of them and one for a vowel after them. The
+/// first stack still shares its two cells here, because it is drawn as one.
 fn stacks_only_in_newer_unicode(c: char) -> bool {
     matches!(
         c as u32,

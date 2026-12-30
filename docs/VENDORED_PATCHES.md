@@ -56,8 +56,8 @@ of a scrollback is blank cells. What differs from upstream:
 - `term/width.rs`, `term/cluster.rs`: vowels written after their letter
   (Bengali, Tamil, Kannada, Malayalam and others), half-width katakana's voiced
   marks and the soft hyphen take a cell, where `unicode-width` gives none.
-  Stacked consonants are one cluster only in the scripts of Unicode 15.1, so
-  not in Khmer, Javanese or Balinese. Both are what the bundled console host
+  A stack of consonants in Khmer, Javanese or Balinese takes a cell for each,
+  because Unicode 15.1 did not call it one cluster. Both are what the bundled console host
   does; its widths for 3,700 strings were read off it with a probe. The rules
   are in Bayan's `src/vt_rules.rs`.
 - `term/mod.rs`: DECRQM for mode 2027 answers 3, permanently set.

@@ -259,9 +259,10 @@ fn a_word_takes_the_cells_the_console_host_gives_it() {
         ("\u{b95}\u{bbe}", 2), // Tamil
         ("\u{c95}\u{cc0}", 2), // Kannada
         ("\u{915}\u{93e}", 2), // Hindi
-        // a stacked consonant: one cluster in Hindi, two in Khmer
+        // stacked consonants: one cluster in Hindi, each its own in Khmer
         ("\u{915}\u{94d}\u{937}\u{93e}", 2),
         ("\u{1781}\u{17d2}\u{1798}\u{17c2}\u{179a}", 4),
+        ("\u{179f}\u{17d2}\u{178f}\u{17d2}\u{179a}\u{17b8}", 3),
         ("\u{a99a}\u{a9c0}\u{a99a}", 3), // Javanese
         // half-width katakana with voiced marks
         ("\u{ff76}\u{ff9e}\u{ff77}\u{ff9e}", 4),
