@@ -361,6 +361,16 @@ Changes	Ändringar
 Not a Git repository	Inte ett Git-arkiv
 Git was not found	Git hittades inte
 No changes	Inga ändringar
+No room for another pane here	Det finns inte plats för en ruta till här
+Keep running	Låt köra vidare
+Stop	Stoppa
+Cancel	Avbryt
+Ask	Fråga
+If kept, they run until you sign out of Windows.	Om de får vara kvar körs de tills du loggar ut från Windows.
+When the window closes	När fönstret stängs
+Open Bayan	Öppna Bayan
+Stop programs and quit	Stoppa program och avsluta
+Your programs are still running. Open Bayan to return to them.	Dina program körs fortfarande. Öppna Bayan för att återgå till dem.
 Blue	Blå
 Tab color	Flikfärg
 Move to group	Flytta till grupp
@@ -372,12 +382,3 @@ Close tab	Stäng flik
 Commands	Kommandon
 Output	Utdata
 Go to side panel	Gå till sidopanelen
-Keep running	Låt köra vidare
-Stop	Stoppa
-Cancel	Avbryt
-Ask	Fråga
-If kept, they run until you sign out of Windows.	Om de får vara kvar körs de tills du loggar ut från Windows.
-When the window closes	När fönstret stängs
-Open Bayan	Öppna Bayan
-Stop programs and quit	Stoppa program och avsluta
-Your programs are still running. Open Bayan to return to them.	Dina program körs fortfarande. Öppna Bayan för att återgå till dem.

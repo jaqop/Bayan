@@ -362,6 +362,16 @@ Changes	Изменения
 Not a Git repository	Это не репозиторий Git
 Git was not found	Git не найден
 No changes	Нет изменений
+No room for another pane here	Здесь нет места для ещё одной панели
+Keep running	Оставить работать
+Stop	Остановить
+Cancel	Отмена
+Ask	Спрашивать
+If kept, they run until you sign out of Windows.	Если оставить, они работают до выхода из Windows.
+When the window closes	При закрытии окна
+Open Bayan	Открыть Bayan
+Stop programs and quit	Остановить программы и выйти
+Your programs are still running. Open Bayan to return to them.	Ваши программы ещё работают. Откройте Bayan, чтобы вернуться к ним.
 Blue	Синий
 Tab color	Цвет вкладки
 Move to group	Переместить в группу
@@ -373,12 +383,3 @@ Close tab	Закрыть вкладку
 Commands	Команды
 Output	Вывод
 Go to side panel	Перейти к боковой панели
-Keep running	Оставить работать
-Stop	Остановить
-Cancel	Отмена
-Ask	Спрашивать
-If kept, they run until you sign out of Windows.	Если оставить, они работают до выхода из Windows.
-When the window closes	При закрытии окна
-Open Bayan	Открыть Bayan
-Stop programs and quit	Остановить программы и выйти
-Your programs are still running. Open Bayan to return to them.	Ваши программы ещё работают. Откройте Bayan, чтобы вернуться к ним.

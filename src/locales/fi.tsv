@@ -361,6 +361,16 @@ Changes	Muutokset
 Not a Git repository	Ei Git-tietovarasto
 Git was not found	Gitiä ei löytynyt
 No changes	Ei muutoksia
+No room for another pane here	Tähän ei mahdu toista ruutua
+Keep running	Jätä käyntiin
+Stop	Lopeta
+Cancel	Peruuta
+Ask	Kysy
+If kept, they run until you sign out of Windows.	Jos jätät ne, ne ovat käynnissä, kunnes kirjaudut ulos Windowsista.
+When the window closes	Ikkunaa suljettaessa
+Open Bayan	Avaa Bayan
+Stop programs and quit	Lopeta ohjelmat ja sulje
+Your programs are still running. Open Bayan to return to them.	Ohjelmasi ovat yhä käynnissä. Palaa niihin avaamalla Bayan.
 Blue	Sininen
 Tab color	Välilehden väri
 Move to group	Siirrä ryhmään
@@ -372,12 +382,3 @@ Close tab	Sulje välilehti
 Commands	Komennot
 Output	Tuloste
 Go to side panel	Siirry sivupaneeliin
-Keep running	Jätä käyntiin
-Stop	Lopeta
-Cancel	Peruuta
-Ask	Kysy
-If kept, they run until you sign out of Windows.	Jos jätät ne, ne ovat käynnissä, kunnes kirjaudut ulos Windowsista.
-When the window closes	Ikkunaa suljettaessa
-Open Bayan	Avaa Bayan
-Stop programs and quit	Lopeta ohjelmat ja sulje
-Your programs are still running. Open Bayan to return to them.	Ohjelmasi ovat yhä käynnissä. Palaa niihin avaamalla Bayan.

@@ -361,6 +361,16 @@ Changes	Izmaiņas
 Not a Git repository	Nav Git repozitorijs
 Git was not found	Git nav atrasts
 No changes	Nav izmaiņu
+No room for another pane here	Šeit nav vietas vēl vienai rūtij
+Keep running	Turpināt darbību
+Stop	Apturēt
+Cancel	Atcelt
+Ask	Jautāt
+If kept, they run until you sign out of Windows.	Ja paturēsiet, tās darbosies, līdz izrakstīsieties no Windows.
+When the window closes	Aizverot logu
+Open Bayan	Atvērt Bayan
+Stop programs and quit	Apturēt programmas un iziet
+Your programs are still running. Open Bayan to return to them.	Jūsu programmas joprojām darbojas. Lai pie tām atgrieztos, atveriet Bayan.
 Blue	Zila
 Tab color	Cilnes krāsa
 Move to group	Pārvietot uz grupu
@@ -372,12 +382,3 @@ Close tab	Aizvērt cilni
 Commands	Komandas
 Output	Izvade
 Go to side panel	Pāriet uz sānu paneli
-Keep running	Turpināt darbību
-Stop	Apturēt
-Cancel	Atcelt
-Ask	Jautāt
-If kept, they run until you sign out of Windows.	Ja paturēsiet, tās darbosies, līdz izrakstīsieties no Windows.
-When the window closes	Aizverot logu
-Open Bayan	Atvērt Bayan
-Stop programs and quit	Apturēt programmas un iziet
-Your programs are still running. Open Bayan to return to them.	Jūsu programmas joprojām darbojas. Lai pie tām atgrieztos, atveriet Bayan.

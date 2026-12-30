@@ -361,6 +361,16 @@ Changes	Wijzigingen
 Not a Git repository	Geen Git-repository
 Git was not found	Git is niet gevonden
 No changes	Geen wijzigingen
+No room for another pane here	Hier is geen ruimte voor nog een deelvenster
+Keep running	Laten draaien
+Stop	Stoppen
+Cancel	Annuleren
+Ask	Vragen
+If kept, they run until you sign out of Windows.	Als je ze houdt, draaien ze tot je je afmeldt bij Windows.
+When the window closes	Bij het sluiten van het venster
+Open Bayan	Bayan openen
+Stop programs and quit	Programma's stoppen en afsluiten
+Your programs are still running. Open Bayan to return to them.	Je programma's draaien nog. Open Bayan om ernaar terug te keren.
 Blue	Blauw
 Tab color	Tabbladkleur
 Move to group	Naar groep verplaatsen
@@ -372,12 +382,3 @@ Close tab	Tabblad sluiten
 Commands	Opdrachten
 Output	Uitvoer
 Go to side panel	Naar zijpaneel
-Keep running	Laten draaien
-Stop	Stoppen
-Cancel	Annuleren
-Ask	Vragen
-If kept, they run until you sign out of Windows.	Als je ze houdt, draaien ze tot je je afmeldt bij Windows.
-When the window closes	Bij het sluiten van het venster
-Open Bayan	Bayan openen
-Stop programs and quit	Programma's stoppen en afsluiten
-Your programs are still running. Open Bayan to return to them.	Je programma's draaien nog. Open Bayan om ernaar terug te keren.

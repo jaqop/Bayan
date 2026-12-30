@@ -361,6 +361,16 @@ Changes	Ndryshimet
 Not a Git repository	Nuk është depo Git
 Git was not found	Git nuk u gjet
 No changes	Asnjë ndryshim
+No room for another pane here	Këtu nuk ka vend për një panel tjetër
+Keep running	Lëri të punojnë
+Stop	Ndalo
+Cancel	Anulo
+Ask	Pyet
+If kept, they run until you sign out of Windows.	Nëse i mbani, punojnë derisa të dilni nga Windows.
+When the window closes	Kur mbyllet dritarja
+Open Bayan	Hap Bayan
+Stop programs and quit	Ndalo programet dhe dil
+Your programs are still running. Open Bayan to return to them.	Programet tuaja punojnë ende. Hapni Bayan për t'u kthyer tek ato.
 Blue	Blu
 Tab color	Ngjyra e skedës
 Move to group	Zhvendos te grupi
@@ -372,12 +382,3 @@ Close tab	Mbyll skedën
 Commands	Komandat
 Output	Dalja
 Go to side panel	Shko te paneli anësor
-Keep running	Lëri të punojnë
-Stop	Ndalo
-Cancel	Anulo
-Ask	Pyet
-If kept, they run until you sign out of Windows.	Nëse i mbani, punojnë derisa të dilni nga Windows.
-When the window closes	Kur mbyllet dritarja
-Open Bayan	Hap Bayan
-Stop programs and quit	Ndalo programet dhe dil
-Your programs are still running. Open Bayan to return to them.	Programet tuaja punojnë ende. Hapni Bayan për t'u kthyer tek ato.

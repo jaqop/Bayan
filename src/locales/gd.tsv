@@ -361,6 +361,16 @@ Changes	Atharraichean
 Not a Git repository	Chan e ionad-tasgaidh Git a th' ann
 Git was not found	Cha deach Git a lorg
 No changes	Gun atharraichean
+No room for another pane here	Chan eil àite ann airson leòsan eile an-seo
+Keep running	Cùm a' ruith
+Stop	Stad
+Cancel	Sguir dheth
+Ask	Faighnich
+If kept, they run until you sign out of Windows.	Ma chumar iad, ruithidh iad gus an clàraich thu a-mach à Windows.
+When the window closes	Nuair a dhùinear an uinneag
+Open Bayan	Fosgail Bayan
+Stop programs and quit	Stad na prògraman is fàg
+Your programs are still running. Open Bayan to return to them.	Tha na prògraman agad a' ruith fhathast. Fosgail Bayan gus tilleadh thuca.
 Blue	Gorm
 Tab color	Dath an taba
 Move to group	Gluais gu buidheann
@@ -372,12 +382,3 @@ Close tab	Dùin an taba
 Commands	Àitheantan
 Output	Às-chur
 Go to side panel	Rach gun phanail-taoibh
-Keep running	Cùm a' ruith
-Stop	Stad
-Cancel	Sguir dheth
-Ask	Faighnich
-If kept, they run until you sign out of Windows.	Ma chumar iad, ruithidh iad gus an clàraich thu a-mach à Windows.
-When the window closes	Nuair a dhùinear an uinneag
-Open Bayan	Fosgail Bayan
-Stop programs and quit	Stad na prògraman is fàg
-Your programs are still running. Open Bayan to return to them.	Tha na prògraman agad a' ruith fhathast. Fosgail Bayan gus tilleadh thuca.

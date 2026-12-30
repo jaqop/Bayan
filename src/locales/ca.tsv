@@ -361,6 +361,16 @@ Changes	Canvis
 Not a Git repository	No és un repositori Git
 Git was not found	No s'ha trobat Git
 No changes	Cap canvi
+No room for another pane here	Aquí no hi cap un altre panell
+Keep running	Mantén en marxa
+Stop	Atura
+Cancel	Cancel·la
+Ask	Pregunta
+If kept, they run until you sign out of Windows.	Si els mantens, funcionen fins que tanquis la sessió de Windows.
+When the window closes	En tancar la finestra
+Open Bayan	Obre Bayan
+Stop programs and quit	Atura els programes i surt
+Your programs are still running. Open Bayan to return to them.	Els teus programes encara funcionen. Obre Bayan per tornar-hi.
 Blue	Blau
 Tab color	Color de la pestanya
 Move to group	Mou al grup
@@ -372,12 +382,3 @@ Close tab	Tanca la pestanya
 Commands	Ordres
 Output	Sortida
 Go to side panel	Ves al tauler lateral
-Keep running	Mantén en marxa
-Stop	Atura
-Cancel	Cancel·la
-Ask	Pregunta
-If kept, they run until you sign out of Windows.	Si els mantens, funcionen fins que tanquis la sessió de Windows.
-When the window closes	En tancar la finestra
-Open Bayan	Obre Bayan
-Stop programs and quit	Atura els programes i surt
-Your programs are still running. Open Bayan to return to them.	Els teus programes encara funcionen. Obre Bayan per tornar-hi.

@@ -1965,7 +1965,7 @@ mod tests {
     fn font_zoom_stays_in_range() {
         assert_eq!(zoomed(0.0, 3.0), 3.0);
         assert_eq!(zoomed(24.0, 3.0), 27.0);
-        assert_eq!(zoomed(53.0, 3.0), 54.0);
+        assert_eq!(zoomed(55.0, 3.0), 56.0);
         assert_eq!(zoomed(-6.0, -3.0), -7.0);
     }
 

@@ -361,6 +361,16 @@ Changes	Endringer
 Not a Git repository	Ikke et Git-depot
 Git was not found	Fant ikke Git
 No changes	Ingen endringer
+No room for another pane here	Det er ikke plass til en rute til her
+Keep running	La kjøre videre
+Stop	Stopp
+Cancel	Avbryt
+Ask	Spør
+If kept, they run until you sign out of Windows.	Hvis de beholdes, kjører de til du logger av Windows.
+When the window closes	Når vinduet lukkes
+Open Bayan	Åpne Bayan
+Stop programs and quit	Stopp programmer og avslutt
+Your programs are still running. Open Bayan to return to them.	Programmene dine kjører fortsatt. Åpne Bayan for å gå tilbake til dem.
 Blue	Blå
 Tab color	Fanefarge
 Move to group	Flytt til gruppe
@@ -372,12 +382,3 @@ Close tab	Lukk fane
 Commands	Kommandoer
 Output	Utdata
 Go to side panel	Gå til sidepanelet
-Keep running	La kjøre videre
-Stop	Stopp
-Cancel	Avbryt
-Ask	Spør
-If kept, they run until you sign out of Windows.	Hvis de beholdes, kjører de til du logger av Windows.
-When the window closes	Når vinduet lukkes
-Open Bayan	Åpne Bayan
-Stop programs and quit	Stopp programmer og avslutt
-Your programs are still running. Open Bayan to return to them.	Programmene dine kjører fortsatt. Åpne Bayan for å gå tilbake til dem.

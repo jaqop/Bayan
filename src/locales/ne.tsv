@@ -361,6 +361,16 @@ Changes	परिवर्तनहरू
 Not a Git repository	यो Git रिपोजिटरी होइन
 Git was not found	Git फेला परेन
 No changes	कुनै परिवर्तन छैन
+No room for another pane here	यहाँ अर्को प्यानका लागि ठाउँ छैन
+Keep running	चलिरहोस्
+Stop	रोक्नुहोस्
+Cancel	रद्द गर्नुहोस्
+Ask	सोध्नुहोस्
+If kept, they run until you sign out of Windows.	राखेमा, तपाईंले Windows बाट साइन आउट नगरुन्जेल ती चल्छन्।
+When the window closes	विन्डो बन्द हुँदा
+Open Bayan	Bayan खोल्नुहोस्
+Stop programs and quit	प्रोग्राम रोकेर बाहिरिनुहोस्
+Your programs are still running. Open Bayan to return to them.	तपाईंका प्रोग्राम अझै चलिरहेका छन्। तिनमा फर्कन Bayan खोल्नुहोस्।
 Blue	निलो
 Tab color	ट्याबको रङ
 Move to group	समूहमा सार्नुहोस्
@@ -372,12 +382,3 @@ Close tab	ट्याब बन्द गर्नुहोस्
 Commands	आदेशहरू
 Output	आउटपुट
 Go to side panel	छेउको प्यानलमा जानुहोस्
-Keep running	चलिरहोस्
-Stop	रोक्नुहोस्
-Cancel	रद्द गर्नुहोस्
-Ask	सोध्नुहोस्
-If kept, they run until you sign out of Windows.	राखेमा, तपाईंले Windows बाट साइन आउट नगरुन्जेल ती चल्छन्।
-When the window closes	विन्डो बन्द हुँदा
-Open Bayan	Bayan खोल्नुहोस्
-Stop programs and quit	प्रोग्राम रोकेर बाहिरिनुहोस्
-Your programs are still running. Open Bayan to return to them.	तपाईंका प्रोग्राम अझै चलिरहेका छन्। तिनमा फर्कन Bayan खोल्नुहोस्।

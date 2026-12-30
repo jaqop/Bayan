@@ -361,6 +361,16 @@ Changes	Тағйирот
 Not a Git repository	Ин анбори Git нест
 Git was not found	Git ёфт нашуд
 No changes	Тағйирот нест
+No room for another pane here	Дар ин ҷо барои панели дигар ҷой нест
+Keep running	Кор кардан гирад
+Stop	Қатъ кардан
+Cancel	Бекор кардан
+Ask	Пурсидан
+If kept, they run until you sign out of Windows.	Агар монед, онҳо то баромадан аз Windows кор мекунанд.
+When the window closes	Ҳангоми пӯшидани равзана
+Open Bayan	Кушодани Bayan
+Stop programs and quit	Қатъи барномаҳо ва баромадан
+Your programs are still running. Open Bayan to return to them.	Барномаҳои шумо ҳанӯз кор мекунанд. Барои бозгашт ба онҳо Bayan-ро кушоед.
 Blue	Кабуд
 Tab color	Ранги варақа
 Move to group	Кӯчонидан ба гурӯҳ
@@ -372,12 +382,3 @@ Close tab	Пӯшидани варақа
 Commands	Фармонҳо
 Output	Хуруҷ
 Go to side panel	Гузаштан ба панели паҳлуӣ
-Keep running	Кор кардан гирад
-Stop	Қатъ кардан
-Cancel	Бекор кардан
-Ask	Пурсидан
-If kept, they run until you sign out of Windows.	Агар монед, онҳо то баромадан аз Windows кор мекунанд.
-When the window closes	Ҳангоми пӯшидани равзана
-Open Bayan	Кушодани Bayan
-Stop programs and quit	Қатъи барномаҳо ва баромадан
-Your programs are still running. Open Bayan to return to them.	Барномаҳои шумо ҳанӯз кор мекунанд. Барои бозгашт ба онҳо Bayan-ро кушоед.

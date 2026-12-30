@@ -361,6 +361,16 @@ Changes	Thay đổi
 Not a Git repository	Không phải kho Git
 Git was not found	Không tìm thấy Git
 No changes	Không có thay đổi
+No room for another pane here	Không còn chỗ cho ngăn khác ở đây
+Keep running	Để chạy tiếp
+Stop	Dừng
+Cancel	Hủy
+Ask	Hỏi
+If kept, they run until you sign out of Windows.	Nếu giữ lại, chúng chạy đến khi bạn đăng xuất khỏi Windows.
+When the window closes	Khi đóng cửa sổ
+Open Bayan	Mở Bayan
+Stop programs and quit	Dừng chương trình và thoát
+Your programs are still running. Open Bayan to return to them.	Chương trình của bạn vẫn đang chạy. Mở Bayan để quay lại.
 Blue	Xanh dương
 Tab color	Màu thẻ
 Move to group	Chuyển vào nhóm
@@ -372,12 +382,3 @@ Close tab	Đóng thẻ
 Commands	Lệnh
 Output	Đầu ra
 Go to side panel	Đến bảng bên
-Keep running	Để chạy tiếp
-Stop	Dừng
-Cancel	Hủy
-Ask	Hỏi
-If kept, they run until you sign out of Windows.	Nếu giữ lại, chúng chạy đến khi bạn đăng xuất khỏi Windows.
-When the window closes	Khi đóng cửa sổ
-Open Bayan	Mở Bayan
-Stop programs and quit	Dừng chương trình và thoát
-Your programs are still running. Open Bayan to return to them.	Chương trình của bạn vẫn đang chạy. Mở Bayan để quay lại.
