@@ -335,7 +335,7 @@ impl App {
                 self.abandon_mouse();
                 self.right_paste = None;
                 self.swallow_guard_release = true;
-                if card_click_counts(self.card_shown, Instant::now()) {
+                if self.card_read(Instant::now()) {
                     // whatever the next frame draws is a card not read yet
                     self.card_shown = None;
                     self.press_card_button(button, el);
