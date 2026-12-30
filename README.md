@@ -1726,6 +1726,18 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Tried with real key presses in a window: moving, opening a folder, End
       and Home, all three lists, Enter, Delete and Esc, and Tab through the
       palette's five tabs.
+- [x] **The view follows the output again after a full-screen program.** With
+      lines in the scrollback, leaving `less` or `vim` left the view one line up.
+      It stood still while output went on below it, until a key was pressed, and
+      every mark (jump between commands, images, timestamps) moved by the length
+      of the scrollback. Counting the lines that leave the scrollback moves the
+      view for a moment, and it was moved back on the wrong screen when the same
+      read switched screens. The count is kept on the main screen now. Found by a
+      measuring script whose last picture never came.
+      **Two versions of Cascadia Mono on one PC** sent Arabic beside a font
+      without it to Segoe UI: Windows had an old one for all users and the user a
+      newer one. When upright copies of a bundled font disagree about Arabic,
+      the bundled one is used.
 
       **Not done.** No screen reader has read the tree.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole

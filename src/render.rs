@@ -3630,12 +3630,36 @@ fn face_covers_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool 
         .any(|f| db.with_face_data(f.id, data_covers_arabic).unwrap_or(false))
 }
 
+/// Does every upright face of `family` draw Arabic? Windows may keep an old
+/// version for all users beside a newer one of the user's own, and the name
+/// finds either.
+fn upright_covers_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool {
+    face_covers_arabic(db, family)
+        && db
+            .faces()
+            .filter(|f| f.style == Style::Normal && f.families.iter().any(|(n, _)| n == family))
+            .all(|f| db.with_face_data(f.id, data_covers_arabic).unwrap_or(false))
+}
+
+/// Can the terminal font draw its own Arabic? Two versions of it that disagree
+/// give way to the bundled copy, when there is one.
+fn settle_own_arabic(db: &mut cosmic_text::fontdb::Database, family: &str) -> bool {
+    use crate::bundled_fonts::{replace, FAMILIES};
+    if face_covers_arabic(db, family)
+        && !upright_covers_arabic(db, family)
+        && FAMILIES.iter().any(|f| f.name == family)
+    {
+        replace(db, family);
+    }
+    upright_covers_arabic(db, family)
+}
+
 /// The bundled Arabic for a terminal font without any, made usable: an
 /// installed copy of the same name may be a version from before it had Arabic.
 fn load_auto_arabic(db: &mut cosmic_text::fontdb::Database) -> &'static str {
     use crate::bundled_fonts::{load, replace, ARABIC};
     load(db, ARABIC);
-    if !face_covers_arabic(db, ARABIC) {
+    if !upright_covers_arabic(db, ARABIC) {
         replace(db, ARABIC);
     }
     ARABIC
@@ -4133,7 +4157,7 @@ impl Renderer {
         // Auto: the terminal font's own Arabic, or the bundled monospaced
         // one. Left to the fallback search it would be Segoe UI, whose
         // letters are not made for a grid
-        let own_arabic = face_covers_arabic(font_system.db(), &family);
+        let own_arabic = settle_own_arabic(font_system.db_mut(), &family);
         let auto_arabic = (!own_arabic).then(|| load_auto_arabic(font_system.db_mut()));
         let arabic_upright = italic_lacks_arabic(
             font_system.db(),
@@ -17044,6 +17068,15 @@ mod cache_tests {
         let faces = db.faces().count();
         load_auto_arabic(&mut db);
         assert_eq!(db.faces().count(), faces, "a copy with Arabic is kept");
+        // both versions at once: an upright one without Arabic, by that name
+        let mut old = db.faces().next().unwrap().clone();
+        old.source = cosmic_text::fontdb::Source::Binary(std::sync::Arc::new(include_bytes!(
+            "../fonts/terminal/CascadiaMono-Italic.ttf"
+        )));
+        old.style = Style::Normal;
+        db.push_face_info(old);
+        load_auto_arabic(&mut db);
+        assert_eq!(db.faces().count(), faces, "the mixed copies are replaced");
     }
 
     /// In every bundled font, in every style: Latin comes from the font
