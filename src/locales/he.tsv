@@ -281,7 +281,6 @@ Search settings…	חיפוש בהגדרות…
 Silent	שקט
 Sound	צליל
 Alert	אזהרה
-Click to change · Esc closes	לחיצה לשינוי · Esc סוגר
 Search…	חיפוש…
 Press the new shortcut…	יש ללחוץ על הקיצור החדש…
 Enter change · Delete default · Esc close	Enter שינוי · Delete ברירת מחדל · Esc סגירה
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	לא ניתן להריץ את 
 Open Bayan here	פתיחת Bayan כאן
 More commands…	פקודות נוספות…
 Open the session file	פתיחת קובץ ההפעלה
-More settings	הגדרות נוספות
-Fewer settings	פחות הגדרות
 All tabs	כל הלשוניות
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ברוכים הבאים אל Bayan. לחיצה ימנית לתפריט · Ctrl+Shift+P לכל הפקודות · ⚙ להגדרות
 Waiting for you	ממתין לך
@@ -365,6 +362,8 @@ Files	קבצים
 Changes	שינויים
 Not a Git repository	זה לא מאגר Git
 Git was not found	Git לא נמצא
+Trust this folder and show its changes	לתת אמון בתיקייה הזו ולהציג את השינויים בה
+Could not read the changes	לא ניתן היה לקרוא את השינויים
 No changes	אין שינויים
 Blue	כחול
 Tab color	צבע הלשונית

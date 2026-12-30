@@ -281,7 +281,6 @@ Search settings…	Søg i indstillinger…
 Silent	Lydløs
 Sound	Lyd
 Alert	Advarsel
-Click to change · Esc closes	Klik for at ændre · Esc lukker
 Search…	Søg…
 Press the new shortcut…	Tryk på den nye genvej…
 Enter change · Delete default · Esc close	Enter skift · Delete standard · Esc luk
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Scriptet kunne ikke køres. De
 Open Bayan here	Åbn Bayan her
 More commands…	Flere kommandoer…
 Open the session file	Åbn sessionsfilen
-More settings	Flere indstillinger
-Fewer settings	Færre indstillinger
 All tabs	Alle faner
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkommen til Bayan. Højreklik for menuen · Ctrl+Shift+P for alle kommandoer · ⚙ for indstillinger
 Waiting for you	Venter på dig
@@ -365,6 +362,8 @@ Files	Filer
 Changes	Ændringer
 Not a Git repository	Ikke et Git-lager
 Git was not found	Git blev ikke fundet
+Trust this folder and show its changes	Hav tillid til denne mappe, og vis dens ændringer
+Could not read the changes	Ændringerne kunne ikke læses
 No changes	Ingen ændringer
 Blue	Blå
 Tab color	Fanefarve

@@ -55,6 +55,7 @@ mod gpu;
 mod groups;
 mod handoff;
 mod icon;
+mod icons;
 mod images;
 mod input;
 mod issues;
@@ -71,6 +72,8 @@ mod layouts;
 mod line_times;
 mod link;
 mod localpath;
+#[cfg(test)]
+mod look;
 mod lua_host;
 mod menu;
 mod mouse;
@@ -103,6 +106,7 @@ mod shellint;
 mod shellintel;
 mod shells;
 mod side;
+mod skin;
 mod spell;
 mod ssh;
 mod status;
@@ -877,6 +881,7 @@ mod prof {
 
     /// Replace `dest` with `from` in one directory operation so a reader
     /// never observes a half-written line.
+    #[cfg(windows)]
     fn replace_frame_counters(from: &std::path::Path, to: &std::path::Path) {
         use std::os::windows::ffi::OsStrExt;
         let wide = |path: &std::path::Path| -> Vec<u16> {
@@ -901,6 +906,11 @@ mod prof {
         if ok == 0 {
             let _ = std::fs::remove_file(from);
         }
+    }
+
+    #[cfg(not(windows))]
+    fn replace_frame_counters(from: &std::path::Path, to: &std::path::Path) {
+        let _ = std::fs::rename(from, to);
     }
 
     pub fn mark(label: &str) {
@@ -935,6 +945,7 @@ mod prof {
 }
 
 use lang::tr;
+use render::settings::{Control, MenuBox, Row, Spot, TileStep, Value};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -1391,6 +1402,15 @@ impl Tab {
 
     /// The amber dot: something happened in the background, or a program is
     /// still waiting for an answer, which visiting the tab does not give it.
+    /// What the focused pane runs, as the icon before the title.
+    fn icon(&self) -> char {
+        let Some(pane) = self.panes.get(self.focused) else {
+            return icons::TERMINAL;
+        };
+        let claude = bidi::cmd_is_claude(&pane.frame.running_cmd);
+        menu::tab_icon(&pane.command, claude)
+    }
+
     fn wants_you(&self, now_active: bool) -> bool {
         self.attention
             || !now_active
@@ -2347,7 +2367,7 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
             let mark = if current == Some(i) { " ✓" } else { "" };
             (
                 PaletteRow::Theme(ThemePick::Named(i)),
-                format!("{prefix}{}{mark}", chrome_text(name)),
+                format!("{prefix}{}{mark}", chrome_text(render::theme_label(name))),
             )
         })
         .collect()
@@ -2493,18 +2513,21 @@ fn context_menu_rows(
             rows.push((PaletteRow::Separator, String::new()));
         }
     };
-    // Clipboard: copy only with a selection (then it leads), select-all
-    // always, paste only when the clipboard actually holds text.
+    // The first line, side by side: copy only with a selection, paste only
+    // when the clipboard holds text.
     if has_selection {
-        add(&mut rows, Copy, Copy.label());
-        add(&mut rows, CopyClean, CopyClean.label());
+        // short: it has a quarter of the menu's width
+        add(&mut rows, Copy, tr("نسخ", "Copy"));
     }
-    add(&mut rows, SelectAll, SelectAll.label());
     if clipboard_has_text {
         add(&mut rows, Paste, Paste.label());
     }
-    // No divider before it: each one is a whole row tall.
     add(&mut rows, Search, Search.label());
+    add(&mut rows, SelectAll, SelectAll.label());
+    sep(&mut rows);
+    if has_selection {
+        add(&mut rows, CopyClean, CopyClean.label());
+    }
     // Panes / split
     sep(&mut rows);
     add(&mut rows, SplitH, SplitH.label());
@@ -2550,6 +2573,36 @@ fn context_menu_rows(
     ));
     add(&mut rows, Settings, Settings.label());
     rows
+}
+
+/// The rows of the bar's menu button.
+fn bar_menu_rows() -> Vec<(PaletteRow, String)> {
+    use keybinds::Action::*;
+    let action = |a: keybinds::Action| (PaletteRow::Builtin(a), a.label().to_string());
+    let rule = || (PaletteRow::Separator, String::new());
+    let sub = |kind, label: &str| {
+        let label = label.trim_end_matches('…').to_string();
+        (PaletteRow::Sub(kind), label)
+    };
+    vec![
+        action(NewTab),
+        sub(
+            menu::Sub::Shells,
+            tr("تبويب جديد بطرفية…", "New tab with shell…"),
+        ),
+        action(NewWindow),
+        rule(),
+        action(QuickOpen),
+        action(Cockpit),
+        action(SidePanel),
+        rule(),
+        sub(menu::Sub::Themes, tr("المظهر", "Theme")),
+        action(Settings),
+        (
+            PaletteRow::MoreCommands,
+            tr("أوامر أخرى…", "More commands…").to_string(),
+        ),
+    ]
 }
 
 /// The shell menu's rows: every detected shell, in detection order
@@ -2808,7 +2861,8 @@ enum PaletteMode {
     ContextMenu { at: (f64, f64) },
     /// The tab bar's shell list, anchored under the pointer.
     ShellMenu { at: (f64, f64) },
-    /// A tab's own menu, anchored under the pointer.
+    /// A menu whose rows were made when it opened: a tab's own, and the one
+    /// of the bar's menu button.
     TabMenu { at: (f64, f64) },
     /// A menu opened by a row of the menu under it.
     SubMenu { at: (f64, f64) },
@@ -3490,14 +3544,45 @@ struct Palette {
     wheel: f32,
     /// the first row on screen, in a menu longer than the window
     first: usize,
+    /// how wide the menu is: what its widest rows so far needed
+    /// (`measure_menu`); the centred palette has its own width
+    width: i32,
     /// the menu whose selected row opened this one; still on screen
     under: Option<Box<Palette>>,
 }
 
 impl Palette {
+    /// The first actions sit side by side: the menu under the pointer, until
+    /// something is typed.
+    fn quick(&self) -> bool {
+        matches!(self.mode, PaletteMode::ContextMenu { .. }) && self.query.is_empty()
+    }
+
     /// This one, then each menu under it.
     fn chain(&self) -> impl Iterator<Item = &Palette> {
         std::iter::successors(Some(self), |p| p.under.as_deref())
+    }
+}
+
+/// The line drawn in a seam with `room` pixels on each side of it. It runs on
+/// through the padding where the seam ends at the content's edge, and through
+/// the room of the line it meets elsewhere, so lines join.
+fn divider_line(d: &layout::Divider, content: render::Rect, room: i32, pad: i32) -> render::Rect {
+    let (x, y, w, h) = d.line;
+    let reach = |edge: bool| if edge { pad } else { room };
+    match d.axis {
+        Orientation::Row => {
+            let above = reach(y <= content.1);
+            let below = reach(y + h >= content.1 + content.3);
+            let thick = (w - room * 2).max(1);
+            (x + room, y - above, thick, h + above + below)
+        }
+        Orientation::Column => {
+            let before = reach(x <= content.0);
+            let after = reach(x + w >= content.0 + content.2);
+            let thick = (h - room * 2).max(1);
+            (x - before, y + room, w + before + after, thick)
+        }
     }
 }
 
@@ -3507,6 +3592,7 @@ struct PaletteView {
     rows: Vec<render::MenuRow>,
     sel: usize,
     first: usize,
+    width: i32,
     /// where the menu hangs from; `None` for the centred palette
     anchor: Option<(f64, f64)>,
     /// which of the palette's tabs is open
@@ -3806,7 +3892,8 @@ struct App {
     /// the settings panel (Ctrl+,) with its selected row, when open
     settings: Option<usize>,
     settings_query: String,
-    settings_focus: Option<usize>,
+    settings_focus: Option<Spot>,
+    settings_hover: Option<Spot>,
     /// UI/UX 3c/3d: (kind, query, sel, scroll) of the open choice dropdown
     settings_menu: Option<(u8, String, usize, usize)>,
     /// UI/UX 2a/2b: the HWND was created without a redirection bitmap, so
@@ -3917,6 +4004,8 @@ struct App {
     /// necessarily moving (a PTY chunk, a relayout).
     reader_gen: u64,
     reader_pace: screen_reader::TreePace,
+    /// The tooltip a frame was already asked for, by its `since`.
+    tip_asked: Option<Instant>,
     /// Trailing tree build, when a stamp changed inside the 10 Hz window.
     reader_tree_at: Option<Instant>,
     /// Epoch for the announcer's millisecond clock.
@@ -4183,6 +4272,7 @@ impl App {
             settings: None,
             settings_query: String::new(),
             settings_focus: None,
+            settings_hover: None,
             settings_menu: None,
             composition_transparent: false,
             opacity_restart_noticed: false,
@@ -4247,6 +4337,7 @@ impl App {
             reader_seen_client: false,
             reader_gen: 0,
             reader_pace: screen_reader::TreePace::default(),
+            tip_asked: None,
             reader_tree_at: None,
             reader_origin: Instant::now(),
             reader_deadline: None,
@@ -4850,11 +4941,10 @@ impl App {
         self.request_redraw();
     }
 
-    /// Scroll the settings row region by a page (dir = +1 down, -1 up).
-    /// The theme tile, header, search and footer stay fixed.
+    /// Scroll the open settings page by a screenful (dir = +1 down, -1 up).
     fn scroll_settings_page(&mut self, dir: i32) {
         if let Some(r) = self.renderer.as_mut() {
-            let page = r.settings_page.max(r.settings_rowh);
+            let page = (r.settings_view_h - r.settings_rowh).max(r.settings_rowh);
             r.settings_scroll = (r.settings_scroll + dir * page).clamp(0, r.settings_scroll_max);
         }
         self.request_redraw();
@@ -5777,18 +5867,58 @@ impl App {
             pressed: None,
             wheel: 0.0,
             first: 0,
+            width: 0,
             under: None,
         });
+        self.measure_menu();
         self.request_redraw();
+    }
+
+    /// The width a menu of these rows needs.
+    fn menu_width_of(&mut self, rows: &[(PaletteRow, String)], quick: bool) -> i32 {
+        let shapes = menu::shapes(rows, quick);
+        let hints: Vec<String> = (rows.iter())
+            .map(|(row, _)| row_shortcut(&self.keymap, row))
+            .collect();
+        let needs: Vec<_> = (rows.iter().zip(&hints).zip(shapes))
+            .map(|(((row, label), hint), shape)| render::MenuNeed {
+                label,
+                hint,
+                end: match row {
+                    PaletteRow::Sub(_) => render::MenuEnd::Arrow,
+                    PaletteRow::Theme(_) | PaletteRow::TabColor(Some(_)) => render::MenuEnd::Colors,
+                    _ => render::MenuEnd::Nothing,
+                },
+                quick: shape == menu::Shape::Quick,
+            })
+            .collect();
+        (self.renderer.as_mut()).map_or(0, |r| r.menu_width(&needs))
+    }
+
+    /// Make room for every row of the menu on top. Filtering does not narrow
+    /// it, and shells found while it is open may widen it.
+    fn measure_menu(&mut self) {
+        let Some(p) = self.palette.as_ref() else {
+            return;
+        };
+        if p.mode.menu_anchor().is_none() {
+            return;
+        }
+        let rows = self.rows_of(p, "");
+        let quick = matches!(p.mode, PaletteMode::ContextMenu { .. });
+        let width = self.menu_width_of(&rows, quick);
+        if let Some(p) = self.palette.as_mut() {
+            p.width = p.width.max(width);
+        }
     }
 
     /// Open the menu a row holds, beside that row. By key it opens on its
     /// first row (the current theme, among themes); under the pointer nothing
     /// is chosen yet.
     fn open_submenu(&mut self, kind: menu::Sub, by_key: bool) {
-        let Some(parent) = self.palette.as_ref() else {
+        if self.palette.is_none() {
             return;
-        };
+        }
         let current = self.active_theme();
         let rows = match kind {
             menu::Sub::Shells => {
@@ -5818,8 +5948,12 @@ impl App {
                 rows
             }
         };
-        let count = self.rows_of(parent, &parent.query).len();
-        let Some(layout) = self.geometry_of(parent, count) else {
+        let width = self.menu_width_of(&rows, false);
+        let Some(parent) = self.palette.as_ref() else {
+            return;
+        };
+        let shown = self.rows_of(parent, &parent.query);
+        let Some(layout) = self.geometry_of(parent, &shown) else {
             return;
         };
         let Some(&(_, row)) = layout.rows.iter().find(|(i, _)| *i == parent.sel) else {
@@ -5830,15 +5964,20 @@ impl App {
         };
         let size = w.inner_size();
         let (fw, fh) = (size.width as usize, size.height as usize);
-        let (_, _, mw, mh) = r.menu_layout(fw, fh, rows.len(), 0, (0.0, 0.0)).card;
+        let (_, _, mw, mh) = r
+            .menu_layout(fw, fh, &menu::shapes(&rows, false), 0, (0.0, 0.0), width)
+            .card;
         let frame = (fw as i32, fh as i32);
         let (x, y) = menu::beside(layout.card, row, (mw, mh), frame, lang::rtl());
         let at = render::menu_anchor_for((x as f64, y as f64), mw);
+        // on the theme in use, because the row it opens on is previewed
+        let now = match current {
+            Some(i) => Some(ThemePick::Named(i)),
+            None => theme::appearance_highlight(&self.config).map(ThemePick::Mode),
+        };
         let sel = if by_key {
             rows.iter()
-                .position(|(r, _)| {
-                    current.is_some_and(|i| *r == PaletteRow::Theme(ThemePick::Named(i)))
-                })
+                .position(|(r, _)| now.is_some_and(|now| *r == PaletteRow::Theme(now)))
                 .unwrap_or(0)
         } else {
             MENU_NO_SEL
@@ -5851,10 +5990,16 @@ impl App {
             pressed: None,
             wheel: 0.0,
             first: 0,
+            width,
             under: self.palette.take().map(Box::new),
         });
         self.keep_menu_row_in_view();
         self.request_redraw();
+    }
+
+    pub(crate) fn menu_fit<'a>(&self, shapes: &'a [menu::Shape]) -> Option<menu::Fit<'a>> {
+        let (r, w) = self.renderer.as_ref().zip(self.window.as_ref())?;
+        Some(r.menu_fit(w.inner_size().height as usize, shapes))
     }
 
     /// Scroll a long menu so the selected row is on screen.
@@ -5862,10 +6007,11 @@ impl App {
         let Some(p) = self.palette.as_ref() else {
             return;
         };
-        let count = self.palette_rows(&p.query).len();
-        let shown = self.geometry_of(p, count).map_or(0, |l| l.rows.len());
-        if let Some(p) = self.palette.as_mut() {
-            p.first = menu::first_in_view(p.first, p.sel, shown, count);
+        let rows = self.palette_rows(&p.query);
+        let shapes = menu::shapes(&rows, p.quick());
+        let first = self.menu_fit(&shapes).map(|f| f.reveal(p.first, p.sel));
+        if let Some((p, first)) = self.palette.as_mut().zip(first) {
+            p.first = first;
         }
     }
 
@@ -5968,8 +6114,14 @@ impl App {
             {
                 // toward the reading end goes in, the other way comes back
                 let inward = (*k == NamedKey::ArrowLeft) == lang::rtl();
-                let (q, sel) = (p.query.clone(), p.sel);
-                if !inward {
+                let (q, sel, quick) = (p.query.clone(), p.sel, p.quick());
+                let shapes = menu::shapes(&self.palette_rows(&q), quick);
+                if let Some(next) = menu::along_quick(&shapes, sel, inward) {
+                    if let Some(p) = self.palette.as_mut() {
+                        p.sel = next;
+                    }
+                    self.request_redraw();
+                } else if !inward {
                     self.close_submenu();
                 } else if let Some((PaletteRow::Sub(kind), _)) =
                     self.palette_rows(&q).into_iter().nth(sel)
@@ -6016,7 +6168,12 @@ impl App {
                     .collect();
                 if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
-                    p.sel = menu_arrow_sel(p.sel, step, &selectable);
+                    let shapes = menu::shapes(&rows, p.quick());
+                    let (quick, from) = menu::quick_line(&shapes, p.sel, step);
+                    p.sel = menu_arrow_sel(from, step, &selectable);
+                    if p.sel < quick {
+                        p.sel = 0;
+                    }
                     self.keep_menu_row_in_view();
                 }
             }
@@ -6587,8 +6744,9 @@ impl App {
             GlobalSearch => self.open_global_search(),
             NewGroup => self.new_group(),
             NextGroup => self.step_group(false),
-            MoveTabBack => self.move_active_tab(true),
-            MoveTabForward => self.move_active_tab(false),
+            // the bar is mirrored, and the names say left and right
+            MoveTabBack => self.move_active_tab(!lang::rtl()),
+            MoveTabForward => self.move_active_tab(lang::rtl()),
             PrevGroup => self.step_group(true),
             CopyMode => self.toggle_copy_mode(),
             CopyClean => {
@@ -6727,20 +6885,28 @@ impl App {
                 self.save_config();
                 self.request_redraw();
             }
-            Key::Named(NamedKey::ArrowUp) => {
-                st.sel = keyroute::cycle(st.sel, -1, n);
-                st.flash = None;
-                self.request_redraw();
-            }
-            Key::Named(NamedKey::ArrowDown) => {
-                st.sel = keyroute::cycle(st.sel, 1, n);
-                st.flash = None;
-                self.request_redraw();
+            Key::Named(
+                key @ (NamedKey::ArrowUp
+                | NamedKey::ArrowDown
+                | NamedKey::PageUp
+                | NamedKey::PageDown
+                | NamedKey::Home
+                | NamedKey::End),
+            ) => {
+                let to = match key {
+                    NamedKey::ArrowUp => keyroute::cycle(st.sel, -1, n),
+                    NamedKey::ArrowDown => keyroute::cycle(st.sel, 1, n),
+                    NamedKey::PageUp => st.sel.saturating_sub(8),
+                    NamedKey::PageDown => (st.sel + 8).min(n - 1),
+                    NamedKey::Home => 0,
+                    _ => n - 1,
+                };
+                self.select_shortcut(to);
             }
             Key::Named(NamedKey::Enter) => {
                 st.capturing = true;
-                st.flash = None;
-                self.request_redraw();
+                let at = st.sel;
+                self.select_shortcut(at);
             }
             Key::Named(NamedKey::Delete) | Key::Named(NamedKey::Backspace) => {
                 let action = keybinds::Action::ALL[st.sel];
@@ -6749,6 +6915,38 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// Put the shortcuts editor on row `i`, in sight.
+    fn select_shortcut(&mut self, i: usize) {
+        if let Some(st) = self.shortcuts.as_mut() {
+            st.sel = i;
+            st.flash = None;
+        }
+        if let Some((r, w)) = self.renderer.as_mut().zip(self.window.as_ref()) {
+            let s = w.inner_size();
+            let n = keybinds::Action::ALL.len();
+            r.reveal_shortcut((s.width as usize, s.height as usize), n, i);
+        }
+        self.request_redraw();
+    }
+
+    /// Turn the wheel `rows` rows down over the shortcuts editor.
+    pub(crate) fn scroll_shortcuts(&mut self, rows: i32) {
+        if let Some((r, w)) = self.renderer.as_mut().zip(self.window.as_ref()) {
+            let s = w.inner_size();
+            let n = keybinds::Action::ALL.len();
+            r.scroll_shortcuts((s.width as usize, s.height as usize), n, rows);
+        }
+        self.request_redraw();
+    }
+
+    fn open_shortcuts(&mut self) {
+        self.shortcuts = Some(ShortcutsState::default());
+        if let Some(r) = self.renderer.as_mut() {
+            r.shortcuts_scroll = 0;
+        }
+        self.request_redraw();
     }
 
     /// Store a binding (pruned back out if it IS the default) and rebuild
@@ -6803,7 +7001,7 @@ impl App {
             self.request_redraw();
             return;
         }
-        if let Some(i) = lay.rows.iter().position(|&r| render::rect_hit(r, px, py)) {
+        if let Some(i) = lay.row_at(px, py) {
             if let Some(st) = self.shortcuts.as_mut() {
                 st.sel = i;
                 st.capturing = true;
@@ -7008,6 +7206,8 @@ impl App {
             || self.config.digit_shaping() != runtime.digit_shaping();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         let title_mode_changed = self.config.tab_title_mode() != runtime.tab_title_mode();
+        let (was, is) = (&self.config.side_panel, &runtime.side_panel);
+        self.side.reconfigured(was, is, Instant::now());
         self.config = runtime;
         // #24: a title-mode change renames every tab from its focused pane.
         if title_mode_changed {
@@ -7088,6 +7288,7 @@ impl App {
     fn close_settings(&mut self) {
         self.settings = None;
         self.settings_menu = None;
+        self.settings_hover = None;
         if let Some(r) = self.renderer.as_mut() {
             r.tip = None;
             r.settings_scroll = 0; // next open starts at the top
@@ -7108,7 +7309,7 @@ impl App {
         let all: Vec<String> = match kind {
             0 => r.map(|r| r.font_choices()).unwrap_or_default(),
             1 => {
-                let mut v = vec!["Auto".to_string()];
+                let mut v = vec![tr("تلقائي", "Auto").to_string()];
                 v.extend(r.map(|r| r.arabic_font_choices()).unwrap_or_default());
                 v
             }
@@ -7152,15 +7353,18 @@ impl App {
         }
     }
 
-    fn open_settings_menu(&mut self, kind: u8) {
-        let items = self.settings_menu_items(kind, "");
+    /// The choice in force among `items` of the list `kind`.
+    fn settings_menu_current(&self, kind: u8, items: &[String]) -> Option<usize> {
         let current = match kind {
-            0 => self.config.font_family.clone().unwrap_or_default(),
+            0 => self.config.font_family.clone().unwrap_or_else(|| {
+                let r = self.renderer.as_ref();
+                r.map(|r| r.family().to_string()).unwrap_or_default()
+            }),
             1 => self
                 .config
                 .arabic_font
                 .clone()
-                .unwrap_or_else(|| "Auto".into()),
+                .unwrap_or_else(|| tr("تلقائي", "Auto").into()),
             3 => self.cursor_color_label(),
             4 => self.startup_dir_label(),
             5 => language_choice_name(self.config.language.as_ref().map(|_| self.config.lang())),
@@ -7171,12 +7375,18 @@ impl App {
                 .map(|s| s.name.clone())
                 .unwrap_or_default(),
         };
-        let sel = items.iter().position(|n| *n == current).unwrap_or(0);
+        items.iter().position(|n| *n == current)
+    }
+
+    fn open_settings_menu(&mut self, kind: u8) {
+        let items = self.settings_menu_items(kind, "");
+        let sel = self.settings_menu_current(kind, &items).unwrap_or(0);
         self.settings_menu = Some((
             kind,
             String::new(),
             sel,
-            sel.saturating_sub(render::MENU_ROWS - 1),
+            sel.saturating_sub(render::MENU_ROWS / 2)
+                .min(items.len().saturating_sub(render::MENU_ROWS)),
         ));
         self.request_redraw();
     }
@@ -7188,7 +7398,11 @@ impl App {
         match kind {
             0 => self.remember(name.to_string(), |c, v| c.font_family = Some(v)),
             1 => self.remember(name.to_string(), |c, v| {
-                c.arabic_font = if v == "Auto" { None } else { Some(v) }
+                c.arabic_font = if v == tr("تلقائي", "Auto") {
+                    None
+                } else {
+                    Some(v)
+                }
             }),
             3 => {
                 if let Some((_, _, hex)) = config::CURSOR_COLOR_PRESETS
@@ -7239,35 +7453,27 @@ impl App {
         self.request_redraw();
     }
 
+    /// Where the open list is, for clicks and for the pointer over it.
+    pub(crate) fn settings_menu_box(&mut self, fw: usize, fh: usize) -> Option<MenuBox> {
+        let (kind, query, _, scroll) = self.settings_menu.clone()?;
+        let n = self.settings_menu_items(kind, &query).len();
+        let r = self.renderer.as_mut()?;
+        let lay = r.settings_layout(fw, fh, &self.settings_query);
+        let anchor = render::Renderer::settings_menu_anchor(&lay, kind);
+        Some(r.settings_menu_layout(fw, fh, anchor, n, scroll))
+    }
+
     fn settings_menu_click(&mut self, px: f64, py: f64, fw: usize, fh: usize) {
-        let Some((kind, query, _sel, scroll)) = self.settings_menu.clone() else {
+        let Some(ml) = self.settings_menu_box(fw, fh) else {
             return;
         };
-        let items = self.settings_menu_items(kind, &query);
-        let Some(ml) = self
-            .renderer
-            .as_ref()
-            .map(|r| r.settings_menu_layout(fw, fh, items.len(), scroll))
-        else {
-            return;
-        };
-        if render::rect_hit(ml.up, px, py) {
-            if let Some(m) = self.settings_menu.as_mut() {
-                m.3 = m.3.saturating_sub(1);
-            }
-            self.request_redraw();
-            return;
-        }
-        if render::rect_hit(ml.down, px, py) {
-            if let Some(m) = self.settings_menu.as_mut() {
-                m.3 = (m.3 + 1).min(items.len().saturating_sub(render::MENU_ROWS));
-            }
-            self.request_redraw();
-            return;
-        }
         if let Some(i) = ml.rows.iter().position(|&r| render::rect_hit(r, px, py)) {
-            if let Some(name) = items.get(ml.first + i).cloned() {
-                self.apply_menu_choice(&name);
+            let Some((kind, query, ..)) = self.settings_menu.clone() else {
+                return;
+            };
+            let items = self.settings_menu_items(kind, &query);
+            if let Some(name) = items.get(ml.first + i) {
+                self.apply_menu_choice(name);
             }
             return;
         }
@@ -7277,26 +7483,20 @@ impl App {
         }
     }
 
-    /// Text for the settings panel's filter, or for the open menu's.
+    /// Text for the settings' search, or for the open list's.
     pub(crate) fn settings_type(&mut self, text: &str) {
-        let typed = |query: &str| {
-            let all = query.chars().chain(text.chars());
-            all.filter(|c| !c.is_control()).take(64).collect()
+        let Some((_, query, sel, scroll)) = self.settings_menu.as_mut() else {
+            let query = format!("{}{text}", self.settings_query);
+            self.search_settings(query);
+            return;
         };
-        if let Some((_, query, sel, scroll)) = self.settings_menu.as_mut() {
-            *query = typed(query);
-            (*sel, *scroll) = (0, 0);
-        } else {
-            self.settings_query = typed(&self.settings_query);
-            self.settings_focus = None;
-            if let Some(r) = self.renderer.as_mut() {
-                r.settings_scroll = 0; // a new query starts at the top
-            }
-        }
+        let all = query.chars().chain(text.chars());
+        *query = all.filter(|c| !c.is_control()).take(64).collect();
+        (*sel, *scroll) = (0, 0);
         self.request_redraw();
     }
 
-    fn settings_menu_input(&mut self, event: &KeyEvent, fw: usize, fh: usize) {
+    fn settings_menu_input(&mut self, event: &KeyEvent) {
         let Some((kind, query, sel, scroll)) = self.settings_menu.clone() else {
             return;
         };
@@ -7333,7 +7533,6 @@ impl App {
                     m.2 = sel;
                     m.3 = scroll.min(n.saturating_sub(render::MENU_ROWS));
                 }
-                let _ = fh;
                 self.request_redraw();
             }
             Key::Named(NamedKey::Backspace) => {
@@ -7347,11 +7546,172 @@ impl App {
             Key::Character(c) => self.settings_type(c),
             _ => {}
         }
-        let _ = fw;
     }
 
-    /// A click at (px, py) while the settings panel is open: apply the
-    /// control it hit, or close if the click was outside the card.
+    /// What a row of the settings shows now.
+    fn setting_value(&self, row: Row) -> Value {
+        let c = &self.config;
+        let text = |v: String| Value::Text(v);
+        let pick = |i: usize| Value::Pick(Some(i));
+        fn place<T: PartialEq>(all: &[T], one: T) -> Value {
+            Value::Pick(all.iter().position(|v| *v == one))
+        }
+        match row {
+            Row::SystemTheme => Value::Pick(
+                theme::appearance_highlight(c)
+                    .and_then(|on| theme::APPEARANCE_SEGMENTS.iter().position(|v| *v == on)),
+            ),
+            Row::Theme => Value::Pick(self.active_theme()),
+            Row::Opacity => text(format!("{}%", (c.opacity_level() * 100.0).round() as i32)),
+            Row::Padding => text(c.padding_px().to_string()),
+            // the family in use, not the one asked for
+            Row::Font => text(
+                self.renderer
+                    .as_ref()
+                    .map(|r| r.family().to_string())
+                    .unwrap_or_default(),
+            ),
+            Row::FontSize => {
+                let size = c.font_size.unwrap_or(render::DEFAULT_FONT_SIZE);
+                text((size as i32).to_string())
+            }
+            Row::ArabicFont => text(
+                self.renderer
+                    .as_ref()
+                    .and_then(|r| r.arabic_family().map(str::to_string))
+                    .unwrap_or_else(|| tr("تلقائي", "Auto").to_string()),
+            ),
+            Row::LineHeight => text(format!("{}%", (c.line_height() * 100.0).round() as u32)),
+            Row::BoldWeight => text(c.bold_weight().to_string()),
+            Row::BoldBright => Value::On(c.bold_as_bright_on()),
+            Row::Contrast => text(format!("{:.1}:1", c.min_contrast())),
+            Row::Ligatures => Value::On(c.ligatures.unwrap_or(true)),
+            Row::Digits => pick(c.digit_shaping() as usize),
+            Row::Cursor => place(&config::CursorStyle::ALL, c.cursor()),
+            Row::CursorColor => text(self.cursor_color_label()),
+            Row::CursorThickness => text(format!("{}%", c.cursor_thickness_pct())),
+            Row::CursorBlink => Value::On(c.cursor_blink_on()),
+            Row::CursorTrail => Value::On(c.cursor_trail_on()),
+            Row::CursorUnfocused => pick(usize::from(c.unfocused_cursor_hollow())),
+            Row::NewTab => pick(usize::from(c.new_tab_after_current())),
+            Row::TabTitle => pick(c.tab_title_mode() as usize),
+            Row::HideBar => Value::On(c.hide_single_tab_on()),
+            Row::DimPanes => text(c.inactive_dim_alpha().to_string()),
+            Row::PaneBorder => text(c.pane_border_px().to_string()),
+            Row::FocusMouse => Value::On(c.focus_follows_mouse_on()),
+            Row::CopySelect => Value::On(c.copy_on_select_on()),
+            Row::CopyTrim => Value::On(c.copy_trim_trailing_on()),
+            Row::MiddlePaste => Value::On(c.middle_click_paste_on()),
+            Row::PasteWarn => text(c.paste_warn_chars().to_string()),
+            Row::WheelSpeed => text(format!(
+                "{}%",
+                (c.wheel_multiplier() * 100.0).round() as i32
+            )),
+            Row::AltScroll => Value::On(c.alt_screen_scroll_on()),
+            Row::Scrollback => text(c.scrollback_lines().to_string()),
+            Row::HideMouse => Value::On(c.hide_mouse_on_typing_on()),
+            Row::OnClose => place(&keep::OnClose::ALL, c.on_close()),
+            Row::ConfirmClose => Value::On(c.confirm_close_on()),
+            Row::Bell => place(&render::BELL_SEGMENTS, c.bell_mode()),
+            Row::Notify => Value::On(c.notifications_on()),
+            Row::Shell => {
+                text(shells::label_for(&self.shell_profiles, &c.shell_program()).to_string())
+            }
+            Row::StartDir => text(self.startup_dir_label()),
+            Row::StartMode => place(&config::StartupMode::ALL, c.startup_mode()),
+            Row::StartCols => text(c.startup_cols.unwrap_or(110).to_string()),
+            Row::StartRows => text(c.startup_rows.unwrap_or(32).to_string()),
+            Row::Topmost => Value::On(c.always_on_top_on()),
+            Row::Fast => Value::On(c.fast_screen()),
+        }
+    }
+
+    /// Press part `part` of a row: a segment or a tile picks it, a stepper
+    /// goes down (0) or up (1), a switch turns, a choice opens its list.
+    fn change_setting(&mut self, row: Row, part: usize) {
+        let dir = if part == 0 { -1 } else { 1 };
+        match row {
+            Row::SystemTheme => self.set_appearance(theme::APPEARANCE_SEGMENTS[part]),
+            Row::Theme => self.apply_theme(part),
+            Row::Opacity => self.change_opacity(dir),
+            Row::Padding => self.change_padding(dir),
+            Row::Font => self.open_settings_menu(0),
+            Row::FontSize => self.change_font_size(dir),
+            Row::ArabicFont => self.open_settings_menu(1),
+            Row::LineHeight => self.change_line_height(dir),
+            Row::BoldWeight => self.change_bold_weight(dir),
+            Row::BoldBright => self.toggle_bold_as_bright(),
+            Row::Contrast => self.change_min_contrast(dir),
+            Row::Ligatures => self.toggle_ligatures(),
+            Row::Digits => self.set_digit_shaping(part),
+            Row::Cursor => self.set_cursor_style(config::CursorStyle::ALL[part]),
+            Row::CursorColor => self.open_settings_menu(3),
+            Row::CursorThickness => self.change_cursor_thickness(dir),
+            Row::CursorBlink => self.toggle_blink(),
+            Row::CursorTrail => {
+                let on = !self.config.cursor_trail_on();
+                self.remember(on, |c, v| c.cursor_trail = Some(v));
+                if let Some(r) = self.renderer.as_mut() {
+                    r.cursor_trail = on;
+                }
+            }
+            Row::CursorUnfocused => self.set_unfocused_cursor(part == 1),
+            Row::NewTab => self.set_new_tab_position(part == 1),
+            Row::TabTitle => self.set_tab_title_mode(part),
+            Row::HideBar => self.toggle_hide_bar(),
+            Row::DimPanes => self.change_inactive_dim(dir),
+            Row::PaneBorder => self.change_pane_border(dir),
+            Row::FocusMouse => self.toggle_focus_follows_mouse(),
+            Row::CopySelect => self.toggle_copy_on_select(),
+            Row::CopyTrim => self.toggle_copy_trim_trailing(),
+            Row::MiddlePaste => self.toggle_middle_click_paste(),
+            Row::PasteWarn => self.change_paste_warn(dir),
+            Row::WheelSpeed => self.change_wheel_speed(dir),
+            Row::AltScroll => self.toggle_alt_screen_scroll(),
+            Row::Scrollback => self.change_scrollback(dir),
+            Row::HideMouse => self.toggle_hide_mouse_on_typing(),
+            Row::OnClose => self.set_on_close(keep::OnClose::ALL[part]),
+            Row::ConfirmClose => self.toggle_confirm_close(),
+            Row::Bell => self.set_bell(render::BELL_SEGMENTS[part]),
+            Row::Notify => self.toggle_notifications(),
+            Row::Shell => self.open_settings_menu(2),
+            Row::StartDir => self.open_settings_menu(4),
+            Row::StartMode => self.set_startup_mode(config::StartupMode::ALL[part]),
+            Row::StartCols => self.change_startup_cols(dir),
+            Row::StartRows => self.change_startup_rows(dir),
+            Row::Topmost => self.toggle_always_on_top(),
+            Row::Fast => self.toggle_fast_screen(),
+        }
+        self.request_redraw();
+    }
+
+    /// Open `page` of the settings from its top. A search ends there.
+    fn open_settings_page(&mut self, page: usize) {
+        self.settings_query.clear();
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_page = page;
+            r.settings_scroll = 0;
+        }
+        self.request_redraw();
+    }
+
+    /// Press what is at `spot` of the settings card.
+    fn press_setting(&mut self, spot: Spot) {
+        match spot {
+            Spot::Outside | Spot::Close => self.close_settings(),
+            Spot::Card | Spot::Search => {}
+            Spot::Page(page) => self.open_settings_page(page),
+            Spot::Language => self.open_settings_menu(5),
+            Spot::Shortcuts => {
+                // the shortcuts editor takes the stage; the settings save first
+                self.close_settings();
+                self.open_shortcuts();
+            }
+            Spot::Part(row, part) => self.change_setting(row, part),
+        }
+    }
+
+    /// A click at (px, py) while the settings are open.
     fn settings_click(&mut self, px: f64, py: f64) {
         let Some((fw, fh)) = self.window.as_ref().map(|w| {
             let s = w.inner_size();
@@ -7370,195 +7730,14 @@ impl App {
         else {
             return;
         };
-        if !render::rect_hit(lay.card, px, py) {
-            self.close_settings();
-            return;
-        }
-        if render::rect_hit(lay.lang_btn, px, py) {
-            self.open_settings_menu(5);
-        } else if render::rect_hit(lay.more_btn, px, py) {
-            if let Some(r) = self.renderer.as_mut() {
-                r.settings_all = !r.settings_all;
-                r.settings_scroll = 0;
-            }
-            self.settings_focus = None;
-            self.request_redraw();
-        } else if render::rect_hit(lay.shortcuts_btn, px, py) {
-            // hand the stage to the shortcuts editor (settings saves first)
-            self.close_settings();
-            self.shortcuts = Some(ShortcutsState::default());
-            self.request_redraw();
-        } else if let Some(i) = lay
-            .theme_tiles
-            .iter()
-            .position(|&t| render::rect_hit(t, px, py))
-        {
-            self.apply_theme(i);
-        } else if render::rect_hit(lay.font_prev, px, py) {
-            self.open_settings_menu(0);
-        } else if render::rect_hit(lay.size_minus, px, py) {
-            self.change_font_size(-1);
-        } else if render::rect_hit(lay.size_plus, px, py) {
-            self.change_font_size(1);
-        } else if render::rect_hit(lay.arabic_prev, px, py) {
-            self.open_settings_menu(1);
-        } else if let Some(i) = lay
-            .cursor_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            self.set_cursor_style(config::CursorStyle::ALL[i]);
-        } else if render::rect_hit(lay.trail_toggle, px, py) {
-            let on = !self.config.cursor_trail_on();
-            self.remember(on, |c, v| c.cursor_trail = Some(v));
-            if let Some(r) = self.renderer.as_mut() {
-                r.cursor_trail = on;
-            }
-        } else if render::rect_hit(lay.blink_toggle, px, py) {
-            self.toggle_blink();
-        } else if render::rect_hit(lay.scroll_minus, px, py) {
-            self.change_scrollback(-1);
-        } else if render::rect_hit(lay.scroll_plus, px, py) {
-            self.change_scrollback(1);
-        } else if render::rect_hit(lay.copy_toggle, px, py) {
-            self.toggle_copy_on_select();
-        } else if render::rect_hit(lay.liga_toggle, px, py) {
-            self.toggle_ligatures();
-        } else if let Some(i) = lay
-            .bell_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            self.set_bell(render::BELL_SEGMENTS[i]);
-        } else if render::rect_hit(lay.notif_toggle, px, py) {
-            self.toggle_notifications();
-        } else if render::rect_hit(lay.pad_minus, px, py) {
-            self.change_padding(-1);
-        } else if render::rect_hit(lay.pad_plus, px, py) {
-            self.change_padding(1);
-        } else if render::rect_hit(lay.opacity_minus, px, py) {
-            self.change_opacity(-1);
-        } else if render::rect_hit(lay.opacity_plus, px, py) {
-            self.change_opacity(1);
-        } else if render::rect_hit(lay.shell_prev, px, py) {
-            self.open_settings_menu(2);
-        } else if render::rect_hit(lay.bar_toggle, px, py) {
-            self.toggle_hide_bar();
-        } else if render::rect_hit(lay.close_toggle, px, py) {
-            self.toggle_confirm_close();
-        } else if let Some(i) = lay
-            .on_close_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            self.set_on_close(keep::OnClose::ALL[i]);
-        } else if render::rect_hit(lay.wheel_speed_minus, px, py) {
-            self.change_wheel_speed(-1);
-        } else if render::rect_hit(lay.wheel_speed_plus, px, py) {
-            self.change_wheel_speed(1);
-        } else if render::rect_hit(lay.trim_toggle, px, py) {
-            self.toggle_copy_trim_trailing();
-        } else if render::rect_hit(lay.paste_minus, px, py) {
-            self.change_paste_warn(-1);
-        } else if render::rect_hit(lay.paste_plus, px, py) {
-            self.change_paste_warn(1);
-        } else if let Some(i) = lay
-            .newtab_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            // segment 0 = end, segment 1 = after the current tab
-            self.set_new_tab_position(i == 1);
-        } else if let Some(i) = lay
-            .startup_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            self.set_startup_mode(config::StartupMode::ALL[i]);
-        } else if render::rect_hit(lay.topmost_toggle, px, py) {
-            self.toggle_always_on_top();
-        } else if render::rect_hit(lay.dim_minus, px, py) {
-            self.change_inactive_dim(-1);
-        } else if render::rect_hit(lay.dim_plus, px, py) {
-            self.change_inactive_dim(1);
-        } else if render::rect_hit(lay.thick_minus, px, py) {
-            self.change_cursor_thickness(-1);
-        } else if render::rect_hit(lay.thick_plus, px, py) {
-            self.change_cursor_thickness(1);
-        } else if render::rect_hit(lay.cursor_color_btn, px, py) {
-            self.open_settings_menu(3);
-        } else if let Some(i) = lay
-            .unfocused_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            // segment 0 = none, segment 1 = hollow
-            self.set_unfocused_cursor(i == 1);
-        } else if render::rect_hit(lay.border_minus, px, py) {
-            self.change_pane_border(-1);
-        } else if render::rect_hit(lay.border_plus, px, py) {
-            self.change_pane_border(1);
-        } else if render::rect_hit(lay.startup_dir_btn, px, py) {
-            self.open_settings_menu(4);
-        } else if render::rect_hit(lay.mid_paste_toggle, px, py) {
-            self.toggle_middle_click_paste();
-        } else if render::rect_hit(lay.hide_mouse_toggle, px, py) {
-            self.toggle_hide_mouse_on_typing();
-        } else if render::rect_hit(lay.fast_toggle, px, py) {
-            self.toggle_fast_screen();
-        } else if render::rect_hit(lay.bold_bright_toggle, px, py) {
-            self.toggle_bold_as_bright();
-        } else if render::rect_hit(lay.contrast_minus, px, py) {
-            self.change_min_contrast(-1);
-        } else if render::rect_hit(lay.contrast_plus, px, py) {
-            self.change_min_contrast(1);
-        } else if render::rect_hit(lay.alt_scroll_toggle, px, py) {
-            self.toggle_alt_screen_scroll();
-        } else if render::rect_hit(lay.focus_mouse_toggle, px, py) {
-            self.toggle_focus_follows_mouse();
-        } else if render::rect_hit(lay.startup_cols_minus, px, py) {
-            self.change_startup_cols(-1);
-        } else if render::rect_hit(lay.startup_cols_plus, px, py) {
-            self.change_startup_cols(1);
-        } else if render::rect_hit(lay.startup_rows_minus, px, py) {
-            self.change_startup_rows(-1);
-        } else if render::rect_hit(lay.startup_rows_plus, px, py) {
-            self.change_startup_rows(1);
-        } else if let Some(i) = lay
-            .title_mode_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            self.set_tab_title_mode(i);
-        } else if render::rect_hit(lay.line_height_minus, px, py) {
-            self.change_line_height(-1);
-        } else if render::rect_hit(lay.line_height_plus, px, py) {
-            self.change_line_height(1);
-        } else if render::rect_hit(lay.bold_weight_minus, px, py) {
-            self.change_bold_weight(-1);
-        } else if render::rect_hit(lay.bold_weight_plus, px, py) {
-            self.change_bold_weight(1);
-        } else if let Some(i) = lay
-            .digit_shaping_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            self.set_digit_shaping(i);
-        } else if let Some(i) = lay
-            .appearance_btns
-            .iter()
-            .position(|&b| render::rect_hit(b, px, py))
-        {
-            self.set_appearance(theme::APPEARANCE_SEGMENTS[i]);
-        }
+        self.settings_focus = None; // the ring is the keyboard's
+        self.press_setting(lay.hit(px, py));
     }
 
-    /// Keyboard while the settings panel is open: Esc/Enter closes, arrows
-    /// nudge the font size (a convenience; the panel is click-first).
-    /// UI/UX 3j: full keyboard navigation. Tab/Shift+Tab and Up/Down move a
-    /// visible focus ring; Enter/Space activate the focused control through
-    /// the same click path; Left/Right step a focused stepper; typing feeds
-    /// the search field (3i). Esc only closes — every change is already live.
+    /// Keyboard while the settings are open. Tab goes through the rows of the
+    /// page and then the column of pages, up and down stay in one of the two,
+    /// left and right change the row, Enter and Space press it, and typing
+    /// searches. Esc only closes: every change is already live.
     fn settings_input(&mut self, event: &KeyEvent) {
         let Some((fw, fh)) = self.window.as_ref().map(|w| {
             let s = w.inner_size();
@@ -7567,136 +7746,170 @@ impl App {
             return;
         };
         if self.settings_menu.is_some() {
-            self.settings_menu_input(event, fw, fh);
+            self.settings_menu_input(event);
             return;
         }
-        let foc = self
-            .renderer
-            .as_mut()
-            .map(|r| r.settings_focusables(fw, fh, &self.settings_query))
-            .unwrap_or_default();
-        let n = foc.len();
-        let focused = self.settings_focus.and_then(|i| foc.get(i)).copied();
-        let click = |s: &mut Self, r: render::Rect| {
-            s.settings_click(r.0 as f64 + r.2 as f64 / 2.0, r.1 as f64 + r.3 as f64 / 2.0);
+        let Some((lay, page)) = self.renderer.as_mut().map(|r| {
+            (
+                r.settings_layout(fw, fh, &self.settings_query),
+                r.settings_page,
+            )
+        }) else {
+            return;
         };
-        match &event.logical_key {
-            Key::Named(NamedKey::Escape) => self.close_settings(),
-            Key::Named(NamedKey::PageDown) => self.scroll_settings_page(1),
-            Key::Named(NamedKey::PageUp) => self.scroll_settings_page(-1),
-            Key::Named(NamedKey::Home) => self.scroll_settings_to(0),
-            Key::Named(NamedKey::End) => self.scroll_settings_to(i32::MAX),
-            Key::Named(NamedKey::Tab)
-            | Key::Named(NamedKey::ArrowDown)
-            | Key::Named(NamedKey::ArrowUp) => {
-                if n > 0 {
-                    let step = if matches!(event.logical_key, Key::Named(NamedKey::ArrowUp))
-                        || (matches!(event.logical_key, Key::Named(NamedKey::Tab))
-                            && self.modifiers.shift_key())
-                    {
-                        -1
-                    } else {
-                        1
-                    };
-                    let cur = self
-                        .settings_focus
-                        .unwrap_or(if step > 0 { n - 1 } else { 0 });
-                    self.settings_focus = Some(keyroute::cycle(cur, step, n));
-                }
-                self.request_redraw();
+        let Key::Named(key) = &event.logical_key else {
+            if let Key::Character(c) = &event.logical_key {
+                self.settings_type(c);
             }
-            Key::Named(NamedKey::Enter) => {
-                if let Some(r) = focused {
-                    click(self, r);
-                }
-                self.request_redraw();
-            }
-            Key::Named(NamedKey::Space) => {
-                if let Some(r) = focused {
-                    click(self, r);
+            return;
+        };
+        let focus = self.settings_focus;
+        match key {
+            NamedKey::Escape => self.close_settings(),
+            NamedKey::PageDown => self.scroll_settings_page(1),
+            NamedKey::PageUp => self.scroll_settings_page(-1),
+            NamedKey::Home => self.scroll_settings_to(0),
+            NamedKey::End => self.scroll_settings_to(i32::MAX),
+            NamedKey::Tab | NamedKey::ArrowDown | NamedKey::ArrowUp => {
+                let tab = *key == NamedKey::Tab;
+                let back = *key == NamedKey::ArrowUp || (tab && self.modifiers.shift_key());
+                let stops = if tab {
+                    lay.stops(page)
                 } else {
-                    self.settings_query.push(' ');
+                    render::settings::arrow_stops(&lay, focus)
+                };
+                // up and down walk the themes before they leave them
+                let step = if back { TileStep::Up } else { TileStep::Down };
+                let next = match self.tile_focus(&lay, step).filter(|_| !tab) {
+                    None => render::settings::next_stop(&stops, focus, back)
+                        .map(|spot| self.entered(spot)),
+                    tile => tile,
+                };
+                self.settings_focus = next;
+                match next {
+                    Some(Spot::Part(row, part)) => {
+                        let query = &self.settings_query;
+                        if let Some(r) = self.renderer.as_mut() {
+                            if row.control() == Control::Tiles {
+                                r.settings_reveal_part((fw, fh), query, row, part);
+                            } else {
+                                r.settings_reveal(fw, fh, query, row);
+                            }
+                        }
+                    }
+                    // walking the column shows each page
+                    Some(Spot::Page(to)) if !tab => self.open_settings_page(to),
+                    _ => {}
+                }
+                self.request_redraw();
+            }
+            NamedKey::ArrowLeft | NamedKey::ArrowRight => {
+                let right = *key == NamedKey::ArrowRight;
+                let onward = right != lang::rtl();
+                match focus {
+                    Some(Spot::Part(row, _)) if row.control() == Control::Tiles => {
+                        let step = if onward {
+                            TileStep::Onward
+                        } else {
+                            TileStep::Back
+                        };
+                        if let Some(Spot::Part(_, part)) = self.tile_focus(&lay, step) {
+                            self.settings_focus = Some(Spot::Part(row, part));
+                            if let Some(r) = self.renderer.as_mut() {
+                                let query = &self.settings_query;
+                                r.settings_reveal_part((fw, fh), query, row, part);
+                            }
+                        }
+                    }
+                    Some(Spot::Part(row, _)) => {
+                        let value = self.setting_value(row);
+                        let parts = lay.line(row).map_or(0, |l| l.parts.len());
+                        if let Some(part) =
+                            render::settings::arrow_part(row, &value, parts, right, onward)
+                        {
+                            self.change_setting(row, part);
+                            if let Some(r) = self.renderer.as_mut() {
+                                let query = &self.settings_query;
+                                r.settings_reveal_part((fw, fh), query, row, part);
+                            }
+                        }
+                    }
+                    Some(Spot::Page(_)) if onward => {
+                        let first = lay.lines.first().map(|l| Spot::Part(l.row, 0));
+                        self.settings_focus = first.map(|spot| self.entered(spot));
+                    }
+                    _ => {}
+                }
+                self.request_redraw();
+            }
+            NamedKey::Enter | NamedKey::Space => match focus {
+                // the theme the ring is on
+                Some(Spot::Part(row, part)) if row.control() == Control::Tiles => {
+                    self.change_setting(row, part);
+                }
+                Some(Spot::Part(row, _)) => {
+                    let value = self.setting_value(row);
+                    let parts = lay.line(row).map_or(0, |l| l.parts.len());
+                    if let Some(part) = render::settings::enter_part(row, &value, parts) {
+                        self.change_setting(row, part);
+                    }
+                }
+                Some(Spot::Page(_)) => {
+                    let first = lay.lines.first().map(|l| Spot::Part(l.row, 0));
+                    self.settings_focus = first.map(|spot| self.entered(spot));
                     self.request_redraw();
                 }
-            }
-            Key::Named(NamedKey::ArrowRight) | Key::Named(NamedKey::ArrowLeft) => {
-                if let Some(r) = focused {
-                    let right = matches!(event.logical_key, Key::Named(NamedKey::ArrowRight));
-                    let target = self
-                        .renderer
-                        .as_mut()
-                        .map(|rend| {
-                            let l = rend.settings_layout(fw, fh, &self.settings_query);
-                            let minus = [
-                                l.font_prev,
-                                l.size_minus,
-                                l.arabic_prev,
-                                l.scroll_minus,
-                                l.pad_minus,
-                                l.opacity_minus,
-                                l.shell_prev,
-                                l.wheel_speed_minus,
-                                l.paste_minus,
-                                l.dim_minus,
-                                l.thick_minus,
-                                l.border_minus,
-                                l.contrast_minus,
-                                l.startup_cols_minus,
-                                l.startup_rows_minus,
-                                l.line_height_minus,
-                                l.bold_weight_minus,
-                            ];
-                            let plus = [
-                                l.font_next,
-                                l.size_plus,
-                                l.arabic_next,
-                                l.scroll_plus,
-                                l.pad_plus,
-                                l.opacity_plus,
-                                l.shell_next,
-                                l.wheel_speed_plus,
-                                l.paste_plus,
-                                l.dim_plus,
-                                l.thick_plus,
-                                l.border_plus,
-                                l.contrast_plus,
-                                l.startup_cols_plus,
-                                l.startup_rows_plus,
-                                l.line_height_plus,
-                                l.bold_weight_plus,
-                            ];
-                            if let Some(i) = minus.iter().position(|&m| m == r) {
-                                if right {
-                                    plus[i]
-                                } else {
-                                    r
-                                }
-                            } else if let Some(i) = plus.iter().position(|&p| p == r) {
-                                if right {
-                                    r
-                                } else {
-                                    minus[i]
-                                }
-                            } else {
-                                r
-                            }
-                        })
-                        .unwrap_or(r);
-                    click(self, target);
+                Some(spot) => self.press_setting(spot),
+                None if *key == NamedKey::Space => {
+                    let query = format!("{} ", self.settings_query);
+                    self.search_settings(query);
                 }
-                self.request_redraw();
+                None => {}
+            },
+            NamedKey::Backspace => {
+                let mut query = self.settings_query.clone();
+                query.pop();
+                self.search_settings(query);
             }
-            Key::Named(NamedKey::Backspace) => {
-                self.settings_query.pop();
-                self.settings_focus = None;
-                if let Some(r) = self.renderer.as_mut() {
-                    r.settings_scroll = 0; // a new query starts at the top
-                }
-                self.request_redraw();
-            }
-            Key::Character(c) => self.settings_type(c),
             _ => {}
         }
+    }
+
+    /// The theme an arrow goes to from the one the keyboard is on. `None` off
+    /// the themes and at their ends.
+    fn tile_focus(&self, lay: &render::settings::Layout, step: TileStep) -> Option<Spot> {
+        let Some(Spot::Part(row, at)) = self.settings_focus else {
+            return None;
+        };
+        if row.control() != Control::Tiles {
+            return None;
+        }
+        let to = render::settings::tile_from(lay.line(row)?, at, step)?;
+        Some(Spot::Part(row, to))
+    }
+
+    /// Where the keyboard lands on coming to `spot`: among the themes, on the
+    /// one in use.
+    fn entered(&self, spot: Spot) -> Spot {
+        match spot {
+            Spot::Part(row, _) if row.control() == Control::Tiles => {
+                match self.setting_value(row) {
+                    Value::Pick(Some(i)) => Spot::Part(row, i),
+                    _ => spot,
+                }
+            }
+            _ => spot,
+        }
+    }
+
+    /// Look for `query` among the names of every setting, from the top.
+    fn search_settings(&mut self, query: String) {
+        self.settings_query = query.chars().filter(|c| !c.is_control()).take(64).collect();
+        self.settings_focus = None;
+        if let Some(r) = self.renderer.as_mut() {
+            r.settings_scroll = 0;
+        }
+        self.request_redraw();
     }
 
     /// Cockpit row under the pointer (needs renderer + tab count).
@@ -7757,6 +7970,7 @@ impl App {
                     } else {
                         t.label()
                     },
+                    icon: t.icon(),
                     status,
                     busy: t.busy(i == self.active),
                     // in this list of all agents the active one counts too
@@ -7794,8 +8008,8 @@ impl App {
         let width = self.side_width();
         let (r, w) = (self.renderer.as_ref()?, self.window.as_ref()?);
         let section = self.side_section();
-        let h = w.inner_size().height as i32;
-        (width > 0).then(|| (r.side_geo(width, h, section, self.elevated), section))
+        let size = (w.inner_size().width as i32, w.inner_size().height as i32);
+        (width > 0).then(|| (r.side_geo(width, size, section, self.elevated), section))
     }
 
     fn side_count(&self) -> usize {
@@ -7943,7 +8157,9 @@ impl App {
                 match row.kind {
                     side::Kind::Folder { open } => (i, name, row.depth, Some(open)),
                     side::Kind::Change(letter) => (i, format!("{name}, {letter}"), 0, None),
-                    side::Kind::File | side::Kind::Note => (i, name, row.depth, None),
+                    side::Kind::File | side::Kind::Note | side::Kind::Trust => {
+                        (i, name, row.depth, None)
+                    }
                 }
             })
             .collect();
@@ -7967,6 +8183,8 @@ impl App {
         let Some(scale) = self.renderer.as_ref().map(|r| r.scale()) else {
             return;
         };
+        let win_w = self.window.as_ref().map_or(0, |w| w.inner_size().width);
+        let x = if lang::rtl() { f64::from(win_w) - x } else { x };
         let mut panel = self.config.side_panel.clone();
         panel.drag_to(x, scale);
         if panel != self.config.side_panel {
@@ -7996,6 +8214,13 @@ impl App {
                 match row.kind {
                     side::Kind::Folder { .. } => self.side.toggle(&row.path, Instant::now()),
                     side::Kind::File | side::Kind::Change(_) => self.edit_local_file(&row.path),
+                    side::Kind::Trust => {
+                        let mut panel = self.config.side_panel.clone();
+                        panel.trust(&row.path);
+                        self.remember(panel, |c, v| c.side_panel = v);
+                        self.side.now(Instant::now());
+                        self.save_side();
+                    }
                     side::Kind::Note => {}
                 }
             }
@@ -8013,7 +8238,7 @@ impl App {
         }
         let row = self.side.rows.get(i);
         if let Some(path) = row
-            .filter(|row| row.kind != side::Kind::Note)
+            .filter(|row| !matches!(row.kind, side::Kind::Note | side::Kind::Trust))
             .map(|row| row.path.clone())
         {
             self.drop_file(&path);
@@ -8065,7 +8290,8 @@ impl App {
         }
         let roots = self.session().map(|s| s.cwds()).unwrap_or_default();
         let proxy = self.proxy.clone();
-        self.side.ask(section, roots, || {
+        let panel = self.config.side_panel.clone();
+        self.side.ask(section, roots, panel, || {
             side::start(move |reply| proxy.send_event(UserEvent::Side(reply)).is_ok())
         });
         None
@@ -9689,39 +9915,44 @@ impl App {
         }
         let (r, w) = (self.renderer.as_ref()?, self.window.as_ref()?);
         let px = w.inner_size();
-        let bar = r.tab_bar_h().round() as i32;
         // the padding setting insets the whole content area evenly
         let pad = self.padding_physical();
-        let side = self.side_width();
-        Some((
-            side + pad,
-            bar + pad,
-            (px.width as i32 - side - pad * 2).max(1),
-            (px.height as i32 - bar - pad * 2).max(1),
-        ))
+        let (x, y, w, h) = r.sheet_rect(px.width as i32, px.height as i32, self.side_width());
+        Some((x + pad, y + pad, (w - pad * 2).max(1), (h - pad * 2).max(1)))
     }
 
-    /// The seams: wide enough for the scrollbar when one is shown, and for a
-    /// frame that stands clear of the text. A hidden bar, or no padding to
-    /// sit in, keeps the one-pixel seam so the grid (and the ConPTY column
-    /// count) does not move.
+    /// The seams: a line with the same room on each side of it, enough for
+    /// the scrollbar and for text to stand clear of the line. No padding
+    /// means the user wants every column, so the seam is one pixel.
     pub(crate) fn split_gaps(&self) -> layout::Gaps {
-        let room = self.scrollbar_gutter();
-        if room <= 1 {
-            layout::Gaps::HAIRLINE
-        } else {
-            layout::Gaps {
-                beside: room,
-                stacked: room,
-            }
+        let room = self.seam_room();
+        if room <= 0 {
+            return layout::Gaps::HAIRLINE;
+        }
+        let gap = room * 2 + self.config.pane_border_px() as i32;
+        layout::Gaps {
+            beside: gap,
+            stacked: gap,
         }
     }
 
-    /// How far outside its grid a split pane's frame is drawn: to the middle
-    /// of the seam, so two neighbours' lines meet there.
-    fn frame_room(&self) -> i32 {
-        let gaps = self.split_gaps();
-        gaps.beside.min(gaps.stacked) / 2
+    /// The room between a pane and the line beside it.
+    fn seam_room(&self) -> i32 {
+        let scale = self.window.as_ref().map_or(1.0, |w| w.scale_factor());
+        let least = (8.0 * scale).round() as i32;
+        self.scrollbar_gutter()
+            .max(least.min(self.padding_physical()))
+    }
+
+    /// The line of each seam: in its middle, on to the window's edge or to
+    /// the line it meets.
+    fn divider_lines(&self) -> Vec<render::Rect> {
+        let Some(content) = self.content_rect() else {
+            return Vec::new();
+        };
+        let (room, pad) = (self.seam_room(), self.padding_physical());
+        let line = |d: layout::Divider| divider_line(&d, content, room, pad);
+        self.dividers().into_iter().map(line).collect()
     }
 
     /// Configured thickness in physical pixels (`width` × the window scale).
@@ -10187,14 +10418,17 @@ impl App {
             .renderer
             .as_ref()
             .map_or_else(Vec::new, |r| r.tab_rects(width, &titles, pos_active));
-        d.target = crate::chrome::tab_drop_target(&spans, position.x);
+        d.target = crate::chrome::tab_drop_target(&spans, position.x, lang::rtl());
         // the caret sits at the leading edge of the target slot, or the row's
         // end when the target is past the last drawn tab
         let x = spans
             .iter()
             .find(|&&(i, ..)| i == d.target)
-            .map(|&(_, sx, _)| sx)
-            .or_else(|| spans.last().map(|&(_, sx, sw)| sx + sw));
+            .map(|&(_, sx, sw)| if lang::rtl() { sx + sw } else { sx })
+            .or_else(|| {
+                let &(_, sx, sw) = spans.last()?;
+                Some(if lang::rtl() { sx } else { sx + sw })
+            });
         self.tab_drag = Some(d);
         if let Some(r) = self.renderer.as_mut() {
             r.drag_tab_x = x;
@@ -10573,7 +10807,7 @@ impl App {
             self.settings_menu = None;
         }
         if dev_hook("BAYAN_SHORTCUTS").is_some() {
-            self.shortcuts = Some(ShortcutsState::default());
+            self.open_shortcuts();
         }
         // BAYAN_TYPE=<text>: feed text into the first pane's PTY — the
         // visual-verification hook (ligatures, shaping) with no keyboard
@@ -11080,6 +11314,10 @@ impl App {
                 h = screen_reader::stamp_mix(h, open.map_or(2, u64::from));
             }
         }
+        if let Some(card) = self.reader_card() {
+            h = screen_reader::stamp_str(h, &card.name);
+            h = screen_reader::stamp_str(h, &card.body);
+        }
         h
     }
 
@@ -11269,7 +11507,9 @@ impl App {
                     .to_string(),
             });
         }
-        let paste = self.pending_paste.as_ref()?;
+        let Some(paste) = self.pending_paste.as_ref() else {
+            return self.reader_card();
+        };
         let preview = card_preview(paste.kind, &paste.text);
         let shown = preview.first().map(String::as_str).unwrap_or("");
         Some(screen_reader::DialogItem {
@@ -11280,6 +11520,53 @@ impl App {
             },
             body: format!("{}\n{shown}", paste.reason),
         })
+    }
+
+    /// The settings, the shortcuts editor and the cockpit, as what the
+    /// keyboard is on in them. It is the dialog's name, which is what a
+    /// reader says again when it changes.
+    fn reader_card(&self) -> Option<screen_reader::DialogItem> {
+        let card = |on: String, card: &str| {
+            let on = on.trim().trim_end_matches(':').to_string();
+            let name = if on.is_empty() { card.to_string() } else { on };
+            Some(screen_reader::DialogItem {
+                name,
+                body: card.to_string(),
+            })
+        };
+        if let Some(st) = &self.shortcuts {
+            let title = tr("الاختصارات", "Shortcuts");
+            if let Some(flash) = &st.flash {
+                return card(flash.clone(), title);
+            }
+            if st.capturing {
+                let ask = tr("اضغط الاختصار الجديد…", "Press the new shortcut…");
+                return card(ask.to_string(), title);
+            }
+            let row = self.keymap.get(st.sel);
+            let row = row.map(|(a, c)| format!("{}: {}", a.label(), c.display()));
+            return card(row.unwrap_or_default(), title);
+        }
+        if self.settings.is_some() {
+            let title = keybinds::Action::Settings.label();
+            if let Some((kind, query, sel, _)) = &self.settings_menu {
+                let item = self.settings_menu_items(*kind, query).into_iter().nth(*sel);
+                return card(item.unwrap_or_default(), title);
+            }
+            if self.settings_focus.is_none() && !self.settings_query.is_empty() {
+                return card(self.settings_query.clone(), title);
+            }
+            let page = self.renderer.as_ref().map_or(0, |r| r.settings_page);
+            let spot = self.settings_focus.unwrap_or(Spot::Page(page));
+            let on = render::settings::spoken(spot, |row| self.setting_value(row));
+            return card(on, title);
+        }
+        if self.cockpit {
+            let entry = self.cockpit_entries().into_iter().nth(self.cockpit_sel)?;
+            let on = format!("{}: {}", entry.title, entry.status);
+            return card(on, keybinds::Action::Cockpit.label());
+        }
+        None
     }
 
     /// Pixel position -> (pane index, viewport row, col, cell side).
@@ -12297,15 +12584,17 @@ impl App {
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
         // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
         // and never past the monitor WORK area (taskbar included) either.
+        let listed = self.context_rows();
+        let width = self.menu_width_of(&listed, true);
         if let Some(w) = &self.window {
             let size = w.inner_size();
-            let rows = self.context_rows().len();
+            let rows = menu::shapes(&listed, true);
             // the size the menu is really drawn at: an estimate that came out
             // short pushed the pointer up to where the real menu no longer
             // fit below it, so it flipped to the top of the window
             if let Some(r) = &self.renderer {
                 let (fw, fh) = (size.width as usize, size.height as usize);
-                let (x, y, mw, mh) = r.menu_layout(fw, fh, rows, 0, at).card;
+                let (x, y, mw, mh) = r.menu_layout(fw, fh, &rows, 0, at, width).card;
                 let pos = w.outer_position().unwrap_or_default();
                 let work = monitor_work_areas(&live_monitor_rects());
                 let origin = clamp_menu_to_work(
@@ -12369,6 +12658,22 @@ impl App {
     fn open_shell_menu(&mut self) {
         let at = (self.cursor_pos.x, self.cursor_pos.y);
         self.open_palette_rows(PaletteMode::ShellMenu { at }, String::new(), Vec::new());
+    }
+
+    /// The bar's menu button: what belongs to the window rather than to one
+    /// pane, hanging from the button.
+    fn open_bar_menu(&mut self) {
+        let Some((r, w)) = self.renderer.as_ref().zip(self.window.as_ref()) else {
+            return;
+        };
+        let (x, y, bw, h) = r.settings_button_rect(w.inner_size().width as usize);
+        // the far edge of the card is the far edge of the button
+        let at = if lang::rtl() { x } else { x + bw };
+        let at = (f64::from(at), f64::from(y + h + 4));
+        self.open_palette_rows(PaletteMode::TabMenu { at }, String::new(), bar_menu_rows());
+        if let Some(p) = self.palette.as_mut() {
+            p.sel = MENU_NO_SEL;
+        }
     }
 
     /// Right-click on a tab: what is done with that tab. It comes on screen
@@ -13919,44 +14224,23 @@ impl App {
             r.side_open = side_geo.is_some();
         }
         let settings_open = self.settings.is_some();
-        let settings_theme = self.active_theme();
-        let settings_size = self.config.font_size.unwrap_or(render::DEFAULT_FONT_SIZE) as i32;
-        // the family ACTUALLY in use (post-fallback), not the config wish.
-        // Only the settings panel reads these, so skip the allocations every
-        // frame it is closed (the common case).
-        let (settings_family, settings_arabic) = if settings_open {
-            let family = self
-                .renderer
-                .as_ref()
-                .map(|r| r.family().to_string())
-                .unwrap_or_default();
-            // likewise the Arabic font actually in use, or Auto
-            let arabic = self
-                .renderer
-                .as_ref()
-                .and_then(|r| r.arabic_family().map(str::to_string))
-                .unwrap_or_else(|| tr("تلقائي", "Auto").to_string());
-            (family, arabic)
+        // read before the renderer is borrowed below
+        let settings_values: Vec<(Row, Value)> = if settings_open {
+            Row::all()
+                .map(|row| (row, self.setting_value(row)))
+                .collect()
         } else {
-            (String::new(), String::new())
-        };
-        // computed before the renderer is borrowed mutably below: these read
-        // self (config / frecency), which a whole-self method call cannot do
-        // while `renderer` holds &mut self.renderer.
-        let settings_cursor_color = if settings_open {
-            self.cursor_color_label()
-        } else {
-            String::new()
-        };
-        let settings_startup_dir = if settings_open {
-            self.startup_dir_label()
-        } else {
-            String::new()
+            Vec::new()
         };
         let settings_menu_items: Vec<String> = match &self.settings_menu {
             Some((k, q, _, _)) => self.settings_menu_items(*k, q),
             None => Vec::new(),
         };
+        self.measure_menu();
+        let settings_menu_current = self
+            .settings_menu
+            .as_ref()
+            .and_then(|(k, ..)| self.settings_menu_current(*k, &settings_menu_items));
         let cursor_style = self.config.cursor();
         let (cursor_on, _) = self.cursor_blink_state();
         self.blink_drawn_on = cursor_on;
@@ -13986,10 +14270,13 @@ impl App {
         let palette_view = |p: &Palette| {
             // every built-in row shows its live shortcut, so the menu and the
             // palette teach the keys (a rebinding shows up here too)
-            let rows: Vec<render::MenuRow> = self
-                .rows_of(p, &p.query)
+            let listed = self.rows_of(p, &p.query);
+            let shapes = menu::shapes(&listed, p.quick());
+            let rows: Vec<render::MenuRow> = listed
                 .into_iter()
-                .map(|(row, label)| render::MenuRow {
+                .zip(shapes)
+                .map(|((row, label), shape)| render::MenuRow {
+                    quick: shape == menu::Shape::Quick,
                     // in the theme menu the swatch is the picture
                     icon: menu::icon(&row, tab_color).filter(|_| {
                         !matches!(p.mode, PaletteMode::SubMenu { .. })
@@ -14024,6 +14311,7 @@ impl App {
                 rows,
                 sel,
                 first: p.first,
+                width: p.width,
                 anchor: p.mode.menu_anchor(),
                 tab: palette_tab(p.mode),
             }
@@ -14043,7 +14331,7 @@ impl App {
         let sb_content = self.content_rect();
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
-        let frame_room = self.frame_room();
+        let (divider_lines, room) = (self.divider_lines(), self.seam_room());
         // the bar shows the active group's tabs only
         let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
@@ -14061,6 +14349,7 @@ impl App {
                     busy: t.busy(i == self.active),
                     attention: t.wants_you(i == self.active),
                     active: i == self.active,
+                    icon: t.icon(),
                     progress: t.progress(),
                     // The colour picked in the tab's menu, then its profile's;
                     // `session_colors` colors any tab that has neither.
@@ -14117,11 +14406,19 @@ impl App {
                     px.height as i32,
                     &content_rects,
                 );
+                let (fw, fh) = (px.width as i32, px.height as i32);
+                let side = side_geo.as_ref().map_or(0, |(geo, _)| geo.panel.2);
+                let sheet = renderer.sheet_rect(fw, fh, side);
+                renderer.draw_frame(&mut verts, fw, fh, sheet);
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
+                renderer.light_room = if bordered { sb_pad.min(room) } else { sb_pad };
+                let focused = rects.get(tab.focused).filter(|_| bordered);
+                let focused =
+                    focused.map(|&(x, y, w, h)| (x - room, y - room, w + room * 2, h + room * 2));
+                renderer.draw_dividers(&mut verts, &divider_lines, focused);
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
                 term::set_claude_follow(auto_follow, claude_manual, self.config.bidi_mode());
-                let mut focused_claude = false;
                 let mut focused_copy = false;
                 for (pi, (pane, rect)) in tab.panes.iter_mut().zip(&rects).enumerate() {
                     if !rect_visible(rect) {
@@ -14156,7 +14453,6 @@ impl App {
                     // cursor reads as the selection's, not the shell's
                     let copy_mode = frame.vi_mode;
                     if focused {
-                        focused_claude = claude_pane;
                         focused_copy = copy_mode;
                     }
                     let history = frame.history;
@@ -14205,7 +14501,6 @@ impl App {
                         },
                         cursor_on: cursor_on || copy_mode,
                         bordered,
-                        frame_room: if bordered { frame_room } else { sb_pad },
                         claude: claude_pane,
                         claude_from: if alt || !auto_follow {
                             None
@@ -14315,7 +14610,6 @@ impl App {
                         }
                     })
                     .as_deref(),
-                    focused_claude,
                     elevate::title_badge(self.elevated),
                 );
                 if let Some((geo, section)) = &side_geo {
@@ -14330,74 +14624,32 @@ impl App {
                         self.cockpit_sel,
                     );
                 }
-                let menu_items = settings_menu_items;
-                let menu_view =
-                    self.settings_menu
-                        .as_ref()
-                        .map(|(k, q, s, sc)| render::SettingsMenuView {
-                            kind: *k,
-                            query: q,
-                            sel: *s,
-                            scroll: *sc,
-                            items: &menu_items,
-                        });
                 if settings_open {
+                    let menu = self
+                        .settings_menu
+                        .as_ref()
+                        .map(|(kind, query, sel, scroll)| render::settings::MenuView {
+                            kind: *kind,
+                            query,
+                            sel: *sel,
+                            current: settings_menu_current,
+                            scroll: *scroll,
+                            items: &settings_menu_items,
+                        });
+                    let value = |row: Row| {
+                        let found = settings_values.iter().find(|(r, _)| *r == row);
+                        found.map_or(Value::Pick(None), |(_, v)| v.clone())
+                    };
                     renderer.draw_settings(
                         &mut verts,
                         px.width as usize,
                         px.height as usize,
-                        &render::SettingsView {
-                            theme: settings_theme,
-                            appearance: theme::appearance_highlight(&self.config),
-                            font_family: &settings_family,
-                            font_size: settings_size,
-                            arabic_font: &settings_arabic,
-                            cursor: cursor_style,
-                            cursor_blink: self.config.cursor_blink_on(),
-                            cursor_trail: self.config.cursor_trail_on(),
-                            scrollback: self.config.scrollback_lines(),
-                            copy_on_select: self.config.copy_on_select_on(),
-                            ligatures: self.config.ligatures.unwrap_or(true),
-                            bell: self.config.bell_mode(),
-                            notifications: self.config.notifications_on(),
-                            padding: self.config.padding_px(),
-                            opacity_pct: (self.config.opacity_level() * 100.0).round() as i32,
-                            shell: &shells::label_for(
-                                &self.shell_profiles,
-                                &self.config.shell_program(),
-                            ),
-                            hide_single_tab: self.config.hide_single_tab_on(),
-                            confirm_close: self.config.confirm_close_on(),
-                            on_close: self.config.on_close(),
-                            wheel_speed_pct: (self.config.wheel_multiplier() * 100.0).round()
-                                as i32,
-                            copy_trim_trailing: self.config.copy_trim_trailing_on(),
-                            paste_warn_chars: self.config.paste_warn_chars(),
-                            new_tab_after_current: self.config.new_tab_after_current(),
-                            startup_mode: self.config.startup_mode(),
-                            always_on_top: self.config.always_on_top_on(),
-                            inactive_dim: self.config.inactive_dim_alpha(),
-                            cursor_thickness_pct: self.config.cursor_thickness_pct(),
-                            cursor_color_name: settings_cursor_color.clone(),
-                            unfocused_hollow: self.config.unfocused_cursor_hollow(),
-                            pane_border: self.config.pane_border_px(),
-                            startup_dir_name: settings_startup_dir.clone(),
-                            middle_click_paste: self.config.middle_click_paste_on(),
-                            hide_mouse_on_typing: self.config.hide_mouse_on_typing_on(),
-                            fast_screen: self.config.fast_screen(),
-                            bold_as_bright: self.config.bold_as_bright_on(),
-                            min_contrast: self.config.min_contrast(),
-                            alt_screen_scroll: self.config.alt_screen_scroll_on(),
-                            focus_follows_mouse: self.config.focus_follows_mouse_on(),
-                            startup_cols: self.config.startup_cols.unwrap_or(110),
-                            startup_rows: self.config.startup_rows.unwrap_or(32),
-                            title_mode: self.config.tab_title_mode() as usize,
-                            line_height_pct: (self.config.line_height() * 100.0).round() as u32,
-                            bold_weight: self.config.bold_weight(),
-                            digit_shaping: self.config.digit_shaping() as usize,
+                        &render::settings::View {
+                            value: &value,
                             query: &self.settings_query,
                             focus: self.settings_focus,
-                            menu: menu_view,
+                            hover: self.settings_hover,
+                            menu,
                         },
                     );
                 }
@@ -14511,6 +14763,7 @@ impl App {
                             view.sel,
                             view.first,
                             anchor,
+                            view.width,
                             &view.query,
                         );
                     } else {
@@ -14898,7 +15151,10 @@ impl ApplicationHandler<UserEvent> for App {
         // M24: no OS title bar. The tab strip IS the title bar, so the
         // window carries one row of chrome instead of two. We draw the
         // caption buttons and handle drag/resize ourselves below.
-        let mut attrs = Window::default_attributes().with_decorations(false);
+        let mut attrs = Window::default_attributes()
+            .with_decorations(false)
+            // narrower than this the bar has no room for a tab
+            .with_min_inner_size(LogicalSize::new(360.0, 120.0));
         // UI/UX 2a/2b: per-pixel transparency is a CREATION-time decision.
         // With a redirection bitmap the composition visual blends against
         // an opaque surface, and flipping WS_EX_NOREDIRECTIONBITMAP after
@@ -14972,6 +15228,28 @@ impl ApplicationHandler<UserEvent> for App {
             }
         };
         crate::prof::mark("window created");
+        // Windows places a new window without asking whether it fits: at 150%
+        // on a full HD screen its last rows were behind the taskbar.
+        if self.normal_geom.is_none() && !window.is_maximized() {
+            let size = window.inner_size();
+            let at = window.outer_position().unwrap_or_default();
+            let scale = window.scale_factor() as f32;
+            let placed = WindowGeom {
+                x: at.x,
+                y: at.y,
+                w: size.width,
+                h: size.height,
+                maximized: false,
+                scale,
+            };
+            let g = clamp_geometry(placed, &work, scale);
+            if (g.w, g.h) != (placed.w, placed.h) {
+                let _ = window.request_inner_size(winit::dpi::PhysicalSize::new(g.w, g.h));
+            }
+            if (g.x, g.y) != (placed.x, placed.y) {
+                window.set_outer_position(winit::dpi::PhysicalPosition::new(g.x, g.y));
+            }
+        }
         // Before the first show: a reader that connects later is answered
         // from the UI thread, and nothing is built until then.
         self.reader = Some(accesskit_winit::Adapter::with_event_loop_proxy(
@@ -15331,9 +15609,12 @@ impl ApplicationHandler<UserEvent> for App {
                 // The build cloned the config when it started. A theme
                 // signal during that build has a newer sample; paint it.
                 let mut r = *r;
-                // the panel opens on the short list, and a rebuild (a font
-                // change made in that panel) keeps what the user chose
-                r.settings_all = self.renderer.as_ref().is_some_and(|old| old.settings_all);
+                // a change made in the settings can rebuild the renderer
+                // under them: they stay on their page, where they were
+                if let Some(old) = self.renderer.as_ref() {
+                    r.settings_page = old.settings_page;
+                    r.settings_scroll = old.settings_scroll;
+                }
                 let colors = render::resolved_colors(&self.config);
                 r.set_colors(colors.bg, colors.fg, colors.palette);
                 // UI/UX 2a: a rebuilt renderer must keep the content alpha
@@ -15562,12 +15843,14 @@ impl ApplicationHandler<UserEvent> for App {
             (a, b) => a.or(b),
         };
         // Phase 3: a resting hover paints its tip when the delay runs out.
-        let tip_visible = self
+        let tip_due = self
             .renderer
             .as_ref()
             .and_then(|r| r.tip.as_ref())
-            .is_some_and(|t| tooltip::visible(t, now));
-        if tip_visible {
+            .filter(|t| tooltip::wants_frame(t, self.tip_asked, now))
+            .map(|t| t.since);
+        if tip_due.is_some() {
+            self.tip_asked = tip_due;
             self.request_redraw();
         }
         let tooltip = self
@@ -18104,10 +18387,8 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             label(keybinds::Action::Paste),
             keybinds::Action::Paste.label()
         );
-        assert_eq!(
-            label(keybinds::Action::Copy),
-            keybinds::Action::Copy.label()
-        );
+        // under its icon, where a long name has no room
+        assert_eq!(label(keybinds::Action::Copy), "نسخ");
         assert_eq!(
             label(keybinds::Action::SelectAll),
             keybinds::Action::SelectAll.label()
@@ -18603,6 +18884,66 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &[]), MENU_NO_SEL);
     }
 
+    /// The settings, the shortcuts and the cockpit were silent to a screen
+    /// reader. Moving in them changes what it is told, and so the stamp.
+    #[test]
+    fn a_reader_is_told_where_the_keyboard_is_on_a_card() {
+        let mut app = crate::scroll_app_tests::bare();
+        app.renderer = Some(render::Renderer::new(1.0, &app.config, 0.0));
+        lang::set(lang::Lang::En);
+        assert!(app.reader_dialog().is_none());
+        let quiet = app.reader_fp();
+        app.settings = Some(0);
+        let name = |app: &App| app.reader_dialog().expect("a card is open").name;
+        assert_eq!(name(&app), "Appearance");
+        app.settings_focus = Some(Spot::Part(Row::CursorBlink, 0));
+        let before = app.reader_fp();
+        assert_ne!(before, quiet);
+        let first = name(&app);
+        assert!(first.contains("off") || first.ends_with('✓'), "{first}");
+        app.config.cursor_blink = Some(!first.ends_with('✓'));
+        assert_ne!(name(&app), first, "the new value is said");
+        assert_ne!(app.reader_fp(), before);
+        app.settings_focus = Some(Spot::Part(Row::Theme, 0));
+        assert!(name(&app).starts_with("Theme"), "{}", name(&app));
+        app.settings = None;
+        app.shortcuts = Some(ShortcutsState {
+            sel: 0,
+            capturing: false,
+            flash: None,
+        });
+        let row = name(&app);
+        assert!(row.contains("Ctrl+"), "{row}");
+        lang::set(lang::Lang::Ar);
+    }
+
+    /// The lines of a split run to the window's edge and meet, and never
+    /// touch a pane: one beside two stacked ones.
+    #[test]
+    fn divider_lines_join_and_stay_off_the_panes() {
+        let (content, room, pad) = ((20, 60, 800, 600), 8, 14);
+        let gaps = layout::Gaps {
+            beside: 17,
+            stacked: 17,
+        };
+        let mut tree = layout::Node::single();
+        tree.split(0, Orientation::Row, 1);
+        tree.split(1, Orientation::Column, 2);
+        let lines: Vec<_> = (tree.dividers_spaced(content, gaps).iter())
+            .map(|d| divider_line(d, content, room, pad))
+            .collect();
+        let [(ax, ay, aw, ah), (bx, by, bw, bh)] = lines[..] else {
+            panic!("two lines: {lines:?}");
+        };
+        assert_eq!((aw, bh), (1, 1));
+        assert_eq!((ay, ay + ah), (46, 674), "from edge to edge");
+        assert_eq!((bx, bx + bw), (ax + aw, 834), "from the first line on");
+        assert!(by > ay && by < ay + ah);
+        for pane in tree.rects_spaced(content, 3, gaps) {
+            assert!(lines.iter().all(|&l| !scrollbar::intersects(l, pane)));
+        }
+    }
+
     /// Phase 4a: arrows step over dividers in both directions, from the
     /// no-selection state and from a row, wrapping across the ends.
     #[test]
@@ -18635,7 +18976,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             .filter(|(_, (r, _))| matches!(r, PaletteRow::Separator))
             .map(|(i, _)| i)
             .collect();
-        assert_eq!(seps.len(), 3, "four base groups, three dividers");
+        assert_eq!(seps.len(), 4, "five groups, four dividers");
         assert!(matches!(
             rows[0].0,
             PaletteRow::Builtin(keybinds::Action::Copy)
@@ -19314,10 +19655,7 @@ mod m38_tests {
             .into_iter()
             .map(|(_, l)| l)
             .collect();
-        assert_eq!(
-            &labels[..4],
-            ["Copy selection", "Copy clean", "Select All", "Paste"]
-        );
+        assert_eq!(&labels[..4], ["Copy", "Paste", "Search", "Select All"]);
         assert!(labels.iter().any(|l| l == "New tab with shell"));
         let rows = shell_menu_rows(&[], "cmd.exe");
         assert_eq!(rows[1].1, "Command Prompt · default");
@@ -19368,19 +19706,10 @@ mod m38_tests {
             rows.into_iter().map(|(_, l)| l).collect()
         };
         let one = labels(context_menu_rows(false, 1, false, false, true));
-        assert_eq!(
-            keybinds::Action::Copy.label(),
-            "نسخ التحديد",
-            "the menu and the keymap share one label"
-        );
-        assert_eq!(
-            one[0],
-            keybinds::Action::SelectAll.label(),
-            "select all first when nothing is selected"
-        );
-        assert_eq!(one[1], "لصق", "then paste");
+        assert_eq!(one[0], "لصق", "paste first when nothing is selected");
+        assert_eq!(one[2], keybinds::Action::SelectAll.label());
         assert!(
-            !one.iter().any(|l| l == keybinds::Action::Copy.label()),
+            !one.iter().any(|l| l == "نسخ"),
             "copy stays off the menu until something is selected"
         );
         assert!(
@@ -19394,12 +19723,14 @@ mod m38_tests {
         assert!(one.iter().any(|l| l == "الإعدادات"));
         let sel = labels(context_menu_rows(true, 1, false, false, true));
         assert_eq!(
-            &sel[..4],
+            &sel[..6],
             [
-                keybinds::Action::Copy.label(),
-                keybinds::Action::CopyClean.label(),
-                keybinds::Action::SelectAll.label(),
+                "نسخ",
                 keybinds::Action::Paste.label(),
+                keybinds::Action::Search.label(),
+                keybinds::Action::SelectAll.label(),
+                "",
+                keybinds::Action::CopyClean.label(),
             ]
         );
         let split = labels(context_menu_rows(false, 2, true, true, true));
@@ -19781,7 +20112,7 @@ mod scroll_app_tests {
     use super::*;
     use std::time::Duration;
 
-    fn bare() -> App {
+    pub(crate) fn bare() -> App {
         let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
         app.startup_pending = false;
         app.next_id = 1;
@@ -20206,7 +20537,6 @@ mod scroll_app_tests {
             cursor: config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -20655,7 +20985,6 @@ mod scroll_app_tests {
             cursor: config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,

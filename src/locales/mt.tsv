@@ -281,7 +281,6 @@ Search settings…	Fittex fis-settings…
 Silent	Sieket
 Sound	Ħoss
 Alert	Twissija
-Click to change · Esc closes	Ikklikkja biex tbiddel · Esc jagħlaq
 Search…	Fittex…
 Press the new shortcut…	Agħfas ix-shortcut il-ġdida…
 Enter change · Delete default · Esc close	Enter biddel · Delete predefinit · Esc agħlaq
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	L-iscript ma setax jitħaddem.
 Open Bayan here	Iftaħ Bayan hawn
 More commands…	Aktar kmandi…
 Open the session file	Iftaħ il-fajl tas-sessjoni
-More settings	Aktar settings
-Fewer settings	Inqas settings
 All tabs	It-tabs kollha
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Merħba f'Bayan. Klikk tal-lemin għall-menu · Ctrl+Shift+P għall-kmandi kollha · ⚙ għas-settings
 Waiting for you	Qed jistenniek
@@ -365,6 +362,8 @@ Files	Fajls
 Changes	Bidliet
 Not a Git repository	Mhux repożitorju Git
 Git was not found	Git ma nstabx
+Trust this folder and show its changes	Afda din il-folder u uri l-bidliet tagħha
+Could not read the changes	Il-bidliet ma setgħux jinqraw
 No changes	L-ebda bidla
 Blue	Blu
 Tab color	Kulur tat-tab

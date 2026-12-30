@@ -281,7 +281,6 @@ Search settings…	Shakisha igenamiterere…
 Silent	Bucece
 Sound	Ijwi
 Alert	Umuburo
-Click to change · Esc closes	Kanda uhindure · Esc irafunga
 Search…	Shakisha…
 Press the new shortcut…	Kanda inzira y'ubusamo nshya…
 Enter change · Delete default · Esc close	Enter hindura · Delete mburabuzi · Esc funga
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Inyandikoporogaramu ntiyakoze.
 Open Bayan here	Fungura Bayan hano
 More commands…	Andi mategeko…
 Open the session file	Fungura dosiye y'isomo
-More settings	Igenamiterere ryinshi
-Fewer settings	Igenamiterere rike
 All tabs	Udukirizo twose
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Murakaza neza kuri Bayan. Kanda iburyo ubone ibikubiyemo · Ctrl+Shift+P amategeko yose · ⚙ igenamiterere
 Waiting for you	Iragutegereje
@@ -365,6 +362,8 @@ Files	Amadosiye
 Changes	Impinduka
 Not a Git repository	Si ububiko bwa Git
 Git was not found	Git ntiyabonetse
+Trust this folder and show its changes	Izera ubu bubiko werekane impinduka zabwo
+Could not read the changes	Gusoma impinduka ntibyashobotse
 No changes	Nta mpinduka
 Blue	Ubururu
 Tab color	Ibara ry'agakirizo

@@ -281,7 +281,6 @@ Search settings…	Ieškoti nustatymų…
 Silent	Tyliai
 Sound	Garsas
 Alert	Įspėjimas
-Click to change · Esc closes	Spustelėkite, kad pakeistumėte · Esc uždaro
 Search…	Ieškoti…
 Press the new shortcut…	Paspauskite naują nuorodą…
 Enter change · Delete default · Esc close	Enter keisti · Delete numatytoji · Esc uždaryti
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Nepavyko įvykdyti scenarijaus
 Open Bayan here	Atverti Bayan čia
 More commands…	Daugiau komandų…
 Open the session file	Atverti seanso failą
-More settings	Daugiau nustatymų
-Fewer settings	Mažiau nustatymų
 All tabs	Visi skirtukai
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Sveiki atvykę į Bayan. Meniu dešiniuoju mygtuku · Ctrl+Shift+P visos komandos · ⚙ nustatymai
 Waiting for you	Laukia jūsų
@@ -365,6 +362,8 @@ Files	Failai
 Changes	Pakeitimai
 Not a Git repository	Tai ne „Git“ saugykla
 Git was not found	„Git“ nerasta
+Trust this folder and show its changes	Pasitikėti šiuo aplanku ir rodyti jo pakeitimus
+Could not read the changes	Nepavyko perskaityti pakeitimų
 No changes	Pakeitimų nėra
 Blue	Mėlyna
 Tab color	Skirtuko spalva

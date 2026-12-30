@@ -281,7 +281,6 @@ Search settings…	گەڕان لە ڕێکخستنەکان…
 Silent	بێدەنگ
 Sound	دەنگ
 Alert	ئاگاداری
-Click to change · Esc closes	بۆ گۆڕین کرتە بکە · Esc دایدەخات
 Search…	گەڕان…
 Press the new shortcut…	کورتبڕی نوێ دابگرە…
 Enter change · Delete default · Esc close	Enter گۆڕین · Delete بنەڕەت · Esc داخستن
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	سکریپت کار پێ نە�
 Open Bayan here	کردنەوەی Bayan لێرە
 More commands…	فەرمانی زیاتر…
 Open the session file	کردنەوەی پەڕگەی دانیشتن
-More settings	ڕێکخستنی زیاتر
-Fewer settings	ڕێکخستنی کەمتر
 All tabs	هەموو تابەکان
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	بەخێربێیت بۆ Bayan. کرتەی ڕاست بۆ پێڕست · Ctrl+Shift+P بۆ هەموو فەرمانەکان · ⚙ بۆ ڕێکخستنەکان
 Waiting for you	چاوەڕوانی تۆیە
@@ -365,6 +362,8 @@ Files	فایلەکان
 Changes	گۆڕانکارییەکان
 Not a Git repository	کۆگای Git نییە
 Git was not found	Git نەدۆزرایەوە
+Trust this folder and show its changes	متمانە بەم بوخچەیە بکە و گۆڕانکارییەکانی پیشان بدە
+Could not read the changes	نەتوانرا گۆڕانکارییەکان بخوێنرێنەوە
 No changes	هیچ گۆڕانکارییەک نییە
 Blue	شین
 Tab color	ڕەنگی تاب

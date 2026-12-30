@@ -281,7 +281,6 @@ Search settings…	Lorg sna roghainnean…
 Silent	Sàmhach
 Sound	Fuaim
 Alert	Rabhadh
-Click to change · Esc closes	Briog gus atharrachadh · Esc dùin
 Search…	Lorg…
 Press the new shortcut…	Brùth an ath-ghoirid ùr…
 Enter change · Delete default · Esc close	Enter atharraich · Delete bunaiteach · Esc dùin
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Cha b' urrainn dhuinn an sgrio
 Open Bayan here	Fosgail Bayan an-seo
 More commands…	Barrachd òrduighean…
 Open the session file	Fosgail faidhle an t-seisein
-More settings	Barrachd roghainnean
-Fewer settings	Nas lugha de roghainnean
 All tabs	Na tabaichean uile
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Fàilte gu Bayan. Briogadh deas airson a' chlàir-thaice · Ctrl+Shift+P airson nan òrduighean uile · ⚙ airson nan roghainnean
 Waiting for you	A' feitheamh riut
@@ -365,6 +362,8 @@ Files	Faidhlichean
 Changes	Atharraichean
 Not a Git repository	Chan e ionad-tasgaidh Git a th' ann
 Git was not found	Cha deach Git a lorg
+Trust this folder and show its changes	Cuir earbsa sa phasgan seo is seall na h-atharraichean
+Could not read the changes	Cha b' urrainnear na h-atharraichean a leughadh
 No changes	Gun atharraichean
 Blue	Gorm
 Tab color	Dath an taba

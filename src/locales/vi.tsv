@@ -281,7 +281,6 @@ Search settings…	Tìm cài đặt…
 Silent	Im lặng
 Sound	Âm thanh
 Alert	Cảnh báo
-Click to change · Esc closes	Bấm để đổi · Esc đóng
 Search…	Tìm…
 Press the new shortcut…	Nhấn phím tắt mới…
 Enter change · Delete default · Esc close	Enter đổi · Delete mặc định · Esc đóng
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Không chạy được tập l
 Open Bayan here	Mở Bayan tại đây
 More commands…	Thêm lệnh…
 Open the session file	Mở tệp phiên
-More settings	Thêm cài đặt
-Fewer settings	Bớt cài đặt
 All tabs	Tất cả thẻ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Chào mừng đến với Bayan. Bấm chuột phải để mở menu · Ctrl+Shift+P cho mọi lệnh · ⚙ cho cài đặt
 Waiting for you	Đang chờ bạn
@@ -365,6 +362,8 @@ Files	Tệp
 Changes	Thay đổi
 Not a Git repository	Không phải kho Git
 Git was not found	Không tìm thấy Git
+Trust this folder and show its changes	Tin cậy thư mục này và hiện các thay đổi
+Could not read the changes	Không đọc được các thay đổi
 No changes	Không có thay đổi
 Blue	Xanh dương
 Tab color	Màu thẻ

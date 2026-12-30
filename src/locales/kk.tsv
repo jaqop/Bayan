@@ -281,7 +281,6 @@ Search settings…	Баптаулардан іздеу…
 Silent	Үнсіз
 Sound	Дыбыс
 Alert	Ескерту
-Click to change · Esc closes	Өзгерту үшін басыңыз · Esc жабады
 Search…	Іздеу…
 Press the new shortcut…	Жаңа пернелер тіркесін басыңыз…
 Enter change · Delete default · Esc close	Enter өзгерту · Delete әдепкі · Esc жабу
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Скриптті іске қо
 Open Bayan here	Bayan осында ашу
 More commands…	Тағы командалар…
 Open the session file	Сеанс файлын ашу
-More settings	Көбірек баптау
-Fewer settings	Азырақ баптау
 All tabs	Барлық қойындылар
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan бағдарламасына қош келдіңіз. Мәзір үшін оң жақ түйме · Барлық командалар үшін Ctrl+Shift+P · Баптаулар үшін ⚙
 Waiting for you	Сізді күтіп тұр
@@ -365,6 +362,8 @@ Files	Файлдар
 Changes	Өзгерістер
 Not a Git repository	Git репозиторийі емес
 Git was not found	Git табылмады
+Trust this folder and show its changes	Бұл қалтаға сеніп, өзгерістерін көрсету
+Could not read the changes	Өзгерістерді оқу мүмкін болмады
 No changes	Өзгеріс жоқ
 Blue	Көк
 Tab color	Қойынды түсі

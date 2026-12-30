@@ -281,7 +281,6 @@ Search settings…	Sesha izilungiselelo…
 Silent	Thulile
 Sound	Umsindo
 Alert	Isexwayiso
-Click to change · Esc closes	Chofoza ukuze ushintshe · Esc iyavala
 Search…	Sesha…
 Press the new shortcut…	Cindezela isinqamuleli esisha…
 Enter change · Delete default · Esc close	Enter shintsha · Delete okumisiwe · Esc vala
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Iskripthi asiqalisekanga. Imin
 Open Bayan here	Vula i-Bayan lapha
 More commands…	Eminye imiyalo…
 Open the session file	Vula ifayela leseshini
-More settings	Izilungiselelo eziningi
-Fewer settings	Izilungiselelo ezimbalwa
 All tabs	Wonke amathebhu
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Siyakwamukela ku-Bayan. Chofoza kwesokudla ukuze uthole imenyu · Ctrl+Shift+P imiyalo yonke · ⚙ izilungiselelo
 Waiting for you	Ikulindele
@@ -365,6 +362,8 @@ Files	Amafayela
 Changes	Izinguquko
 Not a Git repository	Akusona isitoreji se-Git
 Git was not found	I-Git ayitholakalanga
+Trust this folder and show its changes	Thembela le folda bese ubonisa izinguquko zayo
+Could not read the changes	Izinguquko azikwazanga ukufundwa
 No changes	Azikho izinguquko
 Blue	Okwesibhakabhaka
 Tab color	Umbala wethebhu

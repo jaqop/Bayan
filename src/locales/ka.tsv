@@ -281,7 +281,6 @@ Search settings…	პარამეტრების ძებნა…
 Silent	ჩუმი
 Sound	ხმა
 Alert	გაფრთხილება
-Click to change · Esc closes	შესაცვლელად დააწკაპუნეთ · Esc ხურავს
 Search…	ძებნა…
 Press the new shortcut…	დააჭირეთ ახალ მალსახმობს…
 Enter change · Delete default · Esc close	Enter შეცვლა · Delete ნაგულისხმევი · Esc დახურვა
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	სკრიპტის გ�
 Open Bayan here	Bayan-ის გახსნა აქ
 More commands…	სხვა ბრძანებები…
 Open the session file	სესიის ფაილის გახსნა
-More settings	მეტი პარამეტრი
-Fewer settings	ნაკლები პარამეტრი
 All tabs	ყველა ჩანართი
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	კეთილი იყოს თქვენი მობრძანება Bayan-ში. მარჯვენა ღილაკი მენიუსთვის · Ctrl+Shift+P ყველა ბრძანებისთვის · ⚙ პარამეტრებისთვის
 Waiting for you	გელოდებათ
@@ -365,6 +362,8 @@ Files	ფაილები
 Changes	ცვლილებები
 Not a Git repository	ეს Git-ის საცავი არ არის
 Git was not found	Git ვერ მოიძებნა
+Trust this folder and show its changes	ამ საქაღალდის ნდობა და ცვლილებების ჩვენება
+Could not read the changes	ცვლილებების წაკითხვა ვერ მოხერხდა
 No changes	ცვლილებები არ არის
 Blue	ლურჯი
 Tab color	ჩანართის ფერი

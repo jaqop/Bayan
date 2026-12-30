@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 Copy-Item -LiteralPath $BinaryPath -Destination (Join-Path $dir 'bayan.exe')
 foreach ($file in @('LICENSE','NOTICE','README.md','fonts/OFL.txt','fonts/OFL-KawkabMono.txt',
     'fonts/OFL-NotoColorEmoji.txt','fonts/LICENSE-SymbolsNerdFont.txt',
-    'fonts/LICENSES-terminal-fonts.txt')) {
+    'fonts/LICENSE-Lucide.txt','fonts/LICENSES-terminal-fonts.txt')) {
     Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $dir
 }
 # Downloads the pinned pair and verifies both hashes and Microsoft signatures.
@@ -45,7 +45,7 @@ $archive = [IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $required = @('bayan.exe','conpty.dll','OpenConsole.exe','ConPTY-LICENSE.txt',
         'LICENSE','NOTICE','README.md','OFL.txt','OFL-KawkabMono.txt',
-        'OFL-NotoColorEmoji.txt','LICENSE-SymbolsNerdFont.txt',
+        'OFL-NotoColorEmoji.txt','LICENSE-SymbolsNerdFont.txt','LICENSE-Lucide.txt',
         'LICENSES-terminal-fonts.txt','build-identity.json')
     $required = @($required | ForEach-Object { "$name/$_" })
     $present = @($archive.Entries | Where-Object { $_.Name } | ForEach-Object { $_.FullName.Replace('\','/') })

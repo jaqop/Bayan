@@ -281,7 +281,6 @@ Search settings…	Soek instellings…
 Silent	Stil
 Sound	Klank
 Alert	Waarskuwing
-Click to change · Esc closes	Klik om te verander · Esc sluit
 Search…	Soek…
 Press the new shortcut…	Druk die nuwe kortpad…
 Enter change · Delete default · Esc close	Enter verander · Delete verstek · Esc sluit
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Kon nie die skrip laat loop ni
 Open Bayan here	Maak Bayan hier oop
 More commands…	Meer opdragte…
 Open the session file	Maak die sessielêer oop
-More settings	Meer instellings
-Fewer settings	Minder instellings
 All tabs	Alle oortjies
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Welkom by Bayan. Regskliek vir die kieslys · Ctrl+Shift+P vir alle opdragte · ⚙ vir instellings
 Waiting for you	Wag vir jou
@@ -365,6 +362,8 @@ Files	Lêers
 Changes	Veranderinge
 Not a Git repository	Nie 'n Git-bewaarplek nie
 Git was not found	Git is nie gevind nie
+Trust this folder and show its changes	Vertrou hierdie vouer en wys sy veranderinge
+Could not read the changes	Kon nie die veranderinge lees nie
 No changes	Geen veranderinge nie
 Blue	Blou
 Tab color	Oortjiekleur

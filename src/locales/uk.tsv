@@ -281,7 +281,6 @@ Search settings…	Пошук налаштувань…
 Silent	Тихо
 Sound	Звук
 Alert	Сигнал
-Click to change · Esc closes	Натисніть, щоб змінити · Esc закриває
 Search…	Пошук…
 Press the new shortcut…	Натисніть нове сполучення…
 Enter change · Delete default · Esc close	Enter змінити · Delete стандартне · Esc закрити
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Не вдалося запус
 Open Bayan here	Відкрити Bayan тут
 More commands…	Більше команд…
 Open the session file	Відкрити файл сеансу
-More settings	Більше налаштувань
-Fewer settings	Менше налаштувань
 All tabs	Усі вкладки
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Вітаємо в Bayan. Меню — права кнопка миші · Ctrl+Shift+P усі команди · ⚙ налаштування
 Waiting for you	Чекає на вас
@@ -365,6 +362,8 @@ Files	Файли
 Changes	Зміни
 Not a Git repository	Це не репозиторій Git
 Git was not found	Git не знайдено
+Trust this folder and show its changes	Довіряти цій папці й показати її зміни
+Could not read the changes	Не вдалося прочитати зміни
 No changes	Немає змін
 Blue	Синій
 Tab color	Колір вкладки

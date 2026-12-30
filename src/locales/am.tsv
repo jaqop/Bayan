@@ -281,7 +281,6 @@ Search settings…	ቅንብሮችን ፈልግ…
 Silent	ጸጥታ
 Sound	ድምፅ
 Alert	ማስጠንቀቂያ
-Click to change · Esc closes	ለመቀየር ጠቅ አድርግ · Esc ይዘጋል
 Search…	ፈልግ…
 Press the new shortcut…	አዲሱን አቋራጭ ተጫን…
 Enter change · Delete default · Esc close	Enter ቀይር · Delete ነባሪ · Esc ዝጋ
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	ስክሪፕቱን ማስኬ�
 Open Bayan here	Bayan እዚህ ክፈት
 More commands…	ተጨማሪ ትዕዛዞች…
 Open the session file	የክፍለ ጊዜ ፋይል ክፈት
-More settings	ተጨማሪ ቅንብሮች
-Fewer settings	ያነሱ ቅንብሮች
 All tabs	ሁሉም ትሮች
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ወደ Bayan እንኳን ደህና መጣህ። ለምናሌ ቀኝ ጠቅ · ለሁሉም ትዕዛዞች Ctrl+Shift+P · ለቅንብሮች ⚙
 Waiting for you	እርስዎን በመጠበቅ ላይ
@@ -365,6 +362,8 @@ Files	ፋይሎች
 Changes	ለውጦች
 Not a Git repository	የGit ማከማቻ አይደለም
 Git was not found	Git አልተገኘም
+Trust this folder and show its changes	ይህን አቃፊ እመን እና ለውጦቹን አሳይ
+Could not read the changes	ለውጦቹን ማንበብ አልተቻለም
 No changes	ምንም ለውጦች የሉም
 Blue	ሰማያዊ
 Tab color	የትር ቀለም

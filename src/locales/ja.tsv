@@ -281,7 +281,6 @@ Search settings…	設定を検索…
 Silent	消音
 Sound	音
 Alert	警告
-Click to change · Esc closes	クリックで変更 · Esc 閉じる
 Search…	検索…
 Press the new shortcut…	新しいショートカットを押してください…
 Enter change · Delete default · Esc close	Enter 変更 · Delete 既定 · Esc 閉じる
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	スクリプトを実行でき
 Open Bayan here	ここで Bayan を開く
 More commands…	その他のコマンド…
 Open the session file	セッションファイルを開く
-More settings	設定をさらに表示
-Fewer settings	設定を減らす
 All tabs	すべてのタブ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan へようこそ。右クリックでメニュー · Ctrl+Shift+P ですべてのコマンド · ⚙ で設定
 Waiting for you	あなたの応答を待っています
@@ -365,6 +362,8 @@ Files	ファイル
 Changes	変更
 Not a Git repository	Git リポジトリではありません
 Git was not found	Git が見つかりません
+Trust this folder and show its changes	このフォルダーを信頼して変更を表示
+Could not read the changes	変更を読み取れませんでした
 No changes	変更はありません
 Blue	青
 Tab color	タブの色

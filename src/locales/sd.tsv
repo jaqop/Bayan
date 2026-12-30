@@ -281,7 +281,6 @@ Search settings…	سيٽنگون ڳوليو…
 Silent	خاموش
 Sound	آواز
 Alert	خبردار
-Click to change · Esc closes	بدلائڻ لاءِ ڪلڪ ڪريو · Esc بند ڪري ٿو
 Search…	ڳوليو…
 Press the new shortcut…	نئون شارٽ ڪٽ دٻايو…
 Enter change · Delete default · Esc close	Enter بدلايو · Delete ڊفالٽ · Esc بند ڪريو
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	اسڪرپٽ هلي نه سگ�
 Open Bayan here	Bayan هتي کوليو
 More commands…	وڌيڪ ڪمانڊ…
 Open the session file	سيشن فائل کوليو
-More settings	وڌيڪ سيٽنگون
-Fewer settings	گهٽ سيٽنگون
 All tabs	سڀ ٽئب
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan ۾ ڀليڪار. مينيو لاءِ ساڄو ڪلڪ · سڀني ڪمانڊن لاءِ Ctrl+Shift+P · سيٽنگن لاءِ ⚙
 Waiting for you	توهان جو انتظار ڪري رهيو آهي
@@ -365,6 +362,8 @@ Files	فائلون
 Changes	تبديليون
 Not a Git repository	هي Git ريپوزٽري ناهي
 Git was not found	Git نه مليو
+Trust this folder and show its changes	هن فولڊر تي ڀروسو ڪريو ۽ ان جون تبديليون ڏيکاريو
+Could not read the changes	تبديليون پڙهي نه سگهيون
 No changes	ڪا تبديلي ناهي
 Blue	نيرو
 Tab color	ٽئب جو رنگ

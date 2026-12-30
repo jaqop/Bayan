@@ -281,7 +281,6 @@ Search settings…	Kërko te cilësimet…
 Silent	Heshtur
 Sound	Tingull
 Alert	Sinjalizim
-Click to change · Esc closes	Klikoni për ta ndryshuar · Esc mbyll
 Search…	Kërko…
 Press the new shortcut…	Shtypni shkurtoren e re…
 Enter change · Delete default · Esc close	Enter ndrysho · Delete parazgjedhja · Esc mbyll
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Skripti nuk u ekzekutua. Holl�
 Open Bayan here	Hap Bayan këtu
 More commands…	Më shumë komanda…
 Open the session file	Hap skedarin e sesionit
-More settings	Më shumë cilësime
-Fewer settings	Më pak cilësime
 All tabs	Të gjitha skedat
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Mirë se vini në Bayan. Klikim i djathtë për menynë · Ctrl+Shift+P për të gjitha komandat · ⚙ për cilësimet
 Waiting for you	Po ju pret
@@ -365,6 +362,8 @@ Files	Skedarët
 Changes	Ndryshimet
 Not a Git repository	Nuk është depo Git
 Git was not found	Git nuk u gjet
+Trust this folder and show its changes	Beso këtë dosje dhe shfaq ndryshimet e saj
+Could not read the changes	Ndryshimet nuk u lexuan dot
 No changes	Asnjë ndryshim
 Blue	Blu
 Tab color	Ngjyra e skedës

@@ -281,7 +281,6 @@ Search settings…	Einstellungen suchen…
 Silent	Stumm
 Sound	Ton
 Alert	Hinweis
-Click to change · Esc closes	Zum Ändern klicken · Esc schließt
 Search…	Suchen…
 Press the new shortcut…	Neues Tastenkürzel drücken…
 Enter change · Delete default · Esc close	Enter ändern · Entf Standard · Esc schließen
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Das Skript konnte nicht ausgef
 Open Bayan here	Bayan hier öffnen
 More commands…	Weitere Befehle…
 Open the session file	Sitzungsdatei öffnen
-More settings	Mehr Einstellungen
-Fewer settings	Weniger Einstellungen
 All tabs	Alle Tabs
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Willkommen bei Bayan. Rechtsklick für das Menü · Ctrl+Shift+P für alle Befehle · ⚙ für Einstellungen
 Waiting for you	Wartet auf Sie
@@ -365,6 +362,8 @@ Files	Dateien
 Changes	Änderungen
 Not a Git repository	Kein Git-Repository
 Git was not found	Git wurde nicht gefunden
+Trust this folder and show its changes	Diesem Ordner vertrauen und Änderungen zeigen
+Could not read the changes	Die Änderungen konnten nicht gelesen werden
 No changes	Keine Änderungen
 Blue	Blau
 Tab color	Tab-Farbe

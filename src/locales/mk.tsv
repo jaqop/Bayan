@@ -281,7 +281,6 @@ Search settings…	Барај поставки…
 Silent	Тивко
 Sound	Звук
 Alert	Предупредување
-Click to change · Esc closes	Кликнете за промена · Esc затвора
 Search…	Барај…
 Press the new shortcut…	Притиснете ја новата кратенка…
 Enter change · Delete default · Esc close	Enter смени · Delete стандардно · Esc затвори
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Скриптата не мож
 Open Bayan here	Отвори Bayan тука
 More commands…	Повеќе команди…
 Open the session file	Отвори ја датотеката на сесијата
-More settings	Повеќе поставки
-Fewer settings	Помалку поставки
 All tabs	Сите јазичиња
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Добре дојдовте во Bayan. Десен клик за менито · Ctrl+Shift+P за сите команди · ⚙ за поставки
 Waiting for you	Ве чека
@@ -365,6 +362,8 @@ Files	Датотеки
 Changes	Промени
 Not a Git repository	Не е складиште на Git
 Git was not found	Git не е пронајден
+Trust this folder and show its changes	Верувај ѝ на папкава и прикажи ги промените
+Could not read the changes	Промените не можеа да се прочитаат
 No changes	Нема промени
 Blue	Сина
 Tab color	Боја на јазичето

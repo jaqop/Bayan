@@ -281,7 +281,6 @@ Search settings…	ቅጥዕታት ድለ…
 Silent	ስቕታ
 Sound	ድምጺ
 Alert	መጠንቀቕታ
-Click to change · Esc closes	ንምቕያር ጠውቕ · Esc ይዓጹ
 Search…	ድለ…
 Press the new shortcut…	ሓድሽ ሓጺር መንገዲ ጠውቕ…
 Enter change · Delete default · Esc close	Enter ቀይር · Delete ነባሪ · Esc ዕጸው
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	ስክሪፕት ክካየድ �
 Open Bayan here	Bayan ኣብዚ ክፈት
 More commands…	ተወሰኽቲ ትእዛዛት…
 Open the session file	ፋይል ክፍለ-ግዜ ክፈት
-More settings	ተወሰኽቲ ቅጥዕታት
-Fewer settings	ዝወሓዱ ቅጥዕታት
 All tabs	ኩሎም ታባት
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	እንቋዕ ናብ Bayan ብደሓን መጻእኩም። ንዝርዝር የማን ጠውቕ · ንኩሎም ትእዛዛት Ctrl+Shift+P · ንቅጥዕታት ⚙
 Waiting for you	ይጽበየኩም ኣሎ
@@ -365,6 +362,8 @@ Files	ፋይላት
 Changes	ለውጥታት
 Not a Git repository	መኽዘን Git ኣይኮነን
 Git was not found	Git ኣይተረኽበን
+Trust this folder and show its changes	ነዚ ፎልደር እመኖ እሞ ለውጥታቱ ኣርኢ
+Could not read the changes	ነቶም ለውጥታት ምንባብ ኣይተኻእለን
 No changes	ለውጢ የለን
 Blue	ሰማያዊ
 Tab color	ሕብሪ ታብ

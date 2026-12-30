@@ -281,7 +281,6 @@ Search settings…	Rapu tautuhinga…
 Silent	Puku
 Sound	Oro
 Alert	Whakatūpato
-Click to change · Esc closes	Pāwhiria hei huri · Ka kati a Esc
 Search…	Rapu…
 Press the new shortcut…	Pēhia te pokatata hou…
 Enter change · Delete default · Esc close	Enter huri · Delete taunoa · Esc kati
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Kāore i taea te hōtuhi te wh
 Open Bayan here	Tuwhera Bayan i konei
 More commands…	Ētahi atu whakahau…
 Open the session file	Tuwhera kōnae wātū
-More settings	He maha atu ngā tautuhinga
-Fewer settings	He iti iho ngā tautuhinga
 All tabs	Ngā ripa katoa
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Nau mai ki Bayan. Pāwhiri matau mō te tahua · Ctrl+Shift+P mō ngā whakahau katoa · ⚙ mō ngā tautuhinga
 Waiting for you	E tatari ana ki a koe
@@ -365,6 +362,8 @@ Files	Ngā kōnae
 Changes	Ngā panonitanga
 Not a Git repository	Ehara i te pātaka Git
 Git was not found	Kāore i kitea a Git
+Trust this folder and show its changes	Whakawhirinaki ki tēnei kōpaki, ka whakaatu i ōna huringa
+Could not read the changes	Kāore i taea ngā huringa te pānui
 No changes	Kāore he panonitanga
 Blue	Kikorangi
 Tab color	Tae ripa

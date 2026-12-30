@@ -281,7 +281,6 @@ Search settings…	Leita í stillingum…
 Silent	Þögn
 Sound	Hljóð
 Alert	Viðvörun
-Click to change · Esc closes	Smelltu til að breyta · Esc lokar
 Search…	Leita…
 Press the new shortcut…	Ýttu á nýja flýtilykilinn…
 Enter change · Delete default · Esc close	Enter breyta · Delete sjálfgefið · Esc loka
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Ekki tókst að keyra skriftun
 Open Bayan here	Opna Bayan hér
 More commands…	Fleiri skipanir…
 Open the session file	Opna lotuskrá
-More settings	Fleiri stillingar
-Fewer settings	Færri stillingar
 All tabs	Allir flipar
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkomin í Bayan. Hægrismelltu fyrir valmynd · Ctrl+Shift+P fyrir allar skipanir · ⚙ fyrir stillingar
 Waiting for you	Bíður eftir þér
@@ -365,6 +362,8 @@ Files	Skrár
 Changes	Breytingar
 Not a Git repository	Ekki Git-hirsla
 Git was not found	Git fannst ekki
+Trust this folder and show its changes	Treysta þessari möppu og sýna breytingar hennar
+Could not read the changes	Ekki tókst að lesa breytingarnar
 No changes	Engar breytingar
 Blue	Blár
 Tab color	Litur flipa

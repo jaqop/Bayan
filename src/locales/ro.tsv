@@ -281,7 +281,6 @@ Search settings…	Caută setări…
 Silent	Mut
 Sound	Sunet
 Alert	Alertă
-Click to change · Esc closes	Clic pentru a schimba · Esc închide
 Search…	Caută…
 Press the new shortcut…	Apasă noua scurtătură…
 Enter change · Delete default · Esc close	Enter schimbă · Delete implicit · Esc închide
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Scriptul nu a putut rula. Deta
 Open Bayan here	Deschide Bayan aici
 More commands…	Mai multe comenzi…
 Open the session file	Deschide fișierul sesiunii
-More settings	Mai multe setări
-Fewer settings	Mai puține setări
 All tabs	Toate filele
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bun venit în Bayan. Clic dreapta pentru meniu · Ctrl+Shift+P pentru toate comenzile · ⚙ pentru setări
 Waiting for you	Vă așteaptă
@@ -365,6 +362,8 @@ Files	Fișiere
 Changes	Modificări
 Not a Git repository	Nu este un depozit Git
 Git was not found	Git nu a fost găsit
+Trust this folder and show its changes	Acordă încredere acestui dosar și arată-i modificările
+Could not read the changes	Modificările nu au putut fi citite
 No changes	Nicio modificare
 Blue	Albastru
 Tab color	Culoarea filei

@@ -281,7 +281,6 @@ Search settings…	Hľadať v nastaveniach…
 Silent	Ticho
 Sound	Zvuk
 Alert	Výstraha
-Click to change · Esc closes	Kliknutím zmeníte · Esc zavrie
 Search…	Hľadať…
 Press the new shortcut…	Stlačte novú skratku…
 Enter change · Delete default · Esc close	Enter zmeniť · Delete predvolené · Esc zavrieť
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Skript sa nedá spustiť. Podr
 Open Bayan here	Otvoriť Bayan tu
 More commands…	Ďalšie príkazy…
 Open the session file	Otvoriť súbor relácie
-More settings	Viac nastavení
-Fewer settings	Menej nastavení
 All tabs	Všetky karty
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Vitajte v Bayan. Pravým tlačidlom otvoríte ponuku · Ctrl+Shift+P všetky príkazy · ⚙ nastavenia
 Waiting for you	Čaká na vás
@@ -365,6 +362,8 @@ Files	Súbory
 Changes	Zmeny
 Not a Git repository	Nie je repozitár Git
 Git was not found	Git sa nenašiel
+Trust this folder and show its changes	Dôverovať tomuto priečinku a zobraziť jeho zmeny
+Could not read the changes	Zmeny sa nepodarilo načítať
 No changes	Žiadne zmeny
 Blue	Modrá
 Tab color	Farba karty

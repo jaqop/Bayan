@@ -281,7 +281,6 @@ Search settings…	Astellunge sichen…
 Silent	Roueg
 Sound	Toun
 Alert	Warnung
-Click to change · Esc closes	Klickt fir ze änneren · Esc mécht zou
 Search…	Sichen…
 Press the new shortcut…	Dréckt déi nei Ofkierzung…
 Enter change · Delete default · Esc close	Enter änneren · Delete Standard · Esc zoumaachen
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	De Skript konnt net ausgefouer
 Open Bayan here	Bayan hei opmaachen
 More commands…	Méi Befeeler…
 Open the session file	Sëtzungsfichier opmaachen
-More settings	Méi Astellungen
-Fewer settings	Manner Astellungen
 All tabs	All Tabs
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Wëllkomm bei Bayan. Rietsklick fir de Menü · Ctrl+Shift+P fir all Befeeler · ⚙ fir d'Astellungen
 Waiting for you	Waart op Iech
@@ -365,6 +362,8 @@ Files	Dateien
 Changes	Ännerungen
 Not a Git repository	Kee Git-Repository
 Git was not found	Git gouf net fonnt
+Trust this folder and show its changes	Dësem Dossier vertrauen a seng Ännerunge weisen
+Could not read the changes	D'Ännerunge konnten net gelies ginn
 No changes	Keng Ännerungen
 Blue	Blo
 Tab color	Tab-Faarf
