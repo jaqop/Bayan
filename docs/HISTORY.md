@@ -2373,6 +2373,37 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and answers with one byte at a time: 6,000 streams, equal. Whether reads
       on Windows end inside a sequence as often as in the probe was not measured.
 
+- [x] **Mixed scripts are read about a third faster, Arabic and Korean a tenth.**
+      Emoji and braille go into the grid as runs now, as Chinese does. A run
+      painted over wide characters that lie inside it whole is written straight
+      over them. Whether a character may be in a run is one bit in a table.
+      Parser and grid alone, MB/s, two builds by turns: mixed scripts 82 to
+      108, Arabic 114 to 125, Korean 133 to 144, a Chinese screen painted again
+      178 to 325, joined emoji 51 to 78. Skin tones lost about 5 %.
+      **Tried and dropped:** the same with the characters as a list of ranges.
+      Every other script paid for the longer list, Arabic 7 % and Chinese 9 %.
+      **Proven:** 60,000 rounds of random text, wraps, overwrites and modes
+      leave the same cells as one character at a time.
+
+- [x] **Looking for build errors no longer slows the output.** M70 made triggers
+      and captured errors see every line, also once the history is full. The
+      window's thread copied the lines out while the reader waited, and a flood
+      was read about 30 % slower. The reader now takes them itself, right after
+      writing them (`new_lines.rs`), and with no trigger set it passes over a
+      long read that has neither "error" nor "warning" in it.
+      In a window, medians by turns, MB/s, before and after: plain 118 to 178,
+      mixed scripts 49 to 93 (the item above is part of that), Arabic 55 to 93.
+      A log with the word in one line of twenty is unchanged at about 120.
+      With the word in every line it went from 126 to 116. That was 79 at
+      first: the search copied each line and built four strings for it, and at
+      67 MB/s it was slower than the reader. It does neither now, 443 MB/s.
+      The perf gate could not see the fault, because `process_chunk` alone did
+      not take the lines. Now it does.
+      **Proven:** a long output cut into reads of 80 different sizes gives every
+      error once, and four faults put in on purpose are caught. Whole rows are
+      read a quicker way, which gave the same text as cell by cell on 20,000
+      random grids.
+
 - [x] **What cmd's suggestions keep, and a time limit for sorting in Lua.**
       The faded suggestions in cmd keep a line only when cmd itself reads it.
       What is entered in a program or a login that runs in cmd is no longer

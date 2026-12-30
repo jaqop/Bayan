@@ -42,6 +42,7 @@ selection and BiDi paths must do.
 | `pane_log.rs` | one pane's output to a file while it runs (Ctrl+Shift+F6, off until asked for): lines are taken as they leave the screen, never from the byte stream, and written outside the terminal lock |
 | `row_places.rs` | row numbers a pane remembers (prompts, command marks and their output, Claude's first row, line times) followed through a resize, as whole lines above the cursor and cells into the line. A new remembered row is added to `each_point` |
 | `awake.rs` | keeps the PC from sleeping while one command runs, asked for by hand: a wish per pane, which follows the state of the pane and never the text of the command, and one Windows power request while any of them holds |
+| `new_lines.rs` | the lines a pane finished, for triggers and build issues: taken by the reader right after it wrote them, never by the window's thread, which only picks up the text. With no trigger, a read of 1 KB or more without "error" or "warning" is passed over |
 | `output_list.rs` | the last command's output as a palette list: the query keeps the lines that hold it, never letters in order as in the other lists |
 | `pasted.rs` | a picture on the clipboard pasted as the path of a PNG in `.bayan/pasted`: saved on its own thread, swept after a week, never from an elevated window or for a remote pane |
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |

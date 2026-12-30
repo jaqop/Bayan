@@ -21,7 +21,7 @@
 //! when Claude mode is on.
 
 use alacritty_terminal::event::EventListener;
-use alacritty_terminal::grid::{Dimensions, Grid};
+use alacritty_terminal::grid::{Dimensions, Grid, Row};
 use alacritty_terminal::index::{Column, Line};
 use alacritty_terminal::term::cell::{Cell, Flags, LineLength};
 use alacritty_terminal::term::Term;
@@ -492,15 +492,75 @@ pub(crate) fn cells_to_string<T>(term: &Term<T>, line: Line, start: Column, end:
     grid_text(term.grid(), line, start, end)
 }
 
-fn grid_text(grid: &Grid<Cell>, line: Line, mut start: Column, end: Column) -> String {
+/// [`cells_to_string`], onto the end of `out`.
+pub(crate) fn push_cells<T>(
+    term: &Term<T>,
+    line: Line,
+    start: Column,
+    end: Column,
+    out: &mut String,
+) {
+    push_grid_text(term.grid(), line, start, end, out);
+}
+
+fn grid_text(grid: &Grid<Cell>, line: Line, start: Column, end: Column) -> String {
+    let mut text = String::new();
+    push_grid_text(grid, line, start, end, &mut text);
+    text
+}
+
+/// A whole row onto the end of `text`, read as the plain cells it is stored
+/// in. `false`, with nothing written, when it is not stored so.
+fn push_whole_row(row: &Row<Cell>, text: &mut String) -> bool {
+    let Some(cells) = row.written() else {
+        return false;
+    };
+    let marks = |cell: &Cell| cell.zerowidth().is_some_and(|marks| !marks.is_empty());
+    let end = cells
+        .iter()
+        .rposition(|c| c.c != ' ' || c.flags.contains(Flags::WRAPLINE) || marks(c))
+        .map_or(0, |at| at + 1);
+    // a line broken in the middle of a row, which only a resize leaves
+    if end > 0 && end < row.len() && cells[end - 1].flags.contains(Flags::WRAPLINE) {
+        return false;
+    }
+    let spacer = Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER;
+    let mut bytes = [0; 32];
+    for cells in cells[..end].chunks(bytes.len()) {
+        let mut plain = true;
+        for (byte, cell) in bytes.iter_mut().zip(cells) {
+            plain &= cell.c.is_ascii() & cell.extra.is_none() & !cell.flags.intersects(spacer);
+            *byte = cell.c as u8;
+        }
+        match std::str::from_utf8(&bytes[..cells.len()]) {
+            Ok(part) if plain => text.push_str(part),
+            _ => {
+                for cell in cells.iter().filter(|cell| !cell.flags.intersects(spacer)) {
+                    text.push(cell.c);
+                    text.extend(cell.zerowidth().into_iter().flatten());
+                }
+            }
+        }
+    }
+    true
+}
+
+fn push_grid_text(grid: &Grid<Cell>, line: Line, start: Column, end: Column, text: &mut String) {
     let row = &grid[line];
+    if start.0 == 0 && end.0 + 1 >= row.len() && push_whole_row(row, text) {
+        return;
+    }
+    push_range(row, start, end, text);
+}
+
+/// Columns `start` to `end` of a row, cell by cell.
+fn push_range(row: &Row<Cell>, mut start: Column, end: Column, text: &mut String) {
     if start.0 > 0 && row[start].flags.contains(Flags::WIDE_CHAR_SPACER) {
         start = Column(start.0 - 1);
     }
     let last = row.line_length().0.min(end.0.saturating_add(1));
-    let mut text = String::new();
     if start.0 >= last {
-        return text;
+        return;
     }
     for col in start.0..last {
         let cell = &row[Column(col)];
@@ -515,7 +575,6 @@ fn grid_text(grid: &Grid<Cell>, line: Line, mut start: Column, end: Column) -> S
             text.push(*c);
         }
     }
-    text
 }
 
 #[cfg(test)]
@@ -533,6 +592,69 @@ mod tests {
             col: 0,
             has_padding: false,
         }
+    }
+
+    /// A whole row is read in a quicker way, which has to give the same text.
+    #[test]
+    fn a_whole_row_reads_as_its_cells_do() {
+        const PIECES: &[&str] = &[
+            "plain text ",
+            "a",
+            "   ",
+            "سطر عربي ",
+            "e\u{301}",
+            "漢字",
+            "👩\u{200d}💻",
+            "\r\n",
+            "\r",
+            "\x1b[44m  \x1b[0m",
+            "\x1b[K",
+            "\x1b[41m\x1b[K\x1b[0m",
+            "\x1b]8;;https://a.example\x1b\\li nk  \x1b]8;;\x1b\\",
+            "\x1b[5C",
+            "\x1b[3A",
+            "\x1b[4h",
+            "\x1b[4l",
+            " \u{301}",
+        ];
+        let mut seed = 7u32;
+        let mut next = |below: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed as usize % below
+        };
+        let (mut rows, mut quick) = (0, 0);
+        for _ in 0..400 {
+            let mut size = crate::term::TermSize { cols: 37, rows: 6 };
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            let mut p: alacritty_terminal::vte::ansi::Processor = Default::default();
+            for step in 0..60 {
+                p.advance(&mut t, PIECES[next(PIECES.len())].as_bytes());
+                if step % 20 == 19 {
+                    size.cols = 5 + next(60);
+                    t.resize(size);
+                }
+            }
+            if next(2) == 0 {
+                t.grid_mut().pack_history(1000);
+            }
+            let grid = t.grid();
+            let end = Column(grid.columns() - 1);
+            for line in -(grid.history_size() as i32)..grid.screen_lines() as i32 {
+                let row = &grid[Line(line)];
+                let (mut whole, mut cells) = (String::new(), String::new());
+                push_range(row, Column(0), end, &mut cells);
+                rows += 1;
+                if push_whole_row(row, &mut whole) {
+                    quick += 1;
+                    assert_eq!(whole, cells);
+                } else {
+                    assert_eq!(whole, "");
+                }
+            }
+        }
+        assert!(quick > rows / 4, "{quick} of {rows} rows");
     }
 
     /// A Claude row whose grid columns 0 and 1 are the TUI margin.

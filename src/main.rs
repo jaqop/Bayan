@@ -85,6 +85,7 @@ mod menu;
 mod mouse;
 mod mru;
 mod mux;
+mod new_lines;
 mod osc7;
 mod output_list;
 mod pace;
@@ -4516,6 +4517,7 @@ impl App {
         // no thread and no file: `run` swaps in the real watcher, and a
         // test never watches `~/.bayan`
         let triggers = trigger::TriggerSet::compile(&config.triggers);
+        new_lines::set_triggers(!triggers.is_empty());
         let config_watch = config_watch::ConfigWatcher::idle(config.clone());
         let config_build = config_watch::RendererSlot::new(config.clone());
         #[cfg(not(test))]
@@ -7584,6 +7586,7 @@ impl App {
         self.refresh_shell_profiles();
         self.reapply_image_limits();
         self.triggers = trigger::TriggerSet::compile(&self.config.triggers);
+        new_lines::set_triggers(!self.triggers.is_empty());
         // a forward whose spec left the config stops with it
         let gone: Vec<forwards::Spec> = self
             .forwards
@@ -14115,6 +14118,7 @@ impl App {
         self.json_config = outcome.persisted;
         self.config = outcome.config;
         self.triggers = trigger::TriggerSet::compile(&self.config.triggers);
+        new_lines::set_triggers(!self.triggers.is_empty());
         self.keymap = keybinds::effective_map(&self.config);
         lang::set(self.config.lang());
         self.apply_icon();
@@ -16114,22 +16118,9 @@ impl App {
             // One read of the new lines feeds both captured build issues and
             // the notify-only triggers. The cursor advances even with no
             // triggers, so a later config reload starts at today's output.
-            let (new_text, captured) = {
-                let pane = &mut self.tabs[ti].panes[pi];
-                let text = pane.session.new_output();
-                let captured = issues::capture(&text);
-                for issue in &captured {
-                    if !pane.issues.iter().any(|seen| seen.key() == issue.key()) {
-                        pane.issues.push(issue.clone());
-                    }
-                }
-                if pane.issues.len() > issues::CAP {
-                    let drop = pane.issues.len() - issues::CAP;
-                    pane.issues.drain(..drop);
-                }
-                (text, captured)
-            };
-            if !captured.is_empty() {
+            let pane = &mut self.tabs[ti].panes[pi];
+            let new_text = pane.session.new_output();
+            if issues::remember(&mut pane.issues, issues::capture(&new_text)) {
                 self.request_redraw();
             }
             if !self.triggers.is_empty() {
