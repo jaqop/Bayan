@@ -354,6 +354,8 @@ All tabs	सर्व टॅब
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan मध्ये स्वागत आहे. मेनूसाठी उजवे क्लिक · सर्व आदेशांसाठी Ctrl+Shift+P · सेटिंग्जसाठी ⚙
 Waiting for you	तुमची वाट पाहत आहे
 Turn command suggestions on or off	कमांड सूचना चालू किंवा बंद करा
+Turn Tab completion of commands in cmd on or off	cmd मध्ये Tab ने आदेश पूर्ण करणे चालू किंवा बंद करा
+Show or hide the Git branch in cmd	cmd मध्ये Git शाखा दाखवा किंवा लपवा
 Add to dictionary	शब्दकोशात जोडा
 Turn English spell check on or off	इंग्रजी शुद्धलेखन तपासणी चालू किंवा बंद करा
 Faster typing, more memory	जलद टायपिंग, अधिक मेमरी
@@ -385,5 +387,6 @@ When the window closes	विंडो बंद होताना
 Open Bayan	Bayan उघडा
 Stop programs and quit	प्रोग्राम थांबवून बाहेर पडा
 Your programs are still running. Open Bayan to return to them.	तुमचे प्रोग्राम अजून चालू आहेत. त्यांच्याकडे परतण्यासाठी Bayan उघडा.
-Turn Tab completion of commands in cmd on or off	cmd मध्ये Tab ने आदेश पूर्ण करणे चालू किंवा बंद करा
-Show or hide the Git branch in cmd	cmd मध्ये Git शाखा दाखवा किंवा लपवा
+Log output to a file	आउटपुट फाइलमध्ये नोंदवा
+Logging to the file stopped	फाइलमध्ये नोंदवणे थांबले
+Logging to the file started	फाइलमध्ये नोंदवणे सुरू झाले

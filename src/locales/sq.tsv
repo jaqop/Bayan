@@ -354,6 +354,8 @@ All tabs	Të gjitha skedat
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Mirë se vini në Bayan. Klikim i djathtë për menynë · Ctrl+Shift+P për të gjitha komandat · ⚙ për cilësimet
 Waiting for you	Po ju pret
 Turn command suggestions on or off	Aktivizo ose çaktivizo sugjerimet e komandave
+Turn Tab completion of commands in cmd on or off	Aktivizo ose çaktivizo plotësimin e komandave me Tab në cmd
+Show or hide the Git branch in cmd	Shfaq ose fshih degën e Git në cmd
 Add to dictionary	Shto në fjalor
 Turn English spell check on or off	Aktivizo ose çaktivizo kontrollin drejtshkrimor të anglishtes
 Faster typing, more memory	Shkrim më i shpejtë, më shumë memorie
@@ -385,5 +387,6 @@ When the window closes	Kur mbyllet dritarja
 Open Bayan	Hap Bayan
 Stop programs and quit	Ndalo programet dhe dil
 Your programs are still running. Open Bayan to return to them.	Programet tuaja punojnë ende. Hapni Bayan për t'u kthyer tek ato.
-Turn Tab completion of commands in cmd on or off	Aktivizo ose çaktivizo plotësimin e komandave me Tab në cmd
-Show or hide the Git branch in cmd	Shfaq ose fshih degën e Git në cmd
+Log output to a file	Regjistro daljen në një skedar
+Logging to the file stopped	Regjistrimi në skedar u ndal
+Logging to the file started	Regjistrimi në skedar filloi

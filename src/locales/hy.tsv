@@ -354,6 +354,8 @@ All tabs	Բոլոր ներդիրները
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Բարի գալուստ Bayan։ Աջ կոճակը՝ ցանկի համար · Ctrl+Shift+P՝ բոլոր հրամանների · ⚙՝ կարգավորումների համար
 Waiting for you	Սպասում է ձեզ
 Turn command suggestions on or off	Միացնել կամ անջատել հրամանների առաջարկները
+Turn Tab completion of commands in cmd on or off	Միացնել կամ անջատել հրամանների լրացումը Tab-ով cmd-ում
+Show or hide the Git branch in cmd	Ցուցադրել կամ թաքցնել Git ճյուղը cmd-ում
 Add to dictionary	Ավելացնել բառարանում
 Turn English spell check on or off	Միացնել կամ անջատել անգլերենի ուղղագրության ստուգումը
 Faster typing, more memory	Ավելի արագ մուտքագրում, ավելի շատ հիշողություն
@@ -385,5 +387,6 @@ When the window closes	Պատուհանը փակելիս
 Open Bayan	Բացել Bayan-ը
 Stop programs and quit	Կանգնեցնել ծրագրերը և դուրս գալ
 Your programs are still running. Open Bayan to return to them.	Ձեր ծրագրերը դեռ աշխատում են։ Բացեք Bayan-ը՝ դրանց վերադառնալու համար։
-Turn Tab completion of commands in cmd on or off	Միացնել կամ անջատել հրամանների լրացումը Tab-ով cmd-ում
-Show or hide the Git branch in cmd	Ցուցադրել կամ թաքցնել Git ճյուղը cmd-ում
+Log output to a file	Գրանցել ելքը ֆայլում
+Logging to the file stopped	Ֆայլում գրանցումը դադարեց
+Logging to the file started	Ֆայլում գրանցումը սկսվեց

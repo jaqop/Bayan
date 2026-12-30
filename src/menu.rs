@@ -220,6 +220,7 @@ fn action_icon(a: Action) -> char {
         Action::SearchRegex => '\u{eb38}',
         Action::GlobalSearch => '\u{ec0d}',
         Action::ExportHistory | Action::ExportHistoryTimed => '\u{ebac}',
+        Action::LogOutput => '\u{eba7}',
         Action::Settings => '\u{eaf8}',
         Action::Copy | Action::CopyClean => '\u{ebcc}',
         Action::SelectAll => '\u{eb7e}',

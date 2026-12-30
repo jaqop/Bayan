@@ -354,6 +354,8 @@ All tabs	Udukirizo twose
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Murakaza neza kuri Bayan. Kanda iburyo ubone ibikubiyemo · Ctrl+Shift+P amategeko yose · ⚙ igenamiterere
 Waiting for you	Iragutegereje
 Turn command suggestions on or off	Fungura cyangwa ufunge ibyifuzo by'amabwiriza
+Turn Tab completion of commands in cmd on or off	Fungura cyangwa ufunge kuzuza amabwiriza ukoresheje Tab muri cmd
+Show or hide the Git branch in cmd	Erekana cyangwa uhishe ishami rya Git muri cmd
 Add to dictionary	Ongeraho mu nkoranyamagambo
 Turn English spell check on or off	Fungura cyangwa ufunge isuzuma ry'imyandikire y'Icyongereza
 Faster typing, more memory	Kwandika byihuse, ububiko bwinshi
@@ -385,5 +387,6 @@ When the window closes	Iyo idirishya rifunzwe
 Open Bayan	Fungura Bayan
 Stop programs and quit	Hagarika porogaramu usohoke
 Your programs are still running. Open Bayan to return to them.	Porogaramu zawe ziracyakora. Fungura Bayan kugira ngo uzisubireho.
-Turn Tab completion of commands in cmd on or off	Fungura cyangwa ufunge kuzuza amabwiriza ukoresheje Tab muri cmd
-Show or hide the Git branch in cmd	Erekana cyangwa uhishe ishami rya Git muri cmd
+Log output to a file	Andika ibisohoka mu idosiye
+Logging to the file stopped	Kwandika mu idosiye byahagaze
+Logging to the file started	Kwandika mu idosiye byatangiye

@@ -354,6 +354,8 @@ All tabs	Све картице
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Добро дошли у Bayan. Десни клик за мени · Ctrl+Shift+P за све команде · ⚙ за подешавања
 Waiting for you	Чека вас
 Turn command suggestions on or off	Укључи или искључи предлоге команди
+Turn Tab completion of commands in cmd on or off	Укључи или искључи довршавање наредби тастером Tab у cmd-у
+Show or hide the Git branch in cmd	Прикажи или сакриј Git грану у cmd-у
 Add to dictionary	Додај у речник
 Turn English spell check on or off	Укључи или искључи проверу енглеског правописа
 Faster typing, more memory	Брже куцање, више меморије
@@ -385,5 +387,6 @@ When the window closes	При затварању прозора
 Open Bayan	Отвори Bayan
 Stop programs and quit	Заустави програме и изађи
 Your programs are still running. Open Bayan to return to them.	Ваши програми још раде. Отворите Bayan да им се вратите.
-Turn Tab completion of commands in cmd on or off	Укључи или искључи довршавање наредби тастером Tab у cmd-у
-Show or hide the Git branch in cmd	Прикажи или сакриј Git грану у cmd-у
+Log output to a file	Записуј излаз у датотеку
+Logging to the file stopped	Записивање у датотеку је заустављено
+Logging to the file started	Записивање у датотеку је почело

@@ -354,6 +354,8 @@ All tabs	Wonke amathebhu
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Siyakwamukela ku-Bayan. Chofoza kwesokudla ukuze uthole imenyu · Ctrl+Shift+P imiyalo yonke · ⚙ izilungiselelo
 Waiting for you	Ikulindele
 Turn command suggestions on or off	Vula noma uvale iziphakamiso zemiyalo
+Turn Tab completion of commands in cmd on or off	Vula noma uvale ukuqedela imiyalo nge-Tab ku-cmd
+Show or hide the Git branch in cmd	Bonisa noma ufihle igatsha le-Git ku-cmd
 Add to dictionary	Engeza kusichazamazwi
 Turn English spell check on or off	Vula noma uvale ukuhlola isipelingi sesiNgisi
 Faster typing, more memory	Ukuthayipha okusheshayo, inkumbulo eyengeziwe
@@ -385,5 +387,6 @@ When the window closes	Uma iwindi livalwa
 Open Bayan	Vula i-Bayan
 Stop programs and quit	Misa izinhlelo uphume
 Your programs are still running. Open Bayan to return to them.	Izinhlelo zakho zisasebenza. Vula i-Bayan ukuze ubuyele kuzo.
-Turn Tab completion of commands in cmd on or off	Vula noma uvale ukuqedela imiyalo nge-Tab ku-cmd
-Show or hide the Git branch in cmd	Bonisa noma ufihle igatsha le-Git ku-cmd
+Log output to a file	Bhala okukhiphayo efayeleni
+Logging to the file stopped	Ukubhala efayeleni kumile
+Logging to the file started	Ukubhala efayeleni kuqalile

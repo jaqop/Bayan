@@ -354,6 +354,8 @@ All tabs	هەموو تابەکان
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	بەخێربێیت بۆ Bayan. کرتەی ڕاست بۆ پێڕست · Ctrl+Shift+P بۆ هەموو فەرمانەکان · ⚙ بۆ ڕێکخستنەکان
 Waiting for you	چاوەڕوانی تۆیە
 Turn command suggestions on or off	پێشنیاری فەرمانەکان بکەرەوە یان بیکوژێنەوە
+Turn Tab completion of commands in cmd on or off	تەواوکردنی فەرمانەکان بە Tab لە cmd هەڵبکە یان بکوژێنەوە
+Show or hide the Git branch in cmd	لقی Git لە cmd پیشان بدە یان بیشارەوە
 Add to dictionary	زیادکردن بۆ فەرهەنگ
 Turn English spell check on or off	پشکنینی ڕێنووسی ئینگلیزی بکەرەوە یان بیکوژێنەوە
 Faster typing, more memory	نووسینی خێراتر، بیرگەی زیاتر
@@ -385,5 +387,6 @@ When the window closes	کاتێک پەنجەرە دادەخرێت
 Open Bayan	Bayan بکەرەوە
 Stop programs and quit	بەرنامەکان ڕابگرە و دەربچۆ
 Your programs are still running. Open Bayan to return to them.	بەرنامەکانت هێشتا کار دەکەن. بۆ گەڕانەوە بۆیان Bayan بکەرەوە.
-Turn Tab completion of commands in cmd on or off	تەواوکردنی فەرمانەکان بە Tab لە cmd هەڵبکە یان بکوژێنەوە
-Show or hide the Git branch in cmd	لقی Git لە cmd پیشان بدە یان بیشارەوە
+Log output to a file	تۆمارکردنی دەرکەوتە لە پەڕگەیەک
+Logging to the file stopped	تۆمارکردن لە پەڕگەکە وەستا
+Logging to the file started	تۆمارکردن لە پەڕگەکە دەستی پێکرد

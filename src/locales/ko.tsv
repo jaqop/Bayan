@@ -354,6 +354,8 @@ All tabs	모든 탭
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan에 오신 것을 환영합니다. 오른쪽 클릭으로 메뉴 · Ctrl+Shift+P로 모든 명령 · ⚙로 설정
 Waiting for you	응답을 기다리는 중
 Turn command suggestions on or off	명령 제안 켜기/끄기
+Turn Tab completion of commands in cmd on or off	cmd에서 Tab 명령 자동 완성 켜기/끄기
+Show or hide the Git branch in cmd	cmd에서 Git 브랜치 표시/숨기기
 Add to dictionary	사전에 추가
 Turn English spell check on or off	영어 맞춤법 검사 켜기/끄기
 Faster typing, more memory	더 빠른 입력 표시, 더 많은 메모리
@@ -385,5 +387,6 @@ When the window closes	창을 닫을 때
 Open Bayan	Bayan 열기
 Stop programs and quit	프로그램을 중지하고 종료
 Your programs are still running. Open Bayan to return to them.	프로그램이 아직 실행 중입니다. Bayan을 열면 돌아갈 수 있습니다.
-Turn Tab completion of commands in cmd on or off	cmd에서 Tab 명령 자동 완성 켜기/끄기
-Show or hide the Git branch in cmd	cmd에서 Git 브랜치 표시/숨기기
+Log output to a file	출력을 파일에 기록
+Logging to the file stopped	파일 기록이 중단되었습니다
+Logging to the file started	파일 기록이 시작되었습니다

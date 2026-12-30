@@ -354,6 +354,8 @@ All tabs	سارے ٹیب
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan وچ جی آیاں نوں۔ مینو لئی سجا کلک · ساریاں کمانڈاں لئی Ctrl+Shift+P · سیٹنگاں لئی ⚙
 Waiting for you	تہاڈی اڈیک وچ
 Turn command suggestions on or off	کمانڈ دیاں تجویزاں چالو یا بند کرو
+Turn Tab completion of commands in cmd on or off	cmd وچ Tab نال کمانڈاں پوریاں کرنا چالو یا بند کرو
+Show or hide the Git branch in cmd	cmd وچ Git شاخ وکھاؤ یا لکاؤ
 Add to dictionary	لغت وچ شامل کرو
 Turn English spell check on or off	انگریزی املا دی پڑتال چالو یا بند کرو
 Faster typing, more memory	تیز ٹائپنگ، زیادہ میموری
@@ -385,5 +387,6 @@ When the window closes	ونڈو بند ہون ویلے
 Open Bayan	Bayan کھولو
 Stop programs and quit	پروگرام روک کے باہر نکلو
 Your programs are still running. Open Bayan to return to them.	تہاڈے پروگرام اجے وی چل رہے نیں۔ اوہناں ول پرتن لئی Bayan کھولو۔
-Turn Tab completion of commands in cmd on or off	cmd وچ Tab نال کمانڈاں پوریاں کرنا چالو یا بند کرو
-Show or hide the Git branch in cmd	cmd وچ Git شاخ وکھاؤ یا لکاؤ
+Log output to a file	آؤٹ پٹ فائل وچ لکھو
+Logging to the file stopped	فائل وچ لکھنا رک گیا
+Logging to the file started	فائل وچ لکھنا شروع ہو گیا

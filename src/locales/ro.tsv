@@ -354,6 +354,8 @@ All tabs	Toate filele
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bun venit în Bayan. Clic dreapta pentru meniu · Ctrl+Shift+P pentru toate comenzile · ⚙ pentru setări
 Waiting for you	Vă așteaptă
 Turn command suggestions on or off	Activează sau dezactivează sugestiile de comenzi
+Turn Tab completion of commands in cmd on or off	Activează sau dezactivează completarea comenzilor cu Tab în cmd
+Show or hide the Git branch in cmd	Afișează sau ascunde ramura Git în cmd
 Add to dictionary	Adăugare la dicționar
 Turn English spell check on or off	Activează sau dezactivează verificarea ortografică pentru engleză
 Faster typing, more memory	Tastare mai rapidă, mai multă memorie
@@ -385,5 +387,6 @@ When the window closes	La închiderea ferestrei
 Open Bayan	Deschide Bayan
 Stop programs and quit	Oprește programele și ieși
 Your programs are still running. Open Bayan to return to them.	Programele rulează în continuare. Deschideți Bayan pentru a reveni la ele.
-Turn Tab completion of commands in cmd on or off	Activează sau dezactivează completarea comenzilor cu Tab în cmd
-Show or hide the Git branch in cmd	Afișează sau ascunde ramura Git în cmd
+Log output to a file	Înregistrează ieșirea într-un fișier
+Logging to the file stopped	Înregistrarea în fișier s-a oprit
+Logging to the file started	Înregistrarea în fișier a început

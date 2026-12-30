@@ -1751,7 +1751,8 @@ impl ShortcutsLayout {
             .copied()
             .map(|r| {
                 let y = sy(r.1);
-                let mut h = sh(r.3);
+                // edge to edge: a height rounded on its own can reach the next row
+                let mut h = (sy(r.1 + r.3) - y).max(1);
                 if y + h > limit {
                     h = (limit - y).max(1);
                 }

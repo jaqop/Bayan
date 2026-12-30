@@ -354,6 +354,8 @@ All tabs	所有分頁
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	歡迎使用 Bayan。按右鍵開啟選單 · Ctrl+Shift+P 檢視所有命令 · ⚙ 開啟設定
 Waiting for you	正在等你
 Turn command suggestions on or off	開啟或關閉指令建議
+Turn Tab completion of commands in cmd on or off	開啟或關閉 cmd 中的 Tab 命令補全
+Show or hide the Git branch in cmd	顯示或隱藏 cmd 中的 Git 分支
 Add to dictionary	新增至字典
 Turn English spell check on or off	開啟或關閉英文拼字檢查
 Faster typing, more memory	更快的輸入顯示，佔用更多記憶體
@@ -385,5 +387,6 @@ When the window closes	關閉視窗時
 Open Bayan	開啟 Bayan
 Stop programs and quit	停止程式並結束
 Your programs are still running. Open Bayan to return to them.	你的程式仍在執行。開啟 Bayan 即可返回。
-Turn Tab completion of commands in cmd on or off	開啟或關閉 cmd 中的 Tab 命令補全
-Show or hide the Git branch in cmd	顯示或隱藏 cmd 中的 Git 分支
+Log output to a file	將輸出記錄到檔案
+Logging to the file stopped	已停止記錄到檔案
+Logging to the file started	已開始記錄到檔案

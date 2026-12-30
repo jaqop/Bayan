@@ -354,6 +354,8 @@ All tabs	ھەممە بەتكۈچ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan غا خۇش كەپسىز. تىزىملىك ئۈچۈن ئوڭ كۇنۇپكا · ھەممە بۇيرۇق ئۈچۈن Ctrl+Shift+P · تەڭشەكلەر ئۈچۈن ⚙
 Waiting for you	سىزنى كۈتۈۋاتىدۇ
 Turn command suggestions on or off	بۇيرۇق تەۋسىيەلىرىنى ئېچىش ياكى تاقاش
+Turn Tab completion of commands in cmd on or off	cmd دا بۇيرۇقلارنى Tab بىلەن تولۇقلاشنى ئېچىش ياكى تاقاش
+Show or hide the Git branch in cmd	cmd دا Git تارمىقىنى كۆرسىتىش ياكى يوشۇرۇش
 Add to dictionary	لۇغەتكە قوشۇش
 Turn English spell check on or off	ئىنگلىزچە ئىملا تەكشۈرۈشنى ئېچىش ياكى تاقاش
 Faster typing, more memory	تېخىمۇ تېز كىرگۈزۈش، كۆپرەك ئەسلەك
@@ -385,5 +387,6 @@ When the window closes	كۆزنەك تاقالغاندا
 Open Bayan	Bayan نى ئاچ
 Stop programs and quit	پروگراممىلارنى توختىتىپ چېكىن
 Your programs are still running. Open Bayan to return to them.	پروگراممىلىرىڭىز يەنىلا ئىجرا بولۇۋاتىدۇ. ئۇلارغا قايتىش ئۈچۈن Bayan نى ئېچىڭ.
-Turn Tab completion of commands in cmd on or off	cmd دا بۇيرۇقلارنى Tab بىلەن تولۇقلاشنى ئېچىش ياكى تاقاش
-Show or hide the Git branch in cmd	cmd دا Git تارمىقىنى كۆرسىتىش ياكى يوشۇرۇش
+Log output to a file	چىقىرىشنى ھۆججەتكە خاتىرىلەش
+Logging to the file stopped	ھۆججەتكە خاتىرىلەش توختىدى
+Logging to the file started	ھۆججەتكە خاتىرىلەش باشلاندى
