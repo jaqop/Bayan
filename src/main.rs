@@ -10372,6 +10372,7 @@ impl App {
         let title = attached.title.clone();
         let command = attached.command.clone();
         if let Some(pane) = self.pane_from_attached(attached, &command) {
+            pane.session.rejoined();
             self.adopt_tab(None, pane, Some(title));
         }
     }
@@ -13587,18 +13588,22 @@ impl App {
         let Some(pane) = tab.panes.get_mut(tab.focused) else {
             return;
         };
+        pane.session.at_old_prompt();
         pane.awake = pane.awake.toggled(pane.work(), Instant::now());
         self.follow_awake();
         self.request_redraw();
     }
 
     /// Hold the PC awake while a command somebody asked it for runs, and not
-    /// a moment longer.
-    fn follow_awake(&mut self) {
+    /// a moment longer. When to look again, if no output will say so.
+    fn follow_awake(&mut self) -> Option<Instant> {
         let (mut holds, mut changed) = (false, false);
+        let (now, mut again) = (Instant::now(), None::<Instant>);
         for pane in self.tabs.iter_mut().flat_map(|t| &mut t.panes) {
             if pane.awake != awake::Wish::Nothing {
-                pane.awake = pane.awake.after(pane.work(), Instant::now());
+                let look = pane.session.look_ahead(now);
+                again = again.into_iter().chain(look).min();
+                pane.awake = pane.awake.after(pane.work(), now);
                 changed |= pane.awake == awake::Wish::Nothing;
                 holds |= pane.awake.holds();
             }
@@ -13619,6 +13624,7 @@ impl App {
         if changed {
             self.request_redraw();
         }
+        again
     }
 
     /// Start or stop writing the focused pane's output to a file.
@@ -14255,6 +14261,10 @@ impl App {
         };
         self.abandon_mouse();
         let mut old = std::mem::replace(&mut self.tabs[ti].panes[pi], new);
+        // Asked for as long as the program in this pane runs: it is the same one.
+        if old.awake == awake::Wish::Program {
+            self.tabs[ti].panes[pi].awake = old.awake;
+        }
         drop_log_notice(&mut self.config_notice, &old.session);
         old.session.kill();
         self.relayout_active();
@@ -16781,7 +16791,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.tap = None;
             }
         }
-        self.follow_awake();
+        let awake = self.follow_awake();
         self.observe_window();
         self.release_minimized_if_restored();
         // Not a paint: triggers and the busy dot follow a hidden pane too.
@@ -16847,6 +16857,8 @@ impl ApplicationHandler<UserEvent> for App {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
+        // Like the reader's, this one is due with the window hidden too.
+        let reader = reader.into_iter().chain(awake).min();
         // Phase 3: a resting hover paints its tip when the delay runs out.
         let tip_due = self
             .renderer

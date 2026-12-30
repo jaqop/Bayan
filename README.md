@@ -1666,6 +1666,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Claude Code, counts as one command until it is closed. In a shell that
       does not mark its prompt it lasts until it is taken back or the pane
       closes: Bayan cannot see the end of a command there.
+      A command typed ahead in cmd or PowerShell is followed by looking for a
+      program under the shell, so a cmdlet typed ahead is missed, and so is
+      anything typed ahead in bash or WSL.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The
