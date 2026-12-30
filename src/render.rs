@@ -187,6 +187,9 @@ pub fn theme_by_name(name: &str) -> Option<Theme> {
     builtin.or_else(|| crate::plugins::theme_by_name(name).map(plugin_theme))
 }
 
+/// Theme tiles side by side in the settings panel.
+const TILES_PER_ROW: i32 = 8;
+
 /// The theme presets the settings panel cycles through.
 pub const THEMES: &[Theme] = &[
     // Jonathan Blow's editor scheme, known as Naysayer. Its signature is tan
@@ -376,6 +379,375 @@ pub const THEMES: &[Theme] = &[
             rgb(0xbb9af7),
             rgb(0x7dcfff),
             rgb(0xc0caf5),
+        ],
+    },
+    // From the iTerm2-Color-Schemes collection (MIT), as published there.
+    Theme {
+        name: "Catppuccin Mocha",
+        bg: rgb(0x1e1e2e),
+        fg: rgb(0xcdd6f4),
+        palette: [
+            rgb(0x45475a),
+            rgb(0xf38ba8),
+            rgb(0xa6e3a1),
+            rgb(0xf9e2af),
+            rgb(0x89b4fa),
+            rgb(0xf5c2e7),
+            rgb(0x94e2d5),
+            rgb(0xbac2de),
+            rgb(0x585b70),
+            rgb(0xf7aec2),
+            rgb(0xc2ecbf),
+            rgb(0xfcd682),
+            rgb(0xaeccfc),
+            rgb(0xf398da),
+            rgb(0xb1eae1),
+            rgb(0xa6adc8),
+        ],
+    },
+    Theme {
+        name: "Catppuccin Latte",
+        bg: rgb(0xeff1f5),
+        fg: rgb(0x4c4f69),
+        palette: [
+            rgb(0xbcc0cc),
+            rgb(0xd20f39),
+            rgb(0x40a02b),
+            rgb(0xdf8e1d),
+            rgb(0x1e66f5),
+            rgb(0xea76cb),
+            rgb(0x179299),
+            rgb(0x5c5f77),
+            rgb(0xacb0be),
+            rgb(0xe7103f),
+            rgb(0x46b02f),
+            rgb(0xe49931),
+            rgb(0x3878f6),
+            rgb(0xef95d7),
+            rgb(0x19a1a8),
+            rgb(0x6c6f85),
+        ],
+    },
+    Theme {
+        name: "Rosé Pine",
+        bg: rgb(0x191724),
+        fg: rgb(0xe0def4),
+        palette: [
+            rgb(0x26233a),
+            rgb(0xeb6f92),
+            rgb(0x31748f),
+            rgb(0xf6c177),
+            rgb(0x9ccfd8),
+            rgb(0xc4a7e7),
+            rgb(0xebbcba),
+            rgb(0xe0def4),
+            rgb(0x6e6a86),
+            rgb(0xeb6f92),
+            rgb(0x31748f),
+            rgb(0xf6c177),
+            rgb(0x9ccfd8),
+            rgb(0xc4a7e7),
+            rgb(0xebbcba),
+            rgb(0xe0def4),
+        ],
+    },
+    Theme {
+        name: "Rosé Pine Dawn",
+        bg: rgb(0xfaf4ed),
+        fg: rgb(0x575279),
+        palette: [
+            rgb(0xf2e9e1),
+            rgb(0xb4637a),
+            rgb(0x286983),
+            rgb(0xea9d34),
+            rgb(0x56949f),
+            rgb(0x907aa9),
+            rgb(0xd7827e),
+            rgb(0x575279),
+            rgb(0x9893a5),
+            rgb(0xb4637a),
+            rgb(0x286983),
+            rgb(0xea9d34),
+            rgb(0x56949f),
+            rgb(0x907aa9),
+            rgb(0xd7827e),
+            rgb(0x575279),
+        ],
+    },
+    Theme {
+        name: "Kanagawa",
+        bg: rgb(0x1f1f28),
+        fg: rgb(0xdcd7ba),
+        palette: [
+            rgb(0x090618),
+            rgb(0xc34043),
+            rgb(0x76946a),
+            rgb(0xc0a36e),
+            rgb(0x7e9cd8),
+            rgb(0x957fb8),
+            rgb(0x6a9589),
+            rgb(0xc8c093),
+            rgb(0x727169),
+            rgb(0xe82424),
+            rgb(0x98bb6c),
+            rgb(0xe6c384),
+            rgb(0x7fb4ca),
+            rgb(0x938aa9),
+            rgb(0x7aa89f),
+            rgb(0xdcd7ba),
+        ],
+    },
+    Theme {
+        name: "Everforest",
+        bg: rgb(0x232a2e),
+        fg: rgb(0xd3c6aa),
+        palette: [
+            rgb(0x7a8478),
+            rgb(0xe67e80),
+            rgb(0xa7c080),
+            rgb(0xdbbc7f),
+            rgb(0x7fbbb3),
+            rgb(0xd699b6),
+            rgb(0x83c092),
+            rgb(0xf2efdf),
+            rgb(0xa6b0a0),
+            rgb(0xf85552),
+            rgb(0x8da101),
+            rgb(0xdfa000),
+            rgb(0x3a94c5),
+            rgb(0xdf69ba),
+            rgb(0x35a77c),
+            rgb(0xfffbef),
+        ],
+    },
+    Theme {
+        name: "One Dark",
+        bg: rgb(0x21252b),
+        fg: rgb(0xabb2bf),
+        palette: [
+            rgb(0x21252b),
+            rgb(0xe06c75),
+            rgb(0x98c379),
+            rgb(0xe5c07b),
+            rgb(0x61afef),
+            rgb(0xc678dd),
+            rgb(0x56b6c2),
+            rgb(0xabb2bf),
+            rgb(0x767676),
+            rgb(0xe06c75),
+            rgb(0x98c379),
+            rgb(0xe5c07b),
+            rgb(0x61afef),
+            rgb(0xc678dd),
+            rgb(0x56b6c2),
+            rgb(0xabb2bf),
+        ],
+    },
+    Theme {
+        name: "One Light",
+        bg: rgb(0xfafafa),
+        fg: rgb(0x383a42),
+        palette: [
+            rgb(0x000000),
+            rgb(0xde3e35),
+            rgb(0x3f953a),
+            rgb(0xd2b67c),
+            rgb(0x2f5af3),
+            rgb(0x950095),
+            rgb(0x0184bc),
+            rgb(0xbbbbbb),
+            rgb(0x000000),
+            rgb(0xde3e35),
+            rgb(0x3f953a),
+            rgb(0xd2b67c),
+            rgb(0x2f5af3),
+            rgb(0xa00095),
+            rgb(0x0184bc),
+            rgb(0xffffff),
+        ],
+    },
+    Theme {
+        name: "GitHub Dark",
+        bg: rgb(0x0d1117),
+        fg: rgb(0xf0f6fc),
+        palette: [
+            rgb(0x2f3742),
+            rgb(0xff7b72),
+            rgb(0x3fb950),
+            rgb(0xd29922),
+            rgb(0x58a6ff),
+            rgb(0xbe8fff),
+            rgb(0x39c5cf),
+            rgb(0xf0f6fc),
+            rgb(0x656c76),
+            rgb(0xffa198),
+            rgb(0x56d364),
+            rgb(0xe3b341),
+            rgb(0x79c0ff),
+            rgb(0xd2a8ff),
+            rgb(0x56d4dd),
+            rgb(0xffffff),
+        ],
+    },
+    Theme {
+        name: "GitHub Light",
+        bg: rgb(0xffffff),
+        fg: rgb(0x1f2328),
+        palette: [
+            rgb(0x1f2328),
+            rgb(0xcf222e),
+            rgb(0x116329),
+            rgb(0x4d2d00),
+            rgb(0x0969da),
+            rgb(0x8250df),
+            rgb(0x1b7c83),
+            rgb(0x59636e),
+            rgb(0x393f46),
+            rgb(0xa40e26),
+            rgb(0x1a7f37),
+            rgb(0x633c01),
+            rgb(0x218bff),
+            rgb(0xa475f9),
+            rgb(0x3192aa),
+            rgb(0x818b98),
+        ],
+    },
+    Theme {
+        name: "Monokai Pro",
+        bg: rgb(0x2d2a2e),
+        fg: rgb(0xfcfcfa),
+        palette: [
+            rgb(0x2d2a2e),
+            rgb(0xff6188),
+            rgb(0xa9dc76),
+            rgb(0xffd866),
+            rgb(0xfc9867),
+            rgb(0xab9df2),
+            rgb(0x78dce8),
+            rgb(0xfcfcfa),
+            rgb(0x727072),
+            rgb(0xff6188),
+            rgb(0xa9dc76),
+            rgb(0xffd866),
+            rgb(0xfc9867),
+            rgb(0xab9df2),
+            rgb(0x78dce8),
+            rgb(0xfcfcfa),
+        ],
+    },
+    Theme {
+        name: "Ayu Mirage",
+        bg: rgb(0x1f2430),
+        fg: rgb(0xcccac2),
+        palette: [
+            rgb(0x171b24),
+            rgb(0xed8274),
+            rgb(0x87d96c),
+            rgb(0xfacc6e),
+            rgb(0x6dcbfa),
+            rgb(0xdabafa),
+            rgb(0x90e1c6),
+            rgb(0xc7c7c7),
+            rgb(0x686868),
+            rgb(0xf28779),
+            rgb(0xd5ff80),
+            rgb(0xffd173),
+            rgb(0x73d0ff),
+            rgb(0xdfbfff),
+            rgb(0x95e6cb),
+            rgb(0xffffff),
+        ],
+    },
+    Theme {
+        name: "Night Owl",
+        bg: rgb(0x011627),
+        fg: rgb(0xd6deeb),
+        palette: [
+            rgb(0x011627),
+            rgb(0xef5350),
+            rgb(0x22da6e),
+            rgb(0xaddb67),
+            rgb(0x82aaff),
+            rgb(0xc792ea),
+            rgb(0x21c7a8),
+            rgb(0xffffff),
+            rgb(0x575656),
+            rgb(0xef5350),
+            rgb(0x22da6e),
+            rgb(0xffeb95),
+            rgb(0x82aaff),
+            rgb(0xc792ea),
+            rgb(0x7fdbca),
+            rgb(0xffffff),
+        ],
+    },
+    Theme {
+        name: "Iceberg",
+        bg: rgb(0x161821),
+        fg: rgb(0xc6c8d1),
+        palette: [
+            rgb(0x1e2132),
+            rgb(0xe27878),
+            rgb(0xb4be82),
+            rgb(0xe2a478),
+            rgb(0x84a0c6),
+            rgb(0xa093c7),
+            rgb(0x89b8c2),
+            rgb(0xc6c8d1),
+            rgb(0x6b7089),
+            rgb(0xe98989),
+            rgb(0xc0ca8e),
+            rgb(0xe9b189),
+            rgb(0x91acd1),
+            rgb(0xada0d3),
+            rgb(0x95c4ce),
+            rgb(0xd2d4de),
+        ],
+    },
+    Theme {
+        name: "Solarized Light",
+        bg: rgb(0xfdf6e3),
+        fg: rgb(0x657b83),
+        palette: [
+            rgb(0x073642),
+            rgb(0xdc322f),
+            rgb(0x859900),
+            rgb(0xb58900),
+            rgb(0x268bd2),
+            rgb(0xd33682),
+            rgb(0x2aa198),
+            rgb(0xbbb5a2),
+            rgb(0x002b36),
+            rgb(0xcb4b16),
+            rgb(0x586e75),
+            rgb(0x657b83),
+            rgb(0x839496),
+            rgb(0x6c71c4),
+            rgb(0x93a1a1),
+            rgb(0xfdf6e3),
+        ],
+    },
+    Theme {
+        name: "Gruvbox Light",
+        bg: rgb(0xfbf1c7),
+        fg: rgb(0x3c3836),
+        palette: [
+            rgb(0xfbf1c7),
+            rgb(0xcc241d),
+            rgb(0x98971a),
+            rgb(0xd79921),
+            rgb(0x458588),
+            rgb(0xb16286),
+            rgb(0x689d6a),
+            rgb(0x7c6f64),
+            rgb(0x928374),
+            rgb(0x9d0006),
+            rgb(0x79740e),
+            rgb(0xb57614),
+            rgb(0x076678),
+            rgb(0x8f3f71),
+            rgb(0x427b58),
+            rgb(0x3c3836),
         ],
     },
 ];
@@ -1097,7 +1469,8 @@ fn ui_family(c: char) -> Option<&'static str> {
 /// Byte ranges of `text` and the font family `family` gives each, `None` for
 /// the terminal font. Spaces and punctuation stay with the run before them,
 /// so the space between two Arabic words is the UI font's space, and a label
-/// like "حجم الخط" is one run.
+/// like "حجم الخط" is one run. After an icon or a flag they do not: those fonts
+/// hold nothing else.
 fn font_runs<'f>(
     text: &str,
     family: impl Fn(char) -> Option<&'f str>,
@@ -1108,7 +1481,12 @@ fn font_runs<'f>(
         let own = family(c);
         let neutral = own.is_none() && !c.is_alphanumeric();
         match runs.last_mut() {
-            Some(last) if neutral || last.1 == own => last.0.end = end,
+            Some(last)
+                if last.1 == own
+                    || neutral && !matches!(last.1, Some(SYMBOLS_FAMILY | FLAGS_FAMILY)) =>
+            {
+                last.0.end = end
+            }
             _ => runs.push((i..end, own)),
         }
     }
@@ -2987,6 +3365,46 @@ const AMIRI_BOLD: &[u8] = include_bytes!("../fonts/Amiri-Bold.ttf");
 // choice on any PC. Loaded, never imposed: Auto stays the default. Only the
 // regular weight ships (~260 KB); bold Arabic in it uses the regular face.
 const KAWKAB_MONO: &[u8] = include_bytes!("../fonts/KawkabMono-Regular.ttf");
+// the icons prompts and file listers print from Unicode's private area. Which
+// picture such a code means is only agreed on by Nerd Fonts, so a terminal
+// font without them must not send the search to whatever font claims the code
+const SYMBOLS: &[u8] = include_bytes!("../fonts/SymbolsNerdFontMono-Regular.ttf");
+const SYMBOLS_FAMILY: &str = "Symbols Nerd Font Mono";
+// Windows has no country flags; its emoji font draws two letters
+const FLAGS: &[u8] = include_bytes!("../fonts/NotoColorEmoji-flagsonly.ttf");
+const FLAGS_FAMILY: &str = "Noto Color Emoji Flags";
+
+/// The bundled fonts. They stay in the program file: a copy on the heap would
+/// be megabytes more in every window.
+fn load_bundled(db: &mut cosmic_text::fontdb::Database) {
+    for font in [AMIRI, AMIRI_BOLD, KAWKAB_MONO, SYMBOLS, FLAGS] {
+        db.load_font_source(cosmic_text::fontdb::Source::Binary(std::sync::Arc::new(
+            font,
+        )));
+    }
+}
+
+/// The bundled font for a character no installed font can be trusted with.
+fn symbol_family(c: char) -> Option<&'static str> {
+    match c {
+        '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{f1fff}' => Some(SYMBOLS_FAMILY),
+        '\u{1f1e6}'..='\u{1f1ff}' => Some(FLAGS_FAMILY),
+        _ => None,
+    }
+}
+
+/// Does the installed `family` draw `c` itself?
+fn family_has(db: &cosmic_text::fontdb::Database, family: &str, c: char) -> bool {
+    use cosmic_text::skrifa::{FontRef, MetadataProvider};
+    db.faces()
+        .find(|f| f.families.iter().any(|(n, _)| n == family))
+        .and_then(|f| {
+            db.with_face_data(f.id, |data, index| {
+                FontRef::from_index(data, index).is_ok_and(|f| f.charmap().map(c).is_some())
+            })
+        })
+        .unwrap_or(false)
+}
 
 /// Primary-font preference order. Nerd Font variants first: oh-my-posh
 /// prompts are built from their private-use icons and powerline separators,
@@ -3405,6 +3823,17 @@ pub struct MenuRow {
     pub separator: bool,
     /// Phase 4b: a destructive action (Close pane), in the warning ink.
     pub destructive: bool,
+    /// From the bundled symbol font ([`crate::menu::icon`]).
+    pub icon: Option<char>,
+    /// The row opens a menu of its own.
+    pub submenu: bool,
+    /// A theme's background and four of its colours.
+    pub swatch: Option<[(u8, u8, u8); 5]>,
+}
+
+/// A swatch for a theme's row: its ground, red, green, blue and yellow.
+pub fn swatch(bg: (u8, u8, u8), palette: &[(u8, u8, u8); 16]) -> [(u8, u8, u8); 5] {
+    [bg, palette[1], palette[2], palette[4], palette[3]]
 }
 
 /// Copy for the paste-confirm card. Grouped so `draw_paste_guard` stays
@@ -3496,9 +3925,7 @@ impl Renderer {
         a11y: crate::a11y::A11ySnapshot,
     ) -> Self {
         let mut font_system = crate::fonts::take();
-        font_system.db_mut().load_font_data(AMIRI.to_vec());
-        font_system.db_mut().load_font_data(AMIRI_BOLD.to_vec());
-        font_system.db_mut().load_font_data(KAWKAB_MONO.to_vec());
+        load_bundled(font_system.db_mut());
         let ligatures = cfg.ligatures.unwrap_or(true);
         let family = pick_family(font_system.db(), cfg.font_family.as_deref(), ligatures);
         // only a family that is installed and draws Arabic; a stale name in
@@ -4443,6 +4870,7 @@ impl Renderer {
         // terminal rows: Arabic runs in the chosen Arabic font, if any
         let term_arabic = self.arabic_family.as_deref().filter(|_| !ui_text);
         let bold_w = self.bold_weight;
+        let (db, primary) = (self.font_system.db(), self.family.as_str());
         let rich: Vec<(&str, Attrs)> = segs
             .iter()
             .flat_map(|s| {
@@ -4462,12 +4890,14 @@ impl Renderer {
                 // so every letter is stretched to a full cell — fine on the
                 // grid, ugly in a menu. Other scripts get their Windows UI
                 // font the same way. Terminal rows never take this path.
-                let runs = if ui_text {
-                    font_runs(&s.text, ui_family)
-                } else if let Some(family) = term_arabic {
-                    font_runs(&s.text, |c| is_arabic(c).then_some(family))
-                } else {
+                let runs = if s.text.is_ascii() {
                     vec![(0..s.text.len(), None)]
+                } else {
+                    font_runs(&s.text, |c| match symbol_family(c) {
+                        Some(f) => (!family_has(db, primary, c)).then_some(f),
+                        None if ui_text => ui_family(c),
+                        None => term_arabic.filter(|_| is_arabic(c)),
+                    })
                 };
                 runs.into_iter()
                     .map(|(r, family)| {
@@ -5520,7 +5950,13 @@ impl Renderer {
                         style: ci.style,
                     }];
                     let natw = self.measure(&seg, align_left);
-                    let boxw = ci.w as f32 * self.cell_w;
+                    // An icon is as wide as it is high. Prompts leave a space
+                    // after one, so it may use that instead of being squeezed.
+                    let roomy = symbol_family(ci.c) == Some(SYMBOLS_FAMILY)
+                        && cells
+                            .get(i + 1)
+                            .is_none_or(|next| next.c == ' ' || next.col > ci.col + ci.w);
+                    let boxw = (ci.w + usize::from(roomy)) as f32 * self.cell_w;
                     let scale = if natw > boxw + 0.5 { boxw / natw } else { 1.0 };
                     self.draw_run(
                         &seg,
@@ -7007,7 +7443,14 @@ impl Renderer {
         } else {
             0
         };
-        let slots = (visible.len() + n_heads).max(1) as i32;
+        let n_tiles = gallery().len().max(1) as i32;
+        let tile_rows = (n_tiles + TILES_PER_ROW - 1) / TILES_PER_ROW;
+        let extra_tile_rows = if visible.contains(&-1) {
+            tile_rows - 1
+        } else {
+            0
+        };
+        let slots = (visible.len() + n_heads).max(1) as i32 + extra_tile_rows;
         let theme_h = (self.ui_cell_h() * 1.3) as i32 + 14;
         let room = fh as i32 - bar - 24 - head_h - 6 - theme_h - foot_h;
         let rowh = (room / slots).clamp(tight, roomy);
@@ -7071,13 +7514,13 @@ impl Renderer {
             (430.0 * self.system_text_scale) as i32,
             fw as i32 - 60,
         );
-        let n_tiles = gallery().len().max(1) as i32;
         // the gallery keeps the old far-edge grammar with a FIXED label
         // reserve: its tiles must not resize with the terminal's Arabic face
         let label_reserve = ((self.ui_cell_w() * 6.0) as i32)
             .max(self.segment_width(&[crate::lang::tr("المظهر", "Theme")]));
-        let tile_w = ((w - pad * 2 - label_reserve - 6 * (n_tiles - 1)) / n_tiles).max(30);
-        let tile_h = (self.ui_cell_h() * 1.3) as i32;
+        let per_row = n_tiles.min(TILES_PER_ROW);
+        let tile_w = ((w - pad * 2 - label_reserve - 6 * (per_row - 1)) / per_row).max(30);
+        let tile_h = ((self.ui_cell_h() * 1.3) as i32).min(rowh - 4);
         // The ledger scrolls instead of shrinking: the card is capped to the
         // window and the whole row region (theme tile and headings included)
         // moves within a fixed viewport between the search field and the
@@ -7151,9 +7594,12 @@ impl Renderer {
             let ry = y + head_h + 6 + rowh * slot - scroll;
             // whole-row visibility: a row outside the viewport keeps the -1
             // sentinel and zero rects, exactly like a search-hidden row
-            let shown = ry >= viewport_top && ry + rowh <= viewport_bottom;
+            // (the theme tiles are one row, several rows high)
+            let high = if r < 0 { rowh * tile_rows } else { rowh };
+            let shown = ry >= viewport_top && ry + high <= viewport_bottom;
             if r < 0 {
                 theme_y = if shown { ry + (rowh - tile_h) / 2 } else { -1 };
+                slot += tile_rows - 1;
             } else {
                 row_y[r as usize] = if shown { ry } else { -1 };
             }
@@ -7165,14 +7611,22 @@ impl Renderer {
         let theme_tiles: Vec<Rect> = if theme_y < 0 {
             Vec::new()
         } else {
-            let gw = n_tiles * (tile_w + 6) - 6;
+            let gw = per_row * (tile_w + 6) - 6;
             let gx = if crate::lang::rtl() {
                 x + pad
             } else {
                 x + w - pad - gw
             };
             (0..n_tiles)
-                .map(|i| (gx + i * (tile_w + 6), theme_y, tile_w, tile_h))
+                .map(|i| {
+                    let (row, col) = (i / per_row, i % per_row);
+                    (
+                        gx + col * (tile_w + 6),
+                        theme_y + row * rowh,
+                        tile_w,
+                        tile_h,
+                    )
+                })
                 .collect()
         };
         let card = (x, w, pad);
@@ -9025,29 +9479,31 @@ impl Renderer {
     /// `rows` mean anything; the title, query and footer are empty, so the
     /// palette's hit-testing works on it unchanged. Every row is shown (the
     /// list is short) unless the window is too short, and then the rows
-    /// that fit.
+    /// that fit, from `first` on.
     pub fn menu_layout(
         &self,
         fw: usize,
         fh: usize,
         count: usize,
+        first: usize,
         anchor: (f64, f64),
     ) -> PaletteLayout {
         let dpi = self.dpi_scale;
         let pad = (6.0 * dpi).round() as i32;
         let row_h = (self.ui_cell_h() + 14.0 * dpi).round() as i32;
         // wide enough for a label and its shortcut side by side
-        let width = ((self.ui_cell_w() * 36.0).round() as i32)
+        let width = ((self.ui_cell_w() * 40.0).round() as i32)
             .max((220.0 * dpi) as i32)
             .min((fw as i32 - 8).max(0));
         let fit = ((fh as i32 - pad * 2 - 8).max(0) / row_h.max(1)) as usize;
         let shown = count.min(fit);
+        let first = first.min(count - shown);
         let height = pad * 2 + row_h * shown as i32;
         let (x, y) = menu_origin(anchor, (width, height), (fw as i32, fh as i32));
         let rows = (0..shown)
             .map(|i| {
                 (
-                    i,
+                    first + i,
                     (x + pad, y + pad + i as i32 * row_h, width - pad * 2, row_h),
                 )
             })
@@ -9105,6 +9561,102 @@ impl Renderer {
         w
     }
 
+    /// The icon at a row's reading edge; returns the room it takes. A row
+    /// without one keeps its label in line with the others.
+    fn draw_row_icon(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        row: &MenuRow,
+        icons: bool,
+        rect: Rect,
+        inset: i32,
+        picked: bool,
+    ) -> i32 {
+        if !icons {
+            return 0;
+        }
+        let room = (self.cell_h * 1.25).round() as i32;
+        if let Some(icon) = row.icon {
+            let ink = if row.destructive {
+                let ground = self.palette_fill((0x16, 0x1b, 0x22));
+                crate::a11y::ensure_contrast((0xf8, 0x51, 0x49), ground, 4.5)
+            } else if picked {
+                self.palette_sel_text((0xf0, 0xf6, 0xfc))
+            } else {
+                self.menu_hint_ink()
+            };
+            self.draw_row_symbol(
+                out,
+                icon,
+                rect,
+                crate::lang::lead_x(rect.0, rect.2, inset, room * 4 / 5),
+                ink,
+            );
+        }
+        room
+    }
+
+    /// What closes a row at its far edge when it has no shortcut: an arrow for
+    /// a menu inside, a theme's colours. Returns the room it takes.
+    fn draw_row_end(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        row: &MenuRow,
+        rect: Rect,
+        inset: i32,
+        picked: bool,
+    ) -> i32 {
+        let unit = (self.cell_h * 0.5).round() as i32;
+        if row.submenu {
+            let ink = if picked {
+                self.palette_sel_text((0xf0, 0xf6, 0xfc))
+            } else {
+                self.menu_hint_ink()
+            };
+            let arrow = if crate::lang::rtl() {
+                '\u{eab5}'
+            } else {
+                '\u{eab6}'
+            };
+            let x = crate::lang::trail_x(rect.0, rect.2, inset, unit * 2);
+            self.draw_row_symbol(out, arrow, rect, x, ink);
+            return unit * 3;
+        }
+        let Some(colors) = row.swatch else {
+            return 0;
+        };
+        let w = unit * colors.len() as i32;
+        let x = crate::lang::trail_x(rect.0, rect.2, inset, w);
+        let y = rect.1 + (rect.3 - unit) / 2;
+        let edge = c4(self.edge_color((0x3d, 0x44, 0x4d)), 255);
+        push_rect(out, rect, x - 1, y - 1, w + 2, unit + 2, edge);
+        for (i, &color) in colors.iter().enumerate() {
+            push_rect(
+                out,
+                rect,
+                x + i as i32 * unit,
+                y,
+                unit,
+                unit,
+                c4(color, 255),
+            );
+        }
+        w + unit
+    }
+
+    fn draw_row_symbol(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        symbol: char,
+        rect: Rect,
+        x: i32,
+        ink: (u8, u8, u8),
+    ) {
+        let seg = [Seg::plain(symbol.to_string(), ink)];
+        let y = rect.1 + (rect.3 - self.cell_h as i32) / 2;
+        self.draw_run(&seg, true, out, rect, x as f32, y, 1.0);
+    }
+
     /// The right-click menu. No backdrop: the terminal stays readable around
     /// it, as under any native popup. Labels are right-aligned (the UI is
     /// Arabic); a typed filter shows as an accent line under the card.
@@ -9116,11 +9668,12 @@ impl Renderer {
         fh: usize,
         rows: &[MenuRow],
         sel: usize,
+        first: usize,
         anchor: (f64, f64),
         query: &str,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        let layout = self.menu_layout(fw, fh, rows.len(), anchor);
+        let layout = self.menu_layout(fw, fh, rows.len(), first, anchor);
         let saved_metrics = self.metrics;
         let saved_cells = (self.cell_w, self.cell_h);
         self.metrics = Metrics::new(
@@ -9151,6 +9704,24 @@ impl Renderer {
             h - 2,
             c4(self.palette_fill((0x16, 0x1b, 0x22)), 255),
         );
+        // where in a list too long for the window these rows are
+        let shown = layout.rows.len();
+        if let Some(&(first, (_, top, _, rh))) = layout.rows.first() {
+            if shown < rows.len() {
+                let track = rh * shown as i32;
+                let at = |i: usize| (track as i64 * i as i64 / rows.len() as i64) as i32;
+                push_rect(
+                    out,
+                    whole,
+                    crate::lang::trail_x(x, w, 2, 3),
+                    top + at(first),
+                    3,
+                    at(shown).max(8),
+                    c4(self.muted_color((0x8b, 0x94, 0x9e)), 255),
+                );
+            }
+        }
+        let icons = rows.iter().any(|r| r.icon.is_some());
         for &(idx, rect @ (rx, ry, rw, rh)) in &layout.rows {
             // Phase 4a: a divider is a hairline, never a selected row.
             if rows[idx].separator {
@@ -9187,8 +9758,10 @@ impl Renderer {
             } else {
                 rx + rw - inset - self.hint_width(&rows[idx].hint) + gap
             };
-            let hint_w = self.draw_row_hint(out, &rows[idx].hint, rect, hint_x, picked);
-            let room = (rw - inset * 2 - hint_w).max(0) as f32;
+            let hint_w = self.draw_row_hint(out, &rows[idx].hint, rect, hint_x, picked)
+                + self.draw_row_end(out, &rows[idx], rect, inset, picked);
+            let icon_w = self.draw_row_icon(out, &rows[idx], icons, rect, inset, picked);
+            let room = (rw - inset * 2 - hint_w - icon_w).max(0) as f32;
             let label = self.guard_label(&rows[idx].label, room);
             // Phase 4b: the destructive ink clears 4.5:1 on the menu
             // surface in every theme (a11y::ensure_contrast moves it).
@@ -9213,7 +9786,7 @@ impl Renderer {
                 true,
                 out,
                 rect,
-                crate::lang::lead_x(rx, rw, inset, tw.ceil() as i32) as f32,
+                crate::lang::lead_x(rx, rw, inset + icon_w, tw.ceil() as i32) as f32,
                 ry + (rh - self.cell_h as i32) / 2,
                 1.0,
             );
@@ -9339,6 +9912,7 @@ impl Renderer {
             qy + (qh - self.cell_h as i32) / 2,
             1.0,
         );
+        let icons = rows.iter().any(|r| r.icon.is_some());
         for &(idx, rect @ (rx, ry, rw, rh)) in &layout.rows {
             let picked = idx == sel;
             if picked {
@@ -9363,8 +9937,12 @@ impl Renderer {
                 rect,
                 crate::lang::trail_x(rx, rw, inset, hw - gap),
                 picked,
+            ) + self.draw_row_end(out, &rows[idx], rect, inset, picked);
+            let icon_w = self.draw_row_icon(out, &rows[idx], icons, rect, inset, picked);
+            let text = self.guard_label(
+                &rows[idx].label,
+                (rw - inset * 2 - hint_w - icon_w).max(0) as f32,
             );
-            let text = self.guard_label(&rows[idx].label, (rw - inset * 2 - hint_w).max(0) as f32);
             let seg = [Seg {
                 text,
                 fg: if picked {
@@ -9380,7 +9958,7 @@ impl Renderer {
                 true,
                 out,
                 rect,
-                crate::lang::lead_x(rx, rw, inset, label_w) as f32,
+                crate::lang::lead_x(rx, rw, inset + icon_w, label_w) as f32,
                 ry + (rh - self.cell_h as i32) / 2,
                 1.0,
             );
@@ -15442,6 +16020,9 @@ mod cache_tests {
                     hint: "Ctrl+C".into(),
                     separator: false,
                     destructive: false,
+                    icon: Some('\u{ebcc}'),
+                    submenu: true,
+                    swatch: None,
                 }],
                 0,
             );
@@ -15647,6 +16228,27 @@ mod cache_tests {
     }
 
     #[test]
+    fn icons_and_flags_come_from_the_bundled_fonts() {
+        let mut r = Renderer::new(1.0, &Default::default(), 0.0);
+        r.family = "Consolas".into();
+        let families = |r: &mut Renderer, text: &str| -> Vec<String> {
+            let glyphs = glyph_families(r, text);
+            glyphs.into_iter().map(|(family, _)| family).collect()
+        };
+        assert_eq!(families(&mut r, "\u{f09b}"), [SYMBOLS_FAMILY]);
+        assert_eq!(
+            families(&mut r, "🇸🇦"),
+            [FLAGS_FAMILY],
+            "two letters, one flag"
+        );
+        assert_eq!(families(&mut r, "\u{f09b} a")[1..], ["Consolas"; 2]);
+        // a terminal font with icons of its own keeps them
+        r.family = SYMBOLS_FAMILY.into();
+        assert!(family_has(r.font_system.db(), &r.family, '\u{f09b}'));
+        assert!(!family_has(r.font_system.db(), "Consolas", '\u{f09b}'));
+    }
+
+    #[test]
     fn atlas_reset_keeps_the_solid_rect_texel_out_of_glyph_slots() {
         let mut atlas = Atlas::new();
         atlas.pages.resize_with(MAX_PAGES as usize, Vec::new);
@@ -15734,10 +16336,15 @@ mod cache_tests {
         let (cx, cy, cw, ch) = lay.card;
         // the card is centered and fully on-screen
         assert!(cx > 0 && cy > 0 && cx + cw <= fw as i32 && cy + ch <= fh as i32);
-        // every theme tile is inside the card and non-overlapping (left to right)
-        let mut last_right = 0;
+        // every theme tile is inside the card and non-overlapping (left to
+        // right, then the next line)
+        let (mut last_right, mut line) = (0, 0);
         for &(tx, ty, tw, th) in &lay.theme_tiles {
             assert!(tx >= cx && tx + tw <= cx + cw && ty >= cy && ty + th <= cy + ch);
+            if ty != line {
+                assert!(ty >= line + th, "lines must not overlap");
+                (last_right, line) = (0, ty);
+            }
             assert!(tx >= last_right, "tiles must not overlap");
             last_right = tx + tw;
         }
@@ -16582,7 +17189,7 @@ mod cache_tests {
     #[test]
     fn the_menu_layout_lists_every_row_inside_its_card() {
         let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let lay = r.menu_layout(1400, 900, 12, (700.0, 200.0));
+        let lay = r.menu_layout(1400, 900, 12, 0, (700.0, 200.0));
         assert_eq!(lay.rows.len(), 12);
         let (cx, cy, cw, ch) = lay.card;
         assert!(cx >= 0 && cy >= 0 && cx + cw <= 1400 && cy + ch <= 900);
@@ -16598,17 +17205,21 @@ mod cache_tests {
         for l in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
             crate::lang::set(l);
             for py in [10.0, 250.0, 450.0, 600.0, 750.0] {
-                let lay = r.menu_layout(1100, 760, 15, (600.0, py));
+                let lay = r.menu_layout(1100, 760, 15, 0, (600.0, py));
                 let (x, y, w, h) = lay.card;
                 assert!(y as f64 <= py && py <= (y + h) as f64, "{py}: {y} {h}");
                 assert!(y >= 0 && y + h <= 760);
                 let again = menu_anchor_for((x as f64, y as f64), w);
-                assert_eq!(r.menu_layout(1100, 760, 15, again).card, lay.card);
+                assert_eq!(r.menu_layout(1100, 760, 15, 0, again).card, lay.card);
             }
         }
         // a window too short for all of them shows the ones that fit
-        let short = r.menu_layout(1400, 160, 12, (700.0, 10.0));
+        let short = r.menu_layout(1400, 160, 12, 0, (700.0, 10.0));
         assert!(short.rows.len() < 12 && !short.rows.is_empty());
+        // and the rest of them once it is scrolled, never past the last
+        let end = r.menu_layout(1400, 160, 12, 99, (700.0, 10.0));
+        assert_eq!(end.rows.last().map(|r| r.0), Some(11));
+        assert_eq!(end.card, short.card);
     }
 
     /// The shortcuts editor layout: one clickable strip per action, all

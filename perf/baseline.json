@@ -10,9 +10,9 @@
     "cat_time": 1.0
   },
   "throughput": {
-    "ascii": 78,
-    "sgr": 42,
-    "arabic": 76
+    "ascii": 90,
+    "sgr": 60,
+    "arabic": 90
   },
   "scrollback": {
     "10000": 32.7,
@@ -23,13 +23,13 @@
     "renderer ready": 200
   },
   "startup_ratio": {
-    "first frame / screen ready": 1.08
+    "first frame / screen ready": 1.22
   },
   "latency": {
     "key->frame p95": 10
   },
   "idle_memory": {
-    "private": 114.7
+    "private": 40
   },
   "idle_redraw": {
     "visible presents": 0,
@@ -40,12 +40,12 @@
     "tabs10 redraws": 0
   },
   "tabs_memory": {
-    "private 10 tabs": 137.5
+    "private 10 tabs": 62
   },
   "cat_time": {
     "16 MB seconds": 25.1
   },
   "cat_memory": {
-    "16 MB peak private": 398.7
+    "16 MB peak private": 120
   }
 }

@@ -258,3 +258,20 @@ baselines are the slowest runner's.
 
 The first cat of a job is not comparable: the window is covered, the old build
 presented 2 to 8 frames in all, and it took 12 to 35 s.
+
+### 2026-12-30: the window opens without the GPU (M53)
+
+One hosted run, on f8cca7f. The new baselines sit a little above what it read,
+because one run says nothing about the spread between runners.
+
+| Probe | Old baseline | f8cca7f read | Baseline now |
+|---|---|---|---|
+| reader, share of vte: plain / SGR / Arabic | 78 / 42 / 76 % | 99 / 68 / 101 % | 90 / 60 / 90 % |
+| idle private | 114.7 MB | 31.5 MB | 40 MB |
+| ten tabs private | 137.5 MB | 54.1 MB | 62 MB |
+| cat peak private | 398.7 MB | 79.7 MB | 120 MB |
+| first frame / screen ready | 1.08 | 1.221 | 1.22 |
+
+The ratio went up because its divisor went down, not because the first frame
+got later: the screen is ready at 46.6 ms and the frame is up at 56.9. The 15%
+is now 8.5 ms of new work, inside the 10 to 20 ms this check was made to catch.

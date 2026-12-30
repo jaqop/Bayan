@@ -51,6 +51,7 @@ selection and BiDi paths must do.
 | `mru.rs` | most-recently-used tab order for Ctrl+Tab, walkable within one group |
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
 | `cli.rs` | argv: `#45`'s `-d`/`--cwd`, plus profile, `--` command, `--maximized`, `--elevated`, handoff, help, version |
+| `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
 | `elevate.rs` | `--elevated` → `ShellExecuteW` verb `runas` only; argv is `--elevated` and optional `-p <name>` |
 | `jumplist.rs` | taskbar Jump List (`ICustomDestinationList`) and the explicit AppUserModelID |
@@ -113,11 +114,11 @@ not the author's machine. Reader throughput is a share of vte per corpus,
 and scrollback is private megabytes once full; both fail more than 10%
 worse, and a 10% improvement is reported so the baseline can be raised.
 Startup milliseconds are a backstop at twice the slowest job seen. The
-tighter check is `first frame presented` over `gpu ready` within one
-start, which held at 1.07 to 1.09 and fails above 1.24. Key-to-frame p95
+tighter check is `first frame presented` over `screen ready` within one
+start, which read 1.22 and fails above 1.40. Key-to-frame p95
 is gated too, from `BAYAN_TAP` (not SendInput): baseline 10 ms, fail
 above 20 ms, and fewer than 40 samples fails. Idle private memory fails
-above 126.2 MB. A visible idle window must present and redraw zero times.
+above 44 MB. A visible idle window must present and redraw zero times.
 The minimized window is measured and report-only until
 `MINIMIZED_REDRAW_REQUIRED` is set. `perf/README.md` has the hosted runs.
 
@@ -461,6 +462,7 @@ key identity or typed text:
 | `BAYAN_ARABIC_FONT=<family>` | draw terminal Arabic in that font for this run (config.json untouched) — with `BAYAN_TYPE`, compare Arabic fonts side by side |
 | `BAYAN_LANG=<id>` | start in that language (`en`, `ja`, `de`…, an id from `LOCALES`) without touching `config.json` |
 | `BAYAN_SHELLS=1` | open the tab bar's shell menu at startup, as a right-click on the bar would (it fills in when shell detection reports) |
+| `BAYAN_MENU=<menu\|shells\|history\|themes>` | open the right-click menu once the renderer is ready, with that menu open beside it |
 | `BAYAN_GROUPS=1` | add a second tab to the first group, then open a second group of one tab: the group chip and the per-group tab bar |
 | `BAYAN_COCKPIT=1` | open the agent cockpit |
 | `BAYAN_GUARD=1` | arm the PASTE guard with a 3-line sample (not the close guard — the name misleads) |

@@ -27,6 +27,7 @@ use crate::vte::ansi::{
 };
 
 pub mod cell;
+mod cluster;
 pub mod color;
 pub mod search;
 
@@ -1017,6 +1018,44 @@ impl<T> Term<T> {
         cursor_cell.extra = extra;
     }
 
+    /// The cell of the character printed last.
+    #[inline]
+    fn cell_before_cursor(&self) -> (Line, Column) {
+        // Get previous column.
+        let mut column = self.grid.cursor.point.column;
+        if !self.grid.cursor.input_needs_wrap {
+            column.0 = column.saturating_sub(1);
+        }
+
+        // Put zerowidth characters over first fullwidth character cell.
+        let line = self.grid.cursor.point.line;
+        if self.grid[line][column].flags.contains(Flags::WIDE_CHAR_SPACER) {
+            column.0 = column.saturating_sub(1);
+        }
+        (line, column)
+    }
+
+    /// Give a narrow cell right before the cursor its second column. In the
+    /// last column there is none to give, and it stays narrow.
+    fn widen_before_cursor(&mut self, line: Line, column: Column) {
+        let cursor = &self.grid.cursor;
+        if cursor.input_needs_wrap
+            || cursor.point.column != column + 1
+            || self.grid[line][column].flags.contains(Flags::WIDE_CHAR)
+        {
+            return;
+        }
+        self.grid[line][column].flags.insert(Flags::WIDE_CHAR);
+        self.grid.cursor.template.flags.insert(Flags::WIDE_CHAR_SPACER);
+        self.write_at_cursor(' ');
+        self.grid.cursor.template.flags.remove(Flags::WIDE_CHAR_SPACER);
+        if self.grid.cursor.point.column + 1 < self.columns() {
+            self.grid.cursor.point.column += 1;
+        } else {
+            self.grid.cursor.input_needs_wrap = true;
+        }
+    }
+
     #[inline]
     fn damage_cursor(&mut self) {
         // The normal cursor coordinates are always in viewport.
@@ -1068,20 +1107,27 @@ impl<T: EventListener> Handler for Term<T> {
 
         // Handle zero-width characters.
         if width == 0 {
-            // Get previous column.
-            let mut column = self.grid.cursor.point.column;
-            if !self.grid.cursor.input_needs_wrap {
-                column.0 = column.saturating_sub(1);
-            }
-
-            // Put zerowidth characters over first fullwidth character cell.
-            let line = self.grid.cursor.point.line;
-            if self.grid[line][column].flags.contains(Flags::WIDE_CHAR_SPACER) {
-                column.0 = column.saturating_sub(1);
-            }
-
+            let (line, column) = self.cell_before_cursor();
             self.grid[line][column].push_zerowidth(c);
+            // Asks for the picture form of a character, which is wide.
+            if c == '\u{fe0f}' {
+                self.widen_before_cursor(line, column);
+            }
             return;
+        }
+
+        // A character that continues the previous one shares its cells.
+        if c as u32 >= 0x300 && self.grid.cursor.point.column.0 > 0 {
+            let (line, column) = self.cell_before_cursor();
+            let cell = &self.grid[line][column];
+            let marks = cell.zerowidth().unwrap_or_default();
+            if cluster::may_continue(c, marks.last().copied())
+                && cluster::continues(cell.c, marks, c)
+            {
+                self.grid[line][column].push_zerowidth(c);
+                self.widen_before_cursor(line, column);
+                return;
+            }
         }
 
         // Move cursor to next line.
@@ -2085,6 +2131,8 @@ impl<T: EventListener> Handler for Term<T> {
                 NamedPrivateMode::SyncUpdate => ModeState::Reset,
                 NamedPrivateMode::ColumnMode => ModeState::NotSupported,
             },
+            // Grapheme clusters share cells here, always (see `cluster`).
+            PrivateMode::Unknown(2027) => ModeState::PermanentlySet,
             PrivateMode::Unknown(_) => ModeState::NotSupported,
         };
 
@@ -2282,6 +2330,8 @@ enum ModeState {
     Set = 1,
     /// The mode is currently not set.
     Reset = 2,
+    /// The mode is set and cannot be reset.
+    PermanentlySet = 3,
 }
 
 impl From<bool> for ModeState {

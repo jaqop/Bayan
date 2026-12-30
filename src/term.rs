@@ -2280,6 +2280,10 @@ fn apply_image_pieces<T: EventListener>(
                                 }
                             }
                         }
+                        crate::bidi_ctl::StreamItem::Version => {
+                            let version = env!("CARGO_PKG_VERSION");
+                            ev.pty_replies.push(format!("\x1bP>|Bayan {version}\x1b\\"));
+                        }
                         crate::bidi_ctl::StreamItem::Ris => {
                             meta.saw_ris = true;
                             meta.bidi_mut().reset();
@@ -8527,6 +8531,36 @@ mod tests {
         assert!(take_writes(&log).is_empty());
     }
 
+    /// XTVERSION is answered once, wherever the reads cut it; a cursor shape,
+    /// which ends in the same letter, is not a question. Mode 2027 (clusters
+    /// share cells) is on for good.
+    #[test]
+    fn a_program_is_told_which_terminal_this_is() {
+        let name = format!("\x1bP>|Bayan {}\x1b\\", env!("CARGO_PKG_VERSION"));
+        for (reads, answers) in [
+            (&[&b"a\x1b[>qb"[..]][..], 1),
+            (&[b"\x1b[>0q"], 1),
+            (&[b"a\x1b[", b">", b"qb"], 1),
+            (&[b"\x1b[2 q", b"\x1b[q\x1b[>1q"], 0),
+        ] {
+            let KittyFixture {
+                term: mut t,
+                parser: mut p,
+                mut meta,
+                mut carry,
+                log,
+            } = kitty_term(false);
+            let mut replies = Vec::new();
+            for read in reads {
+                replies
+                    .extend(process_chunk(&mut p, &mut t, &mut meta, &mut carry, read).pty_replies);
+            }
+            assert_eq!(replies, vec![name.clone(); answers], "{reads:?}");
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, b"\x1b[?2027$p");
+            assert_eq!(take_writes(&log), ["\x1b[?2027;3$y"]);
+        }
+    }
+
     /// The BiDi filter emits one `Bytes` item for the query and another for
     /// the text after the stripped BDSM. `merge_chunk` has to keep both
     /// replies, or the `CSI ?0u` answer never reaches the PTY.
@@ -9570,5 +9604,102 @@ mod measure_probes {
                 "{kind} {scrollback}: packing gave too little back ({full:.1} -> {packed:.1} MB)"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod cluster_tests {
+    use alacritty_terminal::event::VoidListener;
+    use alacritty_terminal::index::{Column, Line};
+    use alacritty_terminal::term::cell::Flags;
+    use alacritty_terminal::term::test::TermSize;
+    use alacritty_terminal::term::{Config, Term};
+    use alacritty_terminal::vte::ansi::Handler;
+
+    /// Print `text` in a terminal `columns` wide: the cells with something in
+    /// them, and the column the cursor ends at.
+    fn print(text: &str, columns: usize) -> (Vec<String>, usize) {
+        let mut term = Term::new(Config::default(), &TermSize::new(columns, 3), VoidListener);
+        text.chars().for_each(|c| term.input(c));
+        let row = &term.grid()[Line(0)];
+        let cells = (0..columns)
+            .map(|i| &row[Column(i)])
+            .filter(|cell| !cell.flags.contains(Flags::WIDE_CHAR_SPACER) && cell.c != ' ')
+            .map(|cell| {
+                std::iter::once(cell.c).chain(cell.zerowidth().into_iter().flatten().copied())
+            })
+            .map(String::from_iter)
+            .collect();
+        (cells, term.grid().cursor.point.column.0)
+    }
+
+    #[test]
+    fn a_cluster_takes_the_columns_the_console_host_gives_it() {
+        // measured in OpenConsole, by asking it where its cursor is
+        for (text, columns) in [
+            ("🚀", 2),
+            ("👩‍💻", 2),
+            ("👨‍👩‍👧‍👦", 2),
+            ("🇸🇦", 2),
+            ("🇸", 1),
+            ("❤️", 2),
+            ("❤", 1),
+            ("⚠️", 2),
+            ("👍🏽", 2),
+            ("☝🏽", 2),
+            ("1️⃣", 2),
+            ("🏳️‍🌈", 2),
+            ("नि", 2),
+            ("क्षि", 2),
+            ("กำ", 2),
+        ] {
+            assert_eq!(print(text, 20), (vec![text.to_owned()], columns), "{text}");
+        }
+        assert_eq!(print("🇸🇦🇪", 20).1, 3);
+        assert_eq!(print("👩\u{200d}a", 20).1, 3);
+        assert_eq!(print("a\u{200d}b", 20).1, 2);
+    }
+
+    #[test]
+    fn letters_that_stand_alone_keep_their_cells() {
+        assert_eq!(
+            print("مرحبا", 20),
+            (["م", "ر", "ح", "ب", "ا"].map(String::from).into(), 5)
+        );
+        assert_eq!(print("سَلا", 20).1, 3);
+        assert_eq!(print("你好한", 20).1, 6);
+        assert_eq!(print("┌─█", 20).1, 3);
+    }
+
+    #[test]
+    fn widening_writes_over_what_was_there() {
+        let mut term = Term::new(Config::default(), &TermSize::new(6, 3), VoidListener);
+        "abcdef".chars().for_each(|c| term.input(c));
+        term.goto(0, 0);
+        "❤️".chars().for_each(|c| term.input(c));
+        let row = &term.grid()[Line(0)];
+        assert!(row[Column(0)].flags.contains(Flags::WIDE_CHAR));
+        assert!(row[Column(1)].flags.contains(Flags::WIDE_CHAR_SPACER));
+        assert_eq!(
+            (row[Column(2)].c, term.grid().cursor.point.column.0),
+            ('c', 2)
+        );
+        // over the first half of a wide character, whose second half goes too
+        term.goto(0, 0);
+        "a你".chars().for_each(|c| term.input(c));
+        term.goto(0, 0);
+        "❤️".chars().for_each(|c| term.input(c));
+        let row = &term.grid()[Line(0)];
+        assert!(!row[Column(2)].flags.contains(Flags::WIDE_CHAR_SPACER));
+    }
+
+    #[test]
+    fn the_last_column_has_no_room_to_widen() {
+        let (cells, _) = print("abc❤️", 4);
+        assert_eq!(cells, ["a", "b", "c", "❤️"]);
+        assert_eq!(
+            print("ab❤️", 4),
+            (["a", "b", "❤️"].map(String::from).into(), 3)
+        );
     }
 }

@@ -22,8 +22,8 @@ use winit::window::{CursorIcon, ResizeDirection};
 use crate::chrome::{self, Caption, LeftPress, TabControl};
 use crate::keyroute::CursorAreaEvent;
 use crate::{
-    blur_forgets_held_keys, consume_guard_release, keybinds, link, mouse, prepare_window_close,
-    render, scrollbar, term, App, Orientation, PaletteRow,
+    blur_forgets_held_keys, consume_guard_release, keybinds, link, menu, mouse,
+    prepare_window_close, render, scrollbar, term, App, Orientation, Palette, PaletteRow,
 };
 
 /// The font zoom range, in points on top of the configured size.
@@ -374,8 +374,8 @@ impl App {
     fn palette_pointer(&mut self, event: &WindowEvent, el: &ActiveEventLoop) -> bool {
         match event {
             WindowEvent::CursorMoved { position, .. } => {
-                self.cursor_pos = *position;
-                self.menu_hover();
+                let from = std::mem::replace(&mut self.cursor_pos, *position);
+                self.menu_hover(from);
                 true
             }
             WindowEvent::MouseInput { state, button, .. } => {
@@ -402,9 +402,20 @@ impl App {
                     return true;
                 };
                 let count = self.palette_rows(&p.query).len();
+                let shown = self.geometry_of(p, count).map_or(0, |l| l.rows.len());
+                let long_menu = p.mode.menu_anchor().is_some() && shown < count;
                 if let Some(p) = self.palette.as_mut() {
                     p.pressed = None;
-                    (p.sel, p.wheel) = palette_scroll(p.sel, p.wheel, step, count);
+                    if long_menu {
+                        // the rows move, and the pointer chooses among them
+                        let last = count - shown;
+                        (p.first, p.wheel) = palette_scroll(p.first, p.wheel, step, last + 1);
+                    } else {
+                        (p.sel, p.wheel) = palette_scroll(p.sel, p.wheel, step, count);
+                    }
+                }
+                if long_menu {
+                    self.menu_hover(self.cursor_pos);
                 }
                 self.request_redraw();
                 true
@@ -423,12 +434,25 @@ impl App {
     }
 
     fn palette_click(&mut self, state: ElementState, el: &ActiveEventLoop) {
+        let (x, y) = (self.cursor_pos.x, self.cursor_pos.y);
+        if state == ElementState::Pressed {
+            // A press on a menu underneath closes the ones over it, unless it
+            // is on the row that opened them.
+            if let Some((depth, row)) = self.menu_under(x, y) {
+                let opened_from = self.palette.iter().flat_map(|p| p.chain()).nth(depth);
+                if opened_from.is_some_and(|p| Some(p.sel) == row) {
+                    return;
+                }
+                for _ in 0..depth {
+                    self.close_submenu();
+                }
+            }
+        }
         let Some(p) = self.palette.as_ref() else {
             return;
         };
         let rows = self.palette_rows(&p.query);
-        let layout = self.palette_geometry(rows.len(), p.sel);
-        let (x, y) = (self.cursor_pos.x, self.cursor_pos.y);
+        let layout = self.geometry_of(p, rows.len());
         let hit = layout
             .as_ref()
             .and_then(|l| l.row_at(x, y))
@@ -453,20 +477,48 @@ impl App {
 
     /// Where the palette is on screen: centred, or as the right-click
     /// popup at its anchor. Painting and hit-testing both ask here.
-    fn palette_geometry(&self, count: usize, sel: usize) -> Option<render::PaletteLayout> {
-        let p = self.palette.as_ref()?;
+    pub(crate) fn geometry_of(&self, p: &Palette, count: usize) -> Option<render::PaletteLayout> {
         let (r, w) = self.renderer.as_ref().zip(self.window.as_ref())?;
         let size = w.inner_size();
         let (fw, fh) = (size.width as usize, size.height as usize);
         Some(match p.mode.menu_anchor() {
-            Some(anchor) => r.menu_layout(fw, fh, count, anchor),
-            None => r.palette_layout(fw, fh, count, sel),
+            Some(anchor) => r.menu_layout(fw, fh, count, p.first, anchor),
+            None => r.palette_layout(fw, fh, count, p.sel),
         })
+    }
+
+    /// The menu under the topmost one that is at this point, by how many
+    /// menus are over it, and its row there. `None` over the topmost menu,
+    /// and off all of them.
+    fn menu_under(&self, x: f64, y: f64) -> Option<(usize, Option<usize>)> {
+        let menus = self.palette.iter().flat_map(|p| p.chain());
+        let (depth, layout) = menus.enumerate().find_map(|(depth, p)| {
+            let layout = self.geometry_of(p, self.rows_of(p, &p.query).len())?;
+            layout.contains(x, y).then_some((depth, layout))
+        })?;
+        (depth > 0).then(|| (depth, layout.row_at(x, y)))
     }
 
     /// In the menu the row under the pointer is the selected one, like any
     /// native popup. A redraw only when it changed.
-    fn menu_hover(&mut self) {
+    fn menu_hover(&mut self, from: PhysicalPosition<f64>) {
+        let (x, y) = (self.cursor_pos.x, self.cursor_pos.y);
+        if let Some((depth, row)) = self.menu_under(x, y) {
+            let card = |depth: usize| {
+                let p = self.palette.iter().flat_map(|p| p.chain()).nth(depth)?;
+                let count = self.rows_of(p, &p.query).len();
+                Some((p.sel, self.geometry_of(p, count)?.card))
+            };
+            if let (Some((_, child)), Some((opener, parent))) = (card(depth - 1), card(depth)) {
+                let on_the_way = menu::heading_in((from.x, from.y), (x, y), parent, child);
+                if row.is_none_or(|row| row == opener) || on_the_way {
+                    return;
+                }
+            }
+            for _ in 0..depth {
+                self.close_submenu();
+            }
+        }
         let Some(p) = self
             .palette
             .as_ref()
@@ -474,10 +526,9 @@ impl App {
         else {
             return;
         };
-        let count = self.palette_rows(&p.query).len();
         let rows = self.palette_rows(&p.query);
         let hit = self
-            .palette_geometry(count, p.sel)
+            .geometry_of(p, rows.len())
             .and_then(|l| l.row_at(self.cursor_pos.x, self.cursor_pos.y))
             // Phase 4a: hovering a divider selects nothing.
             .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
@@ -485,6 +536,9 @@ impl App {
             if p.sel != i {
                 p.sel = i;
                 self.request_redraw();
+                if let Some((PaletteRow::Sub(kind), _)) = rows.get(i) {
+                    self.open_submenu(*kind, false);
+                }
             }
         }
     }

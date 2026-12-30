@@ -1546,6 +1546,28 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and full screen, by the processor and by the GPU, at 150 % scale.
       **What did not work.** Painting through GDI, which reads slower on most
       runs, so it is only the fallback.
+- [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
+      **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
+      character two cells wide, where Bayan drew its parts side by side. The
+      grid now follows grapheme clusters, as the bundled console host already
+      did; the cursor position of 35 test strings was read from that host. The
+      icons of a Nerd Font and the country flags, which Windows has no pictures
+      for, come with Bayan, so no font has to be installed. The exe grew by
+      3.5 MB for them.
+      **Menus.** The right-click menu has an icon on each command, and three of
+      its rows open a menu beside it: the installed shells, the history
+      commands, and the themes. The window wears a theme while the pointer or
+      the arrow keys are on it, and Esc or moving off takes it back. A long menu
+      scrolls. Right and left arrows go in and out, mirrored in Arabic.
+      **24 themes, six more of them light**, up from 8. The settings gallery
+      shows them in rows, and Ctrl+Shift+P finds them by name.
+      **A program can ask what it runs in.** `CSI > q` gets the name and
+      version, and mode 2027 says clusters share cells.
+      **Proven** with posted pointer moves on a real window: opening each menu,
+      a diagonal move into the child across another row, the wheel, preview,
+      leaving, and Esc.
+      **Not done.** XTGETTCAP, theme-change notices (2031) and in-band resize
+      (2048) are unanswered.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
@@ -2458,4 +2480,5 @@ cargo run --release
 
 Requires Rust (MSVC toolchain on Windows). The Amiri font (SIL OFL, see
 `fonts/OFL.txt`) is bundled so connected Arabic works from a fresh clone,
-and Kawkab Mono so a monospaced Arabic font is always on offer.
+Kawkab Mono so a monospaced Arabic font is always on offer, and Symbols Nerd
+Font and the Noto flags so icons and country flags show without installing any.
