@@ -2347,7 +2347,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       In a window, medians by turns, MB/s, before and after: plain 118 to 178,
       mixed scripts 49 to 93 (the item above is part of that), Arabic 55 to 93.
       A log with the word in one line of twenty is unchanged at about 120.
-      **Known:** with the word in every line it is slower, 135 to 79.
+      With the word in every line it went from 126 to 116. That was 79 at
+      first: the search copied each line and built four strings for it, and at
+      67 MB/s it was slower than the reader. It does neither now, 443 MB/s.
       The perf gate could not see the fault, because `process_chunk` alone did
       not take the lines. Now it does.
       **Proven:** a long output cut into reads of 80 different sizes gives every

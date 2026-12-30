@@ -11,6 +11,7 @@
 //! compiler puts it; otherwise ordinary program output would fill the list.
 
 use memchr::memmem;
+use std::borrow::Cow;
 use std::sync::LazyLock;
 
 /// Most issues one pane keeps. A compiler flood is still useful at the top;
@@ -103,8 +104,8 @@ fn parse_line(raw: &str) -> Option<Issue> {
     if !has_word(raw.as_bytes()) {
         return None;
     }
-    let line = clean(raw.trim());
-    if line.is_empty() {
+    let line = clean_line(raw.trim());
+    if !word_in_place(&line) {
         return None;
     }
     // Rust: `error[E0425]: cannot find value` / `warning: unused import`.
@@ -175,9 +176,11 @@ fn parse_line(raw: &str) -> Option<Issue> {
 fn parse_tsc(line: &str) -> Option<Issue> {
     for (word, severity) in [("error ", Severity::Error), ("warning ", Severity::Warning)] {
         for before in ["): ", " - "] {
-            let Some((head, rest)) = line.split_once(&format!("{before}{word}")) else {
+            let ends = |at: usize| line[..at].ends_with(before);
+            let Some((at, _)) = line.match_indices(word).find(|&(at, _)| ends(at)) else {
                 continue;
             };
+            let (head, rest) = (&line[..at - before.len()], &line[at + word.len()..]);
             let Some((code, message)) = rest.split_once(": ") else {
                 continue;
             };
@@ -205,6 +208,30 @@ fn parse_tsc(line: &str) -> Option<Issue> {
         }
     }
     None
+}
+
+/// Every form below has the word at the start of the line and `:` or `[` after
+/// it, or a space before it and `:` or a space after it. Most lines that only
+/// mention an error end here.
+fn word_in_place(line: &str) -> bool {
+    WORDS.iter().any(|word| {
+        line.match_indices(word).any(|(at, _)| {
+            let after = line.as_bytes().get(at + word.len());
+            match line.as_bytes()[..at].last() {
+                None => matches!(after, Some(b':' | b'[')),
+                Some(b' ') => matches!(after, Some(b':' | b' ')),
+                Some(_) => false,
+            }
+        })
+    })
+}
+
+/// [`clean`], without a copy of a line that has nothing to take out.
+fn clean_line(raw: &str) -> Cow<'_, str> {
+    if raw.len() <= MAX_MESSAGE && raw.bytes().all(|b| matches!(b, b' '..=b'~')) {
+        return Cow::Borrowed(raw);
+    }
+    Cow::Owned(clean(raw))
 }
 
 pub(crate) fn clean(raw: &str) -> String {
@@ -270,6 +297,34 @@ mod tests {
             assert_eq!(rows[0].message, "[TS2322] Type 'string' is not assignable.");
         }
         assert!(capture("retry(s) - error rate: high").is_empty());
+    }
+
+    /// The quick way past a line must not pass over any form.
+    #[test]
+    fn every_form_is_found_beside_words_that_are_not_one() {
+        let forms = [
+            "error[E1]: m",
+            "error: m",
+            "warning[W1]: m",
+            "warning: m",
+            "a.c:1: error: m",
+            "a.c:1: warning: m",
+            "a.c:1: fatal error: m",
+            "a.ts(1,2): error TS1: m",
+            "a.ts(1,2): warning TS1: m",
+            "a.ts:1:2 - error TS1: m",
+            "a.ts:1:2 - warning TS1: m",
+        ];
+        for form in forms {
+            assert_eq!(capture(form).len(), 1, "{form}");
+            assert_eq!(capture(&format!("  {form}  ")).len(), 1, "{form}");
+            // an override inside the line is taken out before it is read
+            let hidden = form.replacen("m", "\u{202E}m", 1);
+            assert_eq!(capture(&hidden).len(), 1, "{form}");
+        }
+        let beside = "my error in warnings a.c:1: error: m";
+        assert_eq!(capture(beside).len(), 1);
+        assert!(capture("errors: 3 warnings: 4").is_empty());
     }
 
     #[test]
