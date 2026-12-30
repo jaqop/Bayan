@@ -2224,7 +2224,23 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       memory stayed between 99 and 262 MB, and at rest it used no processor.
       **Known:** Windows shows an alert under Bayan's internal id
       (`Bayan.Terminal.` and digits), not under its name.
-
+- [x] **M69** — The PC stays awake until a long command ends.
+      "Keep the PC awake until the command ends" in the command palette holds
+      off sleep for the command that runs in this pane, or for the next one if
+      nothing runs yet. A cup on the tab says so, the same row takes it back,
+      and it ends with the command; one of less than five seconds, such as a
+      `cd`, does not use it up. It is never on by itself. The screen may still
+      turn off. It stops only the sleep that comes from nobody using the PC:
+      closing the lid, the power button and choosing Sleep work as before, and
+      Windows may cut it short on battery. A program that stays open, such as
+      Claude Code, counts as one command until it is closed. In a shell that
+      does not mark its prompt it lasts until it is taken back or the pane
+      closes: Bayan cannot see the end of a command there.
+      A command typed ahead in cmd or PowerShell is followed by looking for a
+      program under the shell, so a cmdlet typed ahead is missed, and so is
+      anything typed ahead in bash or WSL.
+      On GitHub's Windows `powercfg /requests` listed Bayan while
+      `Start-Sleep 25` ran and no longer once it had ended.
 - [x] **M70** — The files older than the last review, read whole, and what
       that found.
       **Every window's tabs come back.** `session.json` had room for one
