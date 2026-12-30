@@ -1996,7 +1996,7 @@ fn apply_kitty_seq<T: EventListener>(
         // The parser was built with kitty_keyboard false, so it would not
         // answer. The probe still gets the empty mode Rio reports.
         if matches!(kind, KittySeqKind::Query) {
-            replies.push("\x1b[?0u".to_string());
+            answer(t, replies, "\x1b[?0u".to_string());
         }
         return;
     }
@@ -2306,7 +2306,8 @@ fn apply_image_pieces<T: EventListener>(
                         }
                         crate::bidi_ctl::StreamItem::Version => {
                             let version = env!("CARGO_PKG_VERSION");
-                            ev.pty_replies.push(format!("\x1bP>|Bayan {version}\x1b\\"));
+                            let name = format!("\x1bP>|Bayan {version}\x1b\\");
+                            answer(t, &mut ev.pty_replies, name);
                         }
                         crate::bidi_ctl::StreamItem::Ris => {
                             meta.saw_ris = true;
@@ -2318,7 +2319,9 @@ fn apply_image_pieces<T: EventListener>(
             other => {
                 let at = place_at(t, meta);
                 let effect = meta.images.ingest(other, &at);
-                ev.pty_replies.extend(effect.replies);
+                for reply in effect.replies {
+                    answer(t, &mut ev.pty_replies, reply);
+                }
                 // The cursor is not moved past the image, whatever the
                 // protocol asks. Inbox conhost owns the cursor and does not
                 // know the image: it keeps counting rows without it and
@@ -2358,6 +2361,13 @@ fn place_at<T: EventListener>(t: &Term<T>, meta: &SessionMeta) -> crate::images:
 /// Feed `bytes`, and clear images on ED / EL / alt-screen / RIS at the
 /// cursor those bytes have reached. The control itself is still fed, so
 /// the grid and the image store move together.
+/// Send a reply of Bayan's own. A program asks its question and then DA1,
+/// and takes DA1 answered first as "not supported", so the live listener puts
+/// this one after the parser's replies so far. `rest` gets it otherwise.
+fn answer<T: EventListener>(t: &Term<T>, rest: &mut Vec<String>, reply: String) {
+    rest.extend(t.reply(reply));
+}
+
 fn feed_region<T: EventListener>(
     parser: &mut Processor,
     t: &mut Term<T>,
@@ -3246,6 +3256,13 @@ impl EventListener for EventProxy {
             _ => return,
         };
         let _ = self.0.send_event(mapped);
+    }
+
+    fn reply(&self, text: String) -> Option<String> {
+        match self.2.lock_or_recover().absorb(Event::PtyWrite(text)) {
+            Some(Event::PtyWrite(text)) => Some(text),
+            _ => None,
+        }
     }
 }
 
@@ -5224,6 +5241,10 @@ pub(crate) fn output_text_since_term<T: alacritty_terminal::event::EventListener
     }
     (text, pos)
 }
+
+#[cfg(test)]
+#[path = "reader_fuzz.rs"]
+mod reader_fuzz;
 
 #[cfg(test)]
 mod tests {
@@ -7889,6 +7910,13 @@ mod tests {
                 self.1.lock_or_recover().push(format!("{event:?}"));
             }
         }
+
+        fn reply(&self, text: String) -> Option<String> {
+            match self.0.lock_or_recover().absorb(Event::PtyWrite(text)) {
+                Some(Event::PtyWrite(text)) => Some(text),
+                _ => None,
+            }
+        }
     }
 
     type BatchTerm = (
@@ -7991,6 +8019,49 @@ mod tests {
         assert_eq!(status.text, "claude");
         assert_eq!(feed(b"plain text"), None);
         assert_eq!(feed(b"\x1b]133;A\x07$ "), Some(None), "the program is gone");
+    }
+
+    /// A program asks what it wants to know and then DA1, which every terminal
+    /// answers: DA1 first means "not supported". Kitty's graphics and keyboard
+    /// documents both say to ask this way.
+    #[test]
+    fn answers_come_back_in_the_order_of_the_questions() {
+        for question in [
+            "\x1b[?u",
+            "\x1b[>q",
+            "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\",
+        ] {
+            let (mut t, batch, _) = batch_term();
+            let out = run_batched(&mut t, &batch, format!("{question}\x1b[c").as_bytes());
+            assert!(out.replies.ends_with("\x1b[?6c"), "{:?}", out.replies);
+            assert!(out.replies.len() > 5, "{question:?} was answered");
+        }
+    }
+
+    /// A read that ends inside a letter used to swallow the next one when a
+    /// third began before the fourth byte.
+    #[test]
+    fn a_read_that_ends_inside_a_letter_loses_nothing() {
+        let text = "سلا ما é d ❤ 你a好";
+        for cut in 0..=text.len() {
+            let size = TermSize { cols: 40, rows: 6 };
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            let (mut p, mut meta, mut carry) =
+                (Processor::new(), SessionMeta::default(), Vec::new());
+            let (first, second) = text.as_bytes().split_at(cut);
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, first);
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, second);
+            let row = &t.grid()[alacritty_terminal::index::Line(0)];
+            let seen: String = (0..text.chars().count() + 2)
+                .map(|x| &row[Column(x)])
+                .filter(|c| {
+                    !c.flags
+                        .contains(alacritty_terminal::term::cell::Flags::WIDE_CHAR_SPACER)
+                })
+                .map(|c| c.c)
+                .collect();
+            assert_eq!(seen, text, "cut at byte {cut}");
+        }
     }
 
     #[test]

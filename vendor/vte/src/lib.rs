@@ -701,7 +701,7 @@ impl<const OSC_RAW_BUF_SIZE: usize> Parser<OSC_RAW_BUF_SIZE> {
             // If the entire buffer is valid, use the first character and continue parsing.
             Ok(parsed) => {
                 let c = unsafe { parsed.chars().next().unwrap_unchecked() };
-                performer.print(c);
+                Self::ground_dispatch(performer, c.encode_utf8(&mut [0; 4]));
 
                 self.partial_utf8_len = 0;
                 c.len_utf8() - old_bytes
@@ -717,10 +717,12 @@ impl<const OSC_RAW_BUF_SIZE: usize> Parser<OSC_RAW_BUF_SIZE> {
                         parsed.chars().next().unwrap_unchecked()
                     };
 
-                    performer.print(c);
+                    Self::ground_dispatch(performer, c.encode_utf8(&mut [0; 4]));
 
+                    // Only the first character is used up: the rest of the valid
+                    // bytes is text that still has to be printed.
                     self.partial_utf8_len = 0;
-                    return valid_bytes - old_bytes;
+                    return c.len_utf8() - old_bytes;
                 }
 
                 match err.error_len() {

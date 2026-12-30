@@ -753,6 +753,14 @@ impl<T> Term<T> {
         self.mark_fully_damaged();
     }
 
+    /// Hand the listener a reply that did not come from the parser, see [`EventListener::reply`].
+    pub fn reply(&self, text: String) -> Option<String>
+    where
+        T: EventListener,
+    {
+        self.event_proxy.reply(text)
+    }
+
     /// Scroll screen down.
     ///
     /// Text moves down; clear at bottom

@@ -26,6 +26,7 @@ selection and BiDi paths must do.
 | `status.rs` | OSC 7501 program status (what Claude Code reports): records per pane, the summary the cockpit and the amber dot show, the support reply, which must go out before a DA1 answer and only reaches the program through the bundled console host |
 | `project_search.rs` | project search: parallel `ignore` walk (cores minus one, at most 8), one shared hit budget, whole-file search for literals and a line at a time for a user's regex |
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
+| `reader_fuzz.rs` | test-only: made-up output through `process_chunk`. Where a read ends must not change the screen or the replies, and nothing panics. A new scanner on that path gets its sequence in `SEQUENCES`; `BAYAN_FUZZ_SEEDS=<n>` runs longer |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
 | `claude_box.rs` | Claude's input box: its rows, and the direction of the row at the caret, read from where Claude put the caret's blank |
 | `bidi_table.rs` | Claude's table rows, visual → logical over the whole row, borders included. `unicode-bidi` is a dev-dependency only: the tests send rows through the real algorithm and back |
