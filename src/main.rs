@@ -2676,11 +2676,7 @@ fn bar_menu_rows() -> Vec<(PaletteRow, String)> {
         action(Cockpit),
         action(SidePanel),
         rule(),
-<<<<<<< HEAD
-        sub(menu::Sub::Themes, tr("المظهر", "Theme")),
-=======
         sub(menu::Sub::Themes, tr("السمة", "Theme")),
->>>>>>> next
         action(Settings),
         (
             PaletteRow::MoreCommands,
@@ -6253,11 +6249,7 @@ impl App {
                 if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
                     let shapes = menu::shapes(&rows, p.quick());
-<<<<<<< HEAD
-                    let (quick, from) = menu::quick_line(&shapes, p.sel, step);
-=======
                     let (quick, from) = menu::quick_line(&shapes, chosen_row(&rows, p.sel), step);
->>>>>>> next
                     p.sel = menu_arrow_sel(from, step, &selectable);
                     if p.sel < quick {
                         p.sel = 0;
@@ -7858,13 +7850,10 @@ impl App {
         };
         let focus = self.settings_focus;
         match key {
-<<<<<<< HEAD
-=======
             // the search first, then the card
             NamedKey::Escape if !self.settings_query.is_empty() => {
                 self.search_settings(String::new());
             }
->>>>>>> next
             NamedKey::Escape => self.close_settings(),
             NamedKey::PageDown => self.scroll_settings_page(1),
             NamedKey::PageUp => self.scroll_settings_page(-1),
@@ -14395,10 +14384,7 @@ impl App {
             // palette teach the keys (a rebinding shows up here too)
             let listed = self.rows_of(p, &p.query);
             let shapes = menu::shapes(&listed, p.quick());
-<<<<<<< HEAD
-=======
             let sel = chosen_row(&listed, p.sel);
->>>>>>> next
             let rows: Vec<render::MenuRow> = listed
                 .into_iter()
                 .zip(shapes)
@@ -14459,15 +14445,12 @@ impl App {
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
         let (divider_lines, room) = (self.divider_lines(), self.seam_room());
-<<<<<<< HEAD
-=======
         // what the search finds in view, to mark all of it
         let search_all = match self.search_needle().filter(|n| !n.0.trim().is_empty()) {
             Some((query, regex)) => (self.session())
                 .map_or_else(Vec::new, |session| session.search_in_view(&query, regex)),
             None => Vec::new(),
         };
->>>>>>> next
         // the bar shows the active group's tabs only
         let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
@@ -14737,29 +14720,7 @@ impl App {
                     px.width as usize,
                     px.height as usize,
                     &tab_infos,
-<<<<<<< HEAD
-                    bar_text(
-                        self.search.as_ref().map(|s| s.query.as_str()),
-                        focused_copy,
-                        self.macros.recording(),
-                    )
-                    .map(|text| {
-                        // the count follows the query: `بحث: x_  2/17`
-                        let tail = self
-                            .search
-                            .as_ref()
-                            .map(|s| search_tail(s.status))
-                            .unwrap_or_default();
-                        if self.search.as_ref().is_some_and(|s| s.regex) {
-                            format!("[.*] {text}{tail}")
-                        } else {
-                            format!("{text}{tail}")
-                        }
-                    })
-                    .as_deref(),
-=======
                     find,
->>>>>>> next
                     elevate::title_badge(self.elevated),
                 );
                 if let Some((geo, section)) = &side_geo {

@@ -90,12 +90,9 @@ const PAGES: [&[&[Row]]; 7] = {
     ]
 };
 
-<<<<<<< HEAD
-=======
 /// The size of a row's note against its name.
 const NOTE: f32 = 0.86;
 
->>>>>>> next
 pub const PAGE_COUNT: usize = PAGES.len();
 
 /// What a screen reader says the keyboard is on: a row with its value, a page,
@@ -123,14 +120,10 @@ pub fn spoken(spot: Spot, value: impl Fn(Row) -> Value) -> String {
         Value::Pick(None) => String::new(),
         Value::Pick(Some(i)) => row.segments().get(i).map_or("", |s| s).to_string(),
     };
-<<<<<<< HEAD
-    format!("{}: {now}", row.label())
-=======
     match row.note_in(crate::lang::get()) {
         Some(note) => format!("{}: {now}. {note}", row.label()),
         None => format!("{}: {now}", row.label()),
     }
->>>>>>> next
 }
 
 fn page_label(page: usize) -> &'static str {
@@ -244,11 +237,7 @@ impl Row {
     pub fn label_in(self, lang: Lang) -> &'static str {
         use Row::*;
         match self {
-<<<<<<< HEAD
-            Theme => pick(lang, "المظهر", "Theme"),
-=======
             Theme => pick(lang, "السمة", "Theme"),
->>>>>>> next
             SystemTheme => pick(lang, "سمة النظام", "System theme"),
             Font => pick(lang, "الخطّ", "Font"),
             FontSize => pick(lang, "حجم الخطّ", "Font size"),
@@ -319,8 +308,6 @@ impl Row {
         }
     }
 
-<<<<<<< HEAD
-=======
     /// A line under the name, for a row whose name does not say what it does.
     /// An example needs no translation. Its marks keep a pair of signs from
     /// being turned round inside a right-to-left line.
@@ -362,7 +349,6 @@ impl Row {
         })
     }
 
->>>>>>> next
     fn label(self) -> &'static str {
         self.label_in(crate::lang::get())
     }
@@ -417,11 +403,8 @@ pub struct Line {
     pub row: Row,
     pub area: Rect,
     pub label: Rect,
-<<<<<<< HEAD
-=======
     /// The lines that say what the row does, under its name.
     pub note: Vec<(Rect, &'static str)>,
->>>>>>> next
     /// The whole control.
     pub control: Rect,
     pub parts: Vec<Rect>,
@@ -611,14 +594,10 @@ fn groups_for(page: usize, query: &str) -> Vec<(usize, Vec<Row>)> {
         page.iter()
             .flat_map(|g| g.iter())
             .copied()
-<<<<<<< HEAD
-            .filter(|r| crate::lang::any_contains(|lang| r.label_in(lang), &q))
-=======
             .filter(|r| {
                 crate::lang::any_contains(|lang| r.label_in(lang), &q)
                     || crate::lang::any_contains(|lang| r.note_in(lang).unwrap_or(""), &q)
             })
->>>>>>> next
             .collect()
     };
     (0..PAGE_COUNT)
@@ -672,8 +651,6 @@ impl Renderer {
         }
     }
 
-<<<<<<< HEAD
-=======
     /// The note of `row` broken into lines of `width`. Kept, because the
     /// layout is asked for on every move of the pointer.
     fn note_lines(&mut self, row: Row, width: i32) -> Vec<&'static str> {
@@ -696,7 +673,6 @@ impl Renderer {
         lines
     }
 
->>>>>>> next
     /// Where everything of the card is. The card keeps one size whatever the
     /// page, and a page that does not fit scrolls.
     pub fn settings_layout(&mut self, fw: usize, fh: usize, query: &str) -> Layout {
@@ -774,13 +750,6 @@ impl Renderer {
                 let two = want.saturating_add(label_w) > room;
                 let cw = want.min(room);
                 let label = (x, y, if two { room } else { room - cw }, row_h);
-<<<<<<< HEAD
-                let (control, parts, high) = if row.control() == Control::Tiles {
-                    let space = self.px(12.0);
-                    let cols = (room / self.em(126.0)).max(2);
-                    let tile_w = (room - space * (cols - 1)) / cols;
-                    let tile_h = self.em(62.0) + line_h + self.px(6.0);
-=======
                 let note_w = if two { room } else { room - cw - self.px(16.0) };
                 let note_h = (line_h as f32 * NOTE).ceil() as i32;
                 let note: Vec<_> = self
@@ -798,7 +767,6 @@ impl Renderer {
                     let cols = (room / self.em(170.0)).max(2);
                     let tile_w = (room - space * (cols - 1)) / cols;
                     let tile_h = self.em(84.0) + line_h + self.px(6.0);
->>>>>>> next
                     let top = y + row_h;
                     let n = gallery().len() as i32;
                     let tiles: Vec<Rect> = (0..n)
@@ -846,10 +814,7 @@ impl Renderer {
                     row,
                     area: (left, y, inner, high),
                     label,
-<<<<<<< HEAD
-=======
                     note,
->>>>>>> next
                     control,
                     parts,
                 });
@@ -868,12 +833,9 @@ impl Renderer {
         for line in &mut lines {
             line.area = place(line.area);
             line.label = place(line.label);
-<<<<<<< HEAD
-=======
             for (rect, _) in &mut line.note {
                 *rect = place(*rect);
             }
->>>>>>> next
             line.control = place(line.control);
             for part in &mut line.parts {
                 *part = place(*part);
@@ -1030,11 +992,7 @@ impl Renderer {
         wide: bool,
     ) {
         let r = self.px(pt::SMALL_R);
-<<<<<<< HEAD
-        self.rounded(out, rect, rect, r, true, c4(self.skin.line, 255));
-=======
         self.rounded(out, rect, rect, r, true, c4(self.skin.edge, 255));
->>>>>>> next
         self.rounded(
             out,
             rect,
@@ -1060,9 +1018,6 @@ impl Renderer {
         } else {
             (query.to_string(), self.skin.text)
         };
-<<<<<<< HEAD
-        let text = self.guard_label(&text, (rect.2 - at - room) as f32);
-=======
         // of a long text the end is shown, where the typing is
         let most = (rect.2 - at - room).max(1) as f32;
         let mut text = text;
@@ -1077,7 +1032,6 @@ impl Renderer {
                 .collect();
         }
         let text = self.guard_label(&text, most);
->>>>>>> next
         let w = self.draw_label(out, rect, rect, at, &text, ink, 0);
         // the caret, where the next letter goes
         let after = if query.is_empty() {
@@ -1163,8 +1117,6 @@ impl Renderer {
             let x = lead_x(line.label.0, line.label.2, 0, w);
             let y = line.label.1 + (line.label.3 - self.cell_h.ceil() as i32) / 2;
             self.draw_run(&seg, true, out, clip, x as f32, y, fit);
-<<<<<<< HEAD
-=======
             let saved = self.apply_panel_fit(NOTE);
             for &(rect, text) in &line.note {
                 let seg = [Seg::plain(text, skin.dim)];
@@ -1173,7 +1125,6 @@ impl Renderer {
                 self.draw_run(&seg, true, out, clip, x as f32, rect.1, 1.0);
             }
             self.restore_panel(saved);
->>>>>>> next
             self.settings_control(out, clip, line, v);
         }
 
@@ -1374,22 +1325,14 @@ impl Renderer {
     /// The ground a control stands on.
     fn track(&mut self, out: &mut Vec<Vertex>, clip: Rect, rect: Rect) {
         let r = self.px(pt::SMALL_R);
-<<<<<<< HEAD
-        self.rounded(out, clip, rect, r, true, c4(self.skin.line, 255));
-=======
         self.rounded(out, clip, rect, r, true, c4(self.skin.edge, 255));
->>>>>>> next
         self.rounded(
             out,
             clip,
             inset(rect, 1),
             r - 1,
             true,
-<<<<<<< HEAD
-            c4(self.skin.raise, 255),
-=======
             c4(self.skin.sheet, 255),
->>>>>>> next
         );
     }
 
@@ -1428,11 +1371,7 @@ impl Renderer {
         self.rounded(out, clip, pic, r, true, c4(edge, 255));
         self.rounded(out, clip, inset(pic, 1), r - 1, true, c4(theme.bg, 255));
         // three lines of a session: a prompt and its command, then output
-<<<<<<< HEAD
-        let (step, thick) = (self.em(13.0), self.em(4.0));
-=======
         let (step, thick) = (self.em(16.0), self.em(5.0));
->>>>>>> next
         let left = x + self.em(11.0);
         let unit = (w - self.em(22.0)) as f32 / 100.0;
         let p = &theme.palette;
@@ -1560,14 +1499,11 @@ mod tests {
                     assert!(lay.lines.windows(2).all(|p| apart(p[0].area, p[1].area)));
                     for l in &lay.lines {
                         assert!(apart(l.label, l.control), "{at}: {:?}", l.row);
-<<<<<<< HEAD
-=======
                         for &(note, _) in &l.note {
                             assert!(apart(note, l.control), "{at}: {:?}", l.row);
                             assert_eq!(overlap(note, l.area), note, "{at}: {:?}", l.row);
                         }
                         assert!(fw < 1000 || l.note.len() < 4, "{at}: {:?}", l.row);
->>>>>>> next
                         let text = r.segment_width(&[l.row.label()]);
                         // Khmer needs a little narrowing, nothing else does
                         let room = (l.label.2 + 16) as f32 * 1.25;
@@ -1723,10 +1659,7 @@ mod tests {
             row: Row::Theme,
             area: (0, 0, 300, 90),
             label: (0, 0, 0, 0),
-<<<<<<< HEAD
-=======
             note: Vec::new(),
->>>>>>> next
             control: (0, 0, 300, 90),
             parts: (0..7).map(|i| (i % 3 * 100, i / 3 * 30, 90, 25)).collect(),
         };

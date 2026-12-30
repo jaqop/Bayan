@@ -836,14 +836,11 @@ fn brightened(color: AnsiColor) -> AnsiColor {
     }
 }
 
-<<<<<<< HEAD
-=======
 /// How many cells a name takes: a Chinese letter is as wide as two others.
 fn cells_of(text: &str) -> usize {
     unicode_width::UnicodeWidthStr::width(text)
 }
 
->>>>>>> next
 /// Straight-alpha color for the quad batch.
 fn c4((r, g, b): (u8, u8, u8), a: u8) -> [f32; 4] {
     [
@@ -3370,13 +3367,10 @@ pub struct Renderer {
     /// wheel and page keys scroll without laying it out again.
     pub settings_rowh: i32,
     pub settings_view_h: i32,
-<<<<<<< HEAD
-=======
     /// The one sentence of the side panel's list and its width, and its lines.
     side_sentence: ((String, i32), Vec<String>),
     /// The notes of the settings, broken into lines for a width.
     settings_notes: std::collections::HashMap<(&'static str, i32), Vec<&'static str>>,
->>>>>>> next
     /// UI/UX 2a: alpha of terminal CONTENT backgrounds on a composition
     /// (no-redirection-bitmap) window. 255 = opaque, the historical look.
     /// Chrome, margins and popups never read this.
@@ -3409,8 +3403,6 @@ pub struct MenuNeed<'a> {
     pub quick: bool,
 }
 
-<<<<<<< HEAD
-=======
 /// What the top right corner of the terminal shows.
 pub enum Corner<'a> {
     Find {
@@ -3450,7 +3442,6 @@ impl FindLayout {
     }
 }
 
->>>>>>> next
 /// What closes a menu row that has no shortcut.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum MenuEnd {
@@ -3788,11 +3779,8 @@ impl Renderer {
             shortcuts_scroll: 0,
             settings_rowh: 0,
             settings_view_h: 0,
-<<<<<<< HEAD
-=======
             side_sentence: Default::default(),
             settings_notes: std::collections::HashMap::new(),
->>>>>>> next
             content_alpha: 255,
             drag_tab_x: None,
             pane_swap_rect: None,
@@ -3837,11 +3825,7 @@ impl Renderer {
         let (label, _) = self.group_chip.as_ref()?;
         // counted, not measured, for the reason `tab_width` gives; +6 is
         // the padding, the icon and the attention dot
-<<<<<<< HEAD
-        let cells = (label.chars().count() as f32 + 6.0).clamp(9.0, 22.0);
-=======
         let cells = (cells_of(label) as f32 + 6.0).clamp(9.0, 22.0);
->>>>>>> next
         let (w, h) = ((self.ui_cell_w() * cells) as i32, self.tab_h());
         let oy = self.tab_bar_h().round() as i32;
         let x = self.side_button_end() + self.px(pt::TAB_GAP);
@@ -4587,20 +4571,12 @@ impl Renderer {
 
     /// Width of the tab holding `title`: the title plus its icon, status dot
     /// and close button, clamped between TAB_MIN_CELLS and TAB_CELLS. Counted
-<<<<<<< HEAD
-    /// in chars rather than measured, because measuring here would cost a
-=======
     /// in cells rather than measured, because measuring here would cost a
->>>>>>> next
     /// shape on every frame.
     pub fn tab_width(&self, title: &str) -> i32 {
         let around = pt::TAB_GAP + pt::TAB_PAD + pt::TAB_ICON + pt::ICON_GAP + pt::CLOSE + 8.0;
         let cell = self.ui_cell_w();
-<<<<<<< HEAD
-        let w = cell * title.chars().count() as f32 + around * self.dpi_scale;
-=======
         let w = cell * cells_of(title) as f32 + around * self.dpi_scale;
->>>>>>> next
         w.clamp(cell * TAB_MIN_CELLS, cell * TAB_CELLS) as i32
     }
 
@@ -6775,12 +6751,8 @@ impl Renderer {
     pub fn cockpit_rect(&self, fw: usize, fh: usize, n: usize) -> Rect {
         let w = self.em(600.0).min(fw as i32 - self.px(40.0));
         let row_h = self.cockpit_row_h();
-<<<<<<< HEAD
-        let h = self.cockpit_head_h() + row_h * n.max(1) as i32 + self.px(pt::PANEL_PAD);
-=======
         let shown = self.cockpit_shown(fh, n) as i32;
         let h = self.cockpit_head_h() + row_h * shown + self.px(pt::PANEL_PAD);
->>>>>>> next
         let x = (fw as i32 - w) / 2;
         let y = (self.tab_bar_h() as i32 + (fh as i32 - h) / 4).max(self.tab_bar_h() as i32 + 8);
         (x, y, w, h)
@@ -6793,8 +6765,6 @@ impl Renderer {
 
     pub fn cockpit_row_h(&self) -> i32 {
         self.ui_cell_h() as i32 + self.px(18.0)
-<<<<<<< HEAD
-=======
     }
 
     /// How many of the cockpit's `n` rows the window has room for.
@@ -6808,7 +6778,6 @@ impl Renderer {
     fn cockpit_first(&self, fh: usize, n: usize, sel: usize) -> usize {
         let shown = self.cockpit_shown(fh, n);
         (sel + 1).saturating_sub(shown).min(n.saturating_sub(shown))
->>>>>>> next
     }
 
     /// Which cockpit row a pixel position lands on.
@@ -6873,63 +6842,6 @@ impl Renderer {
         for name in &names {
             let seg = bold(name, self.skin.text);
             column = column.max(self.measure(&seg, true).ceil() as i32);
-<<<<<<< HEAD
-        }
-        let column = column.min(limit).max(1);
-
-        let rows_top = y + self.cockpit_head_h();
-        for (i, (e, name)) in entries.iter().zip(&names).enumerate() {
-            let row = (x + edge, rows_top + i as i32 * row_h, w - edge * 2, row_h);
-            let picked = i == sel;
-            if picked {
-                let r = self.px(pt::SMALL_R);
-                self.rounded(out, whole, row, r, true, c4(self.skin.sel, 255));
-            }
-            let (ink, soft) = match picked {
-                true if self.high_contrast => (self.skin.sel_text, self.skin.sel_text),
-                true => (self.skin.sel_text, self.skin.dim),
-                false => (self.skin.text, self.skin.dim),
-            };
-            let at = crate::lang::lead_x(left, inner, 0, icon_w);
-            let spot = (at, row.1, icon_w, row_h);
-            let tint = if e.active { self.skin.accent } else { soft };
-            let tint = if self.high_contrast { ink } else { tint };
-            self.draw_icon(out, whole, spot, e.icon, pt::ICON, tint);
-            // cut a little early: the tab on screen is written in bold
-            let name = self.guard_label(name, column as f32);
-            let style = if e.active { ST_BOLD } else { 0 };
-            let line = (left, row.1, inner, row_h);
-            self.draw_label(out, whole, line, lead, &name, ink, style);
-            let mut inset = lead + column + gap + self.px(6.0);
-            if let Some(p) = e.progress {
-                let fg = match p.state {
-                    _ if self.high_contrast => ink,
-                    crate::term::ProgressState::Paused => self.skin.warn,
-                    crate::term::ProgressState::Error => self.skin.danger,
-                    _ => self.skin.accent,
-                };
-                let label = progress_label(p);
-                let used = self.draw_label(out, whole, line, inset, &label, fg, ST_BOLD);
-                inset += used + gap;
-            }
-            // A program's own message can be long; it ends before the dot.
-            let status: String = e.status.chars().take(200).collect();
-            let room = (inner - inset - dot - gap).max(0);
-            let status = self.fit_title(&status, soft, room as f32);
-            self.draw_label(out, whole, line, inset, &status, soft, 0);
-            if e.attention || e.busy {
-                let fill = if e.attention {
-                    self.skin.warn
-                } else {
-                    self.skin.accent
-                };
-                let fill = if self.high_contrast { ink } else { fill };
-                let dx = crate::lang::trail_x(left, inner, 0, dot);
-                let spot = (dx, row.1 + (row_h - dot) / 2, dot, dot);
-                self.rounded(out, whole, spot, dot / 2, true, c4(fill, 255));
-            }
-=======
->>>>>>> next
         }
         let column = column.min(limit).max(1);
 
@@ -7031,11 +6943,7 @@ impl Renderer {
     ) -> crate::side::Geo {
         let bar = self.tab_bar_h().round() as i32;
         let x = if crate::lang::rtl() { win_w - width } else { 0 };
-<<<<<<< HEAD
-        crate::side::Geo::new(
-=======
         let mut geo = crate::side::Geo::new(
->>>>>>> next
             (x, bar, width, (h - bar).max(0)),
             self.ui_cell_h().round() as i32,
             section,
@@ -7983,18 +7891,11 @@ impl Renderer {
         let (pad, line) = (self.px(QUOTE_PAD), self.cell_h.ceil() as i32);
         let clip = (x + pad, y, (w - pad * 2).max(1), rect.3);
         for (i, (text, ink)) in lines.iter().enumerate() {
-<<<<<<< HEAD
-            let seg = [Seg {
-=======
             let mut seg = [Seg {
->>>>>>> next
                 text: text.clone(),
                 fg: *ink,
                 style: ST_MONO,
             }];
-<<<<<<< HEAD
-            let tw = self.measure(&seg, true).ceil() as i32;
-=======
             let mut tw = self.measure(&seg, true).ceil() as i32;
             // a line that goes on says so
             let chars: Vec<char> = text.chars().collect();
@@ -8007,7 +7908,6 @@ impl Renderer {
                 seg[0].text = chars[..keep].iter().chain(&['…']).collect();
                 tw = self.measure(&seg, true).ceil() as i32;
             }
->>>>>>> next
             let first = text.chars().find(|c| c.is_alphabetic());
             let at = if first.is_some_and(is_rtl) {
                 clip.0 + clip.2 - tw
@@ -9002,8 +8902,6 @@ impl Renderer {
         self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
 
-<<<<<<< HEAD
-=======
     /// Where the search is: a card in the top right corner, which output that
     /// starts on the left seldom reaches, in every language. The buttons are
     /// those of [`FIND_BUTTONS`]; a narrow window keeps only the last.
@@ -9090,7 +8988,6 @@ impl Renderer {
         }
     }
 
->>>>>>> next
     /// Window-level chrome: tab bar and search bar.
     pub fn draw_chrome(
         &mut self,
@@ -9098,44 +8995,12 @@ impl Renderer {
         width: usize,
         height: usize,
         tabs: &[TabInfo],
-<<<<<<< HEAD
-        bar_text: Option<&str>,
-=======
         corner: Option<Corner>,
->>>>>>> next
         elevated_label: Option<&str>,
     ) {
         let oy = self.tab_bar_h().round() as i32;
         let whole: Rect = (0, 0, width as i32, height as i32);
 
-<<<<<<< HEAD
-        // search bar (or the copy-mode hint), under the bar at the edge where
-        // reading ends; a longer text widens it, up to the window
-        if let Some(text) = bar_text {
-            let (pad, icon) = (self.px(12.0), self.em(15.0));
-            let lead = pad + icon + self.px(pt::ICON_GAP);
-            let margin = self.px(pt::MARGIN * 2.0);
-            let seg = [Seg::plain(text, self.skin.text)];
-            let text_w = self.measure(&seg, true).ceil() as i32;
-            let w = (lead + text_w + pad).max(self.em(280.0));
-            let w = w.min(width as i32 - margin * 2).max(1);
-            let h = self.cell_h.ceil() as i32 + self.px(14.0);
-            let x = crate::lang::trail_x(0, width as i32, margin, w);
-            let y = oy + self.px(pt::MARGIN);
-            let rect = (x, y, w, h);
-            self.card(out, whole, rect, c4(self.skin.card, 255));
-            let at = crate::lang::lead_x(x, w, pad, icon);
-            let (glass, dim) = (crate::icons::SEARCH, self.skin.dim);
-            self.draw_icon(out, whole, (at, y, icon, h), glass, 15.0, dim);
-            let room = (w - lead - pad).max(1);
-            let inner = (
-                crate::lang::lead_x(x, w, lead, room),
-                y + self.px(7.0),
-                room,
-            );
-            let ink = self.skin.text;
-            self.card_line(out, rect, inner, text, ink);
-=======
         match corner {
             Some(Corner::Find {
                 query,
@@ -9156,7 +9021,6 @@ impl Renderer {
                 self.card_line(out, (x, y, w, h), inner, text, ink);
             }
             None => {}
->>>>>>> next
         }
 
         // the tab bar, drawn last (nothing may bleed into it); hidden bar =
@@ -13748,24 +13612,16 @@ pub(crate) mod cache_tests {
                     icon: crate::icons::TERMINAL,
                 };
                 let mut out = Vec::new();
-<<<<<<< HEAD
-                r.draw_chrome(&mut out, 1400, 800, &[tab], Some("بحث"), None);
-=======
                 r.draw_chrome(&mut out, 1400, 800, &[tab], Some(Corner::Hint("بحث")), None);
->>>>>>> next
                 out.iter().map(|v| vertex_rgb(v.color)).collect()
             };
             let plain = paint(&mut r, false, false);
             assert!(plain.contains(&skin.frame) && plain.contains(&skin.text));
             assert!(plain.contains(&skin.sel), "the tab on screen, {theme}");
-<<<<<<< HEAD
-            assert!(plain.contains(&skin.card), "the search bar, {theme}");
-=======
             assert!(
                 plain.contains(&skin.card),
                 "the card in the corner, {theme}"
             );
->>>>>>> next
             assert!(!plain.contains(&skin.warn) && !plain.contains(&skin.accent));
             assert!(paint(&mut r, true, false).contains(&skin.warn));
             assert!(paint(&mut r, false, true).contains(&skin.accent));
@@ -15695,10 +15551,6 @@ pub(crate) mod cache_tests {
             total: 1000,
             capped: true,
         }));
-<<<<<<< HEAD
-        let text = format!("بحث: HISTORY-OLD-_{tail}");
-        r.draw_chrome(&mut Vec::new(), 1600, 600, &[], Some(&text), None);
-=======
         let text = tail.clone();
         let corner = Corner::Find {
             query: "HISTORY-OLD-",
@@ -15706,7 +15558,6 @@ pub(crate) mod cache_tests {
             count: tail,
         };
         r.draw_chrome(&mut Vec::new(), 1600, 600, &[], Some(corner), None);
->>>>>>> next
         let run = r
             .cache_hot
             .iter()
@@ -15734,22 +15585,6 @@ pub(crate) mod cache_tests {
     }
 
     #[test]
-<<<<<<< HEAD
-    fn the_bar_draws_and_holds_its_text() {
-        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let by = r.tab_bar_h().round() + 6.0;
-        let bar = |r: &mut Renderer, text: Option<&str>| -> Option<f32> {
-            let mut out = Vec::new();
-            r.draw_chrome(&mut out, 1600, 600, &[], text, None);
-            out.chunks(6)
-                .find(|q| q[0].pos[1] == by)
-                .map(|q| q[1].pos[0] - q[0].pos[0])
-        };
-        assert_eq!(bar(&mut r, None), None);
-        let short = bar(&mut r, Some("بحث: x_")).expect("a search bar");
-        let long = bar(&mut r, Some(&"م".repeat(80))).expect("a long bar");
-        assert!(long > short, "{long} <= {short}");
-=======
     fn the_search_has_the_right_corner_and_buttons_that_take_clicks() {
         for lang in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
             crate::lang::set(lang);
@@ -15803,7 +15638,6 @@ pub(crate) mod cache_tests {
             assert_eq!(in_a_match(&all, point), inside, "{point:?}");
         }
         assert!(!in_a_match(&[], at(0, 0)));
->>>>>>> next
     }
 
     /// A tab with OSC 9;4 progress draws its bar (track + fill) and the
