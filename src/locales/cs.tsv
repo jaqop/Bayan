@@ -374,3 +374,7 @@ When the window closes	Při zavření okna
 Open Bayan	Otevřít Bayan
 Stop programs and quit	Ukončit programy a zavřít
 Your programs are still running. Open Bayan to return to them.	Vaše programy stále běží. Vrátíte se k nim otevřením Bayanu.
+Compare this key with the one the server's owner gave you	Porovnejte tento klíč s tím, který vám dal vlastník serveru
+The server says: {text}	Server říká: {text}
+New server: trust {host}?	Nový server: důvěřovat {host}?
+Password for {host}	Heslo pro {host}

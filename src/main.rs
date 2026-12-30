@@ -12,6 +12,7 @@
 
 mod a11y;
 mod aliases;
+mod askpass;
 mod bidi;
 mod bidi_ctl;
 mod bidi_table;
@@ -929,6 +930,8 @@ use term::{Session, TermSize};
 /// failing command, so a success means every command in the batch ran.
 pub struct SftpReply {
     gen: u64,
+    /// The connection in [`askpass::Asks`]; 0 when it could not ask.
+    run: u64,
     op: sftp::Op,
     ok: bool,
     stdout: String,
@@ -942,6 +945,8 @@ struct ForwardRun {
     spec: forwards::Spec,
     child: std::sync::Arc<std::sync::Mutex<std::process::Child>>,
     _job: Option<process::JobGuard>,
+    /// While it lives, this connection may ask for a password.
+    ask: Option<askpass::Run>,
 }
 
 /// The SFTP browser: one host, one remote cwd, one listing. Operations
@@ -952,6 +957,8 @@ struct SftpBrowser {
     cwd: String,
     entries: Vec<sftp::Entry>,
     busy: bool,
+    /// Every step is a new login. Wiped when the browser closes.
+    answers: askpass::Kept,
 }
 
 /// One open workspace project search: the gated root, the live query, the
@@ -1022,6 +1029,8 @@ pub enum UserEvent {
     LinkConfirm {
         path: String,
     },
+    /// ssh asks for a password, or about a server it does not know.
+    Ask(askpass::Question),
     /// One bounded sftp batch finished. The generation drops replies the
     /// browser has already moved past (Esc ended it, or a newer run began).
     Sftp(SftpReply),
@@ -3822,6 +3831,8 @@ struct App {
     ssh_reconnects: std::collections::HashMap<String, u32>,
     /// Running port forwards, each a contained `ssh -N` child.
     forwards: Vec<ForwardRun>,
+    ask_server: Option<askpass::Server>,
+    asks: askpass::Asks,
     /// Last directory folded in, so a prompt that re-reports the same cwd is
     /// not counted as another visit.
     frecency_last: Option<String>,
@@ -4126,6 +4137,8 @@ impl App {
             project_gen: 0,
             ssh_reconnects: std::collections::HashMap::new(),
             forwards: Vec::new(),
+            ask_server: None,
+            asks: askpass::Asks::default(),
             frecency_last: None,
             ssh_identity: ssh::IdentityChoice::Default,
         }
@@ -8318,7 +8331,7 @@ impl App {
     }
 
     /// Start browsing one host. The identity is the SSH menu's choice;
-    /// BatchMode means a key or the agent, never a password prompt.
+    /// What ssh cannot answer from a key or the agent, the card asks for.
     fn start_sftp_browser(&mut self, token: &str) {
         if ssh::target_from_token(token).is_err() {
             self.report_error(tr("اسم المضيف مرفوض", "That host name was rejected"), "");
@@ -8337,6 +8350,7 @@ impl App {
             cwd: String::new(),
             entries: Vec::new(),
             busy: false,
+            answers: askpass::Kept::default(),
         });
         self.sftp_list(None);
     }
@@ -8390,6 +8404,20 @@ impl App {
         }
         let rows = self.sftp_rows();
         self.open_palette_rows(PaletteMode::Sftp, String::new(), rows);
+    }
+
+    /// A browser that is no longer on screen cannot come back, so it goes, and
+    /// the password it kept with it. A batch still running brings it up again.
+    fn end_sftp_out_of_sight(&mut self) {
+        let shown = self.palette.as_ref().is_some_and(|p| {
+            matches!(
+                p.mode,
+                PaletteMode::Sftp | PaletteMode::SftpUpload | PaletteMode::SftpHosts
+            )
+        });
+        if !shown && self.sftp.as_ref().is_some_and(|b| !b.busy) {
+            self.sftp = None;
+        }
     }
 
     /// Where a download lands: the focused pane's folder, else the launch
@@ -8504,7 +8532,10 @@ impl App {
             );
             return;
         };
-        let args = match sftp::build_sftp_args(&token, identity.path()) {
+        let mut cmd = std::process::Command::new(&exe);
+        let answers = std::sync::Arc::clone(&browser.answers);
+        let ask = self.ask_run(&mut cmd, &token, Some(&answers));
+        let args = match sftp::build_sftp_args(&token, identity.path(), ask.is_some()) {
             Ok(args) => args,
             Err(_) => {
                 self.report_error(tr("اسم المضيف مرفوض", "That host name was rejected"), "");
@@ -8520,12 +8551,15 @@ impl App {
         let spawned = std::thread::Builder::new()
             .name("bayan-sftp".into())
             .spawn(move || {
-                let mut cmd = std::process::Command::new(&exe);
                 cmd.args(&args);
                 let limit = op.limit();
-                let mut reply = match process::run_with_stdin(cmd, batch.into_bytes(), limit) {
+                let run = ask.as_ref().map_or(0, |a| a.id);
+                let paused = || ask.as_ref().map(|a| a.waited.total()).unwrap_or_default();
+                let done = process::run_with_stdin(cmd, batch.into_bytes(), limit, &paused);
+                let mut reply = match done {
                     Some(out) => SftpReply {
                         gen,
+                        run,
                         op,
                         ok: out.status.success(),
                         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -8533,6 +8567,7 @@ impl App {
                     },
                     None => SftpReply {
                         gen,
+                        run,
                         op,
                         ok: false,
                         stdout: String::new(),
@@ -8568,6 +8603,8 @@ impl App {
     /// Esc puts the browser away, not the copy.
     fn sftp_reply(&mut self, reply: SftpReply) {
         let title = tr("بيان — SFTP", "Bayan — SFTP");
+        let refused = self.asks.end(reply.run, reply.ok) && !reply.ok;
+        self.request_redraw();
         match &reply.op {
             sftp::Op::Get { name, to } if reply.ok => self.toast_from_pty(
                 title,
@@ -8579,7 +8616,7 @@ impl App {
             _ => {}
         }
         if reply.gen != self.sftp_gen || self.sftp.is_none() {
-            if !reply.ok && reply.op != sftp::Op::List {
+            if !reply.ok && !refused && reply.op != sftp::Op::List {
                 let why = sftp::reason(&reply.stderr, &reply.stdout)
                     .unwrap_or(tr("فشل الاتصال", "The connection failed"));
                 let text = format!("{}: {}", tr("تعذّر SFTP", "SFTP failed"), why);
@@ -8589,6 +8626,16 @@ impl App {
         }
         if let Some(b) = self.sftp.as_mut() {
             b.busy = false;
+        }
+        if refused {
+            // Esc on the card: back to the listing, or out if there is none
+            if self.sftp_cwd().is_empty() {
+                self.sftp = None;
+                self.palette = self.palette.take().filter(|p| p.mode != PaletteMode::Sftp);
+            } else {
+                self.reopen_sftp_palette();
+            }
+            return;
         }
         if !reply.ok {
             let shown = sftp::reason(&reply.stderr, &reply.stdout)
@@ -8807,7 +8854,9 @@ impl App {
             );
             return;
         };
-        let args = match forwards::forward_args(spec, self.ssh_identity.path()) {
+        let mut cmd = std::process::Command::new(&exe);
+        let ask = self.ask_run(&mut cmd, &spec.host, None);
+        let args = match forwards::forward_args(spec, self.ssh_identity.path(), ask.is_some()) {
             Ok(args) => args,
             Err(_) => {
                 self.report_error(
@@ -8817,7 +8866,6 @@ impl App {
                 return;
             }
         };
-        let mut cmd = std::process::Command::new(&exe);
         cmd.args(&args);
         let Some((mut child, job)) = process::spawn_contained(cmd) else {
             self.report_error(
@@ -8881,13 +8929,57 @@ impl App {
             spec: spec.clone(),
             child,
             _job: job,
+            ask,
         });
+        self.request_redraw();
+    }
+
+    /// Let `cmd`, a connection to `host`, ask the user through the card.
+    /// `None` leaves it with keys and the agent.
+    fn ask_run(
+        &mut self,
+        cmd: &mut std::process::Command,
+        host: &str,
+        kept: Option<&askpass::Kept>,
+    ) -> Option<askpass::Run> {
+        if self.ask_server.is_none() {
+            let proxy = self.proxy.clone();
+            self.ask_server = askpass::Server::start(move |question| {
+                // a window that is gone drops the question, which is "no"
+                let _ = proxy.send_event(UserEvent::Ask(question));
+            })
+            .ok();
+        }
+        let run = self.ask_server.as_mut()?.run()?;
+        run.arm(cmd).ok()?;
+        self.asks.begin(run.id, host, kept);
+        Some(run)
+    }
+
+    /// The question card is on screen: it waits behind every other card.
+    pub(crate) fn ask_visible(&self) -> bool {
+        self.asks.card().is_some()
+            && self.pending_close.is_none()
+            && self.pending_paste.is_none()
+            && self.blocked_link.is_none()
+    }
+
+    /// Enter or Esc on that card, from the keyboard or from its buttons.
+    pub(crate) fn answer_ask(&mut self, yes: bool) {
+        let now = Instant::now();
+        if yes {
+            self.asks.accept(now);
+        } else {
+            self.asks.refuse(now);
+        }
+        self.card_shown = None;
         self.request_redraw();
     }
 
     fn stop_forward(&mut self, spec: &forwards::Spec) {
         if let Some(pos) = self.forwards.iter().position(|r| &r.spec == spec) {
             let run = self.forwards.remove(pos);
+            self.asks.end(run.ask.as_ref().map_or(0, |a| a.id), false);
             if let Ok(mut child) = run.child.lock() {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -10658,6 +10750,10 @@ impl App {
             h = screen_reader::stamp_mix(h, paste.chars as u64);
             h = screen_reader::stamp_str(h, &paste.reason);
         }
+        if let Some(card) = self.asks.card().filter(|_| self.ask_visible()) {
+            h = screen_reader::stamp_str(h, &card.title());
+            h = screen_reader::stamp_str(h, &card.text().0);
+        }
         h
     }
 
@@ -10821,6 +10917,24 @@ impl App {
             return Some(screen_reader::DialogItem {
                 body: name.clone(),
                 name,
+            });
+        }
+        if let Some(card) = self.asks.card().filter(|_| self.ask_visible()) {
+            let (line, below) = card.text();
+            let mut body = vec![line];
+            if matches!(card.kind, askpass::Kind::NewHost(_)) {
+                body.extend(below);
+            }
+            body.push(
+                tr(
+                    "Enter تأكيد   ·   Esc إلغاء",
+                    "Enter confirm   ·   Esc cancel",
+                )
+                .into(),
+            );
+            return Some(screen_reader::DialogItem {
+                name: card.title(),
+                body: body.join("\n"),
             });
         }
         if let Some(block) = &self.blocked_link {
@@ -11203,7 +11317,7 @@ impl App {
 
     /// A confirm card is up: the paste/drop/plugin card or the link card.
     pub(crate) fn card_open(&self) -> bool {
-        self.pending_paste.is_some() || self.blocked_link.is_some()
+        self.pending_paste.is_some() || self.blocked_link.is_some() || self.ask_visible()
     }
 
     fn overlay_blocks_mouse(&self) -> bool {
@@ -11217,6 +11331,7 @@ impl App {
             // same kind of overlay: a Ctrl+click under either must not open.
             || self.pending_paste.is_some()
             || self.blocked_link.is_some()
+            || self.asks.card().is_some()
             || self.hints.is_some()
     }
 
@@ -13376,6 +13491,8 @@ impl App {
         let mut sprites = std::mem::take(&mut self.frame_sprites);
         verts.clear();
         sprites.clear();
+        self.end_sftp_out_of_sight();
+        let ask_card = self.ask_visible();
         match (self.renderer.as_mut(), self.tabs.get_mut(self.active)) {
             (Some(renderer), Some(tab)) if !rects.is_empty() => {
                 if dev_hook("BAYAN_ATLAS_RESET").is_some() {
@@ -13687,11 +13804,14 @@ impl App {
                 }
                 renderer.clear_card_buttons();
                 let link_card = self.blocked_link.is_some();
-                self.card_shown = input::card_shown(
-                    self.card_shown,
-                    (link_card || self.pending_paste.is_some()).then_some(link_card),
-                    Instant::now(),
-                );
+                let card = if link_card {
+                    Some(input::CardKind::Link)
+                } else if self.pending_paste.is_some() {
+                    Some(input::CardKind::Paste)
+                } else {
+                    ask_card.then_some(input::CardKind::Ask)
+                };
+                self.card_shown = input::card_shown(self.card_shown, card, Instant::now());
                 if let Some(p) = &self.pending_paste {
                     let (preview, heading, hint) = if p.editing {
                         // The edit cursor sits at the end: show the tail of
@@ -13816,6 +13936,24 @@ impl App {
                         names,
                         previews,
                         *sel,
+                    );
+                }
+                if let Some(card) = self.asks.card().filter(|_| ask_card) {
+                    // over the palette the SFTP browser is in
+                    renderer.clear_card_buttons();
+                    let (line, preview) = card.text();
+                    renderer.draw_paste_guard(
+                        &mut verts,
+                        px.width as usize,
+                        px.height as usize,
+                        &render::PasteCard {
+                            lines: 0,
+                            chars: 0,
+                            reason: &line,
+                            preview: &preview,
+                            heading: Some(&card.title()),
+                            hint: None,
+                        },
                     );
                 }
                 if let Some(msg) = &close_msg {
@@ -14373,6 +14511,15 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ShellProfiles(profiles) => {
                 self.set_detected_shells(profiles);
             }
+            UserEvent::Ask(question) => {
+                if self.asks.arrive(question, Instant::now()) {
+                    let title = self.asks.card().map(askpass::Card::title);
+                    if let Some(title) = title.filter(|_| !self.window_focused()) {
+                        self.toast_from_pty(tr("بيان — SSH", "Bayan — SSH"), &title);
+                    }
+                    self.request_redraw();
+                }
+            }
             UserEvent::Sftp(reply) => self.sftp_reply(reply),
             UserEvent::ProjectSearch { gen, batch } => self.apply_project_batch(gen, batch),
             UserEvent::Ctl { line, tx } => {
@@ -14387,6 +14534,10 @@ impl ApplicationHandler<UserEvent> for App {
                     if let Ok(mut c) = run.child.lock() {
                         let _ = c.kill();
                         let _ = c.wait();
+                    }
+                    self.request_redraw();
+                    if self.asks.end(run.ask.as_ref().map_or(0, |a| a.id), false) {
+                        return; // the user said no to its question
                     }
                     let mut text = format!(
                         "{}: {}",
@@ -15075,6 +15226,9 @@ fn main() -> std::process::ExitCode {
     // Before the config is read, so a startup error and a command-line note
     // are in the device's language too. `run` applies the config's choice.
     lang::set(lang::system());
+    if let Some(code) = askpass::helper() {
+        return code;
+    }
     match dispatch() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
@@ -16671,12 +16825,14 @@ mod tests {
             cwd: String::new(),
             entries: Vec::new(),
             busy: true,
+            answers: askpass::Kept::default(),
         });
         app.sftp_gen = 1;
         // the row that says it is working is still on screen
         app.reopen_sftp_palette();
         app.sftp_reply(SftpReply {
             gen: 1,
+            run: 0,
             op: sftp::Op::List,
             ok: true,
             stdout: "sftp> pwd\nRemote working directory: /home/u\n\
@@ -16704,6 +16860,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         app.palette = None;
         app.sftp_reply(SftpReply {
             gen: 0,
+            run: 0,
             op: sftp::Op::List,
             ok: true,
             stdout: "Remote working directory: /elsewhere\n".into(),
@@ -16711,6 +16868,30 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         });
         assert_eq!(app.sftp.as_ref().unwrap().cwd, "/home/u");
         assert!(app.palette.is_none());
+    }
+
+    #[test]
+    fn a_browser_out_of_sight_ends_with_its_password() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        let answers = askpass::Kept::default();
+        let kept = std::sync::Arc::downgrade(&answers);
+        app.sftp = Some(SftpBrowser {
+            token: "example.com".into(),
+            identity: ssh::IdentityChoice::Default,
+            cwd: "/home/u".into(),
+            entries: Vec::new(),
+            busy: true,
+            answers,
+        });
+        app.end_sftp_out_of_sight();
+        assert!(app.sftp.is_some(), "a batch is still running");
+        app.sftp.as_mut().unwrap().busy = false;
+        app.reopen_sftp_palette();
+        app.end_sftp_out_of_sight();
+        assert!(app.sftp.is_some());
+        app.palette = None; // a click beside it
+        app.end_sftp_out_of_sight();
+        assert!(app.sftp.is_none() && kept.upgrade().is_none());
     }
 
     #[test]
@@ -16722,10 +16903,12 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             cwd: "/home/u".into(),
             entries: Vec::new(),
             busy: true,
+            answers: askpass::Kept::default(),
         });
         app.sftp_gen = 1;
         app.sftp_reply(SftpReply {
             gen: 1,
+            run: 0,
             op: sftp::Op::List,
             ok: false,
             stdout: String::new(),

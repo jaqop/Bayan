@@ -1,8 +1,8 @@
 //! Persistent SSH port forwards: specs defined in config.json, run as
 //! contained `ssh -N` children, started/stopped from the palette.
 //!
-//! The trust rule is the SSH tab's: System32's `ssh.exe`, keys and agent
-//! only (BatchMode), and `ExitOnForwardFailure` so a refused bind exits
+//! The trust rule is the SSH tab's: System32's `ssh.exe`, a password only
+//! through the card (`askpass.rs`), and `ExitOnForwardFailure` so a refused bind exits
 //! instead of leaving a tunnel that silently does nothing. The child lives
 //! in a kill-on-close job: a forward never outlives the window.
 
@@ -63,7 +63,11 @@ pub fn validate(spec: &Spec) -> Result<(), SshError> {
 /// Argv for `ssh -N`, program not included. The tunnel flags stand before
 /// the `--` that guards the destination; identity validation is
 /// `build_ssh_args`' own.
-pub fn forward_args(spec: &Spec, identity: Option<&Path>) -> Result<Vec<String>, SshError> {
+pub fn forward_args(
+    spec: &Spec,
+    identity: Option<&Path>,
+    asks: bool,
+) -> Result<Vec<String>, SshError> {
     validate(spec)?;
     let mut target = ssh::target_from_token(&spec.host)?;
     target.identity = identity.map(Path::to_path_buf);
@@ -79,7 +83,7 @@ pub fn forward_args(spec: &Spec, identity: Option<&Path>) -> Result<Vec<String>,
     let extra = [
         "-N",
         "-o",
-        "BatchMode=yes",
+        ssh::batch_mode(asks),
         "-o",
         "ExitOnForwardFailure=yes",
         "-o",
@@ -150,7 +154,7 @@ mod tests {
 
     #[test]
     fn argv_is_no_command_key_only_and_exits_on_a_refused_bind() {
-        let args = forward_args(&spec(), None).unwrap();
+        let args = forward_args(&spec(), None, false).unwrap();
         assert_eq!(
             args,
             vec![
@@ -171,11 +175,11 @@ mod tests {
         );
         let mut remote = spec();
         remote.remote = true;
-        let args = forward_args(&remote, None).unwrap();
+        let args = forward_args(&remote, None, true).unwrap();
         assert!(args.contains(&"-R".to_string()));
         assert!(!args.contains(&"-L".to_string()));
         let key = Path::new(r"C:\Users\a\.ssh\id_ed25519");
-        let args = forward_args(&spec(), Some(key)).unwrap();
+        let args = forward_args(&spec(), Some(key), false).unwrap();
         let dash = args.iter().position(|a| a == "--").unwrap();
         assert!(args[..dash]
             .windows(2)

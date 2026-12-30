@@ -374,3 +374,7 @@ When the window closes	När fönstret stängs
 Open Bayan	Öppna Bayan
 Stop programs and quit	Stoppa program och avsluta
 Your programs are still running. Open Bayan to return to them.	Dina program körs fortfarande. Öppna Bayan för att återgå till dem.
+Compare this key with the one the server's owner gave you	Jämför nyckeln med den du fått av serverns ägare
+The server says: {text}	Servern säger: {text}
+New server: trust {host}?	Ny server: lita på {host}?
+Password for {host}	Lösenord för {host}

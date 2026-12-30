@@ -374,3 +374,7 @@ When the window closes	Alla chiusura della finestra
 Open Bayan	Apri Bayan
 Stop programs and quit	Interrompi i programmi ed esci
 Your programs are still running. Open Bayan to return to them.	I tuoi programmi sono ancora in esecuzione. Apri Bayan per tornarci.
+Compare this key with the one the server's owner gave you	Confronti questa chiave con quella ricevuta dal proprietario del server
+The server says: {text}	Il server dice: {text}
+New server: trust {host}?	Nuovo server: fidarsi di {host}?
+Password for {host}	Password per {host}

@@ -374,3 +374,7 @@ When the window closes	කවුළුව වසන විට
 Open Bayan	Bayan විවෘත කරන්න
 Stop programs and quit	වැඩසටහන් නවතා පිටවන්න
 Your programs are still running. Open Bayan to return to them.	ඔබේ වැඩසටහන් තවමත් ධාවනය වේ. ඒවාට ආපසු යාමට Bayan විවෘත කරන්න.
+Compare this key with the one the server's owner gave you	මෙම යතුර සේවාදායකයේ හිමිකරු දුන් යතුර සමඟ සසඳන්න
+The server says: {text}	සේවාදායකය කියයි: {text}
+New server: trust {host}?	නව සේවාදායකයක්: {host} විශ්වාස කරනවාද?
+Password for {host}	{host} සඳහා මුරපදය

@@ -1795,6 +1795,27 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Limits.** SFTP and forwards take keys, not passwords. iTerm2 pictures
       are PNG only. A picture does not push the cursor down (see Inline
       images).
+- [x] **A password for SFTP and port forwards** — they had no terminal to ask
+      in, so they took keys only, and a server ssh did not know yet was an
+      error. Now ssh asks through a card (`askpass.rs`).
+      **How.** ssh starts `bayan.exe` as its askpass helper. The helper hands
+      the question to the window over a named pipe only this user may open,
+      with a key made for that one connection and dead when it ends. The
+      answer goes to ssh on the helper's output: not on a command line, not in
+      an environment variable, not on disk. Every step in the SFTP browser is
+      a login of its own, so the browser keeps the answer to that exact
+      question and overwrites it with zeros when it closes. A wrong one is
+      forgotten. A forward keeps nothing.
+      **A new server** shows its fingerprint and asks once. **A changed host
+      key is still an error**: ssh refuses it before it asks anything, so there
+      is no yes to press.
+      **What a hostile server can do.** Its text is marked as the server's,
+      cleaned of control and direction characters, and cut. The card names the
+      server that asks, which behind a jump host is not always the one that was
+      opened. Keys on their way to the terminal when the card comes up do not
+      answer it. Time spent at the card is not counted as a slow connection.
+      **Limits.** An ssh client older than 8.5 does not mark a server's own
+      questions, so there a jump host can word one like ssh's.
 
 ## SSH tabs and the session multiplexer
 

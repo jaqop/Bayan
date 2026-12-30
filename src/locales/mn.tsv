@@ -374,3 +374,7 @@ When the window closes	Цонх хаагдах үед
 Open Bayan	Bayan нээх
 Stop programs and quit	Програмуудыг зогсоож гарах
 Your programs are still running. Open Bayan to return to them.	Таны програмууд ажилласаар байна. Тэдэн рүү буцахын тулд Bayan-г нээнэ үү.
+Compare this key with the one the server's owner gave you	Энэ түлхүүрийг серверийн эзний өгсөнтэй тулгаж үзнэ үү
+The server says: {text}	Сервер мэдэгдэж байна: {text}
+New server: trust {host}?	Шинэ сервер: {host}-д итгэх үү?
+Password for {host}	{host}-ийн нууц үг

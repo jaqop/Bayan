@@ -290,6 +290,15 @@ pub fn drop_message(text: &str) -> bool {
 /// that broke ends it with -1, and Windows keeps all 32 bits of that.
 const FAILED: [u32; 2] = [255, u32::MAX];
 
+/// Without the card (`askpass.rs`) a question has nobody to answer it.
+pub fn batch_mode(asks: bool) -> &'static str {
+    if asks {
+        "BatchMode=no"
+    } else {
+        "BatchMode=yes"
+    }
+}
+
 /// Whether `command` is one [`build_ssh_args`] made for a single remote
 /// command: something stands after the destination. Its output is the point,
 /// and running it a second time is not ours to decide.

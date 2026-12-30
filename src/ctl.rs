@@ -184,17 +184,44 @@ pub fn pipe_name() -> Result<String, String> {
     Err("the control API dials a Windows named pipe".into())
 }
 
-/// Start the control server: the first pipe instance is created on the
-/// caller's thread so a failure is reported at startup, then a dedicated
-/// thread accepts connections, forever. Each one gets a thread of its own and
-/// carries one request, so a client that connects and says nothing keeps
-/// nobody else waiting.
+/// Start the control server. A failure to make its pipe is reported at
+/// startup.
 #[cfg(windows)]
 pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Result<(), String> {
-    let name = pipe_name()?;
+    serve_pipe(&pipe_name()?, "bayan-ctl", move |line, write| {
+        let mut response = line.map_or_else(
+            |message| error_response(&message),
+            |line| {
+                let (tx, rx) = std::sync::mpsc::channel();
+                if proxy
+                    .send_event(crate::UserEvent::Ctl { line, tx })
+                    .is_err()
+                {
+                    return error_response("the window is gone");
+                }
+                rx.recv_timeout(REPLY_WAIT)
+                    .unwrap_or_else(|_| error_response("the window did not answer in time"))
+            },
+        );
+        response.push('\n');
+        write(response.as_bytes());
+    })
+}
+
+/// Serve a one-user pipe for as long as this process runs: one line in, and
+/// `answer` writes the line out. The first instance is made here, the rest on
+/// a thread. Each connection gets a thread of its own and carries one request,
+/// so a client that connects and says nothing keeps nobody else waiting.
+#[cfg(windows)]
+pub fn serve_pipe(
+    name: &str,
+    thread: &'static str,
+    answer: impl Fn(Result<String, String>, &mut dyn FnMut(&[u8])) + Clone + Send + 'static,
+) -> Result<(), String> {
+    let name = name.to_string();
     let first = os::own(os::create_pipe(&name, true)?);
     std::thread::Builder::new()
-        .name("bayan-ctl".into())
+        .name(thread.into())
         .spawn(move || {
             let mut waiting = first;
             loop {
@@ -204,15 +231,24 @@ pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Resu
                     Err(_) => return,
                 }
                 let Some(client) = client else { continue };
-                let proxy = proxy.clone();
+                let answer = answer.clone();
                 // no thread to serve it: the handle closes with the closure
                 let _ = std::thread::Builder::new()
-                    .name("bayan-ctl-client".into())
-                    .spawn(move || os::serve_one(client, &proxy));
+                    .name(format!("{thread}-client"))
+                    .spawn(move || os::serve_one(client, &answer));
             }
         })
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn serve_pipe(
+    _name: &str,
+    _thread: &'static str,
+    _answer: impl Fn(Result<String, String>, &mut dyn FnMut(&[u8])) + Clone + Send + 'static,
+) -> Result<(), String> {
+    Err("this needs a Windows named pipe".into())
 }
 
 #[cfg(not(windows))]
@@ -232,9 +268,23 @@ pub fn round_trip(_line: &str) -> Result<String, String> {
     Err("the control API dials a Windows named pipe".into())
 }
 
+/// The same to a pipe named by the caller.
+#[cfg(windows)]
+pub fn round_trip_name(name: &str, line: &str) -> Result<String, String> {
+    os::round_trip_name(name, line)
+}
+
+#[cfg(not(windows))]
+pub fn round_trip_name(_name: &str, _line: &str) -> Result<String, String> {
+    Err("this needs a Windows named pipe".into())
+}
+
+#[cfg(windows)]
+const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
 #[cfg(windows)]
 mod os {
-    use super::{error_response, MAX_LINE_BYTES};
+    use super::MAX_LINE_BYTES;
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
     use windows_sys::Win32::Foundation::{
         GetLastError, ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE,
@@ -251,7 +301,6 @@ mod os {
     const GENERIC_READ: u32 = 0x8000_0000;
     const GENERIC_WRITE: u32 = 0x4000_0000;
     const FILE_ATTRIBUTE_NORMAL: u32 = 0x80;
-    const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
     fn wstr(text: &str) -> Vec<u16> {
         text.encode_utf16().chain(std::iter::once(0)).collect()
@@ -288,31 +337,16 @@ mod os {
         connected != 0 || last_error() == ERROR_PIPE_CONNECTED
     }
 
-    /// Read one line from a connected client, ask the app, write the reply.
+    /// Read one line from a connected client and write what `answer` says.
     /// The handle is consumed: every exit path disconnects and closes it.
     pub(super) fn serve_one(
         owned: OwnedHandle,
-        proxy: &winit::event_loop::EventLoopProxy<crate::UserEvent>,
+        answer: &impl Fn(Result<String, String>, &mut dyn FnMut(&[u8])),
     ) {
         let raw = owned.as_raw_handle() as HANDLE;
-        let response = match read_line(raw) {
-            Ok(line) => {
-                let (tx, rx) = std::sync::mpsc::channel();
-                if proxy
-                    .send_event(crate::UserEvent::Ctl { line, tx })
-                    .is_err()
-                {
-                    error_response("the window is gone")
-                } else {
-                    rx.recv_timeout(REPLY_WAIT)
-                        .unwrap_or_else(|_| error_response("the window did not answer in time"))
-                }
-            }
-            Err(message) => error_response(&message),
-        };
-        let mut out = response.into_bytes();
-        out.push(b'\n');
-        let _ = write_all(raw, &out);
+        answer(read_line(raw), &mut |bytes| {
+            let _ = write_all(raw, bytes);
+        });
         // SAFETY: `raw` is the live pipe; flushing before disconnect is the
         // documented order so the client sees the whole reply.
         unsafe {

@@ -374,3 +374,7 @@ When the window closes	উইন্ডো বন্ধ হলে
 Open Bayan	Bayan খুলুন
 Stop programs and quit	প্রোগ্রাম থামিয়ে প্রস্থান করুন
 Your programs are still running. Open Bayan to return to them.	আপনার প্রোগ্রামগুলো এখনও চলছে। সেগুলোতে ফিরতে Bayan খুলুন।
+Compare this key with the one the server's owner gave you	এই কী-টি সার্ভারের মালিকের দেওয়া কী-এর সঙ্গে মিলিয়ে দেখুন
+The server says: {text}	সার্ভার বলছে: {text}
+New server: trust {host}?	নতুন সার্ভার: {host} বিশ্বাস করবেন?
+Password for {host}	{host}-এর পাসওয়ার্ড

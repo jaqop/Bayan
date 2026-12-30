@@ -374,3 +374,7 @@ When the window closes	Pencere kapanırken
 Open Bayan	Bayan'ı aç
 Stop programs and quit	Programları durdur ve çık
 Your programs are still running. Open Bayan to return to them.	Programlarınız hâlâ çalışıyor. Onlara dönmek için Bayan'ı açın.
+Compare this key with the one the server's owner gave you	Bu anahtarı sunucu sahibinin size verdiğiyle karşılaştırın
+The server says: {text}	Sunucu diyor ki: {text}
+New server: trust {host}?	Yeni sunucu: {host} güvenilir mi?
+Password for {host}	{host} parolası

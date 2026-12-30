@@ -374,3 +374,7 @@ When the window closes	Ao pechar a xanela
 Open Bayan	Abrir Bayan
 Stop programs and quit	Deter os programas e saír
 Your programs are still running. Open Bayan to return to them.	Os teus programas seguen en marcha. Abre Bayan para volver a eles.
+Compare this key with the one the server's owner gave you	Compare esta chave coa que lle deu o propietario do servidor
+The server says: {text}	O servidor di: {text}
+New server: trust {host}?	Servidor novo: confiar en {host}?
+Password for {host}	Contrasinal de {host}

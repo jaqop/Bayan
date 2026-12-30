@@ -374,3 +374,7 @@ When the window closes	En tancar la finestra
 Open Bayan	Obre Bayan
 Stop programs and quit	Atura els programes i surt
 Your programs are still running. Open Bayan to return to them.	Els teus programes encara funcionen. Obre Bayan per tornar-hi.
+Compare this key with the one the server's owner gave you	Compareu aquesta clau amb la que us ha donat el propietari del servidor
+The server says: {text}	El servidor diu: {text}
+New server: trust {host}?	Servidor nou: confieu en {host}?
+Password for {host}	Contrasenya de {host}

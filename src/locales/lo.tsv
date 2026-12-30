@@ -374,3 +374,7 @@ When the window closes	ເມື່ອປິດໜ້າຕ່າງ
 Open Bayan	ເປີດ Bayan
 Stop programs and quit	ຢຸດໂປຣແກຣມແລ້ວອອກ
 Your programs are still running. Open Bayan to return to them.	ໂປຣແກຣມຂອງທ່ານຍັງເຮັດວຽກຢູ່. ເປີດ Bayan ເພື່ອກັບໄປຫາພວກມັນ.
+Compare this key with the one the server's owner gave you	ປຽບທຽບກະແຈນີ້ກັບກະແຈທີ່ເຈົ້າຂອງເຊີບເວີໃຫ້ທ່ານ
+The server says: {text}	ເຊີບເວີບອກວ່າ: {text}
+New server: trust {host}?	ເຊີບເວີໃໝ່: ເຊື່ອຖື {host} ບໍ?
+Password for {host}	ລະຫັດຜ່ານຂອງ {host}

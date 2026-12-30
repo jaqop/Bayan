@@ -374,3 +374,7 @@ When the window closes	Пры закрыцці акна
 Open Bayan	Адкрыць Bayan
 Stop programs and quit	Спыніць праграмы і выйсці
 Your programs are still running. Open Bayan to return to them.	Вашы праграмы яшчэ працуюць. Адкрыйце Bayan, каб вярнуцца да іх.
+Compare this key with the one the server's owner gave you	Параўнайце гэты ключ з тым, які даў уладальнік сервера
+The server says: {text}	Сервер паведамляе: {text}
+New server: trust {host}?	Новы сервер: давяраць {host}?
+Password for {host}	Пароль для {host}

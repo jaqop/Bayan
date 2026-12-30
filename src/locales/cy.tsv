@@ -374,3 +374,7 @@ When the window closes	Wrth gau'r ffenestr
 Open Bayan	Agor Bayan
 Stop programs and quit	Stopio rhaglenni a gadael
 Your programs are still running. Open Bayan to return to them.	Mae eich rhaglenni'n dal i redeg. Agorwch Bayan i ddychwelyd atynt.
+Compare this key with the one the server's owner gave you	Cymharwch yr allwedd hon â'r un a roddodd perchennog y gweinydd i chi
+The server says: {text}	Mae'r gweinydd yn dweud: {text}
+New server: trust {host}?	Gweinydd newydd: ymddiried yn {host}?
+Password for {host}	Cyfrinair ar gyfer {host}

@@ -374,3 +374,7 @@ When the window closes	Uma iwindi livalwa
 Open Bayan	Vula i-Bayan
 Stop programs and quit	Misa izinhlelo uphume
 Your programs are still running. Open Bayan to return to them.	Izinhlelo zakho zisasebenza. Vula i-Bayan ukuze ubuyele kuzo.
+Compare this key with the one the server's owner gave you	Qhathanisa lo khiye nalowo owunikwe umnikazi weseva
+The server says: {text}	Iseva ithi: {text}
+New server: trust {host}?	Iseva entsha: uyayethemba i-{host}?
+Password for {host}	Iphasiwedi ye-{host}

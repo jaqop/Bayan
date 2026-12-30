@@ -374,3 +374,7 @@ When the window closes	Apabila tetingkap ditutup
 Open Bayan	Buka Bayan
 Stop programs and quit	Hentikan atur cara dan keluar
 Your programs are still running. Open Bayan to return to them.	Atur cara anda masih berjalan. Buka Bayan untuk kembali kepadanya.
+Compare this key with the one the server's owner gave you	Bandingkan kunci ini dengan yang diberikan pemilik pelayan
+The server says: {text}	Pelayan berkata: {text}
+New server: trust {host}?	Pelayan baharu: percayai {host}?
+Password for {host}	Kata laluan untuk {host}

@@ -374,3 +374,7 @@ When the window closes	Ikkunaa suljettaessa
 Open Bayan	Avaa Bayan
 Stop programs and quit	Lopeta ohjelmat ja sulje
 Your programs are still running. Open Bayan to return to them.	Ohjelmasi ovat yhä käynnissä. Palaa niihin avaamalla Bayan.
+Compare this key with the one the server's owner gave you	Vertaa tätä avainta palvelimen omistajan antamaan avaimeen
+The server says: {text}	Palvelin ilmoittaa: {text}
+New server: trust {host}?	Uusi palvelin: luotetaanko kohteeseen {host}?
+Password for {host}	Salasana: {host}

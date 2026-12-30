@@ -2190,7 +2190,7 @@ fn set_privilege(name: &str, enable: bool) -> bool {
     false
 }
 
-fn random_hex() -> Option<String> {
+pub(crate) fn random_hex() -> Option<String> {
     let mut bytes = [0u8; 16];
     if !fill_random(&mut bytes) {
         return None;

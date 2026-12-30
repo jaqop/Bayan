@@ -374,3 +374,7 @@ When the window closes	Khi đóng cửa sổ
 Open Bayan	Mở Bayan
 Stop programs and quit	Dừng chương trình và thoát
 Your programs are still running. Open Bayan to return to them.	Chương trình của bạn vẫn đang chạy. Mở Bayan để quay lại.
+Compare this key with the one the server's owner gave you	So khóa này với khóa mà chủ máy chủ đã đưa cho bạn
+The server says: {text}	Máy chủ báo: {text}
+New server: trust {host}?	Máy chủ mới: tin cậy {host}?
+Password for {host}	Mật khẩu của {host}

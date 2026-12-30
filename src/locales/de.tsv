@@ -374,3 +374,7 @@ When the window closes	Beim Schließen des Fensters
 Open Bayan	Bayan öffnen
 Stop programs and quit	Programme beenden und schließen
 Your programs are still running. Open Bayan to return to them.	Ihre Programme laufen noch. Öffnen Sie Bayan, um zu ihnen zurückzukehren.
+Compare this key with the one the server's owner gave you	Vergleichen Sie diesen Schlüssel mit dem, den Ihnen der Besitzer des Servers gegeben hat
+The server says: {text}	Der Server meldet: {text}
+New server: trust {host}?	Neuer Server: {host} vertrauen?
+Password for {host}	Passwort für {host}

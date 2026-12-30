@@ -374,3 +374,7 @@ When the window closes	При затварању прозора
 Open Bayan	Отвори Bayan
 Stop programs and quit	Заустави програме и изађи
 Your programs are still running. Open Bayan to return to them.	Ваши програми још раде. Отворите Bayan да им се вратите.
+Compare this key with the one the server's owner gave you	Упоредите овај кључ са оним који вам је дао власник сервера
+The server says: {text}	Сервер каже: {text}
+New server: trust {host}?	Нови сервер: веровати {host}?
+Password for {host}	Лозинка за {host}

@@ -374,3 +374,7 @@ When the window closes	Uždarant langą
 Open Bayan	Atidaryti Bayan
 Stop programs and quit	Sustabdyti programas ir išeiti
 Your programs are still running. Open Bayan to return to them.	Jūsų programos tebeveikia. Kad prie jų grįžtumėte, atidarykite Bayan.
+Compare this key with the one the server's owner gave you	Palyginkite šį raktą su tuo, kurį davė serverio savininkas
+The server says: {text}	Serveris praneša: {text}
+New server: trust {host}?	Naujas serveris: pasitikėti {host}?
+Password for {host}	{host} slaptažodis

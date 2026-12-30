@@ -374,3 +374,7 @@ When the window closes	Lokacin rufe taga
 Open Bayan	Buɗe Bayan
 Stop programs and quit	Tsayar da shirye-shirye ka fita
 Your programs are still running. Open Bayan to return to them.	Shirye-shiryenka suna aiki har yanzu. Buɗe Bayan don komawa gare su.
+Compare this key with the one the server's owner gave you	Kwatanta wannan makulli da wanda mai sabar ya ba ka
+The server says: {text}	Sabar ta ce: {text}
+New server: trust {host}?	Sabuwar sabar: a amince da {host}?
+Password for {host}	Kalmar sirri ta {host}

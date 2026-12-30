@@ -374,3 +374,7 @@ When the window closes	關閉視窗時
 Open Bayan	開啟 Bayan
 Stop programs and quit	停止程式並結束
 Your programs are still running. Open Bayan to return to them.	你的程式仍在執行。開啟 Bayan 即可返回。
+Compare this key with the one the server's owner gave you	請將此金鑰與伺服器擁有者提供的金鑰核對
+The server says: {text}	伺服器訊息：{text}
+New server: trust {host}?	新伺服器：信任 {host}？
+Password for {host}	{host} 的密碼

@@ -374,3 +374,7 @@ When the window closes	Bij het sluiten van het venster
 Open Bayan	Bayan openen
 Stop programs and quit	Programma's stoppen en afsluiten
 Your programs are still running. Open Bayan to return to them.	Je programma's draaien nog. Open Bayan om ernaar terug te keren.
+Compare this key with the one the server's owner gave you	Vergelijk deze sleutel met die van de eigenaar van de server
+The server says: {text}	De server meldt: {text}
+New server: trust {host}?	Nieuwe server: {host} vertrouwen?
+Password for {host}	Wachtwoord voor {host}

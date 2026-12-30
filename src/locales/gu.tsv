@@ -374,3 +374,7 @@ When the window closes	વિન્ડો બંધ થાય ત્યારે
 Open Bayan	Bayan ખોલો
 Stop programs and quit	પ્રોગ્રામ બંધ કરીને બહાર નીકળો
 Your programs are still running. Open Bayan to return to them.	તમારા પ્રોગ્રામ હજુ ચાલે છે. તેમના પર પાછા જવા Bayan ખોલો.
+Compare this key with the one the server's owner gave you	આ કી સર્વરના માલિકે આપેલી કી સાથે સરખાવો
+The server says: {text}	સર્વર કહે છે: {text}
+New server: trust {host}?	નવું સર્વર: {host} પર ભરોસો કરવો?
+Password for {host}	{host} માટે પાસવર્ડ

@@ -374,3 +374,7 @@ When the window closes	Az ablak bezárásakor
 Open Bayan	Bayan megnyitása
 Stop programs and quit	Programok leállítása és kilépés
 Your programs are still running. Open Bayan to return to them.	A programjai még futnak. Nyissa meg a Bayant, hogy visszatérjen hozzájuk.
+Compare this key with the one the server's owner gave you	Hasonlítsa össze ezt a kulcsot azzal, amelyet a kiszolgáló tulajdonosától kapott
+The server says: {text}	A kiszolgáló üzenete: {text}
+New server: trust {host}?	Új kiszolgáló: megbízik ebben: {host}?
+Password for {host}	Jelszó ehhez: {host}

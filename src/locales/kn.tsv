@@ -374,3 +374,7 @@ When the window closes	ವಿಂಡೋ ಮುಚ್ಚಿದಾಗ
 Open Bayan	Bayan ತೆರೆಯಿರಿ
 Stop programs and quit	ಪ್ರೋಗ್ರಾಂ ನಿಲ್ಲಿಸಿ ನಿರ್ಗಮಿಸಿ
 Your programs are still running. Open Bayan to return to them.	ನಿಮ್ಮ ಪ್ರೋಗ್ರಾಂಗಳು ಇನ್ನೂ ಚಾಲನೆಯಲ್ಲಿವೆ. ಅವುಗಳಿಗೆ ಮರಳಲು Bayan ತೆರೆಯಿರಿ.
+Compare this key with the one the server's owner gave you	ಈ ಕೀಲಿಯನ್ನು ಸರ್ವರ್ ಮಾಲೀಕರು ಕೊಟ್ಟ ಕೀಲಿಯೊಂದಿಗೆ ಹೋಲಿಸಿ
+The server says: {text}	ಸರ್ವರ್ ಹೇಳುತ್ತದೆ: {text}
+New server: trust {host}?	ಹೊಸ ಸರ್ವರ್: {host} ಅನ್ನು ನಂಬಬೇಕೆ?
+Password for {host}	{host} ಗಾಗಿ ಪಾಸ್‌ವರ್ಡ್

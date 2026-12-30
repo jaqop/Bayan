@@ -374,3 +374,7 @@ When the window closes	መስኮቱ ሲዘጋ
 Open Bayan	Bayan ክፈት
 Stop programs and quit	ፕሮግራሞችን አቁምና ውጣ
 Your programs are still running. Open Bayan to return to them.	ፕሮግራሞችዎ አሁንም እየሠሩ ነው። ወደ እነሱ ለመመለስ Bayan ይክፈቱ።
+Compare this key with the one the server's owner gave you	ይህን ቁልፍ የአገልጋዩ ባለቤት ከሰጠዎት ጋር ያወዳድሩ
+The server says: {text}	አገልጋዩ የሚለው፦ {text}
+New server: trust {host}?	አዲስ አገልጋይ፦ {host} ይታመን?
+Password for {host}	የ{host} የይለፍ ቃል

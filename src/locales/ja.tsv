@@ -374,3 +374,7 @@ When the window closes	ウィンドウを閉じるとき
 Open Bayan	Bayan を開く
 Stop programs and quit	プログラムを停止して終了
 Your programs are still running. Open Bayan to return to them.	プログラムはまだ実行中です。Bayan を開くと戻れます。
+Compare this key with the one the server's owner gave you	この鍵をサーバーの管理者から受け取ったものと比べてください
+The server says: {text}	サーバーからの表示: {text}
+New server: trust {host}?	新しいサーバー: {host} を信頼しますか?
+Password for {host}	{host} のパスワード

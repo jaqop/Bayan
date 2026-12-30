@@ -374,3 +374,7 @@ When the window closes	Nígbà tí fèrèsé bá tì
 Open Bayan	Ṣí Bayan
 Stop programs and quit	Dá àwọn ètò dúró kí o sì jáde
 Your programs are still running. Open Bayan to return to them.	Àwọn ètò rẹ ṣì ń ṣiṣẹ́. Ṣí Bayan láti padà sí wọn.
+Compare this key with the one the server's owner gave you	Fi kọ́kọ́rọ́ yìí wé èyí tí olùdarí sáfà fún ọ
+The server says: {text}	Sáfà sọ pé: {text}
+New server: trust {host}?	Sáfà tuntun: ṣé o gbẹ́kẹ̀ lé {host}?
+Password for {host}	Ọ̀rọ̀ aṣínà fún {host}

@@ -374,3 +374,7 @@ When the window closes	சாளரம் மூடும்போது
 Open Bayan	Bayan ஐத் திற
 Stop programs and quit	நிரல்களை நிறுத்தி வெளியேறு
 Your programs are still running. Open Bayan to return to them.	உங்கள் நிரல்கள் இன்னும் இயங்குகின்றன. அவற்றுக்குத் திரும்ப Bayan ஐத் திறக்கவும்.
+Compare this key with the one the server's owner gave you	இந்தச் சாவியைச் சேவையக உரிமையாளர் தந்த சாவியுடன் ஒப்பிடவும்
+The server says: {text}	சேவையகம் சொல்வது: {text}
+New server: trust {host}?	புதிய சேவையகம்: {host} ஐ நம்பலாமா?
+Password for {host}	{host} க்கான கடவுச்சொல்

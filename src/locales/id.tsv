@@ -374,3 +374,7 @@ When the window closes	Saat jendela ditutup
 Open Bayan	Buka Bayan
 Stop programs and quit	Hentikan program dan keluar
 Your programs are still running. Open Bayan to return to them.	Program Anda masih berjalan. Buka Bayan untuk kembali ke sana.
+Compare this key with the one the server's owner gave you	Bandingkan kunci ini dengan yang diberikan pemilik server
+The server says: {text}	Server mengatakan: {text}
+New server: trust {host}?	Server baru: percayai {host}?
+Password for {host}	Kata sandi untuk {host}

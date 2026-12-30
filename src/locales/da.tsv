@@ -374,3 +374,7 @@ When the window closes	Når vinduet lukkes
 Open Bayan	Åbn Bayan
 Stop programs and quit	Stop programmer og afslut
 Your programs are still running. Open Bayan to return to them.	Dine programmer kører stadig. Åbn Bayan for at vende tilbage til dem.
+Compare this key with the one the server's owner gave you	Sammenlign denne nøgle med den, serverens ejer har givet dig
+The server says: {text}	Serveren siger: {text}
+New server: trust {host}?	Ny server: stol på {host}?
+Password for {host}	Adgangskode til {host}

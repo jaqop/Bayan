@@ -15,8 +15,8 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, KeyCode, KeyLocation, NamedKey, PhysicalKey};
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
-use crate::input::zoomed;
-use crate::{copymode, keep, key_letter, keybinds, keyboard_zoom, link, App, UserEvent};
+use crate::input::{card_click_counts, zoomed};
+use crate::{askpass, copymode, keep, key_letter, keybinds, keyboard_zoom, link, App, UserEvent};
 
 /// Which open overlay a key press belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +27,8 @@ pub(crate) enum KeyOwner {
     PasteGuard,
     /// A refused or confirm link card. Nothing is typed into the PTY.
     LinkCard,
+    /// ssh's question: a password, or whether to trust a new server.
+    Ask,
     Posh,
     Palette,
     Shortcuts,
@@ -45,6 +47,7 @@ pub(crate) struct Open {
     pub close_guard: bool,
     pub paste_guard: bool,
     pub link_card: bool,
+    pub ask: bool,
     pub posh: bool,
     pub palette: bool,
     pub shortcuts: bool,
@@ -62,6 +65,7 @@ pub(crate) fn key_owner(open: &Open) -> Option<KeyOwner> {
         (open.close_guard, KeyOwner::CloseGuard),
         (open.paste_guard, KeyOwner::PasteGuard),
         (open.link_card, KeyOwner::LinkCard),
+        (open.ask, KeyOwner::Ask),
         (open.posh, KeyOwner::Posh),
         (open.palette, KeyOwner::Palette),
         (open.shortcuts, KeyOwner::Shortcuts),
@@ -82,6 +86,7 @@ pub(crate) enum CommitTo {
     Search,
     Palette,
     Settings,
+    Ask,
     /// A guard, card or panel owns the keys: text must not reach the PTY
     /// behind it, and these overlays have no text field that takes it.
     Drop,
@@ -92,6 +97,7 @@ pub(crate) fn commit_target(owner: Option<KeyOwner>) -> CommitTo {
         None => CommitTo::Pane,
         Some(KeyOwner::Search) => CommitTo::Search,
         Some(KeyOwner::Palette) => CommitTo::Palette,
+        Some(KeyOwner::Ask) => CommitTo::Ask,
         Some(KeyOwner::Settings) => CommitTo::Settings,
         Some(
             KeyOwner::CloseGuard
@@ -368,6 +374,7 @@ impl App {
             close_guard: self.pending_close.is_some(),
             paste_guard: self.pending_paste.is_some(),
             link_card: self.blocked_link.is_some(),
+            ask: self.ask_visible(),
             posh: self.posh.is_some(),
             palette: self.palette.is_some(),
             shortcuts: self.shortcuts.is_some(),
@@ -408,6 +415,7 @@ impl App {
                         CommitTo::Pane => self.send_text(text.as_bytes()),
                         CommitTo::Search => self.search_push(&text),
                         CommitTo::Palette => self.palette_type(&text),
+                        CommitTo::Ask => self.ask_type(&text),
                         CommitTo::Settings => self.settings_type(&text),
                         CommitTo::Drop => {}
                     }
@@ -561,6 +569,7 @@ impl App {
                 self.request_redraw();
             }
             KeyOwner::LinkCard => self.link_card_key(event),
+            KeyOwner::Ask => self.ask_key(event),
             KeyOwner::Posh => self.posh_input(event),
             KeyOwner::Palette => self.palette_input(event, el),
             KeyOwner::Shortcuts => self.shortcuts_input(event, el),
@@ -569,6 +578,56 @@ impl App {
             KeyOwner::Hints => self.hint_input(event, shift),
             KeyOwner::Search => self.search_input(event, shift),
             KeyOwner::CopyMode => self.copy_mode_key(event, shift),
+        }
+    }
+
+    /// Text for the answer ssh waits for. Nobody types into a card that asks
+    /// for yes or no.
+    fn ask_type(&mut self, text: &str) {
+        let shown = card_click_counts(self.card_shown, Instant::now());
+        if let Some(card) = self.asks.card_mut() {
+            if card.hears(Instant::now()) && shown {
+                if let askpass::Kind::Secret { .. } = card.kind {
+                    card.entry.push(text);
+                }
+            }
+        }
+        self.request_redraw();
+    }
+
+    fn ask_key(&mut self, event: &KeyEvent) {
+        if is_modifier(&event.logical_key) {
+            return;
+        }
+        let m = self.modifiers;
+        let ctrl = m.control_key() && !m.alt_key(); // AltGr is both
+        match &event.logical_key {
+            _ if ctrl && key_letter(event) == Some('v') => {
+                if let Some(text) = self.clipboard().and_then(|c| c.get_text().ok()) {
+                    self.ask_type(&text);
+                    askpass::wipe(&mut text.into_bytes());
+                }
+            }
+            Key::Character(text) if !ctrl => self.ask_type(text),
+            Key::Named(NamedKey::Space) => self.ask_type(" "),
+            Key::Named(key @ (NamedKey::Enter | NamedKey::Escape | NamedKey::Backspace)) => {
+                let now = Instant::now();
+                let shown = card_click_counts(self.card_shown, now);
+                let Some(card) = self.asks.card_mut() else {
+                    return;
+                };
+                // a held Enter would answer the next card as well
+                if !card.hears(now) || !shown || (event.repeat && *key != NamedKey::Backspace) {
+                    return;
+                }
+                if *key == NamedKey::Backspace {
+                    card.entry.pop();
+                    self.request_redraw();
+                } else {
+                    self.answer_ask(*key == NamedKey::Enter);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -1211,6 +1270,7 @@ mod tests {
             close_guard: true,
             paste_guard: true,
             link_card: true,
+            ask: true,
             posh: true,
             palette: true,
             shortcuts: true,
@@ -1224,6 +1284,7 @@ mod tests {
             KeyOwner::CloseGuard,
             KeyOwner::PasteGuard,
             KeyOwner::LinkCard,
+            KeyOwner::Ask,
             KeyOwner::Posh,
             KeyOwner::Palette,
             KeyOwner::Shortcuts,
@@ -1241,6 +1302,7 @@ mod tests {
                 KeyOwner::CloseGuard => open.close_guard = false,
                 KeyOwner::PasteGuard => open.paste_guard = false,
                 KeyOwner::LinkCard => open.link_card = false,
+                KeyOwner::Ask => open.ask = false,
                 KeyOwner::Posh => open.posh = false,
                 KeyOwner::Palette => open.palette = false,
                 KeyOwner::Shortcuts => open.shortcuts = false,

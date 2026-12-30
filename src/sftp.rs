@@ -2,9 +2,8 @@
 //! background run per operation.
 //!
 //! The trust rule is the SSH tab's: `GetSystemDirectoryW()\OpenSSH\sftp.exe`
-//! only — never PATH, the app dir, or an environment variable. BatchMode
-//! refuses every password prompt, so keys and the agent are the only
-//! credentials, the same no-password stance as `ssh.rs`. Remote names are
+//! only — never PATH, the app dir, or an environment variable. A password or
+//! an unknown host key is asked about on a card (`askpass.rs`). Remote names are
 //! server-controlled input: they are quoted for the batch parser and
 //! sanitized before any local file is named after them.
 
@@ -80,17 +79,22 @@ pub fn resolve_sftp(system_dir: Option<&Path>, is_file: impl Fn(&Path) -> bool) 
 }
 
 /// Argv for one batch run, program not included. `-b -` reads the commands
-/// from stdin (no temp file, no DACL to get wrong); `BatchMode=yes` turns
-/// every password prompt into a failure. Host and identity validation is
+/// from stdin (no temp file, no DACL to get wrong). `-b` also turns questions
+/// off, and the first value of an option wins, so `BatchMode` stands before
+/// it: `no` when `asks`, for the card to answer them. Host and identity validation is
 /// `build_ssh_args`' — one rule, not a second copy.
-pub fn build_sftp_args(token: &str, identity: Option<&Path>) -> Result<Vec<String>, SshError> {
+pub fn build_sftp_args(
+    token: &str,
+    identity: Option<&Path>,
+    asks: bool,
+) -> Result<Vec<String>, SshError> {
     let mut target = ssh::target_from_token(token)?;
     target.identity = identity.map(Path::to_path_buf);
     let mut args = vec![
+        "-o".to_string(),
+        ssh::batch_mode(asks).to_string(),
         "-b".to_string(),
         "-".to_string(),
-        "-o".to_string(),
-        "BatchMode=yes".to_string(),
         "-o".to_string(),
         "ConnectTimeout=15".to_string(),
         "-o".to_string(),
@@ -310,21 +314,24 @@ mod tests {
 
     #[test]
     fn argv_is_batch_and_key_only_with_the_host_after_a_double_dash() {
-        let args = build_sftp_args("example.com", None).unwrap();
-        assert_eq!(args[..4], ["-b", "-", "-o", "BatchMode=yes"]);
+        let args = build_sftp_args("example.com", None, false).unwrap();
+        assert_eq!(args[..4], ["-o", "BatchMode=yes", "-b", "-"]);
+        // before `-b`, or the questions stay off
+        let asks = build_sftp_args("example.com", None, true).unwrap();
+        assert_eq!(asks[..4], ["-o", "BatchMode=no", "-b", "-"]);
         assert_eq!(args[args.len() - 2..], ["--", "example.com"]);
         assert!(args.iter().any(|a| a.starts_with("ServerAliveInterval=")));
         let key = Path::new(r"C:\Users\a\.ssh\id_ed25519");
-        let args = build_sftp_args("user@example.com", Some(key)).unwrap();
+        let args = build_sftp_args("user@example.com", Some(key), true).unwrap();
         assert!(args
             .windows(2)
             .any(|w| w == ["-i", &key.display().to_string()]));
         assert_eq!(args.last().unwrap(), "user@example.com");
         assert_eq!(args[args.len() - 2], "--");
         // the SSH host rule is the SFTP host rule
-        assert!(build_sftp_args("-oProxyCommand=evil", None).is_err());
-        assert!(build_sftp_args("a b", None).is_err());
-        assert!(build_sftp_args("", None).is_err());
+        assert!(build_sftp_args("-oProxyCommand=evil", None, false).is_err());
+        assert!(build_sftp_args("a b", None, false).is_err());
+        assert!(build_sftp_args("", None, false).is_err());
     }
 
     #[test]

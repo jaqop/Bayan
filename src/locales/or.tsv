@@ -374,3 +374,7 @@ When the window closes	ୱିଣ୍ଡୋ ବନ୍ଦ ହେବାବେଳେ
 Open Bayan	Bayan ଖୋଲନ୍ତୁ
 Stop programs and quit	ପ୍ରୋଗ୍ରାମ ବନ୍ଦ କରି ବାହାରନ୍ତୁ
 Your programs are still running. Open Bayan to return to them.	ଆପଣଙ୍କ ପ୍ରୋଗ୍ରାମ ଏବେ ବି ଚାଲୁଛି। ସେଗୁଡ଼ିକୁ ଫେରିବାକୁ Bayan ଖୋଲନ୍ତୁ।
+Compare this key with the one the server's owner gave you	ଏହି କି ସର୍ଭର ମାଲିକ ଦେଇଥିବା କି ସହ ମିଳାଇ ଦେଖନ୍ତୁ
+The server says: {text}	ସର୍ଭର କହୁଛି: {text}
+New server: trust {host}?	ନୂଆ ସର୍ଭର: {host} କୁ ବିଶ୍ୱାସ କରିବେ?
+Password for {host}	{host} ପାଇଁ ପାସୱାର୍ଡ
