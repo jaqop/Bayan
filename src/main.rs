@@ -626,7 +626,7 @@ const MAX_RESTORED_TABS: usize = 16;
 /// saved tab whose shells come back cannot grow past the live cap.
 const MAX_PANES_PER_TAB: usize = layouts::PANES_CAP;
 
-/// The smallest pane a split may leave, in columns and rows.
+/// The smallest pane a split may leave past the fourth, in columns and rows.
 const MIN_SPLIT_CELLS: (f32, f32) = (20.0, 4.0);
 
 /// A `BAYAN_*` debug hook from the environment (BAYAN-010). The hooks can
@@ -9253,40 +9253,35 @@ impl App {
         }
     }
 
-    /// Side-by-side and stacked nest freely; what stops a split is a pane
-    /// too small to use, or `MAX_PANES_PER_TAB`.
-    fn can_split(&self, orientation: Orientation) -> bool {
-        let Some(t) = self.tabs.get(self.active) else {
-            return false;
-        };
-        if t.panes.len() >= MAX_PANES_PER_TAB {
-            return false;
+    /// The active tab's tree after splitting its focused pane, or `None` when
+    /// there is no room (`Node::split_to_fit`) or at `MAX_PANES_PER_TAB`.
+    fn split_layout(&self, orientation: Orientation) -> Option<layout::Node> {
+        let t = self.tabs.get(self.active)?;
+        let n = t.panes.len();
+        if n >= MAX_PANES_PER_TAB {
+            return None;
         }
         // nothing to measure before the first frame
         let (Some(content), Some(r)) = (self.content_rect(), self.renderer.as_ref()) else {
-            return true;
+            let mut tree = t.layout.clone();
+            tree.split(t.focused, orientation, n);
+            return Some(tree);
         };
         let min = (r.cell_w * MIN_SPLIT_CELLS.0, r.cell_h * MIN_SPLIT_CELLS.1);
-        t.layout.split_fits(
-            t.focused,
-            orientation,
-            t.panes.len(),
-            content,
-            self.split_gaps(),
-            min,
-        )
+        t.layout
+            .split_to_fit(t.focused, orientation, n, content, self.split_gaps(), min)
     }
 
     /// Split the active tab (EasyTer: Ctrl+Shift+E side-by-side, O stacked).
     fn split(&mut self, orientation: Orientation) {
-        if !self.can_split(orientation) {
+        let Some(tree) = self.split_layout(orientation) else {
             self.config_notice = Some(ConfigNotice {
                 text: tr("لا يتسع المكان للوح آخر", "No room for another pane here").into(),
                 until: Some(Instant::now() + std::time::Duration::from_secs(5)),
             });
             self.request_redraw();
             return;
-        }
+        };
         let cwd = self.session().and_then(|s| s.spawn_cwd());
         let Some(pane) = self.spawn_pane(cwd.as_deref()) else {
             return;
@@ -9294,8 +9289,7 @@ impl App {
         if let Some(t) = self.tabs.get_mut(self.active) {
             // the FOCUSED pane splits the way that was asked, and only it:
             // side by side and stacked mix freely in one tab
-            let new = t.panes.len();
-            t.layout.split(t.focused, orientation, new);
+            t.layout = tree;
             t.panes.push(pane);
             t.focused = t.panes.len() - 1;
             // the new pane has to be seen: a split ends the zoom
