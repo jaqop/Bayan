@@ -13,6 +13,7 @@
 mod a11y;
 mod aliases;
 mod askpass;
+mod awake;
 mod bidi;
 mod bidi_ctl;
 mod bidi_table;
@@ -1319,6 +1320,8 @@ struct Pane {
     /// wears a lock badge and broadcast is suspended while this pane is
     /// focused, so a secret typed here never reaches another pane.
     pass_lock: bool,
+    /// Keep the PC awake for a command of this pane (`awake.rs`).
+    awake: awake::Wish,
     /// The program ended and the pane stayed, for the reason inside.
     ended: Option<Ended>,
     /// When the pane spawned: a minute of life resets the reconnect budget.
@@ -1370,6 +1373,12 @@ impl Pane {
     fn running(&self) -> Option<String> {
         let ends = self.session.closing_ends();
         keep::running(self.ended.is_some(), ends, &self.command)
+    }
+
+    /// The same, told apart from the same command run again.
+    fn running_now(&self) -> Option<awake::Running> {
+        let command = self.running()?;
+        Some((command, self.session.cmd_started()))
     }
 
     fn visual_selection(&self, native: Option<&Selection>) -> Option<&render::VisualSelection> {
@@ -1434,6 +1443,7 @@ impl Tab {
             },
         );
         let label = tab_log_label(label, self.panes.iter().any(|pane| pane.session.logging()));
+        let label = tab_awake_label(label, self.panes.iter().any(|pane| pane.awake.holds()));
         tab_pause_label(
             label,
             self.panes.iter().any(|pane| pane.session.output_paused()),
@@ -1518,6 +1528,15 @@ fn rect_visible(rect: &render::Rect) -> bool {
 fn tab_log_label(label: String, logging: bool) -> String {
     if logging {
         format!("● {label}")
+    } else {
+        label
+    }
+}
+
+/// `☕ ` while a command of the tab keeps the PC awake.
+fn tab_awake_label(label: String, awake: bool) -> String {
+    if awake {
+        format!("☕ {label}")
     } else {
         label
     }
@@ -2314,6 +2333,8 @@ enum PaletteRow {
     GlobalHit(usize, usize, String, bool),
     /// open the lines the last command printed
     OpenOutputLines,
+    /// keep the PC awake until this pane's command ends, or no longer
+    KeepAwake,
     /// one of them, by its row in the whole history: choosing it goes there
     OutputLine(u64),
     /// copy those that hold this query
@@ -2482,13 +2503,14 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 15] = [
+const LIST_ROWS: [PaletteRow; 16] = [
     PaletteRow::OpenSsh,
     PaletteRow::OpenSftp,
     PaletteRow::OpenForwards,
     PaletteRow::OpenSnippets,
     PaletteRow::OpenPasteHistory,
     PaletteRow::OpenOutputLines,
+    PaletteRow::KeepAwake,
     PaletteRow::OpenPasteTransform,
     PaletteRow::OpenProjectSearch,
     PaletteRow::OpenLayouts,
@@ -2509,6 +2531,11 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
         PaletteRow::OpenSnippets => pick(lang, "قصاصات", "Snippets"),
         PaletteRow::OpenPasteHistory => pick(lang, "سجل اللصق", "Paste history"),
         PaletteRow::OpenOutputLines => pick(lang, "بحث في ناتج آخر أمر", "Search the last output"),
+        PaletteRow::KeepAwake => pick(
+            lang,
+            "إبقاء الجهاز مستيقظًا حتى ينتهي الأمر",
+            "Keep the PC awake until the command ends",
+        ),
         PaletteRow::OpenPasteTransform => pick(lang, "تحويل اللصق", "Paste transform"),
         PaletteRow::OpenProjectSearch => pick(lang, "بحث في ملفات المشروع", "Search project files"),
         PaletteRow::OpenLayouts => pick(lang, "التخطيطات المحفوظة", "Saved layouts"),
@@ -4276,6 +4303,8 @@ struct App {
     config_build: config_watch::RendererSlot,
     /// Parse error, or the list of settings that wait for a new pane.
     config_notice: Option<ConfigNotice>,
+    /// Windows' promise not to sleep, while some pane's wish holds.
+    awake: Option<awake::Hold>,
 }
 
 /// What a reload does to the session. The watcher's plan is not kept:
@@ -4530,6 +4559,7 @@ impl App {
             config_watch,
             config_build,
             config_notice: None,
+            awake: None,
             mux_client: None,
             a11y: a11y::A11ySnapshot::neutral(),
             inflight_a11y: a11y::A11ySnapshot::neutral(),
@@ -6716,6 +6746,7 @@ impl App {
             PaletteRow::SftpStatus(_) => {}
             PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
             PaletteRow::OpenOutputLines => self.open_output_lines(),
+            PaletteRow::KeepAwake => self.toggle_awake(),
             PaletteRow::OutputLine(abs) => {
                 if let Some(pane) = self.tabs.get(self.active).map(|t| t.focused) {
                     self.back_to_command(pane, abs);
@@ -8796,6 +8827,7 @@ impl App {
                     status: None,
                     issues: Vec::new(),
                     pass_lock: false,
+                    awake: awake::Wish::Nothing,
                     ended: None,
                     born: Instant::now(),
                     mux: None,
@@ -10239,6 +10271,7 @@ impl App {
             status: None,
             issues: Vec::new(),
             pass_lock: false,
+            awake: awake::Wish::Nothing,
             ended: None,
             born: Instant::now(),
             mux: Some(MuxBind { id: remote, armed }),
@@ -11460,6 +11493,10 @@ impl App {
                 // BAYAN_COMPLETE=1: then Tab, once cmd has echoed all of it
                 self.debug_complete = dev_hook("BAYAN_COMPLETE").map(|_| t);
             }
+        }
+        // BAYAN_AWAKE=1: the row that keeps the PC awake, for the next command
+        if dev_hook("BAYAN_AWAKE").is_some() {
+            self.toggle_awake();
         }
         // BAYAN_OUTPUT_LINES=<query>: press Enter on what BAYAN_TYPE typed,
         // then list the lines of its output that hold the query
@@ -13300,7 +13337,6 @@ impl App {
         }
     }
 
-    /// `BAYAN_SPELL`, on the focused pane's first marked word.
     /// The next look of `BAYAN_OUTPUT_LINES`, or `None` once the list is open.
     fn debug_output_step(&mut self, now: Instant) -> Option<Instant> {
         let (query, at) = self.debug_output.take()?;
@@ -13326,6 +13362,7 @@ impl App {
         Some(at)
     }
 
+    /// `BAYAN_SPELL`, on the focused pane's first marked word.
     fn debug_spell_step(&mut self, now: Instant) {
         let Some(hook) = self.debug_spell else {
             return;
@@ -13536,6 +13573,57 @@ impl App {
     }
 
     /// Start or stop writing the focused pane's output to a file.
+    fn toggle_awake(&mut self) {
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return;
+        };
+        let Some(pane) = tab.panes.get_mut(tab.focused) else {
+            return;
+        };
+        pane.awake = pane.awake.toggled(pane.running_now());
+        // no command yet, so no mark on the tab: say that it was heard
+        if pane.awake == awake::Wish::Next {
+            let label = list_row_label(&PaletteRow::KeepAwake, lang::get()).unwrap_or_default();
+            self.config_notice = Some(ConfigNotice {
+                text: format!("☕ {label}"),
+                until: Some(Instant::now() + std::time::Duration::from_secs(8)),
+            });
+        }
+        self.follow_awake();
+        self.request_redraw();
+    }
+
+    /// Hold the PC awake while a command somebody asked it for runs, and not
+    /// a moment longer.
+    fn follow_awake(&mut self) {
+        let (mut holds, mut changed) = (false, false);
+        for pane in self.tabs.iter_mut().flat_map(|t| &mut t.panes) {
+            if pane.awake != awake::Wish::Nothing {
+                let before = pane.awake.holds();
+                let running = pane.running_now();
+                pane.awake = std::mem::take(&mut pane.awake).after(running);
+                changed |= before != pane.awake.holds();
+                holds |= pane.awake.holds();
+            }
+        }
+        if !holds {
+            self.awake = None;
+        } else if self.awake.is_none() {
+            self.awake = awake::Hold::start();
+            if self.awake.is_none() {
+                let error = std::io::Error::last_os_error().to_string();
+                for pane in self.tabs.iter_mut().flat_map(|t| &mut t.panes) {
+                    pane.awake = awake::Wish::Nothing;
+                }
+                let label = list_row_label(&PaletteRow::KeepAwake, lang::get()).unwrap_or_default();
+                self.report_error(label, &error);
+            }
+        }
+        if changed {
+            self.request_redraw();
+        }
+    }
+
     fn toggle_log(&mut self) {
         // `~/.bayan` belongs to the user, and so could be a link by now
         if !elevate::may_write_bayan(self.elevated) {
@@ -16695,6 +16783,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.tap = None;
             }
         }
+        self.follow_awake();
         self.observe_window();
         self.release_minimized_if_restored();
         // Not a paint: triggers and the busy dot follow a hidden pane too.
@@ -18884,6 +18973,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 status: None,
                 issues: Vec::new(),
                 pass_lock: false,
+                awake: awake::Wish::Nothing,
                 ended: None,
                 born: Instant::now(),
                 mux: None,
@@ -20488,6 +20578,8 @@ mod m38_tests {
         assert_eq!(tab_label("Bayan", true, true, 0), "🔒 » Bayan");
         assert_eq!(tab_log_label("Bayan".into(), false), "Bayan");
         assert_eq!(tab_log_label("Bayan".into(), true), "● Bayan");
+        assert_eq!(tab_awake_label("Bayan".into(), false), "Bayan");
+        assert_eq!(tab_awake_label("Bayan".into(), true), "☕ Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), false), "Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), true), "⏸ Bayan");
     }
@@ -21620,6 +21712,7 @@ mod scroll_app_tests {
                 status: None,
                 issues: Vec::new(),
                 pass_lock: false,
+                awake: awake::Wish::Nothing,
                 ended: None,
                 born: Instant::now(),
                 mux: None,
@@ -22446,6 +22539,7 @@ mod scroll_app_tests {
             status: None,
             issues: Vec::new(),
             pass_lock: false,
+            awake: awake::Wish::Nothing,
             ended: None,
             born: Instant::now(),
             mux: None,

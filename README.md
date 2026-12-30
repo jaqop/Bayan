@@ -1654,6 +1654,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       an output whose lines a new window width wrapped anew: the marks count
       rows, and "Copy last output" used to take the wrong ones there. Nothing
       was added to the right-click menu, and there is no key for it.
+- [x] **M69** — The PC stays awake until a long command ends.
+      "Keep the PC awake until the command ends" in the command palette holds
+      off sleep for the command that runs in this pane, or for the next one if
+      nothing runs yet. A cup on the tab says that it holds, the same row takes
+      it back, and it ends with the command. It is never on by itself. The
+      screen may still turn off. It stops only the sleep that comes from
+      nobody using the PC: closing the lid, the power button and choosing Sleep
+      work as before, and Windows may cut it short on battery. A program that
+      stays open, such as Claude Code, counts as one command until it is
+      closed. The end of a command is read from the shell's marks, so a
+      shell without them, and with no known command, holds nothing.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The

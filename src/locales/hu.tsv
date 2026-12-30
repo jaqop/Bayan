@@ -46,6 +46,7 @@ Zoom pane	Panel nagyítása
 Equalize pane sizes	Panelek egyenlő mérete
 Copy last output	Utolsó kimenet másolása
 Search the last output	Keresés az utolsó kimenetben
+Keep the PC awake until the command ends	A gép ébren tartása, amíg a parancs be nem fejeződik
 Pause output	Kimenet szüneteltetése
 Open Quickly	Gyors megnyitás
 Search all tabs	Keresés minden lapon

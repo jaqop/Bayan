@@ -4161,6 +4161,11 @@ impl Session {
         self.meta.lock_or_recover().running_cmd.clone()
     }
 
+    /// When the command that runs began, if the shell's marks say so.
+    pub fn cmd_started(&self) -> Option<std::time::Instant> {
+        self.meta.lock_or_recover().cmd_started
+    }
+
     /// The command closing this pane would end ("" = none known). Unlike
     /// [`Self::running_cmd`] it also knows what was typed at a cmd prompt.
     pub fn closing_ends(&self) -> String {

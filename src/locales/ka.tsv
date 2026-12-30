@@ -46,6 +46,7 @@ Zoom pane	პანელის გადიდება
 Equalize pane sizes	პანელების გათანაბრება
 Copy last output	ბოლო გამონატანის კოპირება
 Search the last output	ბოლო გამონატანში ძებნა
+Keep the PC awake until the command ends	კომპიუტერი არ დაიძინოს, სანამ ბრძანება დასრულდება
 Pause output	გამონატანის შეჩერება
 Open Quickly	სწრაფი გახსნა
 Search all tabs	ყველა ჩანართში ძებნა

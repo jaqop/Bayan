@@ -1,0 +1,43 @@
+name: cmder probe (temporary)
+on:
+  push:
+    branches: [claude/project-thread-2udokl]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: release-probes
+      - run: cargo build --locked --release --features dev-hooks
+      - run: cargo test --locked --release awake
+      - name: Power requests while a command runs
+        shell: pwsh
+        run: |
+          $env:BAYAN_AWAKE = '1'; $env:BAYAN_TYPE = 'Start-Sleep 25'; $env:BAYAN_OUTPUT_LINES = 'x'; $env:BAYAN_LANG = 'en'
+          function Held { ((powercfg /requests) -join ' ') -match 'a command is running' }
+          'before: ' + (Held)
+          $p = Start-Process target\release\bayan.exe -PassThru
+          Start-Sleep 14
+          $during = Held; 'during: ' + $during
+          powercfg /requests
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = [System.Drawing.Bitmap]::new($b.Width, $b.Height)
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$pwd\awake.png", 'Png'); $i.Dispose()
+          'PNG-BEGIN awake'
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\awake.png"), 'InsertLineBreaks')
+          'PNG-END'
+          Start-Sleep 25
+          $after = Held; 'after: ' + $after; 'alive: ' + !$p.HasExited
+          Stop-Process $p.Id
+          if (!$during -or $after) { exit 1 }
