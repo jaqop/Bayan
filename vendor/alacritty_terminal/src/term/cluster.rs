@@ -41,10 +41,45 @@ pub fn may_continue(c: char, before: Option<char>) -> bool {
 /// Is `c` part of the cluster in a cell that holds `base` and `marks`?
 pub fn continues(base: char, marks: &[char], c: char) -> bool {
     let mut text = String::with_capacity(16);
+    // Two cells hold no more of such a stack than two cells' worth.
+    if marks.iter().any(|&mark| stacks_only_in_newer_unicode(mark)) {
+        let cells = |c: &char| super::width::width(*c).unwrap_or(0);
+        if cells(&base) + marks.iter().map(cells).sum::<usize>() >= 2 {
+            return false;
+        }
+    }
     text.push(base);
     text.extend(marks);
     text.push(c);
     text.graphemes(true).count() == 1
+}
+
+/// Signs that stack the next consonant under this one, in the scripts where
+/// Unicode called the two one cluster only after 15.1. The console host goes
+/// by 15.1, which knew Devanagari, Bengali, Gujarati, Odia, Telugu and
+/// Malayalam. In Khmer it starts a new cluster at each stacked consonant, so
+/// the word gets a cell for each of them and one for a vowel after them. The
+/// first stack still shares its two cells here, because it is drawn as one.
+fn stacks_only_in_newer_unicode(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x1039
+            | 0x17d2
+            | 0x1a60
+            | 0x1b44
+            | 0x1bab
+            | 0x1cf5..=0x1cf6
+            | 0xa9c0
+            | 0xaaf6
+            | 0x10a3f
+            | 0x11133
+            | 0x113d0
+            | 0x1193e
+            | 0x11a3a
+            | 0x11a47
+            | 0x11a99
+            | 0x11f42
+    )
 }
 
 #[cfg(test)]
@@ -55,7 +90,7 @@ mod tests {
     fn what_stands_alone_never_joins_a_letter_or_an_emoji() {
         for c in ('\u{300}'..='\u{ffff}').filter(|&c| stands_alone(c)) {
             // marks have no width and never get here
-            if unicode_width::UnicodeWidthChar::width(c).unwrap_or(0) == 0 {
+            if super::super::width::width(c).unwrap_or(0) == 0 {
                 continue;
             }
             for (base, marks) in [('a', &[][..]), ('\u{628}', &[]), ('\u{1f468}', &[JOINER][..])] {

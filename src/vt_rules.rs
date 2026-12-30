@@ -246,3 +246,32 @@ fn selective_erase_erases_what_is_not_protected() {
     assert_eq!(rows("abcdef\x1b[1;3H\x1b[?K"), ["ab"]);
     assert_eq!(rows("ab\r\ncd\r\nef\x1b[2;2H\x1b[?J"), ["ab", "c"]);
 }
+
+/// Cells as the bundled console host counts them, read off the host itself
+/// with a probe. Where the two differ, the cursor and all that follows on the
+/// row are off by one.
+#[test]
+fn a_word_takes_the_cells_the_console_host_gives_it() {
+    for (word, cells) in [
+        // a vowel written after its letter
+        ("\u{9ac}\u{9be}\u{982}\u{9b2}\u{9be}", 4), // Bengali
+        ("\u{995}\u{9be}", 2),
+        ("\u{b95}\u{bbe}", 2), // Tamil
+        ("\u{c95}\u{cc0}", 2), // Kannada
+        ("\u{915}\u{93e}", 2), // Hindi
+        // stacked consonants: one cluster in Hindi, each its own in Khmer
+        ("\u{915}\u{94d}\u{937}\u{93e}", 2),
+        ("\u{1781}\u{17d2}\u{1798}\u{17c2}\u{179a}", 4),
+        ("\u{179f}\u{17d2}\u{178f}\u{17d2}\u{179a}\u{17b8}", 3),
+        ("\u{a99a}\u{a9c0}\u{a99a}", 3), // Javanese
+        // half-width katakana with voiced marks
+        ("\u{ff76}\u{ff9e}\u{ff77}\u{ff9e}", 4),
+        // a mark above takes none, a soft hyphen takes one
+        ("e\u{301}", 1),
+        ("co\u{ad}op", 5),
+        ("\u{e01}\u{e33}\u{e25}\u{e31}\u{e07}", 4),
+        ("\u{1112}\u{1161}\u{11ab}", 2),
+    ] {
+        assert_eq!(cursor(&format!("\x1b[1;1H{word}")).1 - 1, cells, "{word}");
+    }
+}
