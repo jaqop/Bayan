@@ -16753,6 +16753,61 @@ mod paragraph_align {
         }
     }
 
+    /// A line is as wide as its letters. A number before the first
+    /// right-to-left word was not counted, so the line was drawn that much
+    /// too far left, over the icon before it.
+    #[test]
+    fn a_number_before_a_right_to_left_word_has_its_width() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for text in [
+            "#2 · عملي · cmd.exe",
+            "50% مكتمل",
+            "12 שלום",
+            "عملي 12",
+            "٣ ملفات",
+        ] {
+            for ltr in [false, true] {
+                let key = r.ensure_shaped_dir(&[Seg::plain(text, FG)], true, ltr);
+                let run = &r.cache_hot[&key];
+                let glyphs = || run.buffer.layout_runs().flat_map(|l| l.glyphs.iter());
+                let sum: f32 = glyphs().map(|g| g.w).sum();
+                let first = glyphs().map(|g| g.x).fold(f32::MAX, f32::min);
+                assert!((run.natw - sum).abs() < 0.5, "{text}: {} {sum}", run.natw);
+                assert!(first > -0.5, "{text} starts at {first}");
+            }
+        }
+    }
+
+    /// A row of the tab search keeps its order whatever a tab is called: the
+    /// number first, the folder last, from the side the interface reads from.
+    #[test]
+    fn a_tab_search_row_keeps_its_order_beside_an_arabic_name() {
+        use crate::lang::Lang;
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for lang in [Lang::Ar, Lang::En] {
+            crate::lang::set(lang);
+            for name in ["عملي", "work"] {
+                let text = crate::quick_open_label("#2", name, "cmd.exe", "", r"C:\عمل\work");
+                let key = r.ensure_shaped(&[Seg::plain(text.clone(), FG)], true);
+                let run = &r.cache_hot[&key];
+                let x = |part: &str| {
+                    let at = text.find(part).unwrap();
+                    (run.buffer.layout_runs())
+                        .flat_map(|l| l.glyphs.iter())
+                        .find(|g| g.start == at)
+                        .map(|g| g.x)
+                        .unwrap()
+                };
+                let order = [x("#2"), x(name), x("cmd.exe"), x(r"C:\")];
+                let forward = order.windows(2).all(|p| p[0] < p[1]);
+                let back = order.windows(2).all(|p| p[0] > p[1]);
+                let right = if lang == Lang::Ar { back } else { forward };
+                assert!(right, "{lang:?} {name}: {order:?}");
+            }
+        }
+        crate::lang::set(Lang::Ar);
+    }
+
     /// An RTL paragraph's glyphs end on the pane's right edge. An LTR
     /// paragraph, including Arabic inside an LTR line, stays on the left.
     /// SCP 2 forces the right edge even for Latin; SCP 1 forces the left

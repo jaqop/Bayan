@@ -2291,3 +2291,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Proven** by tests for all that is a plain function, and by the two live
       scripts named above. The tray icon after a restart of Explorer, a real
       driver update and fish were not tried.
+
+- [x] **A line that begins with a number before an Arabic word.** In the search
+      among tabs (Ctrl+Shift+I) a tab named in Arabic had its first letters over
+      the icon. The text engine left the number at the start of a right-to-left
+      line out of the line's width, so any interface text such as `#2 · عملي` or
+      `50% مكتمل` was measured too short. The same row had also turned around as
+      a whole, folder first. A row made of several parts now runs as the
+      interface does, and each part reads its own way.
+      **Proven** by tests on the width, in Arabic and Hebrew, and on the order of
+      the parts in an Arabic and an English interface, and seen in a window on
+      Windows at 100% with English, Arabic and Hebrew: tabs and a folder named
+      in Arabic, clear of the icon and in order.

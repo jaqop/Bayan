@@ -458,12 +458,18 @@ pub fn pick(lang: Lang, ar: &'static str, en: &'static str) -> &'static str {
     }
 }
 
-/// A line of keys and what they do. It starts with a key's Latin name, which
-/// would make the whole line run left to right in Arabic too, each key after
-/// what it does.
+/// A line that runs as the interface does, whatever its first letter is. A line
+/// of keys and what they do starts with a key's Latin name, which would make it
+/// run left to right in Arabic too, each key after what it does.
 pub fn keys_line(text: &str) -> String {
     let mark = if rtl() { "\u{200F}" } else { "" };
     format!("{mark}{text}")
+}
+
+/// One part of a line made of several, such as a tab's name beside its folder:
+/// it reads its own way and turns nothing around it.
+pub fn part(text: &str) -> String {
+    format!("\u{2068}{text}\u{2069}")
 }
 
 /// Where a run of width `w` starts inside `(x, width)` with `pad` at the
