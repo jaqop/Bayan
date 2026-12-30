@@ -1608,7 +1608,7 @@ impl App {
                 let (_, slot) = self.visible_tabs();
                 self.tab_drag = Some(crate::TabDrag {
                     tab: i,
-                    start_x: pos.x,
+                    start: pos,
                     target: slot,
                     engaged: false,
                     under,
@@ -1726,7 +1726,9 @@ impl App {
         if button == MouseButton::Left {
             if let Some(d) = self.tab_drag.take() {
                 if let (Some(into), Some(at)) = (d.under, d.dock) {
-                    self.dock_tab(d.tab, into, at);
+                    if !self.dock_tab(d.tab, into, at) {
+                        self.show_tab(d.tab);
+                    }
                 } else if d.engaged && self.active == d.tab {
                     self.drop_tab_drag(d);
                 } else if d.engaged {

@@ -1636,7 +1636,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       that is already split goes in whole. Its programs keep running, they only
       change place. In a pane's middle, or back on the bar, nothing is split,
       and moving a tab along the bar still reorders it. It is refused, with no
-      outline, when a pane would get too small or the tab would hold too many.
+      outline, when a pane would get too small, when the tab would hold too many,
+      and while a pane of the tab below is zoomed.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The

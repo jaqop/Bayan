@@ -89,17 +89,6 @@ impl Side {
         let near = edges.into_iter().min_by(|a, b| a.0.total_cmp(&b.0))?;
         (0.0..1.0 / 3.0).contains(&near.0).then_some(near.1)
     }
-
-    /// The half of `pane` on this side.
-    pub fn half(self, pane: Rect) -> Rect {
-        let (x, y, w, h) = pane;
-        match self {
-            Side::Left => (x, y, w / 2, h),
-            Side::Right => (x + w - w / 2, y, w / 2, h),
-            Side::Top => (x, y, w, h / 2),
-            Side::Bottom => (x, y + h - h / 2, w, h / 2),
-        }
-    }
 }
 
 /// Where a tab dropped on another one goes: the edge of a pane there.
@@ -246,7 +235,8 @@ impl Node {
 
     /// This tree of `panes` with the tree `other` of `more` docked at a pane's
     /// edge, taking half of it. The panes of `other` count on from `panes`.
-    /// `None` when a pane would have no room, as in [`Self::split_to_fit`].
+    /// `None` when there is no such pane, or no room by the rule of
+    /// [`Self::split_to_fit`]: a pane that keeps its size is not asked.
     pub fn dock(
         &self,
         panes: usize,
@@ -255,6 +245,9 @@ impl Node {
         more: usize,
         room: Room,
     ) -> Option<Node> {
+        if at.pane >= panes {
+            return None;
+        }
         let axis = match at.side {
             Side::Left | Side::Right => Orientation::Row,
             Side::Top | Side::Bottom => Orientation::Column,
@@ -271,9 +264,15 @@ impl Node {
         // no such pane to remove: this only folds a row inside a row
         let tree = self.with_leaf(at.pane, &split).without(usize::MAX)?;
         let all = panes + more;
-        let rects = tree.rects_spaced(room.content, all, room.gaps);
         let holds = |r: &Rect| r.2 as f32 >= room.min.0 && r.3 as f32 >= room.min.1;
-        (all <= ALWAYS_SPLITS || rects.iter().all(holds)).then_some(tree)
+        let rects = tree.rects_spaced(room.content, all, room.gaps);
+        if holds(&rects[at.pane]) && rects[panes..].iter().all(holds) {
+            return Some(tree);
+        }
+        let mut shared = tree;
+        shared.share_evenly(at.pane);
+        let rects = shared.rects_spaced(room.content, all, room.gaps);
+        (all <= ALWAYS_SPLITS || rects.iter().all(holds)).then_some(shared)
     }
 
     fn shifted(&self, by: usize) -> Node {
@@ -1002,8 +1001,6 @@ mod tests {
         assert_eq!(at(250.0, 135.0), Some(Side::Bottom));
         assert_eq!(at(250.0, 95.0), None, "the middle");
         assert_eq!(at(90.0, 95.0), None, "outside");
-        assert_eq!(Side::Right.half(pane), (250, 50, 150, 90));
-        assert_eq!(Side::Bottom.half(pane), (100, 95, 300, 45));
     }
 
     #[test]
@@ -1043,5 +1040,18 @@ mod tests {
         };
         let row = Node::flat(Row, &[1.0; 3], 3);
         assert_eq!(two.dock(2, at, &row, 3, tight), None);
+        // a narrow pane that keeps its size refuses nobody else
+        let mut five = Node::flat(Row, &[1.0, 20.0], 2);
+        five.split(0, Column, 2);
+        five.split(0, Column, 3);
+        let tree = five.dock(4, at, &Node::single(), 1, tight).unwrap();
+        assert!(tree.valid_for(5));
+        assert_eq!(
+            five.rects_spaced(C, 4, room.gaps)[0],
+            tree.rects_spaced(C, 5, room.gaps)[0]
+        );
+        // a pane that is not there
+        let at = Dock { pane: 2, ..at };
+        assert_eq!(two.dock(2, at, &Node::single(), 1, room), None);
     }
 }
