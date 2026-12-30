@@ -376,3 +376,4 @@ Stop programs and quit	Dasturlarni to‘xtatib chiqish
 Your programs are still running. Open Bayan to return to them.	Dasturlaringiz hali ishlayapti. Ularga qaytish uchun Bayan’ni oching.
 Log output to a file	Chiqishni faylga yozish
 Logging to the file stopped	Faylga yozish toʻxtadi
+Logging to the file started	Faylga yozish boshlandi

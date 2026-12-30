@@ -376,3 +376,4 @@ Stop programs and quit	Arrêter les programmes et quitter
 Your programs are still running. Open Bayan to return to them.	Vos programmes tournent toujours. Ouvrez Bayan pour y revenir.
 Log output to a file	Enregistrer la sortie dans un fichier
 Logging to the file stopped	L'enregistrement dans le fichier s'est arrêté
+Logging to the file started	L'enregistrement dans le fichier a commencé

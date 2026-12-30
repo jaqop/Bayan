@@ -1060,6 +1060,17 @@ struct ConfigNotice {
     until: Option<Instant>,
 }
 
+/// The notice that a pane's logging started goes with the pane.
+fn drop_log_notice(notice: &mut Option<ConfigNotice>, session: &Session) {
+    let Some(path) = session.log_path() else {
+        return;
+    };
+    let path = path.display().to_string();
+    if notice.as_ref().is_some_and(|n| n.text.ends_with(&path)) {
+        *notice = None;
+    }
+}
+
 impl From<accesskit_winit::Event> for UserEvent {
     fn from(event: accesskit_winit::Event) -> Self {
         UserEvent::AccessKit(event)
@@ -9502,6 +9513,7 @@ impl App {
         let removed: Vec<u64> = t.panes.iter().map(|p| p.id).collect();
         dismiss_paste_for(&mut self.pending_paste, &removed);
         for mut pane in t.panes.drain(..) {
+            drop_log_notice(&mut self.config_notice, &pane.session);
             pane.session.kill();
         }
         if self.tabs.is_empty() {
@@ -9544,6 +9556,7 @@ impl App {
         dismiss_paste_for(&mut self.pending_paste, &[removed]);
         let mut pane = t.panes.remove(pi);
         t.layout.remove(pi);
+        drop_log_notice(&mut self.config_notice, &pane.session);
         pane.session.kill();
         if t.panes.is_empty() {
             let gone = self.tabs.remove(ti);
@@ -11927,13 +11940,16 @@ impl App {
         } else {
             session
                 .start_log(&config::bayan_dir().join("logs"))
-                .map(|path| Some(format!("● {}", path.display())))
+                .map(|path| {
+                    let started = tr("بدأ التسجيل في الملف", "Logging to the file started");
+                    Some(format!("● {started}: {}", path.display()))
+                })
         };
         match result {
             Ok(text) => {
                 self.config_notice = text.map(|text| ConfigNotice {
                     text,
-                    until: Some(Instant::now() + std::time::Duration::from_secs(15)),
+                    until: Some(Instant::now() + std::time::Duration::from_secs(8)),
                 })
             }
             Err(error) => self.report_error(

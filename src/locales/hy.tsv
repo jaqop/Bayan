@@ -376,3 +376,4 @@ Stop programs and quit	Կանգնեցնել ծրագրերը և դուրս գա�
 Your programs are still running. Open Bayan to return to them.	Ձեր ծրագրերը դեռ աշխատում են։ Բացեք Bayan-ը՝ դրանց վերադառնալու համար։
 Log output to a file	Գրանցել ելքը ֆայլում
 Logging to the file stopped	Ֆայլում գրանցումը դադարեց
+Logging to the file started	Ֆայլում գրանցումը սկսվեց

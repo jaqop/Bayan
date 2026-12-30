@@ -4072,6 +4072,12 @@ impl Session {
         self.logging.load(Ordering::Acquire)
     }
 
+    /// The file this pane is being written to right now.
+    pub fn log_path(&self) -> Option<std::path::PathBuf> {
+        let meta = self.meta.lock_or_recover();
+        meta.log.as_ref().map(|log| log.path.clone())
+    }
+
     /// Start writing this pane's output to a new file in `dir`.
     pub fn start_log(&self, dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
         let t = self.term.lock();

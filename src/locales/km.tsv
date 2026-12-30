@@ -376,3 +376,4 @@ Stop programs and quit	បញ្ឈប់កម្មវិធីហើយចេ
 Your programs are still running. Open Bayan to return to them.	កម្មវិធីរបស់អ្នកនៅតែដំណើរការ។ បើក Bayan ដើម្បីត្រឡប់ទៅវិញ។
 Log output to a file	កត់ត្រាលទ្ធផលទៅក្នុងឯកសារ
 Logging to the file stopped	ការកត់ត្រាទៅក្នុងឯកសារបានឈប់
+Logging to the file started	ការកត់ត្រាទៅក្នុងឯកសារបានចាប់ផ្តើម
