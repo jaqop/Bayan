@@ -12,6 +12,7 @@
 
 use memchr::memmem;
 use std::borrow::Cow;
+use std::collections::HashSet;
 use std::sync::LazyLock;
 
 /// Most issues one pane keeps. A compiler flood is still useful at the top;
@@ -98,6 +99,23 @@ pub fn capture(text: &str) -> Vec<Issue> {
         out.push(issue);
     }
     out
+}
+
+/// Put `found` behind what a pane remembers, each issue once and the newest
+/// [`CAP`] of them. `false` when all of them were there already.
+///
+/// One read of a long build log can bring tens of thousands, on the window's
+/// thread, so the ones before are looked up by key and never walked.
+pub fn remember(list: &mut Vec<Issue>, found: Vec<Issue>) -> bool {
+    if found.is_empty() {
+        return false;
+    }
+    let mut seen: HashSet<String> = list.iter().map(Issue::key).collect();
+    let before = list.len();
+    list.extend(found.into_iter().filter(|issue| seen.insert(issue.key())));
+    let changed = list.len() > before;
+    list.drain(..list.len().saturating_sub(CAP));
+    changed
 }
 
 fn parse_line(raw: &str) -> Option<Issue> {
@@ -297,6 +315,30 @@ mod tests {
             assert_eq!(rows[0].message, "[TS2322] Type 'string' is not assignable.");
         }
         assert!(capture("retry(s) - error rate: high").is_empty());
+    }
+
+    #[test]
+    fn a_pane_remembers_the_newest_issues_once() {
+        let log = |range: std::ops::Range<usize>| -> Vec<Issue> {
+            capture(&range.map(|i| format!("error: {i}\n")).collect::<String>())
+        };
+        let numbers = |list: &[Issue]| -> Vec<usize> {
+            list.iter().map(|i| i.message.parse().unwrap()).collect()
+        };
+        let mut list = Vec::new();
+        assert!(!remember(&mut list, Vec::new()));
+        assert!(remember(&mut list, log(0..3)));
+        assert!(!remember(&mut list, log(1..3)), "nothing new");
+        // twice in one read, and one that was there: its place stays
+        let mut found = log(2..5);
+        found.extend(log(4..6));
+        assert!(remember(&mut list, found));
+        assert_eq!(numbers(&list), [0, 1, 2, 3, 4, 5]);
+        // comparing each with all before it took minutes for this many
+        let started = std::time::Instant::now();
+        assert!(remember(&mut list, log(0..50_000)));
+        assert!(started.elapsed().as_secs() < 10);
+        assert_eq!(numbers(&list), Vec::from_iter(50_000 - CAP..50_000));
     }
 
     /// The quick way past a line must not pass over any form.

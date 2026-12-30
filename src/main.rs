@@ -16117,22 +16117,9 @@ impl App {
             // One read of the new lines feeds both captured build issues and
             // the notify-only triggers. The cursor advances even with no
             // triggers, so a later config reload starts at today's output.
-            let (new_text, captured) = {
-                let pane = &mut self.tabs[ti].panes[pi];
-                let text = pane.session.new_output();
-                let captured = issues::capture(&text);
-                for issue in &captured {
-                    if !pane.issues.iter().any(|seen| seen.key() == issue.key()) {
-                        pane.issues.push(issue.clone());
-                    }
-                }
-                if pane.issues.len() > issues::CAP {
-                    let drop = pane.issues.len() - issues::CAP;
-                    pane.issues.drain(..drop);
-                }
-                (text, captured)
-            };
-            if !captured.is_empty() {
+            let pane = &mut self.tabs[ti].panes[pi];
+            let new_text = pane.session.new_output();
+            if issues::remember(&mut pane.issues, issues::capture(&new_text)) {
                 self.request_redraw();
             }
             if !self.triggers.is_empty() {

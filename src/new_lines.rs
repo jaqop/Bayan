@@ -42,6 +42,9 @@ pub struct NewLines {
     text: String,
     /// The line at `to` may hold a word from an earlier read.
     open: bool,
+    /// A full-screen program was up, so the reads since the last taking may
+    /// have finished lines and left another open with a word in it.
+    away: bool,
     /// The last bytes of the read before.
     tail: Vec<u8>,
 }
@@ -75,6 +78,7 @@ pub fn collect<T: EventListener>(t: &Term<T>, meta: &mut SessionMeta, len: usize
     let new = &mut meta.new_lines;
     new.open |= word;
     if t.mode().contains(TermMode::ALT_SCREEN) {
+        new.away = true;
         return;
     }
     let history = t.grid().history_size();
@@ -92,7 +96,8 @@ pub fn collect<T: EventListener>(t: &Term<T>, meta: &mut SessionMeta, len: usize
             new.text.drain(..end.map_or(0, |end| half + end + 1));
         }
     }
-    new.open = word || short || (new.open && new.to == before);
+    new.open = word || short || (new.open && (new.to == before || new.away));
+    new.away = false;
 }
 
 /// Grid rows `from..end`, one per line.
@@ -211,6 +216,19 @@ mod tests {
             let rest = pane.feed(format!("{end}\r\n{plain}").as_bytes());
             assert!(rest.starts_with("error: it broke\n"), "{start}: {rest:?}");
         }
+    }
+
+    /// The same with a full-screen program between, which hides that lines
+    /// before it were finished as well.
+    #[test]
+    fn a_line_left_open_before_a_full_screen_program_is_taken() {
+        let plain = "nothing here\r\n".repeat(100);
+        let still = "\x1b[0m".repeat(400);
+        let mut pane = pane(1000);
+        let mut text = pane.feed(format!("{plain}error: it broke\x1b[?1049h").as_bytes());
+        text.push_str(&pane.feed(format!("{still}\x1b[?1049l").as_bytes()));
+        text.push_str(&pane.feed(format!("\r\n{plain}").as_bytes()));
+        assert!(text.contains("\nerror: it broke\n"));
     }
 
     #[test]
