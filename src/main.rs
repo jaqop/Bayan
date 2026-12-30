@@ -4675,8 +4675,12 @@ impl App {
         let delta = self.font_delta;
         let snap = self.a11y;
         self.inflight_a11y = snap;
+        let first = (self.renderer.is_none()).then(|| w.inner_size().width as usize);
         std::thread::spawn(move || {
-            let r = render::Renderer::with_a11y(scale, &cfg, delta, snap);
+            let mut r = render::Renderer::with_a11y(scale, &cfg, delta, snap);
+            if let Some(width) = first {
+                r.warm(width);
+            }
             let _ = proxy.send_event(UserEvent::RendererReady(Box::new(r)));
         });
     }

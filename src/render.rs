@@ -4577,6 +4577,28 @@ impl Renderer {
         key
     }
 
+    /// Draw what the first frame will hold into nothing: the bar and the plain
+    /// letters. The first use of a font reads and shapes it, which costs more
+    /// than the rest of that frame, and the thread that builds the renderer has
+    /// the time while the shell starts.
+    pub fn warm(&mut self, width: usize) {
+        let tabs = ["admin", "bayan"].map(|title| TabInfo {
+            icon: crate::icons::TERMINAL,
+            title: title.into(),
+            color: None,
+            busy: false,
+            attention: false,
+            active: title == "admin",
+            progress: None,
+        });
+        let out = &mut Vec::new();
+        self.use_ui_metrics(true);
+        self.draw_chrome(out, width, 1, &tabs, None, None);
+        self.use_ui_metrics(false);
+        let seg = [Seg::plain("PS C:\\Users\\admin> ", self.fg)];
+        self.draw_run(&seg, true, out, (0, 0, i32::MAX, i32::MAX), 0.0, 0, 1.0);
+    }
+
     /// Width of the tab holding `title`: the title plus its icon, status dot
     /// and close button, clamped between TAB_MIN_CELLS and TAB_CELLS. Counted
     /// in cells rather than measured, because measuring here would cost a
