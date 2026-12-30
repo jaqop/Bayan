@@ -264,10 +264,12 @@ nothing multiplies by 96/72: Bayan's 16 is Windows Terminal's 12.
 **Combining marks travel with their base.** Tashkeel, shadda, tanwin — a plain
 `.rev()` puts marks before the letter they sit on. Reverse clusters, not chars.
 
-**Toasts are the mirror image of Claude mode.** The `Shell_NotifyIcon` balloon
-renderer lays words in logical order left-to-right with no BiDi reordering and
-ignores RLM/RLO (established by A/B capture). So Arabic handed to a toast must
-be pre-reversed into VISUAL word order — the opposite direction from `bidi.rs`.
+**Whether Windows orders the words of a toast depends on its updates.** In July
+2026 this PC laid them left to right as they came, so Bayan reversed Arabic
+text; by December (26200.10251) it did the whole of UAX#9, and the reversal made
+Arabic read backwards. `toast::orders_words` lists what was seen, and any other
+Windows gets `word_by_word`, which reads right on both. Before changing it, send
+raw text through `Shell_NotifyIcon` from another program and look.
 
 **Smooth scroll is a pixel offset on the primary screen only.** `scroll.smooth`
 defaults on. A touchpad fraction shifts the viewport and draws one extra

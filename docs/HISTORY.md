@@ -2198,6 +2198,33 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       together, and shells and a console host killed under them: no line was
       missing from the exported history, and the window went on answering.
       **Not tried:** WSL, High Contrast and a real screen reader.
+
+- [x] **Alerts and Sixel pictures, seen in real windows.** The second half of
+      the trial above.
+      An Arabic alert read backwards. Bayan reversed its words because in July
+      this PC put none in order; since then a Windows update does, shown by
+      sending raw text from another program. Text goes as written to the
+      versions seen to order it. Any other gets its words in reading order
+      with a left-to-right mark before each, which reads right on both kinds.
+      An older Windows was not at hand to look at.
+      cmd never told of a long command that ended, since it reports no end.
+      Its next prompt is taken as the end, once for each Enter.
+      Output triggers did nothing after a normal start: the list was built
+      empty and filled only when `config.json` changed. Their alert also had no
+      body, which Windows takes as "show nothing".
+      A Sixel picture left what was printed next on the wrong rows. Bayan now
+      counts the picture's rows as the console host does.
+      An SFTP name with a direction character in it could still pull the size
+      into itself; such a character is shown as a mark. A shell that cannot
+      start says why in Windows' words, without the command in debug form.
+      **Proven:** each seen in a window, before and after, except the SFTP name,
+      which has a test. Seven minutes with
+      four tabs printing without a pause while the window changed size:
+      about 2,365 rounds of output, the window answered within 16 ms at worst,
+      memory stayed between 99 and 262 MB, and at rest it used no processor.
+      **Known:** Windows shows an alert under Bayan's internal id
+      (`Bayan.Terminal.` and digits), not under its name.
+
 - [x] **M70** — The files older than the last review, read whole, and what
       that found.
       **Every window's tabs come back.** `session.json` had room for one
@@ -2213,6 +2240,10 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       pixel proofs lose a device on purpose (`BAYAN_LOSE_GPU`).
       **Triggers** match a line at a time, whole when it is wrapped, find it
       again after a new width, and their toast shows it.
+      **Alerts** on a Windows that does not order words: a dash or `&&` no
+      longer turns the words around it, and a long alert keeps its beginning.
+      The prompt of a server reached by ssh from cmd is not taken as the end
+      of ssh.
       **Keys.** Shift+Tab, Ctrl+Space and Ctrl with `[ \ ] ^ _ / @` send what a
       terminal sends, on every layout.
       **Kept SSH sessions** (`mux`). A long history comes back whole, a session

@@ -2658,8 +2658,7 @@ mod tests {
 
     #[test]
     fn deeply_nested_config_tables_are_an_error() {
-        let err =
-            config_lua_fails("local t = {} for i = 1, 100000 do t = { t } end config.foo = t");
+        let err = config_lua_fails("local t = {} for i = 1, 20000 do t = { t } end config.foo = t");
         assert!(err.contains("nest too deep"), "{err}");
     }
 

@@ -547,38 +547,40 @@ pub fn restore_block(text: &str) -> String {
         .join("\n")
 }
 
+/// The program a word of a command names: no folder, no quotes, no `.exe`.
+pub fn program(tok: &str) -> String {
+    let base = tok
+        .trim_matches(|c| c == '"' || c == '\'')
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("")
+        .to_lowercase();
+    for ext in [".exe", ".cmd", ".bat", ".ps1"] {
+        if let Some(s) = base.strip_suffix(ext) {
+            return s.to_string();
+        }
+    }
+    base
+}
+
 /// Is the command that entered the alternate screen Claude itself? Other
 /// full-screen tools (vim, less, htop) emit LOGICAL Arabic and must NOT be
 /// reversed. Matches the INVOKED PROGRAM (basename, extension stripped),
 /// allowing runners: `claude`, `npx claude`, `C:\...\claude.exe` match;
 /// `vim claude.py` and `git log claude` do not.
 pub fn cmd_is_claude(cmd: &str) -> bool {
-    fn prog(tok: &str) -> String {
-        let base = tok
-            .trim_matches(|c| c == '"' || c == '\'')
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or("")
-            .to_lowercase();
-        for ext in [".exe", ".cmd", ".bat", ".ps1"] {
-            if let Some(s) = base.strip_suffix(ext) {
-                return s.to_string();
-            }
-        }
-        base
-    }
     let mut toks = cmd.split_whitespace();
     let Some(first) = toks.next() else {
         return false;
     };
-    let first = prog(first);
+    let first = program(first);
     if first == "claude" {
         return true;
     }
     const RUNNERS: &[&str] = &[
         "&", "npx", "npm", "pnpm", "bun", "node", "py", "python", "python3", "uv", "uvx",
     ];
-    RUNNERS.contains(&first.as_str()) && toks.any(|t| prog(t) == "claude")
+    RUNNERS.contains(&first.as_str()) && toks.any(|t| program(t) == "claude")
 }
 
 #[cfg(test)]
