@@ -114,6 +114,10 @@ windows-sys = { version = "0.61", features = [
 # factory. windows-sys stays for the rest of the Win32 surface.
 windows = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
     "Win32_Globalization", # ISpellChecker: English spell check (spell.rs)
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",

@@ -38,7 +38,7 @@ try {
     while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited) {
         if (Test-Path -LiteralPath $log) {
             $text = Get-Content -LiteralPath $log -Raw
-            $ready = $text -match ' ms  gpu ready' -and $text -match ' ms  first frame presented' -and $text -match ' ms  renderer ready'
+            $ready = $text -match ' ms  screen ready' -and $text -match ' ms  first frame presented' -and $text -match ' ms  renderer ready'
             if ($ready) { break }
         }
         Start-Sleep -Milliseconds 200

@@ -138,7 +138,7 @@ pub fn plant(args: &[String]) -> i32 {
                 return Err(format!("Bayan exited before the renderer was ready ({status}): {detail}"));
             }
             if let Ok(text) = fs::read_to_string(&log) {
-                if text.contains(" ms  gpu ready")
+                if text.contains(" ms  screen ready")
                     && text.contains(" ms  first frame presented")
                     && text.contains(" ms  renderer ready")
                 {

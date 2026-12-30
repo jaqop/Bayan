@@ -103,7 +103,7 @@ pub fn startup(args: &[String]) -> i32 {
                 }
             }
             if let Ok(text) = fs::read_to_string(&log) {
-                if text.contains(" ms  gpu ready")
+                if text.contains(" ms  screen ready")
                     && text.contains(" ms  first frame presented")
                     && text.contains(" ms  renderer ready")
                 {

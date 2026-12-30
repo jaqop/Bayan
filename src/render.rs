@@ -45,6 +45,7 @@ mod flow;
 // comment colour; the lighter mint #58d1c0 is strings and types. White
 // #eefbfa marks keywords. Everything else is a muted derivation, because the
 // original uses almost no other hue and loud fillers would break it.
+#[cfg(test)]
 pub const BG: (u8, u8, u8) = (0x06, 0x26, 0x26);
 /// Measured foreground tan. The renderer reads a theme; tests pin this.
 #[cfg(test)]

@@ -56,7 +56,7 @@ pub fn required() -> BTreeMap<&'static str, Vec<&'static str>> {
         ("throughput", vec!["ascii", "sgr", "arabic"]),
         ("scrollback", vec!["10000", "100000"]),
         ("startup", vec!["first frame presented", "renderer ready"]),
-        ("startup_ratio", vec!["first frame / gpu ready"]),
+        ("startup_ratio", vec!["first frame / screen ready"]),
         ("latency", vec!["key->frame p95"]),
         ("idle_memory", vec!["private"]),
         ("idle_redraw", vec![
@@ -231,7 +231,7 @@ pub fn parse(text: &str) -> Result<Measured, String> {
                 return Err(format!("duplicate startup mark: {mark}"));
             }
         }
-        let gpu = *marks.get("gpu ready").ok_or("startup run is missing required marks")?;
+        let gpu = *marks.get("screen ready").ok_or("startup run is missing required marks")?;
         let frame = *marks.get("first frame presented").ok_or("startup run is missing required marks")?;
         let ready = *marks.get("renderer ready").ok_or("startup run is missing required marks")?;
         if !(0.0 < gpu && gpu <= frame && frame <= ready) {
@@ -244,7 +244,7 @@ pub fn parse(text: &str) -> Result<Measured, String> {
     }
     if !ratio.is_nan() {
         out.entry("startup_ratio".into()).or_default()
-            .insert("first frame / gpu ready".into(), ratio);
+            .insert("first frame / screen ready".into(), ratio);
     }
     for c in latency_re().captures_iter(text) {
         let n: u64 = c[3].parse().unwrap();
@@ -419,12 +419,12 @@ PROBE cat mb=16 seconds=7.7 peak_private=120.0 MB
     const STARTUP: &str = "\
 --- startup run 1
 0.4 ms  main start
-73.3 ms  gpu ready
+73.3 ms  screen ready
 80.0 ms  first frame presented
 100.7 ms  renderer ready
 --- startup run 2
 0.4 ms  main start
-131.2 ms  gpu ready
+131.2 ms  screen ready
 140.7 ms  first frame presented
 200.7 ms  renderer ready
 ";
@@ -436,7 +436,7 @@ PROBE cat mb=16 seconds=7.7 peak_private=120.0 MB
         assert_eq!(m["scrollback"]["10000"], 33.0);
         assert_eq!(m["startup"]["first frame presented"], 80.0);
         // ratio from the FASTEST start (80/73.3), not the cold one
-        assert_eq!(m["startup_ratio"]["first frame / gpu ready"], 1.091);
+        assert_eq!(m["startup_ratio"]["first frame / screen ready"], 1.091);
     }
 
     #[test]
@@ -463,7 +463,7 @@ PROBE cat mb=16 seconds=7.7 peak_private=120.0 MB
             "throughput": {"ascii": 79, "sgr": 42, "arabic": 76},
             "scrollback": {"10000": 33, "100000": 303},
             "startup": {"first frame presented": 140, "renderer ready": 200},
-            "startup_ratio": {"first frame / gpu ready": 1.08},
+            "startup_ratio": {"first frame / screen ready": 1.08},
             "latency": {"key->frame p95": 155},
             "idle_memory": {"private": 291.3},
             "idle_redraw": {"visible presents": 0, "visible redraws": 0,
