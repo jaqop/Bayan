@@ -102,6 +102,7 @@ mod profiles;
 mod project_search;
 mod pty_writer;
 mod render;
+mod row_places;
 mod screen;
 mod screen_reader;
 mod scroll;
@@ -4210,7 +4211,7 @@ struct App {
     reader_pane: Option<u64>,
     /// Last command line seen while it was running, for the finish sentence.
     reader_cmd: String,
-    /// OSC 133 mark already observed. A new absolute row is a new finish.
+    /// Number of the finish already observed. A new number is a new finish.
     reader_mark: Option<u64>,
     /// The mark present when a reader first looked is not announced.
     reader_mark_ready: bool,
@@ -12099,10 +12100,10 @@ impl App {
         if !running.is_empty() {
             self.reader_cmd = running;
         }
-        if let Some((abs, exit)) = finished {
-            if self.reader_mark != Some(abs) {
+        if let Some((number, exit)) = finished {
+            if self.reader_mark != Some(number) {
                 let announce = self.reader_mark_ready;
-                self.reader_mark = Some(abs);
+                self.reader_mark = Some(number);
                 if announce {
                     self.reader_gate
                         .command_finished(exit, &self.reader_cmd, now_ms);

@@ -392,6 +392,9 @@ pub struct SessionMeta {
     pub submitted: Vec<crate::suggest::Submitted>,
     /// One-shot cleanup once a newly launched interactive Claude is ready.
     pub clean_claude_after: Option<u64>,
+    /// Commands that ended at a mark. It names the last one for the screen
+    /// reader, because a resize moves the mark's row.
+    pub finishes: u64,
     /// First absolute row belonging to the current inline Claude screen.
     pub claude_from_abs: Option<u64>,
     /// working directory from OSC 9;9
@@ -1520,6 +1523,7 @@ fn handle_osc133<T: EventListener>(
         b'D' => {
             if let Some(m) = meta.marks.last_mut() {
                 m.exit = exit;
+                meta.finishes += 1;
             }
             // a long-running command finished: notify if nobody's watching
             if let Some(t0) = meta.cmd_started.take() {
@@ -3457,7 +3461,7 @@ fn fill_meta(
         .iter()
         .rev()
         .find(|mark| mark.exit.is_some())
-        .map(|mark| (mark.abs, mark.exit));
+        .map(|mark| (m.finishes, mark.exit));
     frame.running_cmd.clone_from(&m.running_cmd);
     frame.submitted.append(&mut m.submitted);
     frame.claude = m.claude_running();
@@ -5075,9 +5079,11 @@ impl Session {
                 grid.history_size() as i32 + grid.cursor.point.line.0
             };
             let before = rows(&t);
+            let places = crate::row_places::Places::before(&mut m, t.primary_grid(), reflow);
             t.resize(size);
-            // Lines wrapped anew, or came together: the marks count rows, and
-            // no longer say where an output was. A history that was full hides that.
+            places.after(&mut m, t.primary_grid());
+            // Lines wrapped anew, or came together: where an output began is
+            // not followed. A history that was full hides that.
             if reflow && (evicted > 0 || rows(&t) != before) {
                 m.marks.iter_mut().for_each(|mark| mark.out = None);
             }
@@ -7937,9 +7943,25 @@ mod tests {
         assert!(!session.select_last_output());
         session.feed_local(b"\x1b[?1049l");
         assert_eq!(session.last_output(9), lines);
-        // the rows moved, and the marks did not
+        // where an output began is not followed through a new width
         session.resize(TermSize { cols: 20, rows: 4 });
         assert!(session.last_output(9).is_empty());
+    }
+
+    /// The branch was drawn on the row where cmd's prompt had been before a
+    /// split wrapped the lines above it.
+    #[cfg(windows)]
+    #[test]
+    fn a_narrower_pane_finds_its_prompt_again() {
+        let size = TermSize { cols: 40, rows: 8 };
+        let (mut session, _written) = Session::headless(size, crate::test_proxy(), 994);
+        let long = "a".repeat(35);
+        session.feed_local(format!("{long}\r\n{long}\r\nC:\\>").as_bytes());
+        session.test_meta().unproven_prompt = Some((2, 4));
+        for (cols, rows, at) in [(20, 8, 4), (20, 3, 4), (40, 8, 2)] {
+            session.resize(TermSize { cols, rows });
+            assert_eq!(session.test_meta().unproven_prompt, Some((at, 4)));
+        }
     }
 
     #[cfg(windows)]

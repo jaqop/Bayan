@@ -35,6 +35,9 @@ of a scrollback is blank cells. What differs from upstream:
   and looks at each line once; `Grid::unpacked_history` says how many are left.
   `GridCell` requires `Clone`.
 - `grid/resize.rs`: a resize marks the whole history to be looked at again.
+- `Grid::resized_cursor_line`: the row the cursor's text is in after a resize
+  that held the cursor at the top of the screen. `src/row_places.rs` counts
+  from it.
 - `grid/resize.rs`: the screen reflows the way the console host reflows its own
   copy of it, from the top. Rows a narrower screen adds use up the blank ones
   under the text before the top goes into the history; a wider or higher screen
