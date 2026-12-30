@@ -543,7 +543,7 @@ impl App {
                 let shapes = menu::shapes(rows, p.quick());
                 r.menu_layout(fw, fh, &shapes, p.first, anchor, p.width)
             }
-            None => r.palette_layout(fw, fh, rows.len(), p.sel),
+            None => r.palette_layout(fw, fh, rows.len(), crate::chosen_row(rows, p.sel)),
         })
     }
 

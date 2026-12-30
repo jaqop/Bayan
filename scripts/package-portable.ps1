@@ -1,7 +1,9 @@
-# The portable download, made from the folder package-release.ps1 has checked:
-# one folder, Bayan, whose bayan-data keeps the settings. Git is not inside:
-# "Get Git.cmd" fetches it. Whoever hands out Git's programs owes their whole
-# source with them (GPL), and Bayan has no such set to give.
+# The two portable downloads, made from the folder package-release.ps1 has
+# checked: one folder, Bayan, whose bayan-data keeps the settings.
+# bayan-portable.zip has no Git: "Get Git.cmd" in it fetches it.
+# bayan-portable-git.zip has Git for Windows and its tools in bayan-data\git.
+# Never publish that one without the file package-git-sources.ps1 makes: whoever
+# hands out Git's programs owes their whole source with them (GPL).
 param(
     [Parameter(Mandatory=$true)][string]$Version,
     [string]$OutputDirectory = 'dist'
@@ -16,20 +18,44 @@ if (Test-Path -LiteralPath $stage) { throw 'Portable output already exists; use 
 $app = Join-Path $stage 'Bayan'
 $data = Join-Path $app 'bayan-data'
 
-New-Item -ItemType Directory -Path $data -Force | Out-Null
-Copy-Item -Path (Join-Path $source '*') -Destination $app
-Copy-Item -LiteralPath (Join-Path $repo 'portable/Get Git.cmd') -Destination $app
-Copy-Item -LiteralPath (Join-Path $repo 'portable/get-git.ps1'), (Join-Path $repo 'resources/git.json') -Destination $data
-@'
+function Compress-App([string]$Name) {
+    $zip = Join-Path $OutputDirectory $Name
+    if (Test-Path -LiteralPath $zip) { throw "Already exists: $Name" }
+    & 7z a -tzip -mx=9 -bso0 -bsp0 $zip $app
+    if ($LASTEXITCODE -ne 0) { throw "Could not pack $Name" }
+    $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $Name" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii -NoNewline
+    $unpacked = (Get-ChildItem -LiteralPath $app -Recurse -File -Force | Measure-Object Length -Sum).Sum
+    Write-Output ('Created {0}: {1:N1} MB, {2:N1} MB unpacked' -f $Name, ((Get-Item -LiteralPath $zip).Length / 1MB), ($unpacked / 1MB))
+}
+
+function Set-Readme([string]$Git) {
+    @"
 Bayan keeps its settings, history and session in this folder because the
 folder is here. Move the whole Bayan folder and they move with it. Without
 this folder Bayan uses .bayan in your user folder instead.
-"Get Git.cmd", one folder up, downloads Git for Windows into here.
-'@ | Set-Content -LiteralPath (Join-Path $data 'README.txt') -Encoding ascii
+$Git
+"@ | Set-Content -LiteralPath (Join-Path $data 'README.txt') -Encoding ascii
+}
 
-$name = 'bayan-portable.zip'
-$zip = Join-Path $OutputDirectory $name
-Compress-Archive -LiteralPath $app -DestinationPath $zip
-$hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  $name" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii -NoNewline
-Write-Output ('Created {0}: {1:N1} MB ({2})' -f $name, ((Get-Item -LiteralPath $zip).Length / 1MB), $hash)
+New-Item -ItemType Directory -Path $data -Force | Out-Null
+Copy-Item -Path (Join-Path $source '*') -Destination $app
+$fetch = @((Join-Path $app 'Get Git.cmd'), (Join-Path $data 'get-git.ps1'), (Join-Path $data 'git.json'))
+Copy-Item -LiteralPath (Join-Path $repo 'portable/Get Git.cmd') -Destination $app
+Copy-Item -LiteralPath (Join-Path $repo 'portable/get-git.ps1'), (Join-Path $repo 'resources/git.json') -Destination $data
+Set-Readme '"Get Git.cmd", one folder up, downloads Git for Windows into here.'
+Compress-App 'bayan-portable.zip'
+
+# The same steps a user's click takes, so both copies end up with the same Git.
+& $fetch[0] /q
+if ($LASTEXITCODE -ne 0) { throw 'Get Git.cmd failed' }
+Remove-Item -LiteralPath $fetch
+# Git's setup takes these from the PC it runs on, which here is the build machine.
+foreach ($name in 'hosts','protocols','services','networks') {
+    Remove-Item -LiteralPath (Join-Path $data "git/etc/$name") -Force -ErrorAction SilentlyContinue
+}
+$pin = Get-Content -LiteralPath (Join-Path $repo 'resources/git.json') -Raw | ConvertFrom-Json
+(Get-Content -LiteralPath (Join-Path $repo 'resources/GIT-NOTICE.txt') -Raw).Replace('{PACKAGE}', $pin.package).Replace('{TAG}', $pin.tag).Replace('{VERSION}', $Version) |
+    Set-Content -LiteralPath (Join-Path $data 'GIT-NOTICE.txt') -Encoding ascii
+Set-Readme 'The folder git holds Git for Windows; GIT-NOTICE.txt has its licences.'
+Compress-App 'bayan-portable-git.zip'

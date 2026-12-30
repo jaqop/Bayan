@@ -1,1 +1,2 @@
 portable/*.cmd text eol=crlf
+resources/git-sources.tsv text eol=lf

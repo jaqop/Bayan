@@ -1510,13 +1510,19 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `bayan.exe` and everything Bayan keeps goes there instead of `~/.bayan`.
       A Git for Windows unpacked into `bayan-data\git` is offered as Git Bash,
       and its tools are found by every shell.
-      The release workflow builds `bayan-portable.zip` with that folder, and with
-      `Get Git.cmd`, which downloads the official archive, checks it against
-      the hash in `resources/git.json` and unpacks it there. Git is not in the
-      zip: under the GPL, handing out its programs means handing out the
-      source of all 167 packages in it, and Git for Windows publishes no such
-      set. CI does all of it as an ordinary user: unzips, fetches, commits,
-      opens Bayan, and looks where the session was saved.
+      The release workflow builds two of them. `bayan-portable.zip` has that
+      folder and `Get Git.cmd`, which downloads the official archive, checks it
+      against the hash in `resources/git.json` and unpacks it there.
+      `bayan-portable-git.zip` has Git and its tools in it already. Under the
+      GPL, handing out those programs means handing out their source from the
+      same place, so `bayan-portable-git-sources.zip` goes with it: the source
+      package of every program inside, in its exact version, from Git for
+      Windows and MSYS2, each held to the hash in `resources/git-sources.tsv`
+      (`scripts/git-sources.py` writes that list for a new Git). They are published
+      one package at a time and not as a set.
+      CI uses both as an ordinary user: unzips, commits, reaches https, opens
+      Bayan, and looks where the session was saved. It also fails if one
+      program in the copy has no source in the third file.
       **What did not work.** Defining a PowerShell alias through the provider:
       `Remove-Item alias:..` means all aliases, not one named `..`.
 - [x] **Faster typing, behind a switch.** Bayan hands its frame over soon after
@@ -1955,6 +1961,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       - A pane's log keeps the lines of a screen that is cleared inside a
         synchronized update, and `CSI ? J` takes the pictures with the text.
       - A closed tab whose shell does not start can be reopened later.
+      - A click in the scrolled command list could run the command above the
+        one clicked. In Arabic the open side panel covered the search card.
+      - A countdown that ran out went on saying "1s". A pane moved to another
+        tab is split with the profile it was started with. Backspace in a
+        telnet line takes back what stands on the screen, whatever its width.
       **Proven** by tests for the rules above that are plain functions. What
       needs a live window (the first pane ending, a shell that is gone, a key
       right after Tab) was read, not played.

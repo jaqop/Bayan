@@ -3301,6 +3301,8 @@ pub struct Renderer {
     /// The side panel's button is under the pointer / the panel is open.
     pub hover_side_button: bool,
     pub side_open: bool,
+    /// its width in pixels, 0 while it is closed
+    pub side_w: i32,
     /// Optional short cursor trail, read from config when this renderer is
     /// built. A trail change rebuilds through the cursor plan.
     pub cursor_trail: bool,
@@ -3786,6 +3788,7 @@ impl Renderer {
             hover_tabs_button: false,
             hover_side_button: false,
             side_open: false,
+            side_w: 0,
             cursor_trail: cfg.cursor_trail_on(),
             trail: None,
             trail_cursor: None,
@@ -9047,16 +9050,28 @@ impl Renderer {
         self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
 
+    /// The right edge and the width of what the side panel leaves free.
+    fn beside_panel(&self, width: i32) -> (i32, i32) {
+        let right = if crate::lang::rtl() {
+            width - self.side_w
+        } else {
+            width
+        };
+        (right, width - self.side_w)
+    }
+
     /// Where the search is: a card in the top right corner, which output that
-    /// starts on the left seldom reaches, in every language. The buttons are
+    /// starts on the left seldom reaches, in every language. The side panel,
+    /// which is at that side in a right-to-left language, stays beside it. The buttons are
     /// those of [`FIND_BUTTONS`]; a narrow window keeps only the last.
     pub fn find_layout(&self, width: usize) -> FindLayout {
         let width = width as i32;
         let margin = self.px(pt::MARGIN * 2.0);
-        let w = self.em(440.0).min(width - margin * 2).max(1);
+        let (right, free) = self.beside_panel(width);
+        let w = self.em(440.0).min(free - margin * 2).max(1);
         let h = self.em(44.0);
         let y = self.tab_bar_h().round() as i32 + self.px(pt::MARGIN);
-        let card = (width - margin - w, y, w, h);
+        let card = (right - margin - w, y, w, h);
         let pad = self.px(7.0);
         let side = self.em(28.0);
         let shown = if w < self.em(300.0) {
@@ -9157,9 +9172,10 @@ impl Renderer {
                 let margin = self.px(pt::MARGIN * 2.0);
                 let seg = [Seg::plain(text, self.skin.text)];
                 let w = self.measure(&seg, true).ceil() as i32 + pad * 2;
-                let w = w.min(width as i32 - margin * 2).max(1);
+                let (right, free) = self.beside_panel(width as i32);
+                let w = w.min(free - margin * 2).max(1);
                 let h = self.cell_h.ceil() as i32 + self.px(14.0);
-                let (x, y) = (width as i32 - margin - w, oy + self.px(pt::MARGIN));
+                let (x, y) = (right - margin - w, oy + self.px(pt::MARGIN));
                 self.card(out, whole, (x, y, w, h), c4(self.skin.card, 255));
                 let inner = (x + pad, y + self.px(7.0), (w - pad * 2).max(1));
                 let ink = self.skin.text;
@@ -15843,6 +15859,17 @@ pub(crate) mod cache_tests {
                 assert_eq!(lay.hit((x - 5) as f64, (y + 5) as f64), None);
                 let mid = (lay.field.0 + lay.field.2 / 2) as f64;
                 assert_eq!(lay.hit(mid, (y + h / 2) as f64), Some(None));
+            }
+            // the panel is painted over the card and hit before it
+            for (width, side_w) in [(1100, 260), (1100, 495), (500, 260)] {
+                let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+                r.side_w = side_w;
+                let (panel, ..) = r
+                    .side_geo(side_w, (width, 700), crate::side::Section::Tabs, false)
+                    .panel;
+                let (x, _, w, _) = r.find_layout(width as usize).card;
+                assert!(x + w <= panel || x >= panel + side_w, "{width} {side_w}");
+                assert!(x >= 0 && x + w <= width);
             }
         }
         crate::lang::set(crate::lang::Lang::Ar);

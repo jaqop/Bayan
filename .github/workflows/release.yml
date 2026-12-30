@@ -9,6 +9,9 @@ on:
       - 'scripts/package-release.ps1'
       - 'scripts/package-portable.ps1'
       - 'scripts/test-portable.ps1'
+      - 'scripts/package-git-sources.ps1'
+      - 'resources/git-sources.tsv'
+      - 'resources/GIT-NOTICE.txt'
       - 'scripts/install-conpty.ps1'
       - 'scripts/test-installer.ps1'
       - 'scripts/test-keep.ps1'
@@ -80,18 +83,28 @@ jobs:
       - name: Update and uninstall over a hidden window
         shell: pwsh
         run: ./scripts/test-keep.ps1 -Setup dist/bayan-setup.exe
-      - name: Portable download
+      - name: Portable downloads, without and with Git
         shell: pwsh
         env:
           PACKAGE_VERSION: ${{ steps.version.outputs.version }}
         run: ./scripts/package-portable.ps1 -Version $env:PACKAGE_VERSION
+      # Published with the copy that holds Git, always: see the script.
+      - name: Source of the programs that come with Git
+        shell: pwsh
+        run: ./scripts/package-git-sources.ps1
       - name: Unpack the portable download, fetch Git, run it
         shell: pwsh
         run: ./scripts/test-portable.ps1
+      - name: Unpack the one with Git, run it
+        shell: pwsh
+        run: ./scripts/test-portable.ps1 -WithGit
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bayan-release-windows
           if-no-files-found: error
+          # over a gigabyte, all of it packed already
+          compression-level: 0
+          retention-days: ${{ github.ref_type == 'tag' && 30 || 2 }}
           path: |
             dist/*.zip
             dist/bayan-setup.exe

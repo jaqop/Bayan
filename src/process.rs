@@ -424,14 +424,14 @@ mod tests {
         assert!(busy(13), "a ring ends");
     }
 
-    /// This test program is a console program and runs. The one it starts is
-    /// seen as its child.
+    /// The one it starts is seen as its child. A release build of this test
+    /// program is one with a window, as Bayan is.
     #[cfg(windows)]
     #[test]
     fn the_process_list_has_a_child_and_its_kind() {
         use std::os::windows::process::CommandExt;
         let me = std::process::id();
-        assert!(!has_window(me));
+        assert_eq!(has_window(me), !cfg!(debug_assertions));
         let mut cmd = Command::new("cmd.exe");
         cmd.args(["/d", "/c", "pause"]).creation_flags(0x0800_0000);
         let mut child = cmd
