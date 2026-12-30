@@ -333,6 +333,7 @@ pub(crate) fn icon(row: &PaletteRow, worn: Option<u8>) -> Option<char> {
         | PaletteRow::ProjectHit { .. }
         | PaletteRow::OpenProjectSearch => icons::SEARCH,
         PaletteRow::OpenOutputLines => icons::OUTPUT,
+        PaletteRow::KeepAwake => icons::MONITOR,
         PaletteRow::Sub(Sub::TabColors) => icons::PALETTE,
         PaletteRow::Sub(Sub::Groups) => icons::FOLDER,
         PaletteRow::TabColor(color) if *color == worn => icons::CHECK,
