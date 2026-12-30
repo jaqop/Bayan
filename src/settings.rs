@@ -121,6 +121,11 @@ pub fn spoken(spot: Spot, value: impl Fn(Row) -> Value) -> String {
             format!("{name}{mark}")
         }
         Value::Pick(None) => String::new(),
+        // drawn as three shapes; these are their names in config.json
+        Value::Pick(Some(i)) if row == Row::Cursor => crate::config::CursorStyle::ALL
+            .get(i)
+            .map_or("", |s| s.as_str())
+            .to_string(),
         Value::Pick(Some(i)) => row.segments().get(i).map_or("", |s| s).to_string(),
     };
     match row.note_in(crate::lang::get()) {

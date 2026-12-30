@@ -14,7 +14,7 @@
 
 use std::cmp::Reverse;
 
-use crate::bidi::{is_combining, is_number_sign as is_sign, is_rtl_script, turns_digits_arabic};
+use crate::bidi::{is_number_sign as is_sign, is_rtl_script, turns_digits_arabic, unit_starts};
 
 const BORDER: char = '│';
 
@@ -101,9 +101,10 @@ pub fn logical_order(chars: &[char], rule: &[usize]) -> Option<Vec<usize>> {
         return None;
     }
     let mut units: Vec<Unit> = Vec::new();
+    let starts = unit_starts(chars);
     for (i, &c) in chars.iter().enumerate().take(last).skip(first + 1) {
         match units.last_mut() {
-            Some(unit) if is_combining(c) => unit.to = i + 1,
+            Some(unit) if !starts[i] => unit.to = i + 1,
             _ => units.push(Unit {
                 c,
                 class: class_of(c),

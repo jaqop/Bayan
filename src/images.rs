@@ -360,8 +360,14 @@ struct PendingKitty {
     client_id: bool,
     action: Action,
     pinned: bool,
+    placement_id: Option<u32>,
+    z: i32,
     b64: String,
 }
+
+/// The ids Bayan gives are from here up. Programs count from 1, and an id of
+/// theirs must not replace a picture that was sent without one.
+const OWN_IDS: u32 = 1 << 31;
 
 impl Default for ImageStore {
     fn default() -> Self {
@@ -829,6 +835,8 @@ impl ImageStore {
                 client_id: fields.client_id,
                 action: fields.action,
                 pinned: fields.action == Action::Transmit,
+                placement_id: fields.placement_id,
+                z: fields.z,
                 b64: String::new(),
             }
         };
@@ -842,6 +850,11 @@ impl ImageStore {
         }
         if fields.rows.is_some() {
             pending.rows = fields.rows;
+        }
+        // only the first piece has to say these
+        pending.placement_id = fields.placement_id.or(pending.placement_id);
+        if fields.z != 0 {
+            pending.z = fields.z;
         }
         if fields.client_id {
             pending.client_id = true;
@@ -870,6 +883,7 @@ impl ImageStore {
         let rows_hint = pending.rows;
         let id = pending.id;
         let client_id = pending.client_id;
+        let (placement_id, z) = (pending.placement_id, pending.z);
         // The reader decoded the PNG before the lock. Use it only for the
         // exact upload assembled here; otherwise decode now.
         let early = warm
@@ -888,10 +902,10 @@ impl ImageStore {
         if place {
             let img = &self.images[&id];
             let span = self.cell_span(img.w, img.h, columns, rows_hint);
-            self.add_placement(id, fields.placement_id, at, span, Proto::Kitty, fields.z);
+            self.add_placement(id, placement_id, at, span, Proto::Kitty, z);
         }
         Effect {
-            replies: kitty_reply(quiet, client_id.then_some(id), fields.placement_id, true),
+            replies: kitty_reply(quiet, client_id.then_some(id), placement_id, true),
         }
     }
 
@@ -989,7 +1003,7 @@ impl ImageStore {
             return None;
         }
         for _ in 0..=self.limits.max_images {
-            self.next_id = self.next_id.wrapping_add(1).max(1);
+            self.next_id = self.next_id.wrapping_add(1).max(OWN_IDS);
             if !self.images.contains_key(&self.next_id) {
                 return Some(self.next_id);
             }
@@ -1113,10 +1127,11 @@ impl ImageStore {
         z: i32,
     ) {
         let id = protocol_id.unwrap_or_else(|| {
-            self.next_place = self.next_place.wrapping_add(1).max(1);
+            self.next_place = self.next_place.wrapping_add(1).max(OWN_IDS);
             self.next_place
         });
-        self.placements.retain(|p| p.id != id);
+        self.placements
+            .retain(|p| !(p.image == image && p.id == id));
         if self.placements.len() >= MAX_PLACEMENTS {
             self.placements.remove(0);
         }
@@ -1572,8 +1587,9 @@ fn pct(v: u32) -> u8 {
     (v.min(100) as u16 * 255 / 100) as u8
 }
 
+/// A Sixel hue starts at blue: 0 is blue, 120 red, 240 green.
 fn hls_to_rgb(h: u32, l: u32, s: u32) -> [u8; 3] {
-    let h = (h % 360) as f32 / 360.0;
+    let h = ((h % 360 + 240) % 360) as f32 / 360.0;
     let l = l.min(100) as f32 / 100.0;
     let s = s.min(100) as f32 / 100.0;
     if s == 0.0 {
@@ -2686,6 +2702,12 @@ mod tests {
     /// 2×6: column 0 red, column 1 green, every pixel set.
     fn red_green_sixel() -> &'static [u8] {
         b"\x1bPq#1;2;100;0;0#2;2;0;100;0#1~#2~-\x1b\\"
+    }
+
+    #[test]
+    fn a_sixel_hue_starts_at_blue() {
+        let hues = [0, 120, 240].map(|h| hls_to_rgb(h, 50, 100));
+        assert_eq!(hues, [[0, 0, 255], [255, 0, 0], [0, 255, 0]]);
     }
 
     #[test]

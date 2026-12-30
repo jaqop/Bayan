@@ -570,6 +570,18 @@ fn scenarios() -> Vec<Scenario> {
             assert: Box::new(assert_ink_region(0.35, 0.10, 0.65, 0.40)),
         },
         Scenario {
+            // the driver takes the GPU away after the first picture: the
+            // prompt has to be on screen all the same
+            name: "lost-gpu",
+            env: vec![("BAYAN_SHADER", "1".into()), ("BAYAN_LOSE_GPU", "1".into())],
+            settle: 8,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(assert_ink_region(0.04, 0.08, 0.40, 0.18)),
+        },
+        Scenario {
             // A split tab is closed and reopened: a prompt in each half again.
             name: "reopen-tab",
             env: vec![("BAYAN_SPLIT", "1".into()), ("BAYAN_REOPEN", "1".into())],

@@ -26,6 +26,11 @@ pub struct UserConfig {
     /// `None` means the value could not be read, which resolves like dark.
     #[serde(skip)]
     pub system_apps_light: Option<bool>,
+    /// Keys this version does not know: a newer one's, or the user's notes.
+    /// Kept so that saving a setting does not delete them. Not a password:
+    /// Bayan writes none to a file, whoever put it there.
+    #[serde(flatten, deserialize_with = "unknown_keys")]
+    pub other: serde_json::Map<String, serde_json::Value>,
     /// Primary font family; must be installed. Falls back to the built-in
     /// Nerd-Font-first candidate list when absent or not found.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1351,6 +1356,15 @@ fn load_from(path: &std::path::Path) -> std::io::Result<UserConfig> {
     }
 }
 
+fn unknown_keys<'de, D: serde::Deserializer<'de>>(
+    from: D,
+) -> Result<serde_json::Map<String, serde_json::Value>, D::Error> {
+    let mut keys =
+        <serde_json::Map<String, serde_json::Value> as serde::Deserialize>::deserialize(from)?;
+    keys.retain(|key, _| !key.to_ascii_lowercase().contains("password"));
+    Ok(keys)
+}
+
 /// Parse config bytes. A UTF-8 BOM is ignored; invalid JSON or invalid
 /// UTF-8 is an error and must not be turned into defaults by the caller
 /// that is reloading a live session.
@@ -1409,6 +1423,17 @@ mod tests {
         let bom = "\u{feff}{\"font_size\":12.0}";
         let cfg: UserConfig = serde_json::from_str(bom.trim_start_matches('\u{feff}')).unwrap();
         assert_eq!(cfg.font_size, Some(12.0));
+    }
+
+    #[test]
+    fn saving_keeps_the_keys_this_version_does_not_know() {
+        let mut cfg = parse_bytes(br#"{"font_size":12.0,"from_later":{"a":[1]}}"#).unwrap();
+        cfg.font_size = Some(13.0);
+        let saved: serde_json::Value = serde_json::from_slice(&encode(&cfg).unwrap()).unwrap();
+        assert_eq!(
+            saved,
+            serde_json::json!({"font_size": 13.0, "from_later": {"a": [1]}})
+        );
     }
 
     #[test]

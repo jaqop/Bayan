@@ -53,6 +53,7 @@ selection and BiDi paths must do.
 | `lang.rs` | interface language: the Windows display language unless config.json names one, English when it has no translation. `tr("عربي", "English")` pairs at the point of use, `trf` with `{name}` slots. Every other language is a row in `LOCALES` and `locales/<id>.tsv` keyed by the English text; `every_string_is_translated` fails on a missing one in any of them, so a new string needs all of them. The longest matching locale tag wins (`zh-tw` over `zh`). `rtl()`, `lead_x`/`trail_x` for which edge text starts from. Never give a label a fixed width measured in Arabic or English |
 | `icon.rs` | the app icon's letter: ب for languages in the Arabic script, B for the rest; window, taskbar and tray follow the interface language live. The exe file and pins made from it stay ب |
 | `tooltip.rs` | the one hover-tooltip system: delay and placement, pure and tested |
+| `session_file.rs` | `session.json` for several windows: one entry each, the last saved on top. A window writes only its own and a start takes those whose window has ended, told by a named mutex, not a process id |
 | `keep.rs` | programs outlive the window: closing hides it and its process stays; a bare launch finds it by a window property and brings it back. `on_close`, the close card's keys, the tray menu |
 | `keys.rs` | keyboard → VT byte sequences (ported from EasyTer) |
 | `kitty.rs` | kitty keyboard protocol encoder, layout-aware alternate keys |
@@ -558,6 +559,7 @@ key identity or typed text:
 | `BAYAN_REOPEN=1` | open a second tab, close the first, and bring it back as Ctrl+Shift+T would; with `BAYAN_SPLIT` its panes have to return too |
 | `BAYAN_FRAME_COUNTERS=1` | with `BAYAN_PROFILE`, atomically replace `%TEMP%\bayan_frame_counters.txt` (`redraws=N presents=M`) on each redraw entry and successful present. The latency probe leaves this unset |
 | `BAYAN_SHADER=1` | open the GPU at once and draw through the shader, even where the adapter is the processor |
+| `BAYAN_LOSE_GPU=1` | after the first picture from the GPU, lose the device as a driver update does; the window has to go on without it |
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text (for `@picture`, a small picture) on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |

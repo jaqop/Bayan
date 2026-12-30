@@ -1063,7 +1063,9 @@ fn char_index_at(line: &LogicalLine, col: usize) -> usize {
         if w == 0 {
             continue;
         }
-        if col < c + w {
+        // columns go down inside restored Arabic, so the first that ends past
+        // `col` can be another letter
+        if (c..c + w).contains(&col) {
             return i;
         }
     }
