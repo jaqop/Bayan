@@ -130,7 +130,7 @@ pub struct UserConfig {
     pub opacity: Option<f32>,
     /// What draws the window: "auto" (default) starts on the processor and
     /// opens the GPU when frames get expensive, "gpu" opens it at once, and
-    /// "fast" shows a key about a millisecond sooner for about 70 MB
+    /// "fast" shows a key sooner, at the cost of memory
     /// (`screen::Route::Copy`).
     /// Read when Bayan starts.
     #[serde(skip_serializing_if = "Option::is_none")]

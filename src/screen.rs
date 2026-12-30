@@ -16,9 +16,8 @@
 //! `"renderer": "fast"` trades memory for the last millisecond. The desktop
 //! takes a flip-model frame when it starts composing, but reads a window's
 //! own surface when the GPU gets to it, which is later. So a frame *copied*
-//! there by the graphics card ([`Route::Copy`]) shows about a millisecond
-//! sooner, which is what Alacritty's OpenGL swap does. The copy is only quick
-//! on the card: on WARP it gained nothing. The driver costs about 70 MB.
+//! there by the graphics card ([`Route::Copy`]) shows sooner. The copy is only
+//! quick on the card: on WARP it gained nothing. The driver takes memory.
 //!
 //! A window made for transparency needs a composition surface, so it is the
 //! GPU's from the start.

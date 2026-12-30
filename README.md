@@ -1565,28 +1565,19 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Throughput of the new build was compared by turns with 0.1.0 while the PC
       was busy with a compiler, which slowed both: 57.9 to 59.1 against 61.4 to
       64.4 MB/s plain, 60.7 against 60.4 coloured, 49 against 53 Arabic.
-- [x] **Why Alacritty showed a key sooner, and a switch for it.** Its code
-      reads, parses and wakes no faster: same winit, the same console host
-      makes no difference (each terminal was run on both), and Bayan hands its
-      frame over 1.3 to 1.8 ms after the key. The rest is the road to the
-      desktop. Alacritty's OpenGL swap copies the frame into the window's own
-      surface on the graphics card, and the desktop reads that surface later in
-      its cycle than it takes a flip-model frame. The same copy through a
-      hardware D3D11 device closed the gap. Key to pixel, p50 of three rounds
-      by turns, 60 keys each, 144 Hz (an experiment build, before the switch):
-
-      | | round 1 | round 2 | round 3 | memory |
-      |---|---|---|---|---|
-      | Alacritty 0.17 | 7.2 | 7.2 | 5.9 ms | 107 MB |
-      | Bayan, light (default) | 8.5 | 8.7 | 6.5 ms | 41 MB |
-      | Bayan, fast | 7.5 | 7.1 | 5.5 ms | 112 MB |
-
-      It costs the driver's memory, so it is off by default, behind "Faster
-      typing, more memory" (`"renderer": "fast"`, `screen::Route::Copy`).
-      **What did not work.** Hardware flip, tearing on either device, and the
-      same copy on WARP gained nothing; GDI with a flush was 4 ms later in two
-      rounds of three; feature level 9 used as much memory as 11. Turning off
-      the driver's own worker threads took 40 MB off.
+- [x] **Faster typing, behind a switch.** Bayan hands its frame over soon after
+      the key; much of the rest is the road to the desktop, which seems to read
+      a window's own surface later in its cycle than it takes a flip-model
+      frame. So `"renderer": "fast"` (`screen::Route::Copy`), "Faster typing,
+      more memory" in Settings, copies each frame into that surface through a
+      hardware D3D11 device. The driver takes memory for it, so it is off by
+      default. The device opens behind the first picture and GDI draws until
+      it is ready.
+      **What did not work.** Hardware flip, tearing on either device, the same
+      copy on WARP, and GDI with a flush. Turning off the driver's own worker
+      threads made the device lighter.
+      **Not proven yet.** This build has not been measured on a PC with a
+      graphics card; an experiment build of the same route was.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
@@ -1748,8 +1739,8 @@ key falls back to a sane default:
 `"renderer": "gpu"` opens the GPU with the window. Without it, or with
 `"auto"`, the window starts drawn by the processor and the GPU is opened when
 frames get expensive (M53). `"fast"`, the "Faster typing, more memory" switch
-in Settings, copies each frame through the graphics card, which shows a key
-about a millisecond sooner for about 70 MB. A transparent window is the GPU's
+in Settings, copies each frame through the graphics card, to show a key sooner
+at the cost of the driver's memory. A transparent window is the GPU's
 already and ignores it. All of them are read when Bayan starts.
 
 `"theme"` is `"system"`, `"dark"`, `"light"`, or a named scheme such as
