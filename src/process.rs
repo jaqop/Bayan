@@ -24,18 +24,19 @@ impl Drop for Probe {
 /// and on Windows a job assigned before the first instruction executes.
 /// A probe that cannot be contained is skipped, not run without a bound.
 pub(crate) fn run_with_timeout(cmd: Command, limit: Duration) -> Option<Output> {
-    run_bounded(cmd, None, limit, &|| Duration::ZERO)
+    run_bounded(cmd, None, limit, &|| Some(Duration::ZERO))
 }
 
 /// The same bounds, but the child is fed `stdin_bytes` (the pipe closes
 /// after the write, so the child sees EOF) and stderr is captured too:
 /// sftp batch mode reads its commands from stdin and fails on stderr.
-/// `paused` is time that does not count: the user was being asked something.
+/// `paused` is time that does not count, because the user was being asked
+/// something; `None` ends the run.
 pub(crate) fn run_with_stdin(
     cmd: Command,
     stdin_bytes: Vec<u8>,
     limit: Duration,
-    paused: &dyn Fn() -> Duration,
+    paused: &dyn Fn() -> Option<Duration>,
 ) -> Option<Output> {
     run_bounded(cmd, Some(stdin_bytes), limit, paused)
 }
@@ -44,7 +45,7 @@ fn run_bounded(
     mut cmd: Command,
     stdin_bytes: Option<Vec<u8>>,
     limit: Duration,
-    paused: &dyn Fn() -> Duration,
+    paused: &dyn Fn() -> Option<Duration>,
 ) -> Option<Output> {
     let started = Instant::now();
     #[cfg(windows)]
@@ -106,7 +107,7 @@ fn run_bounded(
                 Err(TryRecvError::Empty) => {}
             }
         }
-        if started.elapsed() >= limit + paused() {
+        if paused().is_none_or(|extra| started.elapsed() >= limit + extra) {
             return None;
         }
         match probe.child.try_wait() {
@@ -115,7 +116,7 @@ fn run_bounded(
             Err(_) => return None,
         }
     };
-    let limit = limit + paused();
+    let limit = limit + paused()?;
     let stdout = collect_pipe(output, out_rx, limit, started)?;
     let stderr = collect_pipe(errout, err_rx, limit, started)?;
     Some(Output {
@@ -356,7 +357,7 @@ mod tests {
             cmd,
             b"hello\nworld\n".to_vec(),
             Duration::from_secs(5),
-            &|| Duration::ZERO,
+            &|| Some(Duration::ZERO),
         )
         .expect("findstr runs bounded");
         assert!(output.status.success());

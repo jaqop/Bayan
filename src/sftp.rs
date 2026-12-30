@@ -96,7 +96,8 @@ pub fn build_sftp_args(
         "-b".to_string(),
         "-".to_string(),
         "-o".to_string(),
-        "ConnectTimeout=15".to_string(),
+        // behind a jump host this also counts the time at that host's card
+        format!("ConnectTimeout={}", if asks { 600 } else { 15 }),
         "-o".to_string(),
         "ServerAliveInterval=15".to_string(),
         "-o".to_string(),

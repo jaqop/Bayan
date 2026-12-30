@@ -1883,6 +1883,12 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       row that is too long. It also showed that the reason of a failed SFTP step
       was drawn under the palette it was about, and that for a
       changed key it read `@@@@@@`, the frame ssh draws around its warning.
+      **A code review found** what the first live round could not: Esc made ssh
+      send empty passwords, which a server counts as failed logins, so Esc now
+      ends the connection. A card that went away mid-word let the next one, or
+      the terminal, have the rest of the password. A folder that may not be read
+      made the browser forget a right password. ssh's 15 second limit ran while
+      a jump host's card was up. An input method showed what was typed.
       **Limits.** An ssh client older than 8.5 does not mark a server's own
       questions, so there a jump host can word one like ssh's.
 

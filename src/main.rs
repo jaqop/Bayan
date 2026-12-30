@@ -935,6 +935,8 @@ pub struct SftpReply {
     gen: u64,
     /// The connection in [`askpass::Asks`]; 0 when it could not ask.
     run: u64,
+    /// The server let us in, whatever the step came to.
+    logged_in: bool,
     op: sftp::Op,
     ok: bool,
     stdout: String,
@@ -962,6 +964,9 @@ struct SftpBrowser {
     busy: bool,
     /// Every step is a new login. Wiped when the browser closes.
     answers: askpass::Kept,
+    /// The connection of a listing under way, which nobody waits for once
+    /// the browser is closed.
+    listing: Option<u64>,
 }
 
 /// One open workspace project search: the gated root, the live query, the
@@ -3881,6 +3886,8 @@ struct App {
     forwards: Vec<ForwardRun>,
     ask_server: Option<askpass::Server>,
     asks: askpass::Asks,
+    /// Input methods are off while ssh's question is up.
+    ime_off: bool,
     /// Last directory folded in, so a prompt that re-reports the same cwd is
     /// not counted as another visit.
     frecency_last: Option<String>,
@@ -4187,6 +4194,7 @@ impl App {
             forwards: Vec::new(),
             ask_server: None,
             asks: askpass::Asks::default(),
+            ime_off: false,
             frecency_last: None,
             ssh_identity: ssh::IdentityChoice::Default,
         }
@@ -5907,8 +5915,7 @@ impl App {
                     // of the browser
                     PaletteMode::SftpUpload => self.reopen_sftp_palette(),
                     PaletteMode::Sftp | PaletteMode::SftpHosts => {
-                        self.sftp = None;
-                        self.sftp_gen += 1;
+                        self.close_sftp();
                     }
                     PaletteMode::ProjectSearch => self.cancel_project_search(),
                     _ => {}
@@ -8595,6 +8602,7 @@ impl App {
             );
             return;
         }
+        self.close_sftp();
         self.sftp = Some(SftpBrowser {
             token: token.to_string(),
             identity: self.ssh_identity.clone(),
@@ -8602,6 +8610,7 @@ impl App {
             entries: Vec::new(),
             busy: false,
             answers: askpass::Kept::default(),
+            listing: None,
         });
         self.sftp_list(None);
     }
@@ -8655,6 +8664,16 @@ impl App {
         }
         let rows = self.sftp_rows();
         self.open_palette_rows(PaletteMode::Sftp, String::new(), rows);
+    }
+
+    /// Close the browser and a listing under way, which could still ask for a
+    /// password. A transfer goes on.
+    fn close_sftp(&mut self) {
+        self.sftp_gen += 1;
+        if let Some(run) = self.sftp.take().and_then(|b| b.listing) {
+            self.asks.refuse_run(run, Instant::now());
+            self.stop_connection(run);
+        }
     }
 
     /// A browser that is no longer on screen cannot come back, so it goes, and
@@ -8797,6 +8816,8 @@ impl App {
         let gen = self.sftp_gen;
         if let Some(b) = self.sftp.as_mut() {
             b.busy = true;
+            let listing = ask.as_ref().filter(|_| op == sftp::Op::List);
+            b.listing = listing.map(|a| a.id);
         }
         let proxy = self.proxy.clone();
         let spawned = std::thread::Builder::new()
@@ -8805,12 +8826,16 @@ impl App {
                 cmd.args(&args);
                 let limit = op.limit();
                 let run = ask.as_ref().map_or(0, |a| a.id);
-                let paused = || ask.as_ref().map(|a| a.waited.total()).unwrap_or_default();
+                let paused = || {
+                    ask.as_ref()
+                        .map_or(Some(std::time::Duration::ZERO), |a| a.waited.total())
+                };
                 let done = process::run_with_stdin(cmd, batch.into_bytes(), limit, &paused);
                 let mut reply = match done {
                     Some(out) => SftpReply {
                         gen,
                         run,
+                        logged_in: !matches!(out.status.code(), Some(255 | -1)),
                         op,
                         ok: out.status.success(),
                         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -8819,6 +8844,7 @@ impl App {
                     None => SftpReply {
                         gen,
                         run,
+                        logged_in: true,
                         op,
                         ok: false,
                         stdout: String::new(),
@@ -8854,8 +8880,7 @@ impl App {
     /// Esc puts the browser away, not the copy.
     fn sftp_reply(&mut self, reply: SftpReply) {
         let title = tr("بيان — SFTP", "Bayan — SFTP");
-        let refused = self.asks.end(reply.run, reply.ok) && !reply.ok;
-        self.request_redraw();
+        let refused = self.end_ask(reply.run, reply.logged_in) && !reply.ok;
         match &reply.op {
             sftp::Op::Get { name, to } if reply.ok => self.toast_from_pty(
                 title,
@@ -8877,6 +8902,7 @@ impl App {
         }
         if let Some(b) = self.sftp.as_mut() {
             b.busy = false;
+            b.listing = None;
         }
         if refused {
             // Esc on the card: back to the listing, or out if there is none
@@ -9220,17 +9246,56 @@ impl App {
         let now = Instant::now();
         if yes {
             self.asks.accept(now);
-        } else {
-            self.asks.refuse(now);
+        } else if let Some(run) = self.asks.refuse(now) {
+            self.stop_connection(run);
         }
         self.card_shown = None;
         self.request_redraw();
     }
 
+    /// End a connection the user said no to. ssh would go on, and send the
+    /// server an empty password for every "no".
+    fn stop_connection(&mut self, run: u64) {
+        if let Some(server) = &self.ask_server {
+            server.stop(run); // an SFTP batch looks at this
+        }
+        for forward in &self.forwards {
+            if forward.ask.as_ref().is_some_and(|a| a.id == run) {
+                if let Ok(mut child) = forward.child.lock() {
+                    let _ = child.kill();
+                }
+            }
+        }
+    }
+
+    /// A connection ended, and its card with it. True when the user had said
+    /// no to it.
+    fn end_ask(&mut self, run: u64, logged_in: bool) -> bool {
+        if self.asks.card().is_some_and(|c| c.run == run) {
+            self.card_shown = None; // the next card has not been read yet
+        }
+        self.request_redraw();
+        self.asks.end(run, logged_in, Instant::now())
+    }
+
+    /// A password is not composed: an input method shows what is typed.
+    fn keep_ime_from(&mut self, ask_card: bool) {
+        if self.ime_off != ask_card {
+            self.ime_off = ask_card;
+            if let Some(w) = &self.window {
+                w.set_ime_allowed(!ask_card);
+            }
+            if let Some(r) = self.renderer.as_mut() {
+                r.preedit = None;
+            }
+            self.ime_area_reset = true;
+        }
+    }
+
     fn stop_forward(&mut self, spec: &forwards::Spec) {
         if let Some(pos) = self.forwards.iter().position(|r| &r.spec == spec) {
             let run = self.forwards.remove(pos);
-            self.asks.end(run.ask.as_ref().map_or(0, |a| a.id), false);
+            self.end_ask(run.ask.as_ref().map_or(0, |a| a.id), false);
             if let Ok(mut child) = run.child.lock() {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -13850,6 +13915,7 @@ impl App {
         sprites.clear();
         self.end_sftp_out_of_sight();
         let ask_card = self.ask_visible();
+        self.keep_ime_from(ask_card);
         match (self.renderer.as_mut(), self.tabs.get_mut(self.active)) {
             (Some(renderer), Some(tab)) if !rects.is_empty() => {
                 if dev_hook("BAYAN_ATLAS_RESET").is_some() {
@@ -14896,8 +14962,7 @@ impl ApplicationHandler<UserEvent> for App {
                         let _ = c.kill();
                         let _ = c.wait();
                     }
-                    self.request_redraw();
-                    if self.asks.end(run.ask.as_ref().map_or(0, |a| a.id), false) {
+                    if self.end_ask(run.ask.as_ref().map_or(0, |a| a.id), false) {
                         return; // the user said no to its question
                     }
                     let mut text = format!(
@@ -17187,6 +17252,7 @@ mod tests {
             entries: Vec::new(),
             busy: true,
             answers: askpass::Kept::default(),
+            listing: None,
         });
         app.sftp_gen = 1;
         // the row that says it is working is still on screen
@@ -17194,6 +17260,7 @@ mod tests {
         app.sftp_reply(SftpReply {
             gen: 1,
             run: 0,
+            logged_in: true,
             op: sftp::Op::List,
             ok: true,
             stdout: "sftp> pwd\nRemote working directory: /home/u\n\
@@ -17222,6 +17289,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         app.sftp_reply(SftpReply {
             gen: 0,
             run: 0,
+            logged_in: true,
             op: sftp::Op::List,
             ok: true,
             stdout: "Remote working directory: /elsewhere\n".into(),
@@ -17243,6 +17311,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             entries: Vec::new(),
             busy: true,
             answers,
+            listing: None,
         });
         app.end_sftp_out_of_sight();
         assert!(app.sftp.is_some(), "a batch is still running");
@@ -17265,11 +17334,13 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             entries: Vec::new(),
             busy: true,
             answers: askpass::Kept::default(),
+            listing: None,
         });
         app.sftp_gen = 1;
         app.sftp_reply(SftpReply {
             gen: 1,
             run: 0,
+            logged_in: true,
             op: sftp::Op::List,
             ok: false,
             stdout: String::new(),

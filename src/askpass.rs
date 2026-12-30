@@ -16,6 +16,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 
@@ -113,11 +114,14 @@ pub fn classify(prompt: &str) -> Kind {
             lines
                 .skip(1)
                 .filter(|l| !l.is_empty() && !l.starts_with("Are you sure"))
+                // the picture of `VisualHostKey`, which would push out what
+                // ssh says after it, such as a mismatch in DNS
+                .filter(|l| !l.starts_with(['+', '|']))
                 .flat_map(|l| match l.split_once(" key fingerprint is ") {
                     Some((kind, print)) => vec![kind, print.trim_end_matches('.')],
                     None => vec![l],
                 })
-                .take(6)
+                .take(8)
                 .map(shown)
                 .collect(),
         );
@@ -168,9 +172,10 @@ pub struct Question {
     reply: mpsc::Sender<Secret>,
 }
 
-/// The time a connection spent waiting for a person, which is not its fault.
+/// The time a connection spent waiting for a person, which is not its fault,
+/// and whether that person ended it.
 #[derive(Default)]
-pub struct Waited(Mutex<(Duration, u32, Option<Instant>)>);
+pub struct Waited(Mutex<(Duration, u32, Option<Instant>)>, AtomicBool);
 
 impl Waited {
     fn begin(&self) {
@@ -190,10 +195,13 @@ impl Waited {
         }
     }
 
-    pub fn total(&self) -> Duration {
-        self.0.lock().map_or(Duration::ZERO, |w| {
-            w.0 + w.2.map_or(Duration::ZERO, |since| since.elapsed())
-        })
+    /// `None` once the connection is to end.
+    pub fn total(&self) -> Option<Duration> {
+        if self.1.load(Ordering::Acquire) {
+            return None;
+        }
+        let w = self.0.lock().ok()?;
+        Some(w.0 + w.2.map_or(Duration::ZERO, |since| since.elapsed()))
     }
 }
 
@@ -247,6 +255,15 @@ impl Server {
             runs,
             next: 0,
         })
+    }
+
+    /// End a connection whose program watches its [`Waited`].
+    pub fn stop(&self, run: u64) {
+        if let Ok(runs) = self.runs.lock() {
+            for (_, waited) in runs.values().filter(|(id, _)| *id == run) {
+                waited.1.store(true, Ordering::Release);
+            }
+        }
     }
 
     /// Let one connection ask. `None` when no key can be made: it then runs
@@ -337,11 +354,14 @@ struct Asking {
     /// Questions answered from `kept`, or stored there, in this connection.
     /// One that comes again was answered wrong.
     used: HashSet<String>,
+    /// The user said no. Its questions stay open until it has ended: ssh takes
+    /// "no" for an empty password and would send that to the server.
     refused: bool,
+    held: Vec<mpsc::Sender<Secret>>,
 }
 
 pub struct Card {
-    run: u64,
+    pub run: u64,
     pub host: String,
     pub kind: Kind,
     pub entry: Secret,
@@ -410,6 +430,8 @@ impl Card {
 pub struct Asks {
     runs: HashMap<u64, Asking>,
     cards: VecDeque<Card>,
+    /// A card with letters in it went away on its own at this time.
+    cut_off: Option<Instant>,
 }
 
 impl Asks {
@@ -422,17 +444,20 @@ impl Asks {
                 kept: kept.map(Arc::downgrade).unwrap_or_default(),
                 used: HashSet::new(),
                 refused: false,
+                held: Vec::new(),
             },
         );
     }
 
     /// It ended. True when the user had said no, who then needs no error.
-    pub fn end(&mut self, run: u64, ok: bool) -> bool {
-        self.cards.retain(|c| c.run != run);
+    /// `logged_in` is false when it never got in, which proves its answers
+    /// wrong; a folder that may not be read does not.
+    pub fn end(&mut self, run: u64, logged_in: bool, now: Instant) -> bool {
+        self.drop_cards(run, now);
         let Some(asking) = self.runs.remove(&run) else {
             return false;
         };
-        if let Some(kept) = asking.kept.upgrade().filter(|_| !ok) {
+        if let Some(kept) = asking.kept.upgrade().filter(|_| !logged_in) {
             if let Ok(mut kept) = kept.lock() {
                 kept.retain(|prompt, _| !asking.used.contains(prompt));
             }
@@ -442,9 +467,13 @@ impl Asks {
 
     /// A question arrived. True when it needs a card.
     pub fn arrive(&mut self, q: Question, now: Instant) -> bool {
-        let Some(asking) = self.runs.get_mut(&q.run).filter(|a| !a.refused) else {
+        let Some(asking) = self.runs.get_mut(&q.run) else {
             return false;
         };
+        if asking.refused {
+            asking.held.push(q.reply);
+            return false;
+        }
         let kind = classify(&q.prompt);
         if kind == Kind::Refuse {
             return false;
@@ -505,16 +534,48 @@ impl Asks {
         self.wait_again(now);
     }
 
-    /// Esc: no, and no to whatever else this connection asks.
-    pub fn refuse(&mut self, now: Instant) {
-        let Some(card) = self.cards.pop_front() else {
-            return;
-        };
-        if let Some(asking) = self.runs.get_mut(&card.run) {
+    /// Esc: no, and no to whatever else this connection asks. The caller ends
+    /// the connection.
+    pub fn refuse(&mut self, now: Instant) -> Option<u64> {
+        let run = self.cards.front()?.run;
+        self.refuse_run(run, now);
+        self.cut_off = None;
+        Some(run)
+    }
+
+    /// The same for a connection nobody waits for any more.
+    pub fn refuse_run(&mut self, run: u64, now: Instant) {
+        let held = self.drop_cards(run, now);
+        if let Some(asking) = self.runs.get_mut(&run) {
             asking.refused = true;
+            asking.held.extend(held);
         }
-        self.cards.retain(|c| c.run != card.run);
-        self.wait_again(now);
+    }
+
+    /// Take a connection's cards away. The rest of an answer being typed must
+    /// reach neither the next card nor the terminal.
+    fn drop_cards(&mut self, run: u64, now: Instant) -> Vec<mpsc::Sender<Secret>> {
+        let front = self.cards.front().filter(|c| c.run == run);
+        let typed = front.map(|c| c.entry.chars() > 0);
+        let (gone, stay) = self.cards.drain(..).partition(|c| c.run == run);
+        self.cards = stay;
+        if let Some(typed) = typed {
+            self.cut_off = typed.then_some(now);
+            self.wait_again(now);
+        }
+        let gone: VecDeque<Card> = gone;
+        gone.into_iter().map(|c| c.reply).collect()
+    }
+
+    /// Whether a key pressed now still belongs to a card that went away.
+    pub fn cut_off(&self, now: Instant) -> bool {
+        self.cut_off
+            .is_some_and(|at| now.saturating_duration_since(at) < QUIET)
+    }
+
+    /// Such a key was pressed.
+    pub fn swallow(&mut self, now: Instant) {
+        self.cut_off = self.cut_off(now).then_some(now);
     }
 
     /// The key that answered one card must not answer the next.
@@ -641,7 +702,7 @@ mod tests {
         assert!(asks.arrive(q, now));
         typed(&mut asks, "right");
         assert_eq!(said(&answer).as_deref(), Some("right"));
-        assert!(!asks.end(1, true));
+        assert!(!asks.end(1, true, now));
         // the next step answers itself, and only that exact question
         asks.begin(2, "h", Some(&kept));
         let (q, answer) = question(2, PASSWORD);
@@ -653,14 +714,14 @@ mod tests {
         let (q, answer) = question(2, PASSWORD);
         assert!(asks.arrive(q, now));
         assert!(said(&answer).is_none());
-        asks.end(2, false);
+        asks.end(2, false, now);
         assert!(kept.lock().unwrap().is_empty());
         // a forward has no browser: nothing is kept
         asks.begin(3, "h", None);
         let (q, _answer) = question(3, PASSWORD);
         assert!(asks.arrive(q, now));
         typed(&mut asks, "once");
-        asks.end(3, true);
+        asks.end(3, true, now);
         assert!(kept.lock().unwrap().is_empty());
     }
 
@@ -671,23 +732,23 @@ mod tests {
         asks.begin(1, "h", None);
         let (q, answer) = question(1, NEW_HOST);
         assert!(asks.arrive(q, now));
-        asks.refuse(now);
+        assert_eq!(asks.refuse(now), Some(1));
         assert!(asks.card().is_none());
-        assert!(matches!(
-            answer.try_recv(),
-            Err(mpsc::TryRecvError::Disconnected)
-        ));
-        let (q, answer) = question(1, PASSWORD);
+        let (q, second) = question(1, PASSWORD);
         assert!(!asks.arrive(q, now));
-        assert!(answer.recv().is_err());
-        assert!(asks.end(1, false), "the user knows why it ended");
+        // "no" would send an empty password: it waits for ssh to be gone
+        let open = Err(mpsc::TryRecvError::Empty);
+        assert_eq!(answer.try_recv().map(drop), open);
+        assert_eq!(second.try_recv().map(drop), open);
+        assert!(asks.end(1, false, now), "the user knows why it ended");
+        assert!(answer.recv().is_err() && second.recv().is_err());
         // an unknown connection gets no card, and one that ends takes its own
         let (q, _answer) = question(9, PASSWORD);
         assert!(!asks.arrive(q, now));
         asks.begin(2, "h", None);
         let (q, answer) = question(2, PASSWORD);
         assert!(asks.arrive(q, now));
-        asks.end(2, false);
+        asks.end(2, false, now);
         assert!(asks.card().is_none() && answer.recv().is_err());
     }
 
@@ -711,16 +772,59 @@ mod tests {
     }
 
     #[test]
+    fn the_rest_of_a_cut_off_password_goes_nowhere() {
+        let mut asks = Asks::default();
+        let t = Instant::now();
+        let after = |ms| t + Duration::from_millis(ms);
+        for (run, host) in [(1, "a"), (2, "b")] {
+            asks.begin(run, host, None);
+            let (q, _answer) = question(run, PASSWORD);
+            assert!(asks.arrive(q, t));
+        }
+        asks.card_mut().unwrap().entry.push("hal");
+        asks.end(1, false, after(5000));
+        // the next card has waited long, and still does not take them
+        let next = asks.card_mut().unwrap();
+        assert_eq!(next.run, 2);
+        assert!(!next.hears(after(5100)));
+        next.entry.push("x");
+        asks.end(2, false, after(9000));
+        // nor does the terminal, while they keep coming
+        assert!(asks.cut_off(after(9100)));
+        asks.swallow(after(9500));
+        assert!(asks.cut_off(after(9900)));
+        assert!(!asks.cut_off(after(10200)));
+        // an empty card took no letters
+        asks.begin(3, "c", None);
+        let (q, _answer) = question(3, PASSWORD);
+        assert!(asks.arrive(q, t));
+        asks.end(3, false, after(20000));
+        assert!(!asks.cut_off(after(20001)));
+    }
+
+    #[test]
+    fn what_dns_says_about_a_key_is_not_pushed_out_by_its_picture() {
+        let art = "+--[ED25519 256]--+\n".to_string() + &"|  o.. |\n".repeat(9);
+        let dns = "No matching host key fingerprint found in DNS.";
+        let prompt = NEW_HOST.replace("abc.\n", &format!("abc.\n{art}{dns}\n"));
+        let Kind::NewHost(lines) = classify(&prompt) else {
+            panic!("not a new host");
+        };
+        assert!(lines.iter().any(|l| l == dns));
+        assert!(!lines.iter().any(|l| l.contains('|')));
+    }
+
+    #[test]
     fn waiting_for_a_person_is_counted_apart() {
         let w = Waited::default();
-        assert_eq!(w.total(), Duration::ZERO);
+        assert_eq!(w.total().unwrap(), Duration::ZERO);
         w.begin();
         std::thread::sleep(Duration::from_millis(20));
-        assert!(w.total() >= Duration::from_millis(20));
+        assert!(w.total().unwrap() >= Duration::from_millis(20));
         w.end();
-        let total = w.total();
+        let total = w.total().unwrap();
         std::thread::sleep(Duration::from_millis(5));
-        assert_eq!(w.total(), total);
+        assert_eq!(w.total().unwrap(), total);
     }
 
     /// Over the real pipe: the right key gets the answer, any other none, and
@@ -745,6 +849,11 @@ mod tests {
         });
         assert_eq!(ask(&run.key), "+سر +1");
         let window = user.join().unwrap();
+        assert!(run.waited.total().is_some());
+        server.stop(run.id + 1);
+        assert!(run.waited.total().is_some());
+        server.stop(run.id);
+        assert!(run.waited.total().is_none());
         let (pipe, key) = (run.pipe.clone(), run.key.clone());
         drop(run);
         let line = serde_json::json!({ "key": key, "prompt": PASSWORD }).to_string();

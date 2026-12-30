@@ -273,15 +273,20 @@ impl App {
         if self.pending_close.is_some() && self.close_guard_pointer(event, el) {
             return true;
         }
-        // a card lies over the palette, as in the SFTP browser
-        if self.palette.is_some() && self.card_open() || self.ask_visible() {
+        // A card lies over the palette, as in the SFTP browser. Without one
+        // the window's own edges and buttons go on working beside the card.
+        if self.palette.is_some() && self.card_open() {
             self.card_pointer(event, el);
             return matches!(
                 event,
                 WindowEvent::CursorMoved { .. }
                     | WindowEvent::MouseInput { .. }
                     | WindowEvent::MouseWheel { .. }
+                    | WindowEvent::DroppedFile(_)
             );
+        }
+        if self.ask_visible() && matches!(event, WindowEvent::DroppedFile(_)) {
+            return true;
         }
         if self.palette.is_some() {
             return self.palette_pointer(event, el);

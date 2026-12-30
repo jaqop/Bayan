@@ -380,7 +380,7 @@ impl App {
             close_guard: self.pending_close.is_some(),
             paste_guard: self.pending_paste.is_some(),
             link_card: self.blocked_link.is_some(),
-            ask: self.ask_visible(),
+            ask: self.ask_visible() || self.asks.cut_off(Instant::now()),
             posh: self.posh.is_some(),
             palette: self.palette.is_some(),
             shortcuts: self.shortcuts.is_some(),
@@ -405,6 +405,8 @@ impl App {
         // the candidate window where it is (winit#2569).
         self.note_cursor_area(area);
         match ime {
+            // a password is never drawn, not even half composed
+            Ime::Preedit(_, _) if self.ask_visible() => self.set_preedit(None),
             Ime::Preedit(text, _) => self.set_preedit(Some(text)),
             Ime::Disabled => self.set_preedit(None),
             Ime::Enabled => {}
@@ -592,6 +594,9 @@ impl App {
     /// Text for the answer ssh waits for. Nobody types into a card that asks
     /// for yes or no.
     fn ask_type(&mut self, text: &str) {
+        if !self.ask_visible() {
+            return self.asks.swallow(Instant::now());
+        }
         let shown = card_click_counts(self.card_shown, Instant::now());
         if let Some(card) = self.asks.card_mut() {
             if card.hears(Instant::now()) && shown {
@@ -607,8 +612,17 @@ impl App {
         if is_modifier(&event.logical_key) {
             return;
         }
+        if !self.ask_visible() {
+            // the rest of an answer whose card went away
+            return self.asks.swallow(Instant::now());
+        }
         let m = self.modifiers;
         let ctrl = m.control_key() && !m.alt_key(); // AltGr is both
+                                                    // `text` has both letters where a dead key did not combine
+        let typed = event
+            .text
+            .as_deref()
+            .filter(|t| !ctrl && !t.is_empty() && !t.contains(char::is_control));
         match &event.logical_key {
             _ if ctrl && key_letter(event) == Some('v') => {
                 if let Some(text) = self.clipboard().and_then(|c| c.get_text().ok()) {
@@ -616,6 +630,7 @@ impl App {
                     askpass::wipe(&mut text.into_bytes());
                 }
             }
+            _ if typed.is_some() => self.ask_type(typed.unwrap_or_default()),
             Key::Character(text) if !ctrl => self.ask_type(text),
             Key::Named(NamedKey::Space) => self.ask_type(" "),
             Key::Named(key @ (NamedKey::Enter | NamedKey::Escape | NamedKey::Backspace)) => {
