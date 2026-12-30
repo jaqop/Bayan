@@ -2455,7 +2455,8 @@ pub struct PaneView<'a> {
     pub cursor_on: bool,
     /// draw a border (only when the tab actually has multiple panes)
     pub bordered: bool,
-    /// how far outside the grid that border stands (0: on its edge cells)
+    /// how far outside the grid that border stands (0: on its edge cells);
+    /// without one, the padding to the grid's left
     pub frame_room: i32,
     /// Claude mode for THIS pane's content.
     pub claude: bool,
@@ -7250,7 +7251,7 @@ impl Renderer {
         let room = if view.bordered {
             view.frame_room - self.pane_border as i32
         } else {
-            px
+            view.frame_room
         };
         let light = light_rect((px, py, pw, ph), room);
         for &(abs, exit) in view.marks {

@@ -14205,7 +14205,7 @@ impl App {
                         },
                         cursor_on: cursor_on || copy_mode,
                         bordered,
-                        frame_room,
+                        frame_room: if bordered { frame_room } else { sb_pad },
                         claude: claude_pane,
                         claude_from: if alt || !auto_follow {
                             None
@@ -16013,7 +16013,9 @@ unsafe extern "system" fn a11y_subclass_proc(
         // motion's. When Windows delivers a press before the motion that led
         // to it, the press would land where the pointer was. So the place goes
         // first, as a motion; winit drops one that changes nothing.
-        if mouse::is_button_message(msg) {
+        // Not for the release winit posts when a move or a resize ends: it has
+        // no place in it, only zeros.
+        if mouse::is_button_message(msg) && lparam != 0 {
             use windows_sys::Win32::UI::WindowsAndMessaging::WM_MOUSEMOVE;
             // SAFETY: as below. A button and a motion carry the same two
             // words: the keys held and the client position.
