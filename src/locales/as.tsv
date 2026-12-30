@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	আপোনাৰ বাবে অপেক্ষা কৰি আছে
 Turn command suggestions on or off	আদেশৰ পৰামৰ্শ অন বা অফ কৰক
 Turn Tab completion of commands in cmd on or off	cmd ত Tab ৰে কমাণ্ড সম্পূৰ্ণ কৰা অন বা অফ কৰক
+Tab completion (cmd)	Tab ৰে সম্পূৰ্ণ কৰা (cmd)
+Git branch (cmd)	Git শাখা (cmd)
 Show or hide the Git branch in cmd	cmd ত Git শাখা দেখুৱাওক বা লুকুৱাওক
 Add to dictionary	অভিধানত যোগ কৰক
 Turn English spell check on or off	ইংৰাজী বানান পৰীক্ষা অন বা অফ কৰক

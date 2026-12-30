@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Vous attend
 Turn command suggestions on or off	Activer ou désactiver les suggestions de commandes
 Turn Tab completion of commands in cmd on or off	Activer ou désactiver la complétion des commandes avec Tab dans cmd
+Tab completion (cmd)	Complétion avec Tab (cmd)
+Git branch (cmd)	Branche Git (cmd)
 Show or hide the Git branch in cmd	Afficher ou masquer la branche Git dans cmd
 Add to dictionary	Ajouter au dictionnaire
 Turn English spell check on or off	Activer ou désactiver la vérification orthographique de l'anglais

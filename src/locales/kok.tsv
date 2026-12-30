@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	तुमची वाट पळयता
 Turn command suggestions on or off	कमांड सुचोवण्यो चालू वा बंद करच्यो
 Turn Tab completion of commands in cmd on or off	cmd त Tab न आदेश पुराय करप चालू वा बंद करात
+Tab completion (cmd)	Tab वरवीं पुराय करप (cmd)
+Git branch (cmd)	Git शाखा (cmd)
 Show or hide the Git branch in cmd	cmd त Git फांटी दाखयात वा लिपयात
 Add to dictionary	शब्दकोशांत जोडचें
 Turn English spell check on or off	इंग्लीश स्पेलिंग तपासणी चालू वा बंद करची

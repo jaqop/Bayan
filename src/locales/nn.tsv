@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Ventar på deg
 Turn command suggestions on or off	Slå kommandoforslag på eller av
 Turn Tab completion of commands in cmd on or off	Slå Tab-fullføring av kommandoar i cmd av eller på
+Tab completion (cmd)	Fullføring med Tab (cmd)
+Git branch (cmd)	Git-grein (cmd)
 Show or hide the Git branch in cmd	Vis eller gøym Git-greina i cmd
 Add to dictionary	Legg til i ordlista
 Turn English spell check on or off	Slå engelsk stavekontroll på eller av

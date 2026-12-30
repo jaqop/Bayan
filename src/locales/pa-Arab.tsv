@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	تہاڈی اڈیک وچ
 Turn command suggestions on or off	کمانڈ دیاں تجویزاں چالو یا بند کرو
 Turn Tab completion of commands in cmd on or off	cmd وچ Tab نال کمانڈاں پوریاں کرنا چالو یا بند کرو
+Tab completion (cmd)	Tab نال پورا کرنا (cmd)
+Git branch (cmd)	Git شاخ (cmd)
 Show or hide the Git branch in cmd	cmd وچ Git شاخ وکھاؤ یا لکاؤ
 Add to dictionary	لغت وچ شامل کرو
 Turn English spell check on or off	انگریزی املا دی پڑتال چالو یا بند کرو

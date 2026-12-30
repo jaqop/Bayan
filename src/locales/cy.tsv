@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Yn aros amdanoch chi
 Turn command suggestions on or off	Troi awgrymiadau gorchmynion ymlaen neu i ffwrdd
 Turn Tab completion of commands in cmd on or off	Troi cwblhau gorchmynion â Tab yn cmd ymlaen neu i ffwrdd
+Tab completion (cmd)	Cwblhau â Tab (cmd)
+Git branch (cmd)	Cangen Git (cmd)
 Show or hide the Git branch in cmd	Dangos neu guddio'r gangen Git yn cmd
 Add to dictionary	Ychwanegu at y geiriadur
 Turn English spell check on or off	Troi gwirio sillafu Saesneg ymlaen neu i ffwrdd

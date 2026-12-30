@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Menunggu anda
 Turn command suggestions on or off	Hidupkan atau matikan cadangan perintah
 Turn Tab completion of commands in cmd on or off	Hidupkan atau matikan pelengkapan arahan dengan Tab dalam cmd
+Tab completion (cmd)	Pelengkapan Tab (cmd)
+Git branch (cmd)	Cabang Git (cmd)
 Show or hide the Git branch in cmd	Tunjukkan atau sembunyikan cabang Git dalam cmd
 Add to dictionary	Tambah pada kamus
 Turn English spell check on or off	Hidupkan atau matikan semakan ejaan bahasa Inggeris

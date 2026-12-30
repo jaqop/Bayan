@@ -6400,16 +6400,8 @@ impl App {
                 self.remember(on, |c, v| c.command_suggestions = Some(v));
                 self.save_config();
             }
-            PaletteRow::CompleteToggle => {
-                let on = !self.config.tab_completion_on();
-                self.remember(on, |c, v| c.tab_completion = Some(v));
-                self.save_config();
-            }
-            PaletteRow::BranchToggle => {
-                let on = !self.config.git_branch_on();
-                self.remember(on, |c, v| c.git_branch = Some(v));
-                self.save_config();
-            }
+            PaletteRow::CompleteToggle => self.toggle_tab_completion(),
+            PaletteRow::BranchToggle => self.toggle_git_branch(),
             PaletteRow::Recall(command) => self.recall_command(&command),
             PaletteRow::SetAlias(name, value) => {
                 self.remember((name, value), |c, (name, value)| {
@@ -7654,6 +7646,8 @@ impl App {
             Row::HideMouse => Value::On(c.hide_mouse_on_typing_on()),
             Row::OnClose => place(&keep::OnClose::ALL, c.on_close()),
             Row::ConfirmClose => Value::On(c.confirm_close_on()),
+            Row::CmdTab => Value::On(c.tab_completion_on()),
+            Row::CmdBranch => Value::On(c.git_branch_on()),
             Row::Bell => place(&render::BELL_SEGMENTS, c.bell_mode()),
             Row::Notify => Value::On(c.notifications_on()),
             Row::Shell => {
@@ -7666,6 +7660,18 @@ impl App {
             Row::Topmost => Value::On(c.always_on_top_on()),
             Row::Fast => Value::On(c.fast_screen()),
         }
+    }
+
+    fn toggle_tab_completion(&mut self) {
+        let on = !self.config.tab_completion_on();
+        self.remember(on, |c, v| c.tab_completion = Some(v));
+        self.save_config();
+    }
+
+    fn toggle_git_branch(&mut self) {
+        let on = !self.config.git_branch_on();
+        self.remember(on, |c, v| c.git_branch = Some(v));
+        self.save_config();
     }
 
     /// Press part `part` of a row: a segment or a tile picks it, a stepper
@@ -7714,6 +7720,8 @@ impl App {
             Row::HideMouse => self.toggle_hide_mouse_on_typing(),
             Row::OnClose => self.set_on_close(keep::OnClose::ALL[part]),
             Row::ConfirmClose => self.toggle_confirm_close(),
+            Row::CmdTab => self.toggle_tab_completion(),
+            Row::CmdBranch => self.toggle_git_branch(),
             Row::Bell => self.set_bell(render::BELL_SEGMENTS[part]),
             Row::Notify => self.toggle_notifications(),
             Row::Shell => self.open_settings_menu(2),

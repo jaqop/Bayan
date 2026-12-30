@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Menunggu Anda
 Turn command suggestions on or off	Aktifkan atau nonaktifkan saran perintah
 Turn Tab completion of commands in cmd on or off	Aktifkan atau nonaktifkan pelengkapan perintah dengan Tab di cmd
+Tab completion (cmd)	Pelengkapan Tab (cmd)
+Git branch (cmd)	Cabang Git (cmd)
 Show or hide the Git branch in cmd	Tampilkan atau sembunyikan cabang Git di cmd
 Add to dictionary	Tambahkan ke kamus
 Turn English spell check on or off	Aktifkan atau nonaktifkan pemeriksaan ejaan bahasa Inggris

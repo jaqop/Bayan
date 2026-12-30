@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Zure zain
 Turn command suggestions on or off	Aktibatu edo desaktibatu komandoen iradokizunak
 Turn Tab completion of commands in cmd on or off	Aktibatu edo desaktibatu komandoak Tab bidez osatzea cmd-n
+Tab completion (cmd)	Tab bidez osatzea (cmd)
+Git branch (cmd)	Git adarra (cmd)
 Show or hide the Git branch in cmd	Erakutsi edo ezkutatu Git adarra cmd-n
 Add to dictionary	Gehitu hiztegira
 Turn English spell check on or off	Aktibatu edo desaktibatu ingelesezko ortografia-zuzentzailea

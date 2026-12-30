@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Sizni kutmoqda
 Turn command suggestions on or off	Buyruq takliflarini yoqish yoki oʻchirish
 Turn Tab completion of commands in cmd on or off	cmd da buyruqlarni Tab bilan toʻldirishni yoqish yoki oʻchirish
+Tab completion (cmd)	Tab bilan to‘ldirish (cmd)
+Git branch (cmd)	Git tarmog‘i (cmd)
 Show or hide the Git branch in cmd	cmd da Git shoxini koʻrsatish yoki yashirish
 Add to dictionary	Lugʻatga qoʻshish
 Turn English spell check on or off	Ingliz tili imlosini tekshirishni yoqish yoki oʻchirish

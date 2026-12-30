@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Wacht op u
 Turn command suggestions on or off	Opdrachtsuggesties in- of uitschakelen
 Turn Tab completion of commands in cmd on or off	Aanvullen van opdrachten met Tab in cmd in- of uitschakelen
+Tab completion (cmd)	Aanvullen met Tab (cmd)
+Git branch (cmd)	Git-branch (cmd)
 Show or hide the Git branch in cmd	De Git-branch in cmd tonen of verbergen
 Add to dictionary	Toevoegen aan woordenboek
 Turn English spell check on or off	Engelse spellingcontrole in- of uitschakelen

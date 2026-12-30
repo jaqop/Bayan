@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Σας περιμένει
 Turn command suggestions on or off	Ενεργοποίηση ή απενεργοποίηση προτάσεων εντολών
 Turn Tab completion of commands in cmd on or off	Ενεργοποίηση ή απενεργοποίηση της συμπλήρωσης εντολών με Tab στο cmd
+Tab completion (cmd)	Συμπλήρωση με Tab (cmd)
+Git branch (cmd)	Κλάδος Git (cmd)
 Show or hide the Git branch in cmd	Εμφάνιση ή απόκρυψη του κλάδου Git στο cmd
 Add to dictionary	Προσθήκη στο λεξικό
 Turn English spell check on or off	Ενεργοποίηση ή απενεργοποίηση αγγλικού ορθογραφικού ελέγχου

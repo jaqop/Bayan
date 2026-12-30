@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Önre vár
 Turn command suggestions on or off	Parancsjavaslatok be- vagy kikapcsolása
 Turn Tab completion of commands in cmd on or off	Parancsok Tab-kiegészítésének be- vagy kikapcsolása a cmd-ben
+Tab completion (cmd)	Kiegészítés Tabbal (cmd)
+Git branch (cmd)	Git-ág (cmd)
 Show or hide the Git branch in cmd	A Git-ág megjelenítése vagy elrejtése a cmd-ben
 Add to dictionary	Hozzáadás a szótárhoz
 Turn English spell check on or off	Angol helyesírás-ellenőrzés be- vagy kikapcsolása

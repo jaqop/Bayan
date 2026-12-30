@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	سىزنى كۈتۈۋاتىدۇ
 Turn command suggestions on or off	بۇيرۇق تەۋسىيەلىرىنى ئېچىش ياكى تاقاش
 Turn Tab completion of commands in cmd on or off	cmd دا بۇيرۇقلارنى Tab بىلەن تولۇقلاشنى ئېچىش ياكى تاقاش
+Tab completion (cmd)	Tab بىلەن تولۇقلاش (cmd)
+Git branch (cmd)	Git تارمىقى (cmd)
 Show or hide the Git branch in cmd	cmd دا Git تارمىقىنى كۆرسىتىش ياكى يوشۇرۇش
 Add to dictionary	لۇغەتكە قوشۇش
 Turn English spell check on or off	ئىنگلىزچە ئىملا تەكشۈرۈشنى ئېچىش ياكى تاقاش

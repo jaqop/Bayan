@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Bíður eftir þér
 Turn command suggestions on or off	Kveikja eða slökkva á skipanatillögum
 Turn Tab completion of commands in cmd on or off	Kveikja eða slökkva á útfyllingu skipana með Tab í cmd
+Tab completion (cmd)	Útfylling með Tab (cmd)
+Git branch (cmd)	Git-grein (cmd)
 Show or hide the Git branch in cmd	Sýna eða fela Git-greinina í cmd
 Add to dictionary	Bæta við orðabók
 Turn English spell check on or off	Kveikja eða slökkva á enskri stafsetningarathugun

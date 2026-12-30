@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Ootab sind
 Turn command suggestions on or off	Lülita käsusoovitused sisse või välja
 Turn Tab completion of commands in cmd on or off	Lülita käskude lõpetamine Tab-klahviga cmd-s sisse või välja
+Tab completion (cmd)	Lõpetamine Tab-klahviga (cmd)
+Git branch (cmd)	Giti haru (cmd)
 Show or hide the Git branch in cmd	Näita või peida Giti haru cmd-s
 Add to dictionary	Lisa sõnastikku
 Turn English spell check on or off	Lülita inglise keele õigekirjakontroll sisse või välja

@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Laukia jūsų
 Turn command suggestions on or off	Įjungti arba išjungti komandų pasiūlymus
 Turn Tab completion of commands in cmd on or off	Įjungti arba išjungti komandų užbaigimą Tab klavišu cmd lange
+Tab completion (cmd)	Užbaigimas su Tab (cmd)
+Git branch (cmd)	Git šaka (cmd)
 Show or hide the Git branch in cmd	Rodyti arba slėpti Git šaką cmd lange
 Add to dictionary	Įtraukti į žodyną
 Turn English spell check on or off	Įjungti arba išjungti anglų kalbos rašybos tikrinimą

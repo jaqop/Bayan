@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Чака ви
 Turn command suggestions on or off	Включване или изключване на предложенията за команди
 Turn Tab completion of commands in cmd on or off	Включване или изключване на довършването на команди с Tab в cmd
+Tab completion (cmd)	Довършване с Tab (cmd)
+Git branch (cmd)	Клон на Git (cmd)
 Show or hide the Git branch in cmd	Показване или скриване на клона на Git в cmd
 Add to dictionary	Добавяне в речника
 Turn English spell check on or off	Включване или изключване на проверката на английския правопис

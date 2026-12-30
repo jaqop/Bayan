@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	چاوەڕوانی تۆیە
 Turn command suggestions on or off	پێشنیاری فەرمانەکان بکەرەوە یان بیکوژێنەوە
 Turn Tab completion of commands in cmd on or off	تەواوکردنی فەرمانەکان بە Tab لە cmd هەڵبکە یان بکوژێنەوە
+Tab completion (cmd)	تەواوکردن بە Tab (cmd)
+Git branch (cmd)	لقی Git (cmd)
 Show or hide the Git branch in cmd	لقی Git لە cmd پیشان بدە یان بیشارەوە
 Add to dictionary	زیادکردن بۆ فەرهەنگ
 Turn English spell check on or off	پشکنینی ڕێنووسی ئینگلیزی بکەرەوە یان بیکوژێنەوە

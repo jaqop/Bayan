@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	ይጽበየኩም ኣሎ
 Turn command suggestions on or off	ናይ ትእዛዝ ሓበሬታታት ኣብርህ ወይ ኣጥፍእ
 Turn Tab completion of commands in cmd on or off	ኣብ cmd ብTab ትእዛዛት ምምላእ ኣብርህ ወይ ኣጥፍእ
+Tab completion (cmd)	ብTab ምምላእ (cmd)
+Git branch (cmd)	ጨንፈር Git (cmd)
 Show or hide the Git branch in cmd	ኣብ cmd ጨንፈር Git ኣርኢ ወይ ሕባእ
 Add to dictionary	ናብ መዝገበ ቃላት ወስኽ
 Turn English spell check on or off	ምርመራ ፊደላት እንግሊዝኛ ኣብርህ ወይ ኣጥፍእ

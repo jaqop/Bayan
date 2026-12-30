@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	正在等你
 Turn command suggestions on or off	開啟或關閉指令建議
 Turn Tab completion of commands in cmd on or off	開啟或關閉 cmd 中的 Tab 命令補全
+Tab completion (cmd)	Tab 補全 (cmd)
+Git branch (cmd)	Git 分支 (cmd)
 Show or hide the Git branch in cmd	顯示或隱藏 cmd 中的 Git 分支
 Add to dictionary	新增至字典
 Turn English spell check on or off	開啟或關閉英文拼字檢查

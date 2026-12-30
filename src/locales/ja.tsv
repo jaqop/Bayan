@@ -354,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	あなたの応答を待っています
 Turn command suggestions on or off	コマンド候補のオン/オフを切り替える
 Turn Tab completion of commands in cmd on or off	cmd での Tab によるコマンド補完のオン/オフを切り替え
+Tab completion (cmd)	Tab 補完 (cmd)
+Git branch (cmd)	Git ブランチ (cmd)
 Show or hide the Git branch in cmd	cmd の Git ブランチを表示/非表示
 Add to dictionary	辞書に追加
 Turn English spell check on or off	英語のスペルチェックのオン/オフを切り替える

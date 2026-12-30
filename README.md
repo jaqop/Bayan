@@ -1600,7 +1600,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **The branch** stands in faded letters at the far end of the prompt's
       row, for as long as the row has room. It is drawn, not printed, so it is
       never copied and the prompt never waits for it. Off with
-      `"git_branch": false`; both are in the command palette too.
+      `"git_branch": false`; both are in the settings, under Behavior, and in the
+      command palette.
       **Git is never run for either** (`git_refs.rs`), nor is its configuration
       read: a folder's configuration can name programs for Git to start.
       `HEAD` and the names of the refs are read as files, on a thread of their
