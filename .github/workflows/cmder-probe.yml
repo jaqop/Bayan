@@ -24,23 +24,32 @@ jobs:
         run: |
           $env:BAYAN_AWAKE = '1'; $env:BAYAN_TYPE = 'Start-Sleep 25'; $env:BAYAN_OUTPUT_LINES = 'x'; $env:BAYAN_LANG = 'en'
           function Held { ((powercfg /requests) -join ' ') -match 'a command is running' }
-          'before: ' + (Held)
-          $p = Start-Process target\release\bayan.exe -PassThru
-          Start-Sleep 14
-          $during = Held; 'during: ' + $during
-          powercfg /requests
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $i = [System.Drawing.Bitmap]::new($b.Width, $b.Height)
-          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
-          $i.Save("$pwd\awake.png", 'Png'); $i.Dispose()
-          'PNG-BEGIN awake'
-          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\awake.png"), 'InsertLineBreaks')
-          'PNG-END'
-          Start-Sleep 25
-          $after = Held; 'after: ' + $after; 'alive: ' + !$p.HasExited
-          Stop-Process $p.Id
-          if (!$during -or $after) { exit 1 }
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $i = [System.Drawing.Bitmap]::new($b.Width, $b.Height)
+            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+            $i.Save("$pwd\$name.png", 'Png'); $i.Dispose()
+            "PNG-BEGIN $name"
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\$name.png"), 'InsertLineBreaks')
+            'PNG-END'
+          }
+          $bad = 0
+          foreach ($run in 1..6) {
+            $p = Start-Process target\release\bayan.exe -PassThru
+            $t = [Diagnostics.Stopwatch]::StartNew(); $was = $null; $held = $false; $end = $null
+            while ($t.Elapsed.TotalSeconds -lt 100) {
+              $h = Held
+              if ($h -ne $was) { "run ${run}: $([int]$t.Elapsed.TotalSeconds)s held=$h"; $was = $h }
+              if ($h) { $held = $true; $end = $null } elseif ($held -and !$end) { $end = $t.Elapsed.TotalSeconds }
+              if ($end -and $t.Elapsed.TotalSeconds -gt $end + 8) { break }
+              Start-Sleep 1
+            }
+            if (!$held -or !$end) { $bad++; "run ${run}: BAD"; Shot "run$run" }
+            Stop-Process $p.Id
+            Start-Sleep 2
+          }
+          if ($bad) { exit 1 }
       - name: Typed ahead in cmd, in a folder with a comma
         if: always()
         shell: pwsh
