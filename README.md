@@ -1589,7 +1589,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       resizes, about 40 pixels differ, as many on the default route. A quiet
       window drew no frame to move to the card with, so the card being ready
       now asks for one: 0.2 to 0.3 s after the start, by itself.
-- [x] **M62** — cmd knows Git: its commands at Tab, its branch at the prompt.
+- [x] **M63** — cmd knows Git: its commands at Tab, its branch at the prompt.
       **Tab** (`complete.rs`). `git swi` and Tab writes `switch`; `git switch f`
       and Tab goes on with a branch. One answer is written, several are carried
       as far as they agree, and then a list opens. For the commands and common
