@@ -674,6 +674,11 @@ impl Screen {
         }
     }
 
+    /// The GPU was taken away: see [`Gpu::is_lost`].
+    pub fn is_dead(&self) -> bool {
+        matches!(self, Self::Gpu(gpu) if gpu.is_lost())
+    }
+
     /// How long the last `render` waited for a buffer to draw into.
     pub fn waited(&self) -> Duration {
         match self {

@@ -399,7 +399,8 @@ fn file_hits(text: &str, re: &regex::Regex, kind: Kind, rel: &Path) -> Vec<Hit> 
         hits.len() < MAX_PER_FILE
     };
     if kind == Kind::Regex {
-        for (i, line) in text.split_inclusive('\n').enumerate() {
+        // `lines`: `$` is the end of the text a reader sees
+        for (i, line) in text.lines().enumerate() {
             for m in re.find_iter(line) {
                 if !push(line, i as u32 + 1, m.start()) {
                     return hits;
@@ -716,8 +717,8 @@ mod tests {
 
     #[test]
     fn a_regex_stays_inside_its_line() {
-        let re = build_regex(r"^b.*\s$", Kind::Regex).unwrap();
-        let h = file_hits("a\nb\nc\n", &re, Kind::Regex, Path::new("a"));
+        let re = build_regex(r"^b.*b$", Kind::Regex).unwrap();
+        let h = file_hits("a\nb-b\r\nc\n", &re, Kind::Regex, Path::new("a"));
         assert_eq!(h.len(), 1);
         assert_eq!((h[0].line, h[0].col), (2, 1));
     }

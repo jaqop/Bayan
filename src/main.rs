@@ -107,6 +107,7 @@ mod screen;
 mod screen_reader;
 mod scroll;
 mod scrollbar;
+mod session_file;
 mod sftp;
 mod shellint;
 mod shellintel;
@@ -1137,7 +1138,11 @@ pub enum UserEvent {
     /// A port forward's `ssh -N` child exited on its own (a refused bind
     /// exits too: ExitOnForwardFailure). A manual stop removes the run
     /// first, so this only fires for an unexpected end.
-    ForwardExit(forwards::Spec, String),
+    /// The child that ended, and what it said.
+    ForwardExit(
+        std::sync::Weak<std::sync::Mutex<std::process::Child>>,
+        String,
+    ),
     /// `config.json` changed on disk (or failed to parse). Never a panel save.
     ConfigReloaded(config_watch::ReloadMsg),
     /// AccessKit: a reader connected, asked for an action, or disconnected.
@@ -1319,9 +1324,6 @@ struct Pane {
     profile: Option<shells::Shell>,
     /// when this pane last produced output — feeds the busy dot
     last_output: Option<Instant>,
-    /// absolute grid line up to which output triggers have scanned; only
-    /// newer lines are matched, so pre-existing output does not fire them
-    trigger_cursor: i32,
     /// the program's OSC 9;4 progress report, until it clears it
     progress: Option<term::Progress>,
     /// what the program says it is doing (OSC 7501)
@@ -1767,7 +1769,7 @@ fn is_zero(n: &usize) -> bool {
     *n == 0
 }
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct SavedState {
     tabs: Vec<SavedTab>,
     active: usize,
@@ -1779,6 +1781,13 @@ struct SavedState {
     /// small thing). Physical pixels; absent in files from before M34.
     #[serde(default)]
     window: Option<WindowGeom>,
+    /// which window wrote this entry; absent in files from before several
+    /// windows shared one
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    window_id: Option<String>,
+    /// the entries of the other windows, see `session_file.rs`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    others: Vec<SavedState>,
 }
 
 /// The window's last NON-maximized rectangle plus whether it was maximized —
@@ -2012,9 +2021,11 @@ fn quarantine_corrupt_session() -> Option<String> {
 
 /// Read and parse ~/.bayan/session.json (None when absent or corrupt).
 fn load_saved_state() -> Option<SavedState> {
-    state_path()
-        .and_then(|p| std::fs::read(p).ok())
-        .and_then(|bytes| parse_state(persist::text(&bytes)?))
+    read_state(&state_path()?)
+}
+
+fn read_state(path: &std::path::Path) -> Option<SavedState> {
+    parse_state(persist::text(&std::fs::read(path).ok()?)?)
 }
 
 /// The pre-M9 file format (one cwd per tab) — read it rather than dropping
@@ -2049,6 +2060,8 @@ fn parse_state(json: &str) -> Option<SavedState> {
         active: legacy.active,
         groups: Vec::new(),
         window: None,
+        window_id: None,
+        others: Vec::new(),
     })
 }
 
@@ -2139,7 +2152,15 @@ fn save_frecency(table: &frecency::Frecency) {
     let Some(path) = frecency_path() else {
         return;
     };
-    let Ok(bytes) = serde_json::to_vec_pretty(table) else {
+    // another window may have saved its own folders since this one started
+    let mut table = table.clone();
+    if let Some(saved) = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+    {
+        table.merge(saved, unix_now());
+    }
+    let Ok(bytes) = serde_json::to_vec_pretty(&table) else {
         return;
     };
     if let Some(dir) = path.parent() {
@@ -3360,6 +3381,8 @@ fn row_shortcut(keymap: &[(keybinds::Action, keybinds::Chord)], row: &PaletteRow
         PaletteRow::Builtin(a) => keymap
             .iter()
             .find(|(act, _)| act == a)
+            // the user can have given its default to another action
+            .filter(|(_, c)| keybinds::lookup(keymap, *c) == Some(*a))
             .map(|(_, c)| c.display())
             .unwrap_or_default(),
         _ => String::new(),
@@ -4146,6 +4169,8 @@ struct App {
     approve_not_before: Option<std::time::Instant>,
     /// every rebindable action's effective chord (defaults + config)
     keymap: Vec<(keybinds::Action, keybinds::Chord)>,
+    /// The control pipe is open: see `serve_ctl`.
+    ctl_served: bool,
     /// the shortcuts editor overlay, when open
     shortcuts: Option<ShortcutsState>,
     /// last seen atlas generation (a reset schedules a healing redraw)
@@ -4194,6 +4219,8 @@ struct App {
     start_dir: Option<String>,
     /// `--new-window`: the saved tabs belong to another window.
     new_window: bool,
+    /// this window's entry in session.json
+    session_file: session_file::Window,
     /// UI Automation adapter. `None` until the window exists. The first
     /// client turns it on for the rest of the session on Windows.
     reader: Option<accesskit_winit::Adapter>,
@@ -4517,6 +4544,7 @@ impl App {
             config_load_error,
             startup_error: None,
             keymap,
+            ctl_served: false,
             shortcuts: None,
             atlas_generation: 0,
             font_delta: 0.0,
@@ -4535,6 +4563,7 @@ impl App {
             busy_at: None,
             start_dir,
             new_window: false,
+            session_file: session_file::Window::new(),
             start_profile: None,
             start_maximized: false,
             start_command: None,
@@ -4746,6 +4775,37 @@ impl App {
         if self.shown() {
             self.redraw();
         }
+    }
+
+    /// The driver took the GPU away. An opaque window goes back to the
+    /// processor, which asks for a GPU again when frames get dear; one that
+    /// needs a GPU opens another.
+    fn replace_lost_gpu(&mut self) {
+        // its surface goes first: a window has room for one
+        self.gpu = None;
+        self.last_frame_size = None;
+        let Some(window) = self.window.clone() else {
+            return;
+        };
+        let px = window.inner_size();
+        let transparent = self.composition_transparent;
+        if transparent || cfg!(not(windows)) || self.config.renderer.as_deref() == Some("gpu") {
+            match gpu::Gpu::new(window, px.width, px.height, transparent, None) {
+                Ok(gpu) => self.gpu = Some(screen::Screen::Gpu(Box::new(gpu))),
+                Err(error) => eprintln!("bayan: the graphics adapter did not come back: {error}"),
+            }
+        }
+        #[cfg(windows)]
+        if self.gpu.is_none() {
+            // never the fast route: it starts by copying to the window, and
+            // Windows ignores that once a GPU has shown a frame there
+            self.gpu = self.hwnd().map(|h| {
+                screen::Screen::Software(Box::new(screen::Software::new(
+                    h, px.width, px.height, None,
+                )))
+            });
+        }
+        self.request_redraw();
     }
 
     /// (Re)build the renderer off-thread for the current scale, config and
@@ -5360,6 +5420,12 @@ impl App {
             self.quit(el);
             return;
         }
+        if keep::TASKBAR_MADE_HIT.swap(false, Relaxed) {
+            if let Some(h) = self.hwnd() {
+                toast::init(h, icon::Letter::of(lang::get()));
+                self.refresh_tray_tip();
+            }
+        }
         let menu = keep::TRAY_MENU_HIT.swap(false, Relaxed);
         let hover = keep::TRAY_HOVER_HIT.swap(false, Relaxed);
         if !self.kept {
@@ -5418,6 +5484,7 @@ impl App {
                 }
             }
         }
+        self.session_file.let_go();
         // BAYAN-014: end every shell (and, through ConPTY, its console) now,
         // not whenever the process teardown gets to it
         for t in &mut self.tabs {
@@ -7479,6 +7546,7 @@ impl App {
             self.relayout_active();
         }
         self.config_notice = reload_notice(decision.replaced, &decision.deferred);
+        self.serve_ctl();
         self.request_redraw();
     }
 
@@ -8795,26 +8863,22 @@ impl App {
             ),
         };
         match started {
-            Ok(session) => {
-                let trigger_cursor = session.trigger_output_pos();
-                Some(Pane {
-                    id,
-                    session,
-                    frame: pane_frame::PaneFrame::new(),
-                    visual_selection: None,
-                    command: command.to_string(),
-                    profile: profile.cloned(),
-                    last_output: None,
-                    trigger_cursor,
-                    progress: None,
-                    status: None,
-                    issues: Vec::new(),
-                    pass_lock: false,
-                    ended: None,
-                    born: Instant::now(),
-                    mux: None,
-                })
-            }
+            Ok(session) => Some(Pane {
+                id,
+                session,
+                frame: pane_frame::PaneFrame::new(),
+                visual_selection: None,
+                command: command.to_string(),
+                profile: profile.cloned(),
+                last_output: None,
+                progress: None,
+                status: None,
+                issues: Vec::new(),
+                pass_lock: false,
+                ended: None,
+                born: Instant::now(),
+                mux: None,
+            }),
             Err(e) => {
                 self.report_error(
                     tr("تعذر تشغيل الطرفية", "Could not start the shell"),
@@ -9701,6 +9765,26 @@ impl App {
         json!({ "tabs": tabs })
     }
 
+    /// Open the control pipe when `control_api` asks for it. It is opt-in and
+    /// never served by an elevated window: the pipe would let a medium-IL
+    /// client drive a high-IL shell. Once open it stays; `UserEvent::Ctl`
+    /// refuses while the setting is off.
+    fn serve_ctl(&mut self) {
+        if !self.config.control_api_on() || self.elevated || self.ctl_served {
+            return;
+        }
+        match ctl::serve(self.proxy.clone()) {
+            Ok(()) => self.ctl_served = true,
+            Err(error) if cfg!(windows) => {
+                self.config_notice = Some(ConfigNotice {
+                    text: format!("{}: {error}", tr("واجهة التحكم", "Control API")),
+                    until: Some(Instant::now() + std::time::Duration::from_secs(8)),
+                });
+            }
+            Err(_) => {}
+        }
+    }
+
     fn forward_running(&self, spec: &forwards::Spec) -> bool {
         self.forwards.iter().any(|r| &r.spec == spec)
     }
@@ -9774,7 +9858,9 @@ impl App {
         let child = std::sync::Arc::new(std::sync::Mutex::new(child));
         let watcher = std::sync::Arc::clone(&child);
         let proxy = self.proxy.clone();
-        let gone = spec.clone();
+        // the child, not its spec: the same forward can have been stopped and
+        // started again before this is read
+        let gone = std::sync::Arc::downgrade(&child);
         let spawned = std::thread::Builder::new()
             .name("bayan-forward".into())
             .spawn(move || loop {
@@ -9789,7 +9875,7 @@ impl App {
                         .lock()
                         .map(|s| String::from_utf8_lossy(&s).into_owned())
                         .unwrap_or_default();
-                    let _ = proxy.send_event(UserEvent::ForwardExit(gone, said));
+                    let _ = proxy.send_event(UserEvent::ForwardExit(gone.clone(), said));
                     return;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(250));
@@ -10215,7 +10301,7 @@ impl App {
                 error
             })
             .ok()?;
-        let trigger_cursor = session.trigger_output_pos();
+        session.skip_output();
         Some(Pane {
             id,
             session,
@@ -10224,7 +10310,6 @@ impl App {
             command: command.to_string(),
             profile: None,
             last_output: None,
-            trigger_cursor,
             progress: None,
             status: None,
             issues: Vec::new(),
@@ -11283,11 +11368,10 @@ impl App {
                 maximized: self.window.as_ref().is_some_and(|w| w.is_maximized()),
                 ..g
             }),
+            window_id: None,
+            others: Vec::new(),
         };
-        let result = serde_json::to_vec_pretty(&state)
-            .map_err(std::io::Error::other)
-            .and_then(|json| persist::write(&path, &json));
-        if let Err(error) = result {
+        if let Err(error) = self.session_file.save(&path, state) {
             self.report_error(
                 tr("تعذر حفظ الجلسة", "Could not save the session"),
                 &error.to_string(),
@@ -11336,6 +11420,11 @@ impl App {
         // `#45` opens `--cwd` as the active tab after any restored tabs. A
         // profile or a `--` command rides on that same tab; with neither, and
         // no folder, startup is unchanged.
+        if !self.elevated && !self.config.restore_tabs.unwrap_or(false) {
+            if let Some(path) = state_path() {
+                self.session_file.drop_ended(&path);
+            }
+        }
         let explicit = self.start_dir.is_some()
             || self.start_profile.is_some()
             || self.start_command.is_some();
@@ -11348,7 +11437,7 @@ impl App {
             if elevate::may_restore_saved_tabs(
                 self.elevated,
                 self.config.restore_tabs.unwrap_or(false),
-                load_saved_state().is_some_and(|s| !s.tabs.is_empty()),
+                state_path().is_some_and(|p| session_file::Window::has_waiting(&p)),
             ) {
                 self.restore_state();
             }
@@ -11661,7 +11750,7 @@ impl App {
             return;
         }
         self.set_corrupt_session_aside();
-        let saved = load_saved_state();
+        let saved = state_path().and_then(|p| self.session_file.take(&p));
         match saved {
             Some(state) if !state.tabs.is_empty() => {
                 let group_count = state.groups.len().max(1);
@@ -11676,12 +11765,6 @@ impl App {
                 // hand edit, a planted file) must not spawn hundreds of shells
                 let default = self.config.shell_program();
                 let installed = self.shell_profiles.clone();
-                if state.tabs.len() > MAX_RESTORED_TABS {
-                    // the next save writes only the tabs that came back
-                    if let Some(path) = state_path() {
-                        let _ = std::fs::copy(&path, path.with_extension("json.bak"));
-                    }
-                }
                 for st in state.tabs.into_iter().take(MAX_RESTORED_TABS) {
                     // an index past the saved groups (a hand edit) joins
                     // the first group rather than inventing one
@@ -13942,6 +14025,12 @@ impl App {
         self.lua_pending = outcome.pending;
         self.lua_errors = outcome.shown;
         self.lua_notice = outcome.notice;
+        for ti in 0..self.tabs.len() {
+            self.refresh_tab_title(ti);
+        }
+        self.refresh_shell_profiles();
+        self.reapply_image_limits();
+        self.apply_always_on_top();
         if self.renderer.is_some() && !self.renderer_building {
             self.rebuild_renderer();
         }
@@ -14994,6 +15083,10 @@ impl App {
         self.raise_waiting_reconnect();
         crate::prof::note_redraw();
         self.drew_at = Some(Instant::now());
+        // a frame for a GPU that is gone would name textures it no longer has
+        if self.gpu.as_ref().is_some_and(screen::Screen::is_dead) {
+            self.replace_lost_gpu();
+        }
         if let Some(gpu) = self.gpu.as_mut() {
             gpu.forget_wait();
         }
@@ -15796,6 +15889,12 @@ impl App {
         if let Some(hwnd) = cloaked {
             screen::cloak(hwnd, false);
         }
+        if self.gpu.as_ref().is_some_and(screen::Screen::is_dead) {
+            self.frame_verts = verts;
+            self.frame_sprites = sprites;
+            self.replace_lost_gpu();
+            return;
+        }
         if !rendered {
             // Retry once after reconfiguring, without spinning on occlusion.
             // `request_redraw` no-ops while the window is not showing, so a
@@ -15811,6 +15910,13 @@ impl App {
         }
         crate::prof::frame_presented();
         crate::prof::note_present();
+        if let Some(screen::Screen::Gpu(gpu)) = self.gpu.as_ref() {
+            static ONCE: std::sync::Once = std::sync::Once::new();
+            if dev_hook("BAYAN_LOSE_GPU").is_some() && !ONCE.is_completed() {
+                ONCE.call_once(|| gpu.lose());
+                self.request_redraw();
+            }
+        }
         if self.gpu.as_mut().is_some_and(|g| g.take_gpu_request()) {
             self.warm_gpu = Some(warm_gpu(self.proxy.clone()));
         }
@@ -15909,9 +16015,7 @@ impl App {
             // triggers, so a later config reload starts at today's output.
             let (new_text, captured) = {
                 let pane = &mut self.tabs[ti].panes[pi];
-                let since = pane.trigger_cursor;
-                let (text, cursor) = pane.session.output_text_since(since);
-                pane.trigger_cursor = cursor;
+                let text = pane.session.new_output();
                 let captured = issues::capture(&text);
                 for issue in &captured {
                     if !pane.issues.iter().any(|seen| seen.key() == issue.key()) {
@@ -15928,10 +16032,10 @@ impl App {
                 self.request_redraw();
             }
             if !self.triggers.is_empty() {
-                for action in self.triggers.fire_text(&new_text, now) {
+                for (action, line) in self.triggers.fire_text(&new_text, now) {
                     match action {
                         trigger::TriggerAction::Toast => {
-                            let body = self.tabs[ti].label();
+                            let body = link::preview(line.trim(), 200);
                             self.toast_from_pty(tr("بيان — مُشغِّل", "Bayan — trigger"), &body);
                         }
                         trigger::TriggerAction::Bell => {
@@ -16237,14 +16341,20 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::Sftp(reply) => self.sftp_reply(reply),
             UserEvent::ProjectSearch { gen, batch } => self.apply_project_batch(gen, batch),
             UserEvent::Ctl { line, tx } => {
-                let response = self.ctl_handle(&line, el);
+                let response = if self.config.control_api_on() {
+                    self.ctl_handle(&line, el)
+                } else {
+                    ctl::error_response("control_api is off")
+                };
                 let _ = tx.send(response);
             }
-            UserEvent::ForwardExit(spec, said) => {
+            UserEvent::ForwardExit(gone, said) => {
                 // a manual stop removed the run already: this is an
                 // unexpected end (a refused bind exits too)
-                if let Some(pos) = self.forwards.iter().position(|r| r.spec == spec) {
+                let ended = |r: &ForwardRun| std::sync::Arc::as_ptr(&r.child) == gone.as_ptr();
+                if let Some(pos) = self.forwards.iter().position(ended) {
                     let run = self.forwards.remove(pos);
+                    let spec = run.spec.clone();
                     if let Ok(mut c) = run.child.lock() {
                         let _ = c.kill();
                         let _ = c.wait();
@@ -17615,17 +17725,7 @@ fn run(startup: Startup) -> Result<(), String> {
             .map(|p| layouts::load_startup(app.elevated, &p))
             .unwrap_or_default();
     }
-    // The control API is opt-in and never served by an elevated window:
-    // its pipe would let a medium-IL client drive a high-IL shell.
-    #[cfg(windows)]
-    if app.config.control_api_on() && !app.elevated {
-        if let Err(error) = ctl::serve(app.proxy.clone()) {
-            app.config_notice = Some(ConfigNotice {
-                text: format!("{}: {error}", tr("واجهة التحكم", "Control API")),
-                until: Some(Instant::now() + std::time::Duration::from_secs(8)),
-            });
-        }
-    }
+    app.serve_ctl();
     // Persistent forwards start with the window. An elevated window never
     // auto-starts a network listener; a refused spec is skipped, not a
     // startup error card.
@@ -18840,7 +18940,6 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 command: "pwsh".into(),
                 profile: None,
                 last_output: None,
-                trigger_cursor: 0,
                 progress: None,
                 status: None,
                 issues: Vec::new(),
@@ -19729,6 +19828,8 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 maximized: true,
                 scale: 1.0,
             }),
+            window_id: None,
+            others: Vec::new(),
         };
         let json = serde_json::to_string(&s).unwrap();
         let back = parse_state(&json).unwrap();
@@ -20528,6 +20629,8 @@ mod m38_tests {
             active: 0,
             groups: Vec::new(),
             window: None,
+            window_id: None,
+            others: Vec::new(),
         };
         let back = parse_state(&serde_json::to_string(&st).unwrap()).unwrap();
         let got: Vec<String> = back.tabs[0]
@@ -20582,6 +20685,8 @@ mod m38_tests {
             active: 1,
             groups: vec![None, Some("docs".into())],
             window: None,
+            window_id: None,
+            others: Vec::new(),
         };
         let json = serde_json::to_string(&s).unwrap();
         let back = parse_state(&json).unwrap();
@@ -21106,6 +21211,8 @@ mod m38_tests {
             active: 0,
             groups: Vec::new(),
             window: None,
+            window_id: None,
+            others: Vec::new(),
         };
         let json = serde_json::to_string(&s).unwrap();
         assert_eq!(
@@ -21576,7 +21683,6 @@ mod scroll_app_tests {
                 command: String::new(),
                 profile: None,
                 last_output: None,
-                trigger_cursor: 0,
                 progress: None,
                 status: None,
                 issues: Vec::new(),
@@ -22402,7 +22508,6 @@ mod scroll_app_tests {
             command: String::new(),
             profile: None,
             last_output: None,
-            trigger_cursor: 0,
             progress: None,
             status: None,
             issues: Vec::new(),

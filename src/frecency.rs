@@ -82,6 +82,18 @@ impl Frecency {
             .collect()
     }
 
+    /// What another window saved since this one read the file. Both began from
+    /// the same counts, so the higher one is taken, never the sum.
+    pub fn merge(&mut self, saved: Self, now: u64) {
+        for (path, theirs) in saved.entries {
+            let key = self.key_for(&path);
+            let entry = self.entries.entry(key).or_default();
+            entry.visits = entry.visits.max(theirs.visits);
+            entry.last = entry.last.max(theirs.last);
+        }
+        self.prune(now);
+    }
+
     /// Drop paths that no longer exist. Called once when the file is loaded,
     /// so a deleted project does not sit at the top of the palette forever.
     pub fn retain_existing(&mut self, exists: impl Fn(&str) -> bool) {
@@ -153,6 +165,19 @@ mod tests {
     use super::*;
 
     const DAY: u64 = 24 * 60 * 60;
+
+    #[test]
+    fn a_folder_another_window_saved_is_kept() {
+        let mut here = Frecency::default();
+        here.visit("C:\\src", 10);
+        let mut there = here.clone();
+        here.visit("C:\\src", 20);
+        there.visit("C:\\work", 30);
+        here.merge(there, 40);
+        assert_eq!(here.len(), 2);
+        assert_eq!(here.entries["C:\\src"].visits, 2);
+        assert_eq!(here.entries["C:\\work"].last, 30);
+    }
 
     #[test]
     fn a_visit_increments_and_stamps_the_directory() {

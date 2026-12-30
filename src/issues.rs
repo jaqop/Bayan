@@ -128,7 +128,10 @@ fn parse_line(raw: &str) -> Option<Issue> {
             message: cap(message),
         });
     }
-    // GCC/Clang/tsc: `path:line[:col]: error: message`. The location is the
+    if let Some(issue) = parse_tsc(&line) {
+        return Some(issue);
+    }
+    // GCC/Clang: `path:line[:col]: error: message`. The location is the
     // part before the first `: error:` / `: warning:` marker.
     for (marker, severity) in [
         (": error: ", Severity::Error),
@@ -146,6 +149,43 @@ fn parse_line(raw: &str) -> Option<Issue> {
                 preview: None,
                 message: cap(message),
             });
+        }
+    }
+    None
+}
+
+/// tsc: `path(12,5): error TS2322: message`, and on a terminal
+/// `path:12:5 - error TS2322: message`. MSBuild writes the first one too.
+fn parse_tsc(line: &str) -> Option<Issue> {
+    for (word, severity) in [("error ", Severity::Error), ("warning ", Severity::Warning)] {
+        for before in ["): ", " - "] {
+            let Some((head, rest)) = line.split_once(&format!("{before}{word}")) else {
+                continue;
+            };
+            let Some((code, message)) = rest.split_once(": ") else {
+                continue;
+            };
+            let coded = code.starts_with(|c: char| c.is_ascii_alphabetic())
+                && code.ends_with(|c: char| c.is_ascii_digit())
+                && code.chars().all(|c| c.is_ascii_alphanumeric());
+            let (path, place) = match before {
+                "): " => head.rsplit_once('(')?,
+                _ => {
+                    let (rest, _) = head.rsplit_once(':')?;
+                    let at = rest.rfind(':')?;
+                    (&head[..at], &head[at + 1..])
+                }
+            };
+            let place = place.replace(',', ":");
+            let numbers = place.split(':').all(|n| n.parse::<u32>().is_ok());
+            if coded && numbers && !path.is_empty() {
+                return Some(Issue {
+                    severity,
+                    location: Some(cap(&format!("{path}:{place}"))),
+                    preview: None,
+                    message: cap(&format!("[{code}] {message}")),
+                });
+            }
         }
     }
     None
@@ -200,6 +240,20 @@ mod tests {
         assert_eq!(rows[0].message, "expected ';' before '}' token");
         assert_eq!(rows[1].location.as_deref(), Some("src/app.ts:22"));
         assert_eq!(rows[1].severity, Severity::Warning);
+    }
+
+    #[test]
+    fn what_tsc_prints_is_captured() {
+        for line in [
+            "src/app.ts(22,7): error TS2322: Type 'string' is not assignable.",
+            "src/app.ts:22:7 - error TS2322: Type 'string' is not assignable.",
+        ] {
+            let rows = capture(line);
+            assert_eq!(rows.len(), 1, "{line}");
+            assert_eq!(rows[0].location.as_deref(), Some("src/app.ts:22:7"));
+            assert_eq!(rows[0].message, "[TS2322] Type 'string' is not assignable.");
+        }
+        assert!(capture("retry(s) - error rate: high").is_empty());
     }
 
     #[test]

@@ -133,7 +133,8 @@ fn path_prefix(prefix: &str, cwd: &str) -> bool {
         return true;
     }
     cwd.len() > prefix.len()
-        && cwd.as_bytes()[prefix.len()] == b'\\'
+        // `C:\` is the one prefix that keeps its own
+        && (prefix.ends_with('\\') || cwd.as_bytes()[prefix.len()] == b'\\')
         && cwd
             .get(..prefix.len())
             .is_some_and(|head| head.eq_ignore_ascii_case(&prefix))
@@ -253,6 +254,14 @@ mod tests {
             command: Some(command.to_string()),
             ..ProfileConfig::default()
         }
+    }
+
+    #[test]
+    fn a_drive_root_is_a_prefix_of_what_is_on_it() {
+        assert!(path_prefix(r"D:\", r"D:\work"));
+        assert!(path_prefix("d:/", r"D:\work\a"));
+        assert!(!path_prefix(r"D:\", r"C:\work"));
+        assert!(!path_prefix(r"D:\wo", r"D:\work"));
     }
 
     #[test]

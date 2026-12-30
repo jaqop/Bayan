@@ -1048,6 +1048,14 @@ impl App {
             }
             return;
         }
+        // A card that waits for an answer keeps the wheel from what is under it.
+        if self.pending_paste.is_some()
+            || self.blocked_link.is_some()
+            || self.pending_close.is_some()
+            || self.asks.card().is_some()
+        {
+            return;
+        }
         // Ctrl+wheel = live font zoom (EasyTer's favorite). Whole lines,
         // whether or not scrollback itself eases.
         if self.modifiers.control_key() {
@@ -1780,13 +1788,15 @@ impl App {
         if button != MouseButton::Left {
             return;
         }
-        self.mouse.selecting = false;
+        // a press on a link, the side panel or a card selects nothing, and
+        // must not put an older selection back on the clipboard
+        let selected = std::mem::take(&mut self.mouse.selecting);
         self.sel_pane = None;
         self.drag_anchor = None;
         // EasyTer convention: auto-copy the selection on release (the
         // settings panel can turn this off; explicit Ctrl+C / Ctrl+Shift+C
         // always copy)
-        if self.config.copy_on_select_on() {
+        if selected && self.config.copy_on_select_on() {
             self.copy_selection(false);
         }
     }

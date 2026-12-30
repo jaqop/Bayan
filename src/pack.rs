@@ -51,8 +51,10 @@ impl Backlog {
                 return false;
             };
             let mut t = term.lock();
-            t.grid_mut().pack_history(STEP);
-            t.grid().unpacked_history() > 0
+            // a full-screen program has the other grid up, without a history
+            let grid = t.primary_grid_mut();
+            grid.pack_history(STEP);
+            grid.unpacked_history() > 0
         })
     }
 

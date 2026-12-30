@@ -62,7 +62,10 @@ pub fn encode(
                 b"\x7f".to_vec()
             }
         }
+        // back a field, or back through what the shell offers
+        Key::Named(NamedKey::Tab) if shift && !ctrl && !alt => b"\x1b[Z".to_vec(),
         Key::Named(NamedKey::Tab) => b"\t".to_vec(),
+        Key::Named(NamedKey::Space) if ctrl && !alt => vec![0],
         Key::Named(NamedKey::Escape) => b"\x1b".to_vec(),
         Key::Named(NamedKey::ArrowUp) => csi_arrow('A', m),
         Key::Named(NamedKey::ArrowDown) => csi_arrow('B', m),
@@ -98,7 +101,7 @@ pub fn encode(
         // excluded: its composed text (@ € { } on non-US layouts) is the input.
         Key::Character(s) if ctrl && !alt => {
             let c = s.chars().next()?;
-            if ('\u{1}'..='\u{1a}').contains(&c) {
+            if ('\u{1}'..='\u{1f}').contains(&c) {
                 vec![c as u8]
             } else {
                 let c = c.to_ascii_lowercase();
@@ -127,6 +130,30 @@ pub fn encode(
     } else {
         Some(seq)
     }
+}
+
+/// What Ctrl makes of a sign, as xterm has it. Letters are not asked for here.
+fn control_byte(c: char) -> Option<u8> {
+    Some(match c {
+        '@' => 0,
+        '[' => 0x1b,
+        '\\' => 0x1c,
+        ']' => 0x1d,
+        '^' => 0x1e,
+        '_' | '/' => 0x1f,
+        _ => return None,
+    })
+}
+
+/// The same by the key's place, for a layout whose keys give no Latin letters.
+fn control_byte_at(key: KeyCode) -> Option<u8> {
+    control_byte(match key {
+        KeyCode::BracketLeft => '[',
+        KeyCode::Backslash => '\\',
+        KeyCode::BracketRight => ']',
+        KeyCode::Slash => '/',
+        _ => return None,
+    })
 }
 
 /// One key event, already resolved the way the window handed it over.
@@ -210,6 +237,14 @@ pub fn encode_input(input: &EncodeInput<'_>) -> Option<Vec<u8>> {
     if input.ctrl && !input.alt {
         if let Some(letter) = input.physical_letter {
             return Some(vec![letter as u8 - b'a' + 1]);
+        }
+        let byte = match input.key {
+            _ if has_no_latin(input.unmod) => input.physical.and_then(control_byte_at),
+            Key::Character(s) => s.chars().next().and_then(control_byte),
+            _ => None,
+        };
+        if let Some(byte) = byte {
+            return Some(vec![byte]);
         }
     }
     // Alt+B is a word back in every shell. On a layout with no Latin letters
@@ -1125,6 +1160,36 @@ mod tests {
 
     fn is_csi_u(bytes: &[u8]) -> bool {
         bytes.len() >= 3 && bytes[0] == 0x1b && bytes[1] == b'[' && bytes.ends_with(b"u")
+    }
+
+    #[test]
+    fn ctrl_with_a_sign_and_shift_tab_reach_the_program() {
+        let ctrl = |key: &Key, unmod: &Key, physical| {
+            let mut input = ev(key, unmod);
+            input.ctrl = true;
+            input.physical = physical;
+            encode_input(&input)
+        };
+        for (c, byte) in [
+            ('[', 0x1b),
+            ('\\', 0x1c),
+            (']', 0x1d),
+            ('_', 0x1f),
+            ('/', 0x1f),
+        ] {
+            let key = Key::Character(c.to_string().into());
+            assert_eq!(ctrl(&key, &key, None), Some(vec![byte]), "{c}");
+        }
+        // the same key on an Arabic layout
+        let dal = Key::Character("د".into());
+        let at = Some(KeyCode::BracketRight);
+        assert_eq!(ctrl(&dal, &dal, at), Some(vec![0x1d]));
+        let space = Key::Named(NamedKey::Space);
+        assert_eq!(ctrl(&space, &space, None), Some(vec![0]));
+        let tab = Key::Named(NamedKey::Tab);
+        let mut back = ev(&tab, &tab);
+        back.shift = true;
+        assert_eq!(encode_input(&back), Some(b"\x1b[Z".to_vec()));
     }
 
     #[test]

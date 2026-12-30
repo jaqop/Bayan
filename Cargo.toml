@@ -206,3 +206,4 @@ cast_ptr_alignment = "warn"
 [dev-dependencies]
 # already in the tree through cosmic-text; checks bidi_table.rs
 unicode-bidi = "0.3.18"
+unicode-segmentation = "1.12"
