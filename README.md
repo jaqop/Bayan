@@ -1546,6 +1546,23 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and full screen, by the processor and by the GPU, at 150 % scale.
       **What did not work.** Painting through GDI, which reads slower on most
       runs, so it is only the fallback.
+- [x] **Faster typing, behind a switch.** Bayan hands its frame over soon after
+      the key; much of the rest is the road to the desktop, which seems to read
+      a window's own surface later in its cycle than it takes a flip-model
+      frame. So `"renderer": "fast"` (`screen::Route::Copy`), "Faster typing,
+      more memory" in Settings, copies each frame into that surface through a
+      hardware D3D11 device. The driver takes memory for it, so it is off by
+      default. The device opens behind the first picture and GDI draws until
+      it is ready.
+      **What did not work.** Hardware flip, tearing on either device, the same
+      copy on WARP, and GDI with a flush. Turning off the driver's own worker
+      threads made the device lighter.
+      **Proven** on a PC with a graphics card: the picture is the one GDI
+      draws, pixel for pixel, in seven of nine states of the window, normal
+      and maximised among them. After minimise and restore, and after quick
+      resizes, about 40 pixels differ, as many on the default route. A quiet
+      window drew no frame to move to the card with, so the card being ready
+      now asks for one: 0.2 to 0.3 s after the start, by itself.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
@@ -1706,7 +1723,10 @@ key falls back to a sane default:
 
 `"renderer": "gpu"` opens the GPU with the window. Without it, or with
 `"auto"`, the window starts drawn by the processor and the GPU is opened when
-frames get expensive (M53). It is read when Bayan starts.
+frames get expensive (M53). `"fast"`, the "Faster typing, more memory" switch
+in Settings, copies each frame through the graphics card, to show a key sooner
+at the cost of the driver's memory. A transparent window is the GPU's
+already and ignores it. All of them are read when Bayan starts.
 
 `"theme"` is `"system"`, `"dark"`, `"light"`, or a named scheme such as
 `"Dracula"`. `"system"` (and leaving the key out) follows the Windows app
