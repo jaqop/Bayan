@@ -3519,7 +3519,9 @@ fn bidi_plan(
     })
 }
 
-pub const DEFAULT_FONT_SIZE: f32 = 18.0;
+/// Pixels at 100% scaling, like every size here: 16 is the 12 points Windows
+/// Terminal opens with.
+pub const DEFAULT_FONT_SIZE: f32 = 16.0;
 /// Comfortable reading sizes, before text-scale and DPI multipliers. The old
 /// 40-point ceiling made large-print use needlessly difficult; 72 leaves room
 /// for presentations and accessibility without allowing an unusable infinity.
@@ -3579,73 +3581,30 @@ fn family_has(db: &cosmic_text::fontdb::Database, family: &str, c: char) -> bool
         .unwrap_or(false)
 }
 
-/// Primary-font preference order. Nerd Font variants first: oh-my-posh
-/// prompts are built from their private-use icons and powerline separators,
-/// and a non-NF primary renders those as ugly boxes/blocks. When ligatures
-/// are on, the ligature-capable "Code" variants lead (Cascadia Code, Fira,
-/// JetBrains all ligate); when off, the plain "Mono" variants lead.
-const FAMILY_LIGA: &[&str] = &[
-    "Cascadia Code NF",
-    "FiraCode Nerd Font",
-    "JetBrainsMono Nerd Font",
-    "Cascadia Code",
-    "Cascadia Mono NF",
-    "Consolas",
-];
-const FAMILY_MONO: &[&str] = &[
-    "Cascadia Mono NF",
-    "CaskaydiaCove Nerd Font Mono",
-    "JetBrainsMono Nerd Font Mono",
-    "Cascadia Mono",
-    "Cascadia Code NF",
-    "Consolas",
-];
-
-/// Families the settings panel's font cycler offers — the preference lists
-/// plus the popular monospace fonts a Windows dev box tends to have. Only
-/// the INSTALLED ones are shown.
+/// Popular families the font list puts after the bundled ones, when they are
+/// installed.
 const FONT_CANDIDATES: &[&str] = &[
-    "Cascadia Code NF",
-    "Cascadia Code",
-    "Cascadia Mono NF",
-    "Cascadia Mono",
-    "CaskaydiaCove Nerd Font Mono",
-    "FiraCode Nerd Font",
-    "Fira Code",
     "JetBrainsMono Nerd Font",
     "JetBrainsMono Nerd Font Mono",
-    "JetBrains Mono",
+    "FiraCode Nerd Font",
+    "Cascadia Code NF",
+    "Cascadia Mono NF",
+    "CaskaydiaCove Nerd Font Mono",
+    "MesloLGS NF",
+    "Iosevka",
     "Consolas",
     "Courier New",
-    "Hack",
-    "Source Code Pro",
-    "IBM Plex Mono",
-    "Iosevka",
-    "Victor Mono",
-    "MesloLGS NF",
 ];
 
-fn pick_family(
-    db: &cosmic_text::fontdb::Database,
-    preferred: Option<&str>,
-    ligatures: bool,
-) -> String {
-    let has = |name: &str| {
-        db.faces()
-            .any(|f| f.families.iter().any(|(n, _)| n == name))
-    };
-    if let Some(p) = preferred {
-        if has(p) {
-            return p.to_string();
-        }
+/// The terminal font: the user's choice when it is installed or bundled,
+/// otherwise the default, which is always there.
+fn pick_family(db: &mut cosmic_text::fontdb::Database, preferred: Option<&str>) -> String {
+    use crate::bundled_fonts::{load, DEFAULT};
+    if let Some(p) = preferred.filter(|p| load(db, p)) {
+        return p.to_string();
     }
-    let list = if ligatures { FAMILY_LIGA } else { FAMILY_MONO };
-    for cand in list {
-        if has(cand) {
-            return (*cand).to_string();
-        }
-    }
-    "Consolas".to_string()
+    load(db, DEFAULT);
+    DEFAULT.to_string()
 }
 
 #[cfg(test)]
@@ -3674,13 +3633,61 @@ fn face_covers_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool 
         .any(|f| db.with_face_data(f.id, data_covers_arabic).unwrap_or(false))
 }
 
+/// The bundled Arabic for a terminal font without any, made usable: an
+/// installed copy of the same name may be a version from before it had Arabic.
+fn load_auto_arabic(db: &mut cosmic_text::fontdb::Database) -> &'static str {
+    use crate::bundled_fonts::{load, replace, ARABIC};
+    load(db, ARABIC);
+    if !face_covers_arabic(db, ARABIC) {
+        replace(db, ARABIC);
+    }
+    ARABIC
+}
+
+/// The weight nearest to `want` that `family` can draw. cosmic-text passes
+/// over a font with no such face and no weight axis, so a bold of 600 in a
+/// font with 400 and 700, or a bold icon, would come from another font.
+fn drawable_weight(db: &cosmic_text::fontdb::Database, family: &str, want: u16) -> u16 {
+    use cosmic_text::skrifa::{raw::types::Tag, FontRef, MetadataProvider};
+    let mut nearest: Option<u16> = None;
+    for face in db.faces() {
+        if !face.families.iter().any(|(n, _)| n == family) {
+            continue;
+        }
+        let variable = db.with_face_data(face.id, |data, index| {
+            let font = FontRef::from_index(data, index).ok()?;
+            let axis = font.axes().get_by_tag(Tag::new(b"wght"))?;
+            Some((axis.min_value()..=axis.max_value()).contains(&f32::from(want)))
+        });
+        if face.weight.0 == want || variable.flatten() == Some(true) {
+            return want;
+        }
+        let closer = |w: u16| face.weight.0.abs_diff(want) < w.abs_diff(want);
+        if nearest.is_none_or(closer) {
+            nearest = Some(face.weight.0);
+        }
+    }
+    nearest.unwrap_or(want)
+}
+
+/// Does `family` have italics, but none for Arabic? Cascadia is so: asked for
+/// its italic, an Arabic word would leave the font for any other that has it.
+fn italic_lacks_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool {
+    let mut italics = db
+        .faces()
+        .filter(|f| f.style != Style::Normal && f.families.iter().any(|(n, _)| n == family))
+        .peekable();
+    italics.peek().is_some()
+        && !italics.any(|f| db.with_face_data(f.id, data_covers_arabic).unwrap_or(false))
+}
+
 /// A family name worth listing: not a vertical-writing alias ("@MS Gothic")
 /// and not empty.
 fn listable_family(name: &str) -> bool {
     !name.is_empty() && !name.starts_with('@')
 }
 
-/// Every installed family that draws Arabic, sorted, the bundled Amiri
+/// Every installed family that draws Arabic, sorted, the bundled ones
 /// included. One cmap lookup per face, across every face on the system,
 /// so it runs once per process: fonts installed while Bayan runs appear
 /// after a restart, as in other Windows apps.
@@ -3694,6 +3701,12 @@ fn arabic_families(db: &cosmic_text::fontdb::Database) -> Vec<String> {
                 .filter_map(|f| f.families.first().map(|(n, _)| n.clone()))
                 .filter(|n| listable_family(n))
                 .collect();
+            out.extend(
+                crate::bundled_fonts::FAMILIES
+                    .iter()
+                    .filter(|f| data_covers_arabic(f.regular(), 0))
+                    .map(|f| f.name.to_string()),
+            );
             out.sort_by_key(|n| n.to_lowercase());
             out.dedup();
             out
@@ -3701,19 +3714,20 @@ fn arabic_families(db: &cosmic_text::fontdb::Database) -> Vec<String> {
         .clone()
 }
 
-/// The font cycler's list: the known programming fonts first, in their
-/// preference order, then every other installed MONOSPACED family
+/// The font cycler's list: the bundled fonts first, then the known ones that
+/// are installed, then every other installed MONOSPACED family
 /// alphabetically — so a font the user installs (Ubuntu Mono, Kawkab Mono,
 /// Noto Sans Mono…) shows up without Bayan having heard of it.
 fn monospace_choices(db: &cosmic_text::fontdb::Database, current: &str) -> Vec<String> {
-    let has = |name: &str| {
-        db.faces()
-            .any(|f| f.families.iter().any(|(n, _)| n == name))
-    };
-    let mut out: Vec<String> = FONT_CANDIDATES
+    let known = FONT_CANDIDATES
         .iter()
-        .filter(|c| has(c))
-        .map(|c| c.to_string())
+        .copied()
+        .filter(|c| crate::bundled_fonts::installed(db, c));
+    let mut out: Vec<String> = crate::bundled_fonts::FAMILIES
+        .iter()
+        .map(|f| f.name)
+        .chain(known)
+        .map(str::to_string)
         .collect();
     let mut rest: Vec<String> = db
         .faces()
@@ -3889,6 +3903,8 @@ pub struct Renderer {
     /// CSS-style weight for bold terminal text (default 700), read from config
     /// at build. A change rebuilds (the shaped-run cache starts fresh).
     bold_weight: u16,
+    /// [`drawable_weight`] of `bold_weight`, by family.
+    bold_weights: std::cell::RefCell<std::collections::HashMap<String, u16>>,
     /// Display digit shaping (default none), read from config at build. A
     /// change rebuilds. Display-only — the grid keeps logical ASCII digits.
     digit_shaping: crate::config::DigitShaping,
@@ -3927,6 +3943,10 @@ pub struct Renderer {
     /// the family Arabic runs in the terminal use; `None` keeps the
     /// terminal font's own Arabic (the behaviour before this setting)
     arabic_family: Option<String>,
+    /// What draws Arabic on Auto, when the terminal font has none.
+    auto_arabic: Option<&'static str>,
+    /// See [`italic_lacks_arabic`].
+    arabic_upright: bool,
     /// Window chrome is being drawn (between `use_ui_metrics(true)` and
     /// `(false)`): Arabic in it uses the proportional UI font.
     ui_text: bool,
@@ -4106,13 +4126,22 @@ impl Renderer {
         let mut font_system = crate::fonts::take();
         load_bundled(font_system.db_mut());
         let ligatures = cfg.ligatures.unwrap_or(true);
-        let family = pick_family(font_system.db(), cfg.font_family.as_deref(), ligatures);
+        let family = pick_family(font_system.db_mut(), cfg.font_family.as_deref());
         // only a family that is installed and draws Arabic; a stale name in
         // config.json falls back to Auto instead of to a font without it
-        let arabic_family = cfg
-            .arabic_font
-            .clone()
-            .filter(|f| face_covers_arabic(font_system.db(), f));
+        let arabic_family = cfg.arabic_font.clone().filter(|f| {
+            crate::bundled_fonts::load(font_system.db_mut(), f);
+            face_covers_arabic(font_system.db(), f)
+        });
+        // Auto: the terminal font's own Arabic, or the bundled monospaced
+        // one. Left to the fallback search it would be Segoe UI, whose
+        // letters are not made for a grid
+        let own_arabic = face_covers_arabic(font_system.db(), &family);
+        let auto_arabic = (!own_arabic).then(|| load_auto_arabic(font_system.db_mut()));
+        let arabic_upright = italic_lacks_arabic(
+            font_system.db(),
+            arabic_family.as_deref().or(auto_arabic).unwrap_or(&family),
+        );
         // Points are the size at 100% text scale, clamped before either
         // multiplier. Text scale (when followed) and DPI each multiply once.
         let points = clamp_font_points(cfg.font_size.unwrap_or(DEFAULT_FONT_SIZE) + extra_pts);
@@ -4230,6 +4259,7 @@ impl Renderer {
             bold_as_bright: cfg.bold_as_bright_on(),
             min_contrast: cfg.min_contrast(),
             bold_weight: cfg.bold_weight(),
+            bold_weights: Default::default(),
             digit_shaping: cfg.digit_shaping(),
             shell_menu_end: 0,
             preedit: None,
@@ -4251,6 +4281,8 @@ impl Renderer {
             atlas: Atlas::new(),
             family,
             arabic_family,
+            auto_arabic,
+            arabic_upright,
             bg,
             fg,
             palette,
@@ -5067,17 +5099,30 @@ impl Renderer {
         let base = Attrs::new().family(Family::Name(self.family.as_str()));
         let ui_text = self.ui_text;
         // terminal rows: Arabic runs in the chosen Arabic font, if any
-        let term_arabic = self.arabic_family.as_deref().filter(|_| !ui_text);
-        let bold_w = self.bold_weight;
+        let term_arabic = self
+            .arabic_family
+            .as_deref()
+            .or(self.auto_arabic)
+            .filter(|_| !ui_text);
+        let arabic_upright = self.arabic_upright && !ui_text;
+        let bold_w = |family: &str| {
+            let mut known = self.bold_weights.borrow_mut();
+            if let Some(&w) = known.get(family) {
+                return w;
+            }
+            let w = drawable_weight(self.font_system.db(), family, self.bold_weight);
+            known.insert(family.to_string(), w);
+            w
+        };
         let (db, primary) = (self.font_system.db(), self.family.as_str());
         let rich: Vec<(&str, Attrs)> = segs
             .iter()
             .flat_map(|s| {
                 // 0.19 Attrs is no longer Copy — clone the base per span
-                fn style<'a>(b: &Attrs<'a>, s: &Seg, bw: u16) -> Attrs<'a> {
+                fn style<'a>(b: &Attrs<'a>, s: &Seg, bold: &dyn Fn() -> u16) -> Attrs<'a> {
                     let mut a = b.clone().color(Color::rgb(s.fg.0, s.fg.1, s.fg.2));
                     if s.style & ST_BOLD != 0 {
-                        a = a.weight(Weight(bw));
+                        a = a.weight(Weight(bold()));
                     }
                     if s.style & ST_ITALIC != 0 {
                         a = a.style(Style::Italic);
@@ -5095,14 +5140,24 @@ impl Renderer {
                     font_runs(&s.text, |c| match symbol_family(c) {
                         Some(f) => (!family_has(db, primary, c)).then_some(f),
                         None if ui_text => ui_family(c),
-                        None => term_arabic.filter(|_| is_arabic(c)),
+                        None => term_arabic
+                            .or((arabic_upright && s.style & ST_ITALIC != 0).then_some(primary))
+                            .filter(|_| is_arabic(c)),
                     })
                 };
                 runs.into_iter()
                     .map(|(r, family)| {
                         let a = match family {
-                            Some(f) => style(&Attrs::new().family(Family::Name(f)), s, bold_w),
-                            None => style(&base, s, bold_w),
+                            Some(f) => {
+                                let a =
+                                    style(&Attrs::new().family(Family::Name(f)), s, &|| bold_w(f));
+                                if arabic_upright && s.text[r.clone()].contains(is_arabic) {
+                                    a.style(Style::Normal)
+                                } else {
+                                    a
+                                }
+                            }
+                            None => style(&base, s, &|| bold_w(primary)),
                         };
                         (&s.text[r], a)
                     })
@@ -16122,7 +16177,7 @@ mod cache_tests {
             ..crate::a11y::A11ySnapshot::neutral()
         };
         let mut r = Renderer::with_a11y(1.5, &crate::config::UserConfig::default(), 0.0, snap);
-        assert!((r.terminal_metrics.font_size - 40.5).abs() < 0.01);
+        assert!((r.terminal_metrics.font_size - 36.0).abs() < 0.01);
         assert!((r.ui_font_px() - 36.0).abs() < 0.01);
         assert!((r.ui_cell_h() - 22.4 * 1.5 * 1.5).abs() < 0.01);
         // A roomy window does not compress the palette. That field stays the
@@ -16856,19 +16911,160 @@ mod cache_tests {
         );
     }
 
-    /// The ligatures toggle picks a Mono-leading font family when off (so a
-    /// ligature-capable default doesn't sneak substitutions in later).
-    #[test]
-    fn ligatures_off_prefers_a_mono_family() {
+    fn with_font(name: Option<&str>) -> Renderer {
         let cfg = crate::config::UserConfig {
-            ligatures: Some(false),
+            font_family: name.map(str::to_string),
             ..Default::default()
         };
-        let r = Renderer::new(1.0, &cfg, 0.0);
-        assert!(!r.ligatures);
-        // the picked family is the first installed MONO candidate (or a
-        // Consolas fallback) — never a Code-leading pick
-        assert!(FAMILY_MONO.contains(&r.family.as_str()) || r.family == "Consolas");
+        Renderer::new(1.0, &cfg, 0.0)
+    }
+
+    #[test]
+    fn who_never_chose_a_font_gets_the_default_and_who_chose_keeps_it() {
+        use crate::bundled_fonts::{DEFAULT, FAMILIES};
+        assert_eq!(with_font(None).family(), DEFAULT);
+        assert_eq!(with_font(Some("No Such Font 123")).family(), DEFAULT);
+        // installed, and in no list of ours
+        assert_eq!(with_font(Some("Amiri")).family(), "Amiri");
+        for family in FAMILIES {
+            assert_eq!(with_font(Some(family.name)).family(), family.name);
+        }
+    }
+
+    /// The fonts not in use stay out of the database: no memory, and no
+    /// letter borrowed from one of them.
+    #[test]
+    fn only_the_fonts_in_use_are_loaded() {
+        let r = with_font(None);
+        let db = r.font_system.db();
+        let loaded = |name| crate::bundled_fonts::installed(db, name);
+        assert!(loaded(crate::bundled_fonts::DEFAULT));
+        assert!(loaded(crate::bundled_fonts::ARABIC));
+        // a PC may have one of the others installed, never all of them
+        let count = crate::bundled_fonts::FAMILIES
+            .iter()
+            .filter(|f| loaded(f.name))
+            .count();
+        assert!(count < 8, "{count} families loaded");
+        assert!(crate::bundled_fonts::FAMILIES
+            .iter()
+            .all(|f| r.font_choices().iter().any(|c| c == f.name)));
+    }
+
+    /// Settings offers bolds from 100 to 900; most fonts have 400 and 700.
+    #[test]
+    fn any_bold_weight_stays_in_the_chosen_font() {
+        for weight in [100, 300, 500, 600, 800, 900] {
+            for family in crate::bundled_fonts::FAMILIES {
+                let cfg = crate::config::UserConfig {
+                    font_family: Some(family.name.into()),
+                    bold_weight: Some(weight),
+                    ..Default::default()
+                };
+                let mut r = Renderer::new(1.0, &cfg, 0.0);
+                let mut from = |text: &str| {
+                    let seg = Seg {
+                        style: ST_BOLD,
+                        ..Seg::plain(text, FG)
+                    };
+                    let key = r.ensure_shaped(&[seg], true);
+                    let mut lines = r.cache_hot[&key].buffer.layout_runs();
+                    let id = lines.next().unwrap().glyphs[0].font_id;
+                    let face = r.font_system.db().face(id).unwrap();
+                    face.families[0].0.clone()
+                };
+                assert_eq!(from("bold"), family.name, "{weight}");
+                assert_eq!(from("\u{f09b}"), SYMBOLS_FAMILY, "{weight}");
+                let arabic = from("نص");
+                assert!(
+                    arabic == family.name || arabic == crate::bundled_fonts::ARABIC,
+                    "{} {weight}: Arabic from {arabic}",
+                    family.name
+                );
+            }
+        }
+    }
+
+    /// Seen on the hosted runner: a Cascadia Mono without Arabic was there, and its
+    /// name alone sent the Arabic to Segoe UI.
+    #[test]
+    fn an_installed_cascadia_without_arabic_gives_way_to_the_bundled_one() {
+        use crate::bundled_fonts::ARABIC;
+        let mut db = cosmic_text::fontdb::Database::new();
+        // the italic has the right name and no Arabic, like the old version
+        let old = include_bytes!("../fonts/terminal/CascadiaMono-Italic.ttf");
+        db.load_font_data(old.to_vec());
+        assert!(!face_covers_arabic(&db, ARABIC));
+        load_auto_arabic(&mut db);
+        assert!(face_covers_arabic(&db, ARABIC));
+        let faces = db.faces().count();
+        load_auto_arabic(&mut db);
+        assert_eq!(db.faces().count(), faces, "a copy with Arabic is kept");
+    }
+
+    /// In every bundled font, in every style: Latin comes from the font
+    /// itself on the grid, and Arabic from a font that has it, joined, its
+    /// marks on their letters and nothing missing.
+    #[test]
+    fn every_bundled_font_draws_latin_and_arabic_in_every_style() {
+        for family in crate::bundled_fonts::FAMILIES {
+            let mut r = with_font(Some(family.name));
+            let cell = r.cell_w;
+            for style in [0, ST_BOLD, ST_ITALIC, ST_BOLD | ST_ITALIC] {
+                let mut shape = |text: &str| -> (Vec<(String, u16, bool)>, f32) {
+                    let seg = Seg {
+                        style,
+                        ..Seg::plain(text, FG)
+                    };
+                    let key = r.ensure_shaped(&[seg], true);
+                    let run = &r.cache_hot[&key];
+                    let glyphs: Vec<_> = run
+                        .buffer
+                        .layout_runs()
+                        .flat_map(|l| l.glyphs.iter())
+                        .map(|g| {
+                            let face = r.font_system.db().face(g.font_id).unwrap();
+                            // an installed copy may be one variable file
+                            let bold = face.weight.0 == 700 || g.font_weight.0 == 700;
+                            (face.families[0].0.clone(), g.glyph_id, bold)
+                        })
+                        .collect();
+                    (glyphs, run.natw)
+                };
+                let name = family.name;
+                let (latin, width) = shape("cargo test 0O1l");
+                for (from, id, weight) in &latin {
+                    assert_eq!(from, name, "style {style}");
+                    assert_ne!(*id, 0, "{name} style {style}");
+                    if style & ST_BOLD != 0 {
+                        assert!(*weight, "{name} style {style}: not bold");
+                    }
+                }
+                assert!(
+                    (width - 15.0 * cell).abs() <= 1.0,
+                    "{name} style {style}: {width} left a grid of {cell}"
+                );
+                let (arabic, _) = shape("مُحَمَّد");
+                for (from, id, _) in &arabic {
+                    assert_eq!(from, &arabic[0].0, "{name}: one word, two fonts");
+                    assert_ne!(*id, 0, "{name} style {style}");
+                }
+                let own = with_font(Some(name)).auto_arabic.is_none();
+                let expect = if own {
+                    name
+                } else {
+                    crate::bundled_fonts::ARABIC
+                };
+                assert_eq!(arabic[0].0, expect, "{name} style {style}");
+                // joined: the letters between others take their own shapes
+                let (joined, _) = shape("بيت");
+                let apart: Vec<_> = ["ب", "ي", "ت"].map(|c| shape(c).0[0].1).into();
+                assert!(
+                    joined.iter().all(|g| !apart.contains(&g.1)),
+                    "{name} style {style}: letters stand apart"
+                );
+            }
+        }
     }
 
     #[test]
@@ -17704,7 +17900,7 @@ mod cache_tests {
         assert_eq!(clamp_font_points(96.0), MAX_FONT_SIZE);
         assert_eq!(clamp_font_points(4.0), MIN_FONT_SIZE);
         // Live zoom and the settings stepper use this same bound.
-        assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 54.0), 72.0);
+        assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 56.0), 72.0);
     }
 
     /// UI/UX 2a: the opaque complement tiles exactly the window minus the
@@ -19332,6 +19528,92 @@ mod cache_tests {
         }
     }
 
+    /// Pictures for a person to look at: Arabic beside Latin in each bundled
+    /// font, or in `BAYAN_PICTURE=family:size:scale,...`, as PNG files in the
+    /// folder `BAYAN_PICTURE_DIR`, the temp folder without one.
+    #[test]
+    #[ignore = "writes pictures, checks nothing"]
+    fn picture_of_terminal_fonts() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+        const TEXT: &str = "\x1b[32mjagy@pc\x1b[0m \x1b[34m~/bayan\x1b[0m $ cargo test --release\r\n\
+            fn main() { let x = a[0] != b && c >= 10; } // 0O 1lI\r\n\
+            \x1b[1mbold text\x1b[0m  \x1b[3mitalic text\x1b[0m  \x1b[33mwarning:\x1b[0m unused -> value\r\n\
+            مرحبًا بك في بيان، هذه جملة عربية طويلة للقراءة\r\n\
+            \x1b[1mخط عريض\x1b[0m  مُحَمَّد يكتب cargo build ثم يقرأ النتيجة 175\r\n\
+            ┌──────────┬───────┐  Привет  Ελληνικά\r\n\
+            │ total    │  1024 │  $ git commit -m \"نص\"";
+        let dir = std::env::var_os("BAYAN_PICTURE_DIR")
+            .map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+        let wanted = std::env::var("BAYAN_PICTURE").unwrap_or_else(|_| {
+            let all = crate::bundled_fonts::FAMILIES.iter();
+            all.map(|f| format!("{}:16:1.5", f.name))
+                .collect::<Vec<_>>()
+                .join(",")
+        });
+        for one in wanted.split(',') {
+            let mut parts = one.split(':');
+            let family = parts.next().unwrap();
+            let size: f32 = parts.next().unwrap().parse().unwrap();
+            let scale: f32 = parts.next().unwrap().parse().unwrap();
+            let cfg = crate::config::UserConfig {
+                font_family: Some(family.into()),
+                font_size: Some(size),
+                ..Default::default()
+            };
+            let mut r = Renderer::new(scale, &cfg, 0.0);
+            let (cols, rows) = (58, 7);
+            let size_in_cells = crate::term::TermSize { cols, rows };
+            let mut term = Term::new(Config::default(), &size_in_cells, VoidListener);
+            Processor::<alacritty_terminal::vte::ansi::StdSyncHandler>::new()
+                .advance(&mut term, TEXT.as_bytes());
+            let (w, h) = (
+                (cols as f32 * r.cell_w).ceil() as u32 + 8,
+                (rows as f32 * r.cell_h) as u32 + 8,
+            );
+            let view = PaneView {
+                rect: (0, 0, w as i32, h as i32),
+                focused: true,
+                cursor: crate::config::CursorStyle::Block,
+                cursor_on: false,
+                bordered: false,
+                claude: false,
+                claude_from: None,
+                reorder: true,
+                line_dir: &[],
+                bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                search_match: None,
+                marks: &[],
+                link_hover: None,
+                link_tip: None,
+                scroll_px: 0,
+                peek_dir: ParagraphDir::Default,
+            };
+            let mut frame = crate::pane_frame::PaneFrame::new();
+            frame.capture_grid(&term);
+            r.begin_frame();
+            let mut out = Vec::new();
+            r.draw_pane_with_selection(&mut out, &view, &frame, None);
+            let bg = [r.bg.0, r.bg.1, r.bg.2].map(|c| f32::from(c) / 255.0);
+            let mut canvas = crate::paint::Canvas::new(w, h, false);
+            canvas.draw((0, h), |strip| {
+                strip.clear([bg[0], bg[1], bg[2], 1.0]);
+                strip.paint(&out, |layer| {
+                    Some(crate::paint::Texels {
+                        width: ATLAS_SIZE,
+                        height: ATLAS_SIZE,
+                        rgba: r.atlas.pages.get(layer as usize)?,
+                    })
+                });
+            });
+            let file = dir.join(format!("{family}-{size}-{scale}.png"));
+            let pixels = canvas.rows(0, h);
+            image::save_buffer(&file, pixels, w, h, image::ExtendedColorType::Rgba8).unwrap();
+            println!("{} cell {}x{}", file.display(), r.cell_w, r.cell_h);
+        }
+    }
+
     /// Not a strict assert (CI timing is flaky) — prints the win.
     #[test]
     fn measure_cache_speedup_probe() {
@@ -20760,7 +21042,7 @@ mod startup_probe {
         fs.db_mut().load_font_data(AMIRI.to_vec());
         let t_amiri = t1.elapsed();
         let t2 = Instant::now();
-        let fam = pick_family(fs.db(), None, true);
+        let fam = pick_family(fs.db_mut(), None);
         let t_pick = t2.elapsed();
         let t3 = Instant::now();
         let mut b = Buffer::new(&mut fs, Metrics::new(15.0, 21.0));

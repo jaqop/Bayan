@@ -107,7 +107,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       ~/.bayan/config.json (font_family, font_size); Ctrl+wheel live font
       zoom with Ctrl+0 reset (debounced background renderer rebuilds)
 - [x] **M7** — splits: Ctrl+Shift+E side-by-side / Ctrl+Shift+O stacked
-      (up to 4 panes per tab, one axis), Alt+arrows cycle focus, click
+      (they nest in any mix, as many as fit), Alt+arrows cycle focus, click
       focuses, green border marks the focused pane, every pane has its own
       PTY size; Claude-row selections now copy LOGICAL-order Arabic; BEL
       from a background pane lights an amber attention dot on its tab
@@ -1640,6 +1640,34 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       command palette, and both can be rebound.
       **Not done.** The panel has no keyboard navigation and is not in the
       accessibility tree yet.
+- [x] **Seventeen free fonts inside Bayan, and a new default.** JetBrains Mono,
+      Fira Code, Cascadia Code and Mono, Hack, Source Code Pro, Maple Mono,
+      Iosevka Term, IBM Plex Mono, 0xProto, Geist Mono, Roboto Mono, Ubuntu
+      Mono, Inconsolata, Victor Mono, Monaspace Neon and DejaVu Sans Mono are
+      in the font list on every PC, with nothing to install.
+      **Who never chose a font or a size** now gets JetBrains Mono at 16, which
+      was Cascadia (or whatever was installed) at 18. A font or size already
+      chosen stays. JetBrains Mono is the most installed free programming font
+      in the two large counts we found: Homebrew's installs over a year and
+      Arch Linux's package statistics. For the size there is no large survey;
+      16 pixels is 12 points, a common terminal default.
+      **Only the font in use is loaded.** The others cost no startup time and
+      no memory, and never lend a letter to the chosen one. The program file
+      grows by 17 MB, the installer by roughly 4.
+      **Arabic** in a font that has none is drawn by Cascadia Mono, as before,
+      instead of being left to whichever font Windows offers. Arabic in italic
+      text no longer changes font: Cascadia's italics have no Arabic.
+      **Proven** by a test that shapes Latin and Arabic in all seventeen, in
+      regular, bold, italic and both: every letter from the right font, on the
+      grid, joined, with its marks. `picture_of_terminal_fonts` draws them for
+      the eye, at any scale.
+      **Two faults the Windows runs brought up.** An installed Cascadia Mono
+      from before it had Arabic won by its name; the bundled one replaces it. A
+      bold weight a font lacks, such as 600, sent bold text to another font; it
+      now uses the nearest weight the font has.
+      **Not included:** Meslo LG, whose files carry Apple's copyright and no
+      licence of their own; Consolas and other fonts that may not be passed on.
+      They are still used when installed.
 - [x] **M59** — Closing the window can leave its programs running. With a
       program running, closing asks: **Keep running** (Enter), **Stop**
       (Delete) or **Cancel** (Esc). Kept programs go on without a window, and
@@ -2556,7 +2584,7 @@ and every `EstablishPtyHandoff` returns `E_NOTIMPL`: no shell is started and
 no handle is kept. A working default terminal still needs the MSIX package,
 OpenConsole, and the proxy DLL.
 
-The default terminal font is 18; settings and tab controls use independent UI
+The default terminal font is JetBrains Mono at 16; settings and tab controls use independent UI
 metrics so a small terminal font does not shrink the controls. Ctrl+V pastes in
 shells and TUIs; Ctrl+C copies a selection or sends the interrupt when no text
 is selected. Explicit key bindings take precedence.
@@ -2606,3 +2634,5 @@ Requires Rust (MSVC toolchain on Windows). The Amiri font (SIL OFL, see
 `fonts/OFL.txt`) is bundled so connected Arabic works from a fresh clone,
 Kawkab Mono so a monospaced Arabic font is always on offer, and Symbols Nerd
 Font and the Noto flags so icons and country flags show without installing any.
+The terminal fonts in `fonts/terminal` are bundled too; their licences are in
+`fonts/LICENSES-terminal-fonts.txt`.
