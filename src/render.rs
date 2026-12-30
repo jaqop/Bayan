@@ -1550,6 +1550,24 @@ fn cluster_ends(chars: &[char]) -> Vec<usize> {
     ends
 }
 
+/// Where `title` stops being like the other titles that begin with `kept`, the
+/// part of it a narrow tab has room for: a place in its characters, on a
+/// cluster's edge. `None` when that part already tells it from the others.
+fn differs_after(title: &str, kept: Option<&str>, titles: &[&str]) -> Option<usize> {
+    let kept = kept.filter(|kept| !kept.is_empty())?;
+    let alike = (titles.iter())
+        .filter(|other| **other != title && other.starts_with(kept))
+        .map(|other| {
+            let same = title.chars().zip(other.chars());
+            same.take_while(|(a, b)| a == b).count()
+        })
+        .max()?;
+    let chars: Vec<char> = title.chars().collect();
+    // a title the other one goes on from has no end of its own to show
+    let ends = cluster_ends(&chars).into_iter();
+    (alike < chars.len()).then(|| ends.take_while(|&at| at <= alike).last().unwrap_or(0))
+}
+
 /// The proportional font of the interface: the one Windows itself uses. The
 /// terminal's monospaced font stays in the terminal. Where it is missing,
 /// cosmic-text falls back to a font that has the glyphs.
@@ -9229,7 +9247,7 @@ impl Renderer {
             let has_close = self.tab_has_close(tw) && (tab.active || hovered);
             let has_dot = tab.attention || tab.busy;
             let avail = self.title_room(tw, has_close, has_dot) as f32;
-            let title = self.fit_title(&tab.title, fg, avail);
+            let title = self.fit_tab_title(i, &titles, fg, avail);
             if hovered && title != tab.title {
                 tip = Some((face, tab.title.clone()));
             }
@@ -9622,6 +9640,37 @@ impl Renderer {
         if self.title_fit.len() >= 64 {
             self.title_fit.clear();
         }
+        self.title_fit.insert(key, fitted.clone());
+        fitted
+    }
+
+    /// A tab's title in `avail` pixels. A cut keeps its start, unless another
+    /// tab would then read the same: `project-folder-1` and `project-folder-2`
+    /// become `…folder-1` and `…folder-2`.
+    fn fit_tab_title(
+        &mut self,
+        tab: usize,
+        titles: &[&str],
+        fg: (u8, u8, u8),
+        avail: f32,
+    ) -> String {
+        let title = titles[tab];
+        let cut = self.fit_title(title, fg, avail);
+        let Some(differs) = differs_after(title, cut.strip_suffix('…'), titles) else {
+            return cut;
+        };
+        // no title holds a NUL, so this key is never a plain title's
+        let key = (format!("{title}\0{differs}"), avail.to_bits());
+        if let Some(hit) = self.title_fit.get(&key) {
+            return hit.clone();
+        }
+        let chars: Vec<char> = title.chars().collect();
+        let from = |start: usize| -> String { ['…'].iter().chain(&chars[start..]).collect() };
+        let starts = cluster_ends(&chars);
+        let fitted = (starts.iter().take_while(|&&at| at <= differs))
+            .map(|&at| from(at))
+            .find(|end| self.measure(&[Seg::plain(end.as_str(), fg)], true) <= avail)
+            .unwrap_or_else(|| self.fit_title_uncached(&from(differs), fg, avail));
         self.title_fit.insert(key, fitted.clone());
         fitted
     }
@@ -12983,6 +13032,50 @@ pub(crate) mod cache_tests {
             assert_eq!(r.fit_title(long, (255, 255, 255), 120.0), fitted);
             assert_eq!(r.cache_hot.len(), hot, "the (title, avail) cache hit");
         }
+    }
+
+    #[test]
+    fn tabs_with_the_same_start_show_where_they_differ() {
+        let mut r = test_renderer();
+        r.use_ui_metrics(true);
+        let fg = (255, 255, 255);
+        let titles = ["project-folder-1", "project-folder-2", "notes-of-the-week"];
+        let room = r.measure(&[Seg::plain("project…", fg)], true);
+        let shown: Vec<_> = (0..3)
+            .map(|i| r.fit_tab_title(i, &titles, fg, room))
+            .collect();
+        assert!(
+            shown[0].starts_with('…') && shown[0].ends_with("-1"),
+            "{shown:?}"
+        );
+        assert!(
+            shown[1].starts_with('…') && shown[1].ends_with("-2"),
+            "{shown:?}"
+        );
+        assert!(
+            shown[2].starts_with("no") && shown[2].ends_with('…'),
+            "{shown:?}"
+        );
+        for title in &shown {
+            assert!(r.measure(&[Seg::plain(title.as_str(), fg)], true) <= room);
+        }
+        // with room for all of it nothing is cut
+        assert_eq!(r.fit_tab_title(0, &titles, fg, 1000.0), titles[0]);
+
+        // the difference is far from the end: the text goes on from it
+        let far = ["shop-api-server-main", "shop-web-server-main"];
+        assert_eq!(differs_after(far[0], Some("shop-"), &far), Some(5));
+        // already told apart, the same name twice, and one inside the other
+        assert_eq!(differs_after(far[0], Some("shop-a"), &far), None);
+        assert_eq!(differs_after("same", Some("sa"), &["same", "same"]), None);
+        assert_eq!(differs_after("shop", Some("sh"), &["shop", "shop-2"]), None);
+        assert_eq!(
+            differs_after("shop-2", Some("sh"), &["shop", "shop-2"]),
+            Some(4)
+        );
+        // a mark is not parted from its letter
+        let marked = ["بب\u{64E}ج", "بب\u{64F}ج"];
+        assert_eq!(differs_after(marked[0], Some("ب"), &marked), Some(1));
     }
 
     #[test]

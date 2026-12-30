@@ -1,0 +1,25 @@
+[package]
+name = "bayan-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+alacritty_terminal = { path = "../vendor/alacritty_terminal" }
+
+[patch.crates-io]
+vte = { path = "../vendor/vte" }
+
+[[bin]]
+name = "engine"
+path = "fuzz_targets/engine.rs"
+test = false
+doc = false
+bench = false
+
+# Not part of Bayan's own build.
+[workspace]
