@@ -1905,6 +1905,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         search was cut, so the letter just typed was not seen.
       - A line of keys starts with a Latin name, so in Arabic it ran left to
         right and each key stood beside what another key does.
+      **Proven** by tests for the mark and the caret, and in real windows on
+      Windows in Arabic, English and Japanese, an administrator one among them.
 - [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
       had been used in Arabic. Each language was typed, deleted, copied and
       searched in a real window on Windows, by key codes under that language's
