@@ -1711,9 +1711,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       or asked about. `ReleasePseudoConsole` drops that count; on a Windows
       without it a thread closes the console when the program ends.
       **Reconnecting had never run, so its faults had not shown.** A drop is
-      now told from a logout by ssh's exit code (255), not by words anywhere
-      in the session, where a `curl` that said "Connection refused" an hour
-      before was enough. The new connection takes the old pane's place. Two
+      now told from a logout by ssh's exit code, not by words anywhere in the
+      session, where a `curl` that said "Connection refused" an hour before
+      was enough. The code is 255 for a connection that failed and -1 for one
+      that broke, which Windows keeps as 4294967295: the first fix knew only
+      255, and only killing a live connection showed it. The new connection takes the old pane's place. Two
       drops at once each get their card, when their pane is looked at. A
       refused key or a changed host key keeps its reason on screen and is not
       tried again on its own. A program that fails within three seconds also
@@ -1722,7 +1724,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       still up. Every folder below the first was listed and read from the
       login folder. A download replaced a file of the same name, and one that
       took over 30 seconds was cut off. Now it takes a free name, and is
-      `.part` until it is whole.
+      `.part` until it is whole. A name Windows does not allow (`a:b`, `"q"`,
+      `nul.txt`) is saved under the nearest one it does.
       **Telnet showed nothing at all** in a released build: a program without
       a console of its own gets none from ConPTY. It is a socket inside the
       window now, and it speaks ECHO, window size and terminal type, so a
@@ -1732,7 +1735,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       A command sent to several hosts keeps each result on screen.
       **Also:** `host:port` works wherever a host is typed, a port forward
       that ends says why, SFTP and port forwards are found by the palette's
-      search, and a picture keeps its shape instead of filling whole rows.
+      search, letters that no key carries (touch keyboard, dictation, input
+      methods) reach the palette and the settings search, and a picture keeps its shape instead of filling whole rows.
       **Worked as it was:** passwords, keys, new and changed host keys, vim
       and Arabic over SSH, forwards both ways, all three picture protocols in
       cmd and over SSH, typing to all panes, JSON and Lua plugins, and both

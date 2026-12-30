@@ -273,8 +273,8 @@ pipe, or file carries the request. The jump list's admin task is
 **A pane ends when its output pipe does.** That needs
 `ReleasePseudoConsole` right after the spawn (`vendor/portable-pty`), or the
 console keeps its own pipe open and `UserEvent::Exit` never comes. SSH tabs
-reconnect from that event: exit code 255 is a failed connection, anything else
-is a logout. Do not go back to searching the output for words.
+reconnect from that event: exit code 255 is a failed connection and -1 (all 32
+bits set) one that broke, anything else is a logout. Do not go back to searching the output for words.
 
 **The PowerShell profile loads from our script, not from PowerShell.** The
 command line keeps `-NoProfile`; `powershell_setup` takes the nonce out of the

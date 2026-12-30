@@ -102,19 +102,21 @@ pub fn build_sftp_args(token: &str, identity: Option<&Path>) -> Result<Vec<Strin
     Ok(args)
 }
 
-/// Quote one name for an sftp batch command: double quotes with backslash
-/// escapes. A name carrying control characters cannot be quoted safely
-/// and is refused, not stripped into a different name.
+/// Quote one name for an sftp batch command: double quotes, and a double
+/// quote inside them as `"'"'"`. Not as `\"`: Windows' sftp.exe takes that
+/// backslash for a path separator. A name carrying control characters cannot
+/// be quoted safely and is refused, not stripped into a different name.
 pub fn quote_path(name: &str) -> Option<String> {
     if name.is_empty() || name.chars().any(|c| c.is_control()) {
         return None;
     }
     let mut out = String::from("\"");
     for c in name.chars() {
-        if c == '"' || c == '\\' {
-            out.push('\\');
+        match c {
+            '"' => out.push_str(r#""'"'""#),
+            '\\' => out.push_str(r"\\"),
+            c => out.push(c),
         }
-        out.push(c);
     }
     out.push('"');
     Some(out)
@@ -329,7 +331,7 @@ mod tests {
     fn batch_quoting_escapes_and_refuses_control_characters() {
         assert_eq!(quote_path("plain.txt").unwrap(), "\"plain.txt\"");
         assert_eq!(quote_path("two words.txt").unwrap(), "\"two words.txt\"");
-        assert_eq!(quote_path("a\"b").unwrap(), "\"a\\\"b\"");
+        assert_eq!(quote_path("a\"b").unwrap(), r#""a"'"'"b""#);
         assert_eq!(quote_path("a\\b").unwrap(), "\"a\\\\b\"");
         assert!(quote_path("").is_none());
         assert!(quote_path("a\nb").is_none());

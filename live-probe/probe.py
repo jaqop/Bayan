@@ -60,6 +60,11 @@ def files_part():
         for h in ('lin', 'win'):
             b = 'pwd\nls -la\n'; open(r'C:\bt\b.txt', 'w').write(b)
             r = agent(op='run', argv=[x, '-b', r'C:\bt\b.txt', '--', h]); say(h, r['code'], r['out'][:2500], r['err'][:600])
+    def quotes_by_hand():
+        x = r'C:\Windows\System32\OpenSSH\sftp.exe'
+        for i, q in enumerate((r'"it\'s \"q\".txt"'.replace("\\'", "'"), """"it's "'"'"q"'"'".txt" """)):
+            open(r'C:\bt\b.txt', 'w').write(f'get {q} C:/bt/q{i}.txt\n')
+            r = agent(op='run', argv=[x, '-b', r'C:\bt\b.txt', '--', 'lin']); say(q, r['code'], r['out'][:600], r['err'][:600], os.path.exists(rf'C:\bt\q{i}.txt'))
     def browse():
         os.makedirs(HOME + r'\dl', exist_ok=True)
         a = App(argv=['-d', HOME + r'\dl'])
@@ -67,7 +72,7 @@ def files_part():
         def ls(): time.sleep(.2); say('downloaded', [(f, os.path.getsize(os.path.join(HOME, 'dl', f))) for f in os.listdir(HOME + r'\dl')])
         typ('plain'); chord('enter'); time.sleep(4); a.show('got plain'); ls()
         typ("it's"); chord('enter'); time.sleep(4); a.show('got quoted'); ls(); chord('esc')
-        typ('a[1]'); chord('enter'); time.sleep(4); a.show('got glob'); ls(); chord('esc')
+        typ('a[1]'); chord('enter'); time.sleep(4); a.show('got glob'); ls(); chord('esc'); a.menu('sftp'); typ('lin'); chord('enter'); time.sleep(4)
         typ('مجلد'); a.show('filter arabic'); chord('enter'); time.sleep(4); a.show('arabic dir')
         typ('تقرير'); chord('enter'); time.sleep(4); a.show('got arabic'); ls(); chord('esc'); time.sleep(.3)
         a.close()
@@ -86,7 +91,7 @@ def files_part():
         a.menu('sftp'); typ('lin'); chord('enter'); time.sleep(4); typ('big'); chord('enter')
         for i in range(8): time.sleep(5); say(i, a.snap()[-300:], [(f, os.path.getsize(os.path.join(HOME, 'dl', f))) for f in os.listdir(HOME + r'\dl')])
         a.close()
-    for f in (raw_sftp, browse, nested_and_upload, big): case(f)
+    for f in (raw_sftp, quotes_by_hand, browse, nested_and_upload, big): case(f)
 
 def remote_part():
     ssh_config(extra='Host *\n    StrictHostKeyChecking accept-new\n')
