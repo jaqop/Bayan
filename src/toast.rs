@@ -32,22 +32,94 @@ pub const WM_MOUSEMOVE: u32 = 0x0200;
 pub const WM_CONTEXTMENU: u32 = 0x007B;
 const TRAY_UID: u32 = 1;
 
-fn has_arabic(s: &str) -> bool {
-    s.chars().any(crate::render::is_rtl)
+/// Whether this Windows puts the words of an alert in order itself. Seen on
+/// 26200.10251 in December 2026, and not on the same PC in July. Both 26100
+/// and 26200 get the same updates; for any other version nothing was seen, so
+/// it gets [`word_by_word`], which reads right either way.
+#[cfg(any(windows, test))]
+fn orders_words(build: u32, update: u32) -> bool {
+    matches!(build, 26100 | 26200) && update >= 10251
 }
 
-/// The balloon/toast text renderer lays runs out in LOGICAL order,
-/// left-to-right — no BiDi run reordering, and it ignores RLM/RLO
-/// direction marks (verified empirically on Windows 11: word order came
-/// out reversed while letter shaping stayed correct, with or without a
-/// U+200F prefix). So for Arabic-bearing strings we hand it the VISUAL
-/// word order — reverse the token sequence — and it comes out readable.
-/// The same visual-order philosophy as Claude mode, aimed the other way.
-fn visual_order(s: &str) -> String {
-    if !has_arabic(s) {
+/// `s` with its words where the eye should find them, left to right, for a
+/// Windows that lays them down as they come. A left-to-right mark before each
+/// keeps one that does order them from moving any, and the other ignores it.
+/// A text of several lines would start at its last one, which is why a Windows
+/// that orders words gets the text as written.
+#[cfg(any(windows, test))]
+fn word_by_word(s: &str) -> String {
+    let rtl = |w: &&str| w.chars().any(crate::render::is_rtl);
+    let ltr = |w: &&str| !rtl(w) && w.chars().any(char::is_alphanumeric);
+    let words: Vec<&str> = s.split(' ').collect();
+    let Some(first) = words.iter().find(|w| rtl(w) || ltr(w)) else {
+        return s.to_string();
+    };
+    if !words.iter().any(&rtl) {
         return s.to_string();
     }
-    s.split(' ').rev().collect::<Vec<_>>().join(" ")
+    // words that keep their order among themselves: the ones of the other
+    // direction than the text's
+    let mut out: Vec<&str> = Vec::new();
+    if rtl(first) {
+        let runs = words.chunk_by(|a, b| ltr(a) && ltr(b));
+        runs.rev().for_each(|run| out.extend(run));
+    } else {
+        for run in words.chunk_by(|a, b| rtl(a) && rtl(b)) {
+            out.extend(run.iter().rev());
+        }
+    }
+    let out: Vec<String> = out.iter().map(|w| format!("\u{200E}{w}")).collect();
+    out.join(" ")
+}
+
+/// `text` as this Windows has to be given it.
+#[cfg(windows)]
+fn for_windows(text: &str) -> std::borrow::Cow<'_, str> {
+    static ORDERS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let orders = *ORDERS.get_or_init(|| {
+        windows_version().is_some_and(|(build, update)| orders_words(build, update))
+    });
+    if orders {
+        text.into()
+    } else {
+        word_by_word(text).into()
+    }
+}
+
+/// The build and its update, as `winver` shows them: 26200 and 10251.
+#[cfg(windows)]
+fn windows_version() -> Option<(u32, u32)> {
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
+    };
+    let read = |name: &str, kind: u32, data: &mut [u16]| {
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let key = wide("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion");
+        let name = wide(name);
+        let mut size = size_of_val(data) as u32;
+        // SAFETY: a predefined key, and two NUL-terminated names that outlive
+        // the call. `size` is the length of `data` in bytes, and no more than
+        // that is written.
+        let err = unsafe {
+            RegGetValueW(
+                HKEY_LOCAL_MACHINE,
+                key.as_ptr(),
+                name.as_ptr(),
+                kind,
+                std::ptr::null_mut(),
+                data.as_mut_ptr().cast(),
+                &raw mut size,
+            )
+        };
+        (err == 0).then_some(())
+    };
+    let mut build = [0u16; 16];
+    read("CurrentBuildNumber", RRF_RT_REG_SZ, &mut build)?;
+    let end = build.iter().position(|&c| c == 0)?;
+    let build = String::from_utf16(&build[..end]).ok()?.parse().ok()?;
+    let mut update = [0u16; 2];
+    read("UBR", RRF_RT_REG_DWORD, &mut update)?;
+    Some((build, u32::from(update[0]) | u32::from(update[1]) << 16))
 }
 
 /// The (title, body) for a toast a PROGRAM asked for (OSC 9 / 777 / 99).
@@ -57,14 +129,6 @@ fn visual_order(s: &str) -> String {
 /// already (`term::notify_text`); the tab label is sanitized here.
 pub fn pty_toast(tab_label: &str, prog_title: &str, prog_body: &str) -> (String, String) {
     let tab = crate::term::notify_text(tab_label.as_bytes(), 32);
-    // The title holds Arabic, so `show` hands the balloon its words in
-    // reverse (`visual_order`). A Latin tab name must survive that as ONE
-    // word, or "my api" would read "api my": join its words with NBSP.
-    let tab = if has_arabic(&tab) {
-        tab
-    } else {
-        tab.replace(' ', "\u{00A0}")
-    };
     let title = if tab.is_empty() {
         crate::lang::tr("بيان", "Bayan").to_string()
     } else {
@@ -155,6 +219,17 @@ pub fn set_tip(hwnd: HWND, tip: &str) {
     unsafe { Shell_NotifyIconW(NIM_MODIFY, &d) };
 }
 
+/// Windows takes an empty body as "remove the balloon" and shows nothing, so
+/// a title with no body goes in its place.
+#[cfg(any(windows, test))]
+fn with_body<'a>(title: &'a str, body: &'a str) -> (&'a str, &'a str) {
+    if body.trim().is_empty() {
+        ("", title)
+    } else {
+        (title, body)
+    }
+}
+
 /// Show a toast. NIIF_RESPECT_QUIET_TIME defers to focus assist — a
 /// notification that interrupts a presentation is worse than none. True
 /// when the shell accepted it (do-not-disturb can still hold the banner
@@ -164,8 +239,9 @@ pub fn show(hwnd: HWND, title: &str, body: &str) -> bool {
     let mut d = base(hwnd);
     d.uFlags = NIF_INFO;
     d.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
-    d.szInfoTitle = wstr(&visual_order(title));
-    d.szInfo = wstr(&visual_order(body));
+    let (title, body) = with_body(title, body);
+    d.szInfoTitle = wstr(&for_windows(title));
+    d.szInfo = wstr(&for_windows(body));
     // SAFETY: `d` comes from `base` with `cbSize` set, and its strings are
     // NUL-terminated by `wstr`.
     unsafe { Shell_NotifyIconW(NIM_MODIFY, &d) != 0 }
@@ -185,17 +261,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn balloon_text_gets_visual_word_order() {
-        // Arabic: token sequence reverses (the renderer lays them LTR)
-        assert_eq!(visual_order("اكتمل الأمر"), "الأمر اكتمل");
-        // mixed: the LTR token rides along, its inside untouched
-        assert_eq!(visual_order("إشعار تجريبي (M19)"), "(M19) تجريبي إشعار");
-        // pure LTR passes through — reversing "cargo build" would wrong it
-        assert_eq!(visual_order("cargo build"), "cargo build");
-        // Hebrew reads the same way
-        assert_eq!(visual_order("הפקודה הסתיימה"), "הסתיימה הפקודה");
-        // and the reversal is an involution on the Arabic strings we send
-        assert_eq!(visual_order(&visual_order("اكتمل الأمر")), "اكتمل الأمر");
+    fn words_are_put_in_order_where_windows_does_not() {
+        let plain = |s: &str| word_by_word(s).replace('\u{200E}', "");
+        assert_eq!(plain("اكتمل الأمر"), "الأمر اكتمل");
+        assert_eq!(plain("بيان · my api"), "my api · بيان");
+        assert_eq!(plain("واحد cargo build اثنان"), "اثنان cargo build واحد");
+        assert_eq!(plain("Bayan · عمل اليوم"), "Bayan · اليوم عمل");
+        assert_eq!(plain("הפקודה הסתיימה"), "הסתיימה הפקודה");
+        assert_eq!(word_by_word("cargo build"), "cargo build");
+        assert_eq!(word_by_word("ا ب"), "\u{200E}ب \u{200E}ا");
+        assert_eq!(word_by_word(""), "");
+    }
+
+    #[test]
+    fn only_a_windows_that_was_seen_gets_text_as_written() {
+        assert!(orders_words(26200, 10251) && orders_words(26100, 10300));
+        for (build, update) in [(26200, 9000), (22631, 20000), (19045, 6000)] {
+            assert!(!orders_words(build, update), "{build}.{update}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_windows_version_is_read() {
+        let (build, _) = windows_version().expect("every Windows has it");
+        assert!(build >= 10240, "{build}");
+    }
+
+    #[test]
+    fn a_toast_is_never_sent_without_a_body() {
+        assert_eq!(with_body("Bayan", ""), ("", "Bayan"));
+        assert_eq!(with_body("Bayan", "tab"), ("Bayan", "tab"));
     }
 
     #[test]
@@ -210,10 +306,7 @@ mod tests {
         assert_eq!(b, "تنبيه من البرنامج");
         // a hostile tab label is cleaned too
         let (t, _) = pty_toast("a\u{202E}b", "", "x");
-        assert_eq!(t, "بيان · a\u{00A0}b");
-        // a multi-word Latin tab name keeps its order through visual_order
-        let (t, _) = pty_toast("my api", "", "x");
-        assert_eq!(visual_order(&t), "my\u{00A0}api · بيان");
+        assert_eq!(t, "بيان · a b");
     }
 
     #[cfg(windows)]

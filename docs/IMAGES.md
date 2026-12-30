@@ -41,7 +41,15 @@ DCS and APC are. A 96×48 PNG (224 base64 bytes) printed with `cmd /c type`
 arrived intact through conhost on Windows 11 26200; larger payloads against
 conhost's OSC limits have not been checked (see wezterm#3624 and Rio#1764).
 
-**The image never moves the cursor.** The first build reserved the image's
+**A Sixel picture moves the cursor as the console host moves it.** The
+OpenConsole that comes with Bayan forwards Sixel and moves its own cursor to
+the row that holds the top of the last band, counting a cell as 10 by 20
+pixels. Bayan does the same count, so what is printed next stands on the same
+row in both, and draws the picture to the cells that count gives it, in its
+own shape. A picture that is dropped or switched off moves the cursor too.
+Not followed: `CSI ? 80 h`, under which the host stays put.
+
+**A Kitty or iTerm2 image never moves the cursor.** The first build reserved the image's
 rows the way the protocols ask (`ESC D` per row). Under ConPTY that was
 wrong, and live: conhost does not know the image, keeps its own cursor, and
 repaints from its own buffer with absolute positions (captured after a

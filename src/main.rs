@@ -4442,6 +4442,7 @@ impl App {
         let keymap = keybinds::effective_map(&config);
         // no thread and no file: `run` swaps in the real watcher, and a
         // test never watches `~/.bayan`
+        let triggers = trigger::TriggerSet::compile(&config.triggers);
         let config_watch = config_watch::ConfigWatcher::idle(config.clone());
         let config_build = config_watch::RendererSlot::new(config.clone());
         #[cfg(not(test))]
@@ -4601,7 +4602,7 @@ impl App {
             reader_mark_ready: false,
             reader_live: None,
             copy_count: 0,
-            triggers: trigger::TriggerSet::compile(&[]),
+            triggers,
             frecency,
             history: suggest::History::default(),
             git: git_refs::GitRefs::default(),
@@ -9248,17 +9249,16 @@ impl App {
                 tr("رفع ملف…", "Upload file…").to_string(),
             ));
         }
-        // isolated: after an Arabic name the size would join its extension
         for e in &b.entries {
             if e.dir {
                 rows.push((
                     PaletteRow::SftpDir(e.name.clone()),
-                    format!("📁 \u{2068}{}\u{2069}", e.name),
+                    format!("📁 {}", sftp::shown_name(&e.name)),
                 ));
             } else {
                 rows.push((
                     PaletteRow::SftpFile(e.name.clone()),
-                    format!("\u{2068}{}\u{2069} — {} B", e.name, e.size),
+                    format!("{} — {} B", sftp::shown_name(&e.name), e.size),
                 ));
             }
         }
@@ -16027,7 +16027,8 @@ impl App {
                 for action in self.triggers.fire_text(&new_text, now) {
                     match action {
                         trigger::TriggerAction::Toast => {
-                            self.toast_from_pty(tr("بيان — مُشغِّل", "Bayan — trigger"), "");
+                            let body = self.tabs[ti].label();
+                            self.toast_from_pty(tr("بيان — مُشغِّل", "Bayan — trigger"), &body);
                         }
                         trigger::TriggerAction::Bell => {
                             let _ = self.proxy.send_event(UserEvent::Bell(id));
@@ -18428,6 +18429,13 @@ mod tests {
         assert_eq!(decision.config.arabic_font.as_deref(), Some("Amiri"));
         assert_eq!(decision.config.font_size, Some(22.0));
         assert!(save_bytes(&decision.load_error, &decision.config).is_err());
+    }
+
+    #[test]
+    fn triggers_work_from_the_first_start() {
+        let cfg = serde_json::from_str(r#"{"triggers":[{"pattern":"FAIL"}]}"#).unwrap();
+        let app = App::new(test_proxy(), cfg, None, None);
+        assert!(!app.triggers.is_empty());
     }
 
     #[test]
