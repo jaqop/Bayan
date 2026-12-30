@@ -586,10 +586,18 @@ Commits are a sentence about what changed and why, often milestone-prefixed:
 statement of the fix: `Toast Arabic read backwards: feed the balloon renderer
 VISUAL word order`. No conventional-commits prefixes.
 
-Every milestone gets a README entry recording what was built *and what was
-proven* — the README is the project log, not a brochure. Keep failed
-approaches and upstream limits in it; M14 flagging cosmic-text 0.12's
-featureless shape plan is why M20 was a clean swap rather than a surprise.
+Every milestone gets an entry at the end of the list in `docs/HISTORY.md`,
+recording what was built *and what was proven*. That file is the project log.
+Keep failed approaches and upstream limits in it; M14 flagging cosmic-text
+0.12's featureless shape plan is why M20 was a clean swap rather than a
+surprise.
+
+`README.md` is the front page, for people deciding whether to use Bayan:
+pictures, a download, features in a line each. No milestones, measurements or
+reasons there. A new feature changes it only when a user would look for it.
+How a feature or a setting works goes in `docs/` (`GUIDE.md`, `SETTINGS.md`,
+`SSH.md`, `IMAGES.md`, `SCRIPTING.md`, `BIDI.md`, `BUILD.md`), and a new
+shortcut in `GUIDE.md`'s table too.
 
 Window input decisions are pure functions beside the code that acts on them:
 `chrome::left_press`, `input::press_route` and `motion_route`,

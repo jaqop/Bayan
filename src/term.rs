@@ -1941,7 +1941,9 @@ fn advance_for_sync<T: EventListener>(
         return;
     }
     let after = parser.sync_bytes_count();
-    if ends_update {
+    if ends_update || after < before {
+        // Fewer bytes held than before without an ESU: vte's buffer was full,
+        // so it applied the old frame, and this chunk began a new one.
         // ESU and a new BSU in this chunk. vte applied the old frame and
         // kept only the new buffer, which is the last `after` bytes of
         // this chunk — the bytes after the final BSU. `after == before`
@@ -7062,6 +7064,20 @@ mod tests {
             text.push('\n');
         }
         text
+    }
+
+    #[test]
+    fn an_update_too_long_to_hold_leaves_the_mirror() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        meta.running_cmd = "app".into();
+        process_chunk(&mut p, &mut t, &mut meta, &mut carry, b"\x1b[?2026h");
+        let part = vec![b'A'; 1 << 16];
+        let mut last = part.clone();
+        last.extend_from_slice(b"\x1b[?2026hBBBBBBBBBB");
+        for _ in 0..40 {
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, &last);
+            assert_eq!(meta.sync_mirror.len(), p.sync_bytes_count());
+        }
     }
 
     #[test]

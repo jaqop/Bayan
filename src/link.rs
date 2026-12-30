@@ -2270,6 +2270,10 @@ where
 {
     for dir in dirs {
         let dir = dir.as_ref();
+        // an empty PATH entry means the folder Bayan was started in
+        if !dir.is_absolute() {
+            continue;
+        }
         let exe = dir.join("Code.exe");
         if exe.is_file() {
             return Some(exe);

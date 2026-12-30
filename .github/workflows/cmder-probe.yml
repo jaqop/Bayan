@@ -41,3 +41,16 @@ jobs:
           $after = Held; 'after: ' + $after; 'alive: ' + !$p.HasExited
           Stop-Process $p.Id
           if (!$during -or $after) { exit 1 }
+      - name: Typed ahead in cmd, in a folder with a comma
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory 'C:\a,b' | Out-Null
+          $env:BAYAN_AWAKE = '1'; $env:BAYAN_LANG = 'en'; $env:BAYAN_OUTPUT_LINES = $null
+          $env:BAYAN_TYPE = "cd /d `"C:\a,b`"`rping -n 10 127.0.0.1`rping -n 25 127.0.0.1`r"
+          function Held { ((powercfg /requests) -join ' ') -match 'a command is running' }
+          $p = Start-Process target\release\bayan.exe -ArgumentList '--','cmd.exe' -PassThru
+          $seen = foreach ($i in 1..14) { Start-Sleep 4; $h = Held; "$($i * 4)s: $h; ping: $([bool](Get-Process ping -ErrorAction Ignore))" }
+          $seen
+          Stop-Process $p.Id
+          if ($seen[5] -notmatch 's: True' -or $seen[13] -match 's: True') { exit 1 }
