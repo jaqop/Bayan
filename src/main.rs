@@ -14,6 +14,7 @@ mod a11y;
 mod bidi;
 mod bidi_ctl;
 mod bidi_table;
+mod boxdraw;
 mod chrome;
 mod claude_box;
 mod claude_rows;

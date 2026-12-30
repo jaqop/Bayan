@@ -697,6 +697,8 @@ pub struct Atlas {
     /// bumps on the wholesale reset at MAX_PAGES — one healing redraw
     pub generation: u32,
     map: std::collections::HashMap<cosmic_text::CacheKey, Option<GlyphEntry>>,
+    /// Characters drawn to the cell (`boxdraw`), by cell size.
+    drawn: std::collections::HashMap<(char, u32, u32), GlyphEntry>,
     cur: u32, // page currently being filled
     shelf_x: u32,
     shelf_y: u32,
@@ -731,6 +733,7 @@ impl Atlas {
             dirty: vec![None],
             generation: 0,
             map: std::collections::HashMap::new(),
+            drawn: std::collections::HashMap::new(),
             cur: 0,
             shelf_x: 4,
             shelf_y: 0,
@@ -789,6 +792,7 @@ impl Atlas {
                 self.cur = self.pages.len() as u32 - 1;
             } else {
                 self.map.clear();
+                self.drawn.clear();
                 for p in &mut self.pages {
                     p.fill(0);
                 }
@@ -809,6 +813,37 @@ impl Atlas {
         self.shelf_h = self.shelf_h.max(h);
         self.mark_dirty(pos.0, pos.1, pos.2, w, h);
         Some(pos)
+    }
+
+    /// The slot of a character `boxdraw` makes for a `w` by `h` cell.
+    fn drawn(&mut self, c: char, w: u32, h: u32) -> Option<GlyphEntry> {
+        if let Some(e) = self.drawn.get(&(c, w, h)) {
+            return Some(*e);
+        }
+        let mask = crate::boxdraw::mask(c, w, h)?;
+        let (layer, ax, ay) = self.alloc(w, h)?;
+        let page = &mut self.pages[layer as usize];
+        for (row, line) in (ay..).zip(mask.chunks(w as usize)) {
+            let dst = ((row * ATLAS_SIZE + ax) * 4) as usize;
+            for (texel, &a) in page[dst..].as_chunks_mut::<4>().0.iter_mut().zip(line) {
+                texel.copy_from_slice(&[255, 255, 255, a]);
+            }
+        }
+        let s = ATLAS_SIZE as f32;
+        let entry = GlyphEntry {
+            layer,
+            u0: ax as f32 / s,
+            v0: ay as f32 / s,
+            u1: (ax + w) as f32 / s,
+            v1: (ay + h) as f32 / s,
+            w,
+            h,
+            left: 0,
+            top: 0,
+            is_color: false,
+        };
+        self.drawn.insert((c, w, h), entry);
+        Some(entry)
     }
 
     /// Get-or-rasterize a glyph (None = zero-size, e.g. spaces).
@@ -3312,6 +3347,8 @@ pub struct Renderer {
     group_chip: Option<(String, bool)>,
     pub cell_w: f32,
     pub cell_h: f32,
+    /// Pixels from the row being painted to the next.
+    row_px: u32,
     /// tab under the pointer, so a truncated title can show the rest
     pub hover_tab: Option<usize>,
     /// Phase 3: the one hover tooltip (target + hover clock). The app
@@ -3613,6 +3650,7 @@ impl Renderer {
             ui_text: false,
             cell_w,
             cell_h: metrics.line_height,
+            row_px: metrics.line_height.round() as u32,
             hover_tab: None,
             tip: None,
             tab_count: 0,
@@ -5444,7 +5482,28 @@ impl Renderer {
                 // to ligate (ligatures off), and exotic glyphs (icons, box
                 // drawing, CJK) get pinned to their box, compressed if wider
                 note_deco(ci);
-                if ci.c != ' ' {
+                if crate::boxdraw::covers(ci.c) && ci.zw.is_none() {
+                    // to the same pixels as the cell's background
+                    let left = x0 + (ci.col as f32 * self.cell_w).round() as i32;
+                    let right = x0 + ((ci.col + ci.w) as f32 * self.cell_w).round() as i32;
+                    let (w, h) = ((right - left).max(0) as u32, self.row_px);
+                    if let Some(e) = self.atlas.drawn(ci.c, w, h) {
+                        push_quad(
+                            out,
+                            clip,
+                            left as f32,
+                            y as f32,
+                            w as f32,
+                            h as f32,
+                            e.layer,
+                            e.u0,
+                            e.v0,
+                            e.u1,
+                            e.v1,
+                            c4(ci.fg, 255),
+                        );
+                    }
+                } else if ci.c != ' ' {
                     let mut s = String::new();
                     ci.push_text(&mut s);
                     // A lone Arabic letter is an RTL paragraph. Shaped with
@@ -5831,6 +5890,10 @@ impl Renderer {
         } else {
             vis as usize
         };
+        // Rows are not all the same height when the line height is a fraction.
+        // What is drawn to the cell has to reach the next one exactly.
+        let edge = |row: i32| (row as f32 * self.cell_h).round() as i32;
+        self.row_px = (edge(vis + 1) - edge(vis)).max(1) as u32;
         self.mapping_context = Some((view.rect, key));
         let hover_key = if vis < 0 {
             crate::scroll::PEEK_ROW
