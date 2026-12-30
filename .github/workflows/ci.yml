@@ -203,16 +203,42 @@ jobs:
         run: |
           $g = (Resolve-Path tools/perf-gate/target/debug/perf-gate.exe).Path
           $b = (Resolve-Path target/release/bayan.exe).Path
-          New-Item -ItemType Directory shots -Force | Out-Null
-          "`"$g`" gui-smoke --binary `"$b`" --scenario command-suggestion --keep `"$pwd\shots`" > `"$pwd\shots\log.txt`" 2>&1" | Set-Content shot.cmd
           icacls $pwd /grant 'Users:(OI)(CI)F' /q | Out-Null
-          runas /trustlevel:0x20000 "$pwd\shot.cmd"
-          Start-Sleep 45
-          Get-Content shots/log.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)
-        with:
-          name: suggestion-shot
-          path: shots
+          @'
+          Add-Type -TypeDefinition 'using System;using System.Runtime.InteropServices;public class T{[DllImport("advapi32")]public static extern bool GetTokenInformation(IntPtr t,int c,out int v,int l,out int r);}'
+          $v = 0; $r = 0
+          $t = [Security.Principal.WindowsIdentity]::GetCurrent().Token
+          $ok = [T]::GetTokenInformation($t, 20, [ref]$v, 4, [ref]$r)
+          "query=$ok elevated=$v"
+          whoami /groups | Select-String 'Mandatory|Administrators'
+          '@ | Set-Content token.ps1
+          function Show($dir) {
+            Write-Host "=== $dir"
+            Get-Content "$dir/log.txt" -ErrorAction Continue
+            Add-Type -AssemblyName System.Drawing
+            foreach ($f in Get-ChildItem $dir -Recurse -Filter *.bmp) {
+              $png = "$($f.FullName).png"
+              $img = [Drawing.Image]::FromFile($f.FullName); $img.Save($png, [Drawing.Imaging.ImageFormat]::Png); $img.Dispose()
+              Write-Host "PNG-BEGIN $dir"
+              [Convert]::ToBase64String([IO.File]::ReadAllBytes($png), 'InsertLineBreaks')
+              Write-Host "PNG-END"
+            }
+          }
+          foreach ($way in 'trust', 'user') {
+            $dir = "$pwd\shots-$way"
+            New-Item -ItemType Directory $dir -Force | Out-Null
+            "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$pwd\token.ps1`" > `"$dir\log.txt`" 2>&1`r`n`"$g`" gui-smoke --binary `"$b`" --scenario command-suggestion --keep `"$dir`" >> `"$dir\log.txt`" 2>&1" | Set-Content "shot-$way.cmd"
+            if ($way -eq 'trust') {
+              runas /trustlevel:0x20000 "$pwd\shot-$way.cmd"
+            } else {
+              $pw = ConvertTo-SecureString ("aA1!" + [guid]::NewGuid()) -AsPlainText -Force
+              New-LocalUser shot -Password $pw | Out-Null
+              Add-LocalGroupMember Users shot
+              Start-Process cmd.exe -ArgumentList '/c', "$pwd\shot-$way.cmd" -Credential ([pscredential]::new('shot', $pw)) -WorkingDirectory $pwd
+            }
+            Start-Sleep 60
+            Show $dir
+          }
       - name: Upload captures on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)
