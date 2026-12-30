@@ -351,6 +351,8 @@ All tabs	It-tabs kollha
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Merħba f'Bayan. Klikk tal-lemin għall-menu · Ctrl+Shift+P għall-kmandi kollha · ⚙ għas-settings
 Waiting for you	Qed jistenniek
 Turn command suggestions on or off	Ixgħel jew itfi s-suġġerimenti tal-kmandi
+Turn Tab completion of commands in cmd on or off	Ixgħel jew itfi t-tlestija tal-kmandi b'Tab f'cmd
+Show or hide the Git branch in cmd	Uri jew aħbi l-fergħa Git f'cmd
 Add to dictionary	Żid mad-dizzjunarju
 Turn English spell check on or off	Ixgħel jew itfi l-iċċekkjar tal-ortografija Ingliża
 Faster typing, more memory	Ittajpjar aktar mgħaġġel, aktar memorja

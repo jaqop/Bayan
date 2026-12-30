@@ -281,6 +281,18 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.command_suggestions,
             &mut overrode,
         ),
+        tab_completion: merge_field(
+            &base.tab_completion,
+            &live.tab_completion,
+            &file.tab_completion,
+            &mut overrode,
+        ),
+        git_branch: merge_field(
+            &base.git_branch,
+            &live.git_branch,
+            &file.git_branch,
+            &mut overrode,
+        ),
         aliases: merge_field(&base.aliases, &live.aliases, &file.aliases, &mut overrode),
         osc_notify: merge_field(
             &base.osc_notify,

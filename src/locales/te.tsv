@@ -351,6 +351,8 @@ All tabs	అన్ని ట్యాబ్‌లు
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan కు స్వాగతం. మెనూ కోసం కుడి క్లిక్ · అన్ని కమాండ్‌ల కోసం Ctrl+Shift+P · సెట్టింగ్‌ల కోసం ⚙
 Waiting for you	మీ కోసం వేచి ఉంది
 Turn command suggestions on or off	ఆదేశ సూచనలను ఆన్ లేదా ఆఫ్ చేయండి
+Turn Tab completion of commands in cmd on or off	cmd లో Tab తో ఆదేశాల పూర్తిని ఆన్ లేదా ఆఫ్ చేయండి
+Show or hide the Git branch in cmd	cmd లో Git శాఖను చూపండి లేదా దాచండి
 Add to dictionary	నిఘంటువుకు జోడించు
 Turn English spell check on or off	ఇంగ్లీష్ అక్షరక్రమ తనిఖీని ఆన్ లేదా ఆఫ్ చేయండి
 Faster typing, more memory	వేగవంతమైన టైపింగ్, ఎక్కువ మెమరీ

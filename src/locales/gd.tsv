@@ -351,6 +351,8 @@ All tabs	Na tabaichean uile
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Fàilte gu Bayan. Briogadh deas airson a' chlàir-thaice · Ctrl+Shift+P airson nan òrduighean uile · ⚙ airson nan roghainnean
 Waiting for you	A' feitheamh riut
 Turn command suggestions on or off	Cuir molaidhean àithne air no dheth
+Turn Tab completion of commands in cmd on or off	Cuir coileanadh àitheantan le Tab ann an cmd air no dheth
+Show or hide the Git branch in cmd	Seall no falaich am meur Git ann an cmd
 Add to dictionary	Cuir ris an fhaclair
 Turn English spell check on or off	Cuir dearbhadh-litreachaidh na Beurla air no dheth
 Faster typing, more memory	Taidhpeadh nas luaithe, barrachd cuimhne

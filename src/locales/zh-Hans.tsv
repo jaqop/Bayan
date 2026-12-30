@@ -351,6 +351,8 @@ All tabs	所有标签页
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	欢迎使用 Bayan。右键打开菜单 · Ctrl+Shift+P 查看所有命令 · ⚙ 打开设置
 Waiting for you	正在等你
 Turn command suggestions on or off	开启或关闭命令建议
+Turn Tab completion of commands in cmd on or off	开启或关闭 cmd 中的 Tab 命令补全
+Show or hide the Git branch in cmd	显示或隐藏 cmd 中的 Git 分支
 Add to dictionary	添加到词典
 Turn English spell check on or off	开启或关闭英语拼写检查
 Faster typing, more memory	更快的输入显示，占用更多内存

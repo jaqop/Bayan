@@ -351,6 +351,8 @@ All tabs	ሁሉም ትሮች
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ወደ Bayan እንኳን ደህና መጣህ። ለምናሌ ቀኝ ጠቅ · ለሁሉም ትዕዛዞች Ctrl+Shift+P · ለቅንብሮች ⚙
 Waiting for you	እርስዎን በመጠበቅ ላይ
 Turn command suggestions on or off	የትዕዛዝ ጥቆማዎችን አብራ ወይም አጥፋ
+Turn Tab completion of commands in cmd on or off	በcmd ውስጥ በTab ትዕዛዞችን ማሟላትን አብራ ወይም አጥፋ
+Show or hide the Git branch in cmd	በcmd ውስጥ የGit ቅርንጫፍን አሳይ ወይም ደብቅ
 Add to dictionary	ወደ መዝገበ ቃላት አክል
 Turn English spell check on or off	የእንግሊዝኛ ፊደል አራሚን አብራ ወይም አጥፋ
 Faster typing, more memory	ፈጣን ትየባ፣ ተጨማሪ ማህደረ ትውስታ

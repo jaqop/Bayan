@@ -351,6 +351,8 @@ All tabs	Duk shafuka
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Barka da zuwa Bayan. Danna dama don menu · Ctrl+Shift+P don duk umarni · ⚙ don saituna
 Waiting for you	Yana jiran ka
 Turn command suggestions on or off	Kunna ko kashe shawarwarin umarni
+Turn Tab completion of commands in cmd on or off	Kunna ko kashe cika umarni da Tab a cmd
+Show or hide the Git branch in cmd	Nuna ko ɓoye reshen Git a cmd
 Add to dictionary	Ƙara cikin ƙamus
 Turn English spell check on or off	Kunna ko kashe binciken rubutun Turanci
 Faster typing, more memory	Rubutu mafi sauri, ƙarin ƙwaƙwalwa

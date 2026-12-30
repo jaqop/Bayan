@@ -351,6 +351,8 @@ All tabs	Kaikki välilehdet
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Tervetuloa Bayaniin. Valikko oikealla painikkeella · Ctrl+Shift+P kaikki komennot · ⚙ asetukset
 Waiting for you	Odottaa sinua
 Turn command suggestions on or off	Ota komentoehdotukset käyttöön tai poista ne käytöstä
+Turn Tab completion of commands in cmd on or off	Ota komentojen Tab-täydennys käyttöön tai pois käytöstä cmd:ssä
+Show or hide the Git branch in cmd	Näytä tai piilota Git-haara cmd:ssä
 Add to dictionary	Lisää sanastoon
 Turn English spell check on or off	Ota englannin oikeinkirjoituksen tarkistus käyttöön tai poista se käytöstä
 Faster typing, more memory	Nopeampi kirjoitus, enemmän muistia
