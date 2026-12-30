@@ -1,0 +1,31 @@
+# Throwaway: looks at Bayan on this machine. Not for main.
+name: ui probe
+on:
+  push:
+    branches: [claude/project-thread-9jx4ii]
+    paths: ['ui-probe/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with: {toolchain: stable}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with: {key: release-probes}
+      - run: git worktree add ../old 39099b2
+      - run: python ui-probe/mark.py . && python ui-probe/mark.py ../old
+        shell: bash
+      - run: cargo build --locked --release --features dev-hooks
+      - shell: pwsh
+        run: ./scripts/install-conpty.ps1 -OutputDirectory target/release
+      - shell: bash
+        run: |
+          mkdir -p /c/bt/new /c/bt/old
+          cp target/release/{bayan.exe,conpty.dll,OpenConsole.exe} /c/bt/new/
+          CARGO_TARGET_DIR=$PWD/target cargo build --locked --release --features dev-hooks --manifest-path ../old/Cargo.toml
+          cp target/release/{bayan.exe,conpty.dll,OpenConsole.exe} /c/bt/old/
+      - run: python -X utf8 ui-probe/stages.py
