@@ -2123,8 +2123,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       folder had not been listed, and a download a file that took its name
       while it ran. And 255 programs that opened the control pipe and said
       nothing ended it until Bayan was started again: one now has 5 seconds.
-      **Limits.** An ssh client older than 8.5 does not mark a server's own
-      questions, so there a jump host can word one like ssh's.
+      **A second review, before any release,** made three things stricter. The
+      card listens only after a pause counted from when it is drawn, not from
+      when the question arrived. An ssh client older than 8.5 does not mark a
+      server's own words, so there every question counts as the server's and no
+      answer is kept. And a forward that is stopped is gone before its question
+      is closed, so no empty password is sent.
+      **Limits.** With such an old client every SFTP step asks again.
 
 - [x] **Coloured blanks after Arabic text had cracks in them.** On a shaped
       row the cells past the text got a rounded place and a rounded width, so

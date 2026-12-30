@@ -15,7 +15,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::{Key, KeyCode, KeyLocation, NamedKey, PhysicalKey};
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
-use crate::input::{card_click_counts, zoomed};
+use crate::input::zoomed;
 use crate::{askpass, copymode, keep, key_letter, keybinds, keyboard_zoom, link, App, UserEvent};
 
 /// Which open overlay a key press belongs to.
@@ -600,7 +600,7 @@ impl App {
         if !self.ask_visible() {
             return self.asks.swallow(Instant::now());
         }
-        let shown = card_click_counts(self.card_shown, Instant::now());
+        let shown = self.card_read(Instant::now());
         if let Some(card) = self.asks.card_mut() {
             if card.hears(Instant::now()) && shown {
                 if let askpass::Kind::Secret { .. } = card.kind {
@@ -638,7 +638,7 @@ impl App {
             Key::Named(NamedKey::Space) => self.ask_type(" "),
             Key::Named(key @ (NamedKey::Enter | NamedKey::Escape | NamedKey::Backspace)) => {
                 let now = Instant::now();
-                let shown = card_click_counts(self.card_shown, now);
+                let shown = self.card_read(now);
                 let Some(card) = self.asks.card_mut() else {
                     return;
                 };
