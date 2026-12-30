@@ -45,6 +45,7 @@ Type to all panes	Psát do všech panelů
 Zoom pane	Zvětšit panel
 Equalize pane sizes	Srovnat velikost panelů
 Copy last output	Kopírovat poslední výstup
+Search the last output	Hledat v posledním výstupu
 Pause output	Pozastavit výstup
 Open Quickly	Rychle otevřít
 Search all tabs	Hledat ve všech kartách
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Zeptá se před vložením více z
 The keyboard goes to the pane under the pointer	Klávesnice přejde do panelu pod ukazatelem
 What happens to the programs running in it	Co se stane s programy, které v něm běží
 Lines of old output that each tab keeps	Řádky starého výstupu, které si každá karta ponechá
+oh-my-posh was not found	oh-my-posh nebyl nalezen

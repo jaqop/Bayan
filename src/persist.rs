@@ -56,7 +56,21 @@ pub fn backup_once(path: &Path) -> io::Result<()> {
     write(&bak, &std::fs::read(path)?)
 }
 
+/// Where a write to `path` goes. A link, as people keep their settings in a
+/// dotfiles folder with, stays and the file behind it is replaced. Never for
+/// an administrator: any program of the user can plant a link.
+fn behind_link(path: &Path) -> std::path::PathBuf {
+    let linked = std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink());
+    if linked && !crate::elevate::process_is_elevated() {
+        if let Ok(target) = std::fs::canonicalize(path) {
+            return target;
+        }
+    }
+    path.to_path_buf()
+}
+
 fn replace_with(path: &Path, fill: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
+    let path = &behind_link(path);
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())

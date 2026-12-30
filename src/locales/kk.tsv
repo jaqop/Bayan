@@ -45,6 +45,7 @@ Type to all panes	Барлық тақтаға жазу
 Zoom pane	Тақтаны үлкейту
 Equalize pane sizes	Тақталарды теңестіру
 Copy last output	Соңғы шығысты көшіру
+Search the last output	Соңғы шығыстан іздеу
 Pause output	Шығысты кідірту
 Open Quickly	Жылдам ашу
 Search all tabs	Барлық қойындыдан іздеу
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Бұдан көп таңба қо�
 The keyboard goes to the pane under the pointer	Пернетақта меңзер астындағы тақтаға ауысады
 What happens to the programs running in it	Ішінде жұмыс істеп тұрған бағдарламалар не болады
 Lines of old output that each tab keeps	Әр қойынды сақтайтын ескі шығыс жолдары
+oh-my-posh was not found	oh-my-posh табылмады

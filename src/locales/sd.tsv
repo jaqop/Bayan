@@ -45,6 +45,7 @@ Type to all panes	سڀني پينن ۾ لکو
 Zoom pane	پين وڏو ڪريو
 Equalize pane sizes	پين برابر ڪريو
 Copy last output	آخري آئوٽ پُٽ ڪاپي ڪريو
+Search the last output	آخري آئوٽ پُٽ ۾ ڳوليو
 Pause output	آئوٽ پُٽ روڪيو
 Open Quickly	تڪڙو کوليو
 Search all tabs	سڀني ٽئبن ۾ ڳوليو
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	هن کان وڌيڪ اکر پيس
 The keyboard goes to the pane under the pointer	ڪي بورڊ پوائنٽر هيٺان واري پين ڏانهن وڃي ٿو
 What happens to the programs running in it	ان ۾ هلندڙ پروگرامن جو ڇا ٿيندو
 Lines of old output that each tab keeps	پراڻي آئوٽ پٽ جون سٽون جيڪي هر ٽيب رکي ٿي
+oh-my-posh was not found	oh-my-posh نه مليو

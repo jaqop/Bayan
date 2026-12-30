@@ -45,6 +45,7 @@ Type to all panes	Kirjoita kaikkiin ruutuihin
 Zoom pane	Suurenna ruutu
 Equalize pane sizes	Tasaa ruutujen koot
 Copy last output	Kopioi viimeisin tuloste
+Search the last output	Etsi viimeisimmästä tulosteesta
 Pause output	Keskeytä tuloste
 Open Quickly	Pika-avaus
 Search all tabs	Etsi kaikista välilehdistä
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Kysyy ennen kuin liittää tätä 
 The keyboard goes to the pane under the pointer	Näppäimistö siirtyy osoittimen alla olevaan ruutuun
 What happens to the programs running in it	Mitä siinä käynnissä oleville ohjelmille tapahtuu
 Lines of old output that each tab keeps	Vanhan tulosteen rivit, jotka kukin välilehti säilyttää
+oh-my-posh was not found	Ohjelmaa oh-my-posh ei löytynyt

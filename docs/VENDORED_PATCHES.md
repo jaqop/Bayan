@@ -35,6 +35,9 @@ of a scrollback is blank cells. What differs from upstream:
   and looks at each line once; `Grid::unpacked_history` says how many are left.
   `GridCell` requires `Clone`.
 - `grid/resize.rs`: a resize marks the whole history to be looked at again.
+- `Grid::resized_cursor_line`: the row the cursor's text is in after a resize
+  that held the cursor at the top of the screen. `src/row_places.rs` counts
+  from it.
 - `grid/resize.rs`: the screen reflows the way the console host reflows its own
   copy of it, from the top. Rows a narrower screen adds use up the blank ones
   under the text before the top goes into the history; a wider or higher screen
@@ -47,7 +50,9 @@ of a scrollback is blank cells. What differs from upstream:
   visible line stays in place; upstream keeps the last one.
 - `term/mod.rs`: deleting characters takes the wrap mark off the row instead of
   carrying it along with the text.
-- `grid/mod.rs`: `Grid::history_limit`.
+- `grid/mod.rs`: `Grid::history_limit`, and `Grid::lines_scrolled`, which counts
+  the lines that ever went into the history, also while it is full or the view
+  is scrolled back. Bayan numbers rows by it.
 - `term/cluster.rs`, `term/mod.rs`: `input` puts a character that continues a
   grapheme cluster (joined emoji, skin tones, the second half of a flag) into
   the cell before the cursor, and U+FE0F widens that cell to two. The bundled
@@ -84,8 +89,9 @@ of a scrollback is blank cells. What differs from upstream:
   Neovim asks the first to know whether 24-bit colour works when `COLORTERM`
   did not come along, as over ssh. Tests for these are in `src/vt_rules.rs`.
 - `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
-  its row at once. Wide and combining characters, insert mode, a line drawing
-  charset and a row that holds wide cells still go through `input`.
+  its row at once, and `input_wide_run` a run of Chinese characters or Korean
+  syllables. Other wide and combining characters, insert mode, a line drawing
+  charset and cells that already hold wide ones still go through `input`.
 
 `packing_the_history_never_changes_the_grid` feeds two terminals the same random
 output and resizes, packs one of them at random moments, and compares every
@@ -93,6 +99,9 @@ cell. When refreshing the crate, also run upstream's recordings against it: copy
 `alacritty_terminal/tests` beside `src` in a scratch folder and add
 `"columns": <len of inner>` to the rows of each `grid.json`, which is how the 45
 of them were run for this change.
+
+- `term/mod.rs`: a window title is kept up to 4 KiB and the title stack up to
+  256 deep. Upstream keeps 4096 copies of a title of any length.
 
 # Local cosmic-text changes
 
@@ -129,11 +138,16 @@ differs from upstream:
   from the next one. Upstream drops a whole character that follows it when
   another begins before the fourth byte.
 
+- `lib.rs`: an OSC is kept up to 8 MiB, the rest is dropped, and its buffer is
+  given back when it ends. Upstream's `std` build has no limit.
+
 # Local portable-pty changes
 
 The vendored `portable-pty` stays at upstream 0.9.0. Preserve these changes when
 refreshing it; do not overwrite the tree with a clean upstream archive.
 
+- `cmdbuilder.rs`: for `cmd.exe`, an argument with quotes goes out as it is
+  inside one outer pair. cmd does not know `\"`.
 - `conpty_resolve.rs`: System32-only kernel32 fallback; no PATH/CWD DLL lookup.
 - `conpty_bundle.rs`: Bayan-owned module. Reads the compile-time
   `resources/conpty.json` manifest. Both Microsoft package files require
@@ -157,6 +171,8 @@ refreshing it; do not overwrite the tree with a clean upstream archive.
   program in the console. Without the export a thread waits for the program
   and closes the console. Upstream leaves that to the caller, and Bayan's
   reader was never told that a shell had ended.
+- `psuedocon.rs`: a program that cannot start fails with Windows' own words
+  alone. The command and folder in debug form go to the log only.
 - The Windows dependency section adds `sha2` and `serde_json`, already
   present in Bayan's locked dependency graph. No crate version was upgraded.
 

@@ -45,6 +45,7 @@ Type to all panes	બધી પેનમાં લખો
 Zoom pane	પેન મોટી કરો
 Equalize pane sizes	પેન સરખી કરો
 Copy last output	છેલ્લું આઉટપુટ કૉપિ કરો
+Search the last output	છેલ્લા આઉટપુટમાં શોધો
 Pause output	આઉટપુટ થોભાવો
 Open Quickly	ઝડપથી ખોલો
 Search all tabs	બધી ટૅબમાં શોધો
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	આનાથી વધુ અક�
 The keyboard goes to the pane under the pointer	કીબોર્ડ પોઇન્ટર નીચેના પેન પર જાય છે
 What happens to the programs running in it	તેમાં ચાલતા પ્રોગ્રામનું શું થાય છે
 Lines of old output that each tab keeps	દરેક ટેબ રાખે છે તે જૂના આઉટપુટની લીટીઓ
+oh-my-posh was not found	oh-my-posh મળ્યું નહીં

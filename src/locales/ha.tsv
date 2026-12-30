@@ -45,6 +45,7 @@ Type to all panes	Rubuta a duk sassa
 Zoom pane	Faɗaɗa sashe
 Equalize pane sizes	Daidaita sassa
 Copy last output	Kwafi fitarwa ta ƙarshe
+Search the last output	Nema a fitarwa ta ƙarshe
 Pause output	Dakatar da fitarwa
 Open Quickly	Buɗewa da sauri
 Search all tabs	Nema a duk shafuka
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Yana tambaya kafin manna haruffa f
 The keyboard goes to the pane under the pointer	Madannai yana komawa sashen da ke ƙarƙashin alamar linzami
 What happens to the programs running in it	Abin da zai faru da shirye-shiryen da ke aiki a ciki
 Lines of old output that each tab keeps	Layukan tsohon sakamako da kowane shafi ke adanawa
+oh-my-posh was not found	Ba a sami oh-my-posh ba

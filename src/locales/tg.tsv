@@ -45,6 +45,7 @@ Type to all panes	Навиштан дар ҳамаи панелҳо
 Zoom pane	Калон кардани панел
 Equalize pane sizes	Баробар кардани панелҳо
 Copy last output	Нусхаи баромади охирин
+Search the last output	Ҷустуҷӯ дар баромади охирин
 Pause output	Таваққуфи баромад
 Open Quickly	Кушодани зуд
 Search all tabs	Ҷустуҷӯ дар ҳамаи варақаҳо
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Пеш аз гузоштани а�
 The keyboard goes to the pane under the pointer	Клавиатура ба панели зери нишондиҳанда мегузарад
 What happens to the programs running in it	Бо барномаҳое, ки дар он кор мекунанд, чӣ мешавад
 Lines of old output that each tab keeps	Сатрҳои баромади кӯҳна, ки ҳар варақа нигоҳ медорад
+oh-my-posh was not found	oh-my-posh ёфт нашуд

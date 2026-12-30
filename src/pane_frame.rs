@@ -87,8 +87,8 @@ pub struct PaneFrame {
     pub marks: Vec<(usize, Option<i32>)>,
     /// The command to keep in sight over a scrolled-back view.
     pub sticky: Option<crate::term::Sticky>,
-    /// Last mark with an exit code, in global space — the screen reader's
-    /// finish announcement, which must survive eviction.
+    /// The number of the last command that ended, and its exit code: the
+    /// screen reader's finish announcement, which must survive eviction.
     pub last_finished: Option<(u64, Option<i32>)>,
     pub running_cmd: String,
     /// The running program is Claude (`SessionMeta::claude_running`).

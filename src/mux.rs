@@ -37,7 +37,10 @@ const ROTATE_SLACK: usize = 256 * 1024;
 /// Bounded queue to the disk-history writer. Full → drop (best-effort longer
 /// history; the RAM tail still guarantees `TAIL_MAX`). Never blocks the pipe.
 const HISTORY_QUEUE: usize = 256;
-const MAX_FRAME: usize = 1024 * 1024;
+/// Room for the longest frame, a saved session's whole output.
+const MAX_FRAME: usize = 2 * DISK_HISTORY_MAX;
+/// What one input frame carries, so a long paste is many of them.
+const INPUT_FRAME: usize = 64 * 1024;
 const MAX_SESSIONS: usize = 32;
 /// Frames the server holds for one window before it gives up on it. PTY
 /// output arrives in chunks of at most 8 KiB, so this is about 8 MiB.
@@ -222,8 +225,23 @@ pub fn forget_from(dir: &std::path::Path, id: u64) {
     let _ = std::fs::remove_file(dir.join(format!("{id}.log")));
 }
 
-pub fn forget_saved(id: u64) {
-    forget_from(&saved_dir(), id);
+/// Delete the output of sessions that can never be offered again: a log with no
+/// snapshot beside it, left by a server that ended with the session on screen.
+/// A new session could also take the number and go on writing into it.
+pub fn forget_orphans(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for path in entries.flatten().map(|entry| entry.path()) {
+        let id = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .and_then(|s| s.parse::<u64>().ok());
+        let log = path.extension().is_some_and(|e| e == "log");
+        if let Some(id) = id.filter(|id| log && !dir.join(format!("{id}.json")).exists()) {
+            forget_from(dir, id);
+        }
+    }
 }
 
 /// The last `max` bytes of a session's disk history ring, if any. The start
@@ -268,11 +286,17 @@ fn append_history(dir: &std::path::Path, id: u64, bytes: &[u8], max: usize, slac
 /// The disk-history writer: drains the bounded queue, appending each chunk to
 /// its session ring. A full queue drops chunks (best-effort), so the pipe is
 /// never backpressured by disk I/O.
-fn history_writer(rx: mpsc::Receiver<(u64, Vec<u8>)>) {
+///
+/// `None` in place of a chunk ends the session's history: the files go. It
+/// comes through the same queue, so no chunk still waiting brings them back.
+fn history_writer(rx: mpsc::Receiver<(u64, Option<Vec<u8>>)>) {
     let dir = saved_dir();
     let _ = std::fs::create_dir_all(&dir);
     while let Ok((id, bytes)) = rx.recv() {
-        append_history(&dir, id, &bytes, DISK_HISTORY_MAX, ROTATE_SLACK);
+        match bytes {
+            Some(bytes) => append_history(&dir, id, &bytes, DISK_HISTORY_MAX, ROTATE_SLACK),
+            None => forget_from(&dir, id),
+        }
     }
 }
 
@@ -421,10 +445,17 @@ impl MuxHub {
             .collect();
         // Disk-only sessions survive a server restart; offer them too. Their
         // ids are reserved, so a live slot never shares one.
-        for (&id, snap) in &self.saved {
+        // The newest come first: one answer lists only so many.
+        for (&id, snap) in self.saved.iter().rev() {
             if !self.slots.contains_key(&id) {
                 out.push(snap.clone());
             }
+        }
+        out.truncate(MAX_SESSIONS);
+        // The list shows names. What a session printed goes with its reattach,
+        // and all of them together do not fit in one frame.
+        for snap in &mut out {
+            snap.screen = Vec::new();
         }
         out
     }
@@ -572,7 +603,7 @@ fn client_gone(hub: &mut MuxHub, client: u64) -> Outcome {
     let effects = hub
         .drop_client(client)
         .into_iter()
-        .map(|id| Effect::Stop { id })
+        .flat_map(|id| [Effect::Stop { id }, Effect::Forget { id }])
         .collect();
     // Detached sessions keep the process up. None at all and it leaves,
     // including a client that connected and started nothing.
@@ -1351,6 +1382,8 @@ enum Cmd {
         cols: u16,
         rows: u16,
     },
+    /// The pipe broke: nothing more can be sent.
+    Closed,
 }
 
 struct ChanRead {
@@ -1387,6 +1420,7 @@ struct MuxWrite {
 
 impl Write for MuxWrite {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let buf = &buf[..buf.len().min(INPUT_FRAME)];
         self.tx
             .send(Cmd::Input {
                 id: self.id,
@@ -1529,6 +1563,9 @@ pub(crate) mod os {
 
     const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
+    /// What [`history_writer`] takes.
+    type History = (u64, Option<Vec<u8>>);
+
     pub fn run() -> Result<(), String> {
         let (tx, rx) = mpsc::channel::<Ev>();
         let mut hub = MuxHub::new();
@@ -1537,8 +1574,8 @@ pub(crate) mod os {
         hub.load_saved();
         // Bounded longer disk history, written off the pipe path. A full queue
         // drops chunks (best-effort) so disk I/O never backpressures the PTY.
-        let (hist_tx, hist_rx) = mpsc::sync_channel::<(u64, Vec<u8>)>(HISTORY_QUEUE);
-        let _ = std::thread::Builder::new()
+        let (hist_tx, hist_rx) = mpsc::sync_channel::<History>(HISTORY_QUEUE);
+        let history = std::thread::Builder::new()
             .name("bayan-mux-history".into())
             .spawn(move || history_writer(hist_rx));
         let mut gate = Gate { ever_had: false };
@@ -1559,6 +1596,10 @@ pub(crate) mod os {
                     match Link::open(client, pipe, &tx) {
                         Ok(link) => {
                             clients.insert(client, link);
+                            if first_instance {
+                                // the only server, and no session yet
+                                forget_orphans(&saved_dir());
+                            }
                             // The name is claimed. Later instances must not use
                             // FILE_FLAG_FIRST_PIPE_INSTANCE.
                             first_instance = false;
@@ -1573,7 +1614,7 @@ pub(crate) mod os {
                 }
                 Ev::Frame { client, msg } => {
                     let mut outcome = reduce(&mut hub, &mut gate, client, msg);
-                    if let Err(message) = apply(&mut lives, &tx, &mut outcome.effects) {
+                    if let Err(message) = apply(&mut lives, &tx, &hist_tx, &mut outcome.effects) {
                         if let Some(Message::Spawned { token, id }) = outcome
                             .replies
                             .iter()
@@ -1597,7 +1638,10 @@ pub(crate) mod os {
                 }
                 Ev::Output(id, bytes) => {
                     // Best-effort longer disk history; never blocks the pipe.
-                    let _ = hist_tx.try_send((id, bytes.clone()));
+                    // A session that was just ended still has some on the way.
+                    if hub.slots.contains_key(&id) {
+                        let _ = hist_tx.try_send((id, Some(bytes.clone())));
+                    }
                     if let Some(client) = hub.note_output(id, &bytes) {
                         send(
                             &mut clients,
@@ -1612,6 +1656,7 @@ pub(crate) mod os {
                     let dest = hub.attached_client(id);
                     if hub.child_gone(id) {
                         lives.remove(&id);
+                        let _ = hist_tx.send((id, None));
                         if let Some(client) = dest {
                             send(&mut clients, &mut hub, client, Message::Exit { id, code });
                         }
@@ -1624,7 +1669,7 @@ pub(crate) mod os {
                     clients.remove(&client);
                     let outcome = client_gone(&mut hub, client);
                     let mut effects = outcome.effects;
-                    let _ = apply(&mut lives, &tx, &mut effects);
+                    let _ = apply(&mut lives, &tx, &hist_tx, &mut effects);
                     if outcome.exit_now {
                         break;
                     }
@@ -1643,6 +1688,11 @@ pub(crate) mod os {
                     begin_accept(&tx, first_instance, &mut accepting);
                 }
             }
+        }
+        // what still waits, deletions above all, is done before the process ends
+        drop(hist_tx);
+        if let Ok(history) = history {
+            let _ = history.join();
         }
         Ok(())
     }
@@ -1751,6 +1801,7 @@ pub(crate) mod os {
     fn apply(
         lives: &mut HashMap<u64, Live>,
         tx: &mpsc::Sender<Ev>,
+        history: &mpsc::SyncSender<History>,
         effects: &mut Vec<Effect>,
     ) -> Result<(), String> {
         for effect in effects.drain(..) {
@@ -1800,7 +1851,9 @@ pub(crate) mod os {
                     }
                 }
                 Effect::Persist { snap } => save_saved(&snap),
-                Effect::Forget { id } => forget_saved(id),
+                Effect::Forget { id } => {
+                    let _ = history.send((id, None));
+                }
             }
         }
         Ok(())
@@ -1901,6 +1954,7 @@ pub(crate) mod os {
             let alive_read = Arc::clone(&alive);
             let routes_read = Arc::clone(&routes);
             let pending_read = Arc::clone(&pending);
+            let closed = cmd_tx.clone();
             std::thread::Builder::new()
                 .name("bayan-mux-client-read".into())
                 .spawn(move || loop {
@@ -1913,6 +1967,11 @@ pub(crate) mod os {
                             let _ = control_tx.send(Message::Error {
                                 message: "mux pipe closed".into(),
                             });
+                            // Each pane's reader ends, so the pane says that
+                            // its session is gone instead of standing still.
+                            lock_map(&pending_read).clear();
+                            lock_map(&routes_read).clear();
+                            let _ = closed.send(Cmd::Closed);
                             break;
                         }
                     }
@@ -1985,6 +2044,8 @@ pub(crate) mod os {
         let mut token = 1u64;
         while let Ok(cmd) = cmd_rx.recv() {
             match cmd {
+                // from here on a write fails, instead of vanishing
+                Cmd::Closed => break,
                 Cmd::Spawn { spec, done } => {
                     token = token.wrapping_add(1);
                     let (out_tx, out_rx) = mpsc::channel();
@@ -2311,7 +2372,7 @@ pub(crate) mod os {
         })
     }
 
-    pub(super) fn current_user_sid() -> Result<Vec<u8>, String> {
+    pub(crate) fn current_user_sid() -> Result<Vec<u8>, String> {
         use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::Security::{
             GetLengthSid, GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER,
@@ -2565,7 +2626,7 @@ pub(crate) mod os {
     /// The pipe's owner and the server process token must both be `client_sid`.
     /// Anything else — another account's pipe, or a process we cannot query —
     /// is refused, so keystrokes are not sent to an impersonator.
-    pub(super) fn verify_server(pipe: &PipeEnd, client_sid: &[u8]) -> Result<(), String> {
+    pub(crate) fn verify_server(pipe: &impl AsRawHandle, client_sid: &[u8]) -> Result<(), String> {
         let owner = pipe_owner_sid(pipe)?;
         if !owner_is_client(&owner, client_sid) {
             return Err("pipe owner is not this user".into());
@@ -2577,7 +2638,7 @@ pub(crate) mod os {
         Ok(())
     }
 
-    fn pipe_owner_sid(pipe: &PipeEnd) -> Result<Vec<u8>, String> {
+    fn pipe_owner_sid(pipe: &impl AsRawHandle) -> Result<Vec<u8>, String> {
         use windows_sys::Win32::Foundation::LocalFree;
         use windows_sys::Win32::Security::Authorization::{GetSecurityInfo, SE_KERNEL_OBJECT};
         const OWNER_SECURITY_INFORMATION: u32 = 0x0000_0001;
@@ -2611,7 +2672,7 @@ pub(crate) mod os {
         }
     }
 
-    fn server_process_user(pipe: &PipeEnd) -> Result<Vec<u8>, String> {
+    fn server_process_user(pipe: &impl AsRawHandle) -> Result<Vec<u8>, String> {
         use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY};
         use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
@@ -2976,7 +3037,7 @@ mod tests {
         assert_eq!(sessions.len(), 1);
         assert_eq!(sessions[0].id, id);
         assert_eq!(sessions[0].title, "example.com");
-        assert_eq!(sessions[0].screen, b"banner\r\n");
+        assert!(sessions[0].screen.is_empty(), "the list is only names");
         let replies = srv.transact(Message::Reattach { id });
         let Message::Reattached { snap } = &replies[0] else {
             panic!("reattach {replies:?}");
@@ -3115,6 +3176,53 @@ mod tests {
     }
 
     #[test]
+    fn a_list_and_a_long_history_fit_in_their_frames() {
+        let mut hub = MuxHub::new();
+        for id in 1..=40 {
+            hub.saved
+                .insert(id, saved_snap(id, &vec![b'x'; DISK_HISTORY_MAX]));
+        }
+        let sessions = hub.list_detached();
+        assert_eq!(sessions.len(), MAX_SESSIONS);
+        assert_eq!(sessions[0].id, 40, "the newest are listed");
+        let snap = hub.reattach(40, 1).unwrap();
+        assert_eq!(snap.screen.len(), DISK_HISTORY_MAX);
+        for msg in [Message::Sessions { sessions }, Message::Reattached { snap }] {
+            let mut wire = Vec::new();
+            encode_frame(&msg, &mut wire);
+            assert_eq!(read_frame(&mut wire.as_slice()).unwrap(), msg);
+        }
+    }
+
+    #[test]
+    fn a_long_paste_is_sent_in_parts() {
+        let (tx, rx) = mpsc::channel();
+        let mut write = MuxWrite { id: 1, tx };
+        write.write_all(&vec![b'p'; 3 * INPUT_FRAME + 5]).unwrap();
+        let sizes: Vec<usize> = rx
+            .try_iter()
+            .map(|cmd| match cmd {
+                Cmd::Input { bytes, .. } => bytes.len(),
+                _ => panic!("only input"),
+            })
+            .collect();
+        assert_eq!(sizes, [INPUT_FRAME, INPUT_FRAME, INPUT_FRAME, 5]);
+    }
+
+    #[test]
+    fn output_without_a_snapshot_is_deleted() {
+        let dir = std::env::temp_dir().join(format!("bayan-mux-orphan-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        save_to(&dir, &saved_snap(1, b"one")).unwrap();
+        for id in [1, 2] {
+            append_history(&dir, id, b"out", DISK_HISTORY_MAX, ROTATE_SLACK);
+        }
+        forget_orphans(&dir);
+        assert!(dir.join("1.log").exists() && !dir.join("2.log").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn kill_saved_emits_forget_and_removes_it() {
         let dir = std::env::temp_dir().join(format!("bayan-mux-kill-{}", std::process::id()));
         save_to(&dir, &saved_snap(3, b"x")).expect("save");
@@ -3208,8 +3316,9 @@ mod tests {
         hub.load_saved_from(&dir);
         let listed = hub.list_detached();
         assert_eq!(listed.len(), 1);
-        assert_eq!(listed[0].screen, b"a longer bounded history\r\n");
         assert!(listed[0].dead);
+        let snap = hub.reattach(3, 1).unwrap();
+        assert_eq!(snap.screen, b"a longer bounded history\r\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -235,7 +235,8 @@ impl PsuedoCon {
                 err
             );
             log::error!("{}", msg);
-            bail!("{}", msg);
+            // The caller shows this next to the command it asked for.
+            bail!("{}", err);
         }
 
         // Make sure we close out the thread handle so we don't leak it;

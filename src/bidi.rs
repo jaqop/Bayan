@@ -43,6 +43,30 @@ pub(crate) fn is_combining(c: char) -> bool {
         | 0x0711 | 0x0730..=0x074A | 0x07A6..=0x07B0 | 0x07EB..=0x07F3)
 }
 
+/// A character that belongs to the one before it: a mark, a joiner
+/// (`می‌خواهم` has one that is seen only as a gap), what picks an emoji's look
+/// or skin.
+fn is_glue(c: char) -> bool {
+    is_combining(c)
+        || matches!(c as u32,
+            0x200C..=0x200D | 0x20E3 | 0xFE00..=0xFE0F | 0x1F3FB..=0x1F3FF | 0xE0020..=0xE007F)
+}
+
+/// Where the characters that readers see begin. Claude moves each as one: a
+/// letter with its marks, a flag of two letters, a family of four people.
+pub(crate) fn unit_starts(chars: &[char]) -> Vec<bool> {
+    let mut starts: Vec<bool> = chars.iter().map(|&c| !is_glue(c)).collect();
+    let mut flag = false;
+    for i in 1..chars.len() {
+        let letter = |c: char| matches!(c, '\u{1F1E6}'..='\u{1F1FF}');
+        // the second letter of a flag, and what a joiner ties to an emoji
+        flag = !flag && letter(chars[i - 1]) && letter(chars[i]);
+        let tied = chars[i - 1] == '\u{200D}' && !chars[i].is_alphanumeric();
+        starts[i] &= !flag && !tied;
+    }
+    starts
+}
+
 /// Reverse character order keeping each base char glued to its combining
 /// marks — a plain reverse would put marks before their base.
 /// `origin[i]` is the caller's index of `chars[i]`; it travels with the
@@ -50,8 +74,8 @@ pub(crate) fn is_combining(c: char) -> bool {
 /// Claude actually stored.
 fn rev_indexed(chars: &[char], origin: &[usize]) -> (Vec<char>, Vec<usize>) {
     let mut units: Vec<Vec<usize>> = Vec::new();
-    for (i, ch) in chars.iter().enumerate() {
-        if is_combining(*ch) {
+    for (i, starts) in unit_starts(chars).into_iter().enumerate() {
+        if !starts {
             if let Some(last) = units.last_mut() {
                 last.push(i);
                 continue;
@@ -230,6 +254,14 @@ fn is_ltr_letter(c: char) -> bool {
     c.is_alphabetic() && !crate::render::is_rtl(c) && !is_combining(c)
 }
 
+/// The direction UAX#9 gives a line of the interface: its first letter's.
+pub(crate) fn starts_rtl(text: &str) -> Option<bool> {
+    (text.chars()).find_map(|c| match is_rtl_script(c) {
+        true => Some(true),
+        false => is_ltr_letter(c).then_some(false),
+    })
+}
+
 fn is_digit(c: char) -> bool {
     matches!(c, '0'..='9' | '٠'..='٩' | '۰'..='۹')
 }
@@ -283,7 +315,7 @@ fn latin_island_end(rev: &[char], from: usize, bracketed: bool) -> Option<usize>
             '(' | '[' | '{' if depth == 0 => break,
             '(' | '[' | '{' => depth -= 1,
             _ if depth == 0
-                && (is_ltr_letter(c) || ((is_digit(c) || is_combining(c)) && end == Some(i))) =>
+                && (is_ltr_letter(c) || ((is_digit(c) || is_glue(c)) && end == Some(i))) =>
             {
                 end = Some(i + 1);
             }
@@ -371,7 +403,7 @@ fn rtl_run_end(chars: &[char], from: usize, bracketed: bool) -> Option<usize> {
     // where the run ended before each bracket still open
     let mut open: Vec<Option<usize>> = Vec::new();
     for (i, &c) in chars.iter().enumerate().skip(from) {
-        if is_rtl_letter(c) || (is_combining(c) && end == Some(i)) {
+        if is_rtl_letter(c) || (is_glue(c) && end == Some(i)) {
             end = Some(i + 1);
         } else if moved(c) {
             open.push(end);
@@ -515,38 +547,40 @@ pub fn restore_block(text: &str) -> String {
         .join("\n")
 }
 
+/// The program a word of a command names: no folder, no quotes, no `.exe`.
+pub fn program(tok: &str) -> String {
+    let base = tok
+        .trim_matches(|c| c == '"' || c == '\'')
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("")
+        .to_lowercase();
+    for ext in [".exe", ".cmd", ".bat", ".ps1"] {
+        if let Some(s) = base.strip_suffix(ext) {
+            return s.to_string();
+        }
+    }
+    base
+}
+
 /// Is the command that entered the alternate screen Claude itself? Other
 /// full-screen tools (vim, less, htop) emit LOGICAL Arabic and must NOT be
 /// reversed. Matches the INVOKED PROGRAM (basename, extension stripped),
 /// allowing runners: `claude`, `npx claude`, `C:\...\claude.exe` match;
 /// `vim claude.py` and `git log claude` do not.
 pub fn cmd_is_claude(cmd: &str) -> bool {
-    fn prog(tok: &str) -> String {
-        let base = tok
-            .trim_matches(|c| c == '"' || c == '\'')
-            .rsplit(['/', '\\'])
-            .next()
-            .unwrap_or("")
-            .to_lowercase();
-        for ext in [".exe", ".cmd", ".bat", ".ps1"] {
-            if let Some(s) = base.strip_suffix(ext) {
-                return s.to_string();
-            }
-        }
-        base
-    }
     let mut toks = cmd.split_whitespace();
     let Some(first) = toks.next() else {
         return false;
     };
-    let first = prog(first);
+    let first = program(first);
     if first == "claude" {
         return true;
     }
     const RUNNERS: &[&str] = &[
         "&", "npx", "npm", "pnpm", "bun", "node", "py", "python", "python3", "uv", "uvx",
     ];
-    RUNNERS.contains(&first.as_str()) && toks.any(|t| prog(t) == "claude")
+    RUNNERS.contains(&first.as_str()) && toks.any(|t| program(t) == "claude")
 }
 
 #[cfg(test)]
@@ -857,6 +891,24 @@ mod tests {
         let logical = "\u{645}\u{639}\u{627}\u{64b}";
         let visual = rev_clusters(logical);
         assert_eq!(restore_bidi_line(&visual).as_deref(), Some(logical));
+    }
+
+    /// Claude moves whole characters, however many code points they have.
+    #[test]
+    fn emoji_flags_and_joiners_stay_whole() {
+        use unicode_segmentation::UnicodeSegmentation;
+        for logical in [
+            "مرحبا 👨\u{200D}👩\u{200D}👧 بكم",
+            "علم 🇸🇦 وعلم 🇪🇬🇯🇴 هنا",
+            "شكرا 👍🏽 لك ❤\u{FE0F} نعم",
+            "من می\u{200C}خواهم بروم",
+            "می\u{200C}خواهم",
+        ] {
+            let visual: String = logical.graphemes(true).rev().collect();
+            assert_eq!(restore_bidi_line(&visual).as_deref(), Some(logical));
+            let row = format!("ok: {visual} end");
+            assert_eq!(restore_bidi_line(&row), Some(format!("ok: {logical} end")));
+        }
     }
 
     #[test]

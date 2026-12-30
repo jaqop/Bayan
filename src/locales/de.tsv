@@ -45,6 +45,7 @@ Type to all panes	In alle Bereiche schreiben
 Zoom pane	Bereich vergrößern
 Equalize pane sizes	Bereiche angleichen
 Copy last output	Letzte Ausgabe kopieren
+Search the last output	Letzte Ausgabe durchsuchen
 Pause output	Ausgabe anhalten
 Open Quickly	Schnell öffnen
 Search all tabs	Alle Tabs durchsuchen
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Fragt nach, bevor mehr Zeichen als
 The keyboard goes to the pane under the pointer	Die Tastatur gehört dem Bereich unter dem Mauszeiger
 What happens to the programs running in it	Was mit den Programmen geschieht, die darin laufen
 Lines of old output that each tab keeps	Zeilen alter Ausgabe, die jeder Tab behält
+oh-my-posh was not found	oh-my-posh wurde nicht gefunden

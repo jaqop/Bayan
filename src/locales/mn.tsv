@@ -45,6 +45,7 @@ Type to all panes	Бүх самбарт бичих
 Zoom pane	Самбар томруулах
 Equalize pane sizes	Самбаруудыг тэнцүүлэх
 Copy last output	Сүүлийн гаралтыг хуулах
+Search the last output	Сүүлийн гаралтаас хайх
 Pause output	Гаралтыг түр зогсоох
 Open Quickly	Шуурхай нээх
 Search all tabs	Бүх табаас хайх
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Үүнээс олон тэмдэг
 The keyboard goes to the pane under the pointer	Гар нь заагчийн доорх самбар руу шилжинэ
 What happens to the programs running in it	Дотор нь ажиллаж буй програмууд яах вэ
 Lines of old output that each tab keeps	Таб бүрийн хадгалдаг хуучин гаралтын мөр
+oh-my-posh was not found	oh-my-posh олдсонгүй

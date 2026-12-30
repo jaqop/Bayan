@@ -279,3 +279,43 @@ fn a_word_takes_the_cells_the_console_host_gives_it() {
         assert_eq!(cursor(&format!("\x1b[1;1H{word}")).1 - 1, cells, "{word}");
     }
 }
+
+#[test]
+fn a_title_and_its_stack_are_short() {
+    #[derive(Clone, Default)]
+    struct Titles(Arc<Mutex<Vec<String>>>);
+    impl EventListener for Titles {
+        fn send_event(&self, event: Event) {
+            if let Event::Title(title) = event {
+                self.0.lock_or_recover().push(title);
+            }
+        }
+    }
+    let titles = Titles::default();
+    let size = TermSize { cols: 20, rows: 12 };
+    let mut t = Term::new(Config::default(), &size, titles.clone());
+    let mut parser: Processor = Processor::new();
+    // letters of two bytes after one of one: the limit falls inside a letter
+    let long = format!(
+        "\x1b]2;a{}\x07\x1b[22t\x1b]2;b\x07\x1b[23t",
+        "ع".repeat(9000)
+    );
+    parser.advance(&mut t, long.as_bytes());
+    let seen = titles.0.lock_or_recover().clone();
+    assert_eq!(seen.len(), 3);
+    assert_eq!(seen[0].len(), 4095);
+    assert_eq!(seen[2], seen[0], "the stack gives back what was set");
+}
+
+#[test]
+fn an_osc_without_an_end_is_not_kept_whole() {
+    let (mut t, _) = run("");
+    let mut parser: Processor = Processor::new();
+    parser.advance(&mut t, b"\x1b]2;");
+    let part = vec![b'x'; 1 << 20];
+    for _ in 0..12 {
+        parser.advance(&mut t, &part);
+    }
+    parser.advance(&mut t, b"\x07\x1b[1;1Hok");
+    assert!(row(&t, 1).starts_with("ok"), "the pane goes on after it");
+}

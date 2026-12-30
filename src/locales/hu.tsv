@@ -45,6 +45,7 @@ Type to all panes	Írás minden panelbe
 Zoom pane	Panel nagyítása
 Equalize pane sizes	Panelek egyenlő mérete
 Copy last output	Utolsó kimenet másolása
+Search the last output	Keresés az utolsó kimenetben
 Pause output	Kimenet szüneteltetése
 Open Quickly	Gyors megnyitás
 Search all tabs	Keresés minden lapon
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Rákérdez, mielőtt ennél több 
 The keyboard goes to the pane under the pointer	A billentyűzet a mutató alatti panelhez kerül
 What happens to the programs running in it	Mi történik a benne futó programokkal
 Lines of old output that each tab keeps	A régi kimenet sorai, amelyeket minden lap megőriz
+oh-my-posh was not found	Az oh-my-posh nem található

@@ -156,6 +156,15 @@ pub fn build_sftp_args(
     Ok(args)
 }
 
+/// A name as the list shows it, kept apart from the size after it: an Arabic
+/// name would otherwise pull the size into itself. Characters that steer
+/// direction are the server's to choose, so they are shown as a mark instead.
+pub fn shown_name(name: &str) -> String {
+    let steers = |c: char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let name = name.replace(steers, "\u{fffd}");
+    format!("\u{2068}{name}\u{2069}")
+}
+
 /// Quote one name for an sftp batch command: double quotes, and a double
 /// quote inside them as `"'"'"`. Not as `\"`: Windows' sftp.exe takes that
 /// backslash for a path separator. A name carrying control characters cannot
@@ -276,11 +285,14 @@ fn quote_local(path: &Path) -> Option<String> {
     quote_path(&path.to_str()?.replace('\\', "/"))
 }
 
-/// Why a batch failed: the first line sftp wrote to stderr, else the first
-/// of its output that is not an echoed command.
+/// Why a batch failed: the last line of stderr, else the first of its output
+/// that is not an echoed command. The server's greeting and ssh's warnings
+/// come before the verdict, and sftp's own `Connection closed` after it.
 pub fn reason<'a>(stderr: &'a str, stdout: &'a str) -> Option<&'a str> {
     let said = |l: &&str| !l.trim().is_empty() && !l.starts_with("Warning: Permanently added");
+    let closed = |l: &str| l.trim_end().trim_end_matches('.') == "Connection closed";
     ssh::changed_key(stderr)
+        .or_else(|| stderr.lines().rfind(|l| said(l) && !closed(l)))
         .or_else(|| stderr.lines().find(said))
         .or_else(|| stdout.lines().find(|l| said(l) && !l.starts_with("sftp>")))
 }
@@ -321,10 +333,42 @@ pub fn is_taken(names: &[String], name: &str) -> bool {
     names.iter().any(|n| n.to_lowercase() == name)
 }
 
-/// Parse `ls -la` batch output. Eight whitespace fields (perms, links,
-/// owner, group, size, and the three date fields) precede the name; the
-/// name is the rest of the line, spaces included. `sftp>` command echoes
-/// are skipped.
+/// The size and the name in a line of `ls -la`.
+///
+/// The server writes the line. Most put eight fields before the name: perms,
+/// links, owner, group, size and a date of three. Some leave the links out,
+/// and a Windows group has spaces (`Domain Users`), so the date is looked for
+/// and not counted to. A line without one is read by the count.
+fn size_and_name(line: &str) -> Option<(&str, &str)> {
+    let mut fields = Vec::new();
+    let mut rest = line.trim_start();
+    while fields.len() < 14 && !rest.is_empty() {
+        let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+        let (field, after) = rest.split_at(end);
+        rest = after.trim_start();
+        fields.push((field, rest));
+    }
+    let is_date = |i: usize| {
+        let [(size, _), (month, _), (day, _), (time, _)] = fields[i..i + 4] else {
+            return false;
+        };
+        size.parse::<u64>().is_ok()
+            && MONTHS.contains(&month)
+            && day.parse::<u8>().is_ok_and(|d| (1..=31).contains(&d))
+            && (time.contains(':') || time.parse::<u16>().is_ok())
+    };
+    let size = (1..fields.len().saturating_sub(3)).find(|&i| is_date(i));
+    let size = size.unwrap_or(4);
+    let name = fields.get(size + 3)?.1.trim_end();
+    (!name.is_empty()).then_some((fields[size].0, name))
+}
+
+const MONTHS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/// Parse `ls -la` batch output. The name is the rest of the line after the
+/// date, spaces included. `sftp>` command echoes are skipped.
 pub fn parse_listing(text: &str) -> Listing {
     let mut out = Listing::default();
     for line in text.lines() {
@@ -332,31 +376,14 @@ pub fn parse_listing(text: &str) -> Listing {
         if line.is_empty() || line.starts_with("sftp>") {
             continue;
         }
-        let toks: Vec<&str> = line.split_whitespace().take(8).collect();
-        if toks.len() < 8 {
-            continue;
-        }
-        let perms = toks[0];
+        let perms = line.split_whitespace().next().unwrap_or_default();
         let kind = perms.chars().next().unwrap_or(' ');
         if perms.chars().count() < 10 || !kind.is_ascii_alphabetic() && kind != '-' {
             continue;
         }
-        // the name starts after the eighth field
-        let mut rest = line;
-        for _ in 0..8 {
-            rest = rest.trim_start();
-            match rest.find(char::is_whitespace) {
-                Some(i) => rest = &rest[i..],
-                None => {
-                    rest = "";
-                    break;
-                }
-            }
-        }
-        let name = rest.trim();
-        if name.is_empty() {
+        let Some((size, name)) = size_and_name(line) else {
             continue;
-        }
+        };
         // a link's line goes on with where it points
         let own = match kind {
             'l' => name.split(" -> ").next().unwrap_or(name),
@@ -369,7 +396,7 @@ pub fn parse_listing(text: &str) -> Listing {
         out.entries.push(Entry {
             name: name.to_string(),
             dir: kind == 'd',
-            size: toks[4].parse().unwrap_or(0),
+            size: size.parse().unwrap_or(0),
         });
     }
     out
@@ -378,6 +405,64 @@ pub fn parse_listing(text: &str) -> Listing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_cannot_leave_its_place_in_the_list() {
+        assert_eq!(shown_name("عمل.txt"), "\u{2068}عمل.txt\u{2069}");
+        let out = shown_name("a\u{2069}\u{202e}b");
+        assert_eq!(out, "\u{2068}a\u{fffd}\u{fffd}b\u{2069}");
+    }
+
+    #[test]
+    fn the_reason_is_the_verdict_and_not_what_was_said_before_it() {
+        let greeting = "Authorized use only\r\n";
+        for (stderr, why) in [
+            (
+                "remote readdir(\"/locked\"): Permission denied\n",
+                "remote readdir(\"/locked\"): Permission denied",
+            ),
+            (
+                "me@h: Permission denied (publickey).\r\nConnection closed.  \r\n",
+                "me@h: Permission denied (publickey).",
+            ),
+            ("Connection closed\n", "Connection closed"),
+        ] {
+            assert_eq!(reason(stderr, ""), Some(why));
+            if why != "Connection closed" {
+                assert_eq!(reason(&format!("{greeting}{stderr}"), ""), Some(why));
+            }
+        }
+    }
+
+    /// Lines as servers other than OpenSSH's write them: no link count, a
+    /// group of two words, a year for the time.
+    #[test]
+    fn a_name_is_found_after_the_date_whatever_comes_before() {
+        let listing = parse_listing(
+            "-rw-rw-rw-      0        0        60000000 Dec 30 19:10 big.bin\n\
+             -rw-rw-rw-      0        0               6 Dec  3 19:10 it's a[1].txt\n\
+             drwxrwxrwx      0        0               0 Dec 30  2025 two words\n\
+             -rw-r--r--    1 Jo Smith Domain Users  42 Jan  1 00:00 plan May 5 10:00 b.txt\n\
+             -rw-r--r--    1 0        0              18 Dec 30 19:10 plain.txt\n\
+             -rw-r--r--    1 0        0               7 2025-12-30 19:10 +0300 iso.txt\n",
+        );
+        let got: Vec<_> = listing
+            .entries
+            .iter()
+            .map(|e| (e.name.as_str(), e.dir, e.size))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("big.bin", false, 60_000_000),
+                ("it's a[1].txt", false, 6),
+                ("two words", true, 0),
+                ("plan May 5 10:00 b.txt", false, 42),
+                ("plain.txt", false, 18),
+                ("iso.txt", false, 7),
+            ]
+        );
+    }
 
     #[test]
     fn the_client_comes_from_the_system_directory_only() {

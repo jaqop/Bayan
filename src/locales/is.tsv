@@ -45,6 +45,7 @@ Type to all panes	Skrifa í alla hluta
 Zoom pane	Stækka hluta
 Equalize pane sizes	Jafna hluta
 Copy last output	Afrita síðasta úttak
+Search the last output	Leita í síðasta úttaki
 Pause output	Gera hlé á úttaki
 Open Quickly	Flýtiopnun
 Search all tabs	Leita í öllum flipum
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Spyr áður en fleiri stafir en þ
 The keyboard goes to the pane under the pointer	Lyklaborðið fer í hlutann undir bendlinum
 What happens to the programs running in it	Hvað verður um forritin sem keyra í honum
 Lines of old output that each tab keeps	Línur af eldra úttaki sem hver flipi geymir
+oh-my-posh was not found	oh-my-posh fannst ekki

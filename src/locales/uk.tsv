@@ -45,6 +45,7 @@ Type to all panes	Вводити в усі панелі
 Zoom pane	Збільшити панель
 Equalize pane sizes	Вирівняти розміри панелей
 Copy last output	Копіювати останній вивід
+Search the last output	Шукати в останньому виводі
 Pause output	Призупинити вивід
 Open Quickly	Швидке відкриття
 Search all tabs	Шукати в усіх вкладках
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Запитує перед вста
 The keyboard goes to the pane under the pointer	Клавіатура переходить до панелі під вказівником
 What happens to the programs running in it	Що буде з програмами, які в ньому працюють
 Lines of old output that each tab keeps	Рядки старого виводу, які зберігає кожна вкладка
+oh-my-posh was not found	oh-my-posh не знайдено

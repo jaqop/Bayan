@@ -39,6 +39,8 @@ selection and BiDi paths must do.
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
 | `pane_log.rs` | one pane's output to a file while it runs (Ctrl+Shift+F6, off until asked for): lines are taken as they leave the screen, never from the byte stream, and written outside the terminal lock |
+| `row_places.rs` | row numbers a pane remembers (prompts, command marks and their output, Claude's first row, line times) followed through a resize, as whole lines above the cursor and cells into the line. A new remembered row is added to `each_point` |
+| `output_list.rs` | the last command's output as a palette list: the query keeps the lines that hold it, never letters in order as in the other lists |
 | `pasted.rs` | a picture on the clipboard pasted as the path of a PNG in `.bayan/pasted`: saved on its own thread, swept after a week, never from an elevated window or for a remote pane |
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
 | `link.rs` | hyperlinks: OSC 8 spans, detected URLs and `path:line`, the narrow open policy |
@@ -51,6 +53,7 @@ selection and BiDi paths must do.
 | `lang.rs` | interface language: the Windows display language unless config.json names one, English when it has no translation. `tr("عربي", "English")` pairs at the point of use, `trf` with `{name}` slots. Every other language is a row in `LOCALES` and `locales/<id>.tsv` keyed by the English text; `every_string_is_translated` fails on a missing one in any of them, so a new string needs all of them. The longest matching locale tag wins (`zh-tw` over `zh`). `rtl()`, `lead_x`/`trail_x` for which edge text starts from. Never give a label a fixed width measured in Arabic or English |
 | `icon.rs` | the app icon's letter: ب for languages in the Arabic script, B for the rest; window, taskbar and tray follow the interface language live. The exe file and pins made from it stay ب |
 | `tooltip.rs` | the one hover-tooltip system: delay and placement, pure and tested |
+| `session_file.rs` | `session.json` for several windows: one entry each, the last saved on top. A window writes only its own and a start takes those whose window has ended, told by a named mutex, not a process id |
 | `keep.rs` | programs outlive the window: closing hides it and its process stays; a bare launch finds it by a window property and brings it back. `on_close`, the close card's keys, the tray menu |
 | `keys.rs` | keyboard → VT byte sequences (ported from EasyTer) |
 | `kitty.rs` | kitty keyboard protocol encoder, layout-aware alternate keys |
@@ -263,10 +266,12 @@ nothing multiplies by 96/72: Bayan's 16 is Windows Terminal's 12.
 **Combining marks travel with their base.** Tashkeel, shadda, tanwin — a plain
 `.rev()` puts marks before the letter they sit on. Reverse clusters, not chars.
 
-**Toasts are the mirror image of Claude mode.** The `Shell_NotifyIcon` balloon
-renderer lays words in logical order left-to-right with no BiDi reordering and
-ignores RLM/RLO (established by A/B capture). So Arabic handed to a toast must
-be pre-reversed into VISUAL word order — the opposite direction from `bidi.rs`.
+**Whether Windows orders the words of a toast depends on its updates.** In July
+2026 this PC laid them left to right as they came, so Bayan reversed Arabic
+text; by December (26200.10251) it did the whole of UAX#9, and the reversal made
+Arabic read backwards. `toast::orders_words` lists what was seen, and any other
+Windows gets `word_by_word`, which reads right on both. Before changing it, send
+raw text through `Shell_NotifyIcon` from another program and look.
 
 **Smooth scroll is a pixel offset on the primary screen only.** `scroll.smooth`
 defaults on. A touchpad fraction shifts the viewport and draws one extra
@@ -558,10 +563,12 @@ key identity or typed text:
 | `BAYAN_REOPEN=1` | open a second tab, close the first, and bring it back as Ctrl+Shift+T would; with `BAYAN_SPLIT` its panes have to return too |
 | `BAYAN_FRAME_COUNTERS=1` | with `BAYAN_PROFILE`, atomically replace `%TEMP%\bayan_frame_counters.txt` (`redraws=N presents=M`) on each redraw entry and successful present. The latency probe leaves this unset |
 | `BAYAN_SHADER=1` | open the GPU at once and draw through the shader, even where the adapter is the processor |
+| `BAYAN_LOSE_GPU=1` | after the first picture from the GPU, lose the device as a driver update does; the window has to go on without it |
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text (for `@picture`, a small picture) on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
 | `BAYAN_COMPLETE=1` | with `BAYAN_TYPE`, press Tab once cmd has echoed all of that text |
+| `BAYAN_OUTPUT_LINES=<query>` | press Enter on what `BAYAN_TYPE` typed (give it no `\r`), and list the lines of its output that hold the query |
 | `BAYAN_SPELL=<menu\|n>` | right-click the first misspelled word of the focused pane, or write the first suggestion over `n` of them, as the menu would. Feed the text with `BAYAN_TYPE` or the control API |
 | `BAYAN_POSH=1` | open the oh-my-posh prompt picker at startup |
 | `BAYAN_TOAST=<title\|1>` | fire a sample toast at startup (M19 A/B loops without rebuilding) |
@@ -583,10 +590,18 @@ Commits are a sentence about what changed and why, often milestone-prefixed:
 statement of the fix: `Toast Arabic read backwards: feed the balloon renderer
 VISUAL word order`. No conventional-commits prefixes.
 
-Every milestone gets a README entry recording what was built *and what was
-proven* — the README is the project log, not a brochure. Keep failed
-approaches and upstream limits in it; M14 flagging cosmic-text 0.12's
-featureless shape plan is why M20 was a clean swap rather than a surprise.
+Every milestone gets an entry at the end of the list in `docs/HISTORY.md`,
+recording what was built *and what was proven*. That file is the project log.
+Keep failed approaches and upstream limits in it; M14 flagging cosmic-text
+0.12's featureless shape plan is why M20 was a clean swap rather than a
+surprise.
+
+`README.md` is the front page, for people deciding whether to use Bayan:
+pictures, a download, features in a line each. No milestones, measurements or
+reasons there. A new feature changes it only when a user would look for it.
+How a feature or a setting works goes in `docs/` (`GUIDE.md`, `SETTINGS.md`,
+`SSH.md`, `IMAGES.md`, `SCRIPTING.md`, `BIDI.md`, `BUILD.md`), and a new
+shortcut in `GUIDE.md`'s table too.
 
 Window input decisions are pure functions beside the code that acts on them:
 `chrome::left_press`, `input::press_route` and `motion_route`,

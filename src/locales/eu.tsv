@@ -45,6 +45,7 @@ Type to all panes	Idatzi panel guztietan
 Zoom pane	Handitu panela
 Equalize pane sizes	Berdindu panelak
 Copy last output	Kopiatu azken irteera
+Search the last output	Bilatu azken irteeran
 Pause output	Pausatu irteera
 Open Quickly	Irekitze azkarra
 Search all tabs	Bilatu fitxa guztietan
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Hau baino karaktere gehiago itsats
 The keyboard goes to the pane under the pointer	Teklatua erakuslearen azpiko panelera doa
 What happens to the programs running in it	Zer gertatzen den bertan exekutatzen ari diren programekin
 Lines of old output that each tab keeps	Fitxa bakoitzak gordetzen dituen irteera zaharreko lerroak
+oh-my-posh was not found	Ez da oh-my-posh aurkitu

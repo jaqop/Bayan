@@ -32,10 +32,12 @@ pub fn stands_alone(c: char) -> bool {
 }
 
 /// Could `c` continue a cell that ends in `before`? Cheap; [`continues`]
-/// decides. Punctuation and symbols do it only after a joiner.
+/// decides. Punctuation, symbols and emoji do it only after a joiner; the five
+/// skin tones do it after any emoji.
 #[inline]
 pub fn may_continue(c: char, before: Option<char>) -> bool {
-    !matches!(c as u32, 0x2000..=0x2fff) || before == Some(JOINER)
+    !matches!(c as u32, 0x2000..=0x2fff | 0x1f300..=0x1f3fa | 0x1f400..=0x1faff)
+        || before == Some(JOINER)
 }
 
 /// Is `c` part of the cluster in a cell that holds `base` and `marks`?
@@ -52,6 +54,31 @@ pub fn continues(base: char, marks: &[char], c: char) -> bool {
     text.extend(marks);
     text.push(c);
     text.graphemes(true).count() == 1
+}
+
+/// The last cluster of a line of text: the byte it starts at, and the cells `Term::input` gives
+/// it. For a caller that has to erase what it printed.
+pub fn last(text: &str) -> (usize, usize) {
+    let (mut start, mut cells) = (text.len(), 0);
+    let mut base = ' ';
+    let mut marks: Vec<char> = Vec::new();
+    for (at, c) in text.char_indices() {
+        let width = super::width::width(c).unwrap_or(1);
+        let joins = width == 0
+            || !stands_alone(c)
+                && may_continue(c, marks.last().copied())
+                && continues(base, &marks, c);
+        if at > 0 && joins {
+            marks.push(c);
+            if width > 0 || c == '\u{fe0f}' {
+                cells = 2;
+            }
+        } else {
+            (start, cells, base) = (at, width, c);
+            marks.clear();
+        }
+    }
+    (start, cells)
 }
 
 /// Signs that stack the next consonant under this one, in the scripts where
@@ -101,9 +128,30 @@ mod tests {
 
     /// `Term::input_str` writes its letters without asking.
     #[test]
-    fn a_letter_written_in_a_run_stands_alone() {
-        assert!((' '..='\u{6ff}')
-            .filter(|c| super::super::is_plain_narrow(*c))
-            .all(stands_alone));
+    fn a_letter_written_in_a_run_stands_alone_and_has_the_width_of_its_run() {
+        let width = super::super::width::width;
+        for c in ' '..=char::MAX {
+            let narrow = super::super::is_plain_narrow(c);
+            let wide = super::super::is_plain_wide(c);
+            assert!(!(narrow && wide));
+            if narrow || wide {
+                assert!(stands_alone(c), "{:x}", c as u32);
+                assert_eq!(width(c), Some(1 + usize::from(wide)), "{:x}", c as u32);
+            }
+        }
+    }
+
+    /// The quick answer has to agree with the segmentation it saves.
+    #[test]
+    fn what_may_not_continue_does_not() {
+        for c in '\u{1f300}'..='\u{1faff}' {
+            if may_continue(c, None) || super::super::width::width(c).unwrap_or(0) == 0 {
+                continue;
+            }
+            for base in ['a', '\u{628}', '\u{4f60}', '\u{1f468}', '\u{1f1e6}', '\u{2764}'] {
+                assert!(!continues(base, &[], c), "{:x} after {:x}", c as u32, base as u32);
+                assert!(!continues(base, &['\u{fe0f}'], c), "{:x} after {:x}", c as u32, base as u32);
+            }
+        }
     }
 }

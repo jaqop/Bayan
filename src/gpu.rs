@@ -84,6 +84,9 @@ pub struct Gpu {
     pub waited: std::time::Duration,
     painter: Painter,
     window: Arc<Window>,
+    /// Set when the driver took the device away (an update, a reset, a GPU
+    /// that was unplugged). Nothing this value draws is shown from then on.
+    lost: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// Who turns the quads into pixels.
@@ -102,6 +105,9 @@ struct Shader {
     atlas_tex: wgpu::Texture,
     /// Atlas pages in use. The texture can hold more: see [`array_layers`].
     layers: u32,
+    /// The texture has had every page once. A GPU can take over from another
+    /// screen that has told the atlas its changes were seen.
+    fed: bool,
     backend: wgpu::Backend,
     /// Inline-image textures, keyed by the store's cookie. Dropped when the
     /// frame's panes no longer hold that image; one scrolled out of view
@@ -315,6 +321,12 @@ impl Gpu {
         };
         let (device, queue) = device;
         crate::prof::mark("graphics device ready");
+        // wgpu says it nowhere else: a frame on a lost device only fails.
+        let lost = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = Arc::clone(&lost);
+        device.set_device_lost_callback(move |_, _| {
+            flag.store(true, std::sync::atomic::Ordering::Release)
+        });
 
         let caps = surface.get_capabilities(&adapter);
         // prefer a non-sRGB surface so our u8 colors hit the framebuffer
@@ -380,7 +392,22 @@ impl Gpu {
             waited: Default::default(),
             painter,
             window,
+            lost,
         })
+    }
+
+    /// The device is gone for good and the window needs another screen.
+    pub fn is_lost(&self) -> bool {
+        self.lost.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Lose the device on purpose (`BAYAN_LOSE_GPU`).
+    pub fn lose(&self) {
+        // wgpu tells of it only once the frames on their way are done, and in
+        // a poll. A device the driver takes away is told of at once.
+        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+        self.device.destroy();
+        let _ = self.device.poll(wgpu::PollType::Poll);
     }
 
     /// The adapter is the processor in disguise.
@@ -667,6 +694,7 @@ impl Shader {
             globals_buf,
             atlas_tex,
             layers,
+            fed: false,
             backend,
             images: HashMap::new(),
             vbuf,
@@ -748,7 +776,8 @@ impl Shader {
             );
         }
         let mut changed = false;
-        for (layer, page, rect) in atlas.uploads(recreated) {
+        let whole = recreated || !std::mem::replace(&mut self.fed, true);
+        for (layer, page, rect) in atlas.uploads(whole) {
             changed = true;
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {

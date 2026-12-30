@@ -45,6 +45,7 @@ Type to all panes	Sgrìobh sna leòsain uile
 Zoom pane	Meudaich an leòsan
 Equalize pane sizes	Co-ionnanaich na leòsain
 Copy last output	Dèan lethbhreac dhen às-chur mu dheireadh
+Search the last output	Lorg san às-chur mu dheireadh
 Pause output	Cuir an às-chur na stad
 Open Quickly	Fosgladh luath
 Search all tabs	Lorg sna tabaichean uile
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Faighnichidh e mus cuirear barrach
 The keyboard goes to the pane under the pointer	Thèid am meur-chlàr dhan leòsan fon tomhaire
 What happens to the programs running in it	Dè thachras dha na prògraman a tha a' ruith innte
 Lines of old output that each tab keeps	Loidhnichean de sheann às-chur a chumas gach taba
+oh-my-posh was not found	Cha deach oh-my-posh a lorg

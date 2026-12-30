@@ -45,6 +45,7 @@ Type to all panes	វាយចូលគ្រប់ផ្ទាំង
 Zoom pane	ពង្រីកផ្ទាំង
 Equalize pane sizes	ធ្វើឱ្យផ្ទាំងស្មើគ្នា
 Copy last output	ចម្លងលទ្ធផលចុងក្រោយ
+Search the last output	ស្វែងរកក្នុងលទ្ធផលចុងក្រោយ
 Pause output	ផ្អាកលទ្ធផល
 Open Quickly	បើករហ័ស
 Search all tabs	ស្វែងរកក្នុងគ្រប់ថេប
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	សួរមុនពេលបិ�
 The keyboard goes to the pane under the pointer	ក្ដារចុចទៅផ្ទាំងដែលនៅក្រោមទស្សន៍ទ្រនិច
 What happens to the programs running in it	អ្វីកើតឡើងចំពោះកម្មវិធីដែលកំពុងដំណើរការ
 Lines of old output that each tab keeps	ចំនួនបន្ទាត់លទ្ធផលចាស់ដែលផ្ទាំងនីមួយៗរក្សាទុក
+oh-my-posh was not found	រកមិនឃើញ oh-my-posh

@@ -45,6 +45,7 @@ Type to all panes	Tüm bölmelere yaz
 Zoom pane	Bölmeyi büyüt
 Equalize pane sizes	Bölme boyutlarını eşitle
 Copy last output	Son çıktıyı kopyala
+Search the last output	Son çıktıda ara
 Pause output	Çıktıyı duraklat
 Open Quickly	Hızlı aç
 Search all tabs	Tüm sekmelerde ara
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Bundan çok karakter yapıştırma
 The keyboard goes to the pane under the pointer	Klavye, işaretçinin altındaki bölmeye geçer
 What happens to the programs running in it	İçinde çalışan programlara ne olacağı
 Lines of old output that each tab keeps	Her sekmenin sakladığı eski çıktı satırları
+oh-my-posh was not found	oh-my-posh bulunamadı

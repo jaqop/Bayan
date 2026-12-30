@@ -45,6 +45,7 @@ Type to all panes	Taip ke semua panel
 Zoom pane	Besarkan panel
 Equalize pane sizes	Samakan saiz panel
 Copy last output	Salin output terakhir
+Search the last output	Cari dalam output terakhir
 Pause output	Jeda output
 Open Quickly	Buka pantas
 Search all tabs	Cari dalam semua tab
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Bertanya sebelum menampal lebih ba
 The keyboard goes to the pane under the pointer	Papan kekunci pergi ke panel di bawah penuding
 What happens to the programs running in it	Apa yang berlaku kepada program yang berjalan di dalamnya
 Lines of old output that each tab keeps	Baris output lama yang disimpan oleh setiap tab
+oh-my-posh was not found	oh-my-posh tidak ditemui

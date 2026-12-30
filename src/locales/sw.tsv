@@ -45,6 +45,7 @@ Type to all panes	Andika katika paneli zote
 Zoom pane	Kuza paneli
 Equalize pane sizes	Sawazisha paneli
 Copy last output	Nakili matokeo ya mwisho
+Search the last output	Tafuta katika matokeo ya mwisho
 Pause output	Sitisha matokeo
 Open Quickly	Fungua haraka
 Search all tabs	Tafuta katika vichupo vyote
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Huuliza kabla ya kubandika herufi 
 The keyboard goes to the pane under the pointer	Kibodi huenda kwenye paneli iliyo chini ya kielekezi
 What happens to the programs running in it	Kinachotokea kwa programu zinazoendeshwa ndani yake
 Lines of old output that each tab keeps	Mistari ya matokeo ya zamani ambayo kila kichupo huhifadhi
+oh-my-posh was not found	oh-my-posh haikupatikana

@@ -206,7 +206,12 @@ pub(crate) fn prepare(
     let mut env: Vec<(String, String)> = Vec::new();
     let mut scripts = IntegrationDir(None);
     let mut applied = false;
-    if wrap && is_powershell(command) {
+    if elevated && is_powershell(command) && runs_a_script(&args) {
+        args.insert(0, "-NoProfile".to_string());
+    }
+    // `-File x.ps1` and `-Command …` take everything after them, so nothing
+    // can be added to such a command
+    if wrap && is_powershell(command) && !runs_a_script(&args) {
         // -NoProfile stops PowerShell loading the profile ahead of our script,
         // where every program the profile starts would inherit the nonce. The
         // script loads it itself once the nonce is out of the environment. A command that already says
@@ -246,8 +251,7 @@ pub(crate) fn prepare(
     if wrap && !applied && shell_family(command) == ShellFamily::Cmd {
         // UTF-8 code page so Arabic paths survive. Applied marks already
         // include this chcp.
-        args.push("/K".into());
-        args.push("chcp 65001>nul".into());
+        args = cmd_args(&args, "chcp 65001>nul");
     }
     Ok(PreparedLaunch {
         program,
@@ -299,13 +303,15 @@ pub(crate) fn shell_family(shell: &str) -> ShellFamily {
 
 /// OSC 133 prompt wrapper injected into PowerShell (EasyTer's __et_wrap,
 /// ported): D=command end (exit code), A=prompt start, 9;9=cwd report,
-/// B=input begins. `__by_osc7` adds the standard OSC 7 `file://` report.
+/// B=input begins. `$?` is read first, because the next statement sets it:
+/// a cmdlet that failed leaves the code of the last program as it was, and so
+/// does one that worked. `__by_osc7` adds the standard OSC 7 `file://` report.
 const PS_HEAD: &str = "function global:__by_osc7{if($PWD.Provider.Name -ne 'FileSystem'){return ''};\
 $p=$PWD.ProviderPath.Replace('\\','/');if($p -match '^[A-Za-z]:'){$p='/'+$p};$e='';\
 foreach($x in [Text.Encoding]::UTF8.GetBytes($p)){if($x -eq 47 -or ($x -ge 48 -and $x -le 57) -or ($x -ge 65 -and $x -le 90) -or ($x -ge 97 -and $x -le 122) -or $x -eq 45 -or $x -eq 46 -or $x -eq 95 -or $x -eq 126 -or $x -eq 58){$e+=[char]$x}else{$e+=('%{0:X2}' -f $x)}};[char]27+']7;file://'+$e+[char]7};\
 function global:__by_wrap{if(-not $global:__BY_SI){$global:__BY_SI=$true;\
 $global:__BY_OP=$function:prompt;function global:prompt{\
-$c=$global:LASTEXITCODE;if($null -eq $c){if($?){$c=0}else{$c=1}};\
+$k=$?;$c=$global:LASTEXITCODE;if($k){$c=0}elseif(-not $c){$c=1};\
 \"$([char]27)]133;D;$c;";
 
 const PS_MID: &str = "$([char]7)$([char]27)]133;A;";
@@ -356,6 +362,24 @@ fn asks_for_no_profile(args: &[String]) -> bool {
         };
         let name = name.to_ascii_lowercase();
         name.len() >= 3 && "noprofile".starts_with(&name)
+    })
+}
+
+/// Does this PowerShell command end in a script or a command of its own?
+/// PowerShell takes any start of a switch's name that is long enough.
+fn runs_a_script(args: &[String]) -> bool {
+    args.iter().any(|arg| {
+        let Some(name) = arg.strip_prefix(['-', '/']) else {
+            return false;
+        };
+        let name = name.to_ascii_lowercase();
+        let starts = |full: &str| !name.is_empty() && full.starts_with(&name);
+        starts("file")
+            || starts("encodedcommand")
+            || name == "ec"
+            || starts("command")
+            || starts("commandwithargs")
+            || name == "cwa"
     })
 }
 
@@ -614,6 +638,18 @@ fn wsl_plan(args: &[String], elevated: bool, mut env: Vec<(String, String)>) -> 
     if args.iter().any(|a| a == "-e" || a == "--exec" || a == "--") {
         return None;
     }
+    // so is `wsl -d Ubuntu tmux`: the first word that is no option
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "-d" | "--distribution" | "--distribution-id" | "-u" | "--user" | "--cd"
+            | "--shell-type" => {
+                rest.next();
+            }
+            "~" | "--system" => {}
+            _ => return None,
+        }
+    }
     let mut launch = args.to_vec();
     launch.push("-e".into());
     launch.push("/bin/sh".into());
@@ -780,6 +816,8 @@ function __bayan_mark_prompt --on-event fish_prompt
     # draws. The user's config has run by the first prompt; re-wrap if a
     # theme redefined fish_prompt since.
     if functions -q fish_prompt; and not functions fish_prompt | string match -q '*__bayan_prompt_orig*'
+        # --copy refuses a name that is taken, as it is on a re-wrap
+        functions -e __bayan_prompt_orig
         functions --copy fish_prompt __bayan_prompt_orig
         function fish_prompt
             __bayan_prompt_orig
@@ -894,10 +932,16 @@ fn cmd_args(original: &[String], setup: &str) -> Vec<String> {
         let a = &original[i];
         if a.eq_ignore_ascii_case("/k") || a.eq_ignore_ascii_case("/c") {
             // Everything after /K is one command. split_command broke
-            // `echo hi` into two argv words; joining them back is what cmd
-            // sees on a single command line.
+            // `echo hi` into two argv words and took the quotes off a path
+            // with spaces; joining them back is what cmd sees on a single
+            // command line.
             out.push(a.clone());
-            let rest = original[i + 1..].join(" ");
+            let quoted = |word: &String| match word.contains([' ', '\t']) {
+                true => format!("\"{word}\""),
+                false => word.clone(),
+            };
+            let rest: Vec<String> = original[i + 1..].iter().map(quoted).collect();
+            let rest = rest.join(" ");
             if rest.is_empty() {
                 out.push(setup.to_string());
             } else {
@@ -1207,6 +1251,12 @@ fi
 /// The user's `PROMPT_COMMAND` is saved first and `eval`'d after D and A,
 /// which is when bash itself would have run it (before `PS1` is drawn).
 const BASH_HOOKS: &str = r#"
+# Ctrl+Backspace sends ^H, and Backspace ^?. bash deletes one character for
+# both, so ^H deletes a word here unless the user gave it something else.
+case "$(bind -q backward-delete-char 2>/dev/null)" in
+  *'"\C-h"'*) bind '"\C-h": backward-kill-word' ;;
+esac
+
 # UTF-8 percent-encoding of one path. od is byte-wise, so an Arabic
 # directory becomes %D8%A8… rather than being dropped. Unreserved bytes
 # and the path separators stay literal.
@@ -1800,13 +1850,20 @@ pub(crate) fn remove_integration_dir(dir: &Path) {
     remove_our_dir(dir);
 }
 
-/// Files only, one level, then the directory. A junction is not followed.
+/// The files in the folders we make, then the folders, deepest first. A
+/// junction is not followed: a folder of ours that became one is left.
 fn remove_our_dir(dir: &Path) {
-    let _ = remove_files_here(dir);
-    let zsh = dir.join("zsh");
-    let _ = remove_files_here(&zsh);
-    let _ = std::fs::remove_dir(&zsh);
-    let _ = std::fs::remove_dir(dir);
+    for ours in ["zsh", ELEVATED_HOME_DIR, "fish/vendor_conf.d", "fish", ""] {
+        let path = dir.join(ours);
+        let linked = path.ancestors().take(3).any(|p| {
+            p.starts_with(dir)
+                && std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink())
+        });
+        if !linked {
+            let _ = remove_files_here(&path);
+            let _ = std::fs::remove_dir(&path);
+        }
+    }
 }
 
 fn remove_files_here(dir: &Path) -> std::io::Result<()> {
@@ -2561,6 +2618,9 @@ mod tests {
         let eval_at = rc.find("eval \"$__bayan_cmd\"").unwrap();
         assert!(ret < eval_at, "restore $? before the user's PROMPT_COMMAND");
         assert!(rc.contains("PIPESTATUS"), "capture the pipeline status");
+        let key = rc.find("bind -q backward-delete-char").unwrap();
+        let profile = rc.find(r#". "$HOME/.bash_profile""#).unwrap();
+        assert!(profile < key, "a key the user's files bound is left alone");
         assert!(
             rc.contains("PS0=\"$(printf"),
             "PS0 is a raw OSC, not a PS1 \\[ \\] wrapper"
@@ -2649,6 +2709,30 @@ mod tests {
                 "elevated scripts must not sit in the user profile"
             );
         }
+    }
+
+    #[test]
+    fn a_command_of_its_own_is_left_alone() {
+        let words = |line: &str| -> Vec<String> { line.split(' ').map(str::to_string).collect() };
+        for line in ["-File x.ps1", "-NoLogo -c dir", "/Command dir", "-enc AAAA"] {
+            assert!(runs_a_script(&words(line)), "{line}");
+        }
+        for line in [
+            "-NoLogo",
+            "-NoProfile -ExecutionPolicy Bypass",
+            "-ConfigurationName x",
+        ] {
+            assert!(!runs_a_script(&words(line)), "{line}");
+        }
+        assert!(wsl_plan(&words("-d Ubuntu tmux"), false, Vec::new()).is_none());
+        assert!(wsl_plan(&words("-d Ubuntu -u root --cd ~"), false, Vec::new()).is_some());
+        assert_eq!(
+            cmd_args(
+                &["/k".into(), r"C:\Program Files\vs.bat".into(), "x64".into()],
+                "chcp"
+            ),
+            ["/k", r#"chcp&"C:\Program Files\vs.bat" x64"#]
+        );
     }
 
     #[test]

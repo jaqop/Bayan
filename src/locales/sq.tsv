@@ -45,6 +45,7 @@ Type to all panes	Shkruaj në të gjitha panelet
 Zoom pane	Zmadho panelin
 Equalize pane sizes	Barazo panelet
 Copy last output	Kopjo daljen e fundit
+Search the last output	Kërko në daljen e fundit
 Pause output	Ndalo daljen
 Open Quickly	Hapje e shpejtë
 Search all tabs	Kërko në të gjitha skedat
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Pyet para se të ngjitë më shum�
 The keyboard goes to the pane under the pointer	Tastiera shkon te paneli poshtë treguesit
 What happens to the programs running in it	Çfarë ndodh me programet që punojnë në të
 Lines of old output that each tab keeps	Rreshta të daljes së vjetër që mban çdo skedë
+oh-my-posh was not found	oh-my-posh nuk u gjet

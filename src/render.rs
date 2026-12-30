@@ -3301,6 +3301,8 @@ pub struct Renderer {
     /// The side panel's button is under the pointer / the panel is open.
     pub hover_side_button: bool,
     pub side_open: bool,
+    /// its width in pixels, 0 while it is closed
+    pub side_w: i32,
     /// Optional short cursor trail, read from config when this renderer is
     /// built. A trail change rebuilds through the cursor plan.
     pub cursor_trail: bool,
@@ -3344,6 +3346,8 @@ pub struct Renderer {
     /// The focused cursor's box from the last frame (x, y, w, h): where
     /// the IME candidate window should sit.
     pub ime_spot: Option<(i32, i32, i32, i32)>,
+    /// How wide the administrator mark in the bar is, 0 without one.
+    badge_w: i32,
     font_system: FontSystem,
     cache: SwashCache,
     metrics: Metrics,
@@ -3525,6 +3529,8 @@ pub struct MenuRow {
     pub icon: Option<char>,
     /// The row opens a menu of its own.
     pub submenu: bool,
+    /// It acts on the list and is none of the results the foot line counts.
+    pub aside: bool,
     /// A theme's background and four of its colours.
     pub swatch: Option<[(u8, u8, u8); 5]>,
 }
@@ -3784,6 +3790,7 @@ impl Renderer {
             hover_tabs_button: false,
             hover_side_button: false,
             side_open: false,
+            side_w: 0,
             cursor_trail: cfg.cursor_trail_on(),
             trail: None,
             trail_cursor: None,
@@ -3800,6 +3807,7 @@ impl Renderer {
             tabs_end: 0,
             preedit: None,
             ime_spot: None,
+            badge_w: 0,
             font_system,
             cache: SwashCache::new(),
             metrics,
@@ -6143,59 +6151,6 @@ impl Renderer {
         ]
     }
 
-    /// UI/UX 2a: the exact complement of the pane rectangles inside the
-    /// window — chrome, margins, divider gaps — as an edge-grid sweep. Pure
-    /// so the coverage is unit-tested; a handful of panes means a tiny grid.
-    pub fn opaque_complement(w: i32, h: i32, panes: &[Rect]) -> Vec<Rect> {
-        let mut xs = vec![0, w];
-        let mut ys = vec![0, h];
-        for &(x, y, pw, ph) in panes {
-            xs.push(x);
-            xs.push(x + pw);
-            ys.push(y);
-            ys.push(y + ph);
-        }
-        xs.sort_unstable();
-        xs.dedup();
-        ys.sort_unstable();
-        ys.dedup();
-        let mut out = Vec::new();
-        for j in 0..ys.len() - 1 {
-            for i in 0..xs.len() - 1 {
-                let (x0, x1, y0, y1) = (xs[i], xs[i + 1], ys[j], ys[j + 1]);
-                if x1 <= x0 || y1 <= y0 {
-                    continue;
-                }
-                let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
-                let covered = panes
-                    .iter()
-                    .any(|&(px, py, pw, ph)| cx >= px && cx < px + pw && cy >= py && cy < py + ph);
-                if !covered {
-                    out.push((x0, y0, x1 - x0, y1 - y0));
-                }
-            }
-        }
-        out
-    }
-
-    /// UI/UX 2a: paint everything that is not terminal content opaque, so
-    /// only pane interiors show the opacity setting / DWM backdrop.
-    pub fn draw_opaque_backdrop(
-        &mut self,
-        out: &mut Vec<Vertex>,
-        whole: Rect,
-        w: i32,
-        h: i32,
-        panes: &[Rect],
-    ) {
-        if self.content_alpha == 255 {
-            return;
-        }
-        for r in Self::opaque_complement(w, h, panes) {
-            push_rect(out, whole, r.0, r.1, r.2, r.3, c4(self.bg, 255));
-        }
-    }
-
     #[cfg(test)]
     pub fn draw_pane<T: alacritty_terminal::event::EventListener>(
         &mut self,
@@ -7541,13 +7496,13 @@ impl Renderer {
             "Enter change · Delete default · Esc close",
         );
         let (text, color) = match flash {
-            Some(f) => (f, skin.warn),
-            None => (keys, skin.dim),
+            Some(f) => (f.to_string(), skin.warn),
+            None => (crate::lang::keys_line(keys), skin.dim),
         };
         let top = clip.1 + clip.3;
         push_rect(out, whole, x + 1, top, w - 2, 1, c4(skin.line, 255));
         let ty = top + (y + h - top - self.cell_h.ceil() as i32) / 2;
-        self.card_line(out, whole, (x + pad, ty, w - pad * 2), text, color);
+        self.card_line(out, whole, (x + pad, ty, w - pad * 2), &text, color);
     }
 
     /// Shared geometry for painting and pointer input, independent of terminal zoom.
@@ -8021,7 +7976,15 @@ impl Renderer {
     /// The box on a card that quotes a program or a path, in the terminal's
     /// own type and on its own ground. Commands and paths read left to right
     /// whatever the interface's language is; a line of Arabic does not.
-    fn quote(&mut self, out: &mut Vec<Vertex>, rect: Rect, lines: &[(String, (u8, u8, u8))]) {
+    /// `whole` draws a line with no room for it small instead of cutting it:
+    /// what a card asks about, down to its last letter.
+    fn quote(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        rect: Rect,
+        lines: &[(String, (u8, u8, u8))],
+        whole: bool,
+    ) {
         let (x, y, w, _) = rect;
         let r = self.px(pt::SMALL_R);
         self.rounded(out, rect, rect, r, true, c4(self.skin.line, 255));
@@ -8038,10 +8001,10 @@ impl Renderer {
             // A fingerprint cut short cannot be compared: one word is small,
             // but whole. Any other line that goes on says so.
             let chars: Vec<char> = text.chars().collect();
-            let word = chars.len() <= 80 && !text.contains(char::is_whitespace);
+            let whole = whole || (chars.len() <= 80 && !text.contains(char::is_whitespace));
             let mut keep = chars.len();
             let mut tw = self.measure(&seg, true).ceil() as i32;
-            while !word && tw > clip.2 && keep > 0 {
+            while !whole && tw > clip.2 && keep > 0 {
                 keep = (keep * clip.2 as usize / tw as usize).min(keep - 1);
                 while keep > 0 && is_combining_mark(chars[keep]) {
                     keep -= 1;
@@ -8060,6 +8023,15 @@ impl Renderer {
             let top = y + pad + i as i32 * line;
             self.draw_run(&seg, true, out, clip, at as f32, top, fit);
         }
+    }
+
+    fn quoted_w(&mut self, text: &str, ink: (u8, u8, u8)) -> i32 {
+        let seg = [Seg {
+            text: text.into(),
+            fg: ink,
+            style: ST_MONO,
+        }];
+        self.measure(&seg, true).ceil() as i32
     }
 
     fn quote_h(&self, lines: usize) -> i32 {
@@ -8338,7 +8310,7 @@ impl Renderer {
         let hint = if w < (500.0 * self.dpi_scale) as i32 {
             "Enter · Esc".into()
         } else {
-            palette_hint(rows.iter().filter(|r| !r.separator).count())
+            palette_hint(rows.iter().filter(|r| !r.separator && !r.aside).count())
         };
         let hint = self.guard_label(&hint, (layout.footer.2 - inset * 2).max(0) as f32);
         // In the interface's own direction, so each key sits before what it
@@ -8500,7 +8472,7 @@ impl Renderer {
         );
         let dim = self.skin.dim;
         let foot = (left, y + h - pad - line, inner);
-        self.card_line(out, whole, foot, hint, dim);
+        self.card_line(out, whole, foot, &crate::lang::keys_line(hint), dim);
     }
 
     /// The close guard (same family as the paste guard): a pane or the
@@ -8866,7 +8838,7 @@ impl Renderer {
         let ink = self.skin.text;
         self.card_line(out, whole, (left, top, inner), reason, ink);
         top += line + wide;
-        self.quote(out, (left, top, inner, quote_h), &quoted);
+        self.quote(out, (left, top, inner, quote_h), &quoted, false);
         let keys_y = y + h - pad - button_h;
         self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
@@ -8969,6 +8941,7 @@ impl Renderer {
         let start = crate::lang::trail_x(x, room, 0, row);
         let mut along = 0;
         for (i, label) in hint.split('·').map(str::trim).enumerate() {
+            let label = &crate::lang::keys_line(label);
             let seg = [Seg::plain(label, self.skin.text)];
             let w = px(self.measure(&seg, true).ceil() as i32 + pad * 2);
             let left = crate::lang::lead_x(start, row, along, w);
@@ -9021,12 +8994,15 @@ impl Renderer {
             self.measure(&[Seg::plain(card.reason, warn)], true).ceil() as i32,
             self.card_buttons_w(keys),
         ];
-        let widest = widest.into_iter().fold(self.em(480.0), i32::max);
-        let w = (widest + pad * 2).min(fw as i32 - self.px(40.0));
-        let inner = w - pad * 2;
+        let mut widest = widest.into_iter().fold(self.em(480.0), i32::max);
         let quoted: Vec<_> = (card.preview.iter())
             .map(|line| (line.clone(), self.skin.text))
             .collect();
+        for (line, ink) in &quoted {
+            widest = widest.max(self.quoted_w(line, *ink) + self.px(QUOTE_PAD) * 2);
+        }
+        let w = (widest + pad * 2).min(fw as i32 - self.px(40.0));
+        let inner = w - pad * 2;
         let (title_h, quote_h) = (self.dialog_title_h(), self.quote_h(quoted.len().max(1)));
         let (line, button_h) = (self.cell_h.ceil() as i32, self.card_button_h());
         let (gap, wide, foot) = (self.px(6.0), self.px(12.0), self.px(18.0));
@@ -9040,21 +9016,33 @@ impl Renderer {
         top += title_h + gap;
         self.card_line(out, whole, (left, top, inner), card.reason, warn);
         top += line + wide;
-        self.quote(out, (left, top, inner, quote_h), &quoted);
+        self.quote(out, (left, top, inner, quote_h), &quoted, true);
         let keys_y = y + h - pad - button_h;
         self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
 
+    /// The right edge and the width of what the side panel leaves free.
+    fn beside_panel(&self, width: i32) -> (i32, i32) {
+        let right = if crate::lang::rtl() {
+            width - self.side_w
+        } else {
+            width
+        };
+        (right, width - self.side_w)
+    }
+
     /// Where the search is: a card in the top right corner, which output that
-    /// starts on the left seldom reaches, in every language. The buttons are
+    /// starts on the left seldom reaches, in every language. The side panel,
+    /// which is at that side in a right-to-left language, stays beside it. The buttons are
     /// those of [`FIND_BUTTONS`]; a narrow window keeps only the last.
     pub fn find_layout(&self, width: usize) -> FindLayout {
         let width = width as i32;
         let margin = self.px(pt::MARGIN * 2.0);
-        let w = self.em(440.0).min(width - margin * 2).max(1);
+        let (right, free) = self.beside_panel(width);
+        let w = self.em(440.0).min(free - margin * 2).max(1);
         let h = self.em(44.0);
         let y = self.tab_bar_h().round() as i32 + self.px(pt::MARGIN);
-        let card = (width - margin - w, y, w, h);
+        let card = (right - margin - w, y, w, h);
         let pad = self.px(7.0);
         let side = self.em(28.0);
         let shown = if w < self.em(300.0) {
@@ -9155,9 +9143,10 @@ impl Renderer {
                 let margin = self.px(pt::MARGIN * 2.0);
                 let seg = [Seg::plain(text, self.skin.text)];
                 let w = self.measure(&seg, true).ceil() as i32 + pad * 2;
-                let w = w.min(width as i32 - margin * 2).max(1);
+                let (right, free) = self.beside_panel(width as i32);
+                let w = w.min(free - margin * 2).max(1);
                 let h = self.cell_h.ceil() as i32 + self.px(14.0);
-                let (x, y) = (width as i32 - margin - w, oy + self.px(pt::MARGIN));
+                let (x, y) = (right - margin - w, oy + self.px(pt::MARGIN));
                 self.card(out, whole, (x, y, w, h), c4(self.skin.card, 255));
                 let inner = (x + pad, y + self.px(7.0), (w - pad * 2).max(1));
                 let ink = self.skin.text;
@@ -9197,6 +9186,11 @@ impl Renderer {
         let titles: Vec<_> = tabs.iter().map(|t| t.title.as_str()).collect();
         let active = tabs.iter().position(|t| t.active).unwrap_or(0);
         let mut tip: Option<(Rect, String)> = None;
+        // the administrator mark has its place before the tabs share the bar
+        self.badge_w = elevated_label.map_or(0, |label| {
+            let seg = [Seg::plain(label, self.skin.warn)];
+            self.measure(&seg, false).ceil() as i32
+        });
         let shown = self.tab_rects(width, &titles, active);
         self.tabs_hidden = tabs.len() - shown.len();
         self.tabs_end = self.end_of_tabs(width, &shown);
@@ -9325,12 +9319,17 @@ impl Renderer {
 
         if let Some(label) = elevated_label {
             let ink = self.skin.warn;
-            let tw = self.measure(&[Seg::plain(label, ink)], false).ceil() as i32;
-            let (x, _, w, _) = self.flip(self.tabs_button_rect(width), width);
+            let tw = self.badge_w;
+            let (x, _, _, _) = self.flip(self.tabs_button_rect(width), width);
             let gap = self.px(12.0);
-            let left = x.min(x + w) - tw - gap;
-            let [plus, more] = self.tab_controls(width).map(|r| self.flip(r, width));
-            if left >= (plus.0 + plus.2).max(more.0 + more.2) + gap {
+            let left = x - tw - gap;
+            // the count of hidden tabs is an empty rect while none is hidden,
+            // and an empty rect seen from the other edge is not at zero
+            let end = (self.tab_controls(width).into_iter())
+                .filter(|r| r.2 > 0)
+                .map(|r| self.flip(r, width))
+                .map(|(x, _, w, _)| x + w);
+            if left >= end.max().unwrap_or(0) + gap {
                 let (_, y, _, h) = self.tabs_button_rect(width);
                 let spot = self.flip((left, y, tw, h), width);
                 self.draw_label(out, whole, spot, 0, label, ink, 0);
@@ -9503,7 +9502,8 @@ impl Renderer {
 
     /// The window's frame around the terminal: everything outside `sheet`,
     /// and the sheet's corners. Drawn over the panes' ground, which is the
-    /// colour the frame was cleared to.
+    /// colour the frame was cleared to. With transparency on that ground is
+    /// what shows the desktop, so this is also what keeps the rest solid.
     pub fn draw_frame(&mut self, out: &mut Vec<Vertex>, fw: i32, fh: i32, sheet: Rect) {
         if self.bar_hidden {
             return;
@@ -9822,9 +9822,9 @@ impl Renderer {
         }
         let active = active.min(titles.len() - 1);
         let x0 = self.tabs_x0(width);
-        // room for the new-tab button and the count of tabs out of sight,
-        // then a strip to drag the window by
-        let controls = self.bar_button_w() * 2 + self.px(24.0);
+        // room for the new-tab button and the count of tabs out of sight, the
+        // administrator mark, then a strip to drag the window by
+        let controls = self.bar_button_w() * 2 + self.px(24.0) + self.badge_w;
         let (search, _, _, _) = self.flip(self.tabs_button_rect(width), width);
         let floor = |i: usize| self.tab_floor(i == active);
         // a narrow window gives up the strip before the tab it is about
@@ -13016,6 +13016,34 @@ pub(crate) mod cache_tests {
         assert_eq!(cluster_ends(&['ب', '\u{064E}', 'x']), vec![2, 3]);
     }
 
+    /// The rows of a Lua script or of a plugin's command come wrapped. A row
+    /// cut at the card's edge would hide what the question is about.
+    #[test]
+    fn what_a_card_asks_to_run_is_never_cut() {
+        for width in [500, 900, 1400] {
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            let row = "bayan.bind(\"ctrl+alt+g\", function() os.execute(\"x\") end)␊";
+            r.draw_paste_guard(
+                &mut Vec::new(),
+                width,
+                900,
+                &PasteCard {
+                    lines: 1,
+                    chars: 56,
+                    reason: "config.lua",
+                    preview: &[row.into()],
+                    heading: Some("Run this Lua script?"),
+                    hint: None,
+                },
+            );
+            let drawn: Vec<String> = (r.cache_hot.keys())
+                .map(|k| k.0.iter().map(|s| s.text.as_str()).collect())
+                .collect();
+            assert!(drawn.iter().any(|t| t == row), "{width}: {drawn:?}");
+            assert!(!drawn.iter().any(|t| t.contains('…')), "{width}");
+        }
+    }
+
     /// Trusting a folder is a choice: its sentence is read whole in every
     /// language, at the narrowest panel there is, and a click anywhere on it
     /// is a click on it.
@@ -14120,6 +14148,7 @@ pub(crate) mod cache_tests {
                     destructive: false,
                     icon: Some(crate::icons::COPY),
                     submenu: true,
+                    aside: false,
                     swatch: None,
                 }],
                 0,
@@ -14894,27 +14923,38 @@ pub(crate) mod cache_tests {
         assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 56.0), 72.0);
     }
 
-    /// UI/UX 2a: the opaque complement tiles exactly the window minus the
-    /// panes — no hole, no overlap — so chrome never shows the backdrop.
+    /// A see-through terminal is see-through to the edge of its sheet, its
+    /// margin included, and nothing around the sheet is.
     #[test]
-    fn opaque_complement_covers_everything_but_the_panes() {
-        let panes = [(10, 40, 100, 200), (114, 40, 100, 200)];
-        let comp = Renderer::opaque_complement(224, 260, &panes);
-        let area: i32 = comp.iter().map(|r| r.2 * r.3).sum();
-        let pane_area: i32 = panes.iter().map(|r| r.2 * r.3).sum();
-        assert_eq!(area + pane_area, 224 * 260);
-        for c in &comp {
-            for p in &panes {
+    fn the_frame_is_solid_around_the_sheet_and_leaves_all_of_it() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.content_alpha = 128;
+        let (fw, fh) = (1000, 600);
+        for side in [0, 200] {
+            let sheet = r.sheet_rect(fw, fh, side);
+            let mut out = Vec::new();
+            r.draw_frame(&mut out, fw, fh, sheet);
+            let solid = c4(r.skin.frame, 255);
+            let mut around = 0.0;
+            for quad in out.chunks(6).take(4) {
+                let edge = |i: usize, f: fn(f32, f32) -> f32, from: f32| {
+                    quad.iter().map(|v| v.pos[i]).fold(from, f)
+                };
+                let (x0, x1) = (edge(0, f32::min, 9e9), edge(0, f32::max, 0.0));
+                let (y0, y1) = (edge(1, f32::min, 9e9), edge(1, f32::max, 0.0));
+                assert!(quad.iter().all(|v| v.color == solid));
+                let (x, y, w, h) = sheet;
                 assert!(
-                    c.0 + c.2 <= p.0 || p.0 + p.2 <= c.0 || c.1 + c.3 <= p.1 || p.1 + p.3 <= c.1,
-                    "complement overlaps a pane"
+                    x1 <= x as f32
+                        || x0 >= (x + w) as f32
+                        || y1 <= y as f32
+                        || y0 >= (y + h) as f32,
+                    "the frame covers part of the sheet"
                 );
+                around += (x1 - x0) * (y1 - y0);
             }
+            assert_eq!(around as i32 + sheet.2 * sheet.3, fw * fh);
         }
-        assert_eq!(
-            Renderer::opaque_complement(100, 50, &[]),
-            vec![(0, 0, 100, 50)]
-        );
     }
 
     /// UI/UX 2a: content alpha is premultiplied for the composition surface
@@ -15841,6 +15881,17 @@ pub(crate) mod cache_tests {
                 let mid = (lay.field.0 + lay.field.2 / 2) as f64;
                 assert_eq!(lay.hit(mid, (y + h / 2) as f64), Some(None));
             }
+            // the panel is painted over the card and hit before it
+            for (width, side_w) in [(1100, 260), (1100, 495), (500, 260)] {
+                let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+                r.side_w = side_w;
+                let (panel, ..) = r
+                    .side_geo(side_w, (width, 700), crate::side::Section::Tabs, false)
+                    .panel;
+                let (x, _, w, _) = r.find_layout(width as usize).card;
+                assert!(x + w <= panel || x >= panel + side_w, "{width} {side_w}");
+                assert!(x >= 0 && x + w <= width);
+            }
         }
         crate::lang::set(crate::lang::Lang::Ar);
     }
@@ -15980,6 +16031,84 @@ pub(crate) mod cache_tests {
         );
         r.drag_tab_x = None;
         assert!(carets(&mut r).is_empty(), "caret cleared on release");
+    }
+
+    /// The mark of an administrator window is a warning, so it is in the bar
+    /// with one tab and with more than fit, whichever way the bar runs.
+    #[test]
+    fn the_administrator_mark_has_its_place_in_both_directions() {
+        use crate::lang::Lang;
+        for lang in [Lang::Ar, Lang::En] {
+            crate::lang::set(lang);
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            for (count, width) in [(1, 620), (4, 620), (12, 620), (12, 1280)] {
+                let tabs: Vec<_> = (0..count)
+                    .map(|i| TabInfo {
+                        title: "project folder".into(),
+                        color: None,
+                        busy: false,
+                        attention: false,
+                        active: i == 0,
+                        progress: None,
+                        icon: crate::icons::TERMINAL,
+                    })
+                    .collect();
+                let warn = c4(r.skin.warn, 255);
+                let mut out = Vec::new();
+                let label = crate::elevate::title_badge(true);
+                r.draw_chrome(&mut out, width, 400, &tabs, None, label);
+                let mark: Vec<_> = (out.iter().filter(|v| v.color == warn))
+                    .map(|v| v.pos[0])
+                    .collect();
+                assert!(!mark.is_empty(), "{lang:?}: {count} tabs in {width}");
+                let search = r.tabs_button_rect(width);
+                for b in (r.tab_controls(width).into_iter().chain([search])).filter(|b| b.2 > 0) {
+                    let (from, to) = (b.0 as f32, (b.0 + b.2) as f32);
+                    assert!(mark.iter().all(|x| *x <= from || *x >= to), "{lang:?}");
+                }
+            }
+        }
+        crate::lang::set(Lang::Ar);
+    }
+
+    /// In a search field the caret is where the next letter goes: at the end
+    /// of what is typed, on the side that text runs to, and a long text shows
+    /// its last letter.
+    #[test]
+    fn the_search_caret_follows_the_text_that_is_typed() {
+        use crate::lang::Lang;
+        let rect = (0, 0, 400, 36);
+        for lang in [Lang::Ar, Lang::En] {
+            crate::lang::set(lang);
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            let accent = c4(r.skin.accent, 255);
+            for (query, end_is_right) in [("cargo run", true), ("تبويب جديد", false)] {
+                for times in [1, 12] {
+                    let query = vec![query; times].join(" ");
+                    let mut out = Vec::new();
+                    r.search_field(&mut out, rect, &query, "", true);
+                    let ink = c4(r.skin.text, 255);
+                    let xs = |c: [f32; 4]| -> Vec<f32> {
+                        (out.iter().filter(|v| v.color == c))
+                            .map(|v| v.pos[0])
+                            .collect()
+                    };
+                    let (caret, text) = (xs(accent)[0], xs(ink));
+                    let left = text.iter().copied().fold(f32::MAX, f32::min);
+                    let right = text.iter().copied().fold(f32::MIN, f32::max);
+                    let (near, far) = if end_is_right {
+                        (right, left)
+                    } else {
+                        (left, right)
+                    };
+                    assert!(
+                        (caret - near).abs() < 6.0 && (caret - far).abs() > 20.0,
+                        "{lang:?} {query}: caret {caret}, text {left} to {right}"
+                    );
+                }
+            }
+        }
+        crate::lang::set(Lang::Ar);
     }
 
     /// Phase C3a: a pane swap drag outlines the target pane with a 2px

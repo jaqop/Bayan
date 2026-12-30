@@ -239,6 +239,8 @@ fn quoted_program(exe: &Path) -> String {
 fn wsl_distros_from(exe: &Path) -> Vec<String> {
     let mut command = std::process::Command::new(exe);
     command.args(["-l", "-q"]);
+    // set, it turns the list into UTF-8; the reader expects UTF-16
+    command.env_remove("WSL_UTF8");
     let out = crate::process::run_with_timeout(command, std::time::Duration::from_secs(3));
     match out {
         Some(o) => parse_wsl_result(o.status.success(), &o.stdout),

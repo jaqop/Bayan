@@ -3,24 +3,24 @@
 **Updated:** 2026-12-05 (M43–M46 landed on `main`).
 
 The specs under `docs/superpowers/specs/` carry the approved scope and the
-owner decisions; the README milestone log records what was built and proven.
+owner decisions; the project log (`HISTORY.md`) records what was built and proven.
 This file indexes both. It is not a second source of truth.
 
 ## Landed
 
 | Item | Spec | Evidence |
 |---|---|---|
-| Inline TUI rows with Arabic keep their borders | `specs/2026-11-19-inline-tui-fields-design.md` | README "Inline TUI borders next to Arabic" |
+| Inline TUI rows with Arabic keep their borders | `specs/2026-11-19-inline-tui-fields-design.md` | project log "Inline TUI borders next to Arabic" |
 | Phase 2 a11y: vim count prefixes | `specs/2026-11-28-phase-2-accessibility.md` | PR #128 |
 | Phase 2 a11y: magnifier caret boxes | `specs/2026-11-28-phase-2-accessibility.md` | PR #129 |
 | Phase 2: output triggers (PR 1) | `specs/2026-11-28-phase-2-output-triggers.md` | PR #130 |
 | Phase 2: snippets (PR 2) | `specs/2026-11-28-phase-2-snippets.md` | PR #131 |
 | Phase C C1: keyboard tab reorder | `specs/2026-11-28-phase-c-tab-ux.md` | PR #121 |
 | Phase 3: SSH identity picker | `specs/2026-11-28-phase-3-ssh-identity.md` | PR #132, merged `be91591` |
-| Phase 3 follow-ups + power features (M41) | — | README M41; PR #132, merged `be91591` |
+| Phase 3 follow-ups + power features (M41) | — | project log M41; PR #132, merged `be91591` |
 | Phase C C2/C3: mouse drag-reorder, pane swap + detach | `specs/2026-11-28-phase-c-tab-ux.md` | commit `b83051c` et al.; PR #132, merged `be91591` |
 | Phase 2: mux disk scrollback | `specs/2026-11-28-phase-2-mux-disk-scrollback.md` | commit `1d97319`; 4 MiB ring + dead-session restore; PR #132 |
-| Workspace project search (M42) | — | README M42; `project_search.rs` (`ignore` + `regex`, pure Rust); PR #132 + live proof `91bb49e` |
+| Workspace project search (M42) | — | project log M42; `project_search.rs` (`ignore` + `regex`, pure Rust); PR #132 + live proof `91bb49e` |
 | M43: live search highlight/count, fuzzy palette, issue jump + preview | — | merge `30f07e1`; suite 1147 |
 | M44: hint jump over pane links (Ctrl+Shift+Q) | — | merge `4e37857`; RTL-anchored chips; suite 1149 |
 | M45: vim macros in copy mode (q / @ / @@) | — | merge `aa577d5`; bounded registers; suite 1150 |

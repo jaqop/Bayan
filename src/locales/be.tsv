@@ -45,6 +45,7 @@ Type to all panes	Пісаць ва ўсе панэлі
 Zoom pane	Павялічыць панэль
 Equalize pane sizes	Выраўнаваць панэлі
 Copy last output	Капіяваць апошні вывад
+Search the last output	Шукаць у апошнім вывадзе
 Pause output	Прыпыніць вывад
 Open Quickly	Хуткае адкрыццё
 Search all tabs	Шукаць ва ўсіх укладках
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Пытае перад устаўк
 The keyboard goes to the pane under the pointer	Клавіятура пераходзіць да панэлі пад указальнікам
 What happens to the programs running in it	Што будзе з праграмамі, якія ў ім працуюць
 Lines of old output that each tab keeps	Радкі старога вываду, якія захоўвае кожная ўкладка
+oh-my-posh was not found	oh-my-posh не знойдзены

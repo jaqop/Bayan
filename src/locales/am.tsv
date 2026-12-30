@@ -45,6 +45,7 @@ Type to all panes	በሁሉም ክፍሎች ጻፍ
 Zoom pane	ክፍልን አሳድግ
 Equalize pane sizes	ክፍሎችን እኩል አድርግ
 Copy last output	የመጨረሻውን ውጤት ቅዳ
+Search the last output	በመጨረሻው ውጤት ፈልግ
 Pause output	ውጤትን ለአፍታ አቁም
 Open Quickly	ፈጣን መክፈቻ
 Search all tabs	በሁሉም ትሮች ፈልግ
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	ከዚህ በላይ ቁምፊዎ�
 The keyboard goes to the pane under the pointer	ቁልፍ ሰሌዳው ከጠቋሚው በታች ወዳለው ክፍል ይሄዳል
 What happens to the programs running in it	በውስጡ እየሠሩ ያሉ ፕሮግራሞች ምን ይሆናሉ
 Lines of old output that each tab keeps	እያንዳንዱ ትር የሚያስቀምጣቸው የቀድሞ ውጤት መስመሮች
+oh-my-posh was not found	oh-my-posh አልተገኘም

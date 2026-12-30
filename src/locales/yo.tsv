@@ -45,6 +45,7 @@ Type to all panes	Kọ sínú gbogbo pánẹ́ẹ̀lì
 Zoom pane	Mú pánẹ́ẹ̀lì tóbi
 Equalize pane sizes	Mú pánẹ́ẹ̀lì dọ́gba
 Copy last output	Ṣẹ̀dà àbájáde ìkẹyìn
+Search the last output	Wá nínú àbájáde ìkẹyìn
 Pause output	Dá àbájáde dúró
 Open Quickly	Ṣíṣí kíákíá
 Search all tabs	Wá nínú gbogbo táàbù
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Ó máa ń béèrè kí ó tó l�
 The keyboard goes to the pane under the pointer	Bọ́tìnì ìtẹ̀wé máa lọ sí pánẹ́ẹ̀lì tó wà lábẹ́ atọ́ka
 What happens to the programs running in it	Ohun tó máa ṣẹlẹ̀ sí àwọn ètò tó ń ṣiṣẹ́ nínú rẹ̀
 Lines of old output that each tab keeps	Àwọn ìlà àbájáde àtijọ́ tí táàbù kọ̀ọ̀kan ń tọ́jú
+oh-my-posh was not found	A kò rí oh-my-posh

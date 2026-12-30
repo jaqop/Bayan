@@ -45,6 +45,7 @@ Type to all panes	Scrivi in tutti i riquadri
 Zoom pane	Ingrandisci riquadro
 Equalize pane sizes	Uniforma i riquadri
 Copy last output	Copia ultimo output
+Search the last output	Cerca nell'ultimo output
 Pause output	Sospendi output
 Open Quickly	Apertura rapida
 Search all tabs	Cerca in tutte le schede
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Chiede prima di incollare più car
 The keyboard goes to the pane under the pointer	La tastiera va al riquadro sotto il puntatore
 What happens to the programs running in it	Che cosa succede ai programmi in esecuzione
 Lines of old output that each tab keeps	Righe di output passato che ogni scheda conserva
+oh-my-posh was not found	oh-my-posh non trovato

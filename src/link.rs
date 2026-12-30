@@ -528,6 +528,10 @@ fn file_uri_path(uri: &str) -> Option<String> {
         }
         path
     };
+    // A query or fragment is not part of the filesystem path. Leaving it
+    // on would also hide a trailing `.exe`. Cut before decoding: `%23` is a
+    // `#` in the name.
+    let raw = raw.split(['?', '#']).next().unwrap_or(raw);
     let decoded = percent_decode(raw)?;
     if decoded.chars().any(is_forbidden) {
         return None;
@@ -541,9 +545,6 @@ fn file_uri_path(uri: &str) -> Option<String> {
     } else {
         decoded
     };
-    // A query or fragment is not part of the filesystem path. Leaving it
-    // on would also hide a trailing `.exe`.
-    let path = path.split(['?', '#']).next().unwrap_or(&path);
     let path = path.replace('/', "\\");
     if path.is_empty() || path.len() > MAX_TARGET {
         return None;
@@ -2271,6 +2272,10 @@ where
 {
     for dir in dirs {
         let dir = dir.as_ref();
+        // an empty PATH entry means the folder Bayan was started in
+        if !dir.is_absolute() {
+            continue;
+        }
         let exe = dir.join("Code.exe");
         if exe.is_file() {
             return Some(exe);
@@ -2344,16 +2349,19 @@ struct CharLoc {
     end_col: usize,
 }
 
-/// Links on one viewport row. OSC 8 comes from the cell; the rest is
-/// scanned from the row's text, and never overwrites an OSC span.
-pub fn links_on_row<T: EventListener>(term: &Term<T>, viewport_row: usize) -> Vec<LinkSpan> {
-    links_on_viewport(term, viewport_row as i32)
-}
-
 /// Links on viewport row `vrow`, which may be `-1` when a smooth scroll
 /// has drawn the history line above the screen.
 pub fn links_on_viewport<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<LinkSpan> {
-    links_in_row(&viewport_cells(term, vrow))
+    let (cells, here) = line_cells(term, vrow);
+    links_in_row(&cells)
+        .into_iter()
+        .filter(|span| span.start_col < here.end && span.end_col > here.start)
+        .map(|span| LinkSpan {
+            start_col: span.start_col.max(here.start) - here.start,
+            end_col: span.end_col.min(here.end) - here.start,
+            ..span
+        })
+        .collect()
 }
 
 /// What a hint label can take from a row: the text it copies, the columns
@@ -2365,9 +2373,10 @@ pub struct Pick {
     pub link: Option<LinkSpan>,
 }
 
-/// The links of a viewport row and, between them, what `pick.rs` finds.
+/// The links that start on a viewport row and, between them, what `pick.rs`
+/// finds. What goes on in the next row is one pick, whole.
 pub fn picks_on_viewport<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<Pick> {
-    let cells = viewport_cells(term, vrow);
+    let (cells, here) = line_cells(term, vrow);
     let links = links_in_row(&cells);
     let (text, map) = line_text(&cells);
     let mut out: Vec<Pick> = links
@@ -2396,13 +2405,29 @@ pub fn picks_on_viewport<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<Pic
             }
         }
     }
+    out.retain(|pick| here.contains(&pick.start_col));
+    for pick in &mut out {
+        pick.start_col -= here.start;
+        if let Some(link) = &mut pick.link {
+            link.start_col -= here.start;
+            link.end_col = link.end_col.min(here.end) - here.start;
+        }
+    }
     out.sort_by_key(|pick| pick.start_col);
     out
 }
 
-/// The cells of one viewport row, wide spacers left out. Empty for a row
-/// outside the grid.
-fn viewport_cells<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<RowCell> {
+/// Rows of one long line looked at on each side of the row asked about.
+const WRAP_ROWS: i32 = 8;
+
+/// The cells of the line that viewport row `vrow` is a part of: an address
+/// longer than the window goes on in the next row, and half of it is another
+/// address. Columns count on from row to row; the range is `vrow`'s own.
+/// Empty for a row outside the grid.
+fn line_cells<T: EventListener>(
+    term: &Term<T>,
+    vrow: i32,
+) -> (Vec<RowCell>, std::ops::Range<usize>) {
     use alacritty_terminal::grid::Dimensions;
     use alacritty_terminal::index::{Column, Line};
     let line = Line(vrow - term.grid().display_offset() as i32);
@@ -2410,12 +2435,29 @@ fn viewport_cells<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<RowCell> {
         || line > term.bottommost_line()
         || vrow >= term.screen_lines() as i32
     {
-        return Vec::new();
+        return (Vec::new(), 0..0);
     }
-    let row = &term.grid()[line];
-    (0..term.columns())
-        .map(|col| (col, &row[Column(col)]))
-        .filter(|(_, cell)| !cell.flags.contains(Flags::WIDE_CHAR_SPACER))
+    let cols = term.columns();
+    let goes_on = |line: Line| {
+        let last = &term.grid()[line][Column(cols - 1)];
+        last.flags.contains(Flags::WRAPLINE)
+    };
+    let (mut first, mut last) = (line, line);
+    while line - first < WRAP_ROWS && first > term.topmost_line() && goes_on(first - 1i32) {
+        first -= 1i32;
+    }
+    while last - line < WRAP_ROWS && last < term.bottommost_line() && goes_on(last) {
+        last += 1i32;
+    }
+    let start = (line.0 - first.0) as usize * cols;
+    let spacers = Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER;
+    let cells = (first.0..=last.0)
+        .enumerate()
+        .flat_map(|(n, line)| {
+            let row = &term.grid()[Line(line)];
+            (0..cols).map(move |col| (n * cols + col, &row[Column(col)]))
+        })
+        .filter(|(_, cell)| !cell.flags.intersects(spacers))
         .map(|(col, cell)| {
             let hidden = cell.flags.intersects(Flags::HIDDEN);
             // A hidden cell keeps no hyperlink. Copying the URI onto a blank
@@ -2437,7 +2479,8 @@ fn viewport_cells<T: EventListener>(term: &Term<T>, vrow: i32) -> Vec<RowCell> {
                 hidden,
             }
         })
-        .collect()
+        .collect();
+    (cells, start..start + cols)
 }
 
 fn links_in_row(cells: &[RowCell]) -> Vec<LinkSpan> {
@@ -3043,6 +3086,31 @@ mod tests {
         assert!(peek_urls.iter().all(|u| !u.contains("top.example")));
     }
 
+    #[test]
+    fn an_address_that_wraps_is_one_address() {
+        use alacritty_terminal::term::{test::TermSize, Config};
+        use alacritty_terminal::vte::ansi::Processor;
+        let mut t = Term::new(
+            Config::default(),
+            &TermSize::new(20, 5),
+            alacritty_terminal::event::VoidListener,
+        );
+        let mut parser: Processor = Processor::new();
+        parser.advance(&mut t, b"see http://a.example/one/two/three ok\r\nnext");
+        let uri = "http://a.example/one/two/three";
+        let spans = |row| links_on_viewport(&t, row);
+        for (row, cols) in [(0, (4, 20)), (1, (0, 14))] {
+            let found = spans(row);
+            assert_eq!(found.len(), 1);
+            assert_eq!((found[0].start_col, found[0].end_col), cols);
+            assert_eq!(found[0].kind, LinkKind::Url { uri: uri.into() });
+        }
+        assert!(spans(2).is_empty());
+        let picks = picks_on_viewport(&t, 0);
+        assert_eq!((picks.len(), picks[0].text.as_str()), (1, uri));
+        assert!(picks_on_viewport(&t, 1).is_empty());
+    }
+
     fn files_in(s: &str) -> Vec<(String, u32, Option<u32>, String)> {
         let spans = links_in_row(&row(s));
         spans
@@ -3064,7 +3132,7 @@ mod tests {
         let mut term = Term::new(Config::default(), &size, VoidListener);
         let mut parser: Processor = Processor::new();
         parser.advance(&mut term, bytes);
-        links_on_row(&term, 0)
+        links_on_viewport(&term, 0)
     }
 
     #[test]

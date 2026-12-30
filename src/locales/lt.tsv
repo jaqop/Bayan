@@ -45,6 +45,7 @@ Type to all panes	Rašyti visuose polangiuose
 Zoom pane	Padidinti polangį
 Equalize pane sizes	Sulyginti polangius
 Copy last output	Kopijuoti paskutinę išvestį
+Search the last output	Ieškoti paskutinėje išvestyje
 Pause output	Pristabdyti išvestį
 Open Quickly	Greitasis atvėrimas
 Search all tabs	Ieškoti visuose skirtukuose
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Klausia prieš įklijuojant daugia
 The keyboard goes to the pane under the pointer	Klaviatūra pereina į polangį po žymekliu
 What happens to the programs running in it	Kas nutinka jame veikiančioms programoms
 Lines of old output that each tab keeps	Senos išvesties eilutės, kurias saugo kiekviena kortelė
+oh-my-posh was not found	„oh-my-posh“ nerasta

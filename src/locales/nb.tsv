@@ -45,6 +45,7 @@ Type to all panes	Skriv i alle ruter
 Zoom pane	Forstørr rute
 Equalize pane sizes	Gjør rutene like store
 Copy last output	Kopier siste utdata
+Search the last output	Søk i siste utdata
 Pause output	Sett utdata på pause
 Open Quickly	Hurtigåpne
 Search all tabs	Søk i alle faner
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Spør før det limes inn flere teg
 The keyboard goes to the pane under the pointer	Tastaturet går til ruten under pekeren
 What happens to the programs running in it	Hva som skjer med programmene som kjører i det
 Lines of old output that each tab keeps	Linjer med gammel utdata som hver fane beholder
+oh-my-posh was not found	Fant ikke oh-my-posh

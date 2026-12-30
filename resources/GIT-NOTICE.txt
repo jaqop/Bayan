@@ -1,0 +1,14 @@
+The folder git beside this file is {PACKAGE},
+{TAG}, unchanged. It is not part of Bayan, which only runs it.
+
+Git is under the GNU General Public License, version 2 (git\LICENSE.txt). The
+programs with it, such as bash, OpenSSH, Perl and Vim, have their own licences,
+most of them the GPL too. Their texts are in git\usr\share\licenses and
+git\ucrt64\share\licenses; git\etc\package-versions.txt lists every program.
+
+Their complete source, in these exact versions, is one download on the page
+this copy came from: bayan-portable-git-sources.zip, at
+https://github.com/jaqop/Bayan/releases/tag/v{VERSION}
+
+Git for Windows itself: https://gitforwindows.org
+Bayan does not need this folder: without it everything else still works.

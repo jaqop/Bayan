@@ -543,7 +543,7 @@ impl App {
                 let shapes = menu::shapes(rows, p.quick());
                 r.menu_layout(fw, fh, &shapes, p.first, anchor, p.width)
             }
-            None => r.palette_layout(fw, fh, rows.len(), p.sel),
+            None => r.palette_layout(fw, fh, rows.len(), crate::chosen_row(rows, p.sel)),
         })
     }
 
@@ -1046,6 +1046,14 @@ impl App {
                 self.scroll_lua_card(-n);
                 self.request_redraw();
             }
+            return;
+        }
+        // A card that waits for an answer keeps the wheel from what is under it.
+        if self.pending_paste.is_some()
+            || self.blocked_link.is_some()
+            || self.pending_close.is_some()
+            || self.asks.card().is_some()
+        {
             return;
         }
         // Ctrl+wheel = live font zoom (EasyTer's favorite). Whole lines,
@@ -1780,13 +1788,15 @@ impl App {
         if button != MouseButton::Left {
             return;
         }
-        self.mouse.selecting = false;
+        // a press on a link, the side panel or a card selects nothing, and
+        // must not put an older selection back on the clipboard
+        let selected = std::mem::take(&mut self.mouse.selecting);
         self.sel_pane = None;
         self.drag_anchor = None;
         // EasyTer convention: auto-copy the selection on release (the
         // settings panel can turn this off; explicit Ctrl+C / Ctrl+Shift+C
         // always copy)
-        if self.config.copy_on_select_on() {
+        if selected && self.config.copy_on_select_on() {
             self.copy_selection(false);
         }
     }

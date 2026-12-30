@@ -61,13 +61,15 @@ pub(crate) struct Open {
     pub copy_mode: bool,
 }
 
-/// The guards first, then the link card, then the panels from the most
+/// The close guard, the link card, the paste card, then the panels from the most
 /// modal to the least. `None`: the press is the terminal's.
 pub(crate) fn key_owner(open: &Open) -> Option<KeyOwner> {
     [
         (open.close_guard, KeyOwner::CloseGuard),
-        (open.paste_guard, KeyOwner::PasteGuard),
+        // drawn over a paste card, so Enter is for it: the paste under it is
+        // not on screen
         (open.link_card, KeyOwner::LinkCard),
+        (open.paste_guard, KeyOwner::PasteGuard),
         (open.ask, KeyOwner::Ask),
         (open.posh, KeyOwner::Posh),
         (open.palette, KeyOwner::Palette),
@@ -234,6 +236,8 @@ pub(crate) fn paste_edit_decision(
         _ if ctrl && !alt && letter == Some('v') => PasteEdit::Clipboard,
         _ if ctrl && !alt && letter == Some('e') => PasteEdit::Exit,
         Key::Character(c) if !ctrl && !alt => PasteEdit::Type(c.to_string()),
+        // winit names this one instead of giving its character
+        Key::Named(NamedKey::Space) if !ctrl && !alt => PasteEdit::Type(" ".into()),
         _ => PasteEdit::Ignore,
     }
 }
@@ -457,6 +461,9 @@ impl App {
         if bytes.is_empty() {
             return;
         }
+        self.finish_spell_fix();
+        self.send_held_tab();
+        self.drop_suggestion();
         self.last_input = Instant::now();
         let mut targets = self.broadcast_targets();
         if let Some(t) = self.tabs.get(self.active) {
@@ -766,7 +773,21 @@ impl App {
         // M45: `q` records into the register letter that follows, `@` replays
         // it (`@@` the last). Recorded commands are pure copy-mode data.
         if !ctrl && !alt {
-            if let Some(c) = event.text.as_ref().and_then(|t| t.chars().next()) {
+            // the key's own letter on a layout without Latin ones, as the
+            // motions have it
+            let own = match keybinds::chord_from(event.physical_key, false, shift, false) {
+                Some(keybinds::Chord {
+                    key: keybinds::ChordKey::Letter(c),
+                    ..
+                }) => Some(c),
+                _ => None,
+            };
+            let typed = event.text.as_ref().and_then(|t| t.chars().next());
+            let c = match typed.filter(char::is_ascii) {
+                None => own.or(typed),
+                typed => typed,
+            };
+            if let Some(c) = c {
                 match self.macro_await.take() {
                     Some(copymode::MacroAwait::Record) => {
                         self.macros.start(c);
@@ -1155,6 +1176,11 @@ mod tests {
 
     #[test]
     fn paste_edit_keys_route_by_meaning_not_layout() {
+        let space = Key::Named(NamedKey::Space);
+        assert_eq!(
+            paste_edit_decision(&space, None, false, false, false),
+            PasteEdit::Type(" ".into())
+        );
         let enter = Key::Named(NamedKey::Enter);
         assert_eq!(
             paste_edit_decision(&enter, None, false, false, false),
@@ -1310,8 +1336,8 @@ mod tests {
         };
         let order = [
             KeyOwner::CloseGuard,
-            KeyOwner::PasteGuard,
             KeyOwner::LinkCard,
+            KeyOwner::PasteGuard,
             KeyOwner::Ask,
             KeyOwner::Posh,
             KeyOwner::Palette,

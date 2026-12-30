@@ -45,6 +45,7 @@ Type to all panes	सगळ्या पॅनांत बरयात
 Zoom pane	पॅन व्हड करात
 Equalize pane sizes	पॅनां समान करात
 Copy last output	निमाणें आउटपुट नक्कल करात
+Search the last output	निमाण्या आउटपुटांत सोदात
 Pause output	आउटपुट थांबयात
 Open Quickly	बेगीन उगडात
 Search all tabs	सगळ्या टॅबांनी सोदात
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	हाचे परस चड अ�
 The keyboard goes to the pane under the pointer	कीबोर्ड पॉयंटरा सकयल आशिल्ल्या पॅनाक वता
 What happens to the programs running in it	तातूंत चलपी प्रोग्रामांचें कितें जाता
 Lines of old output that each tab keeps	दरेक टॅब सांबाळटा त्यो पोरण्या आउटपुटाच्यो वळी
+oh-my-posh was not found	oh-my-posh मेळूंक ना

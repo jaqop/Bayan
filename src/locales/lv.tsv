@@ -45,6 +45,7 @@ Type to all panes	Rakstīt visās rūtīs
 Zoom pane	Palielināt rūti
 Equalize pane sizes	Izlīdzināt rūšu izmērus
 Copy last output	Kopēt pēdējo izvadi
+Search the last output	Meklēt pēdējā izvadē
 Pause output	Pauzēt izvadi
 Open Quickly	Ātrā atvēršana
 Search all tabs	Meklēt visās cilnēs
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Jautā, pirms ielīmē vairāk rak
 The keyboard goes to the pane under the pointer	Tastatūra pāriet uz rūti zem rādītāja
 What happens to the programs running in it	Kas notiek ar tajā palaistajām programmām
 Lines of old output that each tab keeps	Vecās izvades rindas, ko glabā katra cilne
+oh-my-posh was not found	oh-my-posh nav atrasts

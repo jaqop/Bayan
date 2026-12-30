@@ -45,6 +45,7 @@ Type to all panes	ພິມໃສ່ທຸກແຜງ
 Zoom pane	ຂະຫຍາຍແຜງ
 Equalize pane sizes	ປັບແຜງໃຫ້ເທົ່າກັນ
 Copy last output	ສຳເນົາຜົນຫຼ້າສຸດ
+Search the last output	ຄົ້ນຫາໃນຜົນຫຼ້າສຸດ
 Pause output	ຢຸດຜົນຊົ່ວຄາວ
 Open Quickly	ເປີດດ່ວນ
 Search all tabs	ຄົ້ນຫາໃນທຸກແທັບ
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	ຖາມກ່ອນວາງຕ�
 The keyboard goes to the pane under the pointer	ແປ້ນພິມໄປທີ່ແຜງທີ່ຢູ່ກ້ອງຕົວຊີ້
 What happens to the programs running in it	ຈະເກີດຫຍັງຂຶ້ນກັບໂປຣແກຣມທີ່ກຳລັງເຮັດວຽກຢູ່
 Lines of old output that each tab keeps	ຈຳນວນແຖວຜົນລັບເກົ່າທີ່ແຕ່ລະແທັບເກັບໄວ້
+oh-my-posh was not found	ບໍ່ພົບ oh-my-posh

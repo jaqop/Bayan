@@ -45,6 +45,7 @@ Type to all panes	అన్ని పేన్‌లలో రాయి
 Zoom pane	పేన్ పెద్దది చేయి
 Equalize pane sizes	పేన్‌లను సమానం చేయి
 Copy last output	చివరి అవుట్‌పుట్ కాపీ చేయి
+Search the last output	చివరి అవుట్‌పుట్‌లో వెతుకు
 Pause output	అవుట్‌పుట్ ఆపి ఉంచు
 Open Quickly	త్వరగా తెరువు
 Search all tabs	అన్ని ట్యాబ్‌లలో వెతుకు
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	ఇంతకంటే ఎక్క
 The keyboard goes to the pane under the pointer	కీబోర్డ్ పాయింటర్ కింద ఉన్న పేన్‌కు వెళ్తుంది
 What happens to the programs running in it	అందులో నడుస్తున్న ప్రోగ్రామ్‌లకు ఏమవుతుంది
 Lines of old output that each tab keeps	ప్రతి ట్యాబ్ ఉంచుకునే పాత అవుట్‌పుట్ వరుసలు
+oh-my-posh was not found	oh-my-posh కనబడలేదు

@@ -45,6 +45,7 @@ Type to all panes	Tuhi ki ngā pae katoa
 Zoom pane	Whakarahi pae
 Equalize pane sizes	Whakarite i ngā pae
 Copy last output	Tārua i te putanga whakamutunga
+Search the last output	Rapu i te putanga whakamutunga
 Pause output	Tatari i te putanga
 Open Quickly	Tuwhera tere
 Search all tabs	Rapu i ngā ripa katoa
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Ka pātai i mua i te whakapiri i n
 The keyboard goes to the pane under the pointer	Ka haere te papapātuhi ki te pae kei raro i te atatohu
 What happens to the programs running in it	Ka aha ngā papatono e oma ana i roto
 Lines of old output that each tab keeps	Ngā rārangi putanga tawhito ka puritia e ia ripa
+oh-my-posh was not found	Kāore i kitea a oh-my-posh

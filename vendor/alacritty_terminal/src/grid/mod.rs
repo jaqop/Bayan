@@ -151,6 +151,10 @@ pub struct Grid<T> {
     /// Maximum number of lines in history.
     max_scroll_limit: usize,
 
+    /// Lines that [`Grid::scroll_up`] has moved off the top since the grid was made.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    scrolled: u64,
+
     /// Number of the newest history lines [`Grid::pack_history`] has not looked at.
     ///
     /// May be larger than the history.
@@ -162,6 +166,11 @@ pub struct Grid<T> {
     /// May be larger than the history.
     #[cfg_attr(feature = "serde", serde(skip))]
     thawed: usize,
+
+    /// How many rows above the screen the cursor's text went in the last resize, which held the
+    /// cursor at line 0 (Bayan).
+    #[cfg_attr(feature = "serde", serde(skip))]
+    cursor_above: usize,
 }
 
 impl<T: GridCell + Default + PartialEq> Grid<T> {
@@ -174,14 +183,28 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             cursor: Cursor::default(),
             lines,
             columns,
+            scrolled: 0,
             unpacked: 0,
             thawed: 0,
+            cursor_above: 0,
         }
+    }
+
+    /// Lines moved off the top so far, those that have left the history since included. A resize
+    /// is not counted.
+    pub fn lines_scrolled(&self) -> u64 {
+        self.scrolled
     }
 
     /// Number of history lines that a call to [`Grid::pack_history`] would look at.
     pub fn unpacked_history(&self) -> usize {
         min(max(self.unpacked, self.thawed), self.history_size())
+    }
+
+    /// The row the cursor's text is in right after a resize. It is in the history where the text
+    /// under the cursor wrapped and pushed it off the screen.
+    pub fn resized_cursor_line(&self) -> Line {
+        self.cursor.point.line - self.cursor_above
     }
 
     /// The history was read: the next calls to [`Grid::pack_history`] go over all of it, to drop the
@@ -351,6 +374,7 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
             // Rotate the entire line buffer upward.
             self.raw.rotate(-(positions as isize));
+            self.scrolled += positions as u64;
             self.unpacked = min(self.unpacked.saturating_add(positions), self.max_scroll_limit);
             if self.thawed != 0 {
                 self.thawed = min(self.thawed.saturating_add(positions), self.max_scroll_limit);

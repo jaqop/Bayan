@@ -40,6 +40,9 @@ pub const MAX_IMAGES_PER_SESSION: usize = 128;
 /// A placement wider or taller than this is clamped, not stored as a
 /// multi-megabyte rectangle of cells.
 const MAX_CELLS: usize = 512;
+/// Pictures standing in one pane. One image can be placed any number of times
+/// at no cost in image memory; past this the oldest goes.
+const MAX_PLACEMENTS: usize = 1024;
 
 const DEFAULT_MAX_BYTES: usize = 20 * 1024 * 1024;
 const DEFAULT_DIM: u32 = 4096;
@@ -357,8 +360,14 @@ struct PendingKitty {
     client_id: bool,
     action: Action,
     pinned: bool,
+    placement_id: Option<u32>,
+    z: i32,
     b64: String,
 }
+
+/// The ids Bayan gives are from here up. Programs count from 1, and an id of
+/// theirs must not replace a picture that was sent without one.
+const OWN_IDS: u32 = 1 << 31;
 
 impl Default for ImageStore {
     fn default() -> Self {
@@ -394,6 +403,16 @@ impl ImageStore {
 
     fn cell_span(&self, px_w: u32, px_h: u32, cols: Option<u32>, rows: Option<u32>) -> Span {
         cell_span(px_w, px_h, cols, rows, self.cell_w, self.cell_h)
+    }
+
+    /// The host counts a sixel picture in cells of [`SIXEL_CELL`] pixels and
+    /// tells programs that size, so the picture is drawn to the same count:
+    /// as large as its rows and columns allow, in its own shape.
+    fn sixel_span(&self, w: u32, h: u32, tall: u32) -> Span {
+        let (w, h) = (w as f32, h.saturating_mul(tall) as f32);
+        let (cw, ch) = (self.cell_w.max(1) as f32, self.cell_h.max(1) as f32);
+        let scale = (cw / SIXEL_CELL.0 as f32).min(ch / SIXEL_CELL.1 as f32);
+        Span::new(w * scale / cw, h * scale / ch)
     }
 
     /// The window publishes the real cell size. `0` leaves the previous value.
@@ -619,13 +638,14 @@ impl ImageStore {
             return Effect::default();
         }
         match cmd {
-            Inbound::Bytes(_) => Effect::default(),
+            Inbound::Bytes(_) | Inbound::Down(_) => Effect::default(),
             Inbound::Sixel {
                 p2,
+                tall,
                 data,
                 overflow,
                 raster,
-            } => self.place_sixel(p2, &data, overflow, raster, at),
+            } => self.place_sixel((p2, tall), &data, overflow, raster, at),
             Inbound::Kitty {
                 body,
                 overflow,
@@ -641,7 +661,7 @@ impl ImageStore {
 
     fn place_sixel(
         &mut self,
-        p2: u8,
+        (p2, tall): (u8, u32),
         data: &[u8],
         overflow: bool,
         raster: Option<Raster>,
@@ -653,7 +673,7 @@ impl ImageStore {
         let Some(raster) = raster.or_else(|| decode_sixel(p2, data, &self.limits)) else {
             return Effect::default();
         };
-        let span = self.cell_span(raster.w, raster.h, None, None);
+        let span = self.sixel_span(raster.w, raster.h, tall);
         let Some(id) = self.alloc_id() else {
             return Effect::default();
         };
@@ -826,6 +846,8 @@ impl ImageStore {
                 client_id: fields.client_id,
                 action: fields.action,
                 pinned: fields.action == Action::Transmit,
+                placement_id: fields.placement_id,
+                z: fields.z,
                 b64: String::new(),
             }
         };
@@ -839,6 +861,11 @@ impl ImageStore {
         }
         if fields.rows.is_some() {
             pending.rows = fields.rows;
+        }
+        // only the first piece has to say these
+        pending.placement_id = fields.placement_id.or(pending.placement_id);
+        if fields.z != 0 {
+            pending.z = fields.z;
         }
         if fields.client_id {
             pending.client_id = true;
@@ -867,6 +894,7 @@ impl ImageStore {
         let rows_hint = pending.rows;
         let id = pending.id;
         let client_id = pending.client_id;
+        let (placement_id, z) = (pending.placement_id, pending.z);
         // The reader decoded the PNG before the lock. Use it only for the
         // exact upload assembled here; otherwise decode now.
         let early = warm
@@ -885,10 +913,10 @@ impl ImageStore {
         if place {
             let img = &self.images[&id];
             let span = self.cell_span(img.w, img.h, columns, rows_hint);
-            self.add_placement(id, fields.placement_id, at, span, Proto::Kitty, fields.z);
+            self.add_placement(id, placement_id, at, span, Proto::Kitty, z);
         }
         Effect {
-            replies: kitty_reply(quiet, client_id.then_some(id), fields.placement_id, true),
+            replies: kitty_reply(quiet, client_id.then_some(id), placement_id, true),
         }
     }
 
@@ -986,7 +1014,7 @@ impl ImageStore {
             return None;
         }
         for _ in 0..=self.limits.max_images {
-            self.next_id = self.next_id.wrapping_add(1).max(1);
+            self.next_id = self.next_id.wrapping_add(1).max(OWN_IDS);
             if !self.images.contains_key(&self.next_id) {
                 return Some(self.next_id);
             }
@@ -1110,10 +1138,14 @@ impl ImageStore {
         z: i32,
     ) {
         let id = protocol_id.unwrap_or_else(|| {
-            self.next_place = self.next_place.wrapping_add(1).max(1);
+            self.next_place = self.next_place.wrapping_add(1).max(OWN_IDS);
             self.next_place
         });
-        self.placements.retain(|p| p.id != id);
+        self.placements
+            .retain(|p| !(p.image == image && p.id == id));
+        if self.placements.len() >= MAX_PLACEMENTS {
+            self.placements.remove(0);
+        }
         self.placements.push(Placement {
             id,
             image,
@@ -1343,6 +1375,70 @@ fn decode_sixel(p2: u8, data: &[u8], limits: &ImageLimits) -> Option<Raster> {
     d.finish()
 }
 
+/// A cell of the console host's sixel picture, in pixels: a VT340's.
+const SIXEL_CELL: (u32, u32) = (10, 20);
+
+/// Where the console host's cursor ends after a sixel picture, worked out
+/// from the bytes as they pass, so that a picture that is dropped or not
+/// wanted moves it too. Read off the bundled OpenConsole (`sx` cases in the
+/// tests): the row that holds the top of the last band, in the column where
+/// the picture began. Not followed: `?80`, under which the host stays put.
+#[derive(Clone, Copy)]
+struct SixelRows {
+    tall: u32,
+    y: u32,
+    /// The first two numbers of the raster attributes, while they arrive.
+    raster: Option<([u32; 2], usize)>,
+}
+
+impl SixelRows {
+    /// `p1` is the first number of the `DCS`.
+    fn new(p1: u32) -> Self {
+        let tall = match p1 {
+            0 | 1 | 5 | 6 => 2,
+            2 => 5,
+            3 | 4 => 3,
+            _ => 1,
+        };
+        Self {
+            tall,
+            y: 0,
+            raster: None,
+        }
+    }
+
+    fn push(&mut self, b: u8) {
+        if let Some((nums, at)) = self.raster.as_mut() {
+            match b {
+                b'0'..=b'9' => {
+                    if let Some(n) = nums.get_mut(*at) {
+                        *n = n.saturating_mul(10).saturating_add(u32::from(b - b'0'));
+                    }
+                    return;
+                }
+                b';' => {
+                    *at += 1;
+                    return;
+                }
+                _ => {
+                    self.tall = nums[0].max(1).div_ceil(nums[1].max(1));
+                    self.raster = None;
+                }
+            }
+        }
+        match b {
+            b'"' => self.raster = Some(([0; 2], 0)),
+            b'-' => self.y = self.y.saturating_add(self.tall.saturating_mul(6)),
+            b'+' => self.y = 0,
+            _ => {}
+        }
+    }
+
+    fn down(&self) -> u32 {
+        (self.y / SIXEL_CELL.1).min(MAX_CELLS as u32)
+    }
+}
+
 struct SixelDec {
     palette: [[u8; 4]; 256],
     selected: u8,
@@ -1566,8 +1662,9 @@ fn pct(v: u32) -> u8 {
     (v.min(100) as u16 * 255 / 100) as u8
 }
 
+/// A Sixel hue starts at blue: 0 is blue, 120 red, 240 green.
 fn hls_to_rgb(h: u32, l: u32, s: u32) -> [u8; 3] {
-    let h = (h % 360) as f32 / 360.0;
+    let h = ((h % 360 + 240) % 360) as f32 / 360.0;
     let l = l.min(100) as f32 / 100.0;
     let s = s.min(100) as f32 / 100.0;
     if s == 0.0 {
@@ -2002,8 +2099,13 @@ fn dim_cells(dim: Dim, cell_px: u32, screen: usize) -> Option<f32> {
 /// One slice of a PTY read after image sequences have been lifted out.
 pub(crate) enum Inbound {
     Bytes(Vec<u8>),
+    /// The console host moved its cursor down this many rows for the picture
+    /// before this one, shown or dropped.
+    Down(u32),
     Sixel {
         p2: u8,
+        /// How many times higher than wide a sixel's pixel is.
+        tall: u32,
         data: Vec<u8>,
         overflow: bool,
         /// Filled before the terminal lock is taken. `None` means "decode now".
@@ -2105,6 +2207,7 @@ fn warm_inbound(pieces: &mut [Inbound], limits: &ImageLimits, kitty: &mut Option
                 data,
                 overflow,
                 raster,
+                ..
             } if !*overflow && raster.is_none() => {
                 *raster = decode_sixel(*p2, data, limits);
                 data.clear();
@@ -2158,6 +2261,7 @@ pub struct ImageFilter {
     saw_esc: bool,
     overflow: bool,
     sixel_p2: u8,
+    sixel_rows: SixelRows,
     /// Probe or in-progress payload held from the previous read.
     carry: Vec<u8>,
     kitty: Option<KittyShadow>,
@@ -2171,6 +2275,7 @@ impl Default for ImageFilter {
             saw_esc: false,
             overflow: false,
             sixel_p2: 0,
+            sixel_rows: SixelRows::new(0),
             carry: Vec::new(),
             kitty: None,
         }
@@ -2267,6 +2372,9 @@ impl ImageFilter {
     /// `push_body` for a whole run of image payload: the same cap, hit at
     /// the same byte count.
     fn take_run(&mut self, bytes: &[u8], held: &mut Vec<u8>) {
+        if self.phase == Phase::Dcs(StrKind::Take) {
+            bytes.iter().for_each(|&b| self.sixel_rows.push(b));
+        }
         if !self.limits.enabled || self.overflow {
             return;
         }
@@ -2478,6 +2586,9 @@ impl ImageFilter {
                 }
             }
             Phase::Osc(StrKind::Take) | Phase::Dcs(StrKind::Take) | Phase::Apc(StrKind::Take) => {
+                if self.phase == Phase::Dcs(StrKind::Take) {
+                    self.sixel_rows.push(b);
+                }
                 if !self.limits.enabled {
                     return;
                 }
@@ -2504,6 +2615,9 @@ impl ImageFilter {
         }
         if params && b == b'q' {
             self.sixel_p2 = sixel_p2(held);
+            let p1: Vec<u8> = held.iter().copied().take_while(|&c| c != b';').collect();
+            let p1 = std::str::from_utf8(&p1).ok().and_then(|s| s.parse().ok());
+            self.sixel_rows = SixelRows::new(p1.unwrap_or(0));
             held.clear();
             self.phase = Phase::Dcs(StrKind::Take);
             return;
@@ -2546,10 +2660,16 @@ impl ImageFilter {
                     flush_bytes(out, pieces);
                     pieces.push(Inbound::Sixel {
                         p2,
+                        tall: self.sixel_rows.tall,
                         data: std::mem::take(held),
                         raster: None,
                         overflow,
                     });
+                }
+                let down = self.sixel_rows.down();
+                if down > 0 {
+                    flush_bytes(out, pieces);
+                    pieces.push(Inbound::Down(down));
                 }
             }
             Phase::Apc(StrKind::Take) => {
@@ -2680,6 +2800,12 @@ mod tests {
     /// 2×6: column 0 red, column 1 green, every pixel set.
     fn red_green_sixel() -> &'static [u8] {
         b"\x1bPq#1;2;100;0;0#2;2;0;100;0#1~#2~-\x1b\\"
+    }
+
+    #[test]
+    fn a_sixel_hue_starts_at_blue() {
+        let hues = [0, 120, 240].map(|h| hls_to_rgb(h, 50, 100));
+        assert_eq!(hues, [[0, 0, 255], [255, 0, 0], [0, 255, 0]]);
     }
 
     #[test]
@@ -2891,6 +3017,18 @@ mod tests {
         assert!(ev.pty_replies.iter().any(|r| r.contains("OK")));
         assert_eq!(meta.images.pane_bytes(), 0, "uppercase d=I frees the data");
         assert_eq!(meta.images.snapshot().len(), 0);
+    }
+
+    #[test]
+    fn a_pane_holds_only_so_many_pictures() {
+        let (mut t, mut p, mut meta, mut carry) = fresh();
+        let px = b64(&[0, 255, 0]);
+        let mut bytes = kitty(&format!("a=t,f=24,s=1,v=1,i=3,q=2;{px}"));
+        for _ in 0..MAX_PLACEMENTS + 20 {
+            bytes.extend(kitty("a=p,i=3,c=1,r=1,C=1,q=2"));
+        }
+        feed(&mut t, &mut p, &mut meta, &mut carry, &bytes);
+        assert_eq!(meta.images.placement_count(), MAX_PLACEMENTS);
     }
 
     #[test]
@@ -3125,6 +3263,7 @@ mod tests {
             ps.iter()
                 .map(|p| match p {
                     Inbound::Bytes(b) => (0, b.clone(), false),
+                    Inbound::Down(n) => (4, vec![*n as u8], false),
                     Inbound::Sixel { data, overflow, .. } => (1, data.clone(), *overflow),
                     Inbound::Kitty { body, overflow, .. } => (2, body.clone(), *overflow),
                     Inbound::Iterm { body, overflow, .. } => (3, body.clone(), *overflow),
@@ -3753,6 +3892,58 @@ mod tests {
         t.resize(TermSize { cols: 10, rows: 4 });
         after_resize(&mut meta);
         assert_eq!(meta.images.placement_count(), 0);
+    }
+
+    /// The bundled console host's cursor after each picture, read with
+    /// `GetConsoleScreenBufferInfo` in a pane. Off by a row here and what is
+    /// typed at the next prompt lands on another line.
+    #[test]
+    fn a_sixel_picture_moves_the_cursor_as_the_console_host_does() {
+        let band = "#1!40~";
+        let bands = |n: usize| vec![band; n].join("-");
+        for (intro, body, down) in [
+            ("", bands(1), 0),
+            ("", bands(3), 1),
+            ("", bands(5), 2),
+            ("", bands(15), 8),
+            ("", bands(15) + "-", 9),
+            ("0", bands(10), 5),
+            ("2", bands(10), 13),
+            ("3", bands(10), 8),
+            ("5", bands(10), 5),
+            ("7", bands(10), 2),
+            ("9", bands(10), 2),
+            ("", format!("\"1;1;40;24{}", bands(4)), 0),
+            ("", format!("\"1;1;40;30{}", bands(5)), 1),
+            ("", format!("\"1;1;40;90{}-", bands(15)), 4),
+            ("", format!("\"2;1;40;60{}", bands(10)), 5),
+            ("", format!("\"3;2{}", bands(10)), 5),
+            ("", format!("\"1;1{}+{band}", bands(10)), 0),
+            ("", format!("{}-\"1;1{}", bands(5), bands(5)), 4),
+            ("", "----------".into(), 6),
+            ("", String::new(), 0),
+        ] {
+            for enabled in [true, false] {
+                let (mut t, mut p, mut meta, mut carry) = fresh_sized(60, 30, 10);
+                meta.set_image_limits(ImageLimits {
+                    enabled,
+                    ..ImageLimits::default()
+                });
+                let seq = format!("\x1b[3;5H\x1bP{intro}q{body}\x1b\\");
+                // in two reads, as a large picture comes
+                let (a, b) = seq.as_bytes().split_at(seq.len() / 2);
+                feed(&mut t, &mut p, &mut meta, &mut carry, a);
+                feed(&mut t, &mut p, &mut meta, &mut carry, b);
+                let at = t.grid().cursor.point;
+                let seen = (at.line.0, at.column.0);
+                assert_eq!(seen, (2 + down, 4), "{intro}q{body} enabled {enabled}");
+            }
+        }
+        // At the bottom of the scroll region both scroll it.
+        let (mut t, mut p, mut meta, mut carry) = fresh_sized(60, 30, 10);
+        let seq = format!("\x1b[5;10r\x1b[8;3H\x1bPq\"1;1{}\x1b\\", bands(20));
+        feed(&mut t, &mut p, &mut meta, &mut carry, seq.as_bytes());
+        assert_eq!(t.grid().cursor.point.line.0, 9);
     }
 
     #[test]

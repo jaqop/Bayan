@@ -45,6 +45,7 @@ Type to all panes	Барлык панельләргә язу
 Zoom pane	Панельне зурайту
 Equalize pane sizes	Панельләрне тигезләү
 Copy last output	Соңгы чыгышны күчерү
+Search the last output	Соңгы чыгыштан эзләү
 Pause output	Чыгышны туктатып тору
 Open Quickly	Тиз ачу
 Search all tabs	Барлык кыстыргычлардан эзләү
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Моннан күбрәк билг
 The keyboard goes to the pane under the pointer	Клавиатура күрсәткеч астындагы панельгә күчә
 What happens to the programs running in it	Анда эшләп торган программалар нишли
 Lines of old output that each tab keeps	Һәр кыстыргыч саклый торган иске чыгару юллары
+oh-my-posh was not found	oh-my-posh табылмады

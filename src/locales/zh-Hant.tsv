@@ -45,6 +45,7 @@ Type to all panes	輸入到所有窗格
 Zoom pane	放大窗格
 Equalize pane sizes	平均窗格大小
 Copy last output	複製上次輸出
+Search the last output	搜尋上次輸出
 Pause output	暫停輸出
 Open Quickly	快速開啟
 Search all tabs	搜尋所有分頁
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	貼上超過此字元數前先詢�
 The keyboard goes to the pane under the pointer	鍵盤輸入交給指標下的窗格
 What happens to the programs running in it	如何處理其中仍在執行的程式
 Lines of old output that each tab keeps	每個分頁保留的舊輸出行數
+oh-my-posh was not found	找不到 oh-my-posh

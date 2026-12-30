@@ -45,6 +45,7 @@ Type to all panes	Bhala kuwo wonke amaphaneli
 Zoom pane	Khulisa iphaneli
 Equalize pane sizes	Linganisa amaphaneli
 Copy last output	Kopisha okuphumayo kokugcina
+Search the last output	Sesha kokuphumayo kokugcina
 Pause output	Misa okwesikhashana okuphumayo
 Open Quickly	Ukuvula okusheshayo
 Search all tabs	Sesha kuwo wonke amathebhu
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Iyabuza ngaphambi kokunamathisela 
 The keyboard goes to the pane under the pointer	Ikhibhodi iya kuphaneli engaphansi kwesikhombi
 What happens to the programs running in it	Okwenzekayo ezinhlelweni ezisebenza kulo
 Lines of old output that each tab keeps	Imigqa yemiphumela emidala egcinwa ithebhu ngayinye
+oh-my-posh was not found	I-oh-my-posh ayitholakalanga

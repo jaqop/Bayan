@@ -45,6 +45,7 @@ Type to all panes	Skryf in alle panele
 Zoom pane	Vergroot paneel
 Equalize pane sizes	Maak panele gelyk
 Copy last output	Kopieer laaste afvoer
+Search the last output	Soek in die laaste afvoer
 Pause output	Onderbreek afvoer
 Open Quickly	Snel oopmaak
 Search all tabs	Soek in alle oortjies
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Vra voordat meer karakters as dit 
 The keyboard goes to the pane under the pointer	Die sleutelbord volg na die paneel onder die wyser
 What happens to the programs running in it	Wat met die programme gebeur wat daarin loop
 Lines of old output that each tab keeps	Reëls ou uitvoer wat elke oortjie hou
+oh-my-posh was not found	oh-my-posh is nie gevind nie

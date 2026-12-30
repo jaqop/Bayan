@@ -121,6 +121,11 @@ pub fn spoken(spot: Spot, value: impl Fn(Row) -> Value) -> String {
             format!("{name}{mark}")
         }
         Value::Pick(None) => String::new(),
+        // drawn as three shapes; these are their names in config.json
+        Value::Pick(Some(i)) if row == Row::Cursor => crate::config::CursorStyle::ALL
+            .get(i)
+            .map_or("", |s| s.as_str())
+            .to_string(),
         Value::Pick(Some(i)) => row.segments().get(i).map_or("", |s| s).to_string(),
     };
     match row.note_in(crate::lang::get()) {
@@ -1036,13 +1041,17 @@ impl Renderer {
                 .chain(kept[cut..].iter().copied())
                 .collect();
         }
-        let text = self.guard_label(&text, most);
+        if query.is_empty() {
+            text = self.guard_label(&text, most);
+        }
         let w = self.draw_label(out, rect, rect, at, &text, ink, 0);
-        // the caret, where the next letter goes
-        let after = if query.is_empty() {
-            -self.px(3.0)
-        } else {
-            w + 1
+        // The caret, where the next letter goes: after a text that runs the
+        // way the interface does, and before one that runs against it, as a
+        // path in Arabic does.
+        let along = crate::bidi::starts_rtl(&text).is_none_or(|t| t == crate::lang::rtl());
+        let after = match along && !query.is_empty() {
+            true => w + 1,
+            false => -self.px(3.0),
         };
         let h = self.em(16.0);
         let x = lead_x(rect.0, rect.2, at + after, 1);

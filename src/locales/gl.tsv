@@ -45,6 +45,7 @@ Type to all panes	Escribir en todos os paneis
 Zoom pane	Ampliar panel
 Equalize pane sizes	Igualar paneis
 Copy last output	Copiar a última saída
+Search the last output	Buscar na última saída
 Pause output	Pausar saída
 Open Quickly	Apertura rápida
 Search all tabs	Buscar en todas as lapelas
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Pregunta antes de pegar máis cara
 The keyboard goes to the pane under the pointer	O teclado vai ao panel que está baixo o punteiro
 What happens to the programs running in it	Que pasa cos programas que se executan nela
 Lines of old output that each tab keeps	Liñas de saída antiga que garda cada lapela
+oh-my-posh was not found	Non se atopou oh-my-posh

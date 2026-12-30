@@ -45,6 +45,7 @@ Type to all panes	تمام پینوں میں لکھیں
 Zoom pane	پین بڑا کریں
 Equalize pane sizes	پین برابر کریں
 Copy last output	آخری آؤٹ پٹ کاپی کریں
+Search the last output	آخری آؤٹ پٹ میں تلاش کریں
 Pause output	آؤٹ پٹ روکیں
 Open Quickly	فوری کھولیں
 Search all tabs	تمام ٹیبوں میں تلاش کریں
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	اس سے زیادہ حروف چس
 The keyboard goes to the pane under the pointer	کی بورڈ پوائنٹر کے نیچے والے پین میں جاتا ہے
 What happens to the programs running in it	اس میں چلتے پروگراموں کا کیا ہوگا
 Lines of old output that each tab keeps	پرانے آؤٹ پٹ کی سطریں جو ہر ٹیب رکھتا ہے
+oh-my-posh was not found	oh-my-posh نہیں ملا

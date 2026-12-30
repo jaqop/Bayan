@@ -45,6 +45,7 @@ Type to all panes	An all Beräicher schreiwen
 Zoom pane	Beräich vergréisseren
 Equalize pane sizes	Beräicher ausgläichen
 Copy last output	Lescht Ausgab kopéieren
+Search the last output	An der leschter Ausgab sichen
 Pause output	Ausgab paus maachen
 Open Quickly	Séier opmaachen
 Search all tabs	An allen Tabs sichen
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Freet no, ier méi Zeeche wéi dat
 The keyboard goes to the pane under the pointer	D'Tastatur geet an de Beräich ënner dem Mauszeiger
 What happens to the programs running in it	Wat mat de Programmer geschitt, déi dra lafen
 Lines of old output that each tab keeps	Zeile vun aler Ausgab, déi all Tab behält
+oh-my-posh was not found	oh-my-posh gouf net fonnt

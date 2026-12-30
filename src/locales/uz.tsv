@@ -45,6 +45,7 @@ Type to all panes	Barcha panellarga yozish
 Zoom pane	Panelni kattalashtirish
 Equalize pane sizes	Panellarni tenglashtirish
 Copy last output	Oxirgi chiqishni nusxalash
+Search the last output	Oxirgi chiqishdan qidirish
 Pause output	Chiqishni toʻxtatib turish
 Open Quickly	Tez ochish
 Search all tabs	Barcha varaqlardan qidirish
@@ -403,3 +404,4 @@ Asks before pasting more characters than this	Bundan koʻp belgi joylashdan oldi
 The keyboard goes to the pane under the pointer	Klaviatura koʻrsatkich ostidagi panelga oʻtadi
 What happens to the programs running in it	Unda ishlayotgan dasturlar nima boʻladi
 Lines of old output that each tab keeps	Har bir varaq saqlaydigan eski chiqish satrlari
+oh-my-posh was not found	oh-my-posh topilmadi
