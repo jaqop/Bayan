@@ -281,7 +281,6 @@ Search settings…	Hledat v nastavení…
 Silent	Ticho
 Sound	Zvuk
 Alert	Výstraha
-Click to change · Esc closes	Kliknutím změníte · Esc zavře
 Search…	Hledat…
 Press the new shortcut…	Stiskněte novou zkratku…
 Enter change · Delete default · Esc close	Enter změnit · Delete výchozí · Esc zavřít
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Skript nelze spustit. Podrobno
 Open Bayan here	Otevřít Bayan zde
 More commands…	Další příkazy…
 Open the session file	Otevřít soubor relace
-More settings	Více nastavení
-Fewer settings	Méně nastavení
 All tabs	Všechny karty
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Vítejte v Bayan. Pravým tlačítkem otevřete nabídku · Ctrl+Shift+P všechny příkazy · ⚙ nastavení
 Waiting for you	Čeká na vás

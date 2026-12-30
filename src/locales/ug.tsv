@@ -281,7 +281,6 @@ Search settings…	تەڭشەكلەردىن ئىزدەش…
 Silent	ئاۋازسىز
 Sound	ئاۋاز
 Alert	ئاگاھلاندۇرۇش
-Click to change · Esc closes	ئۆزگەرتىش ئۈچۈن چېكىڭ · Esc تاقايدۇ
 Search…	ئىزدەش…
 Press the new shortcut…	يېڭى تېزلەتمىنى بېسىڭ…
 Enter change · Delete default · Esc close	Enter ئۆزگەرتىش · Delete كۆڭۈلدىكى · Esc تاقاش
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	قوليازمىنى ئىجر�
 Open Bayan here	Bayan نى بۇ يەردە ئېچىش
 More commands…	تېخىمۇ كۆپ بۇيرۇق…
 Open the session file	ئەڭگىمە ھۆججىتىنى ئېچىش
-More settings	تېخىمۇ كۆپ تەڭشەك
-Fewer settings	ئازراق تەڭشەك
 All tabs	ھەممە بەتكۈچ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan غا خۇش كەپسىز. تىزىملىك ئۈچۈن ئوڭ كۇنۇپكا · ھەممە بۇيرۇق ئۈچۈن Ctrl+Shift+P · تەڭشەكلەر ئۈچۈن ⚙
 Waiting for you	سىزنى كۈتۈۋاتىدۇ

@@ -281,7 +281,6 @@ Search settings…	Ҷустуҷӯи танзимот…
 Silent	Бесадо
 Sound	Садо
 Alert	Огоҳӣ
-Click to change · Esc closes	Барои тағйир клик кунед · Esc мепӯшад
 Search…	Ҷустуҷӯ…
 Press the new shortcut…	Миёнбури навро пахш кунед…
 Enter change · Delete default · Esc close	Enter тағйир · Delete пешфарз · Esc пӯшидан
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Скрипт иҷро нашу
 Open Bayan here	Bayan-ро ин ҷо кушодан
 More commands…	Фармонҳои дигар…
 Open the session file	Кушодани файли сеанс
-More settings	Танзимоти бештар
-Fewer settings	Танзимоти камтар
 All tabs	Ҳамаи варақаҳо
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Ба Bayan хуш омадед. Клики рост барои меню · Ctrl+Shift+P барои ҳамаи фармонҳо · ⚙ барои танзимот
 Waiting for you	Шуморо интизор аст

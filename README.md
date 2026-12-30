@@ -39,7 +39,7 @@ anywhere and run `bayan.exe`. ومنه أيضًا نسخة بلا تثبيت.
 | Keep programs running without the window | close it and press **Enter**; open Bayan to return |
 
 The interface follows the Windows display language, in 99 languages. The button
-at the top of the settings panel lists them all, with a search. The
+under the pages of the settings lists them all, with a search. The
 translations have not been read by native speakers yet: a correction is one line
 in `src/locales/<id>.tsv`. Cherokee, K'iche', Quechua and Wolof are not
 translated and get English. A new language is that one file and one entry in
@@ -1614,7 +1614,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and was repainted every 600 ms, so it never moved. Now the cursor
       stretches toward the place it jumps to and lands in under 0.4 seconds.
       Typing starts no trail, and nothing is drawn once it lands. It is off
-      until switched on in Settings, More settings.
+      until switched on in Settings, Cursor.
       **Left out.** Retro-screen filters need a GPU pass over every frame, and
       Bayan's windows mostly run without the GPU.
 - [x] **M56** — A side panel for those who want one. It is closed at first, and
@@ -1728,6 +1728,20 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       directions, and by looking at every scene drawn by the processor's
       painter (`src/look.rs` writes them as pictures), in Arabic and English,
       dark and light.
+      **Part 2: the settings have pages.** They were one column of 44 tight
+      rows behind a "More settings" button. Now seven pages stand where reading
+      starts (Appearance, Font, Cursor, Tabs, Behavior, Notifications, System)
+      and the open one shows its rows in groups. The card keeps its size from
+      page to page, a long page scrolls by pixels, and the search looks through
+      all of them, in the shown language, English or Arabic. A theme is a small
+      picture of a session in its colours with its name under it. A list of
+      fonts or shells opens under the control it belongs to and marks the one
+      in use. Up and down walk the rows, left and right change them, Tab
+      reaches the pages. **Inside**, a row was a field in four structures and a
+      block in five functions. It is now one line in a table (`settings.rs`),
+      placed, drawn and clicked by one piece of code. **Proven** by a test that
+      lays out every page in every language, in a wide and a narrow window, and
+      finds no name on its control and nothing outside the card.
 
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at

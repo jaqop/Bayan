@@ -21,6 +21,7 @@ use winit::window::{CursorIcon, ResizeDirection};
 
 use crate::chrome::{self, Caption, LeftPress};
 use crate::keyroute::CursorAreaEvent;
+use crate::render::settings::{Control, Spot, Value};
 use crate::{
     blur_forgets_held_keys, consume_guard_release, keep, keybinds, link, menu, mouse, palette_tab,
     render, scrollbar, term, App, CloseTarget, Orientation, Palette, PaletteRow, PALETTE_TABS,
@@ -885,43 +886,8 @@ impl App {
                 target = Some((controls[i], ctl_labels[i].to_string()));
             }
         }
-        if target.is_none() && self.settings.is_some() && self.settings_menu.is_none() {
-            if let Some(r) = self.renderer.as_mut() {
-                let lay = r.settings_layout(pw, ph, &self.settings_query);
-                if let Some(i) = lay
-                    .theme_tiles
-                    .iter()
-                    .position(|&t| render::rect_hit(t, px, py))
-                {
-                    if let Some(t) = render::gallery().get(i) {
-                        target = Some((lay.theme_tiles[i], t.name.to_string()));
-                    }
-                } else if render::rect_hit(lay.font_prev, px, py) {
-                    target = Some((lay.font_prev, r.family().to_string()));
-                } else if render::rect_hit(lay.arabic_prev, px, py) {
-                    let name = r
-                        .arabic_family()
-                        .map(str::to_string)
-                        .unwrap_or_else(|| crate::tr("تلقائي", "Auto").to_string());
-                    target = Some((lay.arabic_prev, name));
-                } else if render::rect_hit(lay.shell_prev, px, py) {
-                    target = Some((
-                        lay.shell_prev,
-                        crate::shells::label_for(
-                            &self.shell_profiles,
-                            &self.config.shell_program(),
-                        ),
-                    ));
-                } else if render::rect_hit(lay.cursor_color_btn, px, py) {
-                    target = Some((lay.cursor_color_btn, self.cursor_color_label()));
-                } else if render::rect_hit(lay.startup_dir_btn, px, py) {
-                    let dir = self.config.startup_dir.clone();
-                    target = Some((
-                        lay.startup_dir_btn,
-                        dir.unwrap_or_else(|| crate::tr("افتراضي", "Default").to_string()),
-                    ));
-                }
-            }
+        if self.settings.is_some() {
+            target = target.or(self.hover_settings(pw, ph, px, py));
         }
         if let Some(r) = self.renderer.as_mut() {
             let before = r.tip.clone();
@@ -935,13 +901,50 @@ impl App {
         }
     }
 
+    /// The pointer over the settings card: light up what it is on. A value
+    /// that may be cut short, and a page with only its icon, get a tooltip.
+    fn hover_settings(
+        &mut self,
+        pw: usize,
+        ph: usize,
+        px: f64,
+        py: f64,
+    ) -> Option<(render::Rect, String)> {
+        if let Some(list) = self.settings_menu_box(pw, ph) {
+            let row = list.rows.iter().position(|&r| render::rect_hit(r, px, py));
+            if let (Some(row), Some(m)) = (row, self.settings_menu.as_mut()) {
+                if m.2 != list.first + row {
+                    m.2 = list.first + row;
+                    self.request_redraw();
+                }
+            }
+            return None;
+        }
+        let r = self.renderer.as_mut()?;
+        let lay = r.settings_layout(pw, ph, &self.settings_query);
+        let spot = Some(lay.hit(px, py));
+        if self.settings_hover != spot {
+            self.settings_hover = spot;
+            self.request_redraw();
+        }
+        match spot? {
+            Spot::Part(row, _) if row.control() == Control::Choice => {
+                match self.setting_value(row) {
+                    Value::Text(text) => Some((lay.line(row)?.control, text)),
+                    _ => None,
+                }
+            }
+            spot if lay.compact => lay.nav_label(spot),
+            _ => None,
+        }
+    }
+
     /// `WindowEvent::MouseWheel`, after the modals.
     pub(crate) fn mouse_wheel(&mut self, delta: MouseScrollDelta) {
         let cell_h = self.renderer.as_ref().map_or(20.0, |r| r.cell_h);
         let lines = wheel_lines(delta, cell_h, self.config.wheel_multiplier());
-        // The settings ledger scrolls its row region instead of the pane
-        // behind it: whole rows, theme tile / header / search fixed. Uses the
-        // base wheel speed, not the terminal multiplier.
+        // The settings scroll the open page, not the pane behind them, at the
+        // base wheel speed and not the terminal's.
         if self.settings.is_some() {
             let step = wheel_lines(delta, cell_h, 1.0);
             let (n, rest) = take_whole_lines(self.wheel_accum, step);

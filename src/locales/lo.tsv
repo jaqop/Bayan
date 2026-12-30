@@ -281,7 +281,6 @@ Search settings…	ຄົ້ນຫາການຕັ້ງຄ່າ…
 Silent	ງຽບ
 Sound	ສຽງ
 Alert	ຄຳເຕືອນ
-Click to change · Esc closes	ຄລິກເພື່ອປ່ຽນ · Esc ປິດ
 Search…	ຄົ້ນຫາ…
 Press the new shortcut…	ກົດທາງລັດໃໝ່…
 Enter change · Delete default · Esc close	Enter ປ່ຽນ · Delete ຄ່າເລີ່ມຕົ້ນ · Esc ປິດ
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	ເປີດໃຊ້ສະຄ
 Open Bayan here	ເປີດ Bayan ບ່ອນນີ້
 More commands…	ຄຳສັ່ງເພີ່ມເຕີມ…
 Open the session file	ເປີດໄຟລ໌ເຊສຊັນ
-More settings	ການຕັ້ງຄ່າເພີ່ມເຕີມ
-Fewer settings	ການຕັ້ງຄ່າໜ້ອຍລົງ
 All tabs	ແທັບທັງໝົດ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ຍິນດີຕ້ອນຮັບສູ່ Bayan. ຄລິກຂວາເພື່ອເປີດເມນູ · Ctrl+Shift+P ສຳລັບຄຳສັ່ງທັງໝົດ · ⚙ ສຳລັບການຕັ້ງຄ່າ
 Waiting for you	ກຳລັງລໍຖ້າທ່ານ

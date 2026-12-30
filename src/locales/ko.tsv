@@ -281,7 +281,6 @@ Search settings…	설정 검색…
 Silent	무음
 Sound	소리
 Alert	경고
-Click to change · Esc closes	클릭하여 변경 · Esc 닫기
 Search…	검색…
 Press the new shortcut…	새 단축키를 누르세요…
 Enter change · Delete default · Esc close	Enter 변경 · Delete 기본값 · Esc 닫기
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	스크립트를 실행할 수 
 Open Bayan here	여기에서 Bayan 열기
 More commands…	명령 더 보기…
 Open the session file	세션 파일 열기
-More settings	설정 더 보기
-Fewer settings	설정 간단히
 All tabs	모든 탭
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan에 오신 것을 환영합니다. 오른쪽 클릭으로 메뉴 · Ctrl+Shift+P로 모든 명령 · ⚙로 설정
 Waiting for you	응답을 기다리는 중

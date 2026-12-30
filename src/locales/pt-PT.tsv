@@ -281,7 +281,6 @@ Search settings…	Procurar definições…
 Silent	Silêncio
 Sound	Som
 Alert	Alerta
-Click to change · Esc closes	Clique para alterar · Esc fecha
 Search…	Procurar…
 Press the new shortcut…	Prima o novo atalho…
 Enter change · Delete default · Esc close	Enter alterar · Delete predefinição · Esc fechar
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Não foi possível executar o 
 Open Bayan here	Abrir o Bayan aqui
 More commands…	Mais comandos…
 Open the session file	Abrir o ficheiro de sessão
-More settings	Mais definições
-Fewer settings	Menos definições
 All tabs	Todos os separadores
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Boas-vindas ao Bayan. Clique direito para o menu · Ctrl+Shift+P para todos os comandos · ⚙ para as definições
 Waiting for you	À sua espera

@@ -56,6 +56,7 @@ selection and BiDi paths must do.
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
 | `cli.rs` | argv: `#45`'s `-d`/`--cwd`, plus profile, `--` command, `--maximized`, `--elevated`, handoff, help, version |
 | `skin.rs` | the interface's colours, worked out from the theme's background, text and palette, or the system's under High Contrast. Chrome takes every colour from `self.skin`, never a literal; measures are in `render.rs`'s `mod pt`, in points |
+| `settings.rs` | the settings card, a child module of `render.rs`: one table of rows (`Row`), pages, control kinds, one layout that drawing and clicks share. A new setting is a `Row` with a label, a page and a control, plus its value and its change in `main.rs` (`setting_value`, `change_setting`) |
 | `icons.rs` | the interface's icons: a Lucide subset packed into `fonts/BayanIcons.ttf` at private codes |
 | `look.rs` | test-only: paints each scene of the interface through `paint.rs` into a picture, no window needed: `BAYAN_LOOK=<folder> cargo test -- --ignored pictures_of_the_interface` |
 | `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |

@@ -3,6 +3,7 @@
 //! `BAYAN_LOOK`. Ignored in the default suite; run it to see a change:
 //! `BAYAN_LOOK=out cargo test -- --ignored pictures_of_the_interface`.
 
+use crate::render::settings::{MenuView, Row, Spot};
 use crate::{gpu, lang, menu, paint, render, theme, PaletteRow};
 use alacritty_terminal::{
     event::VoidListener,
@@ -157,7 +158,7 @@ fn pictures_of_the_interface() {
             };
             let mut r = render::Renderer::new(1.0, &cfg, 0.0);
             type Draw = fn(&mut render::Renderer, &mut Vec<gpu::Vertex>);
-            let scenes: [(&str, Draw); 11] = [
+            let scenes: [(&str, Draw); 16] = [
                 ("window", |_, _| {}),
                 ("menu", |r, out| {
                     let list = rows(crate::context_menu_rows(true, 2, false, false, true), true);
@@ -214,6 +215,47 @@ fn pictures_of_the_interface() {
                 }),
                 ("settings", |r, out| {
                     r.draw_settings(out, W, H, &render::cache_tests::settings_view());
+                }),
+                ("settings-font", |r, out| {
+                    r.settings_page = 1;
+                    let mut view = render::cache_tests::settings_view();
+                    view.focus = Some(Spot::Part(Row::LineHeight, 0));
+                    r.draw_settings(out, W, H, &view);
+                    r.settings_page = 0;
+                }),
+                ("settings-behavior", |r, out| {
+                    r.settings_page = 4;
+                    let mut view = render::cache_tests::settings_view();
+                    view.focus = Some(Spot::Page(4));
+                    r.draw_settings(out, W, H, &view);
+                    r.settings_page = 0;
+                }),
+                ("settings-narrow", |r, out| {
+                    r.settings_page = 6;
+                    let view = render::cache_tests::settings_view();
+                    r.draw_settings(out, 560, 520, &view);
+                    r.settings_page = 0;
+                }),
+                ("settings-list", |r, out| {
+                    r.settings_page = 1;
+                    let items: Vec<String> =
+                        (1..=23).map(|i| format!("Cascadia Mono {i}")).collect();
+                    let mut view = render::cache_tests::settings_view();
+                    view.menu = Some(MenuView {
+                        kind: 0,
+                        query: "",
+                        sel: 6,
+                        current: Some(4),
+                        scroll: 3,
+                        items: &items,
+                    });
+                    r.draw_settings(out, W, H, &view);
+                    r.settings_page = 0;
+                }),
+                ("settings-search", |r, out| {
+                    let mut view = render::cache_tests::settings_view();
+                    view.query = "cursor";
+                    r.draw_settings(out, W, H, &view);
                 }),
                 ("cockpit", |r, out| {
                     let list = agents();
