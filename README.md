@@ -1999,6 +1999,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       - A pane's log keeps the lines of a screen that is cleared inside a
         synchronized update, and `CSI ? J` takes the pictures with the text.
       - A closed tab whose shell does not start can be reopened later.
+      - A click in the scrolled command list could run the command above the
+        one clicked. In Arabic the open side panel covered the search card.
+      - A countdown that ran out went on saying "1s". A pane moved to another
+        tab is split with the profile it was started with. Backspace in a
+        telnet line takes back what stands on the screen, whatever its width.
       **Proven** by tests for the rules above that are plain functions. What
       needs a live window (the first pane ending, a shell that is gone, a key
       right after Tab) was read, not played.

@@ -54,6 +54,31 @@ pub fn continues(base: char, marks: &[char], c: char) -> bool {
     text.graphemes(true).count() == 1
 }
 
+/// The last cluster of a line of text: the byte it starts at, and the cells `Term::input` gives
+/// it. For a caller that has to erase what it printed.
+pub fn last(text: &str) -> (usize, usize) {
+    let (mut start, mut cells) = (text.len(), 0);
+    let mut base = ' ';
+    let mut marks: Vec<char> = Vec::new();
+    for (at, c) in text.char_indices() {
+        let width = super::width::width(c).unwrap_or(1);
+        let joins = width == 0
+            || !stands_alone(c)
+                && may_continue(c, marks.last().copied())
+                && continues(base, &marks, c);
+        if at > 0 && joins {
+            marks.push(c);
+            if width > 0 || c == '\u{fe0f}' {
+                cells = 2;
+            }
+        } else {
+            (start, cells, base) = (at, width, c);
+            marks.clear();
+        }
+    }
+    (start, cells)
+}
+
 /// Signs that stack the next consonant under this one, in the scripts where
 /// Unicode called the two one cluster only after 15.1. The console host goes
 /// by 15.1, which knew Devanagari, Bengali, Gujarati, Odia, Telugu and

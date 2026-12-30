@@ -1299,6 +1299,9 @@ struct Pane {
     /// the command line it was started with, so a restored session brings
     /// a Command Prompt tab back as Command Prompt
     command: String,
+    /// the custom profile it was started with: a split of it starts the same,
+    /// whichever tab it was moved into since
+    profile: Option<shells::Shell>,
     /// when this pane last produced output — feeds the busy dot
     last_output: Option<Instant>,
     /// absolute grid line up to which output triggers have scanned; only
@@ -1720,8 +1723,8 @@ struct ClosedTab {
     /// twice while the window lives
     group: u32,
     group_name: Option<String>,
-    /// the custom profile it was launched with, for its environment
-    profile: Option<shells::Shell>,
+    /// the custom profile each pane was started with, for its environment
+    profiles: Vec<Option<shells::Shell>>,
 }
 
 impl ClosedTab {
@@ -4178,6 +4181,8 @@ struct App {
     /// When the last frame was started, and whether it may show a busy dot.
     drew_at: Option<Instant>,
     dot_on: bool,
+    /// a command's countdown moved at the last look
+    countdown_on: bool,
     /// Trailing tree build, when a stamp changed inside the 10 Hz window.
     reader_tree_at: Option<Instant>,
     /// Epoch for the announcer's millisecond clock.
@@ -4519,6 +4524,7 @@ impl App {
             tip_asked: None,
             drew_at: None,
             dot_on: false,
+            countdown_on: false,
             reader_tree_at: None,
             reader_origin: Instant::now(),
             reader_deadline: None,
@@ -8675,13 +8681,14 @@ impl App {
     }
 
     fn spawn_pane(&mut self, cwd: Option<&str>) -> Option<Pane> {
-        // A split inherits the active tab's profile: same shell, same extra
+        // A split inherits the focused pane's profile: same shell, same extra
         // environment. Its `cwd` still follows the pane being split, so a
         // profile's starting folder does not keep pulling the split back.
         let profile = self
             .tabs
             .get(self.active)
-            .and_then(|tab| tab.profile.clone())
+            .and_then(|tab| tab.panes.get(tab.focused))
+            .and_then(|pane| pane.profile.clone())
             .or_else(|| self.start_profile.clone());
         match profile {
             Some(profile) => {
@@ -8755,6 +8762,7 @@ impl App {
                     frame: pane_frame::PaneFrame::new(),
                     visual_selection: None,
                     command: command.to_string(),
+                    profile: profile.cloned(),
                     last_output: None,
                     trigger_cursor,
                     progress: None,
@@ -10197,6 +10205,7 @@ impl App {
             frame: pane_frame::PaneFrame::new(),
             visual_selection: None,
             command: command.to_string(),
+            profile: None,
             last_output: None,
             trigger_cursor,
             progress: None,
@@ -11190,7 +11199,7 @@ impl App {
             saved,
             group: t.group,
             group_name: self.groups.name(t.group).map(str::to_string),
-            profile: t.profile.clone(),
+            profiles: t.panes.iter().map(|p| p.profile.clone()).collect(),
         };
         remember_closed_tab(&mut self.closed_tabs, closed);
     }
@@ -11214,9 +11223,9 @@ impl App {
             // name of the server
             saved.name = None;
         }
-        let (group, profile) = (closed.group, closed.profile.clone());
+        let (group, profiles) = (closed.group, closed.profiles.clone());
         self.groups.revive(group, closed.group_name.clone());
-        if self.open_saved_tab(saved, group, profile, &default, &installed) {
+        if self.open_saved_tab(saved, group, profiles, &default, &installed) {
             self.relayout_active();
             self.sync_focus(None);
         } else {
@@ -11558,7 +11567,7 @@ impl App {
         &mut self,
         mut st: SavedTab,
         group: u32,
-        profile: Option<shells::Shell>,
+        profiles: Vec<Option<shells::Shell>>,
         default: &str,
         installed: &[shells::Shell],
     ) -> bool {
@@ -11570,8 +11579,10 @@ impl App {
         let cwd = cwds.next().flatten();
         let first = shell();
         // its environment and badge, only with the command they belong to
-        let profile = profile.filter(|p| p.command == first);
-        self.spawn_tab_profile(cwd.clone(), &first, None, None, profile.clone());
+        let mut profiles = profiles.into_iter();
+        let mut profile_of = |cmd: &str| profiles.next().flatten().filter(|p| p.command == cmd);
+        let profile = profile_of(&first);
+        self.spawn_tab_profile(cwd.clone(), &first, None, None, profile);
         if self.tabs.len() == before && first != default {
             // the saved shell is gone (PowerShell 7 uninstalled, a WSL distro
             // removed): the tab still comes back
@@ -11592,10 +11603,9 @@ impl App {
         for cwd in cwds.take(plan.extra) {
             // re-split with the saved axis; weights come after
             let cmd = shell();
-            // a split inherits the tab's profile, as in `spawn_pane`
-            let profile = profile.as_ref().filter(|p| p.command == cmd);
+            let profile = profile_of(&cmd);
             let pane = self
-                .spawn_pane_launch(cwd.as_deref(), &cmd, None, profile)
+                .spawn_pane_launch(cwd.as_deref(), &cmd, None, profile.as_ref())
                 .or_else(|| self.spawn_pane(cwd.as_deref()));
             if let (Some(pane), Some(t)) = (pane, self.tabs.get_mut(self.active)) {
                 t.panes.push(pane);
@@ -11654,7 +11664,7 @@ impl App {
                     // an index past the saved groups (a hand edit) joins
                     // the first group rather than inventing one
                     let group = if st.group < group_count { st.group } else { 0 };
-                    self.open_saved_tab(st, group as u32, None, &default, &installed);
+                    self.open_saved_tab(st, group as u32, Vec::new(), &default, &installed);
                 }
                 if self.tabs.is_empty() {
                     self.groups = groups::Groups::new();
@@ -12084,6 +12094,7 @@ impl App {
         }
         let palette = self.palette.as_ref().map(|p| {
             let menu = p.mode.menu_anchor().is_some();
+            let rows = self.palette_rows(&p.query);
             screen_reader::PaletteItem {
                 name: match (menu, palette_tab(p.mode)) {
                     (true, _) => screen_reader::menu_name().to_string(),
@@ -12094,12 +12105,8 @@ impl App {
                     }
                 },
                 query: p.query.clone(),
-                rows: self
-                    .palette_rows(&p.query)
-                    .into_iter()
-                    .map(|(_, label)| label)
-                    .collect(),
-                selected: p.sel,
+                selected: chosen_row(&rows, p.sel),
+                rows: rows.into_iter().map(|(_, label)| label).collect(),
                 menu,
             }
         });
@@ -15010,6 +15017,7 @@ impl App {
         };
         if let Some(r) = self.renderer.as_mut() {
             r.side_open = side_geo.is_some();
+            r.side_w = side_geo.map_or(0, |(geo, _)| geo.panel.2);
         }
         let settings_open = self.settings.is_some();
         // read before the renderer is borrowed below
@@ -16706,6 +16714,11 @@ impl ApplicationHandler<UserEvent> for App {
         if shown && std::mem::replace(&mut self.dot_on, background_busy) && !background_busy {
             self.request_redraw();
         }
+        // The countdown ran out: one frame says so.
+        let ticking = self.command_timeout_ticking(now);
+        if shown && std::mem::replace(&mut self.countdown_on, ticking) && !ticking {
+            self.request_redraw();
+        }
         let drew_at = self.drew_at;
         let after_frame = |every| drew_at.map_or(now, |at| at + every);
         let plan = plan_idle(
@@ -16718,9 +16731,7 @@ impl ApplicationHandler<UserEvent> for App {
                 scroll,
                 scrollbar,
                 notice,
-                countdown: self
-                    .command_timeout_ticking(now)
-                    .then(|| after_frame(std::time::Duration::from_secs(1))),
+                countdown: ticking.then(|| after_frame(std::time::Duration::from_secs(1))),
                 trail: self.renderer.as_ref().and_then(|r| r.trail_deadline(now)),
                 reader,
                 tooltip,
@@ -18791,6 +18802,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 frame: pane_frame::PaneFrame::new(),
                 visual_selection: None,
                 command: "pwsh".into(),
+                profile: None,
                 last_output: None,
                 trigger_cursor: 0,
                 progress: None,
@@ -19043,7 +19055,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             },
             group: 0,
             group_name: None,
-            profile: None,
+            profiles: Vec::new(),
         };
         let mut kept = Vec::new();
         for n in 0..MAX_CLOSED_TABS + 3 {
@@ -21526,6 +21538,7 @@ mod scroll_app_tests {
                 frame: pane_frame::PaneFrame::new(),
                 visual_selection: None,
                 command: String::new(),
+                profile: None,
                 last_output: None,
                 trigger_cursor: 0,
                 progress: None,
@@ -22351,6 +22364,7 @@ mod scroll_app_tests {
             frame: pane_frame::PaneFrame::new(),
             visual_selection: None,
             command: String::new(),
+            profile: None,
             last_output: None,
             trigger_cursor: 0,
             progress: None,
