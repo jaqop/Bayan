@@ -116,6 +116,8 @@ const PATTERN_BUDGET: f64 = 1e7;
 /// zero bytes n times, so the memory limit never stops it.
 const MAX_REP: u128 = 1 << 20;
 const MAX_MOVE: i128 = 1 << 20;
+/// `table.sort` compares in C. Steps of `sort_cost` one call may take.
+const SORT_BUDGET: f64 = 2e6;
 /// config.lua's tables become JSON by Rust recursion, outside the hook.
 /// A cycle or deep nesting would overflow the stack on every launch, and
 /// shared subtables would be copied once per path.
@@ -1249,7 +1251,7 @@ fn cap_pattern_functions(lua: &Lua, string: &mlua::Table, fuel: &Arc<Fuel>) -> R
     Ok(())
 }
 
-/// `string.rep` and `table.move`, bounded by how many times their C loop runs.
+/// `string.rep` and the `table` functions, bounded by how many times their C loop runs.
 fn cap_c_loops(
     lua: &Lua,
     string: &mlua::Table,
@@ -1297,7 +1299,57 @@ fn cap_c_loops(
             orig_move.call::<Value>(MultiValue::from_vec(args))
         })
         .map_err(|e| e.to_string())?;
-    table.set("move", mv).map_err(|e| e.to_string())
+    table.set("move", mv).map_err(|e| e.to_string())?;
+    cap_table_functions(lua, &table, fuel)
+}
+
+/// The other `table` functions that loop in C. `insert` and `remove` move at
+/// most the whole table, so the deadline check is enough for them.
+fn cap_table_functions(lua: &Lua, table: &mlua::Table, fuel: &Arc<Fuel>) -> Result<(), String> {
+    for name in ["concat", "sort", "insert", "remove"] {
+        let orig: mlua::Function = table.get(name).map_err(|e| e.to_string())?;
+        let fuel = Arc::clone(fuel);
+        let capped = lua
+            .create_function(move |lua, args: MultiValue| {
+                checkpoint(&fuel)?;
+                let args = args.into_vec();
+                if name == "concat" {
+                    let (from, to) = (arg_integer(lua, &args, 2)?, arg_integer(lua, &args, 3)?);
+                    if to.is_some_and(|to| {
+                        i128::from(to) - i128::from(from.unwrap_or(1)) >= MAX_MOVE
+                    }) {
+                        return Err(mlua::Error::runtime("table.concat: too many elements"));
+                    }
+                }
+                if let ("sort", Some(Value::Table(items))) = (name, args.first()) {
+                    if sort_cost(items)? > SORT_BUDGET {
+                        return Err(mlua::Error::runtime("table.sort: too much to compare"));
+                    }
+                }
+                orig.call::<MultiValue>(MultiValue::from_vec(args))
+            })
+            .map_err(|e| e.to_string())?;
+        table.set(name, capped).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Roughly the steps of sorting `items`: about `2 n log2 n` comparisons, each
+/// reading at most the longest string. Without a hole in the table, what is
+/// counted here is what gets sorted.
+fn sort_cost(items: &mlua::Table) -> mlua::Result<f64> {
+    let n = items.raw_len();
+    let mut longest = 0;
+    for i in 1..=n {
+        match items.raw_get::<Value>(i)? {
+            Value::Nil => return Err(mlua::Error::runtime("table.sort: the table has a hole")),
+            Value::String(s) => longest = longest.max(s.as_bytes().len()),
+            _ => {}
+        }
+    }
+    let n = n as f64;
+    // a comparison costs some steps before the first byte
+    Ok(2.0 * n * (n + 1.0).log2() * (longest as f64 / 16.0 + 1.0))
 }
 
 /// Argument `i` as Lua's C side would read it; `None` lets the original
@@ -2747,6 +2799,40 @@ mod tests {
             probe(r#"return table.concat(table.move({1, 2, 3}, 1, 3, 2), ",")"#).unwrap(),
             "1,1,2,3"
         );
+    }
+
+    #[test]
+    fn sort_and_concat_stay_within_the_deadline() {
+        let run = |src: &'static str| finish_within(Duration::from_secs(20), move || probe(src));
+        let long = r#"local s = ("a"):rep(1000000) local t = {}
+            for i = 1, 20000 do t[i] = s end "#;
+        for call in ["table.sort(t)", "table.sort(t, rawequal)"] {
+            let src = format!("{long} {call}");
+            let err = finish_within(Duration::from_secs(20), move || probe(&src)).unwrap_err();
+            assert!(err.contains("too much to compare"), "{call}: {err}");
+        }
+        let err = run(r#"local t = setmetatable({}, {__index = table.concat})
+            return table.concat(t, "", 1, 1e12)"#)
+        .unwrap_err();
+        assert!(err.contains("too many elements"), "{err}");
+        let err = run(
+            r#"local t = setmetatable({1, nil, 3}, {__index = {"", "x"}})
+            table.sort(t)"#,
+        )
+        .unwrap_err();
+        assert!(err.contains("hole"), "{err}");
+        // many admitted calls in a row stop at the deadline
+        let err = run(r#"local t = {} for i = 1, 5000 do t[i] = i end
+            while true do table.sort(t) end"#)
+        .unwrap_err();
+        assert!(err.contains("limit exceeded"), "{err}");
+        // and what a config or a plugin really does still works
+        let ok = run(r#"local t = {"pear", "fig", "apple"}
+            table.sort(t) table.insert(t, "plum") table.insert(t, 1, "kiwi") table.remove(t)
+            table.sort(t, function(a, b) return #a < #b end)
+            return table.concat(t, ",", 1, 2) .. #table.concat(t)"#)
+        .unwrap();
+        assert!(ok.starts_with("fig,") && ok.ends_with("16"), "{ok}");
     }
 
     #[test]

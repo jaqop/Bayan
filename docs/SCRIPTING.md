@@ -64,7 +64,10 @@ a loop body calling one is only a few instructions and the hook runs every
 thousand. `string.rep` refuses a result over 1 MiB and answers an empty
 one directly: `string.rep("", math.maxinteger)` copies zero bytes 2^63
 times, so the memory limit never stops it. `table.move` refuses more than
-2^20 elements, because moving nils allocates nothing either. config.lua's
+2^20 elements, because moving nils allocates nothing either, and
+`table.concat` a longer range than that. `table.sort` refuses a table with
+a hole and one that is too much to compare: about 60,000 numbers or 5,000
+strings of 200 bytes are the most it takes. config.lua's
 tables become JSON by Rust recursion outside the hook, so a table that
 contains itself, nesting past 32 levels, or more than 100,000 values in
 all is a config.lua error instead of a stack overflow on every launch.
