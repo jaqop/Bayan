@@ -1202,6 +1202,26 @@ struct BlockedLink {
     is_app_error: bool,
 }
 
+impl BlockedLink {
+    /// Something the user has to know, with nothing to confirm.
+    fn note(reason: impl Into<String>, shown: impl Into<String>) -> Self {
+        Self {
+            reason: reason.into(),
+            shown: shown.into(),
+            confirm: None,
+            is_app_error: false,
+        }
+    }
+
+    /// The same for something that failed.
+    fn error(reason: impl Into<String>, shown: impl Into<String>) -> Self {
+        Self {
+            is_app_error: true,
+            ..Self::note(reason, shown)
+        }
+    }
+}
+
 /// What a confirm card is holding, which decides where Enter sends it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PendingKind {
@@ -1383,6 +1403,26 @@ fn status_news(before: Option<status::State>, after: Option<status::State>) -> S
 }
 
 impl Pane {
+    /// A pane whose program has just started.
+    fn new(id: u64, session: Session, command: impl Into<String>) -> Self {
+        Self {
+            id,
+            session,
+            frame: pane_frame::PaneFrame::new(),
+            visual_selection: None,
+            command: command.into(),
+            profile: None,
+            last_output: None,
+            progress: None,
+            status: None,
+            issues: Vec::new(),
+            pass_lock: false,
+            ended: None,
+            born: Instant::now(),
+            mux: None,
+        }
+    }
+
     /// What closing it would end (`keep::running`).
     fn running(&self) -> Option<String> {
         let ends = self.session.closing_ends();
@@ -5670,12 +5710,7 @@ impl App {
     fn open_posh(&mut self) {
         if self.elevated {
             let (title, body) = elevate::prompt_picker_notice();
-            self.blocked_link = Some(BlockedLink {
-                reason: title.to_string(),
-                shown: body.to_string(),
-                confirm: None,
-                is_app_error: true,
-            });
+            self.blocked_link = Some(BlockedLink::error(title, body));
             self.request_redraw();
             return;
         }
@@ -5784,12 +5819,7 @@ impl App {
                 self.close_posh();
                 if self.elevated {
                     let (title, body) = elevate::prompt_picker_notice();
-                    self.blocked_link = Some(BlockedLink {
-                        reason: title.to_string(),
-                        shown: body.to_string(),
-                        confirm: None,
-                        is_app_error: true,
-                    });
+                    self.blocked_link = Some(BlockedLink::error(title, body));
                 } else {
                     match posh::set_theme(&name) {
                         Ok(()) => eprintln!("bayan: prompt theme set to {name} (new tabs)"),
@@ -7381,12 +7411,10 @@ impl App {
 
     fn report_error(&mut self, reason: &str, detail: &str) {
         eprintln!("bayan: {reason}: {detail}");
-        self.blocked_link = Some(BlockedLink {
-            reason: reason.to_string(),
-            shown: link::preview_with(detail, 240, |c| c != '\n' && link::is_forbidden(c)),
-            confirm: None,
-            is_app_error: true,
-        });
+        self.blocked_link = Some(BlockedLink::error(
+            reason,
+            link::preview_with(detail, 240, |c| c != '\n' && link::is_forbidden(c)),
+        ));
         self.request_redraw();
     }
 
@@ -7407,12 +7435,7 @@ impl App {
         if let Some(block) = self.blocked_link.as_mut() {
             block.shown = elevate::with_admin_notice(Some(&block.shown), title, body);
         } else {
-            self.blocked_link = Some(BlockedLink {
-                reason: title.to_string(),
-                shown: body.to_string(),
-                confirm: None,
-                is_app_error: true,
-            });
+            self.blocked_link = Some(BlockedLink::error(title, body));
         }
     }
 
@@ -8866,20 +8889,8 @@ impl App {
         };
         match started {
             Ok(session) => Some(Pane {
-                id,
-                session,
-                frame: pane_frame::PaneFrame::new(),
-                visual_selection: None,
-                command: command.to_string(),
                 profile: profile.cloned(),
-                last_output: None,
-                progress: None,
-                status: None,
-                issues: Vec::new(),
-                pass_lock: false,
-                ended: None,
-                born: Instant::now(),
-                mux: None,
+                ..Pane::new(id, session, command)
             }),
             Err(e) => {
                 self.report_error(
@@ -9188,12 +9199,10 @@ impl App {
         match transformed_clipboard(transform, text) {
             Ok(result) => self.insert_pending(result, transform.label().to_string()),
             Err(message) => {
-                self.blocked_link = Some(BlockedLink {
-                    reason: tr("تعذّر تحويل اللصق", "Paste transform failed").into(),
-                    shown: message,
-                    confirm: None,
-                    is_app_error: true,
-                });
+                self.blocked_link = Some(BlockedLink::error(
+                    tr("تعذّر تحويل اللصق", "Paste transform failed"),
+                    message,
+                ));
             }
         }
     }
@@ -10306,20 +10315,8 @@ impl App {
             .ok()?;
         session.skip_output();
         Some(Pane {
-            id,
-            session,
-            frame: pane_frame::PaneFrame::new(),
-            visual_selection: None,
-            command: command.to_string(),
-            profile: None,
-            last_output: None,
-            progress: None,
-            status: None,
-            issues: Vec::new(),
-            pass_lock: false,
-            ended: None,
-            born: Instant::now(),
             mux: Some(MuxBind { id: remote, armed }),
+            ..Pane::new(id, session, command)
         })
     }
 
@@ -12920,12 +12917,7 @@ impl App {
     }
 
     fn refuse_link(&mut self, reason: link::RefuseReason, shown: &str) {
-        self.blocked_link = Some(BlockedLink {
-            reason: reason.label().to_string(),
-            shown: link::preview(shown, 160),
-            confirm: None,
-            is_app_error: false,
-        });
+        self.blocked_link = Some(BlockedLink::note(reason.label(), link::preview(shown, 160)));
         self.clear_link_hover();
         self.request_redraw();
     }
@@ -16669,12 +16661,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::LinkFailed { reason, shown } => {
-                self.blocked_link = Some(BlockedLink {
-                    reason,
-                    shown: link::preview(&shown, 160),
-                    confirm: None,
-                    is_app_error: false,
-                });
+                self.blocked_link = Some(BlockedLink::note(reason, link::preview(&shown, 160)));
                 self.clear_link_hover();
                 self.request_redraw();
             }
@@ -18935,22 +18922,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         let (session, _) =
             term::Session::headless(TermSize { cols: 40, rows: 12 }, app.proxy.clone(), 0);
         app.tabs.push(Tab {
-            panes: vec![Pane {
-                id: 0,
-                session,
-                frame: pane_frame::PaneFrame::new(),
-                visual_selection: None,
-                command: "pwsh".into(),
-                profile: None,
-                last_output: None,
-                progress: None,
-                status: None,
-                issues: Vec::new(),
-                pass_lock: false,
-                ended: None,
-                born: Instant::now(),
-                mux: None,
-            }],
+            panes: vec![Pane::new(0, session, "pwsh")],
             layout: layout::Node::single(),
             focused: 0,
             title: "t".into(),
@@ -21238,12 +21210,7 @@ mod m38_tests {
         app.rename_tab(Some("مسؤول".into()));
         app.rename_group(Some("مجموعة".into()));
         app.move_tab_to_group(None);
-        app.blocked_link = Some(BlockedLink {
-            reason: "load".into(),
-            shown: "config.json is unreadable".into(),
-            confirm: None,
-            is_app_error: true,
-        });
+        app.blocked_link = Some(BlockedLink::error("load", "config.json is unreadable"));
         app.apply_admin_notice();
         let both = app
             .blocked_link
@@ -21678,22 +21645,7 @@ mod scroll_app_tests {
         let (session, written) =
             term::Session::headless(TermSize { cols, rows }, app.proxy.clone(), 0);
         app.tabs.push(Tab {
-            panes: vec![Pane {
-                id: 0,
-                session,
-                frame: pane_frame::PaneFrame::new(),
-                visual_selection: None,
-                command: String::new(),
-                profile: None,
-                last_output: None,
-                progress: None,
-                status: None,
-                issues: Vec::new(),
-                pass_lock: false,
-                ended: None,
-                born: Instant::now(),
-                mux: None,
-            }],
+            panes: vec![Pane::new(0, session, "")],
             layout: layout::Node::single(),
             focused: 0,
             title: "t".into(),
@@ -22503,22 +22455,7 @@ mod scroll_app_tests {
         // a second pane so broadcast has somewhere to leak
         let (session2, _) =
             term::Session::headless(TermSize { cols: 40, rows: 12 }, app.proxy.clone(), 1);
-        app.tabs[0].panes.push(Pane {
-            id: 1,
-            session: session2,
-            frame: pane_frame::PaneFrame::new(),
-            visual_selection: None,
-            command: String::new(),
-            profile: None,
-            last_output: None,
-            progress: None,
-            status: None,
-            issues: Vec::new(),
-            pass_lock: false,
-            ended: None,
-            born: Instant::now(),
-            mux: None,
-        });
+        app.tabs[0].panes.push(Pane::new(1, session2, ""));
         app.tabs[0].broadcast = true;
         assert_eq!(app.broadcast_targets(), vec![1]);
 
