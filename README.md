@@ -1699,6 +1699,10 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         the rule for the word before them, which differs after Hebrew.
       - Search did not find a right-to-left word in Claude's rows, nor a word
         written without its vowel marks.
+      - A drag that ran past the window's right edge left out the first letters
+        of a right-to-left line, which are the ones at that edge.
+      - Command aliases did nothing in PowerShell with prompt marks on: the
+        statement before them had no semicolon.
       - A double-click took a whole Chinese sentence. Words end at `，。「」،؟«»`.
       - Alt with a letter typed the local letter on a Russian, Hebrew or Greek
         keyboard. It sends the Latin letter of that key.

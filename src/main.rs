@@ -19208,6 +19208,34 @@ mod scroll_app_tests {
         assert_eq!(range.end.line, Line(5), "the anchor stayed fixed");
     }
 
+    #[test]
+    fn a_drag_into_the_padding_takes_the_whole_right_to_left_line() {
+        use alacritty_terminal::selection::SelectionType;
+        for text in ["שלום עולם", "مرحبا بالعالم"] {
+            let (mut app, id, _) = host(true);
+            feed(&app, text.as_bytes());
+            selection_quads(&mut app); // lays the row out
+            let rect = app.pane_rects()[0];
+            let y = f64::from(rect.1) + 3.0;
+            let left = PhysicalPosition::new(f64::from(rect.0) + 1.0, y);
+            let (_, row, col, side) = app.pane_cell_at(left).unwrap();
+            let anchor =
+                app.tabs[0].panes[0]
+                    .session
+                    .start_selection(SelectionType::Simple, row, col, side);
+            app.mouse.selecting = true;
+            app.sel_pane = Some(id);
+            app.drag_anchor = Some((anchor, side));
+            app.extend_selection(PhysicalPosition::new(f64::from(rect.0 + rect.2) + 5.0, y));
+            let pane = &app.tabs[0].panes[0];
+            let native = pane.session.selection().expect(text);
+            let t = pane.session.test_term();
+            let range = native.to_range(&t).expect(text);
+            assert_eq!(range.start.column.0, 0, "{text}");
+            assert!(range.end.column.0 + 1 >= text.chars().count(), "{text}");
+        }
+    }
+
     /// Draw one frame the way `redraw` does (fill_frame -> begin_frame ->
     /// draw_pane_with_selection) and report the selection-coloured vertex
     /// count, whether a visual snapshot validated, and whether the frame

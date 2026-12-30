@@ -312,7 +312,8 @@ const PS_TAIL: &str = "$([char]7)\
 $([char]27)]9;9;$($PWD.ProviderPath)$([char]7)$(__by_osc7)\"\
 +(& $global:__BY_OP)+\"$([char]27)]133;B;";
 
-const PS_END: &str = "$([char]7)\"}}}; __by_wrap";
+// The semicolon matters: aliases and the Ctrl letters are added after this.
+const PS_END: &str = "$([char]7)\"}}}; __by_wrap;";
 
 /// The PowerShell prompt wrapper injected at spawn. `nonce` is embedded in
 /// OSC 133 D, A and B; B carries it since NEW-02. The live session passes
@@ -2835,6 +2836,9 @@ mod tests {
     #[test]
     fn ctrl_letters_are_bound_by_code_point_and_only_when_needed() {
         assert_eq!(ctrl_letters_ps(&[]), "");
+        // A statement added after the wrapper is not an argument of it.
+        assert!(powershell_setup(false, true, None, true).ends_with(';'));
+        assert!(powershell_setup(false, false, None, false).ends_with(';'));
         let script = ctrl_letters_ps(&[('w', '\''), ('c', 'ؤ')]);
         assert!(script.contains("'w39 c1572'.Split"), "{script}");
         assert_eq!(script.matches('{').count(), script.matches('}').count());
