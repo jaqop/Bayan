@@ -154,6 +154,28 @@ impl Node {
         }
     }
 
+    /// Would splitting `target` along `axis` leave both halves at least `min`
+    /// pixels wide and tall? Only the two halves are asked about: a pane that
+    /// is already small elsewhere does not block this one.
+    pub fn split_fits(
+        &self,
+        target: usize,
+        axis: Orientation,
+        panes: usize,
+        content: Rect,
+        gaps: Gaps,
+        min: (f32, f32),
+    ) -> bool {
+        let mut after = self.clone();
+        after.split(target, axis, panes);
+        let rects = after.rects_spaced(content, panes + 1, gaps);
+        [target, panes].iter().all(|&i| {
+            rects
+                .get(i)
+                .is_some_and(|r| r.2 as f32 >= min.0 && r.3 as f32 >= min.1)
+        })
+    }
+
     fn split_in_parent(&mut self, target: usize, axis: Orientation, new: usize) -> bool {
         let Node::Split {
             axis: a,
@@ -492,6 +514,30 @@ mod tests {
         assert_eq!(r[1], (201, 0, 200, 100), "right top");
         assert_eq!(r[2], (201, 101, 200, 100), "right bottom");
         assert!(t.valid_for(3));
+    }
+
+    #[test]
+    fn a_split_fits_until_a_half_is_too_small() {
+        let content = (0, 0, 800, 400);
+        let min = (160.0, 80.0);
+        let fits =
+            |t: &Node, target, axis, n| t.split_fits(target, axis, n, content, Gaps::HAIRLINE, min);
+        let mut tree = Node::single();
+        let mut n = 1;
+        // 800 -> 399 -> 199: a third halving would leave 99
+        while fits(&tree, n - 1, Orientation::Row, n) {
+            tree.split(n - 1, Orientation::Row, n);
+            n += 1;
+        }
+        assert_eq!(n, 3);
+        // the small pane still splits the other way, past the old four
+        while fits(&tree, n - 1, Orientation::Column, n) {
+            tree.split(n - 1, Orientation::Column, n);
+            n += 1;
+        }
+        assert_eq!(n, 5);
+        // and the wide pane is not held back by its small neighbours
+        assert!(fits(&tree, 0, Orientation::Row, n));
     }
 
     #[test]

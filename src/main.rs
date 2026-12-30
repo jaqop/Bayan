@@ -624,7 +624,10 @@ const MAX_RESTORED_TABS: usize = 16;
 
 /// Panes in one tab. `split` and session restore both stop here, so a
 /// saved tab whose shells come back cannot grow past the live cap.
-const MAX_PANES_PER_TAB: usize = 4;
+const MAX_PANES_PER_TAB: usize = layouts::PANES_CAP;
+
+/// The smallest pane a split may leave, in columns and rows.
+const MIN_SPLIT_CELLS: (f32, f32) = (20.0, 4.0);
 
 /// A `BAYAN_*` debug hook from the environment (BAYAN-010). The hooks can
 /// type into the shell (`BAYAN_TYPE`), drive the clipboard (`BAYAN_PASTE`)
@@ -8481,6 +8484,7 @@ impl App {
                 self.ctl_target(tab, Some(pane))?;
                 self.switch_tab(tab);
                 self.focus_pane_at(pane);
+                let before = self.tabs[tab].panes.len();
                 self.perform_action(
                     if vertical {
                         keybinds::Action::SplitV
@@ -8489,6 +8493,9 @@ impl App {
                     },
                     el,
                 );
+                if self.tabs.get(tab).is_none_or(|t| t.panes.len() == before) {
+                    return Err("the pane did not split".into());
+                }
                 Ok(json!({}))
             }
             ctl::Request::Send { tab, pane, text } => {
@@ -9246,14 +9253,38 @@ impl App {
         }
     }
 
+    /// Side-by-side and stacked nest freely; what stops a split is a pane
+    /// too small to use, or `MAX_PANES_PER_TAB`.
+    fn can_split(&self, orientation: Orientation) -> bool {
+        let Some(t) = self.tabs.get(self.active) else {
+            return false;
+        };
+        if t.panes.len() >= MAX_PANES_PER_TAB {
+            return false;
+        }
+        // nothing to measure before the first frame
+        let (Some(content), Some(r)) = (self.content_rect(), self.renderer.as_ref()) else {
+            return true;
+        };
+        let min = (r.cell_w * MIN_SPLIT_CELLS.0, r.cell_h * MIN_SPLIT_CELLS.1);
+        t.layout.split_fits(
+            t.focused,
+            orientation,
+            t.panes.len(),
+            content,
+            self.split_gaps(),
+            min,
+        )
+    }
+
     /// Split the active tab (EasyTer: Ctrl+Shift+E side-by-side, O stacked).
     fn split(&mut self, orientation: Orientation) {
-        // side-by-side and stacked nest, up to MAX_PANES_PER_TAB
-        if self
-            .tabs
-            .get(self.active)
-            .is_none_or(|t| t.panes.len() >= MAX_PANES_PER_TAB)
-        {
+        if !self.can_split(orientation) {
+            self.config_notice = Some(ConfigNotice {
+                text: tr("لا يتسع المكان للوح آخر", "No room for another pane here").into(),
+                until: Some(Instant::now() + std::time::Duration::from_secs(5)),
+            });
+            self.request_redraw();
             return;
         }
         let cwd = self.session().and_then(|s| s.spawn_cwd());
@@ -16577,7 +16608,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
     fn restored_sessions_are_capped() {
         // BAYAN-014: a sane bound, not "every tab in the file"
         const { assert!(MAX_RESTORED_TABS >= 4 && MAX_RESTORED_TABS <= 32) };
-        const { assert!(MAX_PANES_PER_TAB == 4) };
+        const { assert!(MAX_PANES_PER_TAB >= 4 && MAX_PANES_PER_TAB <= 32) };
     }
 
     #[test]
@@ -16593,7 +16624,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         let fresh = plan_restored_tab(true, 1, 100);
         assert!(fresh.apply);
         assert_eq!(fresh.extra, MAX_PANES_PER_TAB - 1);
-        assert_eq!(plan_restored_tab(true, 2, 3).extra, 2);
+        assert_eq!(plan_restored_tab(true, MAX_PANES_PER_TAB - 2, 3).extra, 2);
         assert_eq!(plan_restored_tab(true, 0, 2).extra, 2);
     }
 
