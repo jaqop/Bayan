@@ -361,16 +361,6 @@ Changes	ការផ្លាស់ប្ដូរ
 Not a Git repository	មិនមែនជាឃ្លាំង Git ទេ
 Git was not found	រកមិនឃើញ Git
 No changes	គ្មានការផ្លាស់ប្ដូរ
-No room for another pane here	គ្មានកន្លែងសម្រាប់ផ្ទាំងមួយទៀតនៅទីនេះទេ
-Keep running	បន្ត
-Stop	បញ្ឈប់
-Cancel	បោះបង់
-Ask	សួរ
-If kept, they run until you sign out of Windows.	បើទុក វានឹងដំណើរការរហូតដល់អ្នកចេញពី Windows។
-When the window closes	ពេលបិទបង្អួច
-Open Bayan	បើក Bayan
-Stop programs and quit	បញ្ឈប់កម្មវិធីហើយចេញ
-Your programs are still running. Open Bayan to return to them.	កម្មវិធីរបស់អ្នកនៅតែដំណើរការ។ បើក Bayan ដើម្បីត្រឡប់ទៅវិញ។
 Blue	ខៀវ
 Tab color	ពណ៌ថេប
 Move to group	ផ្លាស់ទីទៅក្រុម
@@ -382,3 +372,13 @@ Close tab	បិទថេប
 Commands	ពាក្យបញ្ជា
 Output	លទ្ធផល
 Go to side panel	ទៅផ្ទាំងចំហៀង
+No room for another pane here	គ្មានកន្លែងសម្រាប់ផ្ទាំងមួយទៀតនៅទីនេះទេ
+Keep running	បន្ត
+Stop	បញ្ឈប់
+Cancel	បោះបង់
+Ask	សួរ
+If kept, they run until you sign out of Windows.	បើទុក វានឹងដំណើរការរហូតដល់អ្នកចេញពី Windows។
+When the window closes	ពេលបិទបង្អួច
+Open Bayan	បើក Bayan
+Stop programs and quit	បញ្ឈប់កម្មវិធីហើយចេញ
+Your programs are still running. Open Bayan to return to them.	កម្មវិធីរបស់អ្នកនៅតែដំណើរការ។ បើក Bayan ដើម្បីត្រឡប់ទៅវិញ។

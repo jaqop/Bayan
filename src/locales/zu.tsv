@@ -361,16 +361,6 @@ Changes	Izinguquko
 Not a Git repository	Akusona isitoreji se-Git
 Git was not found	I-Git ayitholakalanga
 No changes	Azikho izinguquko
-No room for another pane here	Ayikho indawo yelinye iphaneli lapha
-Keep running	Aziqhubeke zisebenza
-Stop	Misa
-Cancel	Khansela
-Ask	Buza
-If kept, they run until you sign out of Windows.	Uma uzigcina, zizosebenza uze uphume ku-Windows.
-When the window closes	Uma iwindi livalwa
-Open Bayan	Vula i-Bayan
-Stop programs and quit	Misa izinhlelo uphume
-Your programs are still running. Open Bayan to return to them.	Izinhlelo zakho zisasebenza. Vula i-Bayan ukuze ubuyele kuzo.
 Blue	Okwesibhakabhaka
 Tab color	Umbala wethebhu
 Move to group	Hambisa eqenjini
@@ -382,3 +372,13 @@ Close tab	Vala ithebhu
 Commands	Imiyalo
 Output	Okukhiphayo
 Go to side panel	Iya kuphaneli eseceleni
+No room for another pane here	Ayikho indawo yelinye iphaneli lapha
+Keep running	Aziqhubeke zisebenza
+Stop	Misa
+Cancel	Khansela
+Ask	Buza
+If kept, they run until you sign out of Windows.	Uma uzigcina, zizosebenza uze uphume ku-Windows.
+When the window closes	Uma iwindi livalwa
+Open Bayan	Vula i-Bayan
+Stop programs and quit	Misa izinhlelo uphume
+Your programs are still running. Open Bayan to return to them.	Izinhlelo zakho zisasebenza. Vula i-Bayan ukuze ubuyele kuzo.

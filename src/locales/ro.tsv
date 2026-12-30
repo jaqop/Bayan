@@ -361,16 +361,6 @@ Changes	Modificări
 Not a Git repository	Nu este un depozit Git
 Git was not found	Git nu a fost găsit
 No changes	Nicio modificare
-No room for another pane here	Nu este loc pentru încă un panou aici
-Keep running	Lasă să ruleze
-Stop	Oprește
-Cancel	Anulează
-Ask	Întreabă
-If kept, they run until you sign out of Windows.	Dacă le păstrați, rulează până vă deconectați de la Windows.
-When the window closes	La închiderea ferestrei
-Open Bayan	Deschide Bayan
-Stop programs and quit	Oprește programele și ieși
-Your programs are still running. Open Bayan to return to them.	Programele rulează în continuare. Deschideți Bayan pentru a reveni la ele.
 Blue	Albastru
 Tab color	Culoarea filei
 Move to group	Mută în grup
@@ -382,3 +372,13 @@ Close tab	Închide fila
 Commands	Comenzi
 Output	Ieșire
 Go to side panel	Mergi la panoul lateral
+No room for another pane here	Nu este loc pentru încă un panou aici
+Keep running	Lasă să ruleze
+Stop	Oprește
+Cancel	Anulează
+Ask	Întreabă
+If kept, they run until you sign out of Windows.	Dacă le păstrați, rulează până vă deconectați de la Windows.
+When the window closes	La închiderea ferestrei
+Open Bayan	Deschide Bayan
+Stop programs and quit	Oprește programele și ieși
+Your programs are still running. Open Bayan to return to them.	Programele rulează în continuare. Deschideți Bayan pentru a reveni la ele.

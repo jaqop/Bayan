@@ -361,16 +361,6 @@ Changes	Үзгәрешләр
 Not a Git repository	Git репозиторие түгел
 Git was not found	Git табылмады
 No changes	Үзгәрешләр юк
-No room for another pane here	Монда тагын бер панель өчен урын юк
-Keep running	Эшләвен дәвам итсен
-Stop	Туктату
-Cancel	Баш тарту
-Ask	Сорау
-If kept, they run until you sign out of Windows.	Калдырсагыз, Windows'тан чыкканчы эшлиләр.
-When the window closes	Тәрәзә ябылганда
-Open Bayan	Bayan ачу
-Stop programs and quit	Программаларны туктатып чыгу
-Your programs are still running. Open Bayan to return to them.	Программаларыгыз әле эшли. Аларга кайту өчен Bayan ачыгыз.
 Blue	Зәңгәр
 Tab color	Кыстыргыч төсе
 Move to group	Төркемгә күчерү
@@ -382,3 +372,13 @@ Close tab	Кыстыргычны ябу
 Commands	Боерыклар
 Output	Чыгару
 Go to side panel	Ян панельгә күчү
+No room for another pane here	Монда тагын бер панель өчен урын юк
+Keep running	Эшләвен дәвам итсен
+Stop	Туктату
+Cancel	Баш тарту
+Ask	Сорау
+If kept, they run until you sign out of Windows.	Калдырсагыз, Windows'тан чыкканчы эшлиләр.
+When the window closes	Тәрәзә ябылганда
+Open Bayan	Bayan ачу
+Stop programs and quit	Программаларны туктатып чыгу
+Your programs are still running. Open Bayan to return to them.	Программаларыгыз әле эшли. Аларга кайту өчен Bayan ачыгыз.

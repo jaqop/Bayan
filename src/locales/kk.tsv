@@ -361,16 +361,6 @@ Changes	Өзгерістер
 Not a Git repository	Git репозиторийі емес
 Git was not found	Git табылмады
 No changes	Өзгеріс жоқ
-No room for another pane here	Мұнда тағы бір тақтаға орын жоқ
-Keep running	Жұмысын жалғастырсын
-Stop	Тоқтату
-Cancel	Бас тарту
-Ask	Сұрау
-If kept, they run until you sign out of Windows.	Қалдырсаңыз, Windows жүйесінен шыққанша жұмыс істейді.
-When the window closes	Терезе жабылғанда
-Open Bayan	Bayan ашу
-Stop programs and quit	Бағдарламаларды тоқтатып шығу
-Your programs are still running. Open Bayan to return to them.	Бағдарламаларыңыз әлі жұмыс істеп тұр. Оларға оралу үшін Bayan ашыңыз.
 Blue	Көк
 Tab color	Қойынды түсі
 Move to group	Топқа жылжыту
@@ -382,3 +372,13 @@ Close tab	Қойындыны жабу
 Commands	Командалар
 Output	Шығыс
 Go to side panel	Бүйірлік панельге өту
+No room for another pane here	Мұнда тағы бір тақтаға орын жоқ
+Keep running	Жұмысын жалғастырсын
+Stop	Тоқтату
+Cancel	Бас тарту
+Ask	Сұрау
+If kept, they run until you sign out of Windows.	Қалдырсаңыз, Windows жүйесінен шыққанша жұмыс істейді.
+When the window closes	Терезе жабылғанда
+Open Bayan	Bayan ашу
+Stop programs and quit	Бағдарламаларды тоқтатып шығу
+Your programs are still running. Open Bayan to return to them.	Бағдарламаларыңыз әлі жұмыс істеп тұр. Оларға оралу үшін Bayan ашыңыз.

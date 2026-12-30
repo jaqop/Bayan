@@ -361,16 +361,6 @@ Changes	Perubahan
 Not a Git repository	Bukan repositori Git
 Git was not found	Git tidak ditemukan
 No changes	Tidak ada perubahan
-No room for another pane here	Tidak ada ruang untuk panel lain di sini
-Keep running	Biarkan berjalan
-Stop	Hentikan
-Cancel	Batal
-Ask	Tanya
-If kept, they run until you sign out of Windows.	Jika dibiarkan, program berjalan sampai Anda keluar dari Windows.
-When the window closes	Saat jendela ditutup
-Open Bayan	Buka Bayan
-Stop programs and quit	Hentikan program dan keluar
-Your programs are still running. Open Bayan to return to them.	Program Anda masih berjalan. Buka Bayan untuk kembali ke sana.
 Blue	Biru
 Tab color	Warna tab
 Move to group	Pindahkan ke grup
@@ -382,3 +372,13 @@ Close tab	Tutup tab
 Commands	Perintah
 Output	Keluaran
 Go to side panel	Ke panel samping
+No room for another pane here	Tidak ada ruang untuk panel lain di sini
+Keep running	Biarkan berjalan
+Stop	Hentikan
+Cancel	Batal
+Ask	Tanya
+If kept, they run until you sign out of Windows.	Jika dibiarkan, program berjalan sampai Anda keluar dari Windows.
+When the window closes	Saat jendela ditutup
+Open Bayan	Buka Bayan
+Stop programs and quit	Hentikan program dan keluar
+Your programs are still running. Open Bayan to return to them.	Program Anda masih berjalan. Buka Bayan untuk kembali ke sana.

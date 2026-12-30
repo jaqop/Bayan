@@ -361,16 +361,6 @@ Changes	Diphetogo
 Not a Git repository	Ga se polokelo ya Git
 Git was not found	Git ga e a bonwa
 No changes	Ga go na diphetogo
-No room for another pane here	Ga go na phatlha ya pane e nngwe fano
-Keep running	Di tswelele di dira
-Stop	Emisa
-Cancel	Khansela
-Ask	Botsa
-If kept, they run until you sign out of Windows.	Fa o di tlogela, di tla dira go fitlha o tswa mo Windows.
-When the window closes	Fa letlhabaphefo le tswalwa
-Open Bayan	Bula Bayan
-Stop programs and quit	Emisa mananeo o tswe
-Your programs are still running. Open Bayan to return to them.	Mananeo a gago a santse a dira. Bula Bayan go boela kwa go one.
 Blue	Botala jwa legodimo
 Tab color	Mmala wa thebe
 Move to group	Suisetsa kwa setlhopheng
@@ -382,3 +372,13 @@ Close tab	Tswala thebe
 Commands	Ditaelo
 Output	Dipholo
 Go to side panel	Ya kwa phaneleng ya fa thoko
+No room for another pane here	Ga go na phatlha ya pane e nngwe fano
+Keep running	Di tswelele di dira
+Stop	Emisa
+Cancel	Khansela
+Ask	Botsa
+If kept, they run until you sign out of Windows.	Fa o di tlogela, di tla dira go fitlha o tswa mo Windows.
+When the window closes	Fa letlhabaphefo le tswalwa
+Open Bayan	Bula Bayan
+Stop programs and quit	Emisa mananeo o tswe
+Your programs are still running. Open Bayan to return to them.	Mananeo a gago a santse a dira. Bula Bayan go boela kwa go one.

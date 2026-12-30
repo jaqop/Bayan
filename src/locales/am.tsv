@@ -361,16 +361,6 @@ Changes	ለውጦች
 Not a Git repository	የGit ማከማቻ አይደለም
 Git was not found	Git አልተገኘም
 No changes	ምንም ለውጦች የሉም
-No room for another pane here	እዚህ ለሌላ ክፍል ቦታ የለም
-Keep running	ማስኬዱን ቀጥል
-Stop	አቁም
-Cancel	ሰርዝ
-Ask	ጠይቅ
-If kept, they run until you sign out of Windows.	ከተዋቸው ከWindows እስክትወጡ ድረስ ይሠራሉ።
-When the window closes	መስኮቱ ሲዘጋ
-Open Bayan	Bayan ክፈት
-Stop programs and quit	ፕሮግራሞችን አቁምና ውጣ
-Your programs are still running. Open Bayan to return to them.	ፕሮግራሞችዎ አሁንም እየሠሩ ነው። ወደ እነሱ ለመመለስ Bayan ይክፈቱ።
 Blue	ሰማያዊ
 Tab color	የትር ቀለም
 Move to group	ወደ ቡድን አንቀሳቅስ
@@ -382,3 +372,13 @@ Close tab	ትር ዝጋ
 Commands	ትዕዛዞች
 Output	ውጤት
 Go to side panel	ወደ የጎን ፓነል ሂድ
+No room for another pane here	እዚህ ለሌላ ክፍል ቦታ የለም
+Keep running	ማስኬዱን ቀጥል
+Stop	አቁም
+Cancel	ሰርዝ
+Ask	ጠይቅ
+If kept, they run until you sign out of Windows.	ከተዋቸው ከWindows እስክትወጡ ድረስ ይሠራሉ።
+When the window closes	መስኮቱ ሲዘጋ
+Open Bayan	Bayan ክፈት
+Stop programs and quit	ፕሮግራሞችን አቁምና ውጣ
+Your programs are still running. Open Bayan to return to them.	ፕሮግራሞችዎ አሁንም እየሠሩ ነው። ወደ እነሱ ለመመለስ Bayan ይክፈቱ።

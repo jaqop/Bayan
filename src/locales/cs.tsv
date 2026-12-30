@@ -361,16 +361,6 @@ Changes	Změny
 Not a Git repository	Není repozitář Git
 Git was not found	Git nebyl nalezen
 No changes	Žádné změny
-No room for another pane here	Další panel se sem nevejde
-Keep running	Nechat běžet
-Stop	Ukončit
-Cancel	Zrušit
-Ask	Zeptat se
-If kept, they run until you sign out of Windows.	Když je necháte, poběží až do odhlášení z Windows.
-When the window closes	Při zavření okna
-Open Bayan	Otevřít Bayan
-Stop programs and quit	Ukončit programy a zavřít
-Your programs are still running. Open Bayan to return to them.	Vaše programy stále běží. Vrátíte se k nim otevřením Bayanu.
 Blue	Modrá
 Tab color	Barva karty
 Move to group	Přesunout do skupiny
@@ -382,3 +372,13 @@ Close tab	Zavřít kartu
 Commands	Příkazy
 Output	Výstup
 Go to side panel	Přejít na boční panel
+No room for another pane here	Další panel se sem nevejde
+Keep running	Nechat běžet
+Stop	Ukončit
+Cancel	Zrušit
+Ask	Zeptat se
+If kept, they run until you sign out of Windows.	Když je necháte, poběží až do odhlášení z Windows.
+When the window closes	Při zavření okna
+Open Bayan	Otevřít Bayan
+Stop programs and quit	Ukončit programy a zavřít
+Your programs are still running. Open Bayan to return to them.	Vaše programy stále běží. Vrátíte se k nim otevřením Bayanu.

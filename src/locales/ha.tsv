@@ -361,16 +361,6 @@ Changes	Canje-canje
 Not a Git repository	Ba ma'ajiyar Git ba ce
 Git was not found	Ba a sami Git ba
 No changes	Babu canje-canje
-No room for another pane here	Babu wurin wani sashe a nan
-Keep running	Bar su suna aiki
-Stop	Tsayar
-Cancel	Soke
-Ask	Tambaya
-If kept, they run until you sign out of Windows.	Idan ka bar su, za su yi aiki har sai ka fita daga Windows.
-When the window closes	Lokacin rufe taga
-Open Bayan	Buɗe Bayan
-Stop programs and quit	Tsayar da shirye-shirye ka fita
-Your programs are still running. Open Bayan to return to them.	Shirye-shiryenka suna aiki har yanzu. Buɗe Bayan don komawa gare su.
 Blue	Shuɗi
 Tab color	Launin shafi
 Move to group	Matsa zuwa rukuni
@@ -382,3 +372,13 @@ Close tab	Rufe shafi
 Commands	Umarni
 Output	Sakamako
 Go to side panel	Je zuwa sashin gefe
+No room for another pane here	Babu wurin wani sashe a nan
+Keep running	Bar su suna aiki
+Stop	Tsayar
+Cancel	Soke
+Ask	Tambaya
+If kept, they run until you sign out of Windows.	Idan ka bar su, za su yi aiki har sai ka fita daga Windows.
+When the window closes	Lokacin rufe taga
+Open Bayan	Buɗe Bayan
+Stop programs and quit	Tsayar da shirye-shirye ka fita
+Your programs are still running. Open Bayan to return to them.	Shirye-shiryenka suna aiki har yanzu. Buɗe Bayan don komawa gare su.

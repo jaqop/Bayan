@@ -361,16 +361,6 @@ Changes	Փոփոխություններ
 Not a Git repository	Git պահոց չէ
 Git was not found	Git-ը չի գտնվել
 No changes	Փոփոխություններ չկան
-No room for another pane here	Այստեղ տեղ չկա ևս մեկ վահանակի համար
-Keep running	Թողնել
-Stop	Կանգնեցնել
-Cancel	Չեղարկել
-Ask	Հարցնել
-If kept, they run until you sign out of Windows.	Եթե թողնեք, կաշխատեն մինչև Windows-ից դուրս գալը։
-When the window closes	Պատուհանը փակելիս
-Open Bayan	Բացել Bayan-ը
-Stop programs and quit	Կանգնեցնել ծրագրերը և դուրս գալ
-Your programs are still running. Open Bayan to return to them.	Ձեր ծրագրերը դեռ աշխատում են։ Բացեք Bayan-ը՝ դրանց վերադառնալու համար։
 Blue	Կապույտ
 Tab color	Ներդիրի գույնը
 Move to group	Տեղափոխել խումբ
@@ -382,3 +372,13 @@ Close tab	Փակել ներդիրը
 Commands	Հրամաններ
 Output	Ելք
 Go to side panel	Անցնել կողային վահանակ
+No room for another pane here	Այստեղ տեղ չկա ևս մեկ վահանակի համար
+Keep running	Թողնել
+Stop	Կանգնեցնել
+Cancel	Չեղարկել
+Ask	Հարցնել
+If kept, they run until you sign out of Windows.	Եթե թողնեք, կաշխատեն մինչև Windows-ից դուրս գալը։
+When the window closes	Պատուհանը փակելիս
+Open Bayan	Բացել Bayan-ը
+Stop programs and quit	Կանգնեցնել ծրագրերը և դուրս գալ
+Your programs are still running. Open Bayan to return to them.	Ձեր ծրագրերը դեռ աշխատում են։ Բացեք Bayan-ը՝ դրանց վերադառնալու համար։

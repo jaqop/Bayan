@@ -361,16 +361,6 @@ Changes	മാറ്റങ്ങൾ
 Not a Git repository	ഇത് Git റിപ്പോസിറ്ററിയല്ല
 Git was not found	Git കണ്ടെത്തിയില്ല
 No changes	മാറ്റങ്ങളൊന്നുമില്ല
-No room for another pane here	ഇവിടെ മറ്റൊരു പാളിക്ക് ഇടമില്ല
-Keep running	തുടരട്ടെ
-Stop	നിർത്തുക
-Cancel	റദ്ദാക്കുക
-Ask	ചോദിക്കുക
-If kept, they run until you sign out of Windows.	നിലനിർത്തിയാൽ, Windows-ൽ നിന്ന് സൈൻ ഔട്ട് ചെയ്യുന്നതുവരെ അവ പ്രവർത്തിക്കും.
-When the window closes	വിൻഡോ അടയ്ക്കുമ്പോൾ
-Open Bayan	Bayan തുറക്കുക
-Stop programs and quit	പ്രോഗ്രാമുകൾ നിർത്തി പുറത്തുകടക്കുക
-Your programs are still running. Open Bayan to return to them.	നിങ്ങളുടെ പ്രോഗ്രാമുകൾ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു. അവയിലേക്ക് മടങ്ങാൻ Bayan തുറക്കുക.
 Blue	നീല
 Tab color	ടാബിന്റെ നിറം
 Move to group	ഗ്രൂപ്പിലേക്ക് നീക്കുക
@@ -382,3 +372,13 @@ Close tab	ടാബ് അടയ്ക്കുക
 Commands	കമാൻഡുകൾ
 Output	ഔട്ട്പുട്ട്
 Go to side panel	വശത്തെ പാനലിലേക്ക് പോകുക
+No room for another pane here	ഇവിടെ മറ്റൊരു പാളിക്ക് ഇടമില്ല
+Keep running	തുടരട്ടെ
+Stop	നിർത്തുക
+Cancel	റദ്ദാക്കുക
+Ask	ചോദിക്കുക
+If kept, they run until you sign out of Windows.	നിലനിർത്തിയാൽ, Windows-ൽ നിന്ന് സൈൻ ഔട്ട് ചെയ്യുന്നതുവരെ അവ പ്രവർത്തിക്കും.
+When the window closes	വിൻഡോ അടയ്ക്കുമ്പോൾ
+Open Bayan	Bayan തുറക്കുക
+Stop programs and quit	പ്രോഗ്രാമുകൾ നിർത്തി പുറത്തുകടക്കുക
+Your programs are still running. Open Bayan to return to them.	നിങ്ങളുടെ പ്രോഗ്രാമുകൾ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു. അവയിലേക്ക് മടങ്ങാൻ Bayan തുറക്കുക.

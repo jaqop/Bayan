@@ -361,16 +361,6 @@ Changes	Änderungen
 Not a Git repository	Kein Git-Repository
 Git was not found	Git wurde nicht gefunden
 No changes	Keine Änderungen
-No room for another pane here	Hier ist kein Platz für einen weiteren Bereich
-Keep running	Weiterlaufen lassen
-Stop	Beenden
-Cancel	Abbrechen
-Ask	Fragen
-If kept, they run until you sign out of Windows.	Wenn sie bleiben, laufen sie bis zur Abmeldung von Windows.
-When the window closes	Beim Schließen des Fensters
-Open Bayan	Bayan öffnen
-Stop programs and quit	Programme beenden und schließen
-Your programs are still running. Open Bayan to return to them.	Ihre Programme laufen noch. Öffnen Sie Bayan, um zu ihnen zurückzukehren.
 Blue	Blau
 Tab color	Tab-Farbe
 Move to group	In Gruppe verschieben
@@ -382,3 +372,13 @@ Close tab	Tab schließen
 Commands	Befehle
 Output	Ausgabe
 Go to side panel	Zur Seitenleiste
+No room for another pane here	Hier ist kein Platz für einen weiteren Bereich
+Keep running	Weiterlaufen lassen
+Stop	Beenden
+Cancel	Abbrechen
+Ask	Fragen
+If kept, they run until you sign out of Windows.	Wenn sie bleiben, laufen sie bis zur Abmeldung von Windows.
+When the window closes	Beim Schließen des Fensters
+Open Bayan	Bayan öffnen
+Stop programs and quit	Programme beenden und schließen
+Your programs are still running. Open Bayan to return to them.	Ihre Programme laufen noch. Öffnen Sie Bayan, um zu ihnen zurückzukehren.

@@ -361,16 +361,6 @@ Changes	Değişiklikler
 Not a Git repository	Git deposu değil
 Git was not found	Git bulunamadı
 No changes	Değişiklik yok
-No room for another pane here	Burada başka bir bölme için yer yok
-Keep running	Çalışmaya devam etsin
-Stop	Durdur
-Cancel	İptal
-Ask	Sor
-If kept, they run until you sign out of Windows.	Bırakırsanız Windows oturumunu kapatana kadar çalışırlar.
-When the window closes	Pencere kapanırken
-Open Bayan	Bayan'ı aç
-Stop programs and quit	Programları durdur ve çık
-Your programs are still running. Open Bayan to return to them.	Programlarınız hâlâ çalışıyor. Onlara dönmek için Bayan'ı açın.
 Blue	Mavi
 Tab color	Sekme rengi
 Move to group	Gruba taşı
@@ -382,3 +372,13 @@ Close tab	Sekmeyi kapat
 Commands	Komutlar
 Output	Çıktı
 Go to side panel	Yan panele git
+No room for another pane here	Burada başka bir bölme için yer yok
+Keep running	Çalışmaya devam etsin
+Stop	Durdur
+Cancel	İptal
+Ask	Sor
+If kept, they run until you sign out of Windows.	Bırakırsanız Windows oturumunu kapatana kadar çalışırlar.
+When the window closes	Pencere kapanırken
+Open Bayan	Bayan'ı aç
+Stop programs and quit	Programları durdur ve çık
+Your programs are still running. Open Bayan to return to them.	Programlarınız hâlâ çalışıyor. Onlara dönmek için Bayan'ı açın.

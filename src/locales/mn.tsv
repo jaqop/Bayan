@@ -361,16 +361,6 @@ Changes	Өөрчлөлтүүд
 Not a Git repository	Git агуулах биш
 Git was not found	Git олдсонгүй
 No changes	Өөрчлөлт алга
-No room for another pane here	Энд өөр самбар багтах зай алга
-Keep running	Ажиллуулсаар байх
-Stop	Зогсоох
-Cancel	Цуцлах
-Ask	Асуух
-If kept, they run until you sign out of Windows.	Үлдээвэл Windows-оос гартал ажиллана.
-When the window closes	Цонх хаагдах үед
-Open Bayan	Bayan нээх
-Stop programs and quit	Програмуудыг зогсоож гарах
-Your programs are still running. Open Bayan to return to them.	Таны програмууд ажилласаар байна. Тэдэн рүү буцахын тулд Bayan-г нээнэ үү.
 Blue	Цэнхэр
 Tab color	Табын өнгө
 Move to group	Бүлэг рүү зөөх
@@ -382,3 +372,13 @@ Close tab	Табыг хаах
 Commands	Тушаалууд
 Output	Гаралт
 Go to side panel	Хажуугийн самбар руу очих
+No room for another pane here	Энд өөр самбар багтах зай алга
+Keep running	Ажиллуулсаар байх
+Stop	Зогсоох
+Cancel	Цуцлах
+Ask	Асуух
+If kept, they run until you sign out of Windows.	Үлдээвэл Windows-оос гартал ажиллана.
+When the window closes	Цонх хаагдах үед
+Open Bayan	Bayan нээх
+Stop programs and quit	Програмуудыг зогсоож гарах
+Your programs are still running. Open Bayan to return to them.	Таны програмууд ажилласаар байна. Тэдэн рүү буцахын тулд Bayan-г нээнэ үү.

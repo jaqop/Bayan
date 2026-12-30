@@ -361,16 +361,6 @@ Changes	تبديليون
 Not a Git repository	هي Git ريپوزٽري ناهي
 Git was not found	Git نه مليو
 No changes	ڪا تبديلي ناهي
-No room for another pane here	هتي ٻئي پين لاءِ جاءِ ناهي
-Keep running	هلندا رهن
-Stop	روڪيو
-Cancel	رد ڪريو
-Ask	پڇو
-If kept, they run until you sign out of Windows.	جيڪڏهن رکو ته Windows مان سائن آئوٽ ٿيڻ تائين هلندا.
-When the window closes	ونڊو بند ٿيڻ وقت
-Open Bayan	Bayan کوليو
-Stop programs and quit	پروگرام روڪي نڪرو
-Your programs are still running. Open Bayan to return to them.	توهان جا پروگرام اڃا هلي رهيا آهن. انهن ڏانهن موٽڻ لاءِ Bayan کوليو.
 Blue	نيرو
 Tab color	ٽئب جو رنگ
 Move to group	گروپ ۾ منتقل ڪريو
@@ -382,3 +372,13 @@ Close tab	ٽئب بند ڪريو
 Commands	ڪمانڊون
 Output	آئوٽ پُٽ
 Go to side panel	پاسي واري پينل ڏانهن وڃو
+No room for another pane here	هتي ٻئي پين لاءِ جاءِ ناهي
+Keep running	هلندا رهن
+Stop	روڪيو
+Cancel	رد ڪريو
+Ask	پڇو
+If kept, they run until you sign out of Windows.	جيڪڏهن رکو ته Windows مان سائن آئوٽ ٿيڻ تائين هلندا.
+When the window closes	ونڊو بند ٿيڻ وقت
+Open Bayan	Bayan کوليو
+Stop programs and quit	پروگرام روڪي نڪرو
+Your programs are still running. Open Bayan to return to them.	توهان جا پروگرام اڃا هلي رهيا آهن. انهن ڏانهن موٽڻ لاءِ Bayan کوليو.

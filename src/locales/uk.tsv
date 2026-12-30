@@ -361,16 +361,6 @@ Changes	Зміни
 Not a Git repository	Це не репозиторій Git
 Git was not found	Git не знайдено
 No changes	Немає змін
-No room for another pane here	Тут немає місця для ще однієї панелі
-Keep running	Залишити працювати
-Stop	Зупинити
-Cancel	Скасувати
-Ask	Запитувати
-If kept, they run until you sign out of Windows.	Якщо залишити, вони працюють до виходу з Windows.
-When the window closes	Під час закриття вікна
-Open Bayan	Відкрити Bayan
-Stop programs and quit	Зупинити програми та вийти
-Your programs are still running. Open Bayan to return to them.	Ваші програми ще працюють. Відкрийте Bayan, щоб повернутися до них.
 Blue	Синій
 Tab color	Колір вкладки
 Move to group	Перемістити до групи
@@ -382,3 +372,13 @@ Close tab	Закрити вкладку
 Commands	Команди
 Output	Вивід
 Go to side panel	Перейти до бічної панелі
+No room for another pane here	Тут немає місця для ще однієї панелі
+Keep running	Залишити працювати
+Stop	Зупинити
+Cancel	Скасувати
+Ask	Запитувати
+If kept, they run until you sign out of Windows.	Якщо залишити, вони працюють до виходу з Windows.
+When the window closes	Під час закриття вікна
+Open Bayan	Відкрити Bayan
+Stop programs and quit	Зупинити програми та вийти
+Your programs are still running. Open Bayan to return to them.	Ваші програми ще працюють. Відкрийте Bayan, щоб повернутися до них.

@@ -361,16 +361,6 @@ Changes	बदलाव
 Not a Git repository	यह Git रिपॉज़िटरी नहीं है
 Git was not found	Git नहीं मिला
 No changes	कोई बदलाव नहीं
-No room for another pane here	यहाँ एक और पैन के लिए जगह नहीं है
-Keep running	चलने दें
-Stop	रोकें
-Cancel	रद्द करें
-Ask	पूछें
-If kept, they run until you sign out of Windows.	रखने पर, ये Windows से साइन आउट करने तक चलेंगे।
-When the window closes	विंडो बंद होने पर
-Open Bayan	Bayan खोलें
-Stop programs and quit	प्रोग्राम रोककर बाहर निकलें
-Your programs are still running. Open Bayan to return to them.	आपके प्रोग्राम अब भी चल रहे हैं। उन पर लौटने के लिए Bayan खोलें।
 Blue	नीला
 Tab color	टैब का रंग
 Move to group	समूह में ले जाएँ
@@ -382,3 +372,13 @@ Close tab	टैब बंद करें
 Commands	कमांड
 Output	आउटपुट
 Go to side panel	साइड पैनल पर जाएँ
+No room for another pane here	यहाँ एक और पैन के लिए जगह नहीं है
+Keep running	चलने दें
+Stop	रोकें
+Cancel	रद्द करें
+Ask	पूछें
+If kept, they run until you sign out of Windows.	रखने पर, ये Windows से साइन आउट करने तक चलेंगे।
+When the window closes	विंडो बंद होने पर
+Open Bayan	Bayan खोलें
+Stop programs and quit	प्रोग्राम रोककर बाहर निकलें
+Your programs are still running. Open Bayan to return to them.	आपके प्रोग्राम अब भी चल रहे हैं। उन पर लौटने के लिए Bayan खोलें।
