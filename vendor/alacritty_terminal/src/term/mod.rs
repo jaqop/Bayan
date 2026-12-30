@@ -1099,6 +1099,52 @@ impl<T> Term<T> {
         (line, column)
     }
 
+    /// Write the letters of two cells that `text` starts with, as many as fit in the row. Over
+    /// other wide characters the whole run goes through `input`, which knows about cutting them in
+    /// half. Returns the bytes written: 0 when not one letter fits.
+    fn input_wide_run(&mut self, text: &str) -> usize
+    where
+        T: EventListener,
+    {
+        let columns = self.columns();
+        if self.grid.cursor.input_needs_wrap {
+            if !self.mode.contains(TermMode::LINE_WRAP) {
+                return 0;
+            }
+            self.wrapline();
+        }
+        let line = self.grid.cursor.point.line;
+        let start = self.grid.cursor.point.column.0;
+        let mut count = 0;
+        let mut taken = 0;
+        for c in text.chars().take((columns - start) / 2) {
+            if !is_plain_wide(c) {
+                break;
+            }
+            count += 1;
+            taken += c.len_utf8();
+        }
+        let Cell { fg, bg, flags, extra, .. } = self.grid.cursor.template.clone();
+        let wide = Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER;
+        let end = start + count * 2;
+        let cells = self.grid[line].range_mut(Column(start), Column(end));
+        if cells.iter().fold(Flags::empty(), |all, c| all | c.flags).intersects(wide) {
+            text[..taken].chars().for_each(|c| self.input(c));
+            return taken;
+        }
+        for (pair, c) in cells.chunks_exact_mut(2).zip(text.chars()) {
+            put(&mut pair[0], c, fg, bg, flags | Flags::WIDE_CHAR, &extra);
+            put(&mut pair[1], ' ', fg, bg, flags | Flags::WIDE_CHAR_SPACER, &extra);
+        }
+        if end < columns {
+            self.grid.cursor.point.column = Column(end);
+        } else {
+            self.grid.cursor.point.column = Column(columns - 1);
+            self.grid.cursor.input_needs_wrap = true;
+        }
+        taken
+    }
+
     /// Blank both halves of a wide character that would lose one of them if the row were cut
     /// before `column`.
     fn split_wide(&mut self, line: Line, column: Column) {
@@ -1236,6 +1282,13 @@ impl<T: EventListener> Handler for Term<T> {
         while let Some(first) = text.chars().next() {
             let parked = self.grid.cursor.input_needs_wrap;
             if !is_plain_narrow(first) || (parked && !self.mode.contains(TermMode::LINE_WRAP)) {
+                if is_plain_wide(first) {
+                    let taken = self.input_wide_run(text);
+                    if taken > 0 {
+                        text = &text[taken..];
+                        continue;
+                    }
+                }
                 self.input(first);
                 text = &text[first.len_utf8()..];
                 continue;
@@ -3835,7 +3888,7 @@ mod tests {
 }
 
 /// One cell wide, without asking the width table: printable ASCII, and the letters and digits
-/// of Arabic, Cyrillic, Greek and accented Latin.
+/// of Arabic, Cyrillic, Greek and accented Latin, and the lines a frame is drawn with.
 #[inline]
 fn is_plain_narrow(c: char) -> bool {
     matches!(c, ' '..='~'
@@ -3846,7 +3899,16 @@ fn is_plain_narrow(c: char) -> bool {
         | '\u{48a}'..='\u{52f}'
         | '\u{620}'..='\u{64a}'
         | '\u{660}'..='\u{66f}'
-        | '\u{671}'..='\u{6d3}')
+        | '\u{671}'..='\u{6d3}'
+        // lines, blocks and shades
+        | '\u{2500}'..='\u{259f}')
+}
+
+/// Two cells wide, and never part of the character before: Chinese characters and Korean
+/// syllables.
+#[inline]
+fn is_plain_wide(c: char) -> bool {
+    matches!(c, '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' | '\u{ac00}'..='\u{d7a3}')
 }
 
 #[inline(always)]
