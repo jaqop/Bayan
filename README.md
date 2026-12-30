@@ -1924,6 +1924,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         The place now goes in ahead of every button: none of 240 failed.
       **Limits.** A number that follows a bracket inside a right-to-left Claude
       row can still land on the wrong side of it.
+- [x] **The engine under a conformance suite and made-up output.** The reader
+      and the engine now run without a window on Linux, under esctest2, in CI;
+      `docs/CONFORMANCE.md` says what that covers and what still fails. What it
+      found:
+      - A letter was lost when a read ended inside the one before it.
+      - Answers to a program's questions could leave in another order than the
+        questions came.
+      - Relative cursor moves went through the scroll margins, and landed on the
+        wrong row in origin mode. The cursor was reported from the wrong row
+        there, and a restored cursor forgot origin mode and its charset.
+      - `CSI ! p`, the soft reset programs send to leave a clean terminal, did
+        nothing.
+      - Compared with the bundled console host's own screen over 507 outputs:
+        deleting more characters than the row had left wiped what was before the
+        cursor, erasing half of a Chinese character left the other half behind,
+        and a letter typed after an edit at the right edge went to the next row.
+      - Neovim over ssh ran with 256 colours: it asks the terminal which colour
+        is set, and Bayan did not answer.
+      **Not done.** Left and right margins, rectangles and protected cells.
 - [x] **M66** — The code read again for faults: all that changed since v0.1.0,
       then `main.rs` and `render.rs` from end to end. What it found and fixed:
       - Changes in the side panel ran Git in a folder nobody had vouched for.
