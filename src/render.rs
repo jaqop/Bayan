@@ -7296,8 +7296,8 @@ impl Renderer {
     }
 
     /// How wide a menu of these rows is: its longest name and shortcut side by
-    /// side, whole in every language, up to a limit that only a name a user or
-    /// a plugin wrote can reach.
+    /// side, whole in every language, up to a limit that a name a user or a
+    /// plugin wrote can reach. The first actions' names may go past it.
     pub(crate) fn menu_width(&mut self, rows: &[MenuNeed<'_>]) -> i32 {
         let (mut name, mut end, mut quick, mut quicks) = (0, 0, 0, 0);
         for row in rows {
@@ -7323,8 +7323,13 @@ impl Renderer {
         let edges = (self.px(pt::MENU_PAD) + self.px(10.0)) * 2;
         let icon = self.em(pt::ICON) + self.px(11.0);
         let row = edges + icon + name + end + 2;
-        let quick = self.px(pt::MENU_PAD) * 2 + quicks * (quick + self.px(12.0));
-        row.max(quick).clamp(self.em(220.0), self.em(520.0))
+        let quick_row = |cell: i32| self.px(pt::MENU_PAD) * 2 + quicks * cell;
+        // Bayan's own words, narrowed by a fifth at most: Tamil's need more
+        // than the limit
+        let least = quick_row((quick * 4 + 4) / 5 + self.px(4.0) + 1);
+        (row.max(quick_row(quick + self.px(12.0))))
+            .clamp(self.em(220.0), self.em(520.0))
+            .max(least)
     }
 
     /// The right-click menu: a narrow card at the pointer. Only `card` and
@@ -15311,6 +15316,24 @@ pub(crate) mod cache_tests {
             }
         }
         set(Lang::Ar);
+    }
+
+    /// Tamil in Windows' font is wider than any script in the fonts here.
+    #[test]
+    fn long_first_actions_widen_a_menu_past_its_limit() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let label = "Select everything there is in here";
+        let need = || MenuNeed {
+            label,
+            hint: "",
+            end: MenuEnd::Nothing,
+            quick: true,
+        };
+        let width = r.menu_width(&[need(), need(), need(), need()]);
+        let cell = (width - r.px(pt::MENU_PAD) * 2) / 4 - r.px(4.0);
+        let wide = r.ui_width(&[Seg::plain(label, (0, 0, 0))]) as f32 * QUICK_TEXT;
+        assert!(width > r.em(520.0), "{width}");
+        assert!(wide <= cell as f32 * 1.25, "{wide} in {cell}");
     }
 
     /// M44: a hint chip draws at its column on a grid row, and clearing the
