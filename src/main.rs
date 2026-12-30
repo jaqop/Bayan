@@ -1375,10 +1375,12 @@ impl Pane {
         keep::running(self.ended.is_some(), ends, &self.command)
     }
 
-    /// The same, told apart from the same command run again.
-    fn running_now(&self) -> Option<awake::Running> {
-        let command = self.running()?;
-        Some((command, self.session.cmd_started()))
+    fn work(&self) -> awake::Work {
+        match self.session.work() {
+            _ if self.ended.is_some() => awake::Work::Ended,
+            awake::Work::Unknown if keep::is_program(&self.command) => awake::Work::Program,
+            work => work,
+        }
     }
 
     fn visual_selection(&self, native: Option<&Selection>) -> Option<&render::VisualSelection> {
@@ -1443,7 +1445,10 @@ impl Tab {
             },
         );
         let label = tab_log_label(label, self.panes.iter().any(|pane| pane.session.logging()));
-        let label = tab_awake_label(label, self.panes.iter().any(|pane| pane.awake.holds()));
+        let label = tab_awake_label(
+            label,
+            self.panes.iter().any(|p| p.awake != awake::Wish::Nothing),
+        );
         tab_pause_label(
             label,
             self.panes.iter().any(|pane| pane.session.output_paused()),
@@ -1533,7 +1538,8 @@ fn tab_log_label(label: String, logging: bool) -> String {
     }
 }
 
-/// `☕ ` while a command of the tab keeps the PC awake.
+/// `☕ ` while a pane of the tab keeps the PC awake, or will from its next
+/// command on.
 fn tab_awake_label(label: String, awake: bool) -> String {
     if awake {
         format!("☕ {label}")
@@ -13572,7 +13578,8 @@ impl App {
         self.request_redraw();
     }
 
-    /// Start or stop writing the focused pane's output to a file.
+    /// The palette's "Keep the PC awake until the command ends", for the
+    /// focused pane; chosen again it takes it back. The tab shows which.
     fn toggle_awake(&mut self) {
         let Some(tab) = self.tabs.get_mut(self.active) else {
             return;
@@ -13580,15 +13587,7 @@ impl App {
         let Some(pane) = tab.panes.get_mut(tab.focused) else {
             return;
         };
-        pane.awake = pane.awake.toggled(pane.running_now());
-        // no command yet, so no mark on the tab: say that it was heard
-        if pane.awake == awake::Wish::Next {
-            let label = list_row_label(&PaletteRow::KeepAwake, lang::get()).unwrap_or_default();
-            self.config_notice = Some(ConfigNotice {
-                text: format!("☕ {label}"),
-                until: Some(Instant::now() + std::time::Duration::from_secs(8)),
-            });
-        }
+        pane.awake = pane.awake.toggled(pane.work(), Instant::now());
         self.follow_awake();
         self.request_redraw();
     }
@@ -13599,10 +13598,8 @@ impl App {
         let (mut holds, mut changed) = (false, false);
         for pane in self.tabs.iter_mut().flat_map(|t| &mut t.panes) {
             if pane.awake != awake::Wish::Nothing {
-                let before = pane.awake.holds();
-                let running = pane.running_now();
-                pane.awake = std::mem::take(&mut pane.awake).after(running);
-                changed |= before != pane.awake.holds();
+                pane.awake = pane.awake.after(pane.work(), Instant::now());
+                changed |= pane.awake == awake::Wish::Nothing;
                 holds |= pane.awake.holds();
             }
         }
@@ -13624,6 +13621,7 @@ impl App {
         }
     }
 
+    /// Start or stop writing the focused pane's output to a file.
     fn toggle_log(&mut self) {
         // `~/.bayan` belongs to the user, and so could be a link by now
         if !elevate::may_write_bayan(self.elevated) {

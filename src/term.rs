@@ -521,6 +521,21 @@ impl SessionMeta {
         }
     }
 
+    /// Does the shell run something? True for a command whose text could not
+    /// be read, and in cmd until cmd's own prompt is back, whatever marks an
+    /// ssh in it prints.
+    pub fn work(&self) -> crate::awake::Work {
+        use crate::awake::Work;
+        let runs = self.cmd_pending || !self.cmd_runs.is_empty() || !self.closing_ends().is_empty();
+        if runs {
+            Work::Command
+        } else if self.at_prompt || self.unproven_prompt.is_some() || !self.marks.is_empty() {
+            Work::Idle
+        } else {
+            Work::Unknown
+        }
+    }
+
     /// Directory last reported by OSC 7 or OSC 9;9.
     ///
     /// OSC 8 hyperlink resolution joins a relative `file:line` target against
@@ -4161,9 +4176,9 @@ impl Session {
         self.meta.lock_or_recover().running_cmd.clone()
     }
 
-    /// When the command that runs began, if the shell's marks say so.
-    pub fn cmd_started(&self) -> Option<std::time::Instant> {
-        self.meta.lock_or_recover().cmd_started
+    /// Does the shell run something? (`awake.rs`)
+    pub fn work(&self) -> crate::awake::Work {
+        self.meta.lock_or_recover().work()
     }
 
     /// The command closing this pane would end ("" = none known). Unlike
@@ -7618,6 +7633,7 @@ mod tests {
     /// or a WSL started there prints next is not cmd's prompt.
     #[test]
     fn a_cmd_prompt_reports_its_folder_until_enter() {
+        use crate::awake::Work;
         let (mut t, mut p, mut meta, mut carry) = test_term();
         let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
             process_chunk(&mut p, t, meta, &mut carry, bytes);
@@ -7625,7 +7641,9 @@ mod tests {
         // cmd_setup, as cmd prints it
         let prompt =
             b"\x1b]133;A\x1b\\\x1b]9;9;C:\\repo\x1b\\C:\\repo>\x1b]133;B;cwd=C:\\repo\x1b\\";
+        assert_eq!(meta.work(), Work::Unknown);
         feed(&mut t, &mut meta, prompt);
+        assert_eq!(meta.work(), Work::Idle);
         assert_eq!(meta.prompt_cwd, Some((1, "C:\\repo".to_string())));
         assert_eq!(meta.cwd.as_deref(), Some("C:\\repo"));
         assert_eq!(meta.unproven_prompt, Some((0, 8)));
@@ -7643,9 +7661,11 @@ mod tests {
         assert_eq!(meta.closing_ends(), "", "the other prompt ended it");
         capture_command_core(&t, &mut meta);
         assert_eq!(meta.cmd_runs, "ssh host", "still in the ssh");
+        assert_eq!(meta.work(), Work::Command, "whatever marks it prints");
         feed(&mut t, &mut meta, prompt);
         assert_eq!(meta.prompt_cwd.as_ref().map(|(n, _)| *n), Some(2));
         assert_eq!(meta.cmd_runs, "");
+        assert_eq!(meta.work(), Work::Idle);
     }
 
     #[test]
