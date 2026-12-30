@@ -2646,6 +2646,28 @@ pub struct SnapCell {
     pub flags: Flags,
 }
 
+impl SnapCell {
+    fn of(col: usize, cell: &alacritty_terminal::term::cell::Cell) -> Self {
+        Self {
+            col,
+            w: if cell.flags.contains(Flags::WIDE_CHAR) {
+                2
+            } else {
+                1
+            },
+            c: if cell.flags.intersects(Flags::HIDDEN) {
+                ' '
+            } else {
+                cell.c
+            },
+            zw: cell.zerowidth().map(|z| z.to_vec()).unwrap_or_default(),
+            fg: cell.fg,
+            bg: cell.bg,
+            flags: cell.flags,
+        }
+    }
+}
+
 /// Cells of one viewport row, in grid order, wide spacers skipped.
 pub fn snapshot_row<T: alacritty_terminal::event::EventListener>(
     term: &Term<T>,
@@ -2662,24 +2684,7 @@ pub fn snapshot_row<T: alacritty_terminal::event::EventListener>(
         if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
             continue;
         }
-        let w = if cell.flags.contains(Flags::WIDE_CHAR) {
-            2
-        } else {
-            1
-        };
-        cells.push(SnapCell {
-            col: cell.point.column.0,
-            w,
-            c: if cell.flags.intersects(Flags::HIDDEN) {
-                ' '
-            } else {
-                cell.c
-            },
-            zw: cell.zerowidth().map(|z| z.to_vec()).unwrap_or_default(),
-            fg: cell.fg,
-            bg: cell.bg,
-            flags: cell.flags,
-        });
+        cells.push(SnapCell::of(cell.point.column.0, &cell));
     }
     cells
 }
@@ -2706,24 +2711,7 @@ pub fn snapshot_grid_line<T: alacritty_terminal::event::EventListener>(
             col += 1;
             continue;
         }
-        let w = if cell.flags.contains(Flags::WIDE_CHAR) {
-            2
-        } else {
-            1
-        };
-        cells.push(SnapCell {
-            col,
-            w,
-            c: if cell.flags.intersects(Flags::HIDDEN) {
-                ' '
-            } else {
-                cell.c
-            },
-            zw: cell.zerowidth().map(|z| z.to_vec()).unwrap_or_default(),
-            fg: cell.fg,
-            bg: cell.bg,
-            flags: cell.flags,
-        });
+        cells.push(SnapCell::of(col, cell));
         col += 1;
     }
     cells
@@ -6929,15 +6917,7 @@ impl Renderer {
             let top = rows_top + (i - first) as i32 * row_h;
             let row = (x + edge, top, w - edge * 2, row_h);
             let picked = i == sel;
-            if picked {
-                let r = self.px(pt::SMALL_R);
-                self.rounded(out, whole, row, r, true, c4(self.skin.sel, 255));
-            }
-            let (ink, soft) = match picked {
-                true if self.high_contrast => (self.skin.sel_text, self.skin.sel_text),
-                true => (self.skin.sel_text, self.skin.dim),
-                false => (self.skin.text, self.skin.dim),
-            };
+            let (ink, soft) = self.list_row(out, whole, row, picked);
             let at = crate::lang::lead_x(left, inner, 0, icon_w);
             let spot = (at, row.1, icon_w, row_h);
             let tint = if e.active { self.skin.accent } else { soft };
@@ -7884,6 +7864,27 @@ impl Renderer {
             .fill(out, clip, rect, bottom, color);
     }
 
+    /// The ground of one row of a list, and the inks of its text: the main
+    /// one and the softer one.
+    fn list_row(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        row: Rect,
+        picked: bool,
+    ) -> (crate::skin::Rgb, crate::skin::Rgb) {
+        if !picked {
+            return (self.skin.text, self.skin.dim);
+        }
+        let r = self.px(pt::SMALL_R);
+        self.rounded(out, clip, row, r, true, c4(self.skin.sel, 255));
+        if self.high_contrast {
+            (self.skin.sel_text, self.skin.sel_text)
+        } else {
+            (self.skin.sel_text, self.skin.dim)
+        }
+    }
+
     /// A floating card: a soft shadow, a one-pixel edge, and the fill.
     fn card(&mut self, out: &mut Vec<Vertex>, whole: Rect, rect: Rect, fill: [f32; 4]) {
         let (x, y, w, h) = rect;
@@ -8439,15 +8440,7 @@ impl Renderer {
                 rh,
             );
             let picked = idx == sel;
-            if picked {
-                let r = self.px(pt::SMALL_R);
-                self.rounded(out, whole, row, r, true, c4(self.skin.sel, 255));
-            }
-            let (ink, soft) = match picked {
-                true if self.high_contrast => (self.skin.sel_text, self.skin.sel_text),
-                true => (self.skin.sel_text, self.skin.dim),
-                false => (self.skin.text, self.skin.dim),
-            };
+            let (ink, soft) = self.list_row(out, whole, row, picked);
             let name_y = row.1 + self.px(7.0);
             let name = self.fit_title(&names[idx], soft, inner as f32);
             self.card_line(out, whole, (left, name_y, inner), &name, soft);

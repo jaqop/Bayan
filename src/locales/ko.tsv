@@ -46,6 +46,7 @@ Zoom pane	분할 창 확대
 Equalize pane sizes	분할 창 크기 맞추기
 Copy last output	마지막 출력 복사
 Search the last output	마지막 출력 검색
+Keep the PC awake until the command ends	명령이 끝날 때까지 PC 절전 방지
 Pause output	출력 일시 중지
 Open Quickly	빨리 열기
 Search all tabs	모든 탭 검색
