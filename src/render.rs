@@ -982,32 +982,74 @@ fn push_rect(out: &mut Vec<Vertex>, clip: Rect, x: i32, y: i32, w: i32, h: i32, 
     );
 }
 
-/// Per-row inset for a rounded top corner, radius 4. A true rounded rect would
-/// need an alpha mask in the atlas or a shader branch; at this radius a
-/// stair-step of four 1px rows is indistinguishable and stays inside the
-/// one-pipeline, quads-only design.
-const CORNER_INSET: [i32; 4] = [3, 2, 1, 1];
+/// The key of a filled circle in `Atlas::drawn`. No cell holds a NUL.
+const DISC: char = '\0';
 
-/// Rect whose TOP corners are rounded. Bottom stays square: the tab meets the
-/// content area there and a curve would leave a notch.
-fn push_rect_top_rounded(
-    out: &mut Vec<Vertex>,
-    clip: Rect,
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
-    color: [f32; 4],
-) {
-    let r = CORNER_INSET.len() as i32;
-    if w <= 2 * r || h <= r {
-        push_rect(out, clip, x, y, w, h, color);
-        return;
+/// A circle in the atlas. Its quarters round the corners of a rect.
+#[derive(Clone, Copy)]
+struct Disc {
+    r: i32,
+    entry: Option<GlyphEntry>,
+}
+
+impl Disc {
+    /// A rect with rounded corners, the top two only when `bottom` is false.
+    /// The pieces never overlap, so a translucent colour stays even. With no
+    /// room for the corners they stay square.
+    fn fill(
+        &self,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        (x, y, w, h): Rect,
+        bottom: bool,
+        color: [f32; 4],
+    ) {
+        let r = self.r;
+        let Some(e) = self.entry.filter(|_| 2 * r <= w && 2 * r <= h) else {
+            push_rect(out, clip, x, y, w, h, color);
+            return;
+        };
+        let foot = if bottom { r } else { 0 };
+        push_rect(out, clip, x + r, y, w - 2 * r, r, color);
+        push_rect(out, clip, x, y + r, w, h - r - foot, color);
+        push_rect(out, clip, x + r, y + h - foot, w - 2 * r, foot, color);
+        let (um, vm) = ((e.u0 + e.u1) / 2.0, (e.v0 + e.v1) / 2.0);
+        for (right, low) in [(false, false), (true, false), (false, true), (true, true)] {
+            if low && !bottom {
+                break;
+            }
+            let (cx, u0, u1) = if right {
+                (x + w - r, um, e.u1)
+            } else {
+                (x, e.u0, um)
+            };
+            let (cy, v0, v1) = if low {
+                (y + h - r, vm, e.v1)
+            } else {
+                (y, e.v0, vm)
+            };
+            let (cx, cy, side) = (cx as f32, cy as f32, r as f32);
+            push_quad(
+                out, clip, cx, cy, side, side, e.layer, u0, v0, u1, v1, color,
+            );
+        }
     }
-    for (i, inset) in CORNER_INSET.iter().enumerate() {
-        push_rect(out, clip, x + inset, y + i as i32, w - 2 * inset, 1, color);
-    }
-    push_rect(out, clip, x, y + r, w, h - r, color);
+}
+
+/// Coverage of a circle that fills a `d` by `d` square, 16 samples a pixel:
+/// its four quarters are the corners of every rounded card.
+fn disc_mask(d: u32) -> Vec<u8> {
+    let r = d as f32 / 2.0;
+    let at = |i: u32| (i as f32 + 0.5) / 4.0 - r;
+    (0..d * d)
+        .map(|i| {
+            let (x, y) = (i % d * 4, i / d * 4);
+            let inside = (0..16)
+                .filter(|s| at(x + s % 4).hypot(at(y + s / 4)) <= r)
+                .count();
+            (inside * 255 / 16) as u8
+        })
+        .collect()
 }
 
 /// Hard ceiling on atlas pages (each is ATLAS_SIZE² RGBA = 16MB). Reached
@@ -1192,7 +1234,10 @@ impl Atlas {
         if let Some(e) = self.drawn.get(&(c, w, h)) {
             return Some(*e);
         }
-        let mask = crate::boxdraw::mask(c, w, h)?;
+        let mask = match c {
+            DISC => disc_mask(w),
+            _ => crate::boxdraw::mask(c, w, h)?,
+        };
         let (layer, ax, ay) = self.alloc(w, h)?;
         let page = &mut self.pages[layer as usize];
         for (row, line) in (ay..).zip(mask.chunks(w as usize)) {
@@ -1343,11 +1388,53 @@ pub struct TabInfo {
     pub progress: Option<crate::term::Progress>,
 }
 
-/// Opacity of the optional cursor trail at `age`. `None` after 180ms.
-fn cursor_trail_alpha(age: std::time::Duration) -> Option<u8> {
-    const LIFE_MS: u128 = 180;
-    let ms = age.as_millis();
-    (ms < LIFE_MS).then(|| (100 - (ms * 100 / LIFE_MS) as u8).max(1))
+/// The smear a cursor leaves when it jumps: its four corners run to the new
+/// place, the leading ones first, which is what stretches it. The motion is
+/// kitty's: what is left of the way halves ten times in a corner's `decay`.
+struct Trail {
+    from: Rect,
+    at: Instant,
+    /// When the next frame of the flight is due.
+    next: Instant,
+}
+
+impl Trail {
+    const LIFE: std::time::Duration = std::time::Duration::from_millis(400);
+    /// One refresh of a 144 Hz screen.
+    const FRAME: std::time::Duration = std::time::Duration::from_micros(6900);
+    const DECAY: [f32; 2] = [0.1, 0.35];
+
+    /// The corners after `age`, clockwise from the top left.
+    fn corners(from: Rect, to: Rect, age: f32) -> [[f32; 2]; 4] {
+        let of = |(x, y, w, h): Rect| {
+            let (x, y, w, h) = (x as f32, y as f32, w as f32, h as f32);
+            [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
+        };
+        let (a, b) = (of(from), of(to));
+        let way = [b[0][0] - a[0][0], b[0][1] - a[0][1]];
+        let side = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0f32]];
+        let len = (way[0].hypot(way[1]) * 2f32.sqrt()).max(1.0);
+        std::array::from_fn(|i| {
+            // 1 for the corner in front, 0 for the one behind
+            let lead = ((way[0] * side[i][0] + way[1] * side[i][1]) / len + 1.0) / 2.0;
+            let decay = Self::DECAY[1] + (Self::DECAY[0] - Self::DECAY[1]) * lead;
+            let left = 2f32.powf(-10.0 * age / decay);
+            [0, 1].map(|k| b[i][k] + (a[i][k] - b[i][k]) * left)
+        })
+    }
+
+    /// Where the horizontal line at `y` crosses the quad.
+    fn span(corners: &[[f32; 2]; 4], y: f32) -> Option<(f32, f32)> {
+        let mut span: Option<(f32, f32)> = None;
+        for i in 0..4 {
+            let ([x0, y0], [x1, y1]) = (corners[i], corners[(i + 1) % 4]);
+            if (y0 <= y) != (y1 <= y) {
+                let x = x0 + (x1 - x0) * (y - y0) / (y1 - y0);
+                span = Some(span.map_or((x, x), |(lo, hi)| (lo.min(x), hi.max(x))));
+            }
+        }
+        span
+    }
 }
 
 /// Bar colour for a progress state. On a light tab bar the paused amber
@@ -1685,6 +1772,9 @@ pub struct SettingsLayout {
     pub cursor_btns: [Rect; 3],
     pub blink_label_y: i32,
     pub blink_toggle: Rect,
+    /// cursor trail toggle (Appearance)
+    pub trail_label_y: i32,
+    pub trail_toggle: Rect,
     pub scroll_label_y: i32,
     pub scroll_minus: Rect,
     pub scroll_plus: Rect,
@@ -1969,6 +2059,7 @@ fn settings_row_label_in(row: i32, lang: crate::lang::Lang) -> &'static str {
         37 => pick(lang, "ارتفاع السطر", "Line height"),
         38 => pick(lang, "وزن الخط العريض", "Bold weight"),
         39 => pick(lang, "تشكيل الأرقام", "Digit shaping"),
+        40 => pick(lang, "أثر المؤشّر", "Cursor trail"),
         _ => pick(lang, "سمة النظام", "System theme"),
     }
 }
@@ -2034,6 +2125,8 @@ impl SettingsLayout {
         self.cursor_btns = self.cursor_btns.map(sr);
         self.blink_label_y = sy(self.blink_label_y);
         self.blink_toggle = sr(self.blink_toggle);
+        self.trail_label_y = sy(self.trail_label_y);
+        self.trail_toggle = sr(self.trail_toggle);
         self.scroll_label_y = sy(self.scroll_label_y);
         self.scroll_minus = sr(self.scroll_minus);
         self.scroll_plus = sr(self.scroll_plus);
@@ -2141,6 +2234,7 @@ impl SettingsLayout {
         self.contrast_minus = clamp_rect_bottom(self.contrast_minus, limit);
         self.alt_scroll_toggle = clamp_rect_bottom(self.alt_scroll_toggle, limit);
         self.focus_mouse_toggle = clamp_rect_bottom(self.focus_mouse_toggle, limit);
+        self.trail_toggle = clamp_rect_bottom(self.trail_toggle, limit);
         self.startup_cols_plus = clamp_rect_bottom(self.startup_cols_plus, limit);
         self.startup_cols_minus = clamp_rect_bottom(self.startup_cols_minus, limit);
         self.startup_rows_plus = clamp_rect_bottom(self.startup_rows_plus, limit);
@@ -2174,6 +2268,7 @@ pub struct SettingsView<'a> {
     pub arabic_font: &'a str,
     pub cursor: crate::config::CursorStyle,
     pub cursor_blink: bool,
+    pub cursor_trail: bool,
     pub scrollback: usize,
     pub copy_on_select: bool,
     pub ligatures: bool,
@@ -3686,6 +3781,9 @@ pub struct Renderer {
     /// Optional short cursor trail, read from config when this renderer is
     /// built. A trail change rebuilds through the cursor plan.
     pub cursor_trail: bool,
+    trail: Option<Trail>,
+    /// The cursor as last drawn, and the pane it was in.
+    trail_cursor: Option<(Rect, Rect)>,
     /// Inactive-pane overlay alpha (0..=120), read from config at build.
     /// High Contrast scales it to its own stronger dim. A change rebuilds.
     inactive_dim: u32,
@@ -4039,6 +4137,8 @@ impl Renderer {
             hover_gear: false,
             hover_tabs_button: false,
             cursor_trail: cfg.cursor_trail_on(),
+            trail: None,
+            trail_cursor: None,
             inactive_dim: cfg.inactive_dim_alpha(),
             cursor_thickness: cfg.cursor_thickness_pct(),
             cursor_color_override: cfg.cursor_color_override(),
@@ -6818,26 +6918,19 @@ impl Renderer {
             }
         }
 
-        // Optional cursor trail: a faint cell where the cursor just was.
-        // It never changes the real cursor or the blink clock.
-        if self.cursor_trail {
-            if let Some((point, at)) = frame.trail_cursor {
-                if let Some(alpha) = cursor_trail_alpha(at.elapsed()) {
-                    let vrow = point.line.0 + off;
-                    if vrow >= 0 && (vrow as usize) < rows {
-                        let x0 = px + (point.column.0 as f32 * self.cell_w).round() as i32;
-                        push_rect(
-                            out,
-                            clip,
-                            x0,
-                            y_at(vrow),
-                            self.cell_w.round() as i32,
-                            self.cell_h.round() as i32,
-                            c4(self.cursor_color(), alpha),
-                        );
-                    }
-                }
-            }
+        if self.cursor_trail
+            && view.focused
+            && !composing
+            && cursor.shape != alacritty_terminal::vte::ansi::CursorShape::Hidden
+            && cursor_vrow >= 0
+            && (cursor_vrow as usize) < rows
+        {
+            let (x0, w) = cursor_rect.unwrap_or((
+                px + (ccol as f32 * self.cell_w).round() as i32,
+                self.cell_w.round() as i32,
+            ));
+            let to = (x0, y_at(cursor_vrow), w, self.cell_h.round() as i32);
+            self.draw_trail(out, clip, to);
         }
 
         // cursor: only the focused pane shows it (the block is translucent,
@@ -7120,24 +7213,11 @@ impl Renderer {
         let (x, y, w, h) = self.cockpit_rect(fw, fh, entries.len());
         // dim the world behind the card
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 110));
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
+        let (fill, cap) = (
             c4(self.surface((0x1c, 0x21, 0x28)), 255),
+            self.focus_color((0x2e, 0xa0, 0x43)),
         );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            2,
-            c4(self.focus_color((0x2e, 0xa0, 0x43)), 255),
-        );
+        self.card(out, whole, (x, y, w, h), fill, Some((2, cap)));
         let row_h = self.cockpit_row_h();
         // header (bold — and a live proof the style pipeline works)
         let head = [Seg {
@@ -7150,14 +7230,14 @@ impl Renderer {
         for (i, e) in entries.iter().enumerate() {
             let ry = rows_top + i as i32 * row_h;
             if i == sel {
-                push_rect(
+                let fill = c4(self.palette_sel_fill((0x24, 0x2b, 0x36)), 255);
+                self.rounded(
                     out,
                     whole,
-                    x + 4,
-                    ry,
-                    w - 8,
-                    row_h,
-                    c4(self.palette_sel_fill((0x24, 0x2b, 0x36)), 255),
+                    (x + 4, ry, w - 8, row_h),
+                    self.card_r() / 2,
+                    true,
+                    fill,
                 );
             }
             // state dot: attention (amber) beats busy (green) beats idle (dim)
@@ -7252,7 +7332,7 @@ impl Renderer {
                 break;
             }
             let mut line = String::new();
-            for k in 0..40 {
+            for k in 0..41 {
                 if let Some(c) = char::from_u32(base + k * 20) {
                     line.push(c);
                 }
@@ -7418,8 +7498,8 @@ impl Renderer {
             }
         };
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 41] = [
-            -1, 0, 1, 2, 3, 4, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
+        const ORDER: [i32; 42] = [
+            -1, 0, 1, 2, 3, 4, 40, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
             8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
             10, 11, // Notifications
             12, 15, 20, 21, 27, 34, 35, // System
@@ -7428,10 +7508,10 @@ impl Renderer {
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
         // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior, 34,35 System,
-        // 36 Behavior, 37,38,39 Appearance
-        const GROUP_OF: [usize; 40] = [
+        // 36 Behavior, 37 to 40 Appearance
+        const GROUP_OF: [usize; 41] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0,
+            1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0, 0,
         ];
         let visible: Vec<i32> = ORDER.iter().copied().filter(|&r| matches(r)).collect();
         let show_headings = q.is_empty();
@@ -7496,7 +7576,7 @@ impl Renderer {
             _ => pill_w,
         };
         let mut need = 0;
-        for r in 0..40 {
+        for r in 0..41 {
             let label = self.segment_width(&[settings_row_label_in(r, crate::lang::get())]);
             need = need.max(label + group_w(r));
         }
@@ -7577,7 +7657,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 40];
+        let mut row_y = [-1i32; 41];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = group_of(r);
@@ -7642,6 +7722,7 @@ impl Renderer {
         let arabic_next = (0, 0, 0, 0);
         let cursor_btns = self.settings_segs(row_y[3], ctl, card, ctl, cy);
         let blink_toggle = self.settings_pill(row_y[4], card, pill_w, pill_h, pcy);
+        let trail_toggle = self.settings_pill(row_y[40], card, pill_w, pill_h, pcy);
         let (scroll_minus, scroll_plus) = self.settings_pair(row_y[5], scroll_slot, card, ctl, cy);
         let (pad_minus, pad_plus) = self.settings_pair(row_y[6], pad_slot, card, ctl, cy);
         let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], op_slot, card, ctl, cy);
@@ -7713,6 +7794,8 @@ impl Renderer {
             cursor_btns,
             blink_label_y: row_y[4],
             blink_toggle,
+            trail_label_y: row_y[40],
+            trail_toggle,
             scroll_label_y: row_y[5],
             scroll_minus,
             scroll_plus,
@@ -7815,6 +7898,7 @@ impl Renderer {
             vec![lay.arabic_prev, lay.arabic_next],
             lay.cursor_btns.to_vec(),
             vec![lay.blink_toggle],
+            vec![lay.trail_toggle],
             vec![lay.scroll_minus, lay.scroll_plus],
             vec![lay.pad_minus, lay.pad_plus],
             vec![lay.opacity_minus, lay.opacity_plus],
@@ -7892,9 +7976,8 @@ impl Renderer {
         let tc = (lay.rowh as f32 - self.cell_h) as i32 / 2;
 
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 140));
-        push_rect(out, whole, x - 1, y - 1, w + 2, h + 2, c4(edge_c, 255)); // border
-        push_rect(out, whole, x, y, w, h, c4(card_c, 255));
-        push_rect(out, whole, x, y, w, 3, c4(focus_c, 255)); // accent
+        let cap = Some((3, focus_c));
+        self.card(out, whole, (x, y, w, h), c4(card_c, 255), cap);
 
         // title + hairline under it
         let head = [Seg {
@@ -7922,6 +8005,9 @@ impl Renderer {
             c4(edge_c, 255),
         );
 
+        let r = self.card_r() / 2;
+        let (ring, face, inner) = (self.disc(r + 1), self.disc(r), self.disc(r - 2));
+
         // the shortcuts-editor and language buttons (header, far edge)
         for (rect, text) in [
             (lay.shortcuts_btn, shortcuts_label()),
@@ -7935,8 +8021,14 @@ impl Renderer {
             } else {
                 (ctl_c, edge_c)
             };
-            push_rect(out, whole, bx - 1, by - 1, bw + 2, bh + 2, c4(edge, 255));
-            push_rect(out, whole, bx, by, bw, bh, c4(fill, 255));
+            ring.fill(
+                out,
+                whole,
+                (bx - 1, by - 1, bw + 2, bh + 2),
+                true,
+                c4(edge, 255),
+            );
+            face.fill(out, whole, (bx, by, bw, bh), true, c4(fill, 255));
             let seg = [Seg::plain(text, muted_c)];
             let lw = self.measure(&seg, true);
             self.draw_run(
@@ -7953,8 +8045,14 @@ impl Renderer {
         // UI/UX 3i: the search field, live while the panel is open
         {
             let (sx, sy, sw, sh) = lay.search;
-            push_rect(out, whole, sx - 1, sy - 1, sw + 2, sh + 2, c4(edge_c, 255));
-            push_rect(out, whole, sx, sy, sw, sh, c4(ctl_c, 255));
+            ring.fill(
+                out,
+                whole,
+                (sx - 1, sy - 1, sw + 2, sh + 2),
+                true,
+                c4(edge_c, 255),
+            );
+            face.fill(out, whole, (sx, sy, sw, sh), true, c4(ctl_c, 255));
             let text = if v.query.is_empty() {
                 crate::lang::tr("بحث في الإعدادات…", "Search settings…").to_string()
             } else {
@@ -8049,8 +8147,14 @@ impl Renderer {
             if bw == 0 || bh == 0 {
                 return;
             }
-            push_rect(out, whole, bx - 1, by - 1, bw + 2, bh + 2, c4(edge, 255));
-            push_rect(out, whole, bx, by, bw, bh, c4(bg, 255));
+            ring.fill(
+                out,
+                whole,
+                (bx - 1, by - 1, bw + 2, bh + 2),
+                true,
+                c4(edge, 255),
+            );
+            face.fill(out, whole, (bx, by, bw, bh), true, c4(bg, 255));
         };
 
         // ---- theme row (same grammar: tiles ··· label) ----
@@ -8065,14 +8169,18 @@ impl Renderer {
         for (i, tile) in lay.theme_tiles.iter().enumerate() {
             let (tx, ty, tw2, th) = *tile;
             let Some(t) = all.get(i) else { continue };
-            let edge = if v.theme == Some(i) { focus_c } else { edge_c };
-            bordered(out, (tx, ty, tw2, th), t.bg, edge);
             if v.theme == Some(i) {
-                // second border ring so the active tile reads at a glance
-                push_rect(out, whole, tx, ty, tw2, 2, c4(focus_c, 255));
-                push_rect(out, whole, tx, ty + th - 2, tw2, 2, c4(focus_c, 255));
-                push_rect(out, whole, tx, ty, 2, th, c4(focus_c, 255));
-                push_rect(out, whole, tx + tw2 - 2, ty, 2, th, c4(focus_c, 255));
+                // a border three pixels wide, so the active tile reads at a glance
+                bordered(out, (tx, ty, tw2, th), focus_c, focus_c);
+                inner.fill(
+                    out,
+                    whole,
+                    (tx + 2, ty + 2, tw2 - 4, th - 4),
+                    true,
+                    c4(t.bg, 255),
+                );
+            } else {
+                bordered(out, (tx, ty, tw2, th), t.bg, edge_c);
             }
             // four palette dots as a mini preview
             let dots = [t.palette[1], t.palette[2], t.palette[4], t.palette[3]];
@@ -8194,17 +8302,19 @@ impl Renderer {
             };
         // Phase 5: the OFF track clears 3:1 against the panel in every theme.
         let off_track = self.toggle_off_track();
+        let half = (rowh - 12) / 2;
+        let (pill, dot) = (self.disc(half), self.disc(half - 4));
         let draw_toggle = |out: &mut Vec<Vertex>, rect: Rect, on: bool| {
             if rect.2 == 0 || rect.3 == 0 {
                 return;
             }
             let (gx, gy, gw, gh) = rect;
             let track = if on { focus_c } else { off_track };
-            bordered(out, rect, track, if on { focus_c } else { edge_c });
+            pill.fill(out, whole, rect, true, c4(track, 255));
             let knob = gh - 8;
             let kx = if on { gx + gw - knob - 4 } else { gx + 4 };
             let kc = if on { on_text } else { knob_off };
-            push_rect(out, whole, kx, gy + 4, knob, knob, c4(kc, 255));
+            dot.fill(out, whole, (kx, gy + 4, knob, knob), true, c4(kc, 255));
         };
 
         // ---- font family dropdown ----
@@ -8296,6 +8406,11 @@ impl Renderer {
         );
         leader(out, &[lay.blink_toggle], ll, lay.blink_label_y);
         draw_toggle(out, lay.blink_toggle, v.cursor_blink);
+
+        // ---- cursor trail toggle ----
+        let name = crate::lang::tr("أثر المؤشّر", "Cursor trail");
+        label(self, out, name, lay.trail_label_y);
+        draw_toggle(out, lay.trail_toggle, v.cursor_trail);
 
         // ---- scrollback stepper (new tabs only) ----
         let ll = label(
@@ -9247,9 +9362,8 @@ impl Renderer {
         let tc = (lay.rowh as f32 - self.cell_h) as i32 / 2;
 
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 140));
-        push_rect(out, whole, x - 1, y - 1, w + 2, h + 2, c4(edge_c, 255));
-        push_rect(out, whole, x, y, w, h, c4(card_c, 255));
-        push_rect(out, whole, x, y, w, 3, c4(focus_c, 255));
+        let cap = Some((3, focus_c));
+        self.card(out, whole, (x, y, w, h), c4(card_c, 255), cap);
 
         let head = [Seg {
             text: crate::lang::tr("الاختصارات", "Shortcuts").into(),
@@ -9282,17 +9396,10 @@ impl Renderer {
             let selected = i == sel;
             if selected {
                 // the accent bar hugs the reading edge: right in Arabic
-                push_rect(
-                    out,
-                    whole,
-                    rx,
-                    ry,
-                    rw,
-                    rh,
-                    c4(self.palette_sel_fill((0x1b, 0x21, 0x29)), 255),
-                );
+                let fill = c4(self.palette_sel_fill((0x1b, 0x21, 0x29)), 255);
+                self.rounded(out, whole, (rx, ry, rw, rh), self.card_r() / 2, true, fill);
                 let bar_x = if crate::lang::rtl() { rx + rw - 3 } else { rx };
-                push_rect(out, whole, bar_x, ry + 2, 3, rh - 4, c4(focus_c, 255));
+                push_rect(out, whole, bar_x, ry + rh / 4, 3, rh / 2, c4(focus_c, 255));
             }
             // label at the reading edge
             let widths: Vec<i32> = row
@@ -9657,6 +9764,101 @@ impl Renderer {
         self.draw_run(&seg, true, out, rect, x as f32, y, 1.0);
     }
 
+    /// When the cursor's flight wants its next frame, while there is one.
+    pub fn trail_deadline(&self, now: Instant) -> Option<Instant> {
+        let trail = self.trail.as_ref()?;
+        // a pane that is no longer drawn must not keep the window awake
+        (now < trail.at + Trail::LIFE * 2).then_some(trail.next)
+    }
+
+    /// The cursor is at `to` in the pane `clip`. A step of two cells or less,
+    /// which is typing, starts no trail.
+    fn draw_trail(&mut self, out: &mut Vec<Vertex>, clip: Rect, to: Rect) {
+        let now = Instant::now();
+        let last = self.trail_cursor.replace((clip, to));
+        if let Some((_, from)) = last.filter(|&(pane, _)| pane == clip) {
+            let far = |a: i32, b: i32, cell: f32| (a - b).abs() as f32 > cell * 2.5;
+            if far(from.0, to.0, self.cell_w) || far(from.1, to.1, self.cell_h) {
+                let (at, next) = (now, now);
+                self.trail = Some(Trail { from, at, next });
+            }
+        } else {
+            self.trail = None;
+        }
+        let Some(trail) = &mut self.trail else {
+            return;
+        };
+        let age = now - trail.at;
+        if age >= Trail::LIFE {
+            self.trail = None;
+            return;
+        }
+        trail.next = now + Trail::FRAME;
+        let corners = Trail::corners(trail.from, to, age.as_secs_f32());
+        let color = c4(self.cursor_color(), 120);
+        let ys = corners.map(|c| c[1]);
+        let top = ys.iter().copied().fold(f32::MAX, f32::min).round() as i32;
+        let end = ys.iter().copied().fold(f32::MIN, f32::max).round() as i32;
+        for y in top..end {
+            if let Some((x0, x1)) = Trail::span(&corners, y as f32 + 0.5) {
+                let (x0, x1) = (x0.round() as i32, x1.round() as i32);
+                push_rect(out, clip, x0, y, x1 - x0, 1, color);
+            }
+        }
+    }
+
+    /// Corner radius of a card. What sits inside one takes less.
+    fn card_r(&self) -> i32 {
+        (8.0 * self.dpi_scale).round() as i32
+    }
+
+    /// Corners of radius `r`, for closures that cannot borrow the renderer.
+    fn disc(&mut self, r: i32) -> Disc {
+        let d = 2 * r.max(0) as u32;
+        let entry = (d > 0).then(|| self.atlas.drawn(DISC, d, d)).flatten();
+        Disc { r, entry }
+    }
+
+    /// [`Disc::fill`] with a radius the rect has room for.
+    fn rounded(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        rect: Rect,
+        r: i32,
+        bottom: bool,
+        color: [f32; 4],
+    ) {
+        self.disc(r.min(rect.2 / 2).min(rect.3 / 2))
+            .fill(out, clip, rect, bottom, color);
+    }
+
+    /// A floating card: a soft shadow, a one-pixel edge, and the fill. `cap`
+    /// is the coloured band along the top that says what kind of card it is.
+    fn card(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        whole: Rect,
+        (x, y, w, h): Rect,
+        fill: [f32; 4],
+        cap: Option<(i32, (u8, u8, u8))>,
+    ) {
+        let r = self.card_r();
+        let step = (2.0 * self.dpi_scale).round() as i32;
+        for i in (1..=3).rev() {
+            let g = i * step;
+            let rect = (x - g, y - g + step, w + 2 * g, h + 2 * g);
+            self.rounded(out, whole, rect, r + g, true, c4((0, 0, 0), 26));
+        }
+        let edge = c4(self.edge_color((0x3d, 0x44, 0x4d)), 255);
+        self.rounded(out, whole, (x - 1, y - 1, w + 2, h + 2), r + 1, true, edge);
+        let top = cap.map_or(0, |(band, color)| {
+            self.rounded(out, whole, (x, y, w, h), r, true, c4(color, 255));
+            band
+        });
+        self.rounded(out, whole, (x, y + top, w, h - top), r, true, fill);
+    }
+
     /// The right-click menu. No backdrop: the terminal stays readable around
     /// it, as under any native popup. Labels are right-aligned (the UI is
     /// Arabic); a typed filter shows as an accent line under the card.
@@ -9685,25 +9887,8 @@ impl Renderer {
         let (x, y, w, h) = layout.card;
         let accent = self.focus_color((0x58, 0xa6, 0xff));
         let inset = (12.0 * self.dpi_scale).round() as i32;
-        push_rect(out, whole, x + 3, y + 4, w, h, c4((0, 0, 0), 90));
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
-            c4(self.edge_color((0x3d, 0x44, 0x4d)), 255),
-        );
-        push_rect(
-            out,
-            whole,
-            x + 1,
-            y + 1,
-            w - 2,
-            h - 2,
-            c4(self.palette_fill((0x16, 0x1b, 0x22)), 255),
-        );
+        let fill = c4(self.palette_fill((0x16, 0x1b, 0x22)), 255);
+        self.card(out, whole, (x, y, w, h), fill, None);
         // where in a list too long for the window these rows are
         let shown = layout.rows.len();
         if let Some(&(first, (_, top, _, rh))) = layout.rows.first() {
@@ -9738,17 +9923,25 @@ impl Renderer {
             }
             let picked = idx == sel;
             if picked {
+                let fill = c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255);
+                self.rounded(
+                    out,
+                    layout.card,
+                    (rx, ry, rw, rh),
+                    self.card_r() / 2,
+                    true,
+                    fill,
+                );
+                let bar_x = if crate::lang::rtl() { rx + rw - 3 } else { rx };
                 push_rect(
                     out,
                     layout.card,
-                    rx,
-                    ry,
-                    rw,
-                    rh,
-                    c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255),
+                    bar_x,
+                    ry + rh / 4,
+                    3,
+                    rh / 2,
+                    c4(accent, 255),
                 );
-                let bar_x = if crate::lang::rtl() { rx + rw - 3 } else { rx };
-                push_rect(out, layout.card, bar_x, ry, 3, rh, c4(accent, 255));
             }
             // the shortcut sits at the far end, muted, in reading order;
             // the label keeps the rest of the row
@@ -9826,25 +10019,8 @@ impl Renderer {
         let (x, y, w, h) = layout.card;
         let inset = (12.0 * self.dpi_scale * layout.text_scale).round() as i32;
         let accent = self.focus_color((0x58, 0xa6, 0xff));
-        push_rect_top_rounded(out, whole, x + 4, y + 6, w, h, c4((0, 0, 0), 100));
-        push_rect_top_rounded(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
-            c4(self.edge_color((0x3d, 0x44, 0x4d)), 255),
-        );
-        push_rect_top_rounded(
-            out,
-            whole,
-            x + 1,
-            y + 1,
-            w - 2,
-            h - 2,
-            c4(self.palette_fill((0x16, 0x1b, 0x22)), 255),
-        );
+        let fill = c4(self.palette_fill((0x16, 0x1b, 0x22)), 255);
+        self.card(out, whole, (x, y, w, h), fill, None);
         let title = [Seg {
             text: crate::lang::tr("لوحة الأوامر", "Command palette").into(),
             fg: self.chrome_fg_or((0xe6, 0xed, 0xf3)),
@@ -9916,17 +10092,25 @@ impl Renderer {
         for &(idx, rect @ (rx, ry, rw, rh)) in &layout.rows {
             let picked = idx == sel;
             if picked {
+                let fill = c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255);
+                self.rounded(
+                    out,
+                    layout.card,
+                    (rx, ry + 1, rw, rh - 2),
+                    self.card_r() / 2,
+                    true,
+                    fill,
+                );
+                let bar = crate::lang::lead_x(rx, rw, 0, 3);
                 push_rect(
                     out,
                     layout.card,
-                    rx,
-                    ry + 1,
-                    rw,
-                    rh - 2,
-                    c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255),
+                    bar,
+                    ry + rh / 4,
+                    3,
+                    rh / 2,
+                    c4(accent, 255),
                 );
-                let bar = crate::lang::lead_x(rx, rw, 0, 3);
-                push_rect(out, layout.card, bar, ry + 1, 3, rh - 2, c4(accent, 255));
             }
             // the name at the reading edge, its shortcut at the other one
             let gap = (16.0 * self.dpi_scale) as i32;
@@ -10072,24 +10256,11 @@ impl Renderer {
         let h = rh * shown as i32 + (self.cell_h * 3.5) as i32 + 20;
         let x = (fw as i32 - w) / 2;
         let y = self.tab_bar_h() as i32 + (fh as i32 - h) / 6;
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
+        let (fill, cap) = (
             c4(self.surface((0x1c, 0x21, 0x28)), 250),
+            self.focus_color((0x2e, 0xa0, 0x43)),
         );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            2,
-            c4(self.focus_color((0x2e, 0xa0, 0x43)), 255),
-        );
+        self.card(out, whole, (x, y, w, h), fill, Some((2, cap)));
 
         let title = [Seg::plain(
             crate::lang::tr("شكل الموجِّه — معاينة حيّة", "Prompt style — live preview"),
@@ -10104,14 +10275,14 @@ impl Renderer {
             let idx = first + i;
             let ry = y + (self.cell_h * 2.2) as i32 + rh * i as i32;
             if idx == sel {
-                push_rect(
+                let fill = c4(self.palette_sel_fill((0x2c, 0x3a, 0x33)), 255);
+                self.rounded(
                     out,
                     whole,
-                    x + 6,
-                    ry - 4,
-                    w - 12,
-                    rh,
-                    c4(self.palette_sel_fill((0x2c, 0x3a, 0x33)), 255),
+                    (x + 6, ry - 4, w - 12, rh),
+                    self.card_r() / 2,
+                    true,
+                    fill,
                 );
             }
             let name_fg = if idx == sel {
@@ -10182,33 +10353,11 @@ impl Renderer {
         let layout = self.close_guard_layout(fw, fh);
         let (x, y, w, h) = layout.card;
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 165));
-        push_rect(
-            out,
-            whole,
-            x - 3,
-            y - 3,
-            w + 6,
-            h + 6,
-            c4(self.surface((0x0d, 0x11, 0x14)), 255),
-        );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
+        let (fill, cap) = (
             c4(self.surface((0x1c, 0x21, 0x28)), 255),
+            self.accent_color((0xf2, 0xcc, 0x60)),
         );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            3,
-            c4(self.accent_color((0xf2, 0xcc, 0x60)), 255),
-        );
+        self.card(out, whole, (x, y, w, h), fill, Some((3, cap)));
         let inner = layout.text;
         let note = crate::lang::tr(
             "الإغلاق سيوقف الأوامر الجارية.",
@@ -10375,18 +10524,10 @@ impl Renderer {
         let whole = (0, 0, fw, fh);
         let clip = (x + pad, y + pad, inner_w, h - 2 * pad);
         push_rect(out, whole, 0, 0, fw, fh, c4((0, 0, 0), 150));
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
-            c4(self.surface((0x1c, 0x21, 0x28)), 255),
-        );
         let err_stripe = self.focus_color((0xcf, 0x22, 0x2e));
+        let fill = c4(self.surface((0x1c, 0x21, 0x28)), 255);
+        self.card(out, whole, (x, y, w, h), fill, Some((3, err_stripe)));
         let row_fg = self.accent_color((0xf2, 0xcc, 0x60));
-        push_rect(out, whole, x, y, w, 3, c4(err_stripe, 255));
 
         let keys = crate::lang::tr("Enter أو Esc للإغلاق", "Enter or Esc closes");
         let lines = std::iter::once(Seg {
@@ -10495,25 +10636,8 @@ impl Renderer {
         } else {
             (0xcf, 0x22, 0x2e)
         };
-        push_rect(
-            out,
-            whole,
-            x - 3,
-            y - 3,
-            w + 6,
-            h + 6,
-            c4(self.surface((0x0d, 0x11, 0x14)), 255),
-        );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
-            c4(self.surface((0x1c, 0x21, 0x28)), 255),
-        );
-        push_rect(out, whole, x, y, w, 3, c4(accent, 255));
+        let fill = c4(self.surface((0x1c, 0x21, 0x28)), 255);
+        self.card(out, whole, (x, y, w, h), fill, Some((3, accent)));
         let prefix = crate::link::card_title_prefix(may_open);
         let title = [Seg {
             text: format!("{prefix} — {reason}"),
@@ -10672,7 +10796,8 @@ impl Renderer {
                 (_, false) => (0x30, 0x40, 0x50),
                 (_, true) => (0x3f, 0x54, 0x69),
             };
-            push_rect(out, clip, left, y, w, h, c4(fill, 255));
+            let r = self.card_r() / 2;
+            self.rounded(out, clip, (left, y, w, h), r, true, c4(fill, 255));
             self.draw_run(
                 &seg,
                 true,
@@ -10746,34 +10871,9 @@ impl Renderer {
         let h = (self.cell_h * (2 + rows) as f32) as i32 + self.card_button_h() + pad * 2 + 10;
         let x = (fw as i32 - w) / 2;
         let y = self.tab_bar_h() as i32 + ((fh as i32 - h) / 3).max(0);
-        // a ring of background around the card separates it from the text
-        push_rect(
-            out,
-            whole,
-            x - 3,
-            y - 3,
-            w + 6,
-            h + 6,
-            c4(self.surface((0x0d, 0x11, 0x14)), 255),
-        );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
-            c4(self.surface((0x1c, 0x21, 0x28)), 255),
-        );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            3,
-            c4(self.accent_color((0xf2, 0xcc, 0x60)), 255),
-        ); // warn accent
+        let fill = c4(self.surface((0x1c, 0x21, 0x28)), 255);
+        let warn = self.accent_color((0xf2, 0xcc, 0x60));
+        self.card(out, whole, (x, y, w, h), fill, Some((3, warn)));
 
         self.draw_run(
             &title,
@@ -10894,15 +10994,8 @@ impl Renderer {
         if let (Some((gx, gy, gw, gh)), Some((label, elsewhere))) =
             (self.group_chip_rect(), self.group_chip.clone())
         {
-            push_rect_top_rounded(
-                out,
-                whole,
-                gx,
-                gy,
-                gw,
-                gh,
-                c4(self.palette_sel_fill((0x1f, 0x3a, 0x5c)), 255),
-            );
+            let fill = c4(self.palette_sel_fill((0x1f, 0x3a, 0x5c)), 255);
+            self.rounded(out, whole, (gx, gy, gw, gh), self.card_r(), true, fill);
             let fg = self.palette_sel_text((0xc9, 0xdc, 0xf2));
             let dot_room = if elsewhere { 14 } else { 0 };
             let mark = [Seg::plain("⇄", fg)];
@@ -10976,7 +11069,21 @@ impl Renderer {
             let gap = TAB_GAP.min(tw.saturating_sub(1));
             let tx = x0 + gap / 2;
             let tabw = tw - gap;
-            push_rect_top_rounded(out, whole, tx, TAB_TOP, tabw, oy - TAB_TOP - 4, c4(bg, 255));
+            let card = (tx, TAB_TOP, tabw, oy - TAB_TOP - 4);
+            let r = self.card_r();
+            let mut face = card;
+            if tab.active && tabw >= 12 {
+                // two pixels of accent that follow the curve, enough to mark
+                // focus; the background match already does most of the work
+                let accent = self.focus_color(if page_dark {
+                    (0x2e, 0xa0, 0x43)
+                } else {
+                    crate::theme::bar_accent(crate::theme::BarAccent::Green, false)
+                });
+                self.rounded(out, whole, card, r, false, c4(accent, 255));
+                face = (tx, TAB_TOP + 2, tabw, card.3 - 2);
+            }
+            self.rounded(out, whole, face, r, false, c4(bg, 255));
             if let Some(color) = tab.color.filter(|_| !self.high_contrast) {
                 push_rect(
                     out,
@@ -10987,28 +11094,6 @@ impl Renderer {
                     3,
                     c4(color, 255),
                 );
-            }
-            if tab.active && tabw >= 12 {
-                // a hairline that hugs the curve — enough to mark focus without
-                // shouting; the background match already does most of the work
-                for (i, inset) in CORNER_INSET.iter().enumerate().take(2) {
-                    push_rect(
-                        out,
-                        whole,
-                        tx + inset,
-                        TAB_TOP + i as i32,
-                        tabw - 2 * inset,
-                        1,
-                        c4(
-                            self.focus_color(if page_dark {
-                                (0x2e, 0xa0, 0x43)
-                            } else {
-                                crate::theme::bar_accent(crate::theme::BarAccent::Green, false)
-                            }),
-                            if page_dark { 220 } else { 255 },
-                        ),
-                    );
-                }
             }
             let close_w = self.tab_close_size();
             let has_close = tabw >= close_w + 20;
@@ -11510,15 +11595,10 @@ impl Renderer {
             (fw as i32, fh as i32),
             crate::lang::rtl(),
         );
-        push_rect(
-            out,
-            whole,
-            x,
-            y,
-            w,
-            h,
-            c4(self.surface((0x1c, 0x21, 0x28)), 255),
-        );
+        let (fill, r) = (c4(self.surface((0x1c, 0x21, 0x28)), 255), self.card_r() / 2);
+        let edge = c4(self.edge_color((0x3d, 0x44, 0x4d)), 255);
+        self.rounded(out, whole, (x - 1, y - 1, w + 2, h + 2), r + 1, true, edge);
+        self.rounded(out, whole, (x, y, w, h), r, true, fill);
         let tx = crate::lang::lead_x(x, w, pad, tw.ceil() as i32);
         self.draw_run(&segs, true, out, whole, tx as f32, y + 4, 1.0);
     }
@@ -15760,6 +15840,25 @@ mod cache_tests {
 
     /// Glyph quads against the opaque fill behind them. A 4.5:1 miss is the
     /// light-page foreground sitting on a dark card.
+    /// `verts` without the corners of rounded rects, which sample the atlas
+    /// as text does.
+    fn without_corners(r: &Renderer, verts: &[crate::gpu::Vertex]) -> Vec<crate::gpu::Vertex> {
+        let corner = |v: &crate::gpu::Vertex| {
+            r.atlas.drawn.iter().any(|(key, e)| {
+                key.0 == DISC
+                    && v.layer == e.layer as f32
+                    && (e.u0..e.u1).contains(&v.uv[0])
+                    && (e.v0..e.v1).contains(&v.uv[1])
+            })
+        };
+        let quads = verts.as_chunks::<6>().0.iter();
+        quads
+            .filter(|q| !corner(&q[0]))
+            .flatten()
+            .copied()
+            .collect()
+    }
+
     fn card_text_failures(verts: &[crate::gpu::Vertex]) -> (usize, Vec<String>) {
         card_text_on(verts, None)
     }
@@ -15821,6 +15920,7 @@ mod cache_tests {
             arabic_font: "تلقائي",
             cursor: crate::config::CursorStyle::Block,
             cursor_blink: true,
+            cursor_trail: false,
             scrollback: 10_000,
             copy_on_select: true,
             ligatures: true,
@@ -15885,7 +15985,7 @@ mod cache_tests {
                 let mut out = Vec::new();
                 r.draw_cockpit(&mut out, fw, 900, &[entry], 0);
                 let (x, _, w, _) = r.cockpit_rect(fw, 900, 1);
-                let end = out
+                let end = without_corners(&r, &out)
                     .iter()
                     .filter(|v| v.uv != [WHITE_UV, WHITE_UV])
                     .map(|v| v.pos[0])
@@ -16083,6 +16183,9 @@ mod cache_tests {
             r.draw_tip(&mut out, 1400, 800);
             frames.push(("tab tip", std::mem::take(&mut out)));
             r.hover_tab = None;
+            for (_, verts) in &mut frames {
+                *verts = without_corners(&r, verts);
+            }
             frames
         };
         let tip_fill = (0x1c, 0x21, 0x28);
@@ -16124,7 +16227,7 @@ mod cache_tests {
         hc.use_ui_metrics(true);
         let mut out = Vec::new();
         hc.draw_settings(&mut out, 1400, 900, &settings_view());
-        let (checked, bad) = card_text_failures(&out);
+        let (checked, bad) = card_text_failures(&without_corners(&hc, &out));
         assert!(checked > 0, "high contrast settings drew no text");
         assert!(bad.is_empty(), "high contrast settings: {bad:?}");
     }
@@ -16981,17 +17084,38 @@ mod cache_tests {
     /// panels themselves. Ctrl+wheel used to carry the whole card with it
     /// until the ledger ran off the bottom of the window.
     #[test]
-    fn cursor_trail_fades_out_and_expires() {
-        assert_eq!(
-            cursor_trail_alpha(std::time::Duration::from_millis(0)),
-            Some(100)
-        );
-        assert!(cursor_trail_alpha(std::time::Duration::from_millis(90)).is_some());
-        assert_eq!(
-            cursor_trail_alpha(std::time::Duration::from_millis(180)),
-            None
-        );
-        assert_eq!(cursor_trail_alpha(std::time::Duration::from_secs(1)), None);
+    fn a_trail_stretches_toward_the_cursor_and_lands_on_it() {
+        let (from, to) = ((0, 0, 10, 20), (400, 0, 10, 20));
+        let flight = Trail::corners(from, to, 0.03);
+        let (behind, ahead) = (flight[0][0], flight[1][0]);
+        assert!(behind > 0.0 && ahead < 410.0, "{flight:?}");
+        assert!(ahead - behind > 30.0, "longer than the cursor: {flight:?}");
+        let (lo, hi) = Trail::span(&flight, 10.0).unwrap();
+        assert!((lo, hi) == (behind, ahead), "{lo}..{hi}");
+        assert!(Trail::span(&flight, 21.0).is_none());
+        let landed = Trail::corners(from, to, Trail::LIFE.as_secs_f32());
+        assert!((landed[0][0] - 400.0).abs() < 0.5, "{landed:?}");
+    }
+
+    #[test]
+    fn typing_leaves_no_trail_and_a_flight_ends() {
+        let mut r = test_renderer();
+        let pane = (0, 0, 900, 600);
+        let mut out = Vec::new();
+        let w = r.cell_w as i32;
+        for col in 0..4 {
+            r.draw_trail(&mut out, pane, (col * w, 0, w, 20));
+        }
+        assert!(out.is_empty() && r.trail_deadline(Instant::now()).is_none());
+        r.draw_trail(&mut out, pane, (40 * w, 0, w, 20));
+        assert!(!out.is_empty() && r.trail_deadline(Instant::now()).is_some());
+        r.trail.as_mut().unwrap().at -= Trail::LIFE;
+        out.clear();
+        r.draw_trail(&mut out, pane, (40 * w, 0, w, 20));
+        assert!(out.is_empty() && r.trail_deadline(Instant::now()).is_none());
+        // the same place in another pane is not a jump
+        r.draw_trail(&mut out, (900, 0, 900, 600), (900, 0, w, 20));
+        assert!(out.is_empty());
     }
 
     #[test]
@@ -17350,6 +17474,7 @@ mod cache_tests {
             let inner = w - 48;
             for (row, y, group) in [
                 (3, lay.cursor_label_y, &lay.cursor_btns[..]),
+                (40, lay.trail_label_y, &[lay.trail_toggle]),
                 (10, lay.bell_label_y, &lay.bell_btns),
                 (14, lay.close_label_y, &[lay.close_toggle]),
                 (15, lay.appearance_label_y, &lay.appearance_btns),
@@ -17423,8 +17548,10 @@ mod cache_tests {
             let (x, y, w, h) = r.settings_layout(1400, 900, query).card;
             let mut out = Vec::new();
             r.draw_settings(&mut out, 1400, 900, &v);
-            let glyphs = out.iter().filter(|v| v.uv != [WHITE_UV, WHITE_UV]);
-            for g in glyphs {
+            for g in without_corners(&r, &out) {
+                if g.uv == [WHITE_UV, WHITE_UV] {
+                    continue;
+                }
                 let [gx, gy] = g.pos;
                 assert!(
                     gx >= x as f32

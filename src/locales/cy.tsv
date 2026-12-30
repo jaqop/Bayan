@@ -227,6 +227,7 @@ Font size	Maint y ffont
 Arabic font	Ffont Arabeg
 Cursor	Cyrchwr
 Cursor blink	Cyrchwr yn fflachio
+Cursor trail	Trywydd y cyrchwr
 Scrollback (new tabs)	Hanes (tabiau newydd)
 Padding	Ymyl fewnol
 Window opacity	Didreiddedd y ffenestr

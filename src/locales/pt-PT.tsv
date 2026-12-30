@@ -227,6 +227,7 @@ Font size	Tamanho da letra
 Arabic font	Tipo de letra árabe
 Cursor	Cursor
 Cursor blink	Cursor intermitente
+Cursor trail	Rasto do cursor
 Scrollback (new tabs)	Histórico (novos separadores)
 Padding	Margem interior
 Window opacity	Opacidade da janela

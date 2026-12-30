@@ -227,6 +227,7 @@ Font size	字号
 Arabic font	阿拉伯语字体
 Cursor	光标
 Cursor blink	光标闪烁
+Cursor trail	光标拖尾
 Scrollback (new tabs)	回滚行数 (新标签页)
 Padding	内边距
 Window opacity	窗口不透明度

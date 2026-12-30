@@ -78,8 +78,8 @@ pub struct UserConfig {
     /// then parks solid — so an idle window stops re-rendering (M14).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cursor_blink: Option<bool>,
-    /// A short fading rectangle at the cursor's previous cell. Off unless
-    /// enabled; independent of cursor blink.
+    /// The cursor stretches toward a place it jumps to. Off unless enabled;
+    /// independent of cursor blink.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cursor_trail: Option<bool>,
     /// Scrollback lines per pane (default 10000). New tabs only — the

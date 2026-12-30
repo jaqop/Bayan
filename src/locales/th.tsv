@@ -227,6 +227,7 @@ Font size	ขนาดแบบอักษร
 Arabic font	แบบอักษรอาหรับ
 Cursor	เคอร์เซอร์
 Cursor blink	เคอร์เซอร์กะพริบ
+Cursor trail	รอยเคอร์เซอร์
 Scrollback (new tabs)	ประวัติ (แท็บใหม่)
 Padding	ระยะขอบด้านใน
 Window opacity	ความทึบของหน้าต่าง

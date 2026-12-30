@@ -1568,6 +1568,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       leaving, and Esc.
       **Not done.** XTGETTCAP, theme-change notices (2031) and in-band resize
       (2048) are unanswered.
+- [x] **M55** — Rounded corners, and a cursor trail that moves.
+      Menus, cards, tabs, buttons and switches have rounded, smoothed corners,
+      and menus a soft shadow. The corners are quarters of one circle in the
+      glyph atlas, so neither painter changed and the shader did not either.
+      **The cursor trail is a real one.** The old `cursor_trail` faded one cell
+      and was repainted every 600 ms, so it never moved. Now the cursor
+      stretches toward the place it jumps to and lands in under 0.4 seconds.
+      Typing starts no trail, and nothing is drawn once it lands. It is off
+      until switched on in Settings, More settings.
+      **Left out.** Retro-screen filters need a GPU pass over every frame, and
+      Bayan's windows mostly run without the GPU.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the

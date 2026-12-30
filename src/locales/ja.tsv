@@ -227,6 +227,7 @@ Font size	フォントサイズ
 Arabic font	アラビア語フォント
 Cursor	カーソル
 Cursor blink	カーソルの点滅
+Cursor trail	カーソルの軌跡
 Scrollback (new tabs)	スクロールバック (新しいタブ)
 Padding	余白
 Window opacity	ウィンドウの不透明度

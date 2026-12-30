@@ -7373,27 +7373,6 @@ mod tests {
         }));
     }
 
-    #[cfg(windows)]
-    #[test]
-    fn cursor_movement_leaves_one_previous_cell_for_the_trail() {
-        let (mut session, _written) =
-            Session::headless(TermSize { cols: 80, rows: 24 }, crate::test_proxy(), 994);
-        let mut frame = crate::pane_frame::PaneFrame::new();
-        session.fill_frame(&mut frame, None);
-        assert!(frame.trail_cursor.is_none(), "startup has no trail");
-        session.feed_local(b"x");
-        session.fill_frame(&mut frame, None);
-        let (point, _) = frame.trail_cursor.expect("a move leaves a trail");
-        assert_eq!(
-            point,
-            alacritty_terminal::index::Point::new(
-                alacritty_terminal::index::Line(0),
-                alacritty_terminal::index::Column(0)
-            )
-        );
-        assert_eq!(frame.grid_cursor.column.0, 1);
-    }
-
     #[test]
     fn prompt_arrow_keys_move_left_right_and_nowhere() {
         assert!(prompt_arrow_keys(4, 4).is_empty());

@@ -227,6 +227,7 @@ Font size	글꼴 크기
 Arabic font	아랍어 글꼴
 Cursor	커서
 Cursor blink	커서 깜박임
+Cursor trail	커서 잔상
 Scrollback (new tabs)	스크롤 기록 (새 탭)
 Padding	여백
 Window opacity	창 불투명도

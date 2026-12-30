@@ -209,7 +209,7 @@ struct WakeInputs {
     notice: Option<Instant>,
     /// A running command's timeout countdown needs a one-second tick.
     countdown: Option<Instant>,
-    /// The optional cursor trail's final fade deadline.
+    /// The next frame of the optional cursor trail.
     trail: Option<Instant>,
     /// Screen reader. Not a paint, so it still wakes a hidden window.
     reader: Option<Instant>,
@@ -233,8 +233,8 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
             wake = Some(wake.map_or(at, |earliest| earliest.min(at)));
         }
     };
-    let pulse_redraw =
-        src.shown && (src.background_busy || src.countdown.is_some() || src.trail.is_some());
+    let flying = src.trail.is_some_and(|at| now >= at);
+    let pulse_redraw = src.shown && (src.background_busy || src.countdown.is_some() || flying);
     if src.shown {
         if src.background_busy {
             push(Some(now + pulse));
@@ -6992,6 +6992,12 @@ impl App {
             .position(|&b| render::rect_hit(b, px, py))
         {
             self.set_cursor_style(config::CursorStyle::ALL[i]);
+        } else if render::rect_hit(lay.trail_toggle, px, py) {
+            let on = !self.config.cursor_trail_on();
+            self.remember(on, |c, v| c.cursor_trail = Some(v));
+            if let Some(r) = self.renderer.as_mut() {
+                r.cursor_trail = on;
+            }
         } else if render::rect_hit(lay.blink_toggle, px, py) {
             self.toggle_blink();
         } else if render::rect_hit(lay.scroll_minus, px, py) {
@@ -9218,20 +9224,6 @@ impl App {
             .get(tab.focused)
             .and_then(|pane| pane.frame.cmd_started)
             .is_some_and(|started| command_timeout_remaining(started, now, timeout) > 0)
-    }
-
-    /// When the current cursor trail needs its final fade paint.
-    fn cursor_trail_deadline(&self) -> Option<Instant> {
-        if !self.config.cursor_trail_on() {
-            return None;
-        }
-        let (_, at) = self
-            .tabs
-            .get(self.active)
-            .and_then(|tab| tab.panes.get(tab.focused))
-            .and_then(|pane| pane.frame.trail_cursor)?;
-        (at.elapsed() < std::time::Duration::from_millis(180))
-            .then(|| at + std::time::Duration::from_millis(180))
     }
 
     /// The group chip's text and its amber dot, while there is more than
@@ -12952,6 +12944,7 @@ impl App {
                             arabic_font: &settings_arabic,
                             cursor: cursor_style,
                             cursor_blink: self.config.cursor_blink_on(),
+                            cursor_trail: self.config.cursor_trail_on(),
                             scrollback: self.config.scrollback_lines(),
                             copy_on_select: self.config.copy_on_select_on(),
                             ligatures: self.config.ligatures.unwrap_or(true),
@@ -14194,7 +14187,7 @@ impl ApplicationHandler<UserEvent> for App {
                 countdown: self
                     .command_timeout_ticking(now)
                     .then(|| now + std::time::Duration::from_secs(1)),
-                trail: self.cursor_trail_deadline(),
+                trail: self.renderer.as_ref().and_then(|r| r.trail_deadline(now)),
                 reader,
                 tooltip,
                 output,

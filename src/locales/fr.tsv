@@ -227,6 +227,7 @@ Font size	Taille de police
 Arabic font	Police arabe
 Cursor	Curseur
 Cursor blink	Clignotement du curseur
+Cursor trail	Traînée du curseur
 Scrollback (new tabs)	Historique (nouveaux onglets)
 Padding	Marges
 Window opacity	Opacité de la fenêtre

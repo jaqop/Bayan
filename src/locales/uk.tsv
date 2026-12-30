@@ -227,6 +227,7 @@ Font size	Розмір шрифту
 Arabic font	Арабський шрифт
 Cursor	Курсор
 Cursor blink	Блимання курсора
+Cursor trail	Слід курсора
 Scrollback (new tabs)	Історія (нові вкладки)
 Padding	Відступи
 Window opacity	Непрозорість вікна
