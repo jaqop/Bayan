@@ -287,6 +287,13 @@ GPU after `DEAR_FRAMES` dear frames. Do not open a device, or anything else
 that loads the vendor's driver, on the way to the first frame. A window holds
 one flip swapchain at a time: `Software::release` must run before `Gpu::new`.
 
+**A swapchain has the rows the window shows, not the client area's.** winit
+sets an undecorated window's client area one pixel lower than the window, so
+its last row is never seen, and a buffer that tall is resampled into a blur.
+`screen::shown_rows` cuts it for wgpu, and the processor's swapchain is
+`DXGI_SCALING_NONE`. Compare a screenshot with a maximized window's before
+changing either.
+
 **With no GPU, the shader does not run.** WARP needs 110 to 210 ms for one
 1100x700 screen of text, and 70 ms even when the shader samples nothing, so
 `paint.rs` draws instead. Two painters, one picture: a change to `SHADER`, the

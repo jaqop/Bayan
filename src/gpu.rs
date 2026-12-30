@@ -83,6 +83,7 @@ pub struct Gpu {
     /// How long the last `render` waited for a buffer to draw into.
     pub waited: std::time::Duration,
     painter: Painter,
+    window: Arc<Window>,
 }
 
 /// Who turns the quads into pixels.
@@ -346,7 +347,7 @@ impl Gpu {
             // pixel-identical to the CPU renderer. Anything else changes the look.
             color_space: wgpu::SurfaceColorSpace::default(),
             width: width.max(1),
-            height: height.max(1),
+            height: crate::screen::shown_rows(&window, height).max(1),
             present_mode: wgpu::PresentMode::AutoVsync,
             // UI/UX 2a/2b: premultiplied per-pixel alpha only when the HWND
             // was created without a redirection bitmap; otherwise the
@@ -378,6 +379,7 @@ impl Gpu {
             transparent,
             waited: Default::default(),
             painter,
+            window,
         })
     }
 
@@ -395,6 +397,7 @@ impl Gpu {
     }
 
     pub fn resize(&mut self, width: u32, height: u32) -> bool {
+        let height = crate::screen::shown_rows(&self.window, height);
         if width == 0 || height == 0 || (width, height) == (self.config.width, self.config.height) {
             return false;
         }

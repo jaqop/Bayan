@@ -1523,26 +1523,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `~/.bayan`, and removes "Open Bayan here" only if it points at that copy.
       The release workflow installs, checks and uninstalls what it built.
       Not signed, and it does not update itself.
-- [x] **M53** — Against Alacritty 0.17, on the same PC with the same tests. The
-      first of the Rust terminals to be downloaded, run and measured beside
-      Bayan. One program inside each terminal times it from outside, by the
-      pixels on the screen: i9-12900KS, RTX 3080 Ti, 144 Hz, 120 by 40 cells,
-      Cascadia Mono, 10,000 lines of history.
-
-      | | Alacritty 0.17 | Bayan 0.1.0 | Bayan now |
-      |---|---|---|---|
-      | start to the first text | 250 ms | 353 ms | 125 ms |
-      | memory when idle | 136.5 MB | 197.5 MB | 41 MB |
-      | memory after 100,000 lines | 405 MB | 238 MB | 76 MB |
-      | plain text | 22 MB/s | 131 MB/s | as 0.1.0 |
-      | coloured text | 28 MB/s | 114 MB/s | as 0.1.0 |
-      | Arabic text | 28 MB/s | 101 MB/s | as 0.1.0 |
-      | key to screen, p50 / p95 | 6.6 / 10.5 ms | 8.4 / 15.0 ms | 9.0 / 12.0 ms |
-      | 200 full-screen frames | hangs | 644 frames/s | as 0.1.0 |
-
-      Alacritty stopped drawing for good every time a program wrote 64 KB at
-      once, in four runs of four, and in the full-screen test.
-
+- [x] **M53** — Bayan opens without the GPU, and draws lines and blocks itself.
       **The GPU opens when it is needed.** Opening a DX12 device is 160 ms
       inside the driver and about 150 MB, for a page that mostly stands still.
       Windows now start drawn by the processor (`screen.rs`), and the GPU is
@@ -1555,16 +1536,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       lines, blocks, shades, braille, sextants and the powerline shapes for the
       cell's exact pixels. Before, joints bulged, full blocks had hairlines
       between them, and a font without U+E0B0 showed some other font's glyph.
-      **What did not work.** Painting through GDI showed a key 4 ms later than a
-      flip-model swapchain on the same pixels (12.4 against 8.7), so it is only
-      the fallback. The other four ways to present (blt or flip, discard or
-      sequential, with tearing) all read the same within noise.
-      **Still behind.** Alacritty shows a key about 2.5 ms sooner, a third of
-      one refresh. Bayan hands its frame over 1.5 ms after the key, so the rest
-      is on the way to the desktop, and it is not explained yet.
-      Throughput of the new build was compared by turns with 0.1.0 while the PC
-      was busy with a compiler, which slowed both: 57.9 to 59.1 against 61.4 to
-      64.4 MB/s plain, 60.7 against 60.4 coloured, 49 against 53 Arabic.
+      **Text is sharp again.** Every window that was not maximized had been
+      showing its picture one row squeezed, on the GPU as well: winit keeps
+      the last row of an undecorated window's client area below the window's
+      edge, and the swapchain was resampled to bring it in. A letter came out
+      in a different shape on every line. The buffer now has only the rows the
+      window shows. Checked pixel by pixel against a plain GDI copy of the same
+      picture, which nothing resamples: normal, resized, maximized, restored
+      and full screen, by the processor and by the GPU, at 150 % scale.
+      **What did not work.** Painting through GDI, which reads slower on most
+      runs, so it is only the fallback.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
