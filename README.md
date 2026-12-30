@@ -1638,6 +1638,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and moving a tab along the bar still reorders it. It is refused, with no
       outline, when a pane would get too small, when the tab would hold too many,
       and while a pane of the tab below is zoomed.
+- [x] **M68** — Only the lines you look for, out of the last command's output.
+      "Search the last output" in the command palette lists what the last
+      finished command printed. Typing leaves the lines that hold it, `re:`
+      starts a regular expression, the first row copies all that are left, and
+      choosing a line scrolls to it. A line the pane wrapped is one line. The
+      newest 5000 lines are listed. It reads the marks of shell integration, so
+      a shell without them, and a command still running, have no list. Nor has
+      an output whose lines a new window width wrapped anew: the marks count
+      rows, and "Copy last output" used to take the wrong ones there. Nothing
+      was added to the right-click menu, and there is no key for it.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The

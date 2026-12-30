@@ -96,6 +96,10 @@ impl Bmp {
         }
         n
     }
+    /// Is anything drawn between two columns of one row of pixels?
+    fn has_ink(&self, x0: usize, x1: usize, y: usize) -> bool {
+        self.ink_count(x0, y, x1, y) > 0
+    }
     fn uniform(&self, x0: usize, y0: usize, x1: usize, y1: usize) -> bool {
         self.ink_count(x0, y0, x1, y1) == 0
     }
@@ -706,6 +710,31 @@ fn scenarios() -> Vec<Scenario> {
             plant: vec![],
             cwd: None,
             assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
+        },
+        Scenario {
+            // Of 194 lines, 6 hold the query: a row that copies them, the 6,
+            // and the foot of the card right after. There is room for more,
+            // so in a list that was not filtered the foot is further down.
+            name: "output-lines",
+            env: vec![("BAYAN_TYPE", "1..194 | % { \"line $_ of the output\" }".into()), ("BAYAN_OUTPUT_LINES", "line 19".into())],
+            settle: 12,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                let rows = |x0: f64, x1: f64, y1: f64| {
+                    let (x0, y0, x1, y1) = band(b, dpi, x0, 0.36, x1, y1);
+                    let inked = |y: usize| b.has_ink(x0, x1, y);
+                    (y0..y1).filter(|&y| inked(y) && !inked(y - 1)).count()
+                };
+                // Only the first word of each is read: an administrator's
+                // notice covers the rest. The foot starts left of the lines.
+                match (rows(0.196, 0.222, 0.67), rows(0.172, 0.195, 0.73)) {
+                    (6, 1) => Ok(()),
+                    found => Err(format!("(lines, feet) = {found:?}, not (6, 1)")),
+                }
+            }),
         },
         Scenario {
             // M42: the project-search palette walks the pane's folder on a
