@@ -1576,8 +1576,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **What did not work.** Hardware flip, tearing on either device, the same
       copy on WARP, and GDI with a flush. Turning off the driver's own worker
       threads made the device lighter.
-      **Not proven yet.** This build has not been measured on a PC with a
-      graphics card; an experiment build of the same route was.
+      **Proven** on a PC with a graphics card: the picture is the one GDI
+      draws, pixel for pixel, in nine states of the window (resized, maximised,
+      restored, full screen, minimised while text arrived, and after quick
+      resizes). A quiet window drew no frame to move to the card with, so the
+      card being ready now asks for one.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the

@@ -979,6 +979,8 @@ pub enum UserEvent {
     RendererReady(Box<render::Renderer>),
     /// `App::warm_gpu` has its answer: the GPU can take over the window.
     GpuWarm,
+    /// The fast route's graphics card is open (`screen::Software`).
+    CardReady,
     /// Pane `id` asked to set the clipboard via OSC 52. Applied only when
     /// `allow_osc52_write` says so — the default is to drop it, and a write
     /// from any pane but the focused one of the active tab is dropped too.
@@ -13326,10 +13328,10 @@ impl ApplicationHandler<UserEvent> for App {
         // does one told to use it.
         #[cfg(windows)]
         if self.warm_gpu.is_none() {
-            let fast = self.config.fast_screen();
+            let wake = self.config.fast_screen().then(|| self.proxy.clone());
             self.gpu = self.hwnd().map(|h| {
                 screen::Screen::Software(Box::new(screen::Software::new(
-                    h, px.width, px.height, fast,
+                    h, px.width, px.height, wake,
                 )))
             });
         }
@@ -13413,6 +13415,14 @@ impl ApplicationHandler<UserEvent> for App {
     fn user_event(&mut self, el: &ActiveEventLoop, event: UserEvent) {
         match event {
             UserEvent::GpuWarm => self.raise_gpu(),
+            // drawn even if nothing changed: this frame moves to the card, so
+            // the next key does not wait for the move
+            UserEvent::CardReady => {
+                self.last_frame_size = None;
+                if self.shown() {
+                    self.redraw();
+                }
+            }
             UserEvent::ShellProfiles(profiles) => {
                 self.set_detected_shells(profiles);
             }

@@ -131,6 +131,8 @@ pub struct Software {
     drawing: Drawing,
     flip: Option<Flip>,
     card: Card,
+    /// Told when the graphics card is ready. `None`: it is not used.
+    wake: Option<winit::event_loop::EventLoopProxy<crate::UserEvent>>,
     demand: Demand,
     /// The GPU was asked for, or is known to be no help.
     asked: bool,
@@ -383,13 +385,15 @@ impl Drop for Flip {
 
 #[cfg(windows)]
 impl Software {
-    /// `fast`: go through the graphics card once it is open ([`Route::Copy`]).
+    /// `wake`: go through the graphics card once it is open ([`Route::Copy`]).
+    /// It hears [`crate::UserEvent::CardReady`] then.
     pub fn new(
         hwnd: windows_sys::Win32::Foundation::HWND,
         width: u32,
         height: u32,
-        fast: bool,
+        wake: Option<winit::event_loop::EventLoopProxy<crate::UserEvent>>,
     ) -> Self {
+        let fast = wake.is_some();
         let size = (width.max(1), height.max(1));
         Self {
             hwnd,
@@ -400,6 +404,7 @@ impl Software {
                 Self::open_flip(hwnd, size)
             },
             card: if fast { Card::Wanted } else { Card::Unused },
+            wake,
             demand: Demand::default(),
             asked: false,
             wants: false,
@@ -414,17 +419,23 @@ impl Software {
     }
 
     /// Open the graphics card once a picture is up, and use it from the first
-    /// frame after it is ready. Until then GDI draws.
+    /// frame after it is ready. Until then GDI draws. The wake asks for that
+    /// frame: a quiet window draws none, and the first key would still go
+    /// through GDI.
     fn step_card(&mut self) {
         use std::sync::mpsc::TryRecvError;
         let device = match &self.card {
             Card::Unused | Card::InUse => return,
             Card::Wanted => {
                 let (tx, rx) = std::sync::mpsc::channel();
+                let wake = self.wake.clone();
                 std::thread::spawn(move || {
                     let device = Device::open(Route::Copy)
                         .map_err(|error| eprintln!("bayan: no graphics card: {error}"));
                     let _ = tx.send(device.ok());
+                    if let Some(wake) = wake {
+                        let _ = wake.send_event(crate::UserEvent::CardReady);
+                    }
                 });
                 self.card = Card::Opening(rx);
                 return;
