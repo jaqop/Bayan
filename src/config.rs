@@ -129,7 +129,9 @@ pub struct UserConfig {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
     /// What draws the window: "auto" (default) starts on the processor and
-    /// opens the GPU when frames get expensive, "gpu" opens it at once.
+    /// opens the GPU when frames get expensive, "gpu" opens it at once, and
+    /// "fast" shows a key sooner, at the cost of memory
+    /// (`screen::Route::Copy`).
     /// Read when Bayan starts.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub renderer: Option<String>,
@@ -1165,6 +1167,11 @@ impl UserConfig {
     }
 
     /// Hide-mouse-on-typing is opt-in; absent keeps the pointer visible.
+    /// The Settings switch for the fast route; an exact "fast" and no other.
+    pub fn fast_screen(&self) -> bool {
+        self.renderer.as_deref() == Some("fast")
+    }
+
     pub fn hide_mouse_on_typing_on(&self) -> bool {
         self.hide_mouse_on_typing.unwrap_or(false)
     }
@@ -2201,6 +2208,7 @@ mod tests {
         let d = UserConfig::default();
         assert!(!d.middle_click_paste_on());
         assert!(!d.hide_mouse_on_typing_on());
+        assert!(!d.fast_screen());
         assert!(!d.bold_as_bright_on());
         assert_eq!(serde_json::to_string(&d).unwrap(), "{}");
         let c: UserConfig = serde_json::from_str(
