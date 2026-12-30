@@ -111,7 +111,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       ~/.bayan/config.json (font_family, font_size); Ctrl+wheel live font
       zoom with Ctrl+0 reset (debounced background renderer rebuilds)
 - [x] **M7** — splits: Ctrl+Shift+E side-by-side / Ctrl+Shift+O stacked
-      (up to 4 panes per tab, one axis), Alt+arrows cycle focus, click
+      (they nest in any mix, as many as fit), Alt+arrows cycle focus, click
       focuses, green border marks the focused pane, every pane has its own
       PTY size; Claude-row selections now copy LOGICAL-order Arabic; BEL
       from a background pane lights an amber attention dot on its tab
@@ -1072,10 +1072,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       retries up to three times, the budget reset by a minute of stability;
       without it a card asks — Enter reconnects, Esc closes. The documented
       cost is a rare echoed phrase ("broken pipe") reading as a drop.
-      Telnet (`bayan --telnet <host> [port]`) is a stdio↔TCP bridge started
-      in a ConPTY: `std::net` plus an IAC filter that refuses every option
-      (WONT/DONT) and strips subnegotiations — no external client, no new
-      dependency.
+      Telnet (`bayan --telnet <host> [port]`) was a stdio↔TCP bridge started
+      in a ConPTY, which a released build could not show (see "The remote
+      features, used for real").
       **Control API.** `control_api` (opt-in, never elevated) serves one
       JSON request/response line over a per-user named pipe carrying the
       mux's SID-only security descriptor; `bayan --ctl <json>` is the
@@ -1651,6 +1650,34 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       command palette, and both can be rebound.
       **Not done.** The panel has no keyboard navigation and is not in the
       accessibility tree yet.
+- [x] **Seventeen free fonts inside Bayan, and a new default.** JetBrains Mono,
+      Fira Code, Cascadia Code and Mono, Hack, Source Code Pro, Maple Mono,
+      Iosevka Term, IBM Plex Mono, 0xProto, Geist Mono, Roboto Mono, Ubuntu
+      Mono, Inconsolata, Victor Mono, Monaspace Neon and DejaVu Sans Mono are
+      in the font list on every PC, with nothing to install.
+      **Who never chose a font or a size** now gets JetBrains Mono at 16, which
+      was Cascadia (or whatever was installed) at 18. A font or size already
+      chosen stays. JetBrains Mono is the most installed free programming font
+      in the two large counts we found: Homebrew's installs over a year and
+      Arch Linux's package statistics. For the size there is no large survey;
+      16 pixels is 12 points, a common terminal default.
+      **Only the font in use is loaded.** The others cost no startup time and
+      no memory, and never lend a letter to the chosen one. The program file
+      grows by 17 MB, the installer by roughly 4.
+      **Arabic** in a font that has none is drawn by Cascadia Mono, as before,
+      instead of being left to whichever font Windows offers. Arabic in italic
+      text no longer changes font: Cascadia's italics have no Arabic.
+      **Proven** by a test that shapes Latin and Arabic in all seventeen, in
+      regular, bold, italic and both: every letter from the right font, on the
+      grid, joined, with its marks. `picture_of_terminal_fonts` draws them for
+      the eye, at any scale.
+      **Two faults the Windows runs brought up.** An installed Cascadia Mono
+      from before it had Arabic won by its name; the bundled one replaces it. A
+      bold weight a font lacks, such as 600, sent bold text to another font; it
+      now uses the nearest weight the font has.
+      **Not included:** Meslo LG, whose files carry Apple's copyright and no
+      licence of their own; Consolas and other fonts that may not be passed on.
+      They are still used when installed.
 - [x] **M59** — Closing the window can leave its programs running. With a
       program running, closing asks: **Keep running** (Enter), **Stop**
       (Delete) or **Cancel** (Esc). Kept programs go on without a window, and
@@ -1729,6 +1756,56 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       its `Future` waits on a handle it has closed. Bayan ignores the first and
       never calls the second. The skill's Miri step was not run: Miri cannot
       call Win32.
+
+- [x] **The remote features, used for real.** M41 was proven by unit tests
+      only. Now each feature ran on a hosted Windows machine against servers
+      made for the run: Windows' own OpenSSH server and a Linux one, a telnet
+      server, throwaway accounts and keys. The keys were typed into the window
+      and the screen was read back through the accessibility tree.
+      **A tab never noticed that its program had ended.** The pseudoconsole
+      counts as a client of its own console, so the output pipe stayed open
+      after `exit`, the reader waited for ever, and everything hung on that
+      end: the tab stayed, and no dropped SSH connection was ever made again
+      or asked about. `ReleasePseudoConsole` drops that count; on a Windows
+      without it a thread closes the console when the program ends.
+      **Reconnecting had never run, so its faults had not shown.** A drop is
+      now told from a logout by ssh's exit code, not by words anywhere in the
+      session, where a `curl` that said "Connection refused" an hour before
+      was enough. The code is 255 for a connection that failed and -1 for one
+      that broke, which Windows keeps as 4294967295: the first fix knew only
+      255, and only killing a live connection showed it. The new connection takes the old pane's place. Two
+      drops at once each get their card, when their pane is looked at. A
+      refused key or a changed host key keeps its reason on screen and is not
+      tried again on its own. A program that fails within three seconds also
+      stays, until Enter or Esc.
+      **SFTP** threw its first listing away because its own "working" row was
+      still up. Every folder below the first was listed and read from the
+      login folder. A download replaced a file of the same name, and one that
+      took over 30 seconds was cut off. Now it takes a free name, and is
+      `.part` until it is whole. A name Windows does not allow (`a:b`, `"q"`,
+      `nul.txt`) is saved under the nearest one it does. Windows' sftp.exe reads
+      `\"` as a path separator, so a quote in a name is sent quoted.
+      **Telnet showed nothing at all** in a released build: a program without
+      a console of its own gets none from ConPTY. It is a socket inside the
+      window now, and it speaks ECHO, window size and terminal type, so a
+      password stays hidden and full-screen programs fit.
+      **`--ctl` answered into a dialog** that a script never sees. It prints,
+      and returns 1 on an error; one silent client no longer blocks the rest.
+      A command sent to several hosts keeps each result on screen.
+      **Also:** `host:port` works wherever a host is typed, a port forward
+      that ends says why, SFTP and port forwards are found by the palette's
+      search, letters that no key carries (touch keyboard, dictation, input
+      methods) reach the palette and the settings search, and a picture keeps its shape instead of filling whole rows.
+      **Worked as it was:** passwords, keys, new and changed host keys, vim
+      and Arabic over SSH, forwards both ways, all three picture protocols in
+      cmd and over SSH, typing to all panes, JSON and Lua plugins, and both
+      exports.
+      **Not proven:** a key login to Windows' own OpenSSH server (the run's
+      account fell back to its password), a server across a real network, and
+      Ctrl+C over telnet: the test server hung up on it, with any client.
+      **Limits.** SFTP and forwards take keys, not passwords. iTerm2 pictures
+      are PNG only. A picture does not push the cursor down (see Inline
+      images).
 
 ## SSH tabs and the session multiplexer
 
@@ -2542,7 +2619,7 @@ and every `EstablishPtyHandoff` returns `E_NOTIMPL`: no shell is started and
 no handle is kept. A working default terminal still needs the MSIX package,
 OpenConsole, and the proxy DLL.
 
-The default terminal font is 18; settings and tab controls use independent UI
+The default terminal font is JetBrains Mono at 16; settings and tab controls use independent UI
 metrics so a small terminal font does not shrink the controls. Ctrl+V pastes in
 shells and TUIs; Ctrl+C copies a selection or sends the interrupt when no text
 is selected. Explicit key bindings take precedence.
@@ -2592,3 +2669,5 @@ Requires Rust (MSVC toolchain on Windows). The Amiri font (SIL OFL, see
 `fonts/OFL.txt`) is bundled so connected Arabic works from a fresh clone,
 Kawkab Mono so a monospaced Arabic font is always on offer, and Symbols Nerd
 Font and the Noto flags so icons and country flags show without installing any.
+The terminal fonts in `fonts/terminal` are bundled too; their licences are in
+`fonts/LICENSES-terminal-fonts.txt`.

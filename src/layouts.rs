@@ -7,8 +7,10 @@ use crate::layout::Node;
 
 /// Most named layouts kept; the oldest drops off the top.
 pub const CAP: usize = 16;
-/// One tab holds at most this many panes (`MAX_PANES_PER_TAB`).
-pub const PANES_CAP: usize = 4;
+/// Most panes in one tab, live, restored or saved here. Each is a shell
+/// process, so this is a bound on a typo or a tampered file; a split by hand
+/// is refused earlier, when the pane is too small (`Node::split_to_fit`).
+pub const PANES_CAP: usize = 16;
 const NAME_CAP: usize = 64;
 const COMMAND_CAP: usize = 4096;
 

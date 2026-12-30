@@ -364,6 +364,7 @@ Changes	変更
 Not a Git repository	Git リポジトリではありません
 Git was not found	Git が見つかりません
 No changes	変更はありません
+No room for another pane here	ここにはペインを追加する余地がありません
 Keep running	実行を続ける
 Stop	停止
 Cancel	キャンセル

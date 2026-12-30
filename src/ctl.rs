@@ -158,6 +158,16 @@ pub fn error_response(message: &str) -> String {
     serde_json::json!({"ok": false, "error": message}).to_string()
 }
 
+/// `--ctl`: ask the running window, and say what it answered in one JSON
+/// line. A script reads this, so a failure to reach the window is a line of
+/// the same shape and `false`, never a dialog.
+pub fn ask(line: &str) -> (String, bool) {
+    let reply = round_trip(line).unwrap_or_else(|error| error_response(&error));
+    let ok = serde_json::from_str::<Value>(&reply)
+        .is_ok_and(|v| v.get("ok").and_then(Value::as_bool) == Some(true));
+    (reply, ok)
+}
+
 /// The per-user pipe name. Tests get a process-suffixed name so they never
 /// dial a real user's control server.
 #[cfg(windows)]
@@ -176,7 +186,9 @@ pub fn pipe_name() -> Result<String, String> {
 
 /// Start the control server: the first pipe instance is created on the
 /// caller's thread so a failure is reported at startup, then a dedicated
-/// thread serves one request per connection, forever.
+/// thread accepts connections, forever. Each one gets a thread of its own and
+/// carries one request, so a client that connects and says nothing keeps
+/// nobody else waiting.
 #[cfg(windows)]
 pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Result<(), String> {
     let name = pipe_name()?;
@@ -184,13 +196,19 @@ pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Resu
     std::thread::Builder::new()
         .name("bayan-ctl".into())
         .spawn(move || {
-            let mut owned = first;
+            let mut waiting = first;
             loop {
-                os::serve_one(owned, &proxy);
+                let client = os::accept(&waiting).then_some(waiting);
                 match os::create_pipe(&name, false) {
-                    Ok(next) => owned = os::own(next),
+                    Ok(next) => waiting = os::own(next),
                     Err(_) => return,
                 }
+                let Some(client) = client else { continue };
+                let proxy = proxy.clone();
+                // no thread to serve it: the handle closes with the closure
+                let _ = std::thread::Builder::new()
+                    .name("bayan-ctl-client".into())
+                    .spawn(move || os::serve_one(client, &proxy));
             }
         })
         .map_err(|e| e.to_string())?;
@@ -261,19 +279,22 @@ mod os {
         crate::mux::os::create_secured_pipe(name, open, mode)
     }
 
-    /// Accept one client, read one line, ask the app, write the reply.
+    /// Wait for a client on this instance.
+    pub(super) fn accept(pipe: &OwnedHandle) -> bool {
+        // SAFETY: a live pipe instance. A null overlapped pointer is the
+        // synchronous call this pipe was created for.
+        let connected =
+            unsafe { ConnectNamedPipe(pipe.as_raw_handle() as HANDLE, std::ptr::null_mut()) };
+        connected != 0 || last_error() == ERROR_PIPE_CONNECTED
+    }
+
+    /// Read one line from a connected client, ask the app, write the reply.
     /// The handle is consumed: every exit path disconnects and closes it.
     pub(super) fn serve_one(
         owned: OwnedHandle,
         proxy: &winit::event_loop::EventLoopProxy<crate::UserEvent>,
     ) {
         let raw = owned.as_raw_handle() as HANDLE;
-        // SAFETY: `raw` is the live pipe instance. A null overlapped pointer
-        // is the synchronous call this pipe was created for.
-        let connected = unsafe { ConnectNamedPipe(raw, std::ptr::null_mut()) };
-        if connected == 0 && last_error() != ERROR_PIPE_CONNECTED {
-            return;
-        }
         let response = match read_line(raw) {
             Ok(line) => {
                 let (tx, rx) = std::sync::mpsc::channel();

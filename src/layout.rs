@@ -18,6 +18,9 @@ use crate::Orientation;
 /// widens the side-by-side seam; the stacked seam stays this hairline.
 const GAP: i32 = 1;
 
+/// A tab reaches this many panes in any window, however small they get.
+const ALWAYS_SPLITS: usize = 4;
+
 /// How wide each seam is. `beside` is the vertical gap between side-by-side
 /// panes (where a vertical scrollbar sits). `stacked` is the horizontal gap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,6 +154,54 @@ impl Node {
     pub fn split(&mut self, target: usize, axis: Orientation, new: usize) {
         if !self.split_in_parent(target, axis, new) {
             self.replace_leaf(target, axis, new);
+        }
+    }
+
+    /// The tree with `target` split along `axis`, or `None` when the new pane
+    /// has no room. Halving `target` comes first and moves nothing else. When
+    /// a half would be under `min` pixels, the row (or column) it stands in is
+    /// shared evenly instead, if every pane then has `min`. The first
+    /// `ALWAYS_SPLITS` panes are never refused: they share a small window too.
+    pub fn split_to_fit(
+        &self,
+        target: usize,
+        axis: Orientation,
+        panes: usize,
+        content: Rect,
+        gaps: Gaps,
+        min: (f32, f32),
+    ) -> Option<Node> {
+        let holds = |rects: &[Rect], i: usize| {
+            rects
+                .get(i)
+                .is_some_and(|r| r.2 as f32 >= min.0 && r.3 as f32 >= min.1)
+        };
+        let mut halved = self.clone();
+        halved.split(target, axis, panes);
+        let rects = halved.rects_spaced(content, panes + 1, gaps);
+        if holds(&rects, target) && holds(&rects, panes) {
+            return Some(halved);
+        }
+        let mut shared = halved.clone();
+        shared.share_evenly(panes);
+        let rects = shared.rects_spaced(content, panes + 1, gaps);
+        if (0..=panes).all(|i| holds(&rects, i)) {
+            return Some(shared);
+        }
+        (panes < ALWAYS_SPLITS).then_some(shared)
+    }
+
+    /// Equal sizes for the panes and groups beside `id`, in its own split only.
+    fn share_evenly(&mut self, id: usize) {
+        if let Node::Split {
+            children, weights, ..
+        } = self
+        {
+            if children.contains(&Node::Leaf(id)) {
+                weights.fill(1.0);
+            } else {
+                children.iter_mut().for_each(|c| c.share_evenly(id));
+            }
         }
     }
 
@@ -492,6 +543,66 @@ mod tests {
         assert_eq!(r[1], (201, 0, 200, 100), "right top");
         assert_eq!(r[2], (201, 101, 200, 100), "right bottom");
         assert!(t.valid_for(3));
+    }
+
+    /// Splits the newest pane along `axis` until it is refused.
+    fn split_until_refused(tree: &mut Node, n: &mut usize, axis: Orientation, content: Rect) {
+        let min = (160.0, 80.0);
+        while let Some(next) = tree.split_to_fit(*n - 1, axis, *n, content, Gaps::HAIRLINE, min) {
+            assert!(next.valid_for(*n + 1));
+            *tree = next;
+            *n += 1;
+        }
+    }
+
+    #[test]
+    fn a_row_is_shared_before_a_split_is_refused() {
+        let content = (0, 0, 1000, 400);
+        let (mut tree, mut n) = (Node::single(), 1);
+        split_until_refused(&mut tree, &mut n, Orientation::Row, content);
+        // halving alone stops at 1000 -> 499 -> 249; six even panes hold 160
+        assert_eq!(n, 6);
+        let rects = tree.rects_spaced(content, n, Gaps::HAIRLINE);
+        assert!(rects.iter().all(|r| r.2 >= 160), "{rects:?}");
+        // the last pane still splits the other way
+        split_until_refused(&mut tree, &mut n, Orientation::Column, content);
+        assert_eq!(n, 9);
+    }
+
+    #[test]
+    fn a_split_that_fits_moves_no_other_pane() {
+        let content = (0, 0, 1000, 400);
+        let tree = Node::flat(Orientation::Row, &[1.0, 3.0], 2);
+        let before = tree.rects_spaced(content, 2, Gaps::HAIRLINE)[0];
+        let after = tree
+            .split_to_fit(
+                1,
+                Orientation::Row,
+                2,
+                content,
+                Gaps::HAIRLINE,
+                (160.0, 80.0),
+            )
+            .unwrap();
+        let moved = after.rects_spaced(content, 3, Gaps::HAIRLINE)[0];
+        assert!((before.2 - moved.2).abs() <= 1, "{before:?} {moved:?}");
+    }
+
+    #[test]
+    fn four_panes_open_in_any_window() {
+        for axis in [Orientation::Row, Orientation::Column] {
+            let (mut tree, mut n) = (Node::single(), 1);
+            split_until_refused(&mut tree, &mut n, axis, (0, 0, 200, 60));
+            assert_eq!(n, 4);
+            // and in even sizes, not halves of halves
+            let sizes: Vec<i32> = tree
+                .rects_spaced((0, 0, 200, 60), n, Gaps::HAIRLINE)
+                .iter()
+                .map(|r| if axis == Orientation::Row { r.2 } else { r.3 })
+                .collect();
+            let (least, most) = (sizes.iter().min().unwrap(), sizes.iter().max().unwrap());
+            assert!(most - least <= 1, "{sizes:?}");
+        }
     }
 
     #[test]

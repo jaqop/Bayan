@@ -16,7 +16,7 @@ use winit::keyboard::{Key, KeyCode, KeyLocation, NamedKey, PhysicalKey};
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
 use crate::input::zoomed;
-use crate::{copymode, keep, key_letter, keybinds, keyboard_zoom, link, App};
+use crate::{copymode, keep, key_letter, keybinds, keyboard_zoom, link, App, UserEvent};
 
 /// Which open overlay a key press belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +80,8 @@ pub(crate) fn key_owner(open: &Open) -> Option<KeyOwner> {
 pub(crate) enum CommitTo {
     Pane,
     Search,
+    Palette,
+    Settings,
     /// A guard, card or panel owns the keys: text must not reach the PTY
     /// behind it, and these overlays have no text field that takes it.
     Drop,
@@ -89,14 +91,14 @@ pub(crate) fn commit_target(owner: Option<KeyOwner>) -> CommitTo {
     match owner {
         None => CommitTo::Pane,
         Some(KeyOwner::Search) => CommitTo::Search,
+        Some(KeyOwner::Palette) => CommitTo::Palette,
+        Some(KeyOwner::Settings) => CommitTo::Settings,
         Some(
             KeyOwner::CloseGuard
             | KeyOwner::PasteGuard
             | KeyOwner::LinkCard
             | KeyOwner::Posh
-            | KeyOwner::Palette
             | KeyOwner::Shortcuts
-            | KeyOwner::Settings
             | KeyOwner::Cockpit
             // hint labels are consumed by the jump, never typed
             | KeyOwner::Hints
@@ -123,6 +125,14 @@ pub(crate) fn is_ime_process_key(key: &Key) -> bool {
 /// string exists, which is when Windows emits it.
 pub(crate) fn ime_swallows_key(composing: bool, key: &Key) -> bool {
     composing || is_ime_process_key(key)
+}
+
+/// The touch keyboard, dictation and typing tools send a letter that is on no
+/// key (`VK_PACKET`): winit gives it as text and names no key. A pane takes
+/// the text; an overlay reads the key, so the letter is made one.
+fn text_without_key(key: &Key, text: Option<&str>) -> Option<Key> {
+    let text = text.filter(|t| !t.is_empty() && !t.chars().any(char::is_control))?;
+    matches!(key, Key::Unidentified(_)).then(|| Key::Character(text.into()))
 }
 
 /// A window event that may rebuild the IME context.
@@ -397,6 +407,8 @@ impl App {
                     match commit_target(key_owner(&self.open_overlays())) {
                         CommitTo::Pane => self.send_text(text.as_bytes()),
                         CommitTo::Search => self.search_push(&text),
+                        CommitTo::Palette => self.palette_type(&text),
+                        CommitTo::Settings => self.settings_type(&text),
                         CommitTo::Drop => {}
                     }
                 }
@@ -521,6 +533,16 @@ impl App {
         shift: bool,
         el: &ActiveEventLoop,
     ) {
+        let named;
+        let event = match text_without_key(&event.logical_key, event.text.as_deref()) {
+            Some(key) => {
+                let mut with_key = event.clone();
+                with_key.logical_key = key;
+                named = with_key;
+                &named
+            }
+            None => event,
+        };
         match owner {
             KeyOwner::CloseGuard => {
                 if let Some(answer) = keep::card_key(&event.logical_key, self.card_can_keep()) {
@@ -529,10 +551,9 @@ impl App {
                 self.request_redraw();
             }
             KeyOwner::PasteGuard => {
-                if !self.paste_edit_key(event, el) && !self.scroll_lua_card_key(&event.logical_key)
-                {
+                if !self.paste_edit_key(event) && !self.scroll_lua_card_key(&event.logical_key) {
                     match enter_or_escape(&event.logical_key) {
-                        Some(true) => self.confirm_pending(el),
+                        Some(true) => self.confirm_pending(),
                         Some(false) => self.dismiss_paste_card(el),
                         None => {}
                     }
@@ -553,7 +574,7 @@ impl App {
 
     /// Ctrl+E enters pre-send editing on an editable card; while editing,
     /// the card owns every key. Returns whether the press was consumed.
-    fn paste_edit_key(&mut self, event: &KeyEvent, el: &ActiveEventLoop) -> bool {
+    fn paste_edit_key(&mut self, event: &KeyEvent) -> bool {
         let ctrl = self.modifiers.control_key();
         let alt = self.modifiers.alt_key();
         let shift = self.modifiers.shift_key();
@@ -596,7 +617,7 @@ impl App {
                     p.edit_push("\n");
                 }
             }
-            PasteEdit::Send => self.confirm_pending(el),
+            PasteEdit::Send => self.confirm_pending(),
             PasteEdit::Exit => {
                 if let Some(p) = self.pending_paste.as_mut() {
                     p.editing = false;
@@ -881,6 +902,9 @@ impl App {
     /// `BAYAN_TAP` calls this with the same `arrived` a winit press uses
     /// (`Instant::now()` at the call), not a PTY write that skips `key_sent`.
     pub(crate) fn type_key(&mut self, event: RoutedKey<'_>, arrived: Instant) {
+        if self.close_ended_pane(event.logical) {
+            return;
+        }
         let Some(bytes) = self.encode_routed(&event, false, self.term_mode()) else {
             return;
         };
@@ -916,6 +940,22 @@ impl App {
             crate::prof::key_sent(arrived);
         }
         self.invalidate_focused_links();
+    }
+
+    /// A pane that stays after its program takes no typing: Enter or Esc
+    /// closes it, through the event that would have closed it at the end.
+    fn close_ended_pane(&mut self, key: &Key) -> bool {
+        let pane = self.tabs.get(self.active);
+        let Some(pane) = pane.and_then(|t| t.panes.get(t.focused)) else {
+            return false;
+        };
+        if pane.ended.is_none() {
+            return false;
+        }
+        if matches!(key, Key::Named(NamedKey::Enter | NamedKey::Escape)) {
+            let _ = self.proxy.send_event(UserEvent::Exit(pane.id));
+        }
+        true
     }
 
     /// `BAYAN_TAP` entry. `a` then Backspace, through [`Self::type_key`],
@@ -994,15 +1034,26 @@ mod tests {
     use winit::keyboard::SmolStr;
 
     #[test]
-    fn ime_text_reaches_the_pane_or_search_and_nothing_behind_a_guard() {
+    fn a_letter_no_key_carries_still_types_into_an_overlay() {
+        let none = Key::Unidentified(winit::keyboard::NativeKey::Windows(0xE7));
+        let letter = Some(Key::Character("م".into()));
+        assert_eq!(text_without_key(&none, Some("م")), letter);
+        assert_eq!(text_without_key(&none, Some("\r")), None);
+        assert_eq!(text_without_key(&none, None), None);
+        let enter = Key::Named(NamedKey::Enter);
+        assert_eq!(text_without_key(&enter, Some("x")), None);
+    }
+
+    #[test]
+    fn ime_text_reaches_the_pane_or_a_text_field_and_nothing_behind_a_guard() {
         assert_eq!(commit_target(None), CommitTo::Pane);
         assert_eq!(commit_target(Some(KeyOwner::Search)), CommitTo::Search);
+        assert_eq!(commit_target(Some(KeyOwner::Palette)), CommitTo::Palette);
+        assert_eq!(commit_target(Some(KeyOwner::Settings)), CommitTo::Settings);
         for owner in [
             KeyOwner::CloseGuard,
             KeyOwner::PasteGuard,
             KeyOwner::LinkCard,
-            KeyOwner::Palette,
-            KeyOwner::Settings,
             KeyOwner::CopyMode,
         ] {
             assert_eq!(commit_target(Some(owner)), CommitTo::Drop, "{owner:?}");

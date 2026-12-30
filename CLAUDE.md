@@ -36,6 +36,7 @@ selection and BiDi paths must do.
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
 | `link.rs` | hyperlinks: OSC 8 spans, detected URLs and `path:line`, the narrow open policy |
 | `fonts.rs` | the installed-font scan: started before the event loop, indexed in `%LOCALAPPDATA%\Bayan\fonts.cache`; an elevated process never uses the index |
+| `bundled_fonts.rs` | the free terminal fonts inside the program: a family joins the font database only when it is the one in use, so the rest cost no startup, no memory and no stray fallback. The default font, and the Arabic drawn when a terminal font has none |
 | `osc7.rs` | OSC 7 cwd reports, parsed then gated by `term::accept_local_cwd` |
 | `mouse.rs` | mouse tracking modes 1000/1002/1003, SGR vs X10, focus events (1004), who owns a right-click (menu, paste, program) |
 | `keybinds.rs` | action registry + chord map |
@@ -63,6 +64,10 @@ selection and BiDi paths must do.
 | `shellint.rs` | OSC 133 injection for Git Bash, WSL bash/zsh, and cmd (PowerShell's wrapper stays in `term.rs`) |
 | `spell.rs` | English spell check of the line being typed (Claude's box, quoted prose in a command): which words are prose, a verdict per word from Windows' `ISpellChecker` on its own thread, and the correction, which looks at the screen before it deletes |
 | `ssh.rs` | OpenSSH tab: System32 `ssh.exe`, `~/.ssh/config` hosts, injection-safe argv |
+| `sftp.rs` | the SFTP browser: `sftp.exe` batches, each a new login that starts with `cd` to the folder on screen |
+| `forwards.rs` | port forwards: contained `ssh -N` children, the reason of one that ends |
+| `telnet.rs` | telnet as a pane fed by a socket in this process. Never a child: a program without a console of its own gets none from ConPTY |
+| `ctl.rs` | the control pipe behind `--ctl`: one JSON line in, one out |
 | `mux.rs` | opt-in per-user mux: named-pipe server, detach / reattach / kill |
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
@@ -213,6 +218,9 @@ the same fields as the painter, so both use `TuiSplit`.
 **Arabic-Indic digits are not Arabic letters.** `٠-٩` and Persian `۰-۹` form
 weak LTR runs; ١٧٥ must stay ١٧٥. `is_arabic_letter` excludes them explicitly.
 
+**A font size is pixels at 100%, not points.** The code says points, but
+nothing multiplies by 96/72: Bayan's 16 is Windows Terminal's 12.
+
 **Combining marks travel with their base.** Tashkeel, shadda, tanwin — a plain
 `.rev()` puts marks before the letter they sit on. Reverse clusters, not chars.
 
@@ -273,6 +281,12 @@ RevealOnly, so `HTTPS://` still opens in the browser. `pwsh.exe` is only
 elevated. No environment block, registry value,
 pipe, or file carries the request. The jump list's admin task is
 `--elevated` with no profile.
+
+**A pane ends when its output pipe does.** That needs
+`ReleasePseudoConsole` right after the spawn (`vendor/portable-pty`), or the
+console keeps its own pipe open and `UserEvent::Exit` never comes. SSH tabs
+reconnect from that event: exit code 255 is a failed connection and -1 (all 32
+bits set) one that broke, anything else is a logout. Do not go back to searching the output for words.
 
 **The PowerShell profile loads from our script, not from PowerShell.** The
 command line keeps `-NoProfile`; `powershell_setup` takes the nonce out of the
