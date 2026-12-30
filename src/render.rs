@@ -15636,15 +15636,6 @@ pub(crate) mod cache_tests {
         assert!(x(text.find("1000").unwrap()) < x(text.rfind('+').unwrap()));
     }
 
-    /// A search with nothing found yet.
-    fn find(query: &str) -> Corner<'_> {
-        Corner::Find {
-            query,
-            regex: false,
-            count: String::new(),
-        }
-    }
-
     #[test]
     fn the_search_has_the_right_corner_and_buttons_that_take_clicks() {
         for lang in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
