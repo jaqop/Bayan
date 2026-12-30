@@ -116,8 +116,8 @@ not the author's machine. Reader throughput is a share of vte per corpus,
 and scrollback is private megabytes once full; both fail more than 10%
 worse, and a 10% improvement is reported so the baseline can be raised.
 Startup milliseconds are a backstop at twice the slowest job seen. The
-tighter check is `first frame presented` over `gpu ready` within one
-start, which held at 1.07 to 1.09 and fails above 1.24. Key-to-frame p95
+tighter check is `first frame presented` over `screen ready` within one
+start, which held at 1.18 to 1.24 and fails above 1.40. Key-to-frame p95
 is gated too, from `BAYAN_TAP` (not SendInput): baseline 10 ms, fail
 above 20 ms, and fewer than 40 samples fails. Idle private memory fails
 above 126.2 MB. A visible idle window must present and redraw zero times.
@@ -294,6 +294,9 @@ the driver, so an opaque window starts on `screen::Software` and asks for the
 GPU after `DEAR_FRAMES` dear frames. Do not open a device, or anything else
 that loads the vendor's driver, on the way to the first frame. A window holds
 one flip swapchain at a time: `Software::release` must run before `Gpu::new`.
+`"renderer": "fast"` opens a D3D11 device behind the first picture and draws
+through GDI until then, never through a flip chain: once a window has shown
+one, Windows ignores copies to it.
 
 **A swapchain has the rows the window shows, not the client area's.** winit
 sets an undecorated window's client area one pixel lower than the window, so
