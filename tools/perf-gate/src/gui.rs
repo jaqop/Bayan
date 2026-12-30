@@ -524,8 +524,9 @@ fn scenarios() -> Vec<Scenario> {
                 // the prompts are on the first row, right under the tab bar
                 assert_ink_region(0.02, 0.07, 0.40, 0.11)(b, dpi)?;
                 assert_ink_region(0.55, 0.07, 0.90, 0.11)(b, dpi)?;
-                // and nothing but the seam between two panes is down here
-                assert_ink_region(0.48, 0.50, 0.52, 0.60)(b, dpi)
+                // and nothing but the seam between two panes is down here,
+                // below the card of an administrator window
+                assert_ink_region(0.48, 0.80, 0.52, 0.95)(b, dpi)
             }),
         },
         Scenario {
