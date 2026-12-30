@@ -386,6 +386,10 @@ When the window closes	창을 닫을 때
 Open Bayan	Bayan 열기
 Stop programs and quit	프로그램을 중지하고 종료
 Your programs are still running. Open Bayan to return to them.	프로그램이 아직 실행 중입니다. Bayan을 열면 돌아갈 수 있습니다.
+Compare this key with the one the server's owner gave you	이 키를 서버 소유자가 알려 준 키와 비교하세요
+The server says: {text}	서버 메시지: {text}
+New server: trust {host}?	새 서버: {host}을(를) 신뢰할까요?
+Password for {host}	{host}의 비밀번호
 Log output to a file	출력을 파일에 기록
 Logging to the file stopped	파일 기록이 중단되었습니다
 Logging to the file started	파일 기록이 시작되었습니다

@@ -386,6 +386,10 @@ When the window closes	La închiderea ferestrei
 Open Bayan	Deschide Bayan
 Stop programs and quit	Oprește programele și ieși
 Your programs are still running. Open Bayan to return to them.	Programele rulează în continuare. Deschideți Bayan pentru a reveni la ele.
+Compare this key with the one the server's owner gave you	Comparați această cheie cu cea primită de la proprietarul serverului
+The server says: {text}	Serverul spune: {text}
+New server: trust {host}?	Server nou: aveți încredere în {host}?
+Password for {host}	Parola pentru {host}
 Log output to a file	Înregistrează ieșirea într-un fișier
 Logging to the file stopped	Înregistrarea în fișier s-a oprit
 Logging to the file started	Înregistrarea în fișier a început

@@ -12,6 +12,7 @@
 
 mod a11y;
 mod aliases;
+mod askpass;
 mod bidi;
 mod bidi_ctl;
 mod bidi_table;
@@ -677,7 +678,7 @@ fn step_point(p: Point, cols: usize, top: i32, bottom: i32, dir: Direction) -> P
 }
 
 /// Most tabs a restored session brings back (each one is a shell process).
-const MAX_RESTORED_TABS: usize = 16;
+const MAX_RESTORED_TABS: usize = 32;
 
 /// Panes in one tab. `split` and session restore both stop here, so a
 /// saved tab whose shells come back cannot grow past the live cap.
@@ -1001,6 +1002,10 @@ use term::{Session, TermSize};
 /// failing command, so a success means every command in the batch ran.
 pub struct SftpReply {
     gen: u64,
+    /// The connection in [`askpass::Asks`]; 0 when it could not ask.
+    run: u64,
+    /// The server let us in, whatever the step came to.
+    logged_in: bool,
     op: sftp::Op,
     ok: bool,
     stdout: String,
@@ -1014,6 +1019,8 @@ struct ForwardRun {
     spec: forwards::Spec,
     child: std::sync::Arc<std::sync::Mutex<std::process::Child>>,
     _job: Option<process::JobGuard>,
+    /// While it lives, this connection may ask for a password.
+    ask: Option<askpass::Run>,
 }
 
 /// The SFTP browser: one host, one remote cwd, one listing. Operations
@@ -1023,7 +1030,14 @@ struct SftpBrowser {
     identity: ssh::IdentityChoice,
     cwd: String,
     entries: Vec<sftp::Entry>,
+    /// Every name in `cwd`, for an upload not to replace.
+    names: Vec<String>,
     busy: bool,
+    /// Every step is a new login. Wiped when the browser closes.
+    answers: askpass::Kept,
+    /// The connection of a listing under way, which nobody waits for once
+    /// the browser is closed.
+    listing: Option<u64>,
 }
 
 /// One open workspace project search: the gated root, the live query, the
@@ -1098,6 +1112,8 @@ pub enum UserEvent {
     LinkConfirm {
         path: String,
     },
+    /// ssh asks for a password, or about a server it does not know.
+    Ask(askpass::Question),
     /// One bounded sftp batch finished. The generation drops replies the
     /// browser has already moved past (Esc ended it, or a newer run began).
     Sftp(SftpReply),
@@ -1342,6 +1358,12 @@ fn status_news(before: Option<status::State>, after: Option<status::State>) -> S
 }
 
 impl Pane {
+    /// What closing it would end (`keep::running`).
+    fn running(&self) -> Option<String> {
+        let ends = self.session.closing_ends();
+        keep::running(self.ended.is_some(), ends, &self.command)
+    }
+
     fn visual_selection(&self, native: Option<&Selection>) -> Option<&render::VisualSelection> {
         render::validated_visual(native, self.visual_selection.as_ref())
     }
@@ -1532,12 +1554,14 @@ fn tab_label(base: &str, broadcast: bool, locked: bool, hidden: usize) -> String
 fn shell_program_name(command: &str) -> String {
     let first = command.split_whitespace().next().unwrap_or(command);
     let base = first.rsplit(['\\', '/']).next().unwrap_or(first);
-    let stem = if base.len() > 4 && base[base.len() - 4..].eq_ignore_ascii_case(".exe") {
-        &base[..base.len() - 4]
-    } else {
-        base
-    };
-    stem.to_string()
+    // `get`: the command is the user's, and four bytes from its end can be in
+    // the middle of a letter
+    let cut = base.len().saturating_sub(4);
+    let exe = cut > 0
+        && base
+            .get(cut..)
+            .is_some_and(|end| end.eq_ignore_ascii_case(".exe"));
+    if exe { &base[..cut] } else { base }.to_string()
 }
 
 /// The copy-mode hint in the top right corner. A search has the corner while
@@ -1923,12 +1947,7 @@ fn clamp_menu_to_work(
 /// notice. `None` when the file is absent or parses.
 fn quarantine_corrupt_session() -> Option<String> {
     let path = state_path()?;
-    let text = std::fs::read_to_string(&path).ok()?;
-    if parse_state(&text).is_some() {
-        return None;
-    }
-    let bad = path.with_extension("json.bad");
-    let _ = std::fs::rename(&path, &bad);
+    persist::set_aside_unless(&path, |text| parse_state(text).is_some())?;
     Some(
         tr(
             "ملف الجلسة تالف؛ حُفظت نسخة احتياطية وفُتحت نافذة جديدة",
@@ -1941,8 +1960,8 @@ fn quarantine_corrupt_session() -> Option<String> {
 /// Read and parse ~/.bayan/session.json (None when absent or corrupt).
 fn load_saved_state() -> Option<SavedState> {
     state_path()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|s| parse_state(&s))
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|bytes| parse_state(persist::text(&bytes)?))
 }
 
 /// The pre-M9 file format (one cwd per tab) — read it rather than dropping
@@ -2105,7 +2124,15 @@ fn save_paste_history(config: &config::UserConfig, history: &paste::History) {
     let Some(path) = paste_history_path() else {
         return;
     };
-    let Ok(bytes) = serde_json::to_vec_pretty(&history.clone().into_entries()) else {
+    // another window may have written its own since this one started
+    let mut all = history.clone();
+    if let Some(saved) = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+    {
+        all.add_older(saved);
+    }
+    let Ok(bytes) = serde_json::to_vec_pretty(&all.into_entries()) else {
         return;
     };
     if let Some(dir) = path.parent() {
@@ -3642,6 +3669,11 @@ impl Palette {
         matches!(self.mode, PaletteMode::ContextMenu { .. }) && self.query.is_empty()
     }
 
+    /// The list was filtered anew: the first row, and on screen.
+    fn rewind(&mut self) {
+        (self.sel, self.first) = (0, 0);
+    }
+
     /// This one, then each menu under it.
     fn chain(&self) -> impl Iterator<Item = &Palette> {
         std::iter::successors(Some(self), |p| p.under.as_deref())
@@ -4078,6 +4110,8 @@ struct App {
     /// `#45`: with saved tabs restored, they come back first and this folder
     /// opens as the active extra tab.
     start_dir: Option<String>,
+    /// `--new-window`: the saved tabs belong to another window.
+    new_window: bool,
     /// UI Automation adapter. `None` until the window exists. The first
     /// client turns it on for the rest of the session on Windows.
     reader: Option<accesskit_winit::Adapter>,
@@ -4138,6 +4172,10 @@ struct App {
     ssh_reconnects: std::collections::HashMap<String, u32>,
     /// Running port forwards, each a contained `ssh -N` child.
     forwards: Vec<ForwardRun>,
+    ask_server: Option<askpass::Server>,
+    asks: askpass::Asks,
+    /// Input methods are off while ssh's question is up.
+    ime_off: bool,
     /// Last directory folded in, so a prompt that re-reports the same cwd is
     /// not counted as another visit.
     frecency_last: Option<String>,
@@ -4408,6 +4446,7 @@ impl App {
             idle_busy: false,
             busy_at: None,
             start_dir,
+            new_window: false,
             start_profile: None,
             start_maximized: false,
             start_command: None,
@@ -4449,6 +4488,9 @@ impl App {
             project_gen: 0,
             ssh_reconnects: std::collections::HashMap::new(),
             forwards: Vec::new(),
+            ask_server: None,
+            asks: askpass::Asks::default(),
+            ime_off: false,
             frecency_last: None,
             ssh_identity: ssh::IdentityChoice::Default,
         }
@@ -5720,7 +5762,7 @@ impl App {
         state.cancel = cancel.clone();
         state.done = query.trim().is_empty();
         if let Some(p) = self.palette.as_mut() {
-            p.sel = 0;
+            p.rewind();
         }
         if query.trim().is_empty() {
             self.request_redraw();
@@ -6187,7 +6229,7 @@ impl App {
                 if let Some(p) = self.palette.as_mut() {
                     p.query
                         .extend(text.chars().filter(|c| !c.is_control()).take(256));
-                    p.sel = 0;
+                    p.rewind();
                 }
             }
             self.sync_project_search();
@@ -6230,8 +6272,7 @@ impl App {
                     // of the browser
                     PaletteMode::SftpUpload => self.reopen_sftp_palette(),
                     PaletteMode::Sftp | PaletteMode::SftpHosts => {
-                        self.sftp = None;
-                        self.sftp_gen += 1;
+                        self.close_sftp();
                     }
                     PaletteMode::ProjectSearch => self.cancel_project_search(),
                     _ => {}
@@ -6246,7 +6287,7 @@ impl App {
             }
             Key::Named(NamedKey::Backspace) => {
                 p.query.pop();
-                p.sel = 0;
+                p.rewind();
             }
             Key::Named(k @ (NamedKey::ArrowDown | NamedKey::ArrowUp)) => {
                 let step = if *k == NamedKey::ArrowUp { -1 } else { 1 };
@@ -6299,7 +6340,7 @@ impl App {
             // not be typed
             Key::Named(NamedKey::Space) => {
                 p.query.push(' ');
-                p.sel = 0;
+                p.rewind();
             }
             _ => {}
         }
@@ -6613,6 +6654,7 @@ impl App {
             }
             PaletteRow::LayoutApply(name) => self.apply_layout(&name),
             PaletteRow::LayoutDelete(name) => {
+                self.reread_layouts();
                 layouts::remove(&mut self.layouts, &name);
                 self.persist_layouts();
                 let rows = self.layout_rows();
@@ -6620,6 +6662,7 @@ impl App {
             }
             PaletteRow::LayoutSaveAs(name) => {
                 if let Some(layout) = self.capture_layout(&name) {
+                    self.reread_layouts();
                     layouts::upsert(&mut self.layouts, layout);
                     self.persist_layouts();
                 }
@@ -7133,9 +7176,7 @@ impl App {
 
     /// The focused pane's running command, if any (drives the close guard).
     fn running_command(&self, ti: usize, pi: usize) -> Option<String> {
-        let pane = self.tabs.get(ti)?.panes.get(pi)?;
-        let cmd = pane.session.closing_ends();
-        (!cmd.is_empty()).then_some(cmd)
+        self.tabs.get(ti)?.panes.get(pi)?.running()
     }
 
     /// How many panes across all tabs are mid-command right now.
@@ -7143,21 +7184,13 @@ impl App {
         self.running_names().len()
     }
 
-    /// The commands closing the window would end, as they may be shown: what
-    /// runs at a prompt, and the tabs whose own command is a program (SSH
-    /// among them).
+    /// The commands closing the window would end, as they may be shown.
     fn running_names(&self) -> Vec<String> {
         self.tabs
             .iter()
             .flat_map(|t| &t.panes)
-            .filter(|p| p.ended.is_none())
-            .filter_map(|p| {
-                let ends = p.session.closing_ends();
-                if !ends.is_empty() {
-                    return Some(chrome_text(&ends));
-                }
-                keep::is_program(&p.command).then(|| chrome_text(&p.command))
-            })
+            .filter_map(|p| p.running())
+            .map(|command| chrome_text(&command))
             .collect()
     }
 
@@ -7490,14 +7523,20 @@ impl App {
             return;
         };
         match kind {
-            0 => self.remember(name.to_string(), |c, v| c.font_family = Some(v)),
-            1 => self.remember(name.to_string(), |c, v| {
-                c.arabic_font = if v == tr("تلقائي", "Auto") {
-                    None
-                } else {
-                    Some(v)
-                }
-            }),
+            0 => {
+                self.remember(name.to_string(), |c, v| c.font_family = Some(v));
+                self.rebuild_renderer();
+            }
+            1 => {
+                self.remember(name.to_string(), |c, v| {
+                    c.arabic_font = if v == tr("تلقائي", "Auto") {
+                        None
+                    } else {
+                        Some(v)
+                    }
+                });
+                self.rebuild_renderer();
+            }
             3 => {
                 if let Some((_, _, hex)) = config::CURSOR_COLOR_PRESETS
                     .iter()
@@ -8658,7 +8697,10 @@ impl App {
                 })
             }
             Err(e) => {
-                eprintln!("bayan: spawn failed: {e}");
+                self.report_error(
+                    tr("تعذر تشغيل الطرفية", "Could not start the shell"),
+                    &format!("{command}\n{e}"),
+                );
                 None
             }
         }
@@ -8863,7 +8905,14 @@ impl App {
             },
         );
         self.active = at;
-        self.mru.touch(self.active);
+        self.mru.inserted(at);
+        if matches!(
+            self.pending_close,
+            Some(CloseTarget::Pane(..)) | Some(CloseTarget::Tab(_))
+        ) {
+            // the card names a tab by its place, and the places moved
+            self.pending_close = None;
+        }
         self.enter_tab();
         self.relayout_active();
         self.sync_focus(None);
@@ -8998,7 +9047,7 @@ impl App {
     }
 
     /// Start browsing one host. The identity is the SSH menu's choice;
-    /// BatchMode means a key or the agent, never a password prompt.
+    /// What ssh cannot answer from a key or the agent, the card asks for.
     fn start_sftp_browser(&mut self, token: &str) {
         if ssh::target_from_token(token).is_err() {
             self.report_error(tr("اسم المضيف مرفوض", "That host name was rejected"), "");
@@ -9011,12 +9060,16 @@ impl App {
             );
             return;
         }
+        self.close_sftp();
         self.sftp = Some(SftpBrowser {
             token: token.to_string(),
             identity: self.ssh_identity.clone(),
             cwd: String::new(),
             entries: Vec::new(),
+            names: Vec::new(),
             busy: false,
+            answers: askpass::Kept::default(),
+            listing: None,
         });
         self.sftp_list(None);
     }
@@ -9036,11 +9089,14 @@ impl App {
         let mut rows = vec![
             (PaletteRow::SftpUp, tr(".. (الأعلى)", ".. (up)").to_string()),
             (PaletteRow::SftpRefresh, tr("تحديث", "Refresh").to_string()),
-            (
+        ];
+        // not into a folder whose names are not known yet
+        if !b.cwd.is_empty() {
+            rows.push((
                 PaletteRow::SftpUpload,
                 tr("رفع ملف…", "Upload file…").to_string(),
-            ),
-        ];
+            ));
+        }
         for e in &b.entries {
             if e.dir {
                 rows.push((
@@ -9070,6 +9126,30 @@ impl App {
         }
         let rows = self.sftp_rows();
         self.open_palette_rows(PaletteMode::Sftp, String::new(), rows);
+    }
+
+    /// Close the browser and a listing under way, which could still ask for a
+    /// password. A transfer goes on.
+    fn close_sftp(&mut self) {
+        self.sftp_gen += 1;
+        if let Some(run) = self.sftp.take().and_then(|b| b.listing) {
+            self.asks.refuse_run(run, Instant::now());
+            self.stop_connection(run);
+        }
+    }
+
+    /// A browser that is no longer on screen cannot come back, so it goes, and
+    /// the password it kept with it. A batch still running brings it up again.
+    fn end_sftp_out_of_sight(&mut self) {
+        let shown = self.palette.as_ref().is_some_and(|p| {
+            matches!(
+                p.mode,
+                PaletteMode::Sftp | PaletteMode::SftpUpload | PaletteMode::SftpHosts
+            )
+        });
+        if !shown && self.sftp.as_ref().is_some_and(|b| !b.busy) {
+            self.sftp = None;
+        }
     }
 
     /// Where a download lands: the focused pane's folder, else the launch
@@ -9130,6 +9210,10 @@ impl App {
     }
 
     fn sftp_upload(&mut self, raw: &str) {
+        if self.sftp_cwd().is_empty() {
+            self.reopen_sftp_palette();
+            return;
+        }
         let path = std::path::PathBuf::from(raw.trim());
         if !path.is_file() {
             self.report_error(
@@ -9143,7 +9227,7 @@ impl App {
             sftp::free_name(name, |n| {
                 self.sftp
                     .as_ref()
-                    .is_some_and(|b| b.entries.iter().any(|e| e.name == n))
+                    .is_some_and(|b| sftp::is_taken(&b.names, n))
             })
         });
         let batch = name
@@ -9157,6 +9241,10 @@ impl App {
             self.reopen_sftp_palette();
             return;
         };
+        // taken from here on, even if the listing after it fails
+        if let Some(b) = self.sftp.as_mut() {
+            b.names.push(name.clone());
+        }
         self.sftp_run(sftp::Op::Put(name), batch);
     }
 
@@ -9184,7 +9272,10 @@ impl App {
             );
             return;
         };
-        let args = match sftp::build_sftp_args(&token, identity.path()) {
+        let mut cmd = std::process::Command::new(&exe);
+        let answers = std::sync::Arc::clone(&browser.answers);
+        let ask = self.ask_run(&mut cmd, &token, Some(&answers));
+        let args = match sftp::build_sftp_args(&token, identity.path(), ask.is_some()) {
             Ok(args) => args,
             Err(_) => {
                 self.report_error(tr("اسم المضيف مرفوض", "That host name was rejected"), "");
@@ -9195,17 +9286,26 @@ impl App {
         let gen = self.sftp_gen;
         if let Some(b) = self.sftp.as_mut() {
             b.busy = true;
+            let listing = ask.as_ref().filter(|_| op == sftp::Op::List);
+            b.listing = listing.map(|a| a.id);
         }
         let proxy = self.proxy.clone();
         let spawned = std::thread::Builder::new()
             .name("bayan-sftp".into())
             .spawn(move || {
-                let mut cmd = std::process::Command::new(&exe);
                 cmd.args(&args);
                 let limit = op.limit();
-                let mut reply = match process::run_with_stdin(cmd, batch.into_bytes(), limit) {
+                let run = ask.as_ref().map_or(0, |a| a.id);
+                let paused = || {
+                    ask.as_ref()
+                        .map_or(Some(std::time::Duration::ZERO), |a| a.waited.total())
+                };
+                let done = process::run_with_stdin(cmd, batch.into_bytes(), limit, &paused);
+                let mut reply = match done {
                     Some(out) => SftpReply {
                         gen,
+                        run,
+                        logged_in: !matches!(out.status.code(), Some(255 | -1)),
                         op,
                         ok: out.status.success(),
                         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
@@ -9213,19 +9313,26 @@ impl App {
                     },
                     None => SftpReply {
                         gen,
+                        run,
+                        logged_in: true,
                         op,
                         ok: false,
                         stdout: String::new(),
                         stderr: tr("انتهت المهلة (30 ثانية)", "Timed out (30 s)").to_string(),
                     },
                 };
-                if let sftp::Op::Get { to, .. } = &reply.op {
+                if let sftp::Op::Get { to, .. } = &mut reply.op {
                     let partial = sftp::partial_path(to);
                     if !reply.ok {
                         let _ = std::fs::remove_file(&partial);
-                    } else if let Err(error) = std::fs::rename(&partial, to) {
-                        reply.ok = false;
-                        reply.stderr = error.to_string();
+                    } else {
+                        match sftp::finish_download(&partial, to) {
+                            Ok(landed) => *to = landed,
+                            Err(error) => {
+                                reply.ok = false;
+                                reply.stderr = error.to_string();
+                            }
+                        }
                     }
                 }
                 let _ = proxy.send_event(UserEvent::Sftp(reply));
@@ -9246,8 +9353,12 @@ impl App {
     /// the failure. A stale generation (browser ended, newer run began)
     /// leaves the browser alone, but the end of a transfer is still told:
     /// Esc puts the browser away, not the copy.
-    fn sftp_reply(&mut self, reply: SftpReply) {
+    fn sftp_reply(&mut self, mut reply: SftpReply) {
+        if reply.op == sftp::Op::List && sftp::listing_refused(&reply.stdout, &reply.stderr) {
+            reply.ok = false;
+        }
         let title = tr("بيان — SFTP", "Bayan — SFTP");
+        let refused = self.end_ask(reply.run, reply.logged_in) && !reply.ok;
         match &reply.op {
             sftp::Op::Get { name, to } if reply.ok => self.toast_from_pty(
                 title,
@@ -9259,7 +9370,7 @@ impl App {
             _ => {}
         }
         if reply.gen != self.sftp_gen || self.sftp.is_none() {
-            if !reply.ok && reply.op != sftp::Op::List {
+            if !reply.ok && !refused && reply.op != sftp::Op::List {
                 let why = sftp::reason(&reply.stderr, &reply.stdout)
                     .unwrap_or(tr("فشل الاتصال", "The connection failed"));
                 let text = format!("{}: {}", tr("تعذّر SFTP", "SFTP failed"), why);
@@ -9269,6 +9380,21 @@ impl App {
         }
         if let Some(b) = self.sftp.as_mut() {
             b.busy = false;
+            b.listing = None;
+            // what a failed upload left is its own, for the next try to replace
+            if let (sftp::Op::Put(name), false) = (&reply.op, reply.ok) {
+                b.names.retain(|n| n != name);
+            }
+        }
+        if refused {
+            // Esc on the card: back to the listing, or out if there is none
+            if self.sftp_cwd().is_empty() {
+                self.sftp = None;
+                self.palette = self.palette.take().filter(|p| p.mode != PaletteMode::Sftp);
+            } else {
+                self.reopen_sftp_palette();
+            }
+            return;
         }
         if !reply.ok {
             let shown = sftp::reason(&reply.stderr, &reply.stdout)
@@ -9280,12 +9406,12 @@ impl App {
         match reply.op {
             sftp::Op::List => {
                 let cwd = sftp::parse_pwd(&reply.stdout);
-                let entries = sftp::parse_listing(&reply.stdout);
+                let listing = sftp::parse_listing(&reply.stdout);
                 if let Some(b) = self.sftp.as_mut() {
-                    if let Some(cwd) = cwd {
-                        b.cwd = cwd;
-                    }
-                    b.entries = entries;
+                    // a list without its folder's name is of no known folder
+                    b.cwd = cwd.unwrap_or_default();
+                    b.entries = listing.entries;
+                    b.names = listing.names;
                 }
                 self.reopen_sftp_palette();
             }
@@ -9339,7 +9465,8 @@ impl App {
                 if self.tabs.len() == before {
                     return Err("the tab did not start".into());
                 }
-                Ok(json!({"tab": self.tabs.len() - 1}))
+                // not always the last one: `new_tab_position`
+                Ok(json!({"tab": self.active}))
             }
             ctl::Request::ClosePane { tab, pane } => {
                 self.ctl_target(tab, Some(pane))?;
@@ -9370,12 +9497,18 @@ impl App {
             }
             ctl::Request::Send { tab, pane, text } => {
                 self.ctl_target(tab, Some(pane))?;
+                if self.pending_paste.is_some() {
+                    // the card may hold text the user is still editing
+                    return Err("a confirmation is open in the window".into());
+                }
                 self.switch_tab(tab);
                 self.focus_pane_at(pane);
                 self.sync_focus(None);
                 // the ordinary paste guard: risky text waits on the card,
-                // and the response says so instead of pretending it ran
-                self.arm_pending_paste(text, None);
+                // and the response says so instead of pretending it ran.
+                // The request names one pane, so `Drop`: never the panes a
+                // broadcast types into.
+                self.arm_pending_drop(text, None);
                 Ok(json!({"pending": self.pending_paste.is_some()}))
             }
             ctl::Request::Batch { hosts, command } => {
@@ -9487,7 +9620,9 @@ impl App {
             );
             return;
         };
-        let args = match forwards::forward_args(spec, self.ssh_identity.path()) {
+        let mut cmd = std::process::Command::new(&exe);
+        let ask = self.ask_run(&mut cmd, &spec.host, None);
+        let args = match forwards::forward_args(spec, self.ssh_identity.path(), ask.is_some()) {
             Ok(args) => args,
             Err(_) => {
                 self.report_error(
@@ -9497,7 +9632,6 @@ impl App {
                 return;
             }
         };
-        let mut cmd = std::process::Command::new(&exe);
         cmd.args(&args);
         let Some((mut child, job)) = process::spawn_contained(cmd) else {
             self.report_error(
@@ -9561,13 +9695,96 @@ impl App {
             spec: spec.clone(),
             child,
             _job: job,
+            ask,
         });
         self.request_redraw();
+    }
+
+    /// Let `cmd`, a connection to `host`, ask the user through the card.
+    /// `None` leaves it with keys and the agent.
+    fn ask_run(
+        &mut self,
+        cmd: &mut std::process::Command,
+        host: &str,
+        kept: Option<&askpass::Kept>,
+    ) -> Option<askpass::Run> {
+        if self.ask_server.is_none() {
+            let proxy = self.proxy.clone();
+            self.ask_server = askpass::Server::start(move |question| {
+                // a window that is gone drops the question, which is "no"
+                let _ = proxy.send_event(UserEvent::Ask(question));
+            })
+            .ok();
+        }
+        let run = self.ask_server.as_mut()?.run()?;
+        run.arm(cmd).ok()?;
+        self.asks.begin(run.id, host, kept);
+        Some(run)
+    }
+
+    /// The question card is on screen: it waits behind every other card.
+    pub(crate) fn ask_visible(&self) -> bool {
+        self.asks.card().is_some()
+            && self.pending_close.is_none()
+            && self.pending_paste.is_none()
+            && self.blocked_link.is_none()
+    }
+
+    /// Enter or Esc on that card, from the keyboard or from its buttons.
+    pub(crate) fn answer_ask(&mut self, yes: bool) {
+        let now = Instant::now();
+        if yes {
+            self.asks.accept(now);
+        } else if let Some(run) = self.asks.refuse(now) {
+            self.stop_connection(run);
+        }
+        self.card_shown = None;
+        self.request_redraw();
+    }
+
+    /// End a connection the user said no to. ssh would go on, and send the
+    /// server an empty password for every "no".
+    fn stop_connection(&mut self, run: u64) {
+        if let Some(server) = &self.ask_server {
+            server.stop(run); // an SFTP batch looks at this
+        }
+        for forward in &self.forwards {
+            if forward.ask.as_ref().is_some_and(|a| a.id == run) {
+                if let Ok(mut child) = forward.child.lock() {
+                    let _ = child.kill();
+                }
+            }
+        }
+    }
+
+    /// A connection ended, and its card with it. True when the user had said
+    /// no to it.
+    fn end_ask(&mut self, run: u64, logged_in: bool) -> bool {
+        if self.asks.card().is_some_and(|c| c.run == run) {
+            self.card_shown = None; // the next card has not been read yet
+        }
+        self.request_redraw();
+        self.asks.end(run, logged_in, Instant::now())
+    }
+
+    /// A password is not composed: an input method shows what is typed.
+    fn keep_ime_from(&mut self, ask_card: bool) {
+        if self.ime_off != ask_card {
+            self.ime_off = ask_card;
+            if let Some(w) = &self.window {
+                w.set_ime_allowed(!ask_card);
+            }
+            if let Some(r) = self.renderer.as_mut() {
+                r.preedit = None;
+            }
+            self.ime_area_reset = true;
+        }
     }
 
     fn stop_forward(&mut self, spec: &forwards::Spec) {
         if let Some(pos) = self.forwards.iter().position(|r| &r.spec == spec) {
             let run = self.forwards.remove(pos);
+            self.end_ask(run.ask.as_ref().map_or(0, |a| a.id), false);
             if let Ok(mut child) = run.child.lock() {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -9644,9 +9861,13 @@ impl App {
     /// user just asked for still happens.
     fn add_ssh_host(&mut self, token: &str) {
         if !self.config.ssh_hosts.iter().any(|host| host == token) {
-            let mut hosts = self.config.ssh_hosts.clone();
-            hosts.push(token.to_string());
-            self.remember(hosts, |config, value| config.ssh_hosts = value);
+            // onto each list by itself: config.lua may have replaced the one
+            // in use, and the file keeps its own
+            self.remember(token.to_string(), |config, value| {
+                if !config.ssh_hosts.contains(&value) {
+                    config.ssh_hosts.push(value);
+                }
+            });
             self.save_config();
         }
         self.open_ssh_host(token);
@@ -10223,7 +10444,7 @@ impl App {
         let Some(t) = self.tabs.get(ti) else {
             return;
         };
-        let running = t.panes.iter().any(|p| !p.session.closing_ends().is_empty());
+        let running = t.panes.iter().any(|p| p.running().is_some());
         if self.config.confirm_close_on() && running {
             self.pending_close = Some(CloseTarget::Tab(ti));
             self.request_redraw();
@@ -10260,7 +10481,7 @@ impl App {
         self.tabs_beside(keep, after)
             .iter()
             .flat_map(|&ti| &self.tabs[ti].panes)
-            .filter(|p| !p.session.closing_ends().is_empty())
+            .filter(|p| p.running().is_some())
             .count()
     }
 
@@ -10331,9 +10552,9 @@ impl App {
             }
             self.after_tab_removed(ti, gone.group);
         } else {
-            if t.focused >= t.panes.len() {
-                t.focused = t.panes.len() - 1;
-            }
+            // a pane before the focused one closing must not hand the keys to
+            // its neighbour
+            t.focused = focused_after_remove(t.focused, pi, t.panes.len());
             // the layout changed under the zoom: show the panes that are left
             t.zoomed = false;
             if t.panes.len() < 2 {
@@ -10350,6 +10571,9 @@ impl App {
     /// tabs (`groups::after_close`), and drop the group once it has none.
     fn after_tab_removed(&mut self, ti: usize, gid: u32) {
         self.mru.removed(ti);
+        if self.side_section() == side::Section::Tabs {
+            self.side.tab_removed(ti, self.tabs.len());
+        }
         let (shifted, was_active) = active_after_remove(self.active, ti, self.tabs.len());
         self.active = groups::after_close(was_active, shifted, gid, &self.tab_groups(), &self.mru);
         self.mru.touch(self.active);
@@ -10595,6 +10819,8 @@ impl App {
             true
         });
         if swapped {
+            // the slots can differ in size, and each program is told its own
+            self.relayout_active();
             self.save_state();
             self.request_redraw();
         }
@@ -10819,6 +11045,9 @@ impl App {
             || self.start_profile.is_some()
             || self.start_command.is_some();
         if explicit {
+            if !self.elevated && self.config.restore_tabs.unwrap_or(false) {
+                self.set_corrupt_session_aside();
+            }
             // Elevated: do not replay session.json. Its commands and folders
             // were written by a process that was not elevated.
             if elevate::may_restore_saved_tabs(
@@ -10858,6 +11087,11 @@ impl App {
             self.spawn_tab_command(self.config.startup_dir(), &shell, None);
         } else {
             self.restore_state();
+        }
+        if self.tabs.is_empty() {
+            // The configured shell is gone. A window without a tab has no bar
+            // and no settings to mend that with; every Windows has cmd.
+            self.spawn_tab_command(self.config.startup_dir(), "cmd.exe", None);
         }
         // debug hook: BAYAN_SPLIT=1 opens the first tab pre-split, so the
         // pane machinery can be verified without injecting any input
@@ -10952,7 +11186,7 @@ impl App {
             if self.project.is_some() {
                 if let Some(p) = self.palette.as_mut() {
                     p.query = q;
-                    p.sel = 0;
+                    p.rewind();
                 }
                 self.sync_project_search();
             }
@@ -11035,11 +11269,9 @@ impl App {
         self.request_redraw();
     }
 
-    fn restore_state(&mut self) {
-        if !self.config.restore_tabs.unwrap_or(false) {
-            self.spawn_tab(None);
-            return;
-        }
+    /// Move a session file that cannot be read out of the way of the next
+    /// save, and say so.
+    fn set_corrupt_session_aside(&self) {
         if let Some(notice) = quarantine_corrupt_session() {
             #[cfg(windows)]
             if let Some(h) = self.hwnd() {
@@ -11048,6 +11280,14 @@ impl App {
             #[cfg(not(windows))]
             eprintln!("bayan: {notice}");
         }
+    }
+
+    fn restore_state(&mut self) {
+        if !self.config.restore_tabs.unwrap_or(false) || self.new_window {
+            self.spawn_tab(None);
+            return;
+        }
+        self.set_corrupt_session_aside();
         let saved = load_saved_state();
         match saved {
             Some(state) if !state.tabs.is_empty() => {
@@ -11063,6 +11303,12 @@ impl App {
                 // hand edit, a planted file) must not spawn hundreds of shells
                 let default = self.config.shell_program();
                 let installed = self.shell_profiles.clone();
+                if state.tabs.len() > MAX_RESTORED_TABS {
+                    // the next save writes only the tabs that came back
+                    if let Some(path) = state_path() {
+                        let _ = std::fs::copy(&path, path.with_extension("json.bak"));
+                    }
+                }
                 for mut st in state.tabs.into_iter().take(MAX_RESTORED_TABS) {
                     let before = self.tabs.len();
                     let mut cwds = std::mem::take(&mut st.cwds).into_iter();
@@ -11296,12 +11542,7 @@ impl App {
                 let n = self
                     .tabs
                     .get(ti)
-                    .map(|t| {
-                        t.panes
-                            .iter()
-                            .filter(|p| !p.session.closing_ends().is_empty())
-                            .count()
-                    })
+                    .map(|t| t.panes.iter().filter(|p| p.running().is_some()).count())
                     .unwrap_or(0);
                 screen_reader::close_count_message(n, true)
             }
@@ -11399,6 +11640,10 @@ impl App {
             h = screen_reader::stamp_mix(h, paste.lines as u64);
             h = screen_reader::stamp_mix(h, paste.chars as u64);
             h = screen_reader::stamp_str(h, &paste.reason);
+        }
+        if let Some(card) = self.asks.card().filter(|_| self.ask_visible()) {
+            h = screen_reader::stamp_str(h, &card.title());
+            h = screen_reader::stamp_str(h, &card.text().0);
         }
         if let Some(side) = self.reader_side() {
             h = screen_reader::stamp_str(h, &side.name);
@@ -11582,6 +11827,24 @@ impl App {
             return Some(screen_reader::DialogItem {
                 body: name.clone(),
                 name,
+            });
+        }
+        if let Some(card) = self.asks.card().filter(|_| self.ask_visible()) {
+            let (line, below) = card.text();
+            let mut body = vec![line];
+            if matches!(card.kind, askpass::Kind::NewHost(_)) {
+                body.extend(below);
+            }
+            body.push(
+                tr(
+                    "Enter تأكيد   ·   Esc إلغاء",
+                    "Enter confirm   ·   Esc cancel",
+                )
+                .into(),
+            );
+            return Some(screen_reader::DialogItem {
+                name: card.title(),
+                body: body.join("\n"),
             });
         }
         if let Some(block) = &self.blocked_link {
@@ -11775,6 +12038,7 @@ impl App {
         self.clear_link_hover();
         self.cancel_tab_drag();
         self.cancel_pane_swap();
+        self.side.dragging = false;
     }
 
     fn focus_pane_at(&mut self, pi: usize) {
@@ -12013,7 +12277,7 @@ impl App {
 
     /// A confirm card is up: the paste/drop/plugin card or the link card.
     pub(crate) fn card_open(&self) -> bool {
-        self.pending_paste.is_some() || self.blocked_link.is_some()
+        self.pending_paste.is_some() || self.blocked_link.is_some() || self.ask_visible()
     }
 
     fn overlay_blocks_mouse(&self) -> bool {
@@ -12027,6 +12291,7 @@ impl App {
             // same kind of overlay: a Ctrl+click under either must not open.
             || self.pending_paste.is_some()
             || self.blocked_link.is_some()
+            || self.asks.card().is_some()
             || self.hints.is_some()
     }
 
@@ -13467,15 +13732,10 @@ impl App {
         true
     }
 
-    /// Telnet as a tab. The command line kept for it is this executable with
-    /// `--telnet`, which `spawn_pane_launch` answers itself
+    /// Telnet as a tab. `spawn_pane_launch` answers its command line itself
     /// (`telnet::pane_target`): no process starts.
     fn spawn_telnet(&mut self, host: &str, port: u16) {
-        let Ok(exe) = std::env::current_exe() else {
-            return;
-        };
-        let args = vec!["--telnet".to_string(), host.to_string(), port.to_string()];
-        let line = ssh::command_line(&exe, &args);
+        let line = telnet::command(host, port);
         let cwd = self.session().and_then(|s| s.spawn_cwd());
         self.spawn_tab_named(cwd, &line, None, Some(format!("telnet {host}")));
     }
@@ -13933,7 +14193,7 @@ impl App {
     pub(crate) fn palette_type(&mut self, text: &str) {
         if let Some(p) = self.palette.as_mut() {
             p.query.extend(text.chars().filter(|c| !c.is_control()));
-            (p.sel, p.first) = (0, 0); // a new filter invalidates the old position
+            p.rewind(); // a new filter invalidates the old position
         }
         self.sync_project_search();
         self.request_redraw();
@@ -14068,8 +14328,10 @@ impl App {
                     self.set_clipboard(pick.text);
                     return;
                 };
+                // a relative path is in the folder of the pane it was read in
+                let cwd = self.focused_pane_id().and_then(|id| self.pane_link_cwd(id));
                 let action = span.activate(
-                    None,
+                    cwd.as_deref(),
                     elevate::configured_editor(self.elevated, self.config.editor.as_deref()),
                 );
                 match action {
@@ -14174,6 +14436,16 @@ impl App {
         layouts::capture(name, &tab.layout, panes)
     }
 
+    /// Another window may have saved a layout since this one started.
+    fn reread_layouts(&mut self) {
+        #[cfg(not(test))]
+        if elevate::may_write_bayan(self.elevated) {
+            if let Some(list) = layouts_path().and_then(|p| layouts::read(&p)) {
+                self.layouts = list;
+            }
+        }
+    }
+
     fn persist_layouts(&self) {
         if elevate::may_write_bayan(self.elevated) {
             save_layouts(&self.layouts);
@@ -14192,7 +14464,11 @@ impl App {
             return;
         };
         let cwd = first.cwd.as_deref().and_then(term::accept_local_cwd);
+        let before = self.tabs.len();
         self.spawn_tab_named(cwd, &first.command, None, Some(layout.name.clone()));
+        if self.tabs.len() == before {
+            return; // no tab came up: the one on screen is not ours to split
+        }
         let mut next = 1usize;
         self.build_layout_node(&layout.tree.clone(), 0, &layout.panes, &mut next);
         let built = self
@@ -14509,6 +14785,9 @@ impl App {
         let mut sprites = std::mem::take(&mut self.frame_sprites);
         verts.clear();
         sprites.clear();
+        self.end_sftp_out_of_sight();
+        let ask_card = self.ask_visible();
+        self.keep_ime_from(ask_card);
         match (self.renderer.as_mut(), self.tabs.get_mut(self.active)) {
             (Some(renderer), Some(tab)) if !rects.is_empty() => {
                 if dev_hook("BAYAN_ATLAS_RESET").is_some() {
@@ -14775,13 +15054,64 @@ impl App {
                         },
                     );
                 }
+                if let Some((rows, sel, capturing, flash)) = &shortcuts_view {
+                    renderer.draw_shortcuts(
+                        &mut verts,
+                        px.width as usize,
+                        px.height as usize,
+                        rows,
+                        *sel,
+                        *capturing,
+                        flash.as_deref(),
+                    );
+                }
+                for view in &palette_views {
+                    if let Some(anchor) = view.anchor {
+                        renderer.draw_menu(
+                            &mut verts,
+                            px.width as usize,
+                            px.height as usize,
+                            &view.rows,
+                            view.sel,
+                            view.first,
+                            anchor,
+                            view.width,
+                            &view.query,
+                        );
+                    } else {
+                        renderer.draw_palette(
+                            &mut verts,
+                            px.width as usize,
+                            px.height as usize,
+                            &view.query,
+                            &view.rows,
+                            view.sel,
+                            view.tab,
+                        );
+                    }
+                }
+                if let Some((names, previews, sel)) = &posh_view {
+                    renderer.draw_posh(
+                        &mut verts,
+                        px.width as usize,
+                        px.height as usize,
+                        names,
+                        previews,
+                        *sel,
+                    );
+                }
+                // The cards come after the palette, as they do for the keys: a
+                // failed SFTP step reopens the list and says why over it.
                 renderer.clear_card_buttons();
                 let link_card = self.blocked_link.is_some();
-                self.card_shown = input::card_shown(
-                    self.card_shown,
-                    (link_card || self.pending_paste.is_some()).then_some(link_card),
-                    Instant::now(),
-                );
+                let card = if link_card {
+                    Some(input::CardKind::Link)
+                } else if self.pending_paste.is_some() {
+                    Some(input::CardKind::Paste)
+                } else {
+                    ask_card.then_some(input::CardKind::Ask)
+                };
+                self.card_shown = input::card_shown(self.card_shown, card, Instant::now());
                 if let Some(p) = &self.pending_paste {
                     let (preview, heading, hint) = if p.editing {
                         // The edit cursor sits at the end: show the tail of
@@ -14864,50 +15194,22 @@ impl App {
                         );
                     }
                 }
-                if let Some((rows, sel, capturing, flash)) = &shortcuts_view {
-                    renderer.draw_shortcuts(
+                if let Some(card) = self.asks.card().filter(|_| ask_card) {
+                    // over the palette the SFTP browser is in
+                    renderer.clear_card_buttons();
+                    let (line, preview) = card.text();
+                    renderer.draw_paste_guard(
                         &mut verts,
                         px.width as usize,
                         px.height as usize,
-                        rows,
-                        *sel,
-                        *capturing,
-                        flash.as_deref(),
-                    );
-                }
-                for view in &palette_views {
-                    if let Some(anchor) = view.anchor {
-                        renderer.draw_menu(
-                            &mut verts,
-                            px.width as usize,
-                            px.height as usize,
-                            &view.rows,
-                            view.sel,
-                            view.first,
-                            anchor,
-                            view.width,
-                            &view.query,
-                        );
-                    } else {
-                        renderer.draw_palette(
-                            &mut verts,
-                            px.width as usize,
-                            px.height as usize,
-                            &view.query,
-                            &view.rows,
-                            view.sel,
-                            view.tab,
-                        );
-                    }
-                }
-                if let Some((names, previews, sel)) = &posh_view {
-                    renderer.draw_posh(
-                        &mut verts,
-                        px.width as usize,
-                        px.height as usize,
-                        names,
-                        previews,
-                        *sel,
+                        &render::PasteCard {
+                            lines: 0,
+                            chars: 0,
+                            reason: &line,
+                            preview: &preview,
+                            heading: Some(&card.title()),
+                            hint: None,
+                        },
                     );
                 }
                 if let Some(msg) = &close_msg {
@@ -15490,6 +15792,15 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ShellProfiles(profiles) => {
                 self.set_detected_shells(profiles);
             }
+            UserEvent::Ask(question) => {
+                if self.asks.arrive(question, Instant::now()) {
+                    let title = self.asks.card().map(askpass::Card::title);
+                    if let Some(title) = title.filter(|_| !self.window_focused()) {
+                        self.toast_from_pty(tr("بيان — SSH", "Bayan — SSH"), &title);
+                    }
+                    self.request_redraw();
+                }
+            }
             UserEvent::Sftp(reply) => self.sftp_reply(reply),
             UserEvent::ProjectSearch { gen, batch } => self.apply_project_batch(gen, batch),
             UserEvent::Ctl { line, tx } => {
@@ -15504,6 +15815,9 @@ impl ApplicationHandler<UserEvent> for App {
                     if let Ok(mut c) = run.child.lock() {
                         let _ = c.kill();
                         let _ = c.wait();
+                    }
+                    if self.end_ask(run.ask.as_ref().map_or(0, |a| a.id), false) {
+                        return; // the user said no to its question
                     }
                     let mut text = format!(
                         "{}: {}",
@@ -16208,6 +16522,8 @@ struct Startup {
     shells: Option<Vec<shells::Shell>>,
     elevated: bool,
     maximized: bool,
+    /// `--new-window`: one fresh tab, whatever the last session held.
+    new_window: bool,
 }
 
 fn main() -> std::process::ExitCode {
@@ -16217,6 +16533,9 @@ fn main() -> std::process::ExitCode {
     // Before the config is read, so a startup error and a command-line note
     // are in the device's language too. `run` applies the config's choice.
     lang::set(lang::system());
+    if let Some(code) = askpass::helper() {
+        return code;
+    }
     match dispatch() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
@@ -16366,13 +16685,20 @@ fn dispatch() -> Result<(), String> {
                 directory,
                 profile_name,
                 profile_command,
-                command: if elevated { None } else { launch.command },
+                command: launch.command.filter(|argv| may_start(elevated, argv)),
                 shells,
                 elevated,
                 maximized: launch.maximized,
+                new_window: launch.new_window,
             })
         }
     }
+}
+
+/// An administrator window starts no command from its arguments. Telnet is no
+/// program: it is a connection this window opens itself.
+fn may_start(elevated: bool, argv: &[String]) -> bool {
+    !elevated || telnet::pane_target(&argv.join(" ")).is_some()
 }
 
 /// The directory half of [`cli::parse`], gated the way `#45` gated it.
@@ -16813,6 +17139,7 @@ fn run(startup: Startup) -> Result<(), String> {
     app.shell_profiles_ready = shells_ready;
     app.start_profile = start_profile;
     app.start_maximized = startup.maximized;
+    app.new_window = startup.new_window;
     app.start_command = startup.command;
     app.elevated = startup.elevated;
     if shows_welcome(
@@ -17001,6 +17328,12 @@ mod tests {
         assert_eq!(super::shell_program_name("/bin/bash"), "bash");
         assert_eq!(super::shell_program_name("pwsh"), "pwsh");
         assert_eq!(super::shell_program_name("POWERSHELL.EXE"), "POWERSHELL");
+        // four bytes from the end is inside a letter here
+        assert_eq!(
+            super::shell_program_name(r"C:\Users\田中 太郎\x.exe"),
+            "田中"
+        );
+        assert_eq!(super::shell_program_name("بيان"), "بيان");
         assert_eq!(super::shell_program_name(""), "");
     }
 
@@ -17866,13 +18199,26 @@ mod tests {
             identity: ssh::IdentityChoice::Default,
             cwd: String::new(),
             entries: Vec::new(),
+            names: Vec::new(),
             busy: true,
+            answers: askpass::Kept::default(),
+            listing: None,
         });
         app.sftp_gen = 1;
+        let uploads = |app: &App| {
+            let rows = app.sftp_rows();
+            rows.iter().any(|(row, _)| *row == PaletteRow::SftpUpload)
+        };
+        // no listing yet: nobody knows which names an upload would replace
+        app.sftp.as_mut().unwrap().busy = false;
+        assert!(!uploads(&app));
+        app.sftp.as_mut().unwrap().busy = true;
         // the row that says it is working is still on screen
         app.reopen_sftp_palette();
         app.sftp_reply(SftpReply {
             gen: 1,
+            run: 0,
+            logged_in: true,
             op: sftp::Op::List,
             ok: true,
             stdout: "sftp> pwd\nRemote working directory: /home/u\n\
@@ -17886,6 +18232,8 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert!(!b.busy);
         assert_eq!(b.cwd, "/home/u");
         assert_eq!(b.entries.len(), 2);
+        assert_eq!(b.names, ["docs", "a.txt"]);
+        assert!(uploads(&app));
         let p = app.palette.as_ref().expect("the listing reopens");
         assert_eq!(p.mode, PaletteMode::Sftp);
         assert!(p
@@ -17900,6 +18248,8 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         app.palette = None;
         app.sftp_reply(SftpReply {
             gen: 0,
+            run: 0,
+            logged_in: true,
             op: sftp::Op::List,
             ok: true,
             stdout: "Remote working directory: /elsewhere\n".into(),
@@ -17910,6 +18260,32 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
     }
 
     #[test]
+    fn a_browser_out_of_sight_ends_with_its_password() {
+        let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
+        let answers = askpass::Kept::default();
+        let kept = std::sync::Arc::downgrade(&answers);
+        app.sftp = Some(SftpBrowser {
+            token: "example.com".into(),
+            identity: ssh::IdentityChoice::Default,
+            cwd: "/home/u".into(),
+            entries: Vec::new(),
+            names: Vec::new(),
+            busy: true,
+            answers,
+            listing: None,
+        });
+        app.end_sftp_out_of_sight();
+        assert!(app.sftp.is_some(), "a batch is still running");
+        app.sftp.as_mut().unwrap().busy = false;
+        app.reopen_sftp_palette();
+        app.end_sftp_out_of_sight();
+        assert!(app.sftp.is_some());
+        app.palette = None; // a click beside it
+        app.end_sftp_out_of_sight();
+        assert!(app.sftp.is_none() && kept.upgrade().is_none());
+    }
+
+    #[test]
     fn a_failed_batch_is_an_error_card_and_the_browser_survives() {
         let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
         app.sftp = Some(SftpBrowser {
@@ -17917,11 +18293,16 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             identity: ssh::IdentityChoice::Default,
             cwd: "/home/u".into(),
             entries: Vec::new(),
+            names: Vec::new(),
             busy: true,
+            answers: askpass::Kept::default(),
+            listing: None,
         });
         app.sftp_gen = 1;
         app.sftp_reply(SftpReply {
             gen: 1,
+            run: 0,
+            logged_in: true,
             op: sftp::Op::List,
             ok: false,
             stdout: String::new(),
@@ -19415,6 +19796,15 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert_eq!(search_tail(SearchStatus::BadPattern), "invalid pattern");
         lang::set(lang::Lang::Ar);
         assert_eq!(search_tail(c(None, 0, false)), "لا نتائج");
+    }
+
+    #[test]
+    fn an_administrator_window_starts_telnet_and_no_program() {
+        let argv = |line: &str| line.split(' ').map(String::from).collect::<Vec<_>>();
+        assert!(may_start(true, &argv("bayan.exe --telnet h 23")));
+        assert!(!may_start(true, &argv("cmd.exe /c x")));
+        assert!(!may_start(true, &argv("bayan.exe --telnet h 23 & calc")));
+        assert!(may_start(false, &argv("cmd.exe /c x")));
     }
 
     #[test]

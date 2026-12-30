@@ -386,6 +386,10 @@ When the window closes	Терезе жабылғанда
 Open Bayan	Bayan ашу
 Stop programs and quit	Бағдарламаларды тоқтатып шығу
 Your programs are still running. Open Bayan to return to them.	Бағдарламаларыңыз әлі жұмыс істеп тұр. Оларға оралу үшін Bayan ашыңыз.
+Compare this key with the one the server's owner gave you	Бұл кілтті сервер иесі берген кілтпен салыстырыңыз
+The server says: {text}	Сервер хабары: {text}
+New server: trust {host}?	Жаңа сервер: {host} сенімді ме?
+Password for {host}	{host} құпиясөзі
 Log output to a file	Шығысты файлға жазу
 Logging to the file stopped	Файлға жазу тоқтады
 Logging to the file started	Файлға жазу басталды

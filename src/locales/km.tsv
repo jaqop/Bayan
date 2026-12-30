@@ -386,6 +386,10 @@ When the window closes	ពេលបិទបង្អួច
 Open Bayan	បើក Bayan
 Stop programs and quit	បញ្ឈប់កម្មវិធីហើយចេញ
 Your programs are still running. Open Bayan to return to them.	កម្មវិធីរបស់អ្នកនៅតែដំណើរការ។ បើក Bayan ដើម្បីត្រឡប់ទៅវិញ។
+Compare this key with the one the server's owner gave you	ប្រៀបធៀបកូនសោនេះជាមួយកូនសោដែលម្ចាស់ម៉ាស៊ីនមេបានផ្ដល់ឱ្យអ្នក
+The server says: {text}	ម៉ាស៊ីនមេប្រាប់ថា៖ {text}
+New server: trust {host}?	ម៉ាស៊ីនមេថ្មី៖ ទុកចិត្ត {host} ឬ?
+Password for {host}	ពាក្យសម្ងាត់សម្រាប់ {host}
 Log output to a file	កត់ត្រាលទ្ធផលទៅក្នុងឯកសារ
 Logging to the file stopped	ការកត់ត្រាទៅក្នុងឯកសារបានឈប់
 Logging to the file started	ការកត់ត្រាទៅក្នុងឯកសារបានចាប់ផ្តើម

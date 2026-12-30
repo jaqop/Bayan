@@ -1476,7 +1476,7 @@ const UI_CELL: f32 = 0.586;
 pub const TAB_CELLS: f32 = 26.0;
 pub const TAB_MIN_CELLS: f32 = 13.0;
 /// Letters of its title that a tab keeps when many share the bar.
-const TAB_FLOOR_CELLS: f32 = 3.0;
+const TAB_FLOOR_CELLS: f32 = 4.5;
 
 /// The measures of the bar and the menus, in points. One place, so that the
 /// gaps and the corners are the same wherever they are met.
@@ -7147,10 +7147,10 @@ impl Renderer {
                 Kind::Change(_) | Kind::Note | Kind::Trust => None,
             };
             if let Some(icon) = icon {
-                let seg = [Seg::plain(icon.to_string(), soft)];
-                let ix = lead(x, w, inset, icon_w * 5 / 6) as f32;
-                self.draw_run(&seg, true, out, clip, ix, ty, 1.0);
-                inset += icon_w;
+                let side = self.em(pt::ICON);
+                let square = (lead(x, w, inset, side), y, side, h);
+                self.draw_icon(out, clip, square, icon, pt::ICON, soft);
+                inset += side + self.px(pt::ICON_GAP);
             }
             if let Kind::Change(letter) = row.kind {
                 let color = match letter {
@@ -7906,11 +7906,13 @@ impl Renderer {
                 fg: *ink,
                 style: ST_MONO,
             }];
-            let mut tw = self.measure(&seg, true).ceil() as i32;
-            // a line that goes on says so
+            // A fingerprint cut short cannot be compared: one word is small,
+            // but whole. Any other line that goes on says so.
             let chars: Vec<char> = text.chars().collect();
+            let word = chars.len() <= 80 && !text.contains(char::is_whitespace);
             let mut keep = chars.len();
-            while tw > clip.2 && keep > 0 {
+            let mut tw = self.measure(&seg, true).ceil() as i32;
+            while !word && tw > clip.2 && keep > 0 {
                 keep = (keep * clip.2 as usize / tw as usize).min(keep - 1);
                 while keep > 0 && is_combining_mark(chars[keep]) {
                     keep -= 1;
@@ -7918,6 +7920,8 @@ impl Renderer {
                 seg[0].text = chars[..keep].iter().chain(&['…']).collect();
                 tw = self.measure(&seg, true).ceil() as i32;
             }
+            let fit = self.squeeze(&seg, clip.2);
+            let tw = (tw as f32 * fit).ceil() as i32;
             let first = text.chars().find(|c| c.is_alphabetic());
             let at = if first.is_some_and(is_rtl) {
                 clip.0 + clip.2 - tw
@@ -7925,7 +7929,7 @@ impl Renderer {
                 clip.0
             };
             let top = y + pad + i as i32 * line;
-            self.draw_run(&seg, true, out, clip, at as f32, top, 1.0);
+            self.draw_run(&seg, true, out, clip, at as f32, top, fit);
         }
     }
 
@@ -9067,6 +9071,9 @@ impl Renderer {
         let shown = self.tab_rects(width, &titles, active);
         self.tabs_hidden = tabs.len() - shown.len();
         self.tabs_end = self.end_of_tabs(width, &shown);
+        // out of sight and waiting for an answer: only that is a warning
+        let unseen = |i: usize| !shown.iter().any(|&(at, ..)| at == i);
+        let calls = (tabs.iter().enumerate()).any(|(i, t)| t.attention && unseen(i));
         for (i, x0, tw) in shown {
             let tab = &tabs[i];
             let face = self.tab_face(x0, tw);
@@ -9111,12 +9118,10 @@ impl Renderer {
             // dots: amber attention (a Claude waiting on you) beats busy
             if has_dot {
                 let mut before = face;
-                if has_close {
-                    let room = self.px(pt::CLOSE);
-                    before.2 -= room;
-                    if crate::lang::rtl() {
-                        before.0 += room;
-                    }
+                let room = self.px(if has_close { pt::CLOSE } else { -2.0 });
+                before.2 -= room;
+                if crate::lang::rtl() {
+                    before.0 += room;
                 }
                 let ink = if tab.attention {
                     self.skin.warn
@@ -9181,8 +9186,8 @@ impl Renderer {
         self.draw_bar_button(out, width, plus, crate::icons::PLUS, false);
         if more.2 > 0 {
             let badge = hidden_tabs_badge(self.tabs_hidden);
-            let warn = self.skin.warn;
-            let seg = [Seg::plain(badge, warn)];
+            let ink = if calls { self.skin.warn } else { dim };
+            let seg = [Seg::plain(badge, ink)];
             let tw = self.measure(&seg, false);
             let x = more.0 as f32 + (more.2 as f32 - tw) / 2.0;
             let y = more.1 + (more.3 - self.cell_h.ceil() as i32) / 2;
@@ -9628,7 +9633,12 @@ impl Renderer {
         } else {
             pt::TAB_PAD
         };
-        let dot = if has_dot { 14.0 } else { 0.0 };
+        // with no close button the dot sits in the padding at the tab's end
+        let dot = match (has_dot, has_close) {
+            (true, true) => 14.0,
+            (true, false) => 9.0,
+            _ => 0.0,
+        };
         (tw - self.px(pt::TAB_GAP) - self.px(lead + close + dot)).max(0)
     }
 
@@ -12790,6 +12800,25 @@ pub(crate) mod cache_tests {
     }
 
     #[test]
+    fn a_short_name_is_whole_however_many_tabs_there_are() {
+        for scale in [1.0_f32, 1.25, 1.5, 2.0] {
+            let mut r = Renderer::new(scale, &crate::config::UserConfig::default(), 0.0);
+            r.use_ui_metrics(true);
+            let titles = ["demo"; 30];
+            let rects = r.tab_rects((1200.0 * scale) as usize, &titles, 3);
+            assert!(rects.len() < titles.len(), "the bar is full");
+            for (i, _, w) in rects {
+                let room = r.title_room(w, i == 3, false) as f32;
+                let quiet = r.fit_title("demo", (0, 0, 0), room);
+                assert_eq!(quiet, "demo", "cut at {scale}");
+                // a dot may cost letters, never the whole name
+                let room = r.title_room(w, i == 3, true) as f32;
+                assert!(r.fit_title("demo", (0, 0, 0), room).chars().count() > 2);
+            }
+        }
+    }
+
+    #[test]
     fn a_tab_sized_for_its_title_draws_all_of_it() {
         // "Bayan" drew as "Baya" and "Desktop" as "Deskto": the title is now
         // fitted by its measured width, so a tab sized for it shows all of it
@@ -14906,10 +14935,10 @@ pub(crate) mod cache_tests {
     fn many_tabs_share_the_bar_before_any_is_hidden() {
         let r = Renderer::new(1.5, &crate::config::UserConfig::default(), 0.0);
         let titles = ["a long folder name here"; 12];
-        let shown = r.tab_rects(1900, &titles, 3);
+        let shown = r.tab_rects(2200, &titles, 3);
         assert_eq!(shown.len(), 12, "none is out of sight");
         let shown = r.tab_rects(1500, &titles, 3).len();
-        assert!(shown >= 8, "{shown}");
+        assert!(shown >= 7, "{shown}");
         // with room to spare each has the width it asks for
         let few = r.tab_rects(3000, &titles[..2], 0);
         assert!(few.iter().all(|t| t.2 == r.tab_width(titles[0])));

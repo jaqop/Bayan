@@ -386,6 +386,10 @@ When the window closes	À la fermeture de la fenêtre
 Open Bayan	Ouvrir Bayan
 Stop programs and quit	Arrêter les programmes et quitter
 Your programs are still running. Open Bayan to return to them.	Vos programmes tournent toujours. Ouvrez Bayan pour y revenir.
+Compare this key with the one the server's owner gave you	Comparez cette clé à celle que vous a donnée le propriétaire du serveur
+The server says: {text}	Le serveur dit : {text}
+New server: trust {host}?	Nouveau serveur : faire confiance à {host} ?
+Password for {host}	Mot de passe pour {host}
 Log output to a file	Enregistrer la sortie dans un fichier
 Logging to the file stopped	L'enregistrement dans le fichier s'est arrêté
 Logging to the file started	L'enregistrement dans le fichier a commencé

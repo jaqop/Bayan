@@ -386,6 +386,10 @@ When the window closes	Ina kati te matapihi
 Open Bayan	Huakina a Bayan
 Stop programs and quit	Whakamutua ngā papatono ka puta
 Your programs are still running. Open Bayan to return to them.	Kei te rere tonu ō papatono. Huakina a Bayan kia hoki atu ki a rātou.
+Compare this key with the one the server's owner gave you	Whakatauritea tēnei kī ki tērā i hoatu ai e te rangatira o te tūmau
+The server says: {text}	E mea ana te tūmau: {text}
+New server: trust {host}?	Tūmau hou: ka whakapono ki {host}?
+Password for {host}	Kupuhipa mō {host}
 Log output to a file	Tuhia te putanga ki tētahi kōnae
 Logging to the file stopped	Kua mutu te tuhi ki te kōnae
 Logging to the file started	Kua tīmata te tuhi ki te kōnae

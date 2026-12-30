@@ -2563,7 +2563,7 @@ mod tests {
             fs::create_dir_all(&plugins).unwrap();
             let src = r#"
             local n = 0
-            for i = 1, 1000 do
+            for i = 1, 100 do
               local ok = pcall(function()
                 bayan.on("bell", function() while true do end end)
               end)

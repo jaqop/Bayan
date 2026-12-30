@@ -38,6 +38,13 @@ impl Mru {
         self.walk = 0;
     }
 
+    /// A new tab stands at `idx`, on screen: the ones from there on moved up
+    /// by one place.
+    pub fn inserted(&mut self, idx: usize) {
+        self.remap(&|i| if i >= idx { i + 1 } else { i });
+        self.touch(idx);
+    }
+
     /// Tab `idx` closed: drop it and slide the higher indices down.
     pub fn removed(&mut self, idx: usize) {
         self.order.retain(|&i| i != idx);
@@ -108,6 +115,16 @@ impl Mru {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tab_put_in_the_middle_leaves_the_others_their_history() {
+        let mut m = Mru::new();
+        for i in [2, 1, 0] {
+            m.touch(i);
+        }
+        m.inserted(1); // beside tab 0; the old 1 and 2 are now 2 and 3
+        assert_eq!(m.order, [1, 0, 2, 3]);
+    }
 
     #[test]
     fn one_ctrl_tab_returns_to_the_previous_tab() {

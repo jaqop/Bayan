@@ -4,7 +4,7 @@
 //! `BAYAN_LOOK=out cargo test -- --ignored pictures_of_the_interface`.
 
 use crate::render::settings::{MenuView, Row, Spot};
-use crate::{gpu, lang, layout, menu, paint, render, theme, PaletteRow};
+use crate::{askpass, gpu, lang, layout, menu, paint, render, theme, PaletteRow};
 use alacritty_terminal::{
     event::VoidListener,
     term::{Config, Term},
@@ -34,6 +34,22 @@ test cart::totals_add_up ... \x1b[32mok\x1b[0m\r\n\
 test cart::empty_cart_is_free ... \x1b[32mok\x1b[0m\r\n\r\n\
 \x1b[32mPS\x1b[0m \x1b[36mC:\\Projects\\shop\x1b[0m> echo \"مرحبا بك في بيان\"\r\nمرحبا بك في بيان\r\n\r\n\
 \x1b[32mPS\x1b[0m \x1b[36mC:\\Projects\\shop\x1b[0m> ";
+
+/// The card that asks for a password, or about a new server.
+fn ask(r: &mut render::Renderer, out: &mut Vec<gpu::Vertex>, prompt: &str, typed: &str) {
+    let asks = askpass::for_a_picture(prompt, typed);
+    let card = asks.card().expect("the card is up");
+    let (line, preview) = card.text();
+    let card = render::PasteCard {
+        lines: 0,
+        chars: 0,
+        reason: &line,
+        preview: &preview,
+        heading: Some(&card.title()),
+        hint: None,
+    };
+    r.draw_paste_guard(out, W, H, &card);
+}
 
 fn save(r: &mut render::Renderer, verts: &[gpu::Vertex], bg: theme::Colors, to: &Path) {
     let pages: Vec<Vec<u8>> = r.atlas.uploads(true).map(|u| u.1.to_vec()).collect();
@@ -239,7 +255,7 @@ fn pictures_of_the_interface() {
             }
             let mut r = render::Renderer::with_a11y(1.0, &cfg, 0.0, snapshot);
             type Draw = fn(&mut render::Renderer, &mut Vec<gpu::Vertex>);
-            let scenes: [(&str, Draw); 23] = [
+            let scenes: [(&str, Draw); 25] = [
                 ("window", |_, _| {}),
                 ("split", |_, _| {}),
                 ("search", |r, out| {
@@ -342,6 +358,16 @@ fn pictures_of_the_interface() {
                         hint: None,
                     };
                     r.draw_paste_guard(out, W, H, &card);
+                }),
+                ("ask-password", |r, out| {
+                    ask(r, out, "me@example.com's password: ", "secret");
+                }),
+                ("ask-host", |r, out| {
+                    let key = "The authenticity of host 'example.com (192.0.2.7)' can't be established.\n\
+                        ED25519 key fingerprint is SHA256:0tCgz/MQNrVa3+/66w1B2JRAiyhGScgqiSA11nu4mlM.\n\
+                        This key is not known by any other names.\n\
+                        Are you sure you want to continue connecting (yes/no/[fingerprint])? ";
+                    ask(r, out, key, "");
                 }),
                 ("settings", |r, out| {
                     r.draw_settings(out, W, H, &render::cache_tests::settings_view());

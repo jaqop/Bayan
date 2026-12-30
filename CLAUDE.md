@@ -75,6 +75,7 @@ selection and BiDi paths must do.
 | `spell.rs` | English spell check of the line being typed (Claude's box, quoted prose in a command): which words are prose, a verdict per word from Windows' `ISpellChecker` on its own thread, and the correction, which looks at the screen before it deletes |
 | `ssh.rs` | OpenSSH tab: System32 `ssh.exe`, `~/.ssh/config` hosts, injection-safe argv |
 | `sftp.rs` | the SFTP browser: `sftp.exe` batches, each a new login that starts with `cd` to the folder on screen |
+| `askpass.rs` | the card that answers ssh for SFTP and forwards (password, new host key): `bayan.exe` is ssh's own askpass helper, a per-connection key guards the pipe, answers are wiped and only an open SFTP browser keeps one. A changed key never becomes a question |
 | `forwards.rs` | port forwards: contained `ssh -N` children, the reason of one that ends |
 | `telnet.rs` | telnet as a pane fed by a socket in this process. Never a child: a program without a console of its own gets none from ConPTY |
 | `ctl.rs` | the control pipe behind `--ctl`: one JSON line in, one out |

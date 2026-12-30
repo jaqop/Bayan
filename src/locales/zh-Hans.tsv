@@ -386,6 +386,10 @@ When the window closes	关闭窗口时
 Open Bayan	打开 Bayan
 Stop programs and quit	停止程序并退出
 Your programs are still running. Open Bayan to return to them.	你的程序仍在运行。打开 Bayan 即可返回。
+Compare this key with the one the server's owner gave you	请将此密钥与服务器所有者提供的密钥核对
+The server says: {text}	服务器提示：{text}
+New server: trust {host}?	新服务器：信任 {host}？
+Password for {host}	{host} 的密码
 Log output to a file	将输出记录到文件
 Logging to the file stopped	已停止记录到文件
 Logging to the file started	已开始记录到文件
