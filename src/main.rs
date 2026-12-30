@@ -3960,6 +3960,8 @@ struct App {
     /// necessarily moving (a PTY chunk, a relayout).
     reader_gen: u64,
     reader_pace: screen_reader::TreePace,
+    /// The tooltip a frame was already asked for, by its `since`.
+    tip_asked: Option<Instant>,
     /// Trailing tree build, when a stamp changed inside the 10 Hz window.
     reader_tree_at: Option<Instant>,
     /// Epoch for the announcer's millisecond clock.
@@ -4288,6 +4290,7 @@ impl App {
             reader_seen_client: false,
             reader_gen: 0,
             reader_pace: screen_reader::TreePace::default(),
+            tip_asked: None,
             reader_tree_at: None,
             reader_origin: Instant::now(),
             reader_deadline: None,
@@ -15564,12 +15567,14 @@ impl ApplicationHandler<UserEvent> for App {
             (a, b) => a.or(b),
         };
         // Phase 3: a resting hover paints its tip when the delay runs out.
-        let tip_visible = self
+        let tip_due = self
             .renderer
             .as_ref()
             .and_then(|r| r.tip.as_ref())
-            .is_some_and(|t| tooltip::visible(t, now));
-        if tip_visible {
+            .filter(|t| tooltip::wants_frame(t, self.tip_asked, now))
+            .map(|t| t.since);
+        if tip_due.is_some() {
+            self.tip_asked = tip_due;
             self.request_redraw();
         }
         let tooltip = self
