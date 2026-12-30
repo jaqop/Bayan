@@ -713,8 +713,8 @@ fn scenarios() -> Vec<Scenario> {
         },
         Scenario {
             // Of 194 lines, 6 hold the query: a row that copies them, the 6,
-            // and then nothing down to the foot of the card. The list has room
-            // for more, so one that was not filtered fails here.
+            // and the foot of the card. There is room for more, so a list
+            // that was not filtered has more rows here.
             name: "output-lines",
             env: vec![("BAYAN_TYPE", "1..194 | % { \"line $_ of the output\" }".into()), ("BAYAN_OUTPUT_LINES", "line 19".into())],
             settle: 12,
@@ -723,11 +723,11 @@ fn scenarios() -> Vec<Scenario> {
             plant: vec![],
             cwd: None,
             assert: Box::new(|b, dpi| {
-                let (x0, y0, x1, y1) = band(b, dpi, 0.27, 0.31, 0.45, 0.94);
+                let (x0, y0, x1, y1) = band(b, dpi, 0.196, 0.31, 0.222, 0.73);
                 let inked = |y: usize| b.has_ink(x0, x1, y);
                 let rows = (y0..y1).filter(|&y| inked(y) && !inked(y - 1)).count();
-                // the 6 lines and the foot of the card; the terminal's own
-                // text ends left of these columns
+                // The 6 lines and the foot of the card. Only the first word of
+                // each is read: an administrator's notice covers the rest.
                 if rows != 7 {
                     return Err(format!("{rows} rows of text under the first, not 7"));
                 }
