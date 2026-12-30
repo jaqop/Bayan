@@ -4475,8 +4475,12 @@ impl Session {
     }
 
     /// The grid lines of what the last finished command printed, first and
-    /// last, and what to add to one for its row in the whole history.
+    /// last, and what to add to one for its row in the whole history. `None`
+    /// while a full-screen program covers them.
     fn last_output_rows(&self, t: &Term<EventProxy>) -> Option<(i32, i32, i64)> {
+        if t.mode().contains(TermMode::ALT_SCREEN) {
+            return None;
+        }
         let m = self.meta.lock_or_recover();
         let prompt = m.unproven_prompt.map(|(abs, _)| abs);
         let (start, end) = last_output_range(&m.marks, prompt)?;
@@ -4498,34 +4502,25 @@ impl Session {
         let Some((first, last, base)) = self.last_output_rows(&t) else {
             return Vec::new();
         };
+        use alacritty_terminal::index::{Line, Point};
         let mut lines: Vec<(u64, String)> = Vec::new();
-        let mut wrapped = false;
-        let end = Column(t.columns() - 1);
-        for line in first.max(last.saturating_sub(max as i32 - 1))..=last {
-            let at = alacritty_terminal::index::Line(line);
-            let text = text_of_grid_line(&t, at);
-            match lines.last_mut().filter(|_| wrapped) {
-                Some((_, whole)) => whole.push_str(&text),
-                None => lines.push(((base + line as i64) as u64, text)),
+        // from the newest up: the first line listed is a whole one too
+        let (mut low, last_column) = (last, t.last_column());
+        while low >= first && lines.len() < max {
+            let mut top = low;
+            while top > first && t.grid()[Line(top - 1)].wrap_end().is_some() {
+                top -= 1;
             }
-            use alacritty_terminal::term::cell::Flags;
-            let row = &t.grid()[at];
-            wrapped = row[end].flags.contains(Flags::WRAPLINE);
-            if wrapped {
-                // blanks before the wrap are in the middle of the line
-                let blanks = (0..t.columns()).rev().take_while(|&c| {
-                    let cell = &row[Column(c)];
-                    cell.c == ' '
-                        && !cell
-                            .flags
-                            .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
-                });
-                let blanks = blanks.count();
-                if let Some((_, whole)) = lines.last_mut() {
-                    whole.extend(std::iter::repeat_n(' ', blanks));
-                }
-            }
+            // read as a selection is: tabs, marks on letters, blanks at a wrap
+            let (from, to) = (
+                Point::new(Line(top), Column(0)),
+                Point::new(Line(low), last_column),
+            );
+            let text = t.bounds_to_string(from, to).trim_end().to_string();
+            lines.push(((base + top as i64) as u64, text));
+            low = top - 1;
         }
+        lines.reverse();
         self.history_read(&mut t);
         lines
     }
@@ -5035,7 +5030,17 @@ impl Session {
                 .log
                 .as_ref()
                 .map(|log| log.before_resize(t.primary_grid(), evicted));
+            let rows = |t: &Term<EventProxy>| {
+                let grid = t.primary_grid();
+                grid.history_size() as i32 + grid.cursor.point.line.0
+            };
+            let before = rows(&t);
             t.resize(size);
+            // Lines wrapped anew, or came together: the marks count rows, and
+            // no longer say where an output was. A history that was full hides that.
+            if reflow && (evicted > 0 || rows(&t) != before) {
+                m.marks.iter_mut().for_each(|mark| mark.out = None);
+            }
             if let (Some(log), Some(place)) = (m.log.as_mut(), place) {
                 log.after_resize(t.primary_grid(), evicted, place);
             }
@@ -7879,6 +7884,36 @@ mod tests {
         ];
         assert_eq!(session.last_output(9), lines);
         assert_eq!(session.last_output(2), lines[2..], "the newest are kept");
+        let whole = session.last_output(3);
+        assert_eq!(whole, lines[1..], "and none is cut where it wrapped");
+        // a full-screen program covers the output
+        session.feed_local(b"\x1b[?1049h");
+        assert!(session.last_output(9).is_empty());
+        assert!(!session.select_last_output());
+        session.feed_local(b"\x1b[?1049l");
+        assert_eq!(session.last_output(9), lines);
+        // the rows moved, and the marks did not
+        session.resize(TermSize { cols: 20, rows: 4 });
+        assert!(session.last_output(9).is_empty());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_line_of_output_is_read_as_a_selection_copies_it() {
+        let size = TermSize { cols: 10, rows: 6 };
+        let (mut session, _written) = Session::headless(size, crate::test_proxy(), 995);
+        let text = "$ x\r\n\u{645}\u{64f}\u{62d}\r\na\tb\r\nabcdefgh \u{4f60}\u{597d}\r\n$ ";
+        session.feed_local(text.as_bytes());
+        let mark = |abs, out| CmdMark {
+            abs,
+            exit: None,
+            out,
+            cmd: "".into(),
+        };
+        session.test_meta().marks = [mark(0, Some(1)), mark(5, None)].into();
+        let lines: Vec<String> = session.last_output(9).into_iter().map(|l| l.1).collect();
+        let expected = ["\u{645}\u{64f}\u{62d}", "a\tb", "abcdefgh \u{4f60}\u{597d}"];
+        assert_eq!(lines, expected);
     }
 
     #[cfg(windows)]

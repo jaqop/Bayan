@@ -1644,7 +1644,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       starts a regular expression, the first row copies all that are left, and
       choosing a line scrolls to it. A line the pane wrapped is one line. The
       newest 5000 lines are listed. It reads the marks of shell integration, so
-      a shell without them, and a command still running, have no list. Nothing
+      a shell without them, and a command still running, have no list. Nor has
+      an output whose lines a new window width wrapped anew: the marks count
+      rows, and "Copy last output" used to take the wrong ones there. Nothing
       was added to the right-click menu, and there is no key for it.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one

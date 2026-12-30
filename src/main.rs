@@ -6707,8 +6707,8 @@ impl App {
             PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
             PaletteRow::OpenOutputLines => self.open_output_lines(),
             PaletteRow::OutputLine(abs) => {
-                if let Some(session) = self.session() {
-                    session.scroll_to_abs(abs);
+                if let Some(pane) = self.tabs.get(self.active).map(|t| t.focused) {
+                    self.back_to_command(pane, abs);
                 }
             }
             PaletteRow::CopyOutputLines(query) => {
@@ -10465,6 +10465,9 @@ impl App {
         // Pane rows moved. Cached link spans would underline the wrong cells,
         // and a pixel offset belongs to the old cell height.
         self.link_cache.clear();
+        // a list of rows, too
+        let rows = |p: &mut Palette| p.mode == PaletteMode::OutputLines;
+        self.palette.take_if(rows);
         scroll::apply_resize(&mut self.smooth);
         // A wrap changes what the reader sees even when the cursor does not.
         self.bump_reader();
