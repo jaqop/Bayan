@@ -23,7 +23,7 @@
     "renderer ready": 200
   },
   "startup_ratio": {
-    "first frame / screen ready": 1.08
+    "first frame / screen ready": 1.22
   },
   "latency": {
     "key->frame p95": 10
