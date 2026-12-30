@@ -162,6 +162,11 @@ pub struct Grid<T> {
     /// May be larger than the history.
     #[cfg_attr(feature = "serde", serde(skip))]
     thawed: usize,
+
+    /// How many rows above the screen the cursor's text went in the last resize, which held the
+    /// cursor at line 0 (Bayan).
+    #[cfg_attr(feature = "serde", serde(skip))]
+    cursor_above: usize,
 }
 
 impl<T: GridCell + Default + PartialEq> Grid<T> {
@@ -176,12 +181,19 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             columns,
             unpacked: 0,
             thawed: 0,
+            cursor_above: 0,
         }
     }
 
     /// Number of history lines that a call to [`Grid::pack_history`] would look at.
     pub fn unpacked_history(&self) -> usize {
         min(max(self.unpacked, self.thawed), self.history_size())
+    }
+
+    /// The row the cursor's text is in right after a resize. It is in the history where the text
+    /// under the cursor wrapped and pushed it off the screen.
+    pub fn resized_cursor_line(&self) -> Line {
+        self.cursor.point.line - self.cursor_above
     }
 
     /// The history was read: the next calls to [`Grid::pack_history`] go over all of it, to drop the

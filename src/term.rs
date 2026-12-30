@@ -392,6 +392,9 @@ pub struct SessionMeta {
     pub submitted: Vec<crate::suggest::Submitted>,
     /// One-shot cleanup once a newly launched interactive Claude is ready.
     pub clean_claude_after: Option<u64>,
+    /// Commands that ended at a mark. It names the last one for the screen
+    /// reader, because a resize moves the mark's row.
+    pub finishes: u64,
     /// First absolute row belonging to the current inline Claude screen.
     pub claude_from_abs: Option<u64>,
     /// working directory from OSC 9;9
@@ -1520,6 +1523,7 @@ fn handle_osc133<T: EventListener>(
         b'D' => {
             if let Some(m) = meta.marks.last_mut() {
                 m.exit = exit;
+                meta.finishes += 1;
             }
             // a long-running command finished: notify if nobody's watching
             if let Some(t0) = meta.cmd_started.take() {
@@ -3457,7 +3461,7 @@ fn fill_meta(
         .iter()
         .rev()
         .find(|mark| mark.exit.is_some())
-        .map(|mark| (mark.abs, mark.exit));
+        .map(|mark| (m.finishes, mark.exit));
     frame.running_cmd.clone_from(&m.running_cmd);
     frame.submitted.append(&mut m.submitted);
     frame.claude = m.claude_running();

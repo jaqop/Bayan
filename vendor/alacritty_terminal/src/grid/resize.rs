@@ -21,6 +21,7 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
         // Reflow rebuilds the lines it touches, and the edge between screen and history moves.
         self.unpacked = usize::MAX;
+        self.cursor_above = 0;
 
         // Lines go last and come first, so that the columns reflow on the higher of the two
         // screens. The console host does both in one step, and no row leaves its screen in between.
@@ -433,6 +434,7 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         let blank = rows.iter().take(min(added, below_cursor)).take_while(|r| r.is_clear()).count();
         rows.drain(..blank);
         self.cursor.point.line += blank.saturating_sub(above);
+        self.cursor_above = above.saturating_sub(blank);
         blank
     }
 }

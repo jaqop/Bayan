@@ -53,7 +53,7 @@ impl Places {
     /// scrollback is forgotten.
     pub fn after(self, meta: &mut SessionMeta, grid: &Grid<Cell>) {
         let top = top(grid, meta.evicted);
-        let cursor = top + grid.cursor.point.line.0 as i64;
+        let cursor = top + grid.resized_cursor_line().0 as i64;
         if let Some(before) = self.cursor {
             let by = cursor - before;
             if by != 0 {
@@ -89,6 +89,9 @@ fn each_point(meta: &mut SessionMeta, mut f: impl FnMut(Point) -> Option<Point>)
     if let Some(at) = meta.unproven_prompt {
         meta.unproven_prompt = f(at);
     }
+    if let Some(abs) = meta.clean_claude_after {
+        meta.clean_claude_after = f((abs, 0)).map(|(abs, _)| abs);
+    }
     if let Some(abs) = meta.claude_from_abs {
         // rows dropped from under it: Claude's are all that is left
         meta.claude_from_abs = Some(f((abs, 0)).map_or(meta.evicted, |(abs, _)| abs));
@@ -113,9 +116,9 @@ fn wrapped_cells(grid: &Grid<Cell>, line: i32) -> Option<usize> {
 
 /// First row of each whole line, from the cursor's line up, and the last row
 /// of it that is not below the cursor.
-fn lines_up(grid: &Grid<Cell>) -> impl Iterator<Item = (i32, i32)> + '_ {
+fn lines_up(grid: &Grid<Cell>, cursor: i32) -> impl Iterator<Item = (i32, i32)> + '_ {
     let first = -(grid.history_size() as i32);
-    let mut end = grid.cursor.point.line.0;
+    let mut end = cursor;
     std::iter::from_fn(move || {
         if end < first {
             return None;
@@ -131,19 +134,19 @@ fn lines_up(grid: &Grid<Cell>) -> impl Iterator<Item = (i32, i32)> + '_ {
 }
 
 fn find(grid: &Grid<Cell>, top: i64, points: &[Point]) -> Vec<Place> {
-    let cursor = grid.cursor.point.line.0 as i64;
+    let cursor = grid.cursor.point.line.0;
     let mut places = vec![Place::Gone; points.len()];
     let mut left = Vec::new();
     for (i, &(abs, col)) in points.iter().enumerate() {
         let row = abs as i64 - top;
-        if row > cursor {
-            places[i] = Place::Below(row - cursor);
+        if row > cursor as i64 {
+            places[i] = Place::Below(row - cursor as i64);
         } else if row >= -(grid.history_size() as i64) {
             left.push((row as i32, col, i));
         }
     }
     left.sort_unstable();
-    for (up, (start, _)) in lines_up(grid).enumerate() {
+    for (up, (start, _)) in lines_up(grid, cursor).enumerate() {
         if left.is_empty() {
             break;
         }
@@ -163,12 +166,12 @@ enum Found {
 }
 
 fn resolve(grid: &Grid<Cell>, top: i64, places: &[Place]) -> Vec<Found> {
-    let cursor = grid.cursor.point.line.0 as i64;
+    let cursor = grid.resized_cursor_line().0;
     let mut found = Vec::with_capacity(places.len());
     let mut left = Vec::new();
     for (i, &place) in places.iter().enumerate() {
         found.push(match place {
-            Place::Below(rows) => Found::At(((top + cursor + rows).max(0) as u64, 0)),
+            Place::Below(rows) => Found::At(((top + cursor as i64 + rows).max(0) as u64, 0)),
             Place::Gone => Found::Same,
             Place::Line { up, cells } => {
                 left.push((std::cmp::Reverse(up), cells, i));
@@ -181,7 +184,7 @@ fn resolve(grid: &Grid<Cell>, top: i64, places: &[Place]) -> Vec<Found> {
     // then no place in it can be told.
     let history = grid.history_size();
     let cut = (history > 0 && history == grid.history_limit()).then_some(-(history as i32));
-    for (at, (start, end)) in lines_up(grid).enumerate() {
+    for (at, (start, end)) in lines_up(grid, cursor).enumerate() {
         if left.is_empty() || Some(start) == cut {
             break;
         }
@@ -194,7 +197,8 @@ fn resolve(grid: &Grid<Cell>, top: i64, places: &[Place]) -> Vec<Found> {
                 }
                 row += 1;
             }
-            let col = cells.min(grid.columns() - 1);
+            // past the last cell where the line ends there: input that has not begun
+            let col = cells.min(grid.columns());
             found[i] = Found::At(((top + row as i64).max(0) as u64, col));
         }
     }
@@ -335,5 +339,44 @@ mod tests {
         resize(&mut t, &mut meta, 20, 4);
         let at = meta.unproven_prompt.unwrap();
         assert_eq!((letter(&t, &meta, at), meta.marks[0].abs), ('#', at.0));
+    }
+
+    /// Text under the cursor wraps and pushes the cursor's own line off the
+    /// screen, where the terminal holds the cursor at the top.
+    #[test]
+    fn a_cursor_held_at_the_top_does_not_shift_the_places() {
+        let mut t = term(20, 6, 100);
+        let mut p: Processor = Processor::new();
+        let mut meta = SessionMeta::default();
+        let mut text = String::from("P\r\n#");
+        for _ in 0..4 {
+            text.push_str(&format!("\r\n{}", "x".repeat(20)));
+        }
+        text.push_str("\x1b[2;2H");
+        p.advance(&mut t, text.as_bytes());
+        meta.marks.push(mark(0));
+        meta.unproven_prompt = Some((1, 0));
+        resize(&mut t, &mut meta, 7, 6);
+        assert_eq!(t.primary_grid().cursor.point.line.0, 0);
+        let at = meta.unproven_prompt.unwrap();
+        assert_eq!(letter(&t, &meta, at), '#');
+        assert_eq!(letter(&t, &meta, (meta.marks[0].abs, 0)), 'P');
+    }
+
+    /// A prompt as wide as the new pane: what is typed begins after its last
+    /// letter, not on it.
+    #[test]
+    fn input_after_a_prompt_that_fills_the_row_begins_after_it() {
+        let mut t = term(20, 6, 100);
+        let mut p: Processor = Processor::new();
+        let mut meta = SessionMeta::default();
+        p.advance(&mut t, b"C:\\repo>");
+        meta.unproven_prompt = Some((0, 8));
+        meta.clean_claude_after = Some(1);
+        resize(&mut t, &mut meta, 8, 6);
+        assert_eq!(meta.unproven_prompt, Some((0, 8)));
+        assert_eq!(meta.clean_claude_after, Some(1));
+        resize(&mut t, &mut meta, 20, 6);
+        assert_eq!(meta.unproven_prompt, Some((0, 8)));
     }
 }
