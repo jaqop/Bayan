@@ -413,8 +413,32 @@ pub(crate) fn visual_selection_text<T: EventListener>(
 /// Full retained history plus the screen, without changing the selection
 /// or viewport. Restore each visual Claude row before joining soft wraps.
 pub(crate) fn history_text<T: EventListener>(term: &Term<T>, claude: bool) -> String {
+    let first = -(term.grid().history_size() as i32);
+    let rows = grid_rows(term, first, term.screen_lines() as i32);
+    clipboard_text("", &rows, true, claude)
+}
+
+/// Grid lines `first..end` as text, one entry per row, those from
+/// `claude_from` on in logical order. Soft wraps are left to the caller.
+pub(crate) fn rows<T: EventListener>(
+    term: &Term<T>,
+    first: i32,
+    end: i32,
+    claude_from: Option<i32>,
+) -> Vec<CopyRow> {
+    let mut rows = grid_rows(term, first, end);
+    if let Some(from) = claude_from {
+        let at = (from - first).clamp(0, rows.len() as i32) as usize;
+        let restored = logical_rows(&rows[at..], true);
+        rows.truncate(at);
+        rows.extend(restored);
+    }
+    rows
+}
+
+fn grid_rows<T: EventListener>(term: &Term<T>, first: i32, end: i32) -> Vec<CopyRow> {
     let last = Column(term.columns().saturating_sub(1));
-    let rows: Vec<_> = (-(term.grid().history_size() as i32)..term.screen_lines() as i32)
+    (first..end)
         .map(|i| {
             let line = Line(i);
             let text = cells_to_string(term, line, Column(0), last);
@@ -425,11 +449,10 @@ pub(crate) fn history_text<T: EventListener>(term: &Term<T>, claude: bool) -> St
                 col: 0,
             }
         })
-        .collect();
-    clipboard_text("", &rows, true, claude)
+        .collect()
 }
 
-fn row_wraps<T>(term: &Term<T>, line: Line) -> bool {
+pub(crate) fn row_wraps<T>(term: &Term<T>, line: Line) -> bool {
     let row = &term.grid()[line];
     let len = row.line_length().0;
     len > 0 && row[Column(len - 1)].flags.contains(Flags::WRAPLINE)

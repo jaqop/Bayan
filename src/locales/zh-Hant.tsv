@@ -374,3 +374,5 @@ When the window closes	關閉視窗時
 Open Bayan	開啟 Bayan
 Stop programs and quit	停止程式並結束
 Your programs are still running. Open Bayan to return to them.	你的程式仍在執行。開啟 Bayan 即可返回。
+Log output to a file	將輸出記錄到檔案
+Logging to the file stopped	已停止記錄到檔案

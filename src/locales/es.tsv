@@ -374,3 +374,5 @@ When the window closes	Al cerrar la ventana
 Open Bayan	Abrir Bayan
 Stop programs and quit	Detener los programas y salir
 Your programs are still running. Open Bayan to return to them.	Tus programas siguen en marcha. Abre Bayan para volver a ellos.
+Log output to a file	Guardar la salida en un archivo
+Logging to the file stopped	Se detuvo el registro en el archivo

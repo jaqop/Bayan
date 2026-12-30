@@ -374,3 +374,5 @@ When the window closes	Alla chiusura della finestra
 Open Bayan	Apri Bayan
 Stop programs and quit	Interrompi i programmi ed esci
 Your programs are still running. Open Bayan to return to them.	I tuoi programmi sono ancora in esecuzione. Apri Bayan per tornarci.
+Log output to a file	Registra l'output in un file
+Logging to the file stopped	La registrazione nel file si è interrotta

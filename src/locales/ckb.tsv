@@ -374,3 +374,5 @@ When the window closes	کاتێک پەنجەرە دادەخرێت
 Open Bayan	Bayan بکەرەوە
 Stop programs and quit	بەرنامەکان ڕابگرە و دەربچۆ
 Your programs are still running. Open Bayan to return to them.	بەرنامەکانت هێشتا کار دەکەن. بۆ گەڕانەوە بۆیان Bayan بکەرەوە.
+Log output to a file	تۆمارکردنی دەرکەوتە لە پەڕگەیەک
+Logging to the file stopped	تۆمارکردن لە پەڕگەکە وەستا

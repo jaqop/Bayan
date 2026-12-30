@@ -420,6 +420,8 @@ pub struct SessionMeta {
     /// Wall-clock arrival time of absolute grid lines, for timestamped
     /// history export. Entries older than the scrollback are pruned.
     pub line_times: crate::line_times::LineTimes,
+    /// The file this pane's output is being written to, when the user asked.
+    pub log: Option<crate::pane_log::PaneLog>,
     /// User opted in (`keyboard.kitty_protocol`). Off: the parser is built
     /// with `kitty_keyboard: false`, so its stack is never touched, and a
     /// query is answered `CSI ?0u` by us. ConPTY may swallow the ESC of a
@@ -2326,6 +2328,9 @@ fn apply_image_pieces<T: EventListener>(
         }
     }
     record_line_times(t, meta);
+    if let Some(log) = meta.log.as_mut() {
+        log.collect(t, meta.evicted, meta.claude_from_abs);
+    }
     ev
 }
 
@@ -3271,6 +3276,8 @@ pub struct Session {
     /// in the pipe and applies backpressure instead of being dropped or
     /// accumulated in an unbounded Bayan-side queue.
     output_paused: Arc<AtomicBool>,
+    /// `SessionMeta::log` is set. The tab label asks on every frame.
+    logging: Arc<AtomicBool>,
     /// One queued `Wakeup` is enough however many reads it covers: the window
     /// looks at the grid, not at the event. Windows delivers a paint only
     /// once the event queue is empty, so an event per read starved it.
@@ -3617,6 +3624,8 @@ impl Session {
         let parser = Arc::new(Mutex::new(Processor::new()));
         let output_paused = Arc::new(AtomicBool::new(false));
         let reader_paused = Arc::clone(&output_paused);
+        let logging = Arc::new(AtomicBool::new(false));
+        let reader_logging = Arc::clone(&logging);
         let capture_term = Arc::clone(&term);
         let capture_meta = Arc::clone(&meta);
         let error_proxy = proxy.clone();
@@ -3688,7 +3697,16 @@ impl Session {
                     std::thread::park_timeout(std::time::Duration::from_millis(25));
                 }
                 let read_at = std::time::Instant::now();
-                match reader.read(&mut buf) {
+                // One byte can be one line. While the pane is logged, a read
+                // may not bring more lines than the scrollback keeps for the
+                // log to take them from.
+                let logged = reader_logging.load(Ordering::Acquire);
+                let room = if logged {
+                    (scrollback / 2).clamp(256, PTY_READ)
+                } else {
+                    PTY_READ
+                };
+                match reader.read(&mut buf[..room]) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
                         let got_at = std::time::Instant::now();
@@ -3735,7 +3753,14 @@ impl Session {
                                 replies,
                             );
                             let sync = p.sync_timeout().sync_timeout();
+                            let log = m.log.as_ref().map(|log| log.sink.clone());
                             drop((p, m, t));
+                            if let Some(Err(error)) = log.map(|log| log.flush()) {
+                                meta2.lock_or_recover().log = None;
+                                reader_logging.store(false, Ordering::Release);
+                                let _ =
+                                    proxy.send_event(UserEvent::LogFailed(id, error.to_string()));
+                            }
                             crate::prof::reader_read(
                                 n,
                                 got_at - read_at,
@@ -3788,8 +3813,11 @@ impl Session {
                         {
                             break; // the event loop is gone; still reset below
                         }
-                        if let Some(pause) = reads.pause(std::time::Instant::now(), n) {
-                            std::thread::sleep(pause);
+                        // a read that filled its room is not a small one
+                        if n < room {
+                            if let Some(pause) = reads.pause(std::time::Instant::now(), n) {
+                                std::thread::sleep(pause);
+                            }
                         }
                     }
                 }
@@ -3826,6 +3854,7 @@ impl Session {
             integration_dir: integration.disarm(),
             parser,
             output_paused,
+            logging,
             wake,
             gate: Default::default(),
             backlog,
@@ -3878,6 +3907,7 @@ impl Session {
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
             output_paused: Arc::new(AtomicBool::new(false)),
+            logging: Arc::new(AtomicBool::new(false)),
             wake: Default::default(),
             gate: Default::default(),
         };
@@ -4036,6 +4066,37 @@ impl Session {
         let paused = !self.output_paused();
         self.set_output_paused(paused);
         paused
+    }
+
+    pub fn logging(&self) -> bool {
+        self.logging.load(Ordering::Acquire)
+    }
+
+    /// Start writing this pane's output to a new file in `dir`.
+    pub fn start_log(&self, dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
+        let t = self.term.lock();
+        let mut m = self.meta.lock_or_recover();
+        let log = crate::pane_log::PaneLog::start(dir, &t, m.evicted)?;
+        let path = log.path.clone();
+        m.log = Some(log);
+        self.logging.store(true, Ordering::Release);
+        Ok(path)
+    }
+
+    /// Write what is still on the screen and close the file.
+    pub fn stop_log(&self) -> std::io::Result<Option<std::path::PathBuf>> {
+        let log = {
+            let t = self.term.lock();
+            let mut m = self.meta.lock_or_recover();
+            let Some(mut log) = m.log.take() else {
+                return Ok(None);
+            };
+            self.logging.store(false, Ordering::Release);
+            log.finish(&t, m.evicted, m.claude_from_abs);
+            log
+        };
+        log.sink.flush()?;
+        Ok(Some(log.path))
     }
 
     /// The last OSC-reported working directory.
@@ -4676,6 +4737,8 @@ impl Session {
     /// A mux pane's hook runs once; detach disarms it first so this does
     /// not kill the server-side process.
     pub fn kill(&mut self) {
+        // the pane is closing: there is nowhere left to report a failure
+        let _ = self.stop_log();
         // A paused reader must be released or it would never observe the
         // child's exit and finish the session thread.
         self.output_paused.store(false, Ordering::Release);
@@ -4756,7 +4819,20 @@ impl Session {
         // SCP stamps and image anchors no longer name the text they were
         // written on. The text-area map is taken after both: a query on the
         // reader already holds the term lock and then that map.
-        self.term.lock().resize(size);
+        {
+            let mut t = self.term.lock();
+            let mut m = self.meta.lock_or_recover();
+            let evicted = m.evicted;
+            let whole = m
+                .log
+                .as_ref()
+                .filter(|_| reflow)
+                .map(|log| log.before_reflow(&t, evicted));
+            t.resize(size);
+            if let (Some(log), Some(whole)) = (m.log.as_mut(), whole) {
+                log.after_reflow(&t, evicted, whole);
+            }
+        }
         self.backlog.resized();
         if reflow {
             after_resize(&mut self.meta.lock_or_recover());

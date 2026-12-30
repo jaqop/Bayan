@@ -374,3 +374,5 @@ When the window closes	Kur mbyllet dritarja
 Open Bayan	Hap Bayan
 Stop programs and quit	Ndalo programet dhe dil
 Your programs are still running. Open Bayan to return to them.	Programet tuaja punojnë ende. Hapni Bayan për t'u kthyer tek ato.
+Log output to a file	Regjistro daljen në një skedar
+Logging to the file stopped	Regjistrimi në skedar u ndal

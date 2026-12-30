@@ -374,3 +374,5 @@ When the window closes	При затварању прозора
 Open Bayan	Отвори Bayan
 Stop programs and quit	Заустави програме и изађи
 Your programs are still running. Open Bayan to return to them.	Ваши програми још раде. Отворите Bayan да им се вратите.
+Log output to a file	Записуј излаз у датотеку
+Logging to the file stopped	Записивање у датотеку је заустављено

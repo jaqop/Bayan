@@ -374,3 +374,5 @@ When the window closes	Терезе жабылғанда
 Open Bayan	Bayan ашу
 Stop programs and quit	Бағдарламаларды тоқтатып шығу
 Your programs are still running. Open Bayan to return to them.	Бағдарламаларыңыз әлі жұмыс істеп тұр. Оларға оралу үшін Bayan ашыңыз.
+Log output to a file	Шығысты файлға жазу
+Logging to the file stopped	Файлға жазу тоқтады

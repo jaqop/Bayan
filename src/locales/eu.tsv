@@ -374,3 +374,5 @@ When the window closes	Leihoa ixtean
 Open Bayan	Ireki Bayan
 Stop programs and quit	Gelditu programak eta irten
 Your programs are still running. Open Bayan to return to them.	Zure programak martxan daude oraindik. Ireki Bayan haietara itzultzeko.
+Log output to a file	Idatzi irteera fitxategi batean
+Logging to the file stopped	Fitxategian idazteari utzi zaio

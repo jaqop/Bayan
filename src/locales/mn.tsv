@@ -374,3 +374,5 @@ When the window closes	Цонх хаагдах үед
 Open Bayan	Bayan нээх
 Stop programs and quit	Програмуудыг зогсоож гарах
 Your programs are still running. Open Bayan to return to them.	Таны програмууд ажилласаар байна. Тэдэн рүү буцахын тулд Bayan-г нээнэ үү.
+Log output to a file	Гаралтыг файлд бичих
+Logging to the file stopped	Файлд бичих нь зогслоо

@@ -374,3 +374,5 @@ When the window closes	Pəncərə bağlananda
 Open Bayan	Bayan-ı aç
 Stop programs and quit	Proqramları dayandır və çıx
 Your programs are still running. Open Bayan to return to them.	Proqramlarınız hələ işləyir. Onlara qayıtmaq üçün Bayan-ı açın.
+Log output to a file	Çıxışı fayla yaz
+Logging to the file stopped	Fayla yazma dayandı

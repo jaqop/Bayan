@@ -374,3 +374,5 @@ When the window closes	উইণ্ড' বন্ধ হ'লে
 Open Bayan	Bayan খোলক
 Stop programs and quit	প্ৰ'গ্ৰাম বন্ধ কৰি প্ৰস্থান কৰক
 Your programs are still running. Open Bayan to return to them.	আপোনাৰ প্ৰ'গ্ৰামবোৰ এতিয়াও চলি আছে। সেইবোৰলৈ উভতিবলৈ Bayan খোলক।
+Log output to a file	আউটপুট এটা ফাইলত লিপিবদ্ধ কৰক
+Logging to the file stopped	ফাইলত লিপিবদ্ধ কৰা বন্ধ হ'ল

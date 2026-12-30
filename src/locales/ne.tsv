@@ -374,3 +374,5 @@ When the window closes	विन्डो बन्द हुँदा
 Open Bayan	Bayan खोल्नुहोस्
 Stop programs and quit	प्रोग्राम रोकेर बाहिरिनुहोस्
 Your programs are still running. Open Bayan to return to them.	तपाईंका प्रोग्राम अझै चलिरहेका छन्। तिनमा फर्कन Bayan खोल्नुहोस्।
+Log output to a file	आउटपुट फाइलमा लेख्नुहोस्
+Logging to the file stopped	फाइलमा लेख्न रोकियो

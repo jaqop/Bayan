@@ -374,3 +374,5 @@ When the window closes	هنگام بستن پنجره
 Open Bayan	باز کردن Bayan
 Stop programs and quit	توقف برنامه‌ها و خروج
 Your programs are still running. Open Bayan to return to them.	برنامه‌های شما هنوز اجرا می‌شوند. برای بازگشت به آن‌ها Bayan را باز کنید.
+Log output to a file	ثبت خروجی در فایل
+Logging to the file stopped	ثبت در فایل متوقف شد

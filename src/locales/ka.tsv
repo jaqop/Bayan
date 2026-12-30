@@ -374,3 +374,5 @@ When the window closes	ფანჯრის დახურვისას
 Open Bayan	Bayan-ის გახსნა
 Stop programs and quit	პროგრამების შეჩერება და გასვლა
 Your programs are still running. Open Bayan to return to them.	თქვენი პროგრამები ჯერ კიდევ მუშაობს. მათთან დასაბრუნებლად გახსენით Bayan.
+Log output to a file	გამოტანის ჩაწერა ფაილში
+Logging to the file stopped	ფაილში ჩაწერა შეწყდა

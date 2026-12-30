@@ -79,6 +79,7 @@ mod pace;
 mod pack;
 mod paint;
 mod pane_frame;
+mod pane_log;
 mod passlock;
 mod paste;
 mod persist;
@@ -975,6 +976,8 @@ pub enum UserEvent {
     PtyWrite(u64, String),
     /// Input was rejected or the background pipe writer failed.
     PtyWriteFailed(u64, String),
+    /// Pane `id`'s log file could not be written; its logging has stopped.
+    LogFailed(u64, String),
     /// The font system finished loading on its background thread.
     RendererReady(Box<render::Renderer>),
     /// `App::warm_gpu` has its answer: the GPU can take over the window.
@@ -1301,6 +1304,7 @@ impl Tab {
                 0
             },
         );
+        let label = tab_log_label(label, self.panes.iter().any(|pane| pane.session.logging()));
         tab_pause_label(
             label,
             self.panes.iter().any(|pane| pane.session.output_paused()),
@@ -1369,6 +1373,16 @@ fn zoom_rects(content: render::Rect, panes: usize, focused: usize) -> Vec<render
 /// panes have none.
 fn rect_visible(rect: &render::Rect) -> bool {
     rect.2 > 0 && rect.3 > 0
+}
+
+/// `● ` while a pane's output is being written to a file: output can hold
+/// secrets, so this may not go unseen.
+fn tab_log_label(label: String, logging: bool) -> String {
+    if logging {
+        format!("● {label}")
+    } else {
+        label
+    }
 }
 
 fn tab_pause_label(label: String, paused: bool) -> String {
@@ -6314,6 +6328,7 @@ impl App {
             }
             ExportHistory => self.export_scrollback(false),
             ExportHistoryTimed => self.export_scrollback(true),
+            LogOutput => self.toggle_log(),
             Copy => {
                 self.copy_selection(false);
             }
@@ -11900,6 +11915,35 @@ impl App {
         self.request_redraw();
     }
 
+    /// Start or stop writing the focused pane's output to a file.
+    fn toggle_log(&mut self) {
+        let Some(session) = self.session() else {
+            return;
+        };
+        let result = if session.logging() {
+            session.stop_log().map(|path| {
+                path.map(|path| format!("{}: {}", tr("حُفظ السجل", "History saved"), path.display()))
+            })
+        } else {
+            session
+                .start_log(&config::bayan_dir().join("logs"))
+                .map(|path| Some(format!("● {}", path.display())))
+        };
+        match result {
+            Ok(text) => {
+                self.config_notice = text.map(|text| ConfigNotice {
+                    text,
+                    until: Some(Instant::now() + std::time::Duration::from_secs(15)),
+                })
+            }
+            Err(error) => self.report_error(
+                tr("توقف التسجيل في الملف", "Logging to the file stopped"),
+                &error.to_string(),
+            ),
+        }
+        self.request_redraw();
+    }
+
     fn export_scrollback(&mut self, with_times: bool) {
         use std::io::Write;
         let claude = self.claude_active();
@@ -14254,6 +14298,12 @@ impl ApplicationHandler<UserEvent> for App {
                     self.tabs[ti].panes[pi].session.write_error_shown();
                     self.report_error(tr("تعذر إرسال الإدخال", "Could not send input"), &error);
                 }
+            }
+            UserEvent::LogFailed(_, error) => {
+                self.report_error(
+                    tr("توقف التسجيل في الملف", "Logging to the file stopped"),
+                    &error,
+                );
             }
             UserEvent::ClipboardLoad(id, kind) => self.request_clipboard_read(id, kind),
             UserEvent::ClipboardSet(id, text) => {
@@ -18144,6 +18194,8 @@ mod m38_tests {
         // the password lock leads: it changes where a secret may go
         assert_eq!(tab_label("Bayan", false, true, 0), "🔒 Bayan");
         assert_eq!(tab_label("Bayan", true, true, 0), "🔒 » Bayan");
+        assert_eq!(tab_log_label("Bayan".into(), false), "Bayan");
+        assert_eq!(tab_log_label("Bayan".into(), true), "● Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), false), "Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), true), "⏸ Bayan");
     }

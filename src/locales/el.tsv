@@ -374,3 +374,5 @@ When the window closes	Όταν κλείνει το παράθυρο
 Open Bayan	Άνοιγμα του Bayan
 Stop programs and quit	Διακοπή προγραμμάτων και έξοδος
 Your programs are still running. Open Bayan to return to them.	Τα προγράμματά σας εκτελούνται ακόμη. Ανοίξτε το Bayan για να επιστρέψετε σε αυτά.
+Log output to a file	Καταγραφή εξόδου σε αρχείο
+Logging to the file stopped	Η καταγραφή στο αρχείο σταμάτησε
