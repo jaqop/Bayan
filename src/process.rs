@@ -294,9 +294,10 @@ pub(crate) fn cmd_is_busy(cmd: u32) -> bool {
     processes().is_none_or(|all| busy(cmd, &all, has_window))
 }
 
+/// There is no cmd to ask about.
 #[cfg(not(windows))]
 pub(crate) fn cmd_is_busy(_cmd: u32) -> bool {
-    true
+    false
 }
 
 struct Process {

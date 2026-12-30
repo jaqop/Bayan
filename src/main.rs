@@ -20957,6 +20957,23 @@ mod scroll_app_tests {
         assert_eq!(app.step_tab(sent + ECHO), None);
         assert_eq!(written.wait(), b"tch ");
 
+        // a key right after a Tab that waits: cmd gets both, in order
+        prompt(&mut app, "cd Doc", here);
+        app.tabs[0].panes[0].session.wrote_at = Instant::now();
+        assert!(app.complete_command());
+        app.send_held_tab();
+        assert_eq!(written.wait(), b"\t");
+        assert!(app.tab_wait.is_none());
+        app.send_held_tab(); // and only once
+
+        let names: Vec<String> = (0..MAX_NAMES + 5).map(|n| format!("v{n}")).collect();
+        let list = complete::step("v", names.iter().map(String::as_str));
+        assert!(app.complete_with("git checkout v", list));
+        let rows = app.palette_rows("");
+        assert_eq!(rows.len(), MAX_NAMES + 1);
+        assert_eq!(rows[MAX_NAMES].1, "… +5");
+        app.palette = None;
+
         prompt(&mut app, "cd pro", here);
         assert!(!app.complete_command());
         prompt(&mut app, "git swi", None);

@@ -217,7 +217,9 @@ cmd's prompt and the names Tab offers come from `git_refs.rs`, which opens
 a new tab. Do not call `git` there, and do not read `.git/config`: it can name
 programs to start. `SessionMeta::prompt_cwd` comes only from the `cwd=` on the
 B mark of `cmd_setup` and ends at Enter, so the prompt of a PowerShell or an ssh
-started in cmd gets neither the branch nor the Tab. Tab works from the line on
+started in cmd gets neither the branch nor the Tab. That mark can be printed by
+anything, so Tab also asks `process::cmd_is_busy`: completing writes to
+whatever reads the pane. Tab works from the line on
 screen, so it waits until the keys before it are echoed (`echo_due`).
 
 **Claude mode is narrow on purpose.** Claude Code (Ink) applies BiDi itself on

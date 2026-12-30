@@ -3321,8 +3321,9 @@ impl Child for IdleChild {
     fn wait(&mut self) -> std::io::Result<portable_pty::ExitStatus> {
         Ok(portable_pty::ExitStatus::with_exit_code(0))
     }
+    /// Of no process, so nothing runs in it.
     fn process_id(&self) -> Option<u32> {
-        None
+        Some(u32::MAX)
     }
     #[cfg(windows)]
     fn as_raw_handle(&self) -> Option<std::os::windows::io::RawHandle> {
