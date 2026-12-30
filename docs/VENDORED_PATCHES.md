@@ -167,6 +167,8 @@ refreshing it; do not overwrite the tree with a clean upstream archive.
   program in the console. Without the export a thread waits for the program
   and closes the console. Upstream leaves that to the caller, and Bayan's
   reader was never told that a shell had ended.
+- `psuedocon.rs`: a program that cannot start fails with Windows' own words
+  alone. The command and folder in debug form go to the log only.
 - The Windows dependency section adds `sha2` and `serde_json`, already
   present in Bayan's locked dependency graph. No crate version was upgraded.
 

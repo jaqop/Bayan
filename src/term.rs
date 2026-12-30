@@ -444,6 +444,10 @@ pub struct SessionMeta {
     pub evicted: u64,
     /// when the running command was submitted — feeds the finish notification
     pub cmd_started: Option<std::time::Instant>,
+    /// The same for a command typed at cmd, whose prompt anything can print.
+    /// Taken by the next prompt, so a printed one says "ended" at most once
+    /// for each Enter, and never with a word of the program's.
+    pub unproven_started: Option<std::time::Instant>,
     /// Wall-clock arrival time of absolute grid lines, for timestamped
     /// history export. Entries older than the scrollback are pruned.
     pub line_times: crate::line_times::LineTimes,
@@ -1544,6 +1548,10 @@ fn handle_osc133<T: EventListener>(
             let (abs, col) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
             if !trusted {
                 meta.at_prompt = false;
+                let started = meta.unproven_started.take();
+                if started.is_some_and(|t0| t0.elapsed() >= NOTIFY_AFTER) {
+                    ev.finished = Some(CmdOutcome::Unknown);
+                }
                 // not while a command our own prompt started is running
                 if meta.running_cmd.is_empty() && !meta.cmd_pending {
                     meta.unproven_prompt = Some((abs, col));
@@ -2378,21 +2386,24 @@ fn apply_image_pieces<T: EventListener>(
                     }
                 }
             }
+            crate::images::Inbound::Down(rows) => {
+                // ESC D goes down without going back to the first column, and
+                // scrolls at the bottom, as the host does under a picture.
+                let down = b"\x1bD".repeat(rows as usize);
+                let part = process_filtered(parser, t, meta, carry, &down, false);
+                merge_chunk(&mut ev, part);
+            }
             other => {
                 let at = place_at(t, meta);
                 let effect = meta.images.ingest(other, &at);
                 for reply in effect.replies {
                     answer(t, &mut ev.pty_replies, reply);
                 }
-                // The cursor is not moved past the image, whatever the
-                // protocol asks. Inbox conhost owns the cursor and does not
-                // know the image: it keeps counting rows without it and
-                // repaints with absolute positions, so rows reserved here
-                // put its later output on the wrong lines (text after the
-                // image was lost). A bundled OpenConsole does pass the DCS
-                // through, and reserving rows would then be right, but only
-                // after a live check that the host is not still repainting.
-                // Until then the image stays on the rows it arrived on.
+                // The console host owns the cursor: rows it did not count put
+                // its later output on the wrong lines. It passes iTerm2 and
+                // Kitty pictures on without reading them, so those stay on
+                // the rows they arrived on. Sixel it reads itself, and
+                // `Inbound::Down` follows it.
             }
         }
     }
@@ -2807,6 +2818,7 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
             if !meta.unproven_cmd.is_empty() {
                 let out = crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1;
                 mark.submitted(&meta.unproven_cmd, out);
+                meta.unproven_started = Some(std::time::Instant::now());
             }
             meta.push_mark(mark);
             if meta.claude_unproven() {
@@ -7987,6 +7999,22 @@ mod tests {
         assert_eq!(text(&session.last_output(9)), text(&lines));
         session.resize(TermSize { cols: 10, rows: 4 });
         assert_eq!(session.last_output(9), lines, "and back");
+    }
+
+    /// cmd reports no end of a command, but its next prompt is one.
+    #[test]
+    fn a_long_command_at_cmd_is_told_once() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let prompt = b"\x1b]133;A\x07C:\\>\x1b]133;B;cwd=C:\\\x07";
+        let long = std::time::Instant::now().checked_sub(NOTIFY_AFTER);
+        meta.unproven_started = Some(std::time::Instant::now());
+        let ev = process_chunk(&mut p, &mut t, &mut meta, &mut carry, prompt);
+        assert_eq!(ev.finished, None, "a short one is not");
+        meta.unproven_started = Some(long.expect("the machine is up that long"));
+        let ev = process_chunk(&mut p, &mut t, &mut meta, &mut carry, prompt);
+        assert_eq!(ev.finished, Some(CmdOutcome::Unknown));
+        let ev = process_chunk(&mut p, &mut t, &mut meta, &mut carry, prompt);
+        assert_eq!(ev.finished, None, "nor again without an Enter");
     }
 
     /// A narrow pane wraps cmd's prompt, whose mark is at its end: none of

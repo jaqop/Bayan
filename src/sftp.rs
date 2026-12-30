@@ -156,6 +156,15 @@ pub fn build_sftp_args(
     Ok(args)
 }
 
+/// A name as the list shows it, kept apart from the size after it: an Arabic
+/// name would otherwise pull the size into itself. Characters that steer
+/// direction are the server's to choose, so they are shown as a mark instead.
+pub fn shown_name(name: &str) -> String {
+    let steers = |c: char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let name = name.replace(steers, "\u{fffd}");
+    format!("\u{2068}{name}\u{2069}")
+}
+
 /// Quote one name for an sftp batch command: double quotes, and a double
 /// quote inside them as `"'"'"`. Not as `\"`: Windows' sftp.exe takes that
 /// backslash for a path separator. A name carrying control characters cannot
@@ -396,6 +405,13 @@ pub fn parse_listing(text: &str) -> Listing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_cannot_leave_its_place_in_the_list() {
+        assert_eq!(shown_name("عمل.txt"), "\u{2068}عمل.txt\u{2069}");
+        let out = shown_name("a\u{2069}\u{202e}b");
+        assert_eq!(out, "\u{2068}a\u{fffd}\u{fffd}b\u{2069}");
+    }
 
     #[test]
     fn the_reason_is_the_verdict_and_not_what_was_said_before_it() {
