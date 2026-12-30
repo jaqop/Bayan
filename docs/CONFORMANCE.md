@@ -40,9 +40,8 @@ Lines on its input drive it: `k <hex>` presses keys, `r <cols> <rows>` resizes,
   host keeps a screen of its own beside it: on 2026-12-30 the two were compared
   on GitHub's Windows machine over 507 short outputs, and the rules in
   `src/vt_rules.rs` about edits at the edge and wide characters come from that.
-  With
-  the one inside Windows (an administrator window, or when the bundled one is
-  refused) that host interprets them first and sends Bayan the result.
+  With the one inside Windows (an administrator window, or when the bundled one
+  is refused) that host interprets them first and sends Bayan the result.
 
 ## What fails, by kind
 
