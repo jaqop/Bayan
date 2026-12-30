@@ -1702,6 +1702,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       - A double-click took a whole Chinese sentence. Words end at `，。「」،؟«»`.
       - Alt with a letter typed the local letter on a Russian, Hebrew or Greek
         keyboard. It sends the Latin letter of that key.
+      - Ctrl with a letter typed that letter in PowerShell on an Arabic, Russian
+        or Hebrew keyboard: Ctrl+C, Ctrl+R, Ctrl+A, Ctrl+Z, Ctrl+W, all of them.
+        PSReadLine looks a chord up by the layout's letter. Bayan's PowerShell
+        script binds the same functions under the letters of the installed
+        layouts.
       - `C:\مجلدي الجديد\ملف.txt` had its folders shuffled, because a path was
         taken to end at a space. It now runs to the closing quote, the `>` of
         the prompt or the next `\`, and two folders in one right-to-left script

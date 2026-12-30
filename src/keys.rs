@@ -254,6 +254,62 @@ fn has_no_latin(unmod: &Key) -> bool {
         if s.chars().next().is_some_and(|c| c.is_alphabetic() && c > '\u{24F}'))
 }
 
+/// For each installed keyboard layout with no Latin letters, the letter it gives
+/// each key from A to Z, as (Latin, its own). A key with two letters, or one
+/// that a chord's name uses for itself, is left out.
+pub fn other_layout_letters() -> Vec<(char, char)> {
+    #[cfg(not(windows))]
+    return Vec::new();
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse as kb;
+        let mut layouts = [std::ptr::null_mut(); 32];
+        // SAFETY: the buffer holds as many handles as the count says.
+        let n = unsafe { kb::GetKeyboardLayoutList(layouts.len() as i32, layouts.as_mut_ptr()) };
+        let mut out = Vec::new();
+        for &layout in layouts.iter().take(n.max(0) as usize) {
+            let letters: Vec<(char, char)> = ('a'..='z')
+                .filter_map(|latin| {
+                    let vk = latin.to_ascii_uppercase() as u32;
+                    let state = [0u8; 256];
+                    let mut text = [0u16; 8];
+                    // SAFETY: `layout` came from the list above, both buffers
+                    // outlive the calls, and the length passed is the buffer's.
+                    // Bit 2 keeps the thread's dead-key state as it was.
+                    let len = unsafe {
+                        let scan = kb::MapVirtualKeyExW(vk, kb::MAPVK_VK_TO_VSC, layout);
+                        kb::ToUnicodeEx(
+                            vk,
+                            scan,
+                            state.as_ptr(),
+                            text.as_mut_ptr(),
+                            text.len() as i32,
+                            1 << 2,
+                            layout,
+                        )
+                    };
+                    let own = char::from_u32(u32::from(text[0]))?;
+                    (len == 1).then_some((latin, own))
+                })
+                .collect();
+            add_layout_letters(&mut out, &letters);
+        }
+        out
+    }
+}
+
+fn add_layout_letters(out: &mut Vec<(char, char)>, layout: &[(char, char)]) {
+    if layout.iter().any(|(_, own)| own.is_ascii_alphabetic()) {
+        return;
+    }
+    for &(latin, own) in layout {
+        let usable = !own.is_control() && !matches!(own, ' ' | ',' | '+');
+        if usable && !out.iter().any(|&(_, taken)| taken == own) {
+            out.push((latin, own));
+        }
+    }
+}
+
 /// AltGr text. Windows delivers AltGr as Ctrl+Alt, and winit's `text`
 /// ignores Ctrl, so Ctrl+Alt+1 arrives with text `"1"`. That is a chord.
 ///
@@ -755,6 +811,16 @@ mod tests {
             alt.physical_letter = Some(physical);
             assert_eq!(bytes(&alt), sent, "{letter}");
         }
+    }
+
+    #[test]
+    fn only_layouts_without_latin_letters_add_ctrl_names() {
+        let mut out = Vec::new();
+        add_layout_letters(&mut out, &[('a', 'q'), ('w', 'z'), ('m', ',')]);
+        assert!(out.is_empty(), "French has its Latin letters");
+        add_layout_letters(&mut out, &[('w', 'ц'), ('c', 'с')]);
+        add_layout_letters(&mut out, &[('w', 'ц'), ('s', 'і'), ('q', ',')]);
+        assert_eq!(out, [('w', 'ц'), ('c', 'с'), ('s', 'і')]);
     }
 
     #[test]
