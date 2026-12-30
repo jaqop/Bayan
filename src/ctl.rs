@@ -211,7 +211,8 @@ pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Resu
 /// Serve a one-user pipe for as long as this process runs: one line in, and
 /// `answer` writes the line out. The first instance is made here, the rest on
 /// a thread. Each connection gets a thread of its own and carries one request,
-/// so a client that connects and says nothing keeps nobody else waiting.
+/// so a client that connects and says nothing keeps nobody else waiting, and
+/// is sent away after [`CLIENT_WAIT`]: there are only 255 instances.
 #[cfg(windows)]
 pub fn serve_pipe(
     name: &str,
@@ -226,16 +227,25 @@ pub fn serve_pipe(
             let mut waiting = first;
             loop {
                 let client = os::accept(&waiting).then_some(waiting);
-                match os::create_pipe(&name, false) {
-                    Ok(next) => waiting = os::own(next),
-                    Err(_) => return,
+                // before the client is served, so the name never goes away
+                let mut next = os::create_pipe(&name, false);
+                if let Some(client) = client {
+                    let answer = answer.clone();
+                    // no thread to serve it: the handle closes with the closure
+                    let _ = std::thread::Builder::new()
+                        .name(format!("{thread}-client"))
+                        .spawn(move || os::serve_one(client, &answer));
                 }
-                let Some(client) = client else { continue };
-                let answer = answer.clone();
-                // no thread to serve it: the handle closes with the closure
-                let _ = std::thread::Builder::new()
-                    .name(format!("{thread}-client"))
-                    .spawn(move || os::serve_one(client, &answer));
+                // every instance is taken: they end, so there will be room
+                let mut pause = std::time::Duration::from_millis(50);
+                waiting = loop {
+                    match next {
+                        Ok(pipe) => break os::own(pipe),
+                        Err(_) => std::thread::sleep(pause),
+                    }
+                    pause = (pause * 2).min(REPLY_WAIT);
+                    next = os::create_pipe(&name, false);
+                };
             }
         })
         .map_err(|e| e.to_string())?;
@@ -282,10 +292,17 @@ pub fn round_trip_name(_name: &str, _line: &str) -> Result<String, String> {
 #[cfg(windows)]
 const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
+/// How long a client may take to send its line, and to read each part of the
+/// answer.
+#[cfg(windows)]
+const CLIENT_WAIT: std::time::Duration =
+    std::time::Duration::from_millis(if cfg!(test) { 1000 } else { 5000 });
+
 #[cfg(windows)]
 mod os {
-    use super::MAX_LINE_BYTES;
+    use super::{CLIENT_WAIT, MAX_LINE_BYTES};
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
+    use std::sync::mpsc::RecvTimeoutError;
     use windows_sys::Win32::Foundation::{
         GetLastError, ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE,
     };
@@ -295,6 +312,8 @@ mod os {
     use windows_sys::Win32::System::Pipes::{
         ConnectNamedPipe, DisconnectNamedPipe, WaitNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS,
     };
+    use windows_sys::Win32::System::Threading::{GetCurrentThreadId, OpenThread, THREAD_TERMINATE};
+    use windows_sys::Win32::System::IO::CancelSynchronousIo;
 
     const PIPE_ACCESS_DUPLEX: u32 = 0x0000_0003;
     const FILE_FLAG_FIRST_PIPE_INSTANCE: u32 = 0x0008_0000;
@@ -337,6 +356,37 @@ mod os {
         connected != 0 || last_error() == ERROR_PIPE_CONNECTED
     }
 
+    /// Run `io`, blocking pipe calls on this thread, and cancel them once
+    /// [`CLIENT_WAIT`] is over: they then fail. `Err` when nothing could watch
+    /// the time, and `io` did not run.
+    fn in_time<T>(io: impl FnOnce() -> T) -> Result<T, String> {
+        // SAFETY: opens this thread by its own id; the result is checked.
+        let me = unsafe { OpenThread(THREAD_TERMINATE, 0, GetCurrentThreadId()) };
+        if me.is_null() {
+            return Err(format!("OpenThread failed ({})", last_error()));
+        }
+        // SAFETY: a fresh handle this function owns.
+        let me = unsafe { OwnedHandle::from_raw_handle(me as RawHandle) };
+        std::thread::scope(|scope| {
+            let (done, ended) = std::sync::mpsc::channel::<()>();
+            std::thread::Builder::new()
+                .spawn_scoped(scope, move || {
+                    let mut wait = CLIENT_WAIT;
+                    // again and again: `io` may be between two calls
+                    while ended.recv_timeout(wait) == Err(RecvTimeoutError::Timeout) {
+                        // SAFETY: a live thread handle; with no call to cancel
+                        // this does nothing.
+                        unsafe { CancelSynchronousIo(me.as_raw_handle() as HANDLE) };
+                        wait = std::time::Duration::from_millis(20);
+                    }
+                })
+                .map_err(|e| e.to_string())?;
+            let out = io();
+            drop(done);
+            Ok(out)
+        })
+    }
+
     /// Read one line from a connected client and write what `answer` says.
     /// The handle is consumed: every exit path disconnects and closes it.
     pub(super) fn serve_one(
@@ -344,15 +394,15 @@ mod os {
         answer: &impl Fn(Result<String, String>, &mut dyn FnMut(&[u8])),
     ) {
         let raw = owned.as_raw_handle() as HANDLE;
-        answer(read_line(raw), &mut |bytes| {
-            let _ = write_all(raw, bytes);
+        let line = in_time(|| read_line(raw)).and_then(|line| line);
+        answer(line, &mut |bytes| {
+            let _ = in_time(|| write_all(raw, bytes));
         });
         // SAFETY: `raw` is the live pipe; flushing before disconnect is the
         // documented order so the client sees the whole reply.
-        unsafe {
-            FlushFileBuffers(raw);
-            DisconnectNamedPipe(raw);
-        }
+        let _ = in_time(|| unsafe { FlushFileBuffers(raw) });
+        // SAFETY: as above.
+        unsafe { DisconnectNamedPipe(raw) };
         // `owned` drops here, closing the instance.
     }
 
@@ -412,9 +462,8 @@ mod os {
     }
 
     /// The client end: open the running window's pipe (identification QoS,
-    /// so the server cannot impersonate this process), write one line,
-    /// read one reply.
-    pub(super) fn round_trip_name(name: &str, line: &str) -> Result<String, String> {
+    /// so the server cannot impersonate this process).
+    pub(super) fn connect(name: &str) -> Result<OwnedHandle, String> {
         let name_w = wstr(name);
         // SAFETY: `name_w` is NUL-terminated and lives for the call.
         unsafe { WaitNamedPipeW(name_w.as_ptr(), 2000) };
@@ -440,7 +489,12 @@ mod os {
             ));
         }
         // SAFETY: `handle` is a fresh pipe handle this function owns.
-        let owned = unsafe { OwnedHandle::from_raw_handle(handle as RawHandle) };
+        Ok(unsafe { OwnedHandle::from_raw_handle(handle as RawHandle) })
+    }
+
+    /// Write one line, read one reply.
+    pub(super) fn round_trip_name(name: &str, line: &str) -> Result<String, String> {
+        let owned = connect(name)?;
         let raw = owned.as_raw_handle() as HANDLE;
         let mut out = line.as_bytes().to_vec();
         out.push(b'\n');
@@ -563,5 +617,47 @@ mod tests {
         let reply = os::round_trip_name(&name, r#"{"op":"list"}"#).expect("the round trip runs");
         assert_eq!(reply, r#"{"ok":true}"#);
         server.join().expect("the echo server finishes");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn clients_that_say_or_read_nothing_do_not_end_the_pipe() {
+        use std::os::windows::io::AsRawHandle;
+        let name = format!(r"\\.\pipe\bayan-ctl-silent-test-{}", std::process::id());
+        serve_pipe(&name, "bayan-ctl-test", |line, write| {
+            if let Ok(line) = line {
+                write(line.as_bytes());
+                write(b"\n");
+            }
+        })
+        .expect("the pipe is made");
+        // one that asks and never reads its answer
+        let deaf = os::connect(&name).expect("the first client connects");
+        os::write_all(deaf.as_raw_handle() as _, b"x\n").expect("its line is sent");
+        // and as many that say nothing as it takes to leave no instance
+        let mut silent = Vec::new();
+        while silent.len() < 300 {
+            match os::connect(&name) {
+                Ok(client) => silent.push(client),
+                Err(_) => break,
+            }
+        }
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let reply = loop {
+            match os::round_trip_name(&name, "still here") {
+                Err(_) if std::time::Instant::now() < until => {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                reply => break reply,
+            }
+        };
+        assert_eq!(reply.as_deref(), Ok("still here"));
+        // both kinds were sent away, and their handles are still open here
+        for client in silent.iter().chain([&deaf]) {
+            while os::write_all(client.as_raw_handle() as _, b"y").is_ok() {
+                assert!(std::time::Instant::now() < until, "a client was kept");
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        }
     }
 }

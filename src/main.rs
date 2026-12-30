@@ -961,6 +961,8 @@ struct SftpBrowser {
     identity: ssh::IdentityChoice,
     cwd: String,
     entries: Vec<sftp::Entry>,
+    /// Every name in `cwd`, for an upload not to replace.
+    names: Vec<String>,
     busy: bool,
     /// Every step is a new login. Wiped when the browser closes.
     answers: askpass::Kept,
@@ -8608,6 +8610,7 @@ impl App {
             identity: self.ssh_identity.clone(),
             cwd: String::new(),
             entries: Vec::new(),
+            names: Vec::new(),
             busy: false,
             answers: askpass::Kept::default(),
             listing: None,
@@ -8630,11 +8633,14 @@ impl App {
         let mut rows = vec![
             (PaletteRow::SftpUp, tr(".. (الأعلى)", ".. (up)").to_string()),
             (PaletteRow::SftpRefresh, tr("تحديث", "Refresh").to_string()),
-            (
+        ];
+        // not into a folder whose names are not known yet
+        if !b.cwd.is_empty() {
+            rows.push((
                 PaletteRow::SftpUpload,
                 tr("رفع ملف…", "Upload file…").to_string(),
-            ),
-        ];
+            ));
+        }
         for e in &b.entries {
             if e.dir {
                 rows.push((
@@ -8748,6 +8754,10 @@ impl App {
     }
 
     fn sftp_upload(&mut self, raw: &str) {
+        if self.sftp_cwd().is_empty() {
+            self.reopen_sftp_palette();
+            return;
+        }
         let path = std::path::PathBuf::from(raw.trim());
         if !path.is_file() {
             self.report_error(
@@ -8761,7 +8771,7 @@ impl App {
             sftp::free_name(name, |n| {
                 self.sftp
                     .as_ref()
-                    .is_some_and(|b| b.entries.iter().any(|e| e.name == n))
+                    .is_some_and(|b| sftp::is_taken(&b.names, n))
             })
         });
         let batch = name
@@ -8775,6 +8785,10 @@ impl App {
             self.reopen_sftp_palette();
             return;
         };
+        // taken from here on, even if the listing after it fails
+        if let Some(b) = self.sftp.as_mut() {
+            b.names.push(name.clone());
+        }
         self.sftp_run(sftp::Op::Put(name), batch);
     }
 
@@ -8851,13 +8865,18 @@ impl App {
                         stderr: tr("انتهت المهلة (30 ثانية)", "Timed out (30 s)").to_string(),
                     },
                 };
-                if let sftp::Op::Get { to, .. } = &reply.op {
+                if let sftp::Op::Get { to, .. } = &mut reply.op {
                     let partial = sftp::partial_path(to);
                     if !reply.ok {
                         let _ = std::fs::remove_file(&partial);
-                    } else if let Err(error) = std::fs::rename(&partial, to) {
-                        reply.ok = false;
-                        reply.stderr = error.to_string();
+                    } else {
+                        match sftp::finish_download(&partial, to) {
+                            Ok(landed) => *to = landed,
+                            Err(error) => {
+                                reply.ok = false;
+                                reply.stderr = error.to_string();
+                            }
+                        }
                     }
                 }
                 let _ = proxy.send_event(UserEvent::Sftp(reply));
@@ -8878,7 +8897,10 @@ impl App {
     /// the failure. A stale generation (browser ended, newer run began)
     /// leaves the browser alone, but the end of a transfer is still told:
     /// Esc puts the browser away, not the copy.
-    fn sftp_reply(&mut self, reply: SftpReply) {
+    fn sftp_reply(&mut self, mut reply: SftpReply) {
+        if reply.op == sftp::Op::List && sftp::listing_refused(&reply.stdout, &reply.stderr) {
+            reply.ok = false;
+        }
         let title = tr("بيان — SFTP", "Bayan — SFTP");
         let refused = self.end_ask(reply.run, reply.logged_in) && !reply.ok;
         match &reply.op {
@@ -8903,6 +8925,10 @@ impl App {
         if let Some(b) = self.sftp.as_mut() {
             b.busy = false;
             b.listing = None;
+            // what a failed upload left is its own, for the next try to replace
+            if let (sftp::Op::Put(name), false) = (&reply.op, reply.ok) {
+                b.names.retain(|n| n != name);
+            }
         }
         if refused {
             // Esc on the card: back to the listing, or out if there is none
@@ -8924,12 +8950,12 @@ impl App {
         match reply.op {
             sftp::Op::List => {
                 let cwd = sftp::parse_pwd(&reply.stdout);
-                let entries = sftp::parse_listing(&reply.stdout);
+                let listing = sftp::parse_listing(&reply.stdout);
                 if let Some(b) = self.sftp.as_mut() {
-                    if let Some(cwd) = cwd {
-                        b.cwd = cwd;
-                    }
-                    b.entries = entries;
+                    // a list without its folder's name is of no known folder
+                    b.cwd = cwd.unwrap_or_default();
+                    b.entries = listing.entries;
+                    b.names = listing.names;
                 }
                 self.reopen_sftp_palette();
             }
@@ -17250,11 +17276,20 @@ mod tests {
             identity: ssh::IdentityChoice::Default,
             cwd: String::new(),
             entries: Vec::new(),
+            names: Vec::new(),
             busy: true,
             answers: askpass::Kept::default(),
             listing: None,
         });
         app.sftp_gen = 1;
+        let uploads = |app: &App| {
+            let rows = app.sftp_rows();
+            rows.iter().any(|(row, _)| *row == PaletteRow::SftpUpload)
+        };
+        // no listing yet: nobody knows which names an upload would replace
+        app.sftp.as_mut().unwrap().busy = false;
+        assert!(!uploads(&app));
+        app.sftp.as_mut().unwrap().busy = true;
         // the row that says it is working is still on screen
         app.reopen_sftp_palette();
         app.sftp_reply(SftpReply {
@@ -17274,6 +17309,8 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert!(!b.busy);
         assert_eq!(b.cwd, "/home/u");
         assert_eq!(b.entries.len(), 2);
+        assert_eq!(b.names, ["docs", "a.txt"]);
+        assert!(uploads(&app));
         let p = app.palette.as_ref().expect("the listing reopens");
         assert_eq!(p.mode, PaletteMode::Sftp);
         assert!(p
@@ -17309,6 +17346,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             identity: ssh::IdentityChoice::Default,
             cwd: "/home/u".into(),
             entries: Vec::new(),
+            names: Vec::new(),
             busy: true,
             answers,
             listing: None,
@@ -17332,6 +17370,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             identity: ssh::IdentityChoice::Default,
             cwd: "/home/u".into(),
             entries: Vec::new(),
+            names: Vec::new(),
             busy: true,
             answers: askpass::Kept::default(),
             listing: None,

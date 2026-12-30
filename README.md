@@ -1889,6 +1889,14 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the terminal, have the rest of the password. A folder that may not be read
       made the browser forget a right password. ssh's 15 second limit ran while
       a jump host's card was up. An input method showed what was typed.
+      **A review of the whole browser and the last live round found** faults
+      older than the card. A host with a port could not be browsed: `-p` is the
+      port to ssh and something else to sftp, where it is `-P`. A folder that
+      may not be read was shown as an empty one, because sftp.exe ends well
+      after `ls` is refused. An upload could replace a link, or a file whose
+      folder had not been listed, and a download a file that took its name
+      while it ran. And 255 programs that opened the control pipe and said
+      nothing ended it until Bayan was started again: one now has 5 seconds.
       **Limits.** An ssh client older than 8.5 does not mark a server's own
       questions, so there a jump host can word one like ssh's.
 

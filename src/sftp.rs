@@ -54,6 +54,49 @@ pub fn partial_path(to: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// Give a finished download its name. A file that took the name while the
+/// transfer ran keeps it, and the download gets the next free one: the name
+/// it got is the answer.
+pub fn finish_download(partial: &Path, to: &Path) -> std::io::Result<PathBuf> {
+    let name = to.file_name().unwrap_or_default().to_string_lossy();
+    let mut to = to.to_path_buf();
+    loop {
+        match move_new(partial, &to) {
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                let free = free_name(&name, |n| to.with_file_name(n).symlink_metadata().is_ok());
+                // taken, and yet not there to be seen
+                if to.ends_with(&free) {
+                    return Err(e);
+                }
+                to.set_file_name(free);
+            }
+            done => return done.map(|()| to),
+        }
+    }
+}
+
+/// Rename, but never over a file that is there; `fs::rename` replaces it.
+#[cfg(windows)]
+fn move_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    let wide = |path: &Path| -> Vec<u16> { path.as_os_str().encode_wide().chain([0]).collect() };
+    let (from, to) = (wide(from), wide(to));
+    // SAFETY: both buffers are NUL-terminated wide paths and live for the call.
+    let moved = unsafe {
+        windows_sys::Win32::Storage::FileSystem::MoveFileExW(from.as_ptr(), to.as_ptr(), 0)
+    };
+    if moved == 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn move_new(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::hard_link(from, to)?;
+    std::fs::remove_file(from)
+}
+
 /// `name`, or `name (1).ext`, `name (2).ext`… — the first one `taken` does
 /// not know, so a transfer never replaces a file that is already there.
 pub fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
@@ -90,6 +133,7 @@ pub fn build_sftp_args(
 ) -> Result<Vec<String>, SshError> {
     let mut target = ssh::target_from_token(token)?;
     target.identity = identity.map(Path::to_path_buf);
+    let port = target.port.take();
     let mut args = vec![
         "-o".to_string(),
         ssh::batch_mode(asks).to_string(),
@@ -103,6 +147,11 @@ pub fn build_sftp_args(
         "-o".to_string(),
         "ServerAliveCountMax=4".to_string(),
     ];
+    // ssh's `-p` means something else here and takes no value: the port after
+    // it would be read as the host
+    if let Some(port) = port {
+        args.extend(["-P".to_string(), port.to_string()]);
+    }
     args.extend(ssh::build_ssh_args(&target)?);
     Ok(args)
 }
@@ -249,13 +298,35 @@ pub fn parse_pwd(text: &str) -> Option<String> {
     None
 }
 
+/// What `ls -la` said about a folder.
+#[derive(Debug, Default)]
+pub struct Listing {
+    /// What the browser shows: plain files and directories.
+    pub entries: Vec<Entry>,
+    /// Every name in the folder, links, devices, `.` and `..` too: none is
+    /// free for an upload.
+    pub names: Vec<String>,
+}
+
+/// Whether `ls -la` was refused. sftp.exe ends well all the same, so the
+/// folder would pass for an empty one: but one of those still lists itself.
+pub fn listing_refused(stdout: &str, stderr: &str) -> bool {
+    parse_listing(stdout).names.is_empty() && reason(stderr, "").is_some()
+}
+
+/// Whether an upload called `name` could land on one of `names`. A Windows
+/// or macOS server takes `A.txt` and `a.txt` for one file.
+pub fn is_taken(names: &[String], name: &str) -> bool {
+    let name = name.to_lowercase();
+    names.iter().any(|n| n.to_lowercase() == name)
+}
+
 /// Parse `ls -la` batch output. Eight whitespace fields (perms, links,
 /// owner, group, size, and the three date fields) precede the name; the
 /// name is the rest of the line, spaces included. `sftp>` command echoes
-/// are skipped, `.`/`..` are skipped, and so are symlinks and devices —
-/// a browser entry is a plain file or directory.
-pub fn parse_listing(text: &str) -> Vec<Entry> {
-    let mut out = Vec::new();
+/// are skipped.
+pub fn parse_listing(text: &str) -> Listing {
+    let mut out = Listing::default();
     for line in text.lines() {
         let line = line.trim_end();
         if line.is_empty() || line.starts_with("sftp>") {
@@ -267,7 +338,7 @@ pub fn parse_listing(text: &str) -> Vec<Entry> {
         }
         let perms = toks[0];
         let kind = perms.chars().next().unwrap_or(' ');
-        if perms.chars().count() < 10 || !matches!(kind, 'd' | '-') {
+        if perms.chars().count() < 10 || !kind.is_ascii_alphabetic() && kind != '-' {
             continue;
         }
         // the name starts after the eighth field
@@ -283,13 +354,19 @@ pub fn parse_listing(text: &str) -> Vec<Entry> {
             }
         }
         let name = rest.trim();
-        if name.is_empty() || name == "." || name == ".." {
+        if name.is_empty() {
             continue;
         }
-        if name.chars().any(|c| c.is_control()) {
+        // a link's line goes on with where it points
+        let own = match kind {
+            'l' => name.split(" -> ").next().unwrap_or(name),
+            _ => name,
+        };
+        out.names.push(own.to_string());
+        if !matches!(kind, 'd' | '-') || !is_one_name(name) {
             continue;
         }
-        out.push(Entry {
+        out.entries.push(Entry {
             name: name.to_string(),
             dir: kind == 'd',
             size: toks[4].parse().unwrap_or(0),
@@ -430,7 +507,8 @@ lrwxrwxrwx    1 user group           7 Jan  1 12:00 link -> target\n\
 drwxr-xr-x    2 user group        4096 Jan  1 12:00 .\n\
 drwxr-xr-x    2 user group        4096 Jan  1 12:00 ..\n\
 total 12\n";
-        let entries = parse_listing(text);
+        let Listing { entries, names } = parse_listing(text);
+        assert_eq!(names, ["my dir", "report.pdf", "link", ".", ".."]);
         assert_eq!(entries.len(), 2);
         assert_eq!(
             entries[0],
@@ -448,8 +526,44 @@ total 12\n";
                 size: 123
             }
         );
-        assert!(parse_listing("").is_empty());
-        assert!(parse_listing("Permission denied").is_empty());
+        assert!(parse_listing("").names.is_empty());
+        assert!(parse_listing("Permission denied").names.is_empty());
+        assert!(is_taken(&names, "link") && is_taken(&names, "Report.PDF"));
+        assert!(!is_taken(&names, "target"));
+        let denied = "remote readdir(\"/root/\"): Permission denied\n";
+        let pwd = "sftp> pwd\nRemote working directory: /root\nsftp> ls -la\n";
+        assert!(listing_refused(pwd, denied));
+        assert!(!listing_refused(pwd, ""), "a drive's empty root");
+        assert!(!listing_refused(text, denied));
+    }
+
+    #[test]
+    fn a_port_is_not_taken_for_the_host() {
+        let args = build_sftp_args("me@example.com:2222", None, true).unwrap();
+        assert_eq!(
+            args[args.len() - 4..],
+            ["-P", "2222", "--", "me@example.com"]
+        );
+        assert!(!args.iter().any(|a| a == "-p"));
+        let args = build_sftp_args("example.com", None, true).unwrap();
+        assert!(!args.iter().any(|a| a == "-P"));
+    }
+
+    #[test]
+    fn a_finished_download_leaves_a_file_that_took_its_name() {
+        let dir = std::env::temp_dir().join(format!("bayan-sftp-finish-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (to, next) = (dir.join("a.txt"), dir.join("a (1).txt"));
+        let partial = partial_path(&to);
+        for (text, lands) in [("one", &to), ("two", &next)] {
+            std::fs::write(&partial, text).unwrap();
+            assert_eq!(&finish_download(&partial, &to).unwrap(), lands);
+            assert_eq!(std::fs::read_to_string(lands).unwrap(), text);
+            assert!(!partial.exists());
+        }
+        assert_eq!(std::fs::read_to_string(&to).unwrap(), "one");
+        assert!(finish_download(&partial, &to).is_err(), "nothing to move");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
