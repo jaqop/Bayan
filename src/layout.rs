@@ -161,7 +161,7 @@ impl Node {
     /// has no room. Halving `target` comes first and moves nothing else. When
     /// a half would be under `min` pixels, the row (or column) it stands in is
     /// shared evenly instead, if every pane then has `min`. The first
-    /// `ALWAYS_SPLITS` panes are never refused, however small the window.
+    /// `ALWAYS_SPLITS` panes are never refused: they share a small window too.
     pub fn split_to_fit(
         &self,
         target: usize,
@@ -188,7 +188,7 @@ impl Node {
         if (0..=panes).all(|i| holds(&rects, i)) {
             return Some(shared);
         }
-        (panes < ALWAYS_SPLITS).then_some(halved)
+        (panes < ALWAYS_SPLITS).then_some(shared)
     }
 
     /// Equal sizes for the panes and groups beside `id`, in its own split only.
@@ -594,6 +594,14 @@ mod tests {
             let (mut tree, mut n) = (Node::single(), 1);
             split_until_refused(&mut tree, &mut n, axis, (0, 0, 200, 60));
             assert_eq!(n, 4);
+            // and in even sizes, not halves of halves
+            let sizes: Vec<i32> = tree
+                .rects_spaced((0, 0, 200, 60), n, Gaps::HAIRLINE)
+                .iter()
+                .map(|r| if axis == Orientation::Row { r.2 } else { r.3 })
+                .collect();
+            let (least, most) = (sizes.iter().min().unwrap(), sizes.iter().max().unwrap());
+            assert!(most - least <= 1, "{sizes:?}");
         }
     }
 
