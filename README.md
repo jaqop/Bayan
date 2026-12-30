@@ -1780,6 +1780,10 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         half-width punctuation.
       - The light beside a finished command was painted over the first letter of
         its prompt. It is in the padding now.
+      - About one drag in forty did nothing. A button press reaches Bayan
+        without its place, so it took the last motion's, and a press delivered
+        before that motion landed where the pointer had been, on the scrollbar.
+        The place now goes in ahead of every button.
       **Limits.** A number that follows a bracket inside a right-to-left Claude
       row can still land on the wrong side of it.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
