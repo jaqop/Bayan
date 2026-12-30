@@ -374,3 +374,12 @@ Close tab	Cerrar pestaña
 Commands	Comandos
 Output	Salida
 Go to side panel	Ir al panel lateral
+Keep running	Dejar en marcha
+Stop	Detener
+Cancel	Cancelar
+Ask	Preguntar
+If kept, they run until you sign out of Windows.	Si los dejas, siguen hasta que cierres la sesión de Windows.
+When the window closes	Al cerrar la ventana
+Open Bayan	Abrir Bayan
+Stop programs and quit	Detener los programas y salir
+Your programs are still running. Open Bayan to return to them.	Tus programas siguen en marcha. Abre Bayan para volver a ellos.

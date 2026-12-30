@@ -374,3 +374,12 @@ Close tab	ჩანართის დახურვა
 Commands	ბრძანებები
 Output	გამოტანა
 Go to side panel	გვერდით პანელზე გადასვლა
+Keep running	გაგრძელდეს
+Stop	შეჩერება
+Cancel	გაუქმება
+Ask	მკითხე
+If kept, they run until you sign out of Windows.	თუ დატოვებთ, იმუშავებენ Windows-იდან გასვლამდე.
+When the window closes	ფანჯრის დახურვისას
+Open Bayan	Bayan-ის გახსნა
+Stop programs and quit	პროგრამების შეჩერება და გასვლა
+Your programs are still running. Open Bayan to return to them.	თქვენი პროგრამები ჯერ კიდევ მუშაობს. მათთან დასაბრუნებლად გახსენით Bayan.

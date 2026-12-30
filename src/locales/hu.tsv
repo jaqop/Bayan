@@ -374,3 +374,12 @@ Close tab	Lap bezárása
 Commands	Parancsok
 Output	Kimenet
 Go to side panel	Ugrás az oldalsó panelre
+Keep running	Fusson tovább
+Stop	Leállítás
+Cancel	Mégse
+Ask	Kérdezzen
+If kept, they run until you sign out of Windows.	Ha megtartja őket, a Windowsból való kijelentkezésig futnak.
+When the window closes	Az ablak bezárásakor
+Open Bayan	Bayan megnyitása
+Stop programs and quit	Programok leállítása és kilépés
+Your programs are still running. Open Bayan to return to them.	A programjai még futnak. Nyissa meg a Bayant, hogy visszatérjen hozzájuk.

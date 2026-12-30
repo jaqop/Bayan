@@ -22,9 +22,8 @@ use winit::window::{CursorIcon, ResizeDirection};
 use crate::chrome::{self, Caption, LeftPress, TabControl};
 use crate::keyroute::CursorAreaEvent;
 use crate::{
-    blur_forgets_held_keys, consume_guard_release, keybinds, link, menu, mouse, palette_tab,
-    prepare_window_close, render, scrollbar, term, App, Orientation, Palette, PaletteRow,
-    PALETTE_TABS,
+    blur_forgets_held_keys, consume_guard_release, keep, keybinds, link, menu, mouse, palette_tab,
+    render, scrollbar, term, App, CloseTarget, Orientation, Palette, PaletteRow, PALETTE_TABS,
 };
 
 /// The font zoom range, in points on top of the configured size.
@@ -227,15 +226,20 @@ impl App {
     /// CloseRequested and the caption X alike: a running command deserves
     /// a second look before the kill.
     pub(crate) fn request_close(&mut self, el: &ActiveEventLoop) {
-        let running = self.running_count();
-        if prepare_window_close(
-            &mut self.pending_close,
+        match keep::close_step(
+            matches!(self.pending_close, Some(CloseTarget::Window)),
+            self.config.on_close(),
             self.config.confirm_close_on(),
-            running,
+            self.running_count(),
+            self.elevated,
+            self.kept,
         ) {
-            self.quit(el);
-        } else {
-            self.request_redraw();
+            keep::CloseStep::Quit => self.quit(el),
+            keep::CloseStep::Keep => self.keep_running(),
+            keep::CloseStep::Ask => {
+                self.pending_close = Some(CloseTarget::Window);
+                self.request_redraw();
+            }
         }
     }
 
@@ -349,17 +353,19 @@ impl App {
                 self.drag_divider = None;
                 if *state == ElementState::Pressed && *button == MouseButton::Left {
                     self.swallow_guard_release = true;
+                    let can_keep = self.card_can_keep();
                     let hit =
                         self.renderer
-                            .as_ref()
+                            .as_mut()
                             .zip(self.window.as_ref())
                             .and_then(|(r, w)| {
                                 let size = w.inner_size();
-                                r.close_guard_layout(size.width as usize, size.height as usize)
+                                let (fw, fh) = (size.width as usize, size.height as usize);
+                                r.close_guard_layout(fw, fh, can_keep)
                                     .hit(self.cursor_pos.x, self.cursor_pos.y)
                             });
-                    if let Some(confirm) = hit {
-                        self.resolve_close(confirm, el);
+                    if let Some(answer) = hit {
+                        self.resolve_close(answer, el);
                     }
                 }
                 true

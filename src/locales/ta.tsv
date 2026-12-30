@@ -374,3 +374,12 @@ Close tab	தாவலை மூடு
 Commands	கட்டளைகள்
 Output	வெளியீடு
 Go to side panel	பக்கப் பலகத்திற்குச் செல்
+Keep running	இயங்க விடு
+Stop	நிறுத்து
+Cancel	ரத்துசெய்
+Ask	கேள்
+If kept, they run until you sign out of Windows.	வைத்திருந்தால், Windows இலிருந்து வெளியேறும் வரை இயங்கும்.
+When the window closes	சாளரம் மூடும்போது
+Open Bayan	Bayan ஐத் திற
+Stop programs and quit	நிரல்களை நிறுத்தி வெளியேறு
+Your programs are still running. Open Bayan to return to them.	உங்கள் நிரல்கள் இன்னும் இயங்குகின்றன. அவற்றுக்குத் திரும்ப Bayan ஐத் திறக்கவும்.

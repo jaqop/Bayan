@@ -374,3 +374,12 @@ Close tab	Varaqni yopish
 Commands	Buyruqlar
 Output	Chiqish
 Go to side panel	Yon panelga o‘tish
+Keep running	Ishlayversin
+Stop	To‘xtatish
+Cancel	Bekor qilish
+Ask	So‘rash
+If kept, they run until you sign out of Windows.	Qoldirsangiz, Windows’dan chiqquningizcha ishlaydi.
+When the window closes	Oyna yopilganda
+Open Bayan	Bayan’ni ochish
+Stop programs and quit	Dasturlarni to‘xtatib chiqish
+Your programs are still running. Open Bayan to return to them.	Dasturlaringiz hali ishlayapti. Ularga qaytish uchun Bayan’ni oching.

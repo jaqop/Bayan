@@ -35,6 +35,7 @@ anywhere and run `bayan.exe`. ومنه أيضًا نسخة بلا تثبيت.
 | Change the look | click ⚙ in the tab bar |
 | See every tab | click ▤ beside it; it reads **+8** when eight tabs do not fit |
 | Open a tab, close a pane | **Ctrl+T**, **Ctrl+Shift+W** |
+| Keep programs running without the window | close it and press **Enter**; open Bayan to return |
 
 The interface follows the Windows display language, in 99 languages. The button
 at the top of the settings panel lists them all, with a search. The
@@ -1618,7 +1619,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Ctrl+Shift+O splits again.** The prompt picker had taken the stacked
       split's shortcut. The picker is an action now, on Ctrl+F10 and in the
       command palette, and both can be rebound.
-      M59 gave it the keyboard and a place in the accessibility tree.
+      M60 gave it the keyboard and a place in the accessibility tree.
 - [x] **M58** — A menu for each tab. A right-click on a tab, in the bar or in the
       side panel, shows that tab and opens its menu: rename it, give it one of
       seven colours, move it to a group, duplicate it, open a tab with another
@@ -1638,7 +1639,27 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       split and the menus were looked at in English, the tab menu in Arabic too.
       **Not done.** The confirm card for several tabs has not been seen on
       screen. The new strings were not reviewed by native speakers.
-- [x] **M59** — The side panel by keyboard, and tabs in the command palette.
+- [x] **M59** — Closing the window can leave its programs running. With a
+      program running, closing asks: **Keep running** (Enter), **Stop**
+      (Delete) or **Cancel** (Esc). Kept programs go on without a window, and
+      opening Bayan again brings back the same tabs, splits and scrollback.
+      Settings has "When the window closes" to always keep or never keep. The
+      icon near the clock names what runs when the pointer is on it, and its
+      right-click menu returns to Bayan or stops everything.
+      **How.** The window is hidden and its process stays. The session
+      multiplexer (`mux.rs`) was the other way: it would have put a pipe
+      between every shell and its window, and it brings back 256 KB of output.
+      **Limits.** The programs end with the process: at a sign-out, a restart,
+      an update of Bayan (the installer says so first) or a crash. An
+      administrator window is never kept. A launch with arguments (a folder, a
+      profile, a command) opens a window of its own.
+      **Also changed.** A tab opened on a program, such as `ssh` or
+      `npm run dev`, now counts as running when the window closes; it had no
+      prompt to say so and was ended without a question.
+      `scripts/test-keep.ps1` runs the cycle on Windows in CI: close, return,
+      each button, a sign-out message, and an update and an uninstall over a
+      hidden window.
+- [x] **M60** — The side panel by keyboard, and tabs in the command palette.
       Ctrl+Shift+F8 takes the keyboard to the panel, opening it if it is closed,
       and Esc takes it back; the row it is on has a frame. Arrows, Page Up and
       Page Down, Home and End move. Enter opens. Left and Right close and open a
@@ -1808,7 +1829,7 @@ key falls back to a sane default:
   "cursor_style": "bar", "cursor_blink": true, "scrollback": 20000,
   "copy_on_select": true, "ligatures": true, "bell": "attention",
   "shell": "pwsh.exe", "shell_integration": true, "padding": 8, "opacity": 0.9,
-  "hide_single_tab": true, "confirm_close": true, "osc52": "off",
+  "hide_single_tab": true, "confirm_close": true, "on_close": "ask", "osc52": "off",
   "follow_system_text_size": true, "terminal_follow_high_contrast": true,
   "editor": "code -g {file}:{line}:{col}", "tab_switch": "recent",
   "keybinds": { "new-tab": "ctrl+shift+n" },
@@ -1824,6 +1845,10 @@ frames get expensive (M53). `"fast"`, the "Faster typing, more memory" switch
 in Settings, copies each frame through the graphics card, to show a key sooner
 at the cost of the driver's memory. A transparent window is the GPU's
 already and ignores it. All of them are read when Bayan starts.
+
+`"on_close"` is what closing the window does while programs run: `"ask"`,
+`"keep"` (hide the window, they go on) or `"stop"`. With `"confirm_close"`
+false nothing asks, and only `"keep"` keeps them.
 
 `"theme"` is `"system"`, `"dark"`, `"light"`, or a named scheme such as
 `"Dracula"`. `"system"` (and leaving the key out) follows the Windows app

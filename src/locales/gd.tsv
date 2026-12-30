@@ -374,3 +374,12 @@ Close tab	Dùin an taba
 Commands	Àitheantan
 Output	Às-chur
 Go to side panel	Rach gun phanail-taoibh
+Keep running	Cùm a' ruith
+Stop	Stad
+Cancel	Sguir dheth
+Ask	Faighnich
+If kept, they run until you sign out of Windows.	Ma chumar iad, ruithidh iad gus an clàraich thu a-mach à Windows.
+When the window closes	Nuair a dhùinear an uinneag
+Open Bayan	Fosgail Bayan
+Stop programs and quit	Stad na prògraman is fàg
+Your programs are still running. Open Bayan to return to them.	Tha na prògraman agad a' ruith fhathast. Fosgail Bayan gus tilleadh thuca.

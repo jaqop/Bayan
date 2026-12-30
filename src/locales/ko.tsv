@@ -374,3 +374,12 @@ Close tab	탭 닫기
 Commands	명령
 Output	출력
 Go to side panel	사이드 패널로 이동
+Keep running	계속 실행
+Stop	중지
+Cancel	취소
+Ask	묻기
+If kept, they run until you sign out of Windows.	유지하면 Windows에서 로그아웃할 때까지 실행됩니다.
+When the window closes	창을 닫을 때
+Open Bayan	Bayan 열기
+Stop programs and quit	프로그램을 중지하고 종료
+Your programs are still running. Open Bayan to return to them.	프로그램이 아직 실행 중입니다. Bayan을 열면 돌아갈 수 있습니다.

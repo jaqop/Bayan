@@ -374,3 +374,12 @@ Close tab	סגירת הלשונית
 Commands	פקודות
 Output	פלט
 Go to side panel	מעבר לחלונית הצד
+Keep running	להשאיר
+Stop	עצירה
+Cancel	ביטול
+Ask	לשאול
+If kept, they run until you sign out of Windows.	אם תשאירו אותן, הן יפעלו עד שתצאו מחשבון Windows.
+When the window closes	בעת סגירת החלון
+Open Bayan	פתיחת Bayan
+Stop programs and quit	עצירת התוכניות ויציאה
+Your programs are still running. Open Bayan to return to them.	התוכניות שלך עדיין פועלות. כדי לחזור אליהן פותחים את Bayan.

@@ -306,6 +306,10 @@ pub struct UserConfig {
     /// toggles fullscreen live. Read once, when the window is created.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub startup_mode: Option<String>,
+    /// Closing the window while programs run: "ask" (default), "keep" (hide
+    /// the window, they go on), or "stop" (end them). See `keep.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub on_close: Option<String>,
     /// Trim trailing spaces from every line of copied text, independent of
     /// `copy.clean`. Off by default: an ordinary copy keeps the grid bytes.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1093,6 +1097,11 @@ impl UserConfig {
             .as_deref()
             .map(StartupMode::parse)
             .unwrap_or(StartupMode::Normal)
+    }
+
+    /// What closing the window does to running programs. A typo asks.
+    pub fn on_close(&self) -> crate::keep::OnClose {
+        crate::keep::OnClose::parse(self.on_close.as_deref().unwrap_or_default())
     }
 
     /// Trim trailing spaces on copy, independent of `copy.clean`. Off unless
@@ -1964,6 +1973,18 @@ mod tests {
             serde_json::from_str(r#"{"scroll":{"smooth":false,"wheel_multiplier":1.5}}"#).unwrap();
         assert!(!both.smooth_scroll_on());
         assert_eq!(both.wheel_multiplier(), 1.5);
+    }
+
+    #[test]
+    fn closing_asks_by_default_and_the_choice_is_saved() {
+        use crate::keep::OnClose;
+        assert_eq!(UserConfig::default().on_close(), OnClose::Ask);
+        let keep: UserConfig = serde_json::from_str(r#"{"on_close":"keep"}"#).unwrap();
+        assert_eq!(keep.on_close(), OnClose::Keep);
+        let saved = serde_json::to_string(&keep).unwrap();
+        assert!(saved.contains("\"on_close\":\"keep\""), "{saved}");
+        let fresh = serde_json::to_string(&UserConfig::default()).unwrap();
+        assert!(!fresh.contains("on_close"));
     }
 
     /// Tier-1 startup mode: default normal, typo keeps normal, round-trips.

@@ -374,3 +374,12 @@ Close tab	داخستنی تاب
 Commands	فەرمانەکان
 Output	دەرچوو
 Go to side panel	بڕۆ بۆ پانێڵی لاتەنیشت
+Keep running	با کاربکەن
+Stop	ڕایانبگرە
+Cancel	هەڵوەشاندنەوە
+Ask	بپرسە
+If kept, they run until you sign out of Windows.	ئەگەر بیانهێڵیتەوە، کار دەکەن تا لە Windows دەچیتە دەرەوە.
+When the window closes	کاتێک پەنجەرە دادەخرێت
+Open Bayan	Bayan بکەرەوە
+Stop programs and quit	بەرنامەکان ڕابگرە و دەربچۆ
+Your programs are still running. Open Bayan to return to them.	بەرنامەکانت هێشتا کار دەکەن. بۆ گەڕانەوە بۆیان Bayan بکەرەوە.

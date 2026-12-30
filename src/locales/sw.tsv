@@ -374,3 +374,12 @@ Close tab	Funga kichupo
 Commands	Amri
 Output	Matokeo
 Go to side panel	Nenda kwenye paneli ya pembeni
+Keep running	Ziendelee kufanya kazi
+Stop	Simamisha
+Cancel	Ghairi
+Ask	Uliza
+If kept, they run until you sign out of Windows.	Ukiziacha, zitafanya kazi hadi utoke kwenye Windows.
+When the window closes	Dirisha likifungwa
+Open Bayan	Fungua Bayan
+Stop programs and quit	Simamisha programu na uondoke
+Your programs are still running. Open Bayan to return to them.	Programu zako bado zinafanya kazi. Fungua Bayan ili uzirudie.

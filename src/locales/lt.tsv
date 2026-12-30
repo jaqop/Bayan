@@ -374,3 +374,12 @@ Close tab	Uždaryti skirtuką
 Commands	Komandos
 Output	Išvestis
 Go to side panel	Eiti į šoninį skydelį
+Keep running	Palikti veikti
+Stop	Sustabdyti
+Cancel	Atšaukti
+Ask	Klausti
+If kept, they run until you sign out of Windows.	Jei paliksite, jos veiks, kol atsijungsite nuo „Windows“.
+When the window closes	Uždarant langą
+Open Bayan	Atidaryti Bayan
+Stop programs and quit	Sustabdyti programas ir išeiti
+Your programs are still running. Open Bayan to return to them.	Jūsų programos tebeveikia. Kad prie jų grįžtumėte, atidarykite Bayan.

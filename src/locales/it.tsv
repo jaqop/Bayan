@@ -374,3 +374,12 @@ Close tab	Chiudi scheda
 Commands	Comandi
 Output	Output
 Go to side panel	Vai al pannello laterale
+Keep running	Lascia in esecuzione
+Stop	Interrompi
+Cancel	Annulla
+Ask	Chiedi
+If kept, they run until you sign out of Windows.	Se li lasci, restano attivi finché non esci da Windows.
+When the window closes	Alla chiusura della finestra
+Open Bayan	Apri Bayan
+Stop programs and quit	Interrompi i programmi ed esci
+Your programs are still running. Open Bayan to return to them.	I tuoi programmi sono ancora in esecuzione. Apri Bayan per tornarci.

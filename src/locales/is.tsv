@@ -374,3 +374,12 @@ Close tab	Loka flipa
 Commands	Skipanir
 Output	Úttak
 Go to side panel	Fara í hliðarspjald
+Keep running	Halda í gangi
+Stop	Stöðva
+Cancel	Hætta við
+Ask	Spyrja
+If kept, they run until you sign out of Windows.	Ef þeim er haldið keyra þau þar til þú skráir þig út úr Windows.
+When the window closes	Þegar glugganum er lokað
+Open Bayan	Opna Bayan
+Stop programs and quit	Stöðva forrit og hætta
+Your programs are still running. Open Bayan to return to them.	Forritin þín eru enn í gangi. Opnaðu Bayan til að snúa aftur til þeirra.

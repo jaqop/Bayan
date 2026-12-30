@@ -375,3 +375,12 @@ Close tab	Закрыть вкладку
 Commands	Команды
 Output	Вывод
 Go to side panel	Перейти к боковой панели
+Keep running	Оставить работать
+Stop	Остановить
+Cancel	Отмена
+Ask	Спрашивать
+If kept, they run until you sign out of Windows.	Если оставить, они работают до выхода из Windows.
+When the window closes	При закрытии окна
+Open Bayan	Открыть Bayan
+Stop programs and quit	Остановить программы и выйти
+Your programs are still running. Open Bayan to return to them.	Ваши программы ещё работают. Откройте Bayan, чтобы вернуться к ним.

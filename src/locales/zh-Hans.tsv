@@ -374,3 +374,12 @@ Close tab	关闭标签页
 Commands	命令
 Output	输出
 Go to side panel	转到侧边面板
+Keep running	保持运行
+Stop	停止
+Cancel	取消
+Ask	询问
+If kept, they run until you sign out of Windows.	保留后，它们会一直运行到你注销 Windows。
+When the window closes	关闭窗口时
+Open Bayan	打开 Bayan
+Stop programs and quit	停止程序并退出
+Your programs are still running. Open Bayan to return to them.	你的程序仍在运行。打开 Bayan 即可返回。

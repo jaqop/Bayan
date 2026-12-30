@@ -374,3 +374,12 @@ Close tab	Zamknij kartę
 Commands	Polecenia
 Output	Wyjście
 Go to side panel	Przejdź do panelu bocznego
+Keep running	Pozostaw działające
+Stop	Zatrzymaj
+Cancel	Anuluj
+Ask	Pytaj
+If kept, they run until you sign out of Windows.	Pozostawione będą działać do wylogowania z systemu Windows.
+When the window closes	Przy zamykaniu okna
+Open Bayan	Otwórz Bayan
+Stop programs and quit	Zatrzymaj programy i zakończ
+Your programs are still running. Open Bayan to return to them.	Twoje programy nadal działają. Otwórz Bayan, aby do nich wrócić.

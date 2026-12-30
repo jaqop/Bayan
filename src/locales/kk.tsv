@@ -374,3 +374,12 @@ Close tab	Қойындыны жабу
 Commands	Командалар
 Output	Шығыс
 Go to side panel	Бүйірлік панельге өту
+Keep running	Жұмысын жалғастырсын
+Stop	Тоқтату
+Cancel	Бас тарту
+Ask	Сұрау
+If kept, they run until you sign out of Windows.	Қалдырсаңыз, Windows жүйесінен шыққанша жұмыс істейді.
+When the window closes	Терезе жабылғанда
+Open Bayan	Bayan ашу
+Stop programs and quit	Бағдарламаларды тоқтатып шығу
+Your programs are still running. Open Bayan to return to them.	Бағдарламаларыңыз әлі жұмыс істеп тұр. Оларға оралу үшін Bayan ашыңыз.

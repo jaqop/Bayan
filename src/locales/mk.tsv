@@ -374,3 +374,12 @@ Close tab	Затвори го јазичето
 Commands	Наредби
 Output	Излез
 Go to side panel	Оди на страничниот панел
+Keep running	Нека работат
+Stop	Запри
+Cancel	Откажи
+Ask	Прашај
+If kept, they run until you sign out of Windows.	Ако ги задржите, работат додека не се одјавите од Windows.
+When the window closes	При затворање на прозорецот
+Open Bayan	Отвори Bayan
+Stop programs and quit	Запри ги програмите и излези
+Your programs are still running. Open Bayan to return to them.	Вашите програми сè уште работат. Отворете Bayan за да се вратите кај нив.

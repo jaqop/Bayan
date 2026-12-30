@@ -63,4 +63,12 @@ mod tests {
             }
         }
     }
+
+    /// `Term::input_str` writes its letters without asking.
+    #[test]
+    fn a_letter_written_in_a_run_stands_alone() {
+        assert!((' '..='\u{6ff}')
+            .filter(|c| super::super::is_plain_narrow(*c))
+            .all(stands_alone));
+    }
 }
