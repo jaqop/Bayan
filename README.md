@@ -107,7 +107,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       ~/.bayan/config.json (font_family, font_size); Ctrl+wheel live font
       zoom with Ctrl+0 reset (debounced background renderer rebuilds)
 - [x] **M7** — splits: Ctrl+Shift+E side-by-side / Ctrl+Shift+O stacked
-      (up to 4 panes per tab, one axis), Alt+arrows cycle focus, click
+      (they nest in any mix, as many as fit), Alt+arrows cycle focus, click
       focuses, green border marks the focused pane, every pane has its own
       PTY size; Claude-row selections now copy LOGICAL-order Arabic; BEL
       from a background pane lights an amber attention dot on its tab
