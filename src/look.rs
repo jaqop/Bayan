@@ -4,7 +4,7 @@
 //! `BAYAN_LOOK=out cargo test -- --ignored pictures_of_the_interface`.
 
 use crate::render::settings::{MenuView, Row, Spot};
-use crate::{gpu, lang, menu, paint, render, theme, PaletteRow};
+use crate::{gpu, lang, layout, menu, paint, render, theme, PaletteRow};
 use alacritty_terminal::{
     event::VoidListener,
     term::{Config, Term},
@@ -60,21 +60,13 @@ fn tab(title: &str, icon: char, active: bool) -> render::TabInfo {
     }
 }
 
-/// The window with one pane and four tabs, before anything opens over it.
-fn window(r: &mut render::Renderer, side: i32) -> Vec<gpu::Vertex> {
-    let mut out = Vec::new();
-    let (fw, fh) = (W as i32, H as i32);
-    r.use_ui_metrics(false);
-    r.side_open = side > 0;
-    let sheet = r.sheet_rect(fw, fh, side);
-    r.draw_frame(&mut out, fw, fh, sheet);
-    let pad = 14;
-    let rect = (
-        sheet.0 + pad,
-        sheet.1 + pad,
-        sheet.2 - pad * 2,
-        sheet.3 - pad * 2,
-    );
+fn pane(
+    r: &mut render::Renderer,
+    out: &mut Vec<gpu::Vertex>,
+    rect: render::Rect,
+    focused: bool,
+    bordered: bool,
+) {
     let (cols, rows) = (
         (rect.2 as f32 / r.cell_w) as usize,
         (rect.3 as f32 / r.cell_h) as usize,
@@ -85,11 +77,10 @@ fn window(r: &mut render::Renderer, side: i32) -> Vec<gpu::Vertex> {
     p.advance(&mut t, SHELL.as_bytes());
     let view = render::PaneView {
         rect,
-        focused: true,
+        focused,
         cursor: crate::config::CursorStyle::Block,
-        cursor_on: true,
-        bordered: false,
-        frame_room: 0,
+        cursor_on: focused,
+        bordered,
         claude: false,
         claude_from: None,
         reorder: true,
@@ -102,7 +93,42 @@ fn window(r: &mut render::Renderer, side: i32) -> Vec<gpu::Vertex> {
         scroll_px: 0,
         peek_dir: crate::bidi_ctl::ParagraphDir::Default,
     };
-    r.draw_pane(&mut out, &view, &t);
+    r.draw_pane(out, &view, &t);
+}
+
+/// The window with its panes and four tabs, before anything opens over it.
+fn window(r: &mut render::Renderer, side: i32, split: bool) -> Vec<gpu::Vertex> {
+    let mut out = Vec::new();
+    let (fw, fh) = (W as i32, H as i32);
+    r.use_ui_metrics(false);
+    r.side_open = side > 0;
+    let sheet = r.sheet_rect(fw, fh, side);
+    r.draw_frame(&mut out, fw, fh, sheet);
+    let pad = 14;
+    let content = (
+        sheet.0 + pad,
+        sheet.1 + pad,
+        sheet.2 - pad * 2,
+        sheet.3 - pad * 2,
+    );
+    let mut tree = layout::Node::single();
+    if split {
+        tree.split(0, crate::Orientation::Row, 1);
+        tree.split(1, crate::Orientation::Column, 2);
+    }
+    let count = if split { 3 } else { 1 };
+    let gaps = layout::Gaps {
+        beside: 17,
+        stacked: 17,
+    };
+    let lines: Vec<_> = (tree.dividers_spaced(content, gaps).iter())
+        .map(|d| crate::divider_line(d, content, 8, pad))
+        .collect();
+    let rects = tree.rects_spaced(content, count, gaps);
+    r.draw_dividers(&mut out, &lines, split.then(|| rects[0]));
+    for (i, rect) in rects.into_iter().enumerate() {
+        pane(r, &mut out, rect, i == 0, split);
+    }
     r.use_ui_metrics(true);
     let mut tabs = vec![
         tab("shop", menu::tab_icon("pwsh.exe", false), true),
@@ -119,6 +145,11 @@ fn window(r: &mut render::Renderer, side: i32) -> Vec<gpu::Vertex> {
 fn agents() -> Vec<render::CockpitEntry> {
     let entry = |title: &str, attention: bool, active| render::CockpitEntry {
         title: title.into(),
+        icon: if active {
+            menu::tab_icon("pwsh.exe", false)
+        } else {
+            menu::tab_icon("bash", true)
+        },
         status: "cargo test".into(),
         busy: !attention,
         attention,
@@ -144,6 +175,22 @@ fn rows(listed: Vec<(PaletteRow, String)>, quick: bool) -> Vec<render::MenuRow> 
     listed.into_iter().zip(shapes).map(row).collect()
 }
 
+fn width(r: &mut render::Renderer, rows: &[render::MenuRow]) -> i32 {
+    let mut needs = Vec::new();
+    for row in rows {
+        needs.push(render::MenuNeed {
+            label: &row.label,
+            hint: &row.hint,
+            end: match row.submenu {
+                true => render::MenuEnd::Arrow,
+                false => render::MenuEnd::Nothing,
+            },
+            quick: row.quick,
+        });
+    }
+    r.menu_width(&needs)
+}
+
 #[test]
 #[ignore = "writes pictures to look at"]
 fn pictures_of_the_interface() {
@@ -158,17 +205,43 @@ fn pictures_of_the_interface() {
             };
             let mut r = render::Renderer::new(1.0, &cfg, 0.0);
             type Draw = fn(&mut render::Renderer, &mut Vec<gpu::Vertex>);
-            let scenes: [(&str, Draw); 16] = [
+            let scenes: [(&str, Draw); 20] = [
                 ("window", |_, _| {}),
+                ("split", |_, _| {}),
+                ("search", |r, out| {
+                    let text = format!("{}: cart_  2/17", lang::tr("بحث", "Search"));
+                    r.draw_chrome(out, W, H, &[], Some(&text), None);
+                }),
+                ("link", |r, out| {
+                    let to = "good.example@evil.example\n/login?next=%2F";
+                    r.draw_link_block(out, W, H, "xn--e1awd7f.example", to, true);
+                }),
+                ("error", |r, out| {
+                    let title = lang::tr("(تعذّر التصيير)", "(could not render)");
+                    let detail = "C:\\Users\\me\\out.txt: access denied";
+                    r.draw_app_error(out, W as i32, H as i32, title, detail);
+                }),
                 ("menu", |r, out| {
                     let list = rows(crate::context_menu_rows(true, 2, false, false, true), true);
-                    r.draw_menu(out, W, H, &list, 7, 0, (640.0, 160.0), "");
+                    let wide = width(r, &list);
+                    r.draw_menu(out, W, H, &list, 7, 0, (640.0, 160.0), wide, "");
                 }),
                 ("bar-menu", |r, out| {
                     let (x, y, w, h) = r.settings_button_rect(W);
                     let x = if lang::rtl() { x } else { x + w };
                     let list = rows(crate::bar_menu_rows(), false);
-                    r.draw_menu(out, W, H, &list, 1, 0, (x.into(), (y + h + 4).into()), "");
+                    let wide = width(r, &list);
+                    r.draw_menu(
+                        out,
+                        W,
+                        H,
+                        &list,
+                        1,
+                        0,
+                        (x.into(), (y + h + 4).into()),
+                        wide,
+                        "",
+                    );
                 }),
                 ("palette", |r, out| {
                     let mut list =
@@ -267,7 +340,7 @@ fn pictures_of_the_interface() {
                     continue;
                 }
                 let side = if scene == "side" { 260 } else { 0 };
-                let mut verts = window(&mut r, side);
+                let mut verts = window(&mut r, side, scene == "split");
                 draw(&mut r, &mut verts);
                 let to = Path::new(&folder).join(format!("{scene}-{lang_name}-{name}.ppm"));
                 save(&mut r, &verts, colors, &to);

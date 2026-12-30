@@ -1742,6 +1742,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       placed, drawn and clicked by one piece of code. **Proven** by a test that
       lays out every page in every language, in a wide and a narrow window, and
       finds no name on its control and nothing outside the card.
+      **Part 3: cards, lists and split panes.** Every card that asks something
+      (paste, link, error, close, prompt style, the cockpit) has one frame: an
+      icon that says what kind it is, a title, the text from the edge where
+      reading starts, and its buttons at the other. The coloured strip along
+      the top is gone, and in Arabic nothing starts on the left any more except
+      a command or a path, which sits in a box of its own. The cockpit is
+      columns: the tab's icon, its name, what it does, and a dot only when it
+      works or waits. The shortcuts editor lost its leader dots and has round
+      keycaps, the command palette has the settings' search field, and the
+      search bar is on the left in a right-to-left language. A menu is as wide
+      as its words: one width for all cut Russian and German names. **Split
+      panes** no longer have a box each. One thin line stands in the middle of
+      the seam and runs to the window's edge, and the panes without the
+      keyboard are faded a quarter (`inactive_dim`, 64 where it was 34). High
+      Contrast keeps a frame round the pane with the keyboard, because fading
+      alone is not enough there. **Proven** by a test that finds no cut name in
+      the menus in any language, one that checks the lines meet and stay off
+      the panes, and pictures of every card in Arabic and English, dark and
+      light. The seam costs 17 pixels where it cost 8, one column at most of
+      most fonts. With no padding it is still one pixel.
 
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at

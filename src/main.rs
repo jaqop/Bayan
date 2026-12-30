@@ -3441,6 +3441,9 @@ struct Palette {
     wheel: f32,
     /// the first row on screen, in a menu longer than the window
     first: usize,
+    /// how wide the menu is: what its widest rows so far needed
+    /// (`measure_menu`); the centred palette has its own width
+    width: i32,
     /// the menu whose selected row opened this one; still on screen
     under: Option<Box<Palette>>,
 }
@@ -3458,12 +3461,35 @@ impl Palette {
     }
 }
 
+/// The line drawn in a seam with `room` pixels on each side of it. It runs on
+/// through the padding where the seam ends at the content's edge, and through
+/// the room of the line it meets elsewhere, so lines join.
+fn divider_line(d: &layout::Divider, content: render::Rect, room: i32, pad: i32) -> render::Rect {
+    let (x, y, w, h) = d.line;
+    let reach = |edge: bool| if edge { pad } else { room };
+    match d.axis {
+        Orientation::Row => {
+            let above = reach(y <= content.1);
+            let below = reach(y + h >= content.1 + content.3);
+            let thick = (w - room * 2).max(1);
+            (x + room, y - above, thick, h + above + below)
+        }
+        Orientation::Column => {
+            let before = reach(x <= content.0);
+            let after = reach(x + w >= content.0 + content.2);
+            let thick = (h - room * 2).max(1);
+            (x - before, y + room, w + before + after, thick)
+        }
+    }
+}
+
 /// A frame's snapshot of the palette, or of one of the menus on screen.
 struct PaletteView {
     query: String,
     rows: Vec<render::MenuRow>,
     sel: usize,
     first: usize,
+    width: i32,
     /// where the menu hangs from; `None` for the centred palette
     anchor: Option<(f64, f64)>,
     /// which of the palette's tabs is open
@@ -5725,9 +5751,49 @@ impl App {
             pressed: None,
             wheel: 0.0,
             first: 0,
+            width: 0,
             under: None,
         });
+        self.measure_menu();
         self.request_redraw();
+    }
+
+    /// The width a menu of these rows needs.
+    fn menu_width_of(&mut self, rows: &[(PaletteRow, String)], quick: bool) -> i32 {
+        let shapes = menu::shapes(rows, quick);
+        let hints: Vec<String> = (rows.iter())
+            .map(|(row, _)| row_shortcut(&self.keymap, row))
+            .collect();
+        let needs: Vec<_> = (rows.iter().zip(&hints).zip(shapes))
+            .map(|(((row, label), hint), shape)| render::MenuNeed {
+                label,
+                hint,
+                end: match row {
+                    PaletteRow::Sub(_) => render::MenuEnd::Arrow,
+                    PaletteRow::Theme(_) | PaletteRow::TabColor(Some(_)) => render::MenuEnd::Colors,
+                    _ => render::MenuEnd::Nothing,
+                },
+                quick: shape == menu::Shape::Quick,
+            })
+            .collect();
+        (self.renderer.as_mut()).map_or(0, |r| r.menu_width(&needs))
+    }
+
+    /// Make room for every row of the menu on top. Filtering does not narrow
+    /// it, and shells found while it is open may widen it.
+    fn measure_menu(&mut self) {
+        let Some(p) = self.palette.as_ref() else {
+            return;
+        };
+        if p.mode.menu_anchor().is_none() {
+            return;
+        }
+        let rows = self.rows_of(p, "");
+        let quick = matches!(p.mode, PaletteMode::ContextMenu { .. });
+        let width = self.menu_width_of(&rows, quick);
+        if let Some(p) = self.palette.as_mut() {
+            p.width = p.width.max(width);
+        }
     }
 
     /// Open the menu a row holds, beside that row. By key it opens on its
@@ -5766,6 +5832,10 @@ impl App {
                 rows
             }
         };
+        let width = self.menu_width_of(&rows, false);
+        let Some(parent) = self.palette.as_ref() else {
+            return;
+        };
         let shown = self.rows_of(parent, &parent.query);
         let Some(layout) = self.geometry_of(parent, &shown) else {
             return;
@@ -5779,7 +5849,7 @@ impl App {
         let size = w.inner_size();
         let (fw, fh) = (size.width as usize, size.height as usize);
         let (_, _, mw, mh) = r
-            .menu_layout(fw, fh, &menu::shapes(&rows, false), 0, (0.0, 0.0))
+            .menu_layout(fw, fh, &menu::shapes(&rows, false), 0, (0.0, 0.0), width)
             .card;
         let frame = (fw as i32, fh as i32);
         let (x, y) = menu::beside(layout.card, row, (mw, mh), frame, lang::rtl());
@@ -5801,6 +5871,7 @@ impl App {
             pressed: None,
             wheel: 0.0,
             first: 0,
+            width,
             under: self.palette.take().map(Box::new),
         });
         self.keep_menu_row_in_view();
@@ -7678,6 +7749,7 @@ impl App {
                     } else {
                         t.label()
                     },
+                    icon: t.icon(),
                     status,
                     busy: t.busy(i == self.active),
                     // in this list of all agents the active one counts too
@@ -9544,27 +9616,38 @@ impl App {
         Some((x + pad, y + pad, (w - pad * 2).max(1), (h - pad * 2).max(1)))
     }
 
-    /// The seams: wide enough for the scrollbar when one is shown, and for a
-    /// frame that stands clear of the text. A hidden bar, or no padding to
-    /// sit in, keeps the one-pixel seam so the grid (and the ConPTY column
-    /// count) does not move.
+    /// The seams: a line with the same room on each side of it, enough for
+    /// the scrollbar and for text to stand clear of the line. No padding
+    /// means the user wants every column, so the seam is one pixel.
     pub(crate) fn split_gaps(&self) -> layout::Gaps {
-        let room = self.scrollbar_gutter();
-        if room <= 1 {
-            layout::Gaps::HAIRLINE
-        } else {
-            layout::Gaps {
-                beside: room,
-                stacked: room,
-            }
+        let room = self.seam_room();
+        if room <= 0 {
+            return layout::Gaps::HAIRLINE;
+        }
+        let gap = room * 2 + self.config.pane_border_px() as i32;
+        layout::Gaps {
+            beside: gap,
+            stacked: gap,
         }
     }
 
-    /// How far outside its grid a split pane's frame is drawn: to the middle
-    /// of the seam, so two neighbours' lines meet there.
-    fn frame_room(&self) -> i32 {
-        let gaps = self.split_gaps();
-        gaps.beside.min(gaps.stacked) / 2
+    /// The room between a pane and the line beside it.
+    fn seam_room(&self) -> i32 {
+        let scale = self.window.as_ref().map_or(1.0, |w| w.scale_factor());
+        let least = (8.0 * scale).round() as i32;
+        self.scrollbar_gutter()
+            .max(least.min(self.padding_physical()))
+    }
+
+    /// The line of each seam: in its middle, on to the window's edge or to
+    /// the line it meets.
+    fn divider_lines(&self) -> Vec<render::Rect> {
+        let Some(content) = self.content_rect() else {
+            return Vec::new();
+        };
+        let (room, pad) = (self.seam_room(), self.padding_physical());
+        let line = |d: layout::Divider| divider_line(&d, content, room, pad);
+        self.dividers().into_iter().map(line).collect()
     }
 
     /// Configured thickness in physical pixels (`width` × the window scale).
@@ -12121,15 +12204,17 @@ impl App {
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
         // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
         // and never past the monitor WORK area (taskbar included) either.
+        let listed = self.context_rows();
+        let width = self.menu_width_of(&listed, true);
         if let Some(w) = &self.window {
             let size = w.inner_size();
-            let rows = menu::shapes(&self.context_rows(), true);
+            let rows = menu::shapes(&listed, true);
             // the size the menu is really drawn at: an estimate that came out
             // short pushed the pointer up to where the real menu no longer
             // fit below it, so it flipped to the top of the window
             if let Some(r) = &self.renderer {
                 let (fw, fh) = (size.width as usize, size.height as usize);
-                let (x, y, mw, mh) = r.menu_layout(fw, fh, &rows, 0, at).card;
+                let (x, y, mw, mh) = r.menu_layout(fw, fh, &rows, 0, at, width).card;
                 let pos = w.outer_position().unwrap_or_default();
                 let work = monitor_work_areas(&live_monitor_rects());
                 let origin = clamp_menu_to_work(
@@ -13422,6 +13507,7 @@ impl App {
             Some((k, q, _, _)) => self.settings_menu_items(*k, q),
             None => Vec::new(),
         };
+        self.measure_menu();
         let settings_menu_current = self
             .settings_menu
             .as_ref()
@@ -13496,6 +13582,7 @@ impl App {
                 rows,
                 sel,
                 first: p.first,
+                width: p.width,
                 anchor: p.mode.menu_anchor(),
                 tab: palette_tab(p.mode),
             }
@@ -13515,7 +13602,7 @@ impl App {
         let sb_content = self.content_rect();
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
-        let frame_room = self.frame_room();
+        let divider_lines = self.divider_lines();
         // the bar shows the active group's tabs only
         let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
@@ -13596,6 +13683,8 @@ impl App {
                 renderer.draw_frame(&mut verts, fw, fh, sheet);
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
+                let focused = rects.get(tab.focused).copied().filter(|_| bordered);
+                renderer.draw_dividers(&mut verts, &divider_lines, focused);
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
                 term::set_claude_follow(auto_follow, self.config.bidi_mode());
                 let mut focused_copy = false;
@@ -13680,7 +13769,6 @@ impl App {
                         },
                         cursor_on: cursor_on || copy_mode,
                         bordered,
-                        frame_room,
                         claude: claude_pane,
                         claude_from: if alt || !auto_follow {
                             None
@@ -13943,6 +14031,7 @@ impl App {
                             view.sel,
                             view.first,
                             anchor,
+                            view.width,
                             &view.query,
                         );
                     } else {
@@ -18009,6 +18098,33 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &[]), MENU_NO_SEL);
     }
 
+    /// The lines of a split run to the window's edge and meet, and never
+    /// touch a pane: one beside two stacked ones.
+    #[test]
+    fn divider_lines_join_and_stay_off_the_panes() {
+        let (content, room, pad) = ((20, 60, 800, 600), 8, 14);
+        let gaps = layout::Gaps {
+            beside: 17,
+            stacked: 17,
+        };
+        let mut tree = layout::Node::single();
+        tree.split(0, Orientation::Row, 1);
+        tree.split(1, Orientation::Column, 2);
+        let lines: Vec<_> = (tree.dividers_spaced(content, gaps).iter())
+            .map(|d| divider_line(d, content, room, pad))
+            .collect();
+        let [(ax, ay, aw, ah), (bx, by, bw, bh)] = lines[..] else {
+            panic!("two lines: {lines:?}");
+        };
+        assert_eq!((aw, bh), (1, 1));
+        assert_eq!((ay, ay + ah), (46, 674), "from edge to edge");
+        assert_eq!((bx, bx + bw), (ax + aw, 834), "from the first line on");
+        assert!(by > ay && by < ay + ah);
+        for pane in tree.rects_spaced(content, 3, gaps) {
+            assert!(lines.iter().all(|&l| !scrollbar::intersects(l, pane)));
+        }
+    }
+
     /// Phase 4a: arrows step over dividers in both directions, from the
     /// no-selection state and from a row, wrapping across the ends.
     #[test]
@@ -19492,7 +19608,6 @@ mod scroll_app_tests {
             cursor: config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -19941,7 +20056,6 @@ mod scroll_app_tests {
             cursor: config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,

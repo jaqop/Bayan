@@ -1515,6 +1515,10 @@ mod pt {
     pub const MENU_RULE: f32 = 11.0;
     pub const MENU_QUICK: f32 = 56.0;
     pub const MENU_PAD: f32 = 6.0;
+    /// From a card's edge to the rows of a list on it.
+    pub const PANEL_PAD: f32 = 8.0;
+    /// Around what a dialog says.
+    pub const CARD_PAD: f32 = 20.0;
 }
 
 /// A combining mark must not be cut off its base when a title is ellipsized.
@@ -1816,6 +1820,8 @@ pub fn rect_hit((rx, ry, rw, rh): Rect, px: f64, py: f64) -> bool {
 /// One row of the agent cockpit (Ctrl+Shift+D): a tab at a glance.
 pub struct CockpitEntry {
     pub title: String,
+    /// the kind of shell, or Claude
+    pub icon: char,
     /// running command, or the idle directory
     pub status: String,
     pub busy: bool,
@@ -1834,8 +1840,6 @@ pub struct PaneView<'a> {
     pub cursor_on: bool,
     /// draw a border (only when the tab actually has multiple panes)
     pub bordered: bool,
-    /// how far outside the grid that border stands (0: on its edge cells)
-    pub frame_room: i32,
     /// Claude mode for THIS pane's content.
     pub claude: bool,
     /// First visible Claude row; older shell scrollback stays logical.
@@ -3338,8 +3342,31 @@ pub struct Renderer {
 }
 
 /// Around the label of a confirm card's button, and between two buttons.
-const CARD_BUTTON_PAD: i32 = 12;
-const CARD_BUTTON_GAP: i32 = 10;
+const CARD_BUTTON_PAD: f32 = 16.0;
+const CARD_BUTTON_GAP: f32 = 10.0;
+/// Around the text of a quote on a card.
+const QUOTE_PAD: f32 = 10.0;
+/// A dialog's title beside the text under it.
+const DIALOG_TITLE: f32 = 1.15;
+
+/// The name under a quick action's icon, beside the menu's other text.
+const QUICK_TEXT: f32 = 0.86;
+
+/// What a menu row needs room for ([`Renderer::menu_width`]).
+pub struct MenuNeed<'a> {
+    pub label: &'a str,
+    pub hint: &'a str,
+    pub end: MenuEnd,
+    pub quick: bool,
+}
+
+/// What closes a menu row that has no shortcut.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum MenuEnd {
+    Nothing,
+    Arrow,
+    Colors,
+}
 
 /// One row of the palette or the right-click menu: what it does, and the
 /// shortcut that does the same (empty when there is none).
@@ -6394,41 +6421,49 @@ impl Renderer {
             );
         }
 
-        // pane border when split: green marks the focused pane (EasyTer)
-        if view.bordered {
-            let c = if view.focused {
-                c4(self.skin.accent, 255)
-            } else {
-                c4(self.skin.line, 255)
-            };
-            // `pane_border` is the line thickness (1 = the historical hairline).
-            let t = self.pane_border as i32;
-            let e = view.frame_room;
-            let (fx, fy, fw, fh) = (px - e, py - e, pw + 2 * e, ph + 2 * e);
-            let around = (fx, fy, fw, fh);
-            push_rect(out, around, fx, fy, fw, t, c);
-            push_rect(out, around, fx, fy + fh - t, fw, t, c);
-            push_rect(out, around, fx, fy, t, fh, c);
-            push_rect(out, around, fx + fw - t, fy, t, fh, c);
-
-            // Dim inactive panes a little so focus is obvious in dense splits.
-            // The overlay is subtle and keeps text readable. `inactive_dim`
-            // is the normal alpha (default 34); High Contrast keeps its
-            // stronger 72 at the default and scales proportionally with it.
-            if !view.focused {
-                let alpha = if self.high_contrast {
-                    (self.inactive_dim * 72 / 34).min(255)
-                } else {
-                    self.inactive_dim
-                } as u8;
-                push_rect(out, clip, px, py, pw, ph, c4(self.bg, alpha));
-            }
+        // Beside another pane, the ones without the keyboard are faded toward
+        // their ground, so the one with it is plain to see and no box is
+        // needed round it.
+        if view.bordered && !view.focused {
+            push_rect(out, clip, px, py, pw, ph, c4(self.bg, self.fade()));
         }
 
         self.draw_bidi_badge(out, clip, view.bidi_mode);
 
         if let Some(tip) = view.link_tip {
             self.draw_link_status(out, clip, tip);
+        }
+    }
+
+    /// The alpha that fades a pane without the keyboard. High Contrast has a
+    /// stronger one at the default, and scales with it.
+    fn fade(&self) -> u8 {
+        let alpha = match self.high_contrast {
+            true => self.inactive_dim * 9 / 8,
+            false => self.inactive_dim,
+        };
+        alpha.min(255) as u8
+    }
+
+    /// The lines between the panes of a split tab, and under High Contrast,
+    /// where fading is not enough, a frame round the pane with the keyboard.
+    pub fn draw_dividers(&self, out: &mut Vec<Vertex>, lines: &[Rect], focused: Option<Rect>) {
+        let color = c4(self.skin.line, 255);
+        for &line @ (x, y, w, h) in lines {
+            push_rect(out, line, x, y, w, h, color);
+        }
+        if let Some((x, y, w, h)) = focused.filter(|_| self.high_contrast) {
+            let (c, t) = (c4(self.skin.accent, 255), self.px(2.0).max(1));
+            let frame = (x - t, y - t, w + t * 2, h + t * 2);
+            let (x, y, w, h) = frame;
+            for side in [
+                (x, y, w, t),
+                (x, y + h - t, w, t),
+                (x, y, t, h),
+                (x + w - t, y, t, h),
+            ] {
+                push_rect(out, frame, side.0, side.1, side.2, side.3, c);
+            }
         }
     }
 
@@ -6539,17 +6574,21 @@ impl Renderer {
 
     /// Cockpit panel geometry (shared with the app's click hit-test).
     pub fn cockpit_rect(&self, fw: usize, fh: usize, n: usize) -> Rect {
-        let w = ((self.ui_cell_w() * 64.0) as i32).min(fw as i32 - 60);
+        let w = self.em(600.0).min(fw as i32 - self.px(40.0));
         let row_h = self.cockpit_row_h();
-        let header = row_h + 6;
-        let h = header + row_h * n.max(1) as i32 + 14;
+        let h = self.cockpit_head_h() + row_h * n.max(1) as i32 + self.px(pt::PANEL_PAD);
         let x = (fw as i32 - w) / 2;
         let y = (self.tab_bar_h() as i32 + (fh as i32 - h) / 4).max(self.tab_bar_h() as i32 + 8);
         (x, y, w, h)
     }
 
+    /// The cockpit's title, down to its first row.
+    fn cockpit_head_h(&self) -> i32 {
+        self.dialog_title_h() + self.px(26.0)
+    }
+
     pub fn cockpit_row_h(&self) -> i32 {
-        (self.ui_cell_h() + 12.0) as i32
+        self.ui_cell_h() as i32 + self.px(18.0)
     }
 
     /// Which cockpit row a pixel position lands on.
@@ -6563,7 +6602,7 @@ impl Renderer {
     ) -> Option<usize> {
         let (x, y, w, _h) = self.cockpit_rect(fw, fh, n);
         let row_h = self.cockpit_row_h();
-        let rows_top = y + row_h + 6;
+        let rows_top = y + self.cockpit_head_h();
         if px < x as f64 || px >= (x + w) as f64 || py < rows_top as f64 {
             return None;
         }
@@ -6571,8 +6610,9 @@ impl Renderer {
         (row < n).then_some(row)
     }
 
-    /// The agent cockpit: every tab's state on one card. Amber = waiting for
-    /// you (bell), green = working, dim = idle. Enter/click jumps.
+    /// The agent cockpit: every tab's state on one card, in columns from the
+    /// edge where reading starts: its icon, its name, what it is doing, and a
+    /// dot. Amber = waiting for you, accent = working. Enter/click jumps.
     pub fn draw_cockpit(
         &mut self,
         out: &mut Vec<Vertex>,
@@ -6582,73 +6622,87 @@ impl Renderer {
         sel: usize,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        let (x, y, w, h) = self.cockpit_rect(fw, fh, entries.len());
-        // dim the world behind the card
-        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 110));
-        let (fill, cap) = (c4(self.skin.card, 255), self.skin.accent);
-        self.card(out, whole, (x, y, w, h), fill, Some((2, cap)));
+        let card @ (x, y, w, _) = self.cockpit_rect(fw, fh, entries.len());
+        self.dialog(out, whole, card);
         let row_h = self.cockpit_row_h();
-        // header (bold — and a live proof the style pipeline works)
-        let head = [Seg {
-            text: crate::lang::tr("مقصورة الوكلاء", "Agent cockpit").into(),
-            fg: self.skin.text,
-            style: ST_BOLD,
-        }];
-        self.draw_run(&head, true, out, whole, (x + 14) as f32, y + 8, 1.0);
-        let rows_top = y + row_h + 6;
-        for (i, e) in entries.iter().enumerate() {
-            let ry = rows_top + i as i32 * row_h;
-            if i == sel {
-                let fill = c4(self.skin.sel, 255);
-                self.rounded(
-                    out,
-                    whole,
-                    (x + 4, ry, w - 8, row_h),
-                    self.card_r() / 2,
-                    true,
-                    fill,
-                );
+        let (edge, pad) = (self.px(pt::PANEL_PAD), self.px(12.0));
+        let left = x + edge + pad;
+        let inner = w - (edge + pad) * 2;
+        let icon = (crate::icons::OVERVIEW, self.skin.accent);
+        let title = crate::lang::tr("مقصورة الوكلاء", "Agent cockpit");
+        let head_y = y + self.px(16.0);
+        self.dialog_title(out, whole, (left, head_y, inner), icon, title);
+
+        // every name in one column, as wide as the longest up to a limit
+        let (icon_w, gap) = (self.em(pt::ICON), self.px(12.0));
+        let dot = self.px(5.0).max(3) * 2;
+        let lead = icon_w + gap;
+        let bold = |text: &str, fg| {
+            [Seg {
+                text: text.into(),
+                fg,
+                style: ST_BOLD,
+            }]
+        };
+        let limit = (inner - lead - dot - gap * 2) * 2 / 5;
+        let names: Vec<String> = entries
+            .iter()
+            .map(|e| e.title.chars().take(60).collect())
+            .collect();
+        let mut column = 0;
+        for name in &names {
+            let seg = bold(name, self.skin.text);
+            column = column.max(self.measure(&seg, true).ceil() as i32);
+        }
+        let column = column.min(limit).max(1);
+
+        let rows_top = y + self.cockpit_head_h();
+        for (i, (e, name)) in entries.iter().zip(&names).enumerate() {
+            let row = (x + edge, rows_top + i as i32 * row_h, w - edge * 2, row_h);
+            let picked = i == sel;
+            if picked {
+                let r = self.px(pt::SMALL_R);
+                self.rounded(out, whole, row, r, true, c4(self.skin.sel, 255));
             }
-            // state dot: attention (amber) beats busy (green) beats idle (dim)
-            let dot = if e.attention {
-                self.skin.warn
-            } else if e.busy {
-                self.skin.accent
-            } else {
-                self.skin.dim
+            let (ink, soft) = match picked {
+                true if self.high_contrast => (self.skin.sel_text, self.skin.sel_text),
+                true => (self.skin.sel_text, self.skin.dim),
+                false => (self.skin.text, self.skin.dim),
             };
-            let d = self.px(4.0).max(3) * 2 - 1;
-            let spot = (x + 14, ry + (row_h - d) / 2, d, d);
-            self.rounded(out, whole, spot, d / 2, true, c4(dot, 255));
-            let fg = if i == sel {
-                self.skin.sel_text
-            } else if e.active {
-                self.skin.text
-            } else {
-                self.skin.dim
-            };
-            let mark = if e.active { "● " } else { "" };
-            let title: String = e.title.chars().take(22).collect();
-            let (pct, pct_fg) = match e.progress {
-                Some(p) => (format!("{}  ", progress_label(p)), progress_color(p, false)),
-                None => (String::new(), fg),
-            };
-            let muted = self.skin.dim;
-            let mut segs = vec![
-                Seg::plain(format!("{mark}{title}"), fg),
-                Seg::plain("   —   ", muted),
-                Seg {
-                    text: pct,
-                    fg: pct_fg,
-                    style: ST_BOLD,
-                },
-            ];
-            // A program's own message can be long; it ends inside the card.
-            let room = (w - 32 - 14) as f32 - self.measure(&segs, true);
+            let at = crate::lang::lead_x(left, inner, 0, icon_w);
+            let spot = (at, row.1, icon_w, row_h);
+            let tint = if e.active { self.skin.accent } else { soft };
+            let tint = if self.high_contrast { ink } else { tint };
+            self.draw_icon(out, whole, spot, e.icon, pt::ICON, tint);
+            // cut a little early: the tab on screen is written in bold
+            let name = self.guard_label(name, column as f32);
+            let style = if e.active { ST_BOLD } else { 0 };
+            let line = (left, row.1, inner, row_h);
+            self.draw_label(out, whole, line, lead, &name, ink, style);
+            let mut inset = lead + column + gap + self.px(6.0);
+            if let Some(p) = e.progress {
+                let fg = progress_color(p, false);
+                let fg = if self.high_contrast { ink } else { fg };
+                let label = progress_label(p);
+                let used = self.draw_label(out, whole, line, inset, &label, fg, ST_BOLD);
+                inset += used + gap;
+            }
+            // A program's own message can be long; it ends before the dot.
             let status: String = e.status.chars().take(200).collect();
-            let status = self.fit_title(&status, muted, room);
-            segs.push(Seg::plain(status, muted));
-            self.draw_run(&segs, true, out, whole, (x + 32) as f32, ry + 6, 1.0);
+            let room = (inner - inset - dot - gap).max(0);
+            let status = self.fit_title(&status, soft, room as f32);
+            self.draw_label(out, whole, line, inset, &status, soft, 0);
+            if e.attention || e.busy {
+                let fill = if e.attention {
+                    self.skin.warn
+                } else {
+                    self.skin.accent
+                };
+                let fill = if self.high_contrast { ink } else { fill };
+                let dx = crate::lang::trail_x(left, inner, 0, dot);
+                let spot = (dx, row.1 + (row_h - dot) / 2, dot, dot);
+                self.rounded(out, whole, spot, dot / 2, true, c4(fill, 255));
+            }
         }
     }
 
@@ -6720,17 +6774,7 @@ impl Renderer {
                 self.rounded(out, geo.panel, pill, r, true, fill);
             }
             let fg = if fill.is_some() { on_fill } else { muted };
-            let seg = [Seg::plain(s.icon().to_string(), fg)];
-            let gw = self.measure(&seg, false);
-            self.draw_run(
-                &seg,
-                false,
-                out,
-                pill,
-                x as f32 + (w as f32 - gw) / 2.0,
-                pill.1 + (pill.3 - line) / 2,
-                1.0,
-            );
+            self.draw_icon(out, geo.panel, pill, s.icon(), pt::ICON, fg);
         }
 
         let (hx, hy, hw, hh) = geo.head;
@@ -6790,19 +6834,33 @@ impl Renderer {
             };
             if section == Section::Tabs {
                 let tab = &tabs[i];
-                let dot = if tab.attention {
-                    self.skin.warn
-                } else if tab.busy {
+                let top = y + (h - line * 2) / 2;
+                let icon = self.em(pt::ICON);
+                let at = lead(x, w, pad, icon);
+                let tint = if active && !self.high_contrast {
                     self.skin.accent
                 } else {
                     soft
                 };
-                let d = (7.0 * self.dpi_scale).round() as i32;
-                let top = y + (h - line * 2) / 2;
-                let spot = (lead(x, w, pad, d), top + (line - d) / 2, d, d);
-                self.rounded(out, clip, spot, d / 2, true, c4(dot, 255));
-                let inset = pad + d + pad * 4 / 5;
-                let end = if hovered { geo.close(i, 0).2 + 6 } else { pad };
+                self.draw_icon(out, clip, (at, y, icon, h), tab.icon, pt::ICON, tint);
+                // the state where the close button comes under the pointer
+                let d = self.px(4.0).max(3) * 2;
+                let state = tab.attention || tab.busy;
+                if state && !hovered {
+                    let fill = match (self.high_contrast, tab.attention) {
+                        (true, _) => fg,
+                        (_, true) => self.skin.warn,
+                        _ => self.skin.accent,
+                    };
+                    let spot = (trail(x, w, pad, d), y + (h - d) / 2, d, d);
+                    self.rounded(out, clip, spot, d / 2, true, c4(fill, 255));
+                }
+                let inset = pad + icon + pad;
+                let end = match (hovered, state) {
+                    (true, _) => geo.close(i, 0).2 + 6,
+                    (_, true) => pad * 2 + d,
+                    _ => pad,
+                };
                 let room = (w - inset - end) as f32;
                 for (n, (text, fg)) in [(&tab.title, fg), (&tab.status, soft)]
                     .into_iter()
@@ -6820,10 +6878,7 @@ impl Renderer {
                         let fill = c4(self.skin.raise, 255);
                         self.rounded(out, clip, (cx, cy, cw, ch), r, true, fill);
                     }
-                    let seg = [Seg::plain("✕", fg)];
-                    let gw = self.measure(&seg, false);
-                    let gx = cx as f32 + (cw as f32 - gw) / 2.0;
-                    self.draw_run(&seg, false, out, clip, gx, cy + (ch - line) / 2, 1.0);
+                    self.draw_icon(out, clip, (cx, cy, cw, ch), crate::icons::CLOSE, 13.0, fg);
                 }
                 continue;
             }
@@ -7016,9 +7071,9 @@ impl Renderer {
         lay
     }
 
-    /// The shortcuts editor: the settings ledger grammar again — keycap
-    /// chips left ··· action label right. The selected row highlights; a
-    /// capturing row swaps its chips for an amber "press the new chord".
+    /// The shortcuts editor: what a key does at the edge where reading
+    /// starts, the key itself as keycaps at the other. The selected row is
+    /// filled; a capturing row swaps its keycaps for "press the new chord".
     #[allow(clippy::too_many_arguments)]
     pub fn draw_shortcuts(
         &mut self,
@@ -7030,176 +7085,93 @@ impl Renderer {
         capturing: bool,
         flash: Option<&str>,
     ) {
-        let card_c = self.skin.card;
-        let edge_c = self.skin.line;
-        let ctl_c = self.skin.raise;
-        let focus_c = self.skin.accent;
-        let value_c = self.skin.accent;
-        let muted_c = self.skin.dim;
-        let dot_c = self.skin.line;
-        let fg_c = self.skin.text;
-        let amber_c = self.skin.warn;
-
         let whole: Rect = (0, 0, fw as i32, fh as i32);
         let lay = self.shortcuts_layout(fw, fh, rows.len());
         let saved_panel = self.apply_panel_fit(lay.fit);
+        let skin = self.skin;
         let (x, y, w, h) = lay.card;
-        let pad = 24;
-        let tc = (lay.rowh as f32 - self.cell_h) as i32 / 2;
+        self.dialog(out, whole, lay.card);
 
-        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 140));
-        let cap = Some((3, focus_c));
-        self.card(out, whole, (x, y, w, h), c4(card_c, 255), cap);
+        let icon = self.em(18.0 * lay.fit);
+        let pad = self.px(pt::CARD_PAD);
+        let head_h = lay.rows.first().map_or(h, |r| r.1 - y);
+        let head = (x + pad, y, w - pad * 2, head_h);
+        let at = crate::lang::lead_x(head.0, head.2, 0, icon);
+        let (mark, size) = (crate::icons::KEYBOARD, 18.0 * lay.fit);
+        self.draw_icon(out, whole, (at, y, icon, head_h), mark, size, skin.accent);
+        let title = crate::lang::tr("الاختصارات", "Shortcuts");
+        let inset = icon + self.px(10.0);
+        self.draw_label(out, whole, head, inset, title, skin.text, ST_BOLD);
 
-        let head = [Seg {
-            text: crate::lang::tr("الاختصارات", "Shortcuts").into(),
-            fg: fg_c,
-            style: ST_BOLD,
-        }];
-        let hw = self.measure(&head, true);
-        self.draw_run(
-            &head,
-            true,
-            out,
-            whole,
-            crate::lang::lead_x(x, w, pad, hw.ceil() as i32) as f32,
-            y + 14,
-            1.0,
-        );
-        push_rect(
-            out,
-            whole,
-            x + pad,
-            y + (self.cell_h + 30.0) as i32,
-            w - pad * 2,
-            1,
-            c4(edge_c, 255),
-        );
-
+        let (inset, gap, cap_pad) = (self.px(12.0), self.px(5.0), self.px(8.0));
+        let cap_h = (self.cell_h.ceil() as i32 + self.px(4.0)).min(lay.rowh - 2);
         for (i, row) in rows.iter().enumerate() {
-            let (rx, ry, rw, rh) = lay.rows[i];
-            let (x, w) = (rx - 8, rw + 16);
+            let strip @ (rx, ry, rw, rh) = lay.rows[i];
             let selected = i == sel;
             if selected {
-                // the accent bar hugs the reading edge: right in Arabic
-                let fill = c4(self.skin.sel, 255);
-                self.rounded(out, whole, (rx, ry, rw, rh), self.card_r() / 2, true, fill);
-                let bar_x = if crate::lang::rtl() { rx + rw - 3 } else { rx };
-                push_rect(out, whole, bar_x, ry + rh / 4, 3, rh / 2, c4(focus_c, 255));
+                let r = self.px(pt::SMALL_R);
+                self.rounded(out, whole, strip, r, true, c4(skin.sel, 255));
             }
-            // label at the reading edge
-            let widths: Vec<i32> = row
-                .chord
-                .split('+')
-                .map(|t| self.measure(&[Seg::plain(t, fg_c)], false) as i32 + 14)
-                .collect();
-            let chips_width = widths.iter().sum::<i32>() + 6 * (widths.len() as i32 - 1).max(0);
-            let label_color = if selected {
-                self.skin.sel_text
-            } else {
-                muted_c
-            };
-            let label = self.fit_title(
-                &row.label,
-                label_color,
-                (w - pad * 2 - chips_width - 24).max(0) as f32,
-            );
-            let lseg = [Seg::plain(label, label_color)];
-            let lw = self.measure(&lseg, true);
-            let label_x = crate::lang::lead_x(x, w, pad, lw.ceil() as i32) as f32;
-            self.draw_run(&lseg, true, out, whole, label_x, ry + tc, 1.0);
-
-            // (start, end) of the chips or the capture prompt, at the far edge
-            let (chips_start, chips_end) = if selected && capturing {
-                // amber capture prompt in place of the chips
+            let ink = if selected { skin.sel_text } else { skin.text };
+            let used = if selected && capturing {
+                let prompt = crate::lang::tr("اضغط الاختصار الجديد…", "Press the new shortcut…");
+                let warn = if self.high_contrast { ink } else { skin.warn };
                 let seg = [Seg {
-                    text: crate::lang::tr("اضغط الاختصار الجديد…", "Press the new shortcut…").into(),
-                    fg: amber_c,
+                    text: prompt.into(),
+                    fg: warn,
                     style: ST_BOLD,
                 }];
-                let cw = self.measure(&seg, true).ceil() as i32;
-                let px = crate::lang::trail_x(x, w, pad, cw);
-                self.draw_run(&seg, true, out, whole, px as f32, ry + tc, 1.0);
-                (px, px + cw)
+                let fit = self.squeeze(&seg, rw / 2);
+                let pw = (self.measure(&seg, true) * fit).ceil() as i32;
+                let px = crate::lang::trail_x(rx, rw, inset, pw);
+                let ty = ry + (rh - self.cell_h.ceil() as i32) / 2;
+                self.draw_run(&seg, true, out, whole, px as f32, ty, fit);
+                pw
             } else {
-                // keycap chips, one per token: Ctrl / Shift / T. Measured
-                // first, so in English the row of chips can end at the
-                // right edge.
-                let ch = lay.rowh - 4;
-                let start = crate::lang::trail_x(x, w, pad, chips_width);
-                let mut cx = start;
-                let cy = ry + (lay.rowh - ch) / 2;
-                for token in row.chord.split('+') {
-                    let fg = if row.custom { value_c } else { fg_c };
-                    let seg = [Seg {
-                        text: token.to_string(),
-                        fg,
-                        style: 0,
-                    }];
-                    let tw = self.measure(&seg, false);
-                    let cw = tw as i32 + 14;
-                    push_rect(out, whole, cx - 1, cy - 1, cw + 2, ch + 2, c4(edge_c, 255));
-                    push_rect(out, whole, cx, cy, cw, ch, c4(ctl_c, 255));
-                    self.draw_run(
-                        &seg,
-                        false,
-                        out,
-                        whole,
-                        (cx + 7) as f32,
-                        cy + ((ch as f32 - self.cell_h) / 2.0) as i32,
-                        1.0,
-                    );
-                    cx += cw + 6;
+                // one keycap per key, in the order they are pressed, which
+                // is left to right in every language
+                let color = if row.custom { skin.accent } else { skin.text };
+                let caps: Vec<([Seg; 1], i32)> = (row.chord.split('+'))
+                    .map(|key| {
+                        let seg = [Seg::plain(key, color)];
+                        let w = self.measure(&seg, false).ceil() as i32 + cap_pad * 2;
+                        (seg, w.max(cap_h))
+                    })
+                    .collect();
+                let all = caps.iter().map(|c| c.1 + gap).sum::<i32>() - gap;
+                let mut cx = crate::lang::trail_x(rx, rw, inset, all);
+                let cy = ry + (rh - cap_h) / 2;
+                let r = self.px(5.0);
+                for (seg, cw) in &caps {
+                    let edge = (cx, cy, *cw, cap_h);
+                    self.rounded(out, whole, edge, r, true, c4(skin.line, 255));
+                    let face = (cx + 1, cy + 1, cw - 2, cap_h - 2);
+                    self.rounded(out, whole, face, r - 1, true, c4(skin.raise, 255));
+                    let tw = self.measure(seg, false);
+                    let tx = cx as f32 + (*cw as f32 - tw) / 2.0;
+                    let ty = cy + (cap_h - self.cell_h.ceil() as i32) / 2;
+                    self.draw_run(seg, false, out, whole, tx.round(), ty, 1.0);
+                    cx += cw + gap;
                 }
-                (start, cx - 6)
+                all
             };
-            // the ledger dots tie chips to label, whichever side each is on
-            let dy = ry + lay.rowh / 2 - 1;
-            let (from, to) = if crate::lang::rtl() {
-                (chips_end, label_x as i32)
-            } else {
-                (label_x as i32 + lw as i32, chips_start)
-            };
-            let mut dx = from + 16;
-            while dx + 2 <= to - 14 {
-                push_rect(out, whole, dx, dy, 2, 2, c4(dot_c, 255));
-                dx += 9;
-            }
+            let room = (rw - inset * 2 - used - self.px(16.0)).max(0);
+            let label = self.fit_title(&row.label, ink, room as f32);
+            self.draw_label(out, whole, strip, inset, &label, ink, 0);
         }
 
-        // footer: hairline + flash (amber, right) or the hint
-        push_rect(
-            out,
-            whole,
-            x + pad,
-            y + h - (self.cell_h as i32 + 24),
-            w - pad * 2,
-            1,
-            c4(edge_c, 255),
+        // what a refused chord ran into, or the keys of this card
+        let keys = crate::lang::tr(
+            "Enter تغيير · Delete افتراضي · Esc إغلاق",
+            "Enter change · Delete default · Esc close",
         );
         let (text, color) = match flash {
-            Some(f) => (f.to_string(), amber_c),
-            None => (
-                crate::lang::tr(
-                    "Enter تغيير · Delete افتراضي · Esc إغلاق",
-                    "Enter change · Delete default · Esc close",
-                )
-                .to_string(),
-                self.skin.dim,
-            ),
+            Some(f) => (f, skin.warn),
+            None => (keys, skin.dim),
         };
-        let seg = [Seg::plain(text, color)];
-        let fit = self.squeeze(&seg, w - pad * 2);
-        let fw2 = self.measure(&seg, true) * fit;
-        self.draw_run(
-            &seg,
-            true,
-            out,
-            whole,
-            crate::lang::lead_x(x, w, pad, fw2.ceil() as i32) as f32,
-            y + h - (self.cell_h as i32 + 14),
-            fit,
-        );
+        let top = lay.rows.iter().map(|r| r.1 + r.3).max().unwrap_or(y);
+        let ty = top + (y + h - top - self.cell_h.ceil() as i32) / 2;
+        self.card_line(out, whole, (x + pad, ty, w - pad * 2), text, color);
         self.restore_panel(saved_panel);
     }
 
@@ -7228,7 +7200,7 @@ impl Renderer {
                 .max(1.0) as i32
         };
         let pad = px(12.0);
-        let (title_h, query_h, footer_h, row_h) = (px(40.0), px(44.0), px(34.0), px(42.0));
+        let (title_h, query_h, footer_h, row_h) = (px(36.0), px(38.0), px(28.0), px(38.0));
         let fixed = title_h + query_h + footer_h + pad * 4;
         let capacity = ((available - fixed).max(0) / row_h) as usize;
         let shown = count.min(12).min(capacity);
@@ -7268,6 +7240,38 @@ impl Renderer {
         }
     }
 
+    /// How wide a menu of these rows is: its longest name and shortcut side by
+    /// side, whole in every language, up to a limit that only a name a user or
+    /// a plugin wrote can reach.
+    pub(crate) fn menu_width(&mut self, rows: &[MenuNeed<'_>]) -> i32 {
+        let (mut name, mut end, mut quick, mut quicks) = (0, 0, 0, 0);
+        for row in rows {
+            let label = self.ui_width(&[Seg::plain(row.label, (0, 0, 0))]);
+            if row.quick {
+                // drawn a little smaller than the rest
+                quick = quick.max((label as f32 * QUICK_TEXT).ceil() as i32);
+                quicks += 1;
+                continue;
+            }
+            name = name.max(label);
+            let hint = match row.hint {
+                "" => 0,
+                hint => self.ui_width(&[Seg::plain(hint, (0, 0, 0))]) + self.px(24.0),
+            };
+            let unit = (self.ui_cell_h() * 0.5).round() as i32;
+            end = end.max(hint).max(match row.end {
+                MenuEnd::Nothing => 0,
+                MenuEnd::Arrow => self.px(pt::ICON) + unit,
+                MenuEnd::Colors => unit * 6,
+            });
+        }
+        let edges = (self.px(pt::MENU_PAD) + self.px(10.0)) * 2;
+        let icon = self.em(pt::ICON) + self.px(11.0);
+        let row = edges + icon + name + end + 2;
+        let quick = self.px(pt::MENU_PAD) * 2 + quicks * (quick + self.px(12.0));
+        row.max(quick).clamp(self.em(220.0), self.em(520.0))
+    }
+
     /// The right-click menu: a narrow card at the pointer. Only `card` and
     /// `rows` mean anything; the title, query and footer are empty, so the
     /// palette's hit-testing works on it unchanged. Every row is shown (the
@@ -7280,6 +7284,7 @@ impl Renderer {
         shapes: &[crate::menu::Shape],
         first: usize,
         anchor: (f64, f64),
+        width: i32,
     ) -> PaletteLayout {
         use crate::menu::Shape;
         let pad = self.px(pt::MENU_PAD);
@@ -7298,8 +7303,7 @@ impl Renderer {
             Shape::Rule => self.px(pt::MENU_RULE),
             Shape::Row => row_h,
         };
-        // wide enough for a label and its shortcut side by side
-        let width = ((self.ui_cell_w() * 36.0).round() as i32).min((fw as i32 - 8).max(0));
+        let width = width.min((fw as i32 - 8).max(0));
         let room = (fh as i32 - pad * 2 - 8).max(0);
         // from the end: the last place the list may start and still fill it
         let mut last = shapes.len();
@@ -7534,16 +7538,9 @@ impl Renderer {
             .fill(out, clip, rect, bottom, color);
     }
 
-    /// A floating card: a soft shadow, a one-pixel edge, and the fill. `cap`
-    /// is the coloured band along the top that says what kind of card it is.
-    fn card(
-        &mut self,
-        out: &mut Vec<Vertex>,
-        whole: Rect,
-        (x, y, w, h): Rect,
-        fill: [f32; 4],
-        cap: Option<(i32, (u8, u8, u8))>,
-    ) {
+    /// A floating card: a soft shadow, a one-pixel edge, and the fill.
+    fn card(&mut self, out: &mut Vec<Vertex>, whole: Rect, rect: Rect, fill: [f32; 4]) {
+        let (x, y, w, h) = rect;
         let r = self.card_r();
         // A shadow that fades out: rings of the same faint black, each wider
         // than the last and a little lower than the card.
@@ -7559,11 +7556,108 @@ impl Renderer {
         }
         let edge = c4(self.skin.line, 255);
         self.rounded(out, whole, (x - 1, y - 1, w + 2, h + 2), r + 1, true, edge);
-        let top = cap.map_or(0, |(band, color)| {
-            self.rounded(out, whole, (x, y, w, h), r, true, c4(color, 255));
-            band
-        });
-        self.rounded(out, whole, (x, y + top, w, h - top), r, true, fill);
+        self.rounded(out, whole, rect, r, true, fill);
+    }
+
+    /// A card that asks or tells something, over a dimmed window.
+    fn dialog(&mut self, out: &mut Vec<Vertex>, whole: Rect, rect: Rect) {
+        push_rect(out, whole, 0, 0, whole.2, whole.3, c4((0, 0, 0), 130));
+        self.card(out, whole, rect, c4(self.skin.card, 255));
+    }
+
+    /// The first line of a dialog: what kind of card it is as an icon, and
+    /// its title, from the edge where reading starts. `(x, y, w)` is the room.
+    fn dialog_title(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        (x, y, w): (i32, i32, i32),
+        (icon, ink): (char, (u8, u8, u8)),
+        title: &str,
+    ) {
+        let (size, line) = (self.em(18.0), self.dialog_title_h());
+        let at = crate::lang::lead_x(x, w, 0, size);
+        self.draw_icon(out, clip, (at, y, size, line), icon, 18.0, ink);
+        let saved = self.apply_panel_fit(DIALOG_TITLE);
+        let seg = [Seg {
+            text: title.into(),
+            fg: self.skin.text,
+            style: ST_BOLD,
+        }];
+        let inset = size + self.px(10.0);
+        let fit = self.squeeze(&seg, w - inset);
+        let tw = (self.measure(&seg, true) * fit).ceil() as i32;
+        let tx = crate::lang::lead_x(x, w, inset, tw);
+        let ty = y + (line - self.cell_h.ceil() as i32) / 2;
+        self.draw_run(&seg, true, out, clip, tx as f32, ty, fit);
+        self.restore_panel(saved);
+    }
+
+    fn dialog_title_h(&self) -> i32 {
+        (self.ui_cell_h() * DIALOG_TITLE).ceil() as i32
+    }
+
+    /// The room a dialog's title takes, its icon included.
+    fn dialog_title_w(&mut self, title: &str) -> i32 {
+        let saved = self.apply_panel_fit(DIALOG_TITLE);
+        let seg = [Seg {
+            text: title.into(),
+            fg: self.skin.text,
+            style: ST_BOLD,
+        }];
+        let w = self.measure(&seg, true).ceil() as i32;
+        self.restore_panel(saved);
+        w + self.em(18.0) + self.px(10.0)
+    }
+
+    /// One line of a card, whole: from the edge where reading starts, and
+    /// narrowed when the card has no room for it.
+    fn card_line(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        (x, y, w): (i32, i32, i32),
+        text: &str,
+        ink: (u8, u8, u8),
+    ) {
+        let seg = [Seg::plain(text, ink)];
+        let fit = self.squeeze(&seg, w);
+        let tw = (self.measure(&seg, true) * fit).ceil() as i32;
+        let x = crate::lang::lead_x(x, w, 0, tw);
+        self.draw_run(&seg, true, out, clip, x as f32, y, fit);
+    }
+
+    /// The box on a card that quotes a program or a path, in the terminal's
+    /// own type and on its own ground. Commands and paths read left to right
+    /// whatever the interface's language is; a line of Arabic does not.
+    fn quote(&mut self, out: &mut Vec<Vertex>, rect: Rect, lines: &[(String, (u8, u8, u8))]) {
+        let (x, y, w, _) = rect;
+        let r = self.px(pt::SMALL_R);
+        self.rounded(out, rect, rect, r, true, c4(self.skin.line, 255));
+        let inner = (x + 1, y + 1, w - 2, rect.3 - 2);
+        self.rounded(out, inner, inner, r - 1, true, c4(self.skin.sheet, 255));
+        let (pad, line) = (self.px(QUOTE_PAD), self.cell_h.ceil() as i32);
+        let clip = (x + pad, y, (w - pad * 2).max(1), rect.3);
+        for (i, (text, ink)) in lines.iter().enumerate() {
+            let seg = [Seg {
+                text: text.clone(),
+                fg: *ink,
+                style: ST_MONO,
+            }];
+            let tw = self.measure(&seg, true).ceil() as i32;
+            let first = text.chars().find(|c| c.is_alphabetic());
+            let at = if first.is_some_and(is_rtl) {
+                clip.0 + clip.2 - tw
+            } else {
+                clip.0
+            };
+            let top = y + pad + i as i32 * line;
+            self.draw_run(&seg, true, out, clip, at as f32, top, 1.0);
+        }
+    }
+
+    fn quote_h(&self, lines: usize) -> i32 {
+        self.px(QUOTE_PAD) * 2 + self.cell_h.ceil() as i32 * lines as i32
     }
 
     /// The right-click menu. No backdrop: the terminal stays readable around
@@ -7579,11 +7673,12 @@ impl Renderer {
         sel: usize,
         first: usize,
         anchor: (f64, f64),
+        width: i32,
         query: &str,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
         let shapes: Vec<_> = rows.iter().map(MenuRow::shape).collect();
-        let layout = self.menu_layout(fw, fh, &shapes, first, anchor);
+        let layout = self.menu_layout(fw, fh, &shapes, first, anchor, width);
         let saved = (self.metrics, self.cell_w, self.cell_h);
         self.metrics = Metrics::new(self.ui_font_px(), self.ui_cell_h());
         self.cell_w = self.ui_cell_w();
@@ -7593,7 +7688,7 @@ impl Renderer {
         let inset = self.px(10.0);
         let r = self.px(pt::SMALL_R);
         let fill = c4(self.skin.card, 255);
-        self.card(out, whole, (x, y, w, h), fill, None);
+        self.card(out, whole, (x, y, w, h), fill);
         // where in a list too long for the window these rows are
         let shown = layout.rows.len();
         if let Some(&(first, (_, top, _, rh))) = layout.rows.first() {
@@ -7683,12 +7778,13 @@ impl Renderer {
             let spot = (rect.0, top, rect.2, self.px(pt::ICON));
             self.draw_icon(out, rect, spot, icon, 17.0, ink);
         }
-        let saved = self.apply_panel_fit(0.86);
-        let label = self.guard_label(&row.label, (rect.2 - self.px(4.0)) as f32);
-        let seg = [Seg::plain(label, ink)];
-        let w = self.measure(&seg, true);
+        let saved = self.apply_panel_fit(QUICK_TEXT);
+        // four long names side by side are narrowed, never cut
+        let seg = [Seg::plain(row.label.as_str(), ink)];
+        let fit = self.squeeze(&seg, rect.2 - self.px(4.0));
+        let w = self.measure(&seg, true) * fit;
         let x = rect.0 as f32 + (rect.2 as f32 - w) / 2.0;
-        self.draw_run(&seg, true, out, rect, x, top + icon_h, 1.0);
+        self.draw_run(&seg, true, out, rect, x, top + icon_h, fit);
         self.restore_panel(saved);
     }
 
@@ -7707,7 +7803,7 @@ impl Renderer {
         tab: Option<usize>,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 120));
+        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 110));
         let layout = self.palette_layout(fw, fh, rows.len(), sel);
         let saved_metrics = self.metrics;
         let saved_cells = (self.cell_w, self.cell_h);
@@ -7721,9 +7817,8 @@ impl Renderer {
         self.cell_h = self.metrics.line_height;
         let (x, y, w, h) = layout.card;
         let inset = (12.0 * self.dpi_scale * layout.text_scale).round() as i32;
-        let accent = self.skin.accent;
         let fill = c4(self.skin.card, 255);
-        self.card(out, whole, (x, y, w, h), fill, None);
+        self.card(out, whole, (x, y, w, h), fill);
         let (tx, ty, twidth, th) = layout.title;
         for i in (0..crate::PALETTE_TABS.len()).filter(|_| tab.is_some()) {
             let rect @ (x, y, w, h) = layout.tab(i);
@@ -7764,52 +7859,13 @@ impl Renderer {
                 1.0,
             );
         }
-        if tab.is_none() && w > (600.0 * self.dpi_scale) as i32 {
-            let keys = [Seg::plain("Ctrl + Shift + P", self.skin.dim)];
-            let kw = self.measure(&keys, false).ceil() as i32;
-            self.draw_run(
-                &keys,
-                false,
-                out,
-                layout.title,
-                crate::lang::trail_x(tx, twidth, 0, kw) as f32,
-                ty + (th - self.cell_h as i32) / 2,
-                1.0,
-            );
-        }
-        let (qx, qy, qw, qh) = layout.query;
-        push_rect(out, layout.card, qx, qy, qw, qh, c4(self.skin.sheet, 255));
-        push_rect(out, layout.card, qx, qy + qh - 2, qw, 2, c4(accent, 255));
-        let query_text = if query.is_empty() {
-            match tab {
-                None | Some(0) => {
-                    crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…")
-                }
-                _ => crate::lang::tr("بحث…", "Search…"),
+        let hint = match tab {
+            None | Some(0) => {
+                crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…")
             }
-            .to_string()
-        } else {
-            format!("{query}│")
+            _ => crate::lang::tr("بحث…", "Search…"),
         };
-        let query_text = self.guard_label(&query_text, (qw - inset * 2).max(0) as f32);
-        let query_seg = [Seg::plain(
-            query_text,
-            if query.is_empty() {
-                self.skin.dim
-            } else {
-                self.skin.text
-            },
-        )];
-        let query_w = self.measure(&query_seg, true).ceil() as i32;
-        self.draw_run(
-            &query_seg,
-            true,
-            out,
-            layout.query,
-            crate::lang::lead_x(qx, qw, inset, query_w) as f32,
-            qy + (qh - self.cell_h as i32) / 2,
-            1.0,
-        );
+        self.search_field(out, layout.query, query, hint, true);
         let icons = rows.iter().any(|r| r.icon.is_some());
         for &(idx, rect @ (rx, ry, rw, rh)) in &layout.rows {
             let picked = idx == sel;
@@ -7822,16 +7878,6 @@ impl Renderer {
                     self.card_r() / 2,
                     true,
                     fill,
-                );
-                let bar = crate::lang::lead_x(rx, rw, 0, 3);
-                push_rect(
-                    out,
-                    layout.card,
-                    bar,
-                    ry + rh / 4,
-                    3,
-                    rh / 2,
-                    c4(accent, 255),
                 );
             }
             // the name at the reading edge, its shortcut at the other one
@@ -7856,7 +7902,7 @@ impl Renderer {
                 } else {
                     self.skin.text
                 },
-                style: if picked { ST_BOLD } else { 0 },
+                style: 0,
             }];
             let label_w = self.measure(&seg, true).ceil() as i32;
             self.draw_run(
@@ -7970,99 +8016,71 @@ impl Renderer {
         sel: usize,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 130));
         const MAX: usize = 9;
-        let shown = names.len().min(MAX);
-        let w = ((self.cell_w * 70.0) as i32).min(fw as i32 - 60);
-        let rh = (self.cell_h * 2.0 + 10.0) as i32;
-        let h = rh * shown as i32 + (self.cell_h * 3.5) as i32 + 20;
+        let (pad, edge) = (self.px(pt::CARD_PAD), self.px(pt::PANEL_PAD));
+        let line = self.cell_h.ceil() as i32;
+        let rh = line * 2 + self.px(14.0);
+        let (title_h, gap) = (self.dialog_title_h(), self.px(12.0));
+        let bar = self.tab_bar_h() as i32;
+        let fixed = pad * 2 + title_h + gap * 2 + line;
+        let room = ((fh as i32 - bar - self.px(16.0) - fixed) / rh).max(1) as usize;
+        let shown = names.len().min(MAX).min(room);
+        let w = self.em(640.0).min(fw as i32 - self.px(40.0));
+        let h = fixed + rh * shown as i32;
         let x = (fw as i32 - w) / 2;
-        let y = self.tab_bar_h() as i32 + (fh as i32 - h) / 6;
-        let (fill, cap) = (c4(self.skin.card, 250), self.skin.accent);
-        self.card(out, whole, (x, y, w, h), fill, Some((2, cap)));
-
-        let title = [Seg::plain(
-            crate::lang::tr("شكل الموجِّه — معاينة حيّة", "Prompt style — live preview"),
-            self.skin.text,
-        )];
-        self.draw_run(&title, true, out, whole, (x + 14) as f32, y + 8, 1.0);
+        let y = self.dialog_y(fh as i32, h);
+        self.dialog(out, whole, (x, y, w, h));
+        let (left, inner) = (x + pad, w - pad * 2);
+        let title = crate::lang::tr("شكل الموجِّه — معاينة حيّة", "Prompt style — live preview");
+        let icon = (crate::icons::PALETTE, self.skin.accent);
+        self.dialog_title(out, whole, (left, y + pad, inner), icon, title);
 
         let first = sel
-            .saturating_sub(MAX - 1)
+            .saturating_sub(shown.saturating_sub(1))
             .min(names.len().saturating_sub(shown));
         for i in 0..shown {
             let idx = first + i;
-            let ry = y + (self.cell_h * 2.2) as i32 + rh * i as i32;
-            if idx == sel {
-                let fill = c4(self.skin.sel, 255);
-                self.rounded(
-                    out,
-                    whole,
-                    (x + 6, ry - 4, w - 12, rh),
-                    self.card_r() / 2,
-                    true,
-                    fill,
-                );
+            let row = (
+                x + edge,
+                y + pad + title_h + gap + rh * i as i32,
+                w - edge * 2,
+                rh,
+            );
+            let picked = idx == sel;
+            if picked {
+                let r = self.px(pt::SMALL_R);
+                self.rounded(out, whole, row, r, true, c4(self.skin.sel, 255));
             }
-            let name_fg = if idx == sel {
-                self.skin.sel_text
-            } else {
-                self.skin.dim
+            let (ink, soft) = match picked {
+                true if self.high_contrast => (self.skin.sel_text, self.skin.sel_text),
+                true => (self.skin.sel_text, self.skin.dim),
+                false => (self.skin.text, self.skin.dim),
             };
-            let n = [Seg {
-                text: names[idx].clone(),
-                fg: name_fg,
-                style: ST_BOLD,
-            }];
-            self.draw_run(&n, false, out, whole, (x + 14) as f32, ry, 1.0);
+            let name_y = row.1 + self.px(7.0);
+            let name = self.fit_title(&names[idx], soft, inner as f32);
+            self.card_line(out, whole, (left, name_y, inner), &name, soft);
+            let clip = (left, row.1, inner, rh);
             match &previews[idx] {
                 Some(bytes) => {
                     // oh-my-posh's own bytes, through our own renderer: the
-                    // preview and the real prompt cannot disagree
-                    let segs = self.ansi_segments(bytes, self.skin.text);
-                    self.draw_run(
-                        &segs,
-                        false,
-                        out,
-                        whole,
-                        (x + 24) as f32,
-                        ry + self.cell_h as i32,
-                        1.0,
-                    );
+                    // preview and the real prompt cannot disagree, and a
+                    // prompt starts at the left in every language
+                    let segs = self.ansi_segments(bytes, ink);
+                    self.draw_run(&segs, false, out, clip, left as f32, name_y + line, 1.0);
                 }
                 None => {
-                    let m = [Seg::plain(
-                        crate::lang::tr("(تعذّر التصيير)", "(could not render)"),
-                        self.skin.dim,
-                    )];
-                    self.draw_run(
-                        &m,
-                        true,
-                        out,
-                        whole,
-                        (x + 24) as f32,
-                        ry + self.cell_h as i32,
-                        1.0,
-                    );
+                    let text = crate::lang::tr("(تعذّر التصيير)", "(could not render)");
+                    self.card_line(out, clip, (left, name_y + line, inner), text, soft);
                 }
             }
         }
-        let hint = [Seg::plain(
-            crate::lang::tr(
-                "Enter تطبيق · ↑↓ تنقّل · Esc إغلاق",
-                "Enter apply · ↑↓ move · Esc close",
-            ),
-            self.skin.dim,
-        )];
-        self.draw_run(
-            &hint,
-            true,
-            out,
-            whole,
-            (x + 14) as f32,
-            y + h - self.cell_h as i32 - 8,
-            1.0,
+        let hint = crate::lang::tr(
+            "Enter تطبيق · ↑↓ تنقّل · Esc إغلاق",
+            "Enter apply · ↑↓ move · Esc close",
         );
+        let dim = self.skin.dim;
+        let foot = (left, y + h - pad - line, inner);
+        self.card_line(out, whole, foot, hint, dim);
     }
 
     /// The close guard (same family as the paste guard): a pane or the
@@ -8077,11 +8095,12 @@ impl Renderer {
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
         let layout = self.close_guard_layout(fw, fh, can_keep);
-        let (x, y, w, h) = layout.card;
-        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 165));
-        let (fill, cap) = (c4(self.skin.card, 255), self.skin.warn);
-        self.card(out, whole, (x, y, w, h), fill, Some((3, cap)));
-        let inner = layout.text;
+        self.dialog(out, whole, layout.card);
+        let (x, y, w, h) = layout.text;
+        let icon = (crate::icons::WARN, self.skin.warn);
+        let room = (w - self.em(18.0) - self.px(10.0)) as f32 / DIALOG_TITLE;
+        let msg = self.guard_label(msg, room.max(1.0));
+        self.dialog_title(out, layout.text, (x, y, w), icon, &msg);
         let note = if can_keep {
             keep_note()
         } else {
@@ -8090,26 +8109,10 @@ impl Renderer {
                 "Closing stops the running commands.",
             )
         };
-        for (text, row, bold) in [(msg, 0, true), (note, 1, false)] {
-            if row == 1 && inner.3 < (self.cell_h * 2.0).ceil() as i32 + 8 {
-                continue;
-            }
-            let text = self.guard_label(text, inner.2 as f32);
-            let seg = [Seg {
-                text,
-                fg: self.skin.text,
-                style: if bold { ST_BOLD } else { 0 },
-            }];
-            let tw = self.measure(&seg, true);
-            self.draw_run(
-                &seg,
-                true,
-                out,
-                inner,
-                crate::lang::lead_x(x, w, 16, tw.ceil() as i32) as f32,
-                y + 16 + row * (self.cell_h.ceil() as i32 + 8),
-                1.0,
-            );
+        let top = self.dialog_title_h() + self.px(8.0);
+        if h >= top + self.cell_h.ceil() as i32 {
+            let ink = self.skin.dim;
+            self.card_line(out, layout.text, (x, y + top, w), note, ink);
         }
         let [run, close, keep] = keep_card_labels();
         let two = [
@@ -8206,59 +8209,62 @@ impl Renderer {
     /// as wide as its labels need in this language, and stacks the buttons
     /// where the window has no room for a row of three.
     pub fn close_guard_layout(&mut self, fw: usize, fh: usize, can_keep: bool) -> CloseGuardLayout {
-        let room = (fw as i32 - 32).max(1);
-        let w = (self.ui_cell_w() * 58.0).round() as i32;
-        let w = w.max(320).min(room);
-        let bh = (self.ui_cell_h().ceil() as i32 + 20).max(44);
-        let h = (self.ui_cell_h() * 4.0 + 80.0).round() as i32;
+        let (pad, gap) = (self.px(pt::CARD_PAD), self.px(10.0));
+        let margin = self.px(16.0);
+        let (fw, fh) = (fw as i32, fh as i32);
+        let room = (fw - margin * 2).max(1);
+        let line = self.ui_cell_h().ceil() as i32;
+        let bh = (line + self.px(18.0)).max(44);
+        let count = if can_keep { 3 } else { 2 };
+        let mut w = self.em(460.0).min(room);
+        let mut widest = 0;
         if can_keep {
-            let labels = keep_card_labels();
             // measured bold, as `guard_label` measures before it cuts
-            let widest = labels.iter().map(|l| {
-                self.ui_width(&[Seg {
-                    text: l.clone(),
-                    fg: (0, 0, 0),
-                    style: ST_BOLD,
-                }])
-            });
-            let widest = widest.max().unwrap_or(0) + 24;
-            let note = self.segment_width(&[keep_note()]) + 32;
-            let w = w.max(widest * 3 + 56).max(note).min(room);
-            let row = widest * 3 + 56 <= w;
-            let extra = if row { 0 } else { 2 * (bh + 8) };
-            let h = (h + extra).min((fh as i32 - 32).max(1));
-            let (x, y) = ((fw as i32 - w) / 2, (fh as i32 - h) / 2);
-            let bottom = y + h - bh - 16;
-            let button = |i: i32| {
-                if row {
-                    let bw = (w - 56) / 3;
-                    (x + 16 + i * (bw + 12), bottom, bw, bh)
-                } else {
-                    (x + 16, bottom - (2 - i) * (bh + 8), w - 32, bh)
-                }
-            };
-            return CloseGuardLayout {
-                card: (x, y, w, h),
-                text: (
-                    x + 16,
-                    y + 16,
-                    (w - 32).max(1),
-                    (h - extra - bh - 48).max(0),
-                ),
-                run: button(0),
-                close: button(1),
-                keep: button(2),
-            };
+            widest = keep_card_labels()
+                .iter()
+                .map(|l| {
+                    self.ui_width(&[Seg {
+                        text: l.clone(),
+                        fg: (0, 0, 0),
+                        style: ST_BOLD,
+                    }])
+                })
+                .max()
+                .unwrap_or(0)
+                + self.px(24.0);
+            let note = self.segment_width(&[keep_note()]);
+            w = w.max(widest.max(note) + pad * 2);
+            w = w.max(widest * 3 + gap * 2 + pad * 2).min(room);
         }
-        let h = h.min((fh as i32 - 32).max(1));
-        let (x, y) = ((fw as i32 - w) / 2, (fh as i32 - h) / 2);
-        let bw = (w - 44) / 2;
+        let inner = (w - pad * 2).max(1);
+        let row = widest * count + gap * (count - 1) <= inner;
+        let buttons_h = if row {
+            bh
+        } else {
+            bh * count + gap * (count - 1)
+        };
+        let text_h = self.dialog_title_h() + self.px(8.0) + line;
+        let h = pad * 2 + text_h + self.px(20.0) + buttons_h;
+        let h = h.min((fh - margin * 2).max(1));
+        let (x, y) = ((fw - w) / 2, (fh - h) / 2);
+        let bottom = y + h - pad - buttons_h;
+        // the first one is where reading starts
+        let button = |i: i32| {
+            if row {
+                let bw = (inner - gap * (count - 1)) / count;
+                let at = crate::lang::lead_x(x + pad, inner, i * (bw + gap), bw);
+                (at, bottom, bw, bh)
+            } else {
+                (x + pad, bottom + i * (bh + gap), inner, bh)
+            }
+        };
+        let first = count - 2;
         CloseGuardLayout {
-            run: (0, 0, 0, 0),
             card: (x, y, w, h),
-            text: (x + 16, y + 16, (w - 32).max(1), (h - bh - 48).max(0)),
-            close: (x + 16, y + h - bh - 16, bw, bh),
-            keep: (x + w - bw - 16, y + h - bh - 16, bw, bh),
+            text: (x + pad, y + pad, inner, text_h.min(bottom - y - pad).max(0)),
+            run: if can_keep { button(0) } else { (0, 0, 0, 0) },
+            close: button(first),
+            keep: button(first + 1),
         }
     }
 
@@ -8305,57 +8311,35 @@ impl Renderer {
         title: &str,
         detail: &str,
     ) {
-        let pad = 16;
+        let pad = self.px(pt::CARD_PAD);
         let row_h = self.cell_h.ceil() as i32;
-        let w = (self.cell_w * 62.0) as i32;
-        let w = w.min(fw - 2 * pad);
-        let button_h = self.card_button_h();
-        let max_rows = ((fh - 4 * pad - button_h) / row_h - 1).max(0) as usize;
+        let w = self.em(520.0).min(fw - 2 * pad);
+        let (title_h, button_h) = (self.dialog_title_h(), self.card_button_h());
+        let (gap, foot) = (self.px(8.0), self.px(18.0));
+        let fixed = 2 * pad + title_h + gap + foot + button_h;
+        let max_rows = ((fh - 2 * pad - fixed) / row_h).max(0) as usize;
         if w <= 2 * pad || max_rows == 0 {
             return;
         }
         let inner_w = w - 2 * pad;
         let rows = self.wrap_error_detail(detail, inner_w as f32);
-        let shown = rows.len().min(max_rows) as i32 + 1;
-        let h = 2 * pad + shown * row_h + 6 + button_h;
+        let shown = rows.len().min(max_rows) as i32;
+        let h = fixed + shown * row_h;
         let (x, y) = ((fw - w) / 2, (fh - h) / 2);
         let whole = (0, 0, fw, fh);
-        let clip = (x + pad, y + pad, inner_w, h - 2 * pad);
-        push_rect(out, whole, 0, 0, fw, fh, c4((0, 0, 0), 150));
-        let err_stripe = self.skin.danger;
-        let fill = c4(self.skin.card, 255);
-        self.card(out, whole, (x, y, w, h), fill, Some((3, err_stripe)));
-        let row_fg = self.skin.warn;
-
-        let keys = crate::lang::tr("Enter أو Esc للإغلاق", "Enter or Esc closes");
-        let lines = std::iter::once(Seg {
-            text: title.into(),
-            fg: self.skin.text,
-            style: ST_BOLD,
-        })
-        .chain(
-            rows.iter()
-                .take(max_rows)
-                .map(move |row| Seg::plain(*row, row_fg)),
-        );
-        for (i, seg) in lines.enumerate() {
-            let seg = [seg];
-            let tw = self.measure(&seg, true).ceil() as i32;
-            let left = crate::lang::lead_x(x, w, pad, tw);
-            self.draw_run(
-                &seg,
-                true,
-                out,
-                clip,
-                left as f32,
-                clip.1 + i as i32 * row_h,
-                1.0,
-            );
+        self.dialog(out, whole, (x, y, w, h));
+        let (left, top) = (x + pad, y + pad);
+        let clip = (left, top, inner_w, h - 2 * pad);
+        let icon = (crate::icons::WARN, self.skin.danger);
+        self.dialog_title(out, clip, (left, top, inner_w), icon, title);
+        let ink = self.skin.text;
+        for (i, row) in rows.iter().take(max_rows).enumerate() {
+            let ry = top + title_h + gap + i as i32 * row_h;
+            self.card_line(out, clip, (left, ry, inner_w), row, ink);
         }
-        let keys_w = self.card_buttons_w(keys).min(inner_w);
-        let left = crate::lang::lead_x(x, w, pad, keys_w);
-        let keys_y = clip.1 + shown * row_h + 6;
-        self.draw_card_buttons(out, clip, keys, (left, keys_y), inner_w);
+        let keys = crate::lang::tr("Enter أو Esc للإغلاق", "Enter or Esc closes");
+        let keys_y = y + h - pad - button_h;
+        self.draw_card_buttons(out, whole, keys, (left, keys_y), inner_w);
     }
 
     /// A small card under the bar, no wider than its text. A parse error has
@@ -8382,7 +8366,7 @@ impl Renderer {
         let top = self.tab_bar_h().round() as i32 + self.px(10.0);
         let rect = ((fw - w) / 2, top.min(fh - h).max(0), w, h);
         let whole = (0, 0, fw, fh);
-        self.card(out, whole, rect, c4(self.skin.card, 255), None);
+        self.card(out, whole, rect, c4(self.skin.card, 255));
         let (mark, ink) = if error {
             (crate::icons::WARN, self.skin.warn)
         } else {
@@ -8398,8 +8382,8 @@ impl Renderer {
         self.draw_run(&seg, true, out, rect, x as f32, y, fit);
     }
 
-    /// A link card. `may_open` is the confirm card (mint bar, Enter opens).
-    /// A refusal is the red bar, and Enter only dismisses it.
+    /// A link card. `may_open` is the confirm card (a globe, Enter opens).
+    /// A refusal has the warning sign, and Enter only dismisses it.
     pub fn draw_link_block(
         &mut self,
         out: &mut Vec<Vertex>,
@@ -8410,101 +8394,68 @@ impl Renderer {
         may_open: bool,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 150));
-        let w = ((self.cell_w * 62.0) as i32).min(fw as i32 - 80);
-        let pad = 18;
+        let pad = self.px(pt::CARD_PAD);
+        let (keys, _) = crate::link::card_key_lines(may_open);
+        // Both keys close a refused link, so it has one button.
+        let keys = match keys.split_once('·') {
+            Some((enter, _)) if !may_open => enter,
+            _ => keys,
+        };
+        let title = crate::link::card_title_prefix(may_open);
+        let widest = [
+            self.dialog_title_w(title),
+            self.measure(&[Seg::plain(reason, self.skin.text)], true)
+                .ceil() as i32,
+            self.card_buttons_w(keys),
+        ];
+        let widest = widest.into_iter().fold(self.em(480.0), i32::max);
+        let w = (widest + pad * 2).min(fw as i32 - self.px(40.0));
+        let inner = w - pad * 2;
         // Host on its own line. A second line is the path/query only.
         let (host_line, rest_line) = match target.split_once('\n') {
             Some((host, rest)) => (host, Some(rest)),
             None => (target, None),
         };
-        let extra = if rest_line.is_some() { 1.0 } else { 0.0 };
-        let h = (self.cell_h * (3.0 + extra)) as i32 + self.card_button_h() + pad * 2 + 16;
-        let x = (fw as i32 - w) / 2;
-        let y = self.tab_bar_h() as i32 + (fh as i32 - h) / 3;
-        let accent = if self.high_contrast {
-            if may_open {
-                self.chrome.accent
-            } else {
-                self.chrome.focus
-            }
-        } else if may_open {
-            self.skin.accent
-        } else {
-            self.skin.danger
-        };
-        let fill = c4(self.skin.card, 255);
-        self.card(out, whole, (x, y, w, h), fill, Some((3, accent)));
-        let prefix = crate::link::card_title_prefix(may_open);
-        let title = [Seg {
-            text: format!("{prefix} — {reason}"),
-            fg: self.skin.text,
-            style: ST_BOLD,
-        }];
-        self.draw_run(&title, true, out, whole, (x + pad) as f32, y + pad, 1.0);
         // Wider than the card: drop characters from the left so the
         // registrable suffix stays visible. Refuse cards are unchanged.
-        let host_color = self.skin.warn;
-        let inner = (w - pad * 2 - 2).max(8) as f32;
-        let host_draw = if may_open {
-            self.elide_left(host_line, inner, host_color)
+        let warn = self.skin.warn;
+        let host = if may_open {
+            let room = (inner - self.px(QUOTE_PAD) * 2 - 2).max(8);
+            self.elide_left(host_line, room as f32, warn)
         } else {
             host_line.to_string()
         };
-        let dest = [Seg {
-            text: host_draw,
-            fg: host_color,
-            style: ST_MONO,
-        }];
-        self.draw_run(
-            &dest,
-            false,
-            out,
-            whole,
-            (x + pad) as f32,
-            y + pad + self.cell_h as i32,
-            1.0,
-        );
-        let keys_at = if let Some(rest) = rest_line {
-            let path = [Seg {
-                text: rest.to_string(),
-                fg: self.skin.text,
-                style: ST_MONO,
-            }];
-            self.draw_run(
-                &path,
-                false,
-                out,
-                whole,
-                (x + pad) as f32,
-                y + pad + (self.cell_h * 2.0) as i32,
-                1.0,
-            );
-            3.0
+        let mut quoted = vec![(host, warn)];
+        quoted.extend(rest_line.map(|rest| (rest.to_string(), self.skin.text)));
+
+        let (title_h, quote_h) = (self.dialog_title_h(), self.quote_h(quoted.len()));
+        let (line, button_h) = (self.cell_h.ceil() as i32, self.card_button_h());
+        let (gap, wide, foot) = (self.px(6.0), self.px(12.0), self.px(18.0));
+        let h = pad * 2 + title_h + gap + line + wide + quote_h + foot + button_h;
+        let x = (fw as i32 - w) / 2;
+        let y = self.dialog_y(fh as i32, h);
+        self.dialog(out, whole, (x, y, w, h));
+        let (left, mut top) = (x + pad, y + pad);
+        let icon = if may_open {
+            (crate::icons::LINK, self.skin.accent)
         } else {
-            2.0
+            (crate::icons::WARN, self.skin.danger)
         };
-        let (ar, en) = crate::link::card_key_lines(may_open);
-        // Both keys close a refused link, so it has one button.
-        let keys = match ar.split_once('·') {
-            Some((enter, _)) if !may_open => enter,
-            _ => ar,
-        };
-        let keys_y = y + pad + (self.cell_h * keys_at) as i32 + 8;
-        self.draw_card_buttons(out, whole, keys, (x + pad, keys_y), w - pad * 2);
-        if en.is_empty() {
-            return;
-        }
-        let keys_en = [Seg::plain(en.to_string(), self.skin.dim)];
-        self.draw_run(
-            &keys_en,
-            true,
-            out,
-            whole,
-            (x + pad) as f32,
-            keys_y + self.card_button_h() + 6,
-            1.0,
-        );
+        self.dialog_title(out, whole, (left, top, inner), icon, title);
+        top += title_h + gap;
+        let ink = self.skin.text;
+        self.card_line(out, whole, (left, top, inner), reason, ink);
+        top += line + wide;
+        self.quote(out, (left, top, inner, quote_h), &quoted);
+        let keys_y = y + h - pad - button_h;
+        self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
+    }
+
+    /// Where a dialog `h` tall stands: above the middle, under the bar, and
+    /// whole when the window has the room.
+    fn dialog_y(&self, fh: i32, h: i32) -> i32 {
+        let bar = self.tab_bar_h() as i32;
+        (bar + (fh - bar - h) / 3).min(fh - h).max(0)
     }
 
     /// Keep the end of `text` when it is wider than `max_w`. Stable for a
@@ -8561,23 +8512,26 @@ impl Renderer {
     }
 
     fn card_button_h(&self) -> i32 {
-        self.cell_h.ceil() as i32 + 12
+        self.cell_h.ceil() as i32 + self.px(14.0)
     }
 
     /// The width of `hint` drawn as buttons.
     fn card_buttons_w(&mut self, hint: &str) -> i32 {
         let labels: Vec<_> = hint.split('·').map(str::trim).collect();
-        let gaps = CARD_BUTTON_GAP * (labels.len() as i32 - 1);
-        labels.iter().fold(gaps, |w, label| {
-            let seg = [Seg::plain(*label, self.fg)];
-            w + self.measure(&seg, true).ceil() as i32 + CARD_BUTTON_PAD * 2
-        })
+        let (gap, pad) = (self.px(CARD_BUTTON_GAP), self.px(CARD_BUTTON_PAD));
+        labels
+            .iter()
+            .fold(gap * (labels.len() as i32 - 1), |w, label| {
+                let seg = [Seg::plain(*label, self.fg)];
+                w + self.measure(&seg, true).ceil() as i32 + pad * 2
+            })
     }
 
     /// A card's key hint ("Enter confirm · Esc cancel") as one button per
-    /// key, from `x` over at most `room` pixels. The key stays in the label,
-    /// so one string in each language serves the keyboard and the mouse. A
-    /// row too wide for the card is squeezed, never cut.
+    /// key, at the end of the `room` pixels from `x` where reading ends, the
+    /// first key first. The key stays in the label, so one string in each
+    /// language serves the keyboard and the mouse. A row too wide for the
+    /// card is squeezed, never cut.
     fn draw_card_buttons(
         &mut self,
         out: &mut Vec<Vertex>,
@@ -8586,18 +8540,23 @@ impl Renderer {
         (x, y): (i32, i32),
         room: i32,
     ) {
-        let scale = (room.max(1) as f32 / self.card_buttons_w(hint).max(1) as f32).min(1.0);
-        let px = |v: f32| (v * scale) as i32;
+        let whole = self.card_buttons_w(hint);
+        let scale = (room.max(1) as f32 / whole.max(1) as f32).min(1.0);
+        let px = |v: i32| (v as f32 * scale) as i32;
+        let (gap, pad) = (self.px(CARD_BUTTON_GAP), self.px(CARD_BUTTON_PAD));
         let h = self.card_button_h();
-        let mut left = x;
+        let row = px(whole);
+        let start = crate::lang::trail_x(x, room, 0, row);
+        let mut along = 0;
         for (i, label) in hint.split('·').map(str::trim).enumerate() {
             let seg = [Seg::plain(label, self.skin.text)];
-            let w = px(self.measure(&seg, true).ceil() + (CARD_BUTTON_PAD * 2) as f32);
+            let w = px(self.measure(&seg, true).ceil() as i32 + pad * 2);
+            let left = crate::lang::lead_x(start, row, along, w);
             let role = if i == 0 { Role::Main } else { Role::Plain };
             let lit = self.card_hover == Some(i);
             self.draw_button(out, clip, (left, y, w, h), label, role, lit);
             self.card_buttons.push((left, y, w, h));
-            left += w + px(CARD_BUTTON_GAP as f32);
+            along += w + px(gap);
         }
     }
 
@@ -8613,10 +8572,6 @@ impl Renderer {
         card: &PasteCard<'_>,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        // heavier dim than the close guard: this card lands on top of whatever
-        // the user was reading, and a thin strip over dense text reads as a
-        // rendering glitch rather than a question
-        push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 165));
         let (lines, chars) = match crate::lang::get() {
             crate::lang::Lang::Ar => (arabic_lines(card.lines), arabic_chars(card.chars)),
             crate::lang::Lang::En => (
@@ -8631,72 +8586,43 @@ impl Renderer {
             "Paste {lines} ({chars})?",
             &[("lines", &lines), ("chars", &chars)],
         );
-        let title = [Seg {
-            text: card.heading.unwrap_or(&paste_title).to_string(),
-            fg: self.skin.text,
-            style: ST_BOLD,
-        }];
-        let why = [Seg::plain(card.reason, self.skin.warn)];
         let keys = card.hint.unwrap_or(crate::lang::tr(
             "Enter تأكيد   ·   Esc إلغاء",
             "Enter confirm   ·   Esc cancel",
         ));
-        let pad = 18;
+        let pad = self.px(pt::CARD_PAD);
         // The card is as wide as its longest sentence, which depends on the
         // language; a window too narrow for that squeezes the line instead
         // of cutting it, because this text is a warning.
-        let widest = [&title, &why]
-            .map(|line| self.measure(line, true).ceil() as i32)
-            .into_iter()
-            .fold(self.card_buttons_w(keys), i32::max);
-        let w = ((self.cell_w * 62.0) as i32)
-            .max(widest + pad * 2)
-            .min(fw as i32 - 80);
-        let [title_fit, why_fit] = [&title, &why].map(|line| self.squeeze(line, w - pad * 2));
-        let rows = card.preview.len().max(1);
-        let h = (self.cell_h * (2 + rows) as f32) as i32 + self.card_button_h() + pad * 2 + 10;
-        let x = (fw as i32 - w) / 2;
-        let y = self.tab_bar_h() as i32 + ((fh as i32 - h) / 3).max(0);
-        let fill = c4(self.skin.card, 255);
+        let title = card.heading.unwrap_or(&paste_title);
         let warn = self.skin.warn;
-        self.card(out, whole, (x, y, w, h), fill, Some((3, warn)));
-
-        self.draw_run(
-            &title,
-            true,
-            out,
-            whole,
-            (x + pad) as f32,
-            y + pad,
-            title_fit,
-        );
-        self.draw_run(
-            &why,
-            true,
-            out,
-            whole,
-            (x + pad) as f32,
-            y + pad + self.cell_h as i32,
-            why_fit,
-        );
-        for (i, line) in card.preview.iter().enumerate() {
-            let shown = [Seg {
-                text: line.clone(),
-                fg: self.skin.text,
-                style: ST_MONO,
-            }];
-            self.draw_run(
-                &shown,
-                true,
-                out,
-                whole,
-                (x + pad) as f32,
-                y + pad + (self.cell_h * (2 + i) as f32) as i32,
-                1.0,
-            );
-        }
-        let keys_y = y + pad + (self.cell_h * (2 + rows) as f32) as i32 + 10;
-        self.draw_card_buttons(out, whole, keys, (x + pad, keys_y), w - pad * 2);
+        let widest = [
+            self.dialog_title_w(title),
+            self.measure(&[Seg::plain(card.reason, warn)], true).ceil() as i32,
+            self.card_buttons_w(keys),
+        ];
+        let widest = widest.into_iter().fold(self.em(480.0), i32::max);
+        let w = (widest + pad * 2).min(fw as i32 - self.px(40.0));
+        let inner = w - pad * 2;
+        let quoted: Vec<_> = (card.preview.iter())
+            .map(|line| (line.clone(), self.skin.text))
+            .collect();
+        let (title_h, quote_h) = (self.dialog_title_h(), self.quote_h(quoted.len().max(1)));
+        let (line, button_h) = (self.cell_h.ceil() as i32, self.card_button_h());
+        let (gap, wide, foot) = (self.px(6.0), self.px(12.0), self.px(18.0));
+        let h = pad * 2 + title_h + gap + line + wide + quote_h + foot + button_h;
+        let x = (fw as i32 - w) / 2;
+        let y = self.dialog_y(fh as i32, h);
+        self.dialog(out, whole, (x, y, w, h));
+        let (left, mut top) = (x + pad, y + pad);
+        let icon = (crate::icons::WARN, warn);
+        self.dialog_title(out, whole, (left, top, inner), icon, title);
+        top += title_h + gap;
+        self.card_line(out, whole, (left, top, inner), card.reason, warn);
+        top += line + wide;
+        self.quote(out, (left, top, inner, quote_h), &quoted);
+        let keys_y = y + h - pad - button_h;
+        self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
 
     /// Window-level chrome: tab bar and search bar.
@@ -8712,22 +8638,32 @@ impl Renderer {
         let oy = self.tab_bar_h().round() as i32;
         let whole: Rect = (0, 0, width as i32, height as i32);
 
-        // search bar (or the copy-mode hint), top-right below the tab bar;
-        // it widens past 34 cells for a longer text
+        // search bar (or the copy-mode hint), under the bar at the edge where
+        // reading ends; a longer text widens it, up to the window
         if let Some(text) = bar_text {
-            let segs = [Seg::plain(text.to_string(), self.skin.text)];
-            let text_w = self.measure(&segs, true).ceil() as i32;
-            let bar_w = ((self.cell_w * 34.0) as i32).max(text_w + 16);
-            let bar_h = (self.cell_h + 10.0) as i32;
-            let bx = width as i32 - bar_w - 10;
-            let by = oy + 6;
-            let r = self.px(pt::SMALL_R);
-            let edge = c4(self.skin.line, 255);
-            let around = (bx - 1, by - 1, bar_w + 2, bar_h + 2);
-            self.rounded(out, whole, around, r + 1, true, edge);
-            let fill = c4(self.skin.card, 255);
-            self.rounded(out, whole, (bx, by, bar_w, bar_h), r, true, fill);
-            self.draw_run(&segs, true, out, whole, (bx + 8) as f32, by + 5, 1.0);
+            let (pad, icon) = (self.px(12.0), self.em(15.0));
+            let lead = pad + icon + self.px(pt::ICON_GAP);
+            let margin = self.px(pt::MARGIN * 2.0);
+            let seg = [Seg::plain(text, self.skin.text)];
+            let text_w = self.measure(&seg, true).ceil() as i32;
+            let w = (lead + text_w + pad).max(self.em(280.0));
+            let w = w.min(width as i32 - margin * 2).max(1);
+            let h = self.cell_h.ceil() as i32 + self.px(14.0);
+            let x = crate::lang::trail_x(0, width as i32, margin, w);
+            let y = oy + self.px(pt::MARGIN);
+            let rect = (x, y, w, h);
+            self.card(out, whole, rect, c4(self.skin.card, 255));
+            let at = crate::lang::lead_x(x, w, pad, icon);
+            let (glass, dim) = (crate::icons::SEARCH, self.skin.dim);
+            self.draw_icon(out, whole, (at, y, icon, h), glass, 15.0, dim);
+            let room = (w - lead - pad).max(1);
+            let inner = (
+                crate::lang::lead_x(x, w, lead, room),
+                y + self.px(7.0),
+                room,
+            );
+            let ink = self.skin.text;
+            self.card_line(out, rect, inner, text, ink);
         }
 
         // the tab bar, drawn last (nothing may bleed into it); hidden bar =
@@ -8956,6 +8892,11 @@ impl Renderer {
     /// `points` in the window's pixels.
     fn px(&self, points: f32) -> i32 {
         (points * self.dpi_scale).round() as i32
+    }
+
+    /// `points` that grow with the system's text size too.
+    fn em(&self, points: f32) -> i32 {
+        (points * self.dpi_scale * self.system_text_scale).round() as i32
     }
 
     /// A button of the bar: its icon, on a soft square under the pointer and
@@ -9956,7 +9897,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -10044,7 +9984,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -10097,7 +10036,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
-            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -10143,7 +10081,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -10212,7 +10149,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
-            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -10349,7 +10285,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
-            frame_room: 0,
             claude: true,
             claude_from: None,
             search_match: None,
@@ -10492,7 +10427,6 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
-                frame_room: 0,
                 claude: true,
                 claude_from: None,
                 reorder: true,
@@ -10557,7 +10491,6 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -10600,7 +10533,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
-            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -10682,7 +10614,6 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
-                frame_room: 0,
                 claude: true,
                 claude_from: None,
                 reorder: true,
@@ -10720,7 +10651,10 @@ mod tests {
                         Some(confirm)
                     );
                 }
-                assert!(lay.close.0 + lay.close.2 <= lay.keep.0);
+                // Arabic: the first answer is the one on the right, or on top
+                // where the window has no room for a row
+                let (stop, stay) = (lay.close, lay.keep);
+                assert!(stay.0 + stay.2 <= stop.0 || stop.1 + stop.3 <= stay.1);
                 assert!(lay.text.1 + lay.text.3 <= lay.keep.1);
                 assert_eq!(lay.hit(0.0, 0.0), None);
             }
@@ -10753,10 +10687,8 @@ mod tests {
                     let middle = ((bx + bw / 2) as f64, (by + bh / 2) as f64);
                     assert_eq!(lay.hit(middle.0, middle.1), Some(answer));
                     for (other, _) in &buttons[i + 1..] {
-                        assert!(
-                            bx + bw < other.0 || by + bh < other.1,
-                            "{lang:?} {fw}: buttons touch"
-                        );
+                        let apart = bx + bw < other.0 || other.0 + other.2 < bx;
+                        assert!(apart || by + bh < other.1, "{lang:?} {fw}: buttons touch");
                     }
                     let label = &keep_card_labels()[i];
                     r.use_ui_metrics(true); // as the card is drawn
@@ -10802,7 +10734,6 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude,
                 claude_from: None,
                 search_match: None,
@@ -10885,7 +10816,6 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -10941,7 +10871,6 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -11228,7 +11157,6 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -12024,7 +11952,6 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -12701,7 +12628,6 @@ pub(crate) mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -13381,6 +13307,7 @@ pub(crate) mod cache_tests {
             for (fw, active) in [(1400, true), (1400, false), (420, true)] {
                 let entry = CockpitEntry {
                     title: "a tab with a long title".into(),
+                    icon: crate::icons::TERMINAL,
                     status: status.repeat(12),
                     busy: false,
                     attention: true,
@@ -13448,15 +13375,21 @@ pub(crate) mod cache_tests {
                     );
                     let buttons = r.card_buttons.clone();
                     assert_eq!(buttons.len(), count, "{hint}");
-                    let mut right = 0;
                     for (i, &(x, y, w, h)) in buttons.iter().enumerate() {
-                        assert!(w > 0 && h > 0 && x >= right, "{hint} at {fw}");
+                        assert!(w > 0 && h > 0, "{hint} at {fw}");
+                        assert!(x > 20 && x + w < fw as i32 - 20, "{hint} at {fw}");
                         let middle = (x as f64 + w as f64 / 2.0, y as f64 + h as f64 / 2.0);
                         assert_eq!(r.card_button_at(middle.0, middle.1), Some(i));
                         assert_eq!(r.card_button_at(x as f64 - 1.0, middle.1), None);
-                        right = x + w;
                     }
-                    assert!(right < fw as i32 - 40, "{hint} at {fw}: {right}");
+                    // the first key is where reading starts
+                    for pair in buttons.windows(2) {
+                        let (first, next) = match lang::rtl() {
+                            true => (pair[1], pair[0]),
+                            false => (pair[0], pair[1]),
+                        };
+                        assert!(first.0 + first.2 < next.0, "{hint} at {fw}");
+                    }
                 }
             }
         }
@@ -13506,6 +13439,7 @@ pub(crate) mod cache_tests {
                 900,
                 &[CockpitEntry {
                     title: "الصدفة".into(),
+                    icon: crate::icons::TERMINAL,
                     status: "جاهز".into(),
                     busy: false,
                     attention: false,
@@ -13667,7 +13601,6 @@ pub(crate) mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -14022,23 +13955,22 @@ pub(crate) mod cache_tests {
     }
 
     /// The inactive-pane dim and cursor thickness come from config and
-    /// default to the historical look (34 alpha; 100% thickness).
+    /// default to a quarter faded and the cursor's own thickness.
     #[test]
     fn dim_and_cursor_thickness_read_config_with_historical_defaults() {
         let d = crate::config::UserConfig::default();
-        let r = Renderer::new(1.0, &d, 0.0);
-        assert_eq!(r.inactive_dim, 34);
+        let mut r = Renderer::new(1.0, &d, 0.0);
+        assert_eq!(r.inactive_dim, 64);
         assert_eq!(r.cursor_thickness, 100);
         let cfg: crate::config::UserConfig =
             serde_json::from_str(r#"{"inactive_dim":80,"cursor_thickness":200}"#).unwrap();
         let r2 = Renderer::new(1.0, &cfg, 0.0);
         assert_eq!(r2.inactive_dim, 80);
         assert_eq!(r2.cursor_thickness, 200);
-        // High Contrast scales the dim proportionally: default 34 -> 72,
-        // 0 -> 0, and the ceiling stays inside a u8.
-        for (dim, want) in [(34u32, 72u32), (0, 0), (120, 254)] {
-            let hc = (dim * 72 / 34).min(255);
-            assert_eq!(hc, want, "dim {dim}");
+        // High Contrast scales the fade: default 64 -> 72, and 0 stays 0
+        for (dim, want) in [(64, 72), (0, 0), (120, 135)] {
+            (r.inactive_dim, r.high_contrast) = (dim, true);
+            assert_eq!(r.fade(), want, "dim {dim}");
         }
     }
 
@@ -14204,7 +14136,7 @@ pub(crate) mod cache_tests {
     fn the_menu_layout_lists_every_row_inside_its_card() {
         use crate::menu::Shape;
         let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let lay = r.menu_layout(1400, 900, &[Shape::Row; 12], 0, (700.0, 200.0));
+        let lay = r.menu_layout(1400, 900, &[Shape::Row; 12], 0, (700.0, 200.0), 288);
         assert_eq!(lay.rows.len(), 12);
         let (cx, cy, cw, ch) = lay.card;
         assert!(cx >= 0 && cy >= 0 && cx + cw <= 1400 && cy + ch <= 900);
@@ -14220,22 +14152,23 @@ pub(crate) mod cache_tests {
         for l in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
             crate::lang::set(l);
             for py in [10.0, 250.0, 450.0, 600.0, 750.0] {
-                let lay = r.menu_layout(1100, 760, &[Shape::Row; 15], 0, (600.0, py));
+                let lay = r.menu_layout(1100, 760, &[Shape::Row; 15], 0, (600.0, py), 288);
                 let (x, y, w, h) = lay.card;
                 assert!(y as f64 <= py && py <= (y + h) as f64, "{py}: {y} {h}");
                 assert!(y >= 0 && y + h <= 760);
                 let again = menu_anchor_for((x as f64, y as f64), w);
                 assert_eq!(
-                    r.menu_layout(1100, 760, &[Shape::Row; 15], 0, again).card,
+                    r.menu_layout(1100, 760, &[Shape::Row; 15], 0, again, 288)
+                        .card,
                     lay.card
                 );
             }
         }
         // a window too short for all of them shows the ones that fit
-        let short = r.menu_layout(1400, 160, &[Shape::Row; 12], 0, (700.0, 10.0));
+        let short = r.menu_layout(1400, 160, &[Shape::Row; 12], 0, (700.0, 10.0), 288);
         assert!(short.rows.len() < 12 && !short.rows.is_empty());
         // and the rest of them once it is scrolled, never past the last
-        let end = r.menu_layout(1400, 160, &[Shape::Row; 12], 99, (700.0, 10.0));
+        let end = r.menu_layout(1400, 160, &[Shape::Row; 12], 99, (700.0, 10.0), 288);
         assert_eq!(end.rows.last().map(|r| r.0), Some(11));
         assert_eq!(end.card, short.card);
     }
@@ -14400,7 +14333,6 @@ pub(crate) mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: true,
             claude_from: None,
             search_match: None,
@@ -14455,7 +14387,6 @@ pub(crate) mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -14508,7 +14439,6 @@ pub(crate) mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -14584,7 +14514,6 @@ pub(crate) mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -14687,7 +14616,6 @@ pub(crate) mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -14749,7 +14677,6 @@ pub(crate) mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -14792,7 +14719,6 @@ pub(crate) mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -15124,7 +15050,7 @@ pub(crate) mod cache_tests {
         for lang in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
             crate::lang::set(lang);
             let shapes = [Quick, Quick, Quick, Rule, Row, Row];
-            let lay = r.menu_layout(1400, 900, &shapes, 0, (700.0, 200.0));
+            let lay = r.menu_layout(1400, 900, &shapes, 0, (700.0, 200.0), 288);
             let at: Vec<Rect> = lay.rows.iter().map(|r| r.1).collect();
             assert!(at[..3].iter().all(|q| q.1 == at[0].1 && q.3 == at[0].3));
             assert_eq!(at[0].0 < at[1].0, !crate::lang::rtl());
@@ -15135,6 +15061,63 @@ pub(crate) mod cache_tests {
             assert!(at[5].1 + at[5].3 < y + h);
         }
         crate::lang::set(crate::lang::Lang::Ar);
+    }
+
+    /// A menu is as wide as its words are in this language: Russian and German
+    /// used to be cut by a width that fitted Arabic and English.
+    #[test]
+    fn no_menu_label_is_cut_in_any_language() {
+        use crate::lang::{set, Lang};
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let keymap = crate::keybinds::effective_map(&crate::config::UserConfig::default());
+        for lang in Lang::ALL {
+            set(lang);
+            r.language_changed();
+            let menu = crate::context_menu_rows(true, 2, false, false, true);
+            let history = crate::menu::HISTORY.iter();
+            let history = history.map(|&a| (crate::PaletteRow::Builtin(a), a.label().to_string()));
+            for (listed, quick) in [(menu, true), (history.collect::<Vec<_>>(), false)] {
+                let shapes = crate::menu::shapes(&listed, quick);
+                let hints: Vec<_> = (listed.iter())
+                    .map(|(row, _)| crate::row_shortcut(&keymap, row))
+                    .collect();
+                let end = |row: &crate::PaletteRow| match row {
+                    crate::PaletteRow::Sub(_) => MenuEnd::Arrow,
+                    _ => MenuEnd::Nothing,
+                };
+                let needs: Vec<_> = (listed.iter().zip(&hints).zip(shapes))
+                    .map(|(((row, label), hint), shape)| MenuNeed {
+                        label,
+                        hint,
+                        end: end(row),
+                        quick: shape == crate::menu::Shape::Quick,
+                    })
+                    .collect();
+                let width = r.menu_width(&needs);
+                r.use_ui_metrics(true);
+                let quicks = needs.iter().filter(|n| n.quick).count().max(1) as i32;
+                let inner = width - r.px(pt::MENU_PAD) * 2;
+                for need in &needs {
+                    let tail = match need.end {
+                        MenuEnd::Arrow => r.px(pt::ICON) + (r.cell_h * 0.5).round() as i32,
+                        _ => r.hint_width(need.hint),
+                    };
+                    let room = inner - r.px(20.0) - tail - r.em(pt::ICON) - r.px(11.0);
+                    // a quick action's name may be narrowed by a fifth
+                    let (room, size) = match need.quick {
+                        true => ((inner / quicks - r.px(4.0)) * 5 / 4, QUICK_TEXT),
+                        false => (room, 1.0),
+                    };
+                    let saved = r.apply_panel_fit(size);
+                    let seg = [Seg::plain(need.label, r.fg)];
+                    let wide = r.measure(&seg, true).ceil() as i32;
+                    r.restore_panel(saved);
+                    assert!(wide <= room, "{lang:?}: {} {wide} in {room}", need.label);
+                }
+                r.use_ui_metrics(false);
+            }
+        }
+        set(Lang::Ar);
     }
 
     /// M44: a hint chip draws at its column on a grid row, and clearing the
@@ -15430,7 +15413,6 @@ pub(crate) mod cache_tests {
                     marks: &[],
                     link_hover: None,
                     link_tip: None,
-                    frame_room: 0,
                     scroll_px: 0,
                     peek_dir: ParagraphDir::Default,
                 };
@@ -15814,7 +15796,6 @@ mod paragraph_align {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder,
@@ -15896,7 +15877,6 @@ mod paragraph_align {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
-                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -15931,7 +15911,6 @@ mod paragraph_align {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
-            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder,
@@ -16152,7 +16131,6 @@ mod paragraph_align {
                     cursor: crate::config::CursorStyle::Block,
                     cursor_on: false,
                     bordered: true,
-                    frame_room: 0,
                     claude: false,
                     claude_from: None,
                     reorder: true,
@@ -16172,7 +16150,7 @@ mod paragraph_align {
         };
         let focused = draw(&mut renderer, true);
         let unfocused = draw(&mut renderer, false);
-        let overlay = c4(renderer.bg, 34);
+        let overlay = c4(renderer.bg, 64);
         assert!(
             !focused.iter().any(|v| v.color == overlay),
             "focused pane should not be dimmed"

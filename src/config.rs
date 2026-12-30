@@ -852,7 +852,7 @@ pub const WHEEL_SPEED_STEPS: [u32; 6] = [50, 100, 150, 200, 300, 400];
 /// Paste confirm-card character-limit presets.
 pub const PASTE_WARN_STEPS: [u32; 6] = [500, 1_000, 2_000, 5_000, 10_000, 20_000];
 /// Inactive-pane dim presets (overlay alpha, 0..=120).
-pub const INACTIVE_DIM_STEPS: [u32; 6] = [0, 20, 34, 50, 80, 120];
+pub const INACTIVE_DIM_STEPS: [u32; 6] = [0, 20, 40, 64, 90, 120];
 /// Cursor thickness presets, percent (100 = the historical width).
 pub const CURSOR_THICK_STEPS: [u32; 6] = [50, 75, 100, 150, 200, 300];
 /// Split-pane border thickness presets, pixels (1 = the historical hairline).
@@ -1134,7 +1134,7 @@ impl UserConfig {
 
     /// Inactive-pane overlay alpha, 0..=120. Absent keeps the historical 34.
     pub fn inactive_dim_alpha(&self) -> u32 {
-        self.inactive_dim.unwrap_or(34).min(120)
+        self.inactive_dim.unwrap_or(64).min(120)
     }
 
     /// True only for an explicit `"after_current"`; anything else (including
@@ -2063,10 +2063,10 @@ mod tests {
         assert!(saved.contains("\"paste_warn_chars\":500"), "{saved}");
     }
 
-    /// Tier-1 inactive dim: default 34, clamps to 0..=120, round-trips.
+    /// Tier-1 inactive dim: default 64, clamps to 0..=120, round-trips.
     #[test]
-    fn inactive_dim_defaults_to_34_and_clamps() {
-        assert_eq!(UserConfig::default().inactive_dim_alpha(), 34);
+    fn inactive_dim_defaults_to_64_and_clamps() {
+        assert_eq!(UserConfig::default().inactive_dim_alpha(), 64);
         let zero: UserConfig = serde_json::from_str(r#"{"inactive_dim":0}"#).unwrap();
         assert_eq!(zero.inactive_dim_alpha(), 0);
         let wild: UserConfig = serde_json::from_str(r#"{"inactive_dim":9000}"#).unwrap();

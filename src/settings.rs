@@ -525,11 +525,6 @@ fn overlap(a: Rect, b: Rect) -> Rect {
 }
 
 impl Renderer {
-    /// `points` that grow with the system's text size too.
-    fn em(&self, points: f32) -> i32 {
-        (points * self.dpi_scale * self.system_text_scale).round() as i32
-    }
-
     /// How wide the control of `row` wants to be.
     fn control_width(&mut self, row: Row, ctl_h: i32) -> i32 {
         match row.control() {
@@ -817,7 +812,7 @@ impl Renderer {
     }
 
     /// The field of a search: a glass, and what is typed or `hint`.
-    fn search_field(
+    pub(super) fn search_field(
         &mut self,
         out: &mut Vec<Vertex>,
         rect: Rect,
@@ -855,7 +850,11 @@ impl Renderer {
         let text = self.guard_label(&text, (rect.2 - at - room) as f32);
         let w = self.draw_label(out, rect, rect, at, &text, ink, 0);
         // the caret, where the next letter goes
-        let after = if query.is_empty() { 0 } else { w + 1 };
+        let after = if query.is_empty() {
+            -self.px(3.0)
+        } else {
+            w + 1
+        };
         let h = self.em(16.0);
         let x = lead_x(rect.0, rect.2, at + after, 1);
         let y = rect.1 + (rect.3 - h) / 2;
@@ -883,7 +882,7 @@ impl Renderer {
         let skin = self.skin;
         let lay = self.settings_layout(fw, fh, v.query);
         push_rect(out, whole, 0, 0, whole.2, whole.3, c4((0, 0, 0), 110));
-        self.card(out, whole, lay.card, c4(skin.card, 255), None);
+        self.card(out, whole, lay.card, c4(skin.card, 255));
         self.settings_nav(out, &lay, v);
 
         // the page's name, or what is searched for where the field is hidden
@@ -1207,7 +1206,7 @@ impl Renderer {
         let anchor = Self::settings_menu_anchor(lay, m.kind);
         let (fw, fh) = (whole.2 as usize, whole.3 as usize);
         let ml = self.settings_menu_layout(fw, fh, anchor, m.items.len(), m.scroll);
-        self.card(out, whole, ml.card, c4(skin.card, 255), None);
+        self.card(out, whole, ml.card, c4(skin.card, 255));
         self.search_field(out, ml.search, m.query, tr("بحث…", "Search…"), true);
         if m.items.is_empty() {
             let (x, y, w, h) = ml.search;
