@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/package-release.ps1'
+      - 'scripts/package-portable.ps1'
+      - 'scripts/test-portable.ps1'
       - 'scripts/install-conpty.ps1'
       - 'scripts/test-installer.ps1'
       - 'scripts/test-keep.ps1'
@@ -15,6 +17,8 @@ on:
       - 'assets/*.ico'
       - 'resources/conpty.json'
       - 'resources/ConPTY-LICENSE.txt'
+      - 'resources/git.json'
+      - 'portable/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'LICENSE'
@@ -72,6 +76,14 @@ jobs:
       - name: Update and uninstall over a hidden window
         shell: pwsh
         run: ./scripts/test-keep.ps1 -Setup dist/bayan-setup.exe
+      - name: Portable download
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/package-portable.ps1 -Version $env:PACKAGE_VERSION
+      - name: Unpack the portable download, fetch Git, run it
+        shell: pwsh
+        run: ./scripts/test-portable.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bayan-release-windows

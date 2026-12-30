@@ -21,9 +21,13 @@ signed yet, so Windows SmartScreen may ask: **More info**, then **Run anyway**.
 البرنامج غير موقّع بعد، فإن سألك ويندوز فاضغط **مزيد من المعلومات** ثم
 **التشغيل على أي حال**.
 
-To install nothing, take `bayan-*.zip` from
-[the newest release](https://github.com/jaqop/Bayan/releases/latest), unzip it
-anywhere and run `bayan.exe`. ومنه أيضًا نسخة بلا تثبيت.
+To install nothing, take
+[the portable copy](https://github.com/jaqop/Bayan/releases/latest/download/bayan-portable.zip),
+unzip it anywhere, a USB stick too, and run `bayan.exe`. Its settings stay in
+that folder. **Get Git.cmd** beside it downloads Git for Windows into the
+folder as well. ومنه أيضًا
+[نسخة محمولة بلا تثبيت](https://github.com/jaqop/Bayan/releases/latest/download/bayan-portable.zip)،
+ومعها ملف يجلب Git إليها بنقرتين.
 
 ## First minutes
 
@@ -1564,6 +1568,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `bayan.exe` and everything Bayan keeps goes there instead of `~/.bayan`.
       A Git for Windows unpacked into `bayan-data\git` is offered as Git Bash,
       and its tools are found by every shell.
+      `bayan-portable.zip` in a release comes with that folder, and with
+      `Get Git.cmd`, which downloads the official archive, checks it against
+      the hash in `resources/git.json` and unpacks it there. Git is not in the
+      zip: under the GPL, handing out its programs means handing out the
+      source of all 167 packages in it, and Git for Windows publishes no such
+      set. CI does all of it as an ordinary user: unzips, fetches, commits,
+      opens Bayan, and looks where the session was saved.
       **What did not work.** Defining a PowerShell alias through the provider:
       `Remove-Item alias:..` means all aliases, not one named `..`.
 - [x] **Faster typing, behind a switch.** Bayan hands its frame over soon after
