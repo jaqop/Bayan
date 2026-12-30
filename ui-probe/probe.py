@@ -146,11 +146,10 @@ def layout():
                 time.sleep(.5)
             time.sleep(5); b.focus(); chord('esc'); size(b.h, 640, 460); b.shot(f'l-admin{tabs_n}-{lang}'); p.kill(); time.sleep(1)
 def rows():
+    d = r'C:\Projects\عملي'; os.makedirs(d, exist_ok=True); subprocess.run(['icacls', r'C:\Projects', '/grant', 'Users:(OI)(CI)F', '/t'], capture_output=True)
     for lang in ('en', 'ar', 'he'):
-        a = App({'language': lang}); tabs(a, 2); u32.MoveWindow(a.h, 60, 60, 1100, 700, True); time.sleep(1)
-        typ('title عملي\n'); typ('echo 50% مكتمل الآن\necho #2 عملي cmd.exe\n'); time.sleep(1.5)
-        chord('ctrl+shift+i'); time.sleep(.6); a.shot(f'r-tabs-{lang}', 0); say('rows', dialog(a)); chord('esc')
-        chord('ctrl+shift+m'); time.sleep(.5); typ('echo'); time.sleep(1); a.shot(f'r-hits-{lang}', 0); chord('esc'); chord('esc'); a.close()
+        a = App({'language': lang}, argv=['-d', d]); a.ctl(op='new_tab', cwd=d); tabs(a, 1); u32.MoveWindow(a.h, 60, 60, 1100, 700, True); time.sleep(1)
+        chord('ctrl+shift+i'); time.sleep(.6); a.shot(f'r-tabs-{lang}', 0); say('rows', dialog(a)); chord('esc'); a.close()
 if part == 'rows': case(rows)
 if part == 'layout': case(layout)
 if part == 'second': case(second)
