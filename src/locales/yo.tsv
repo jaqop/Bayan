@@ -385,3 +385,5 @@ When the window closes	Nígbà tí fèrèsé bá tì
 Open Bayan	Ṣí Bayan
 Stop programs and quit	Dá àwọn ètò dúró kí o sì jáde
 Your programs are still running. Open Bayan to return to them.	Àwọn ètò rẹ ṣì ń ṣiṣẹ́. Ṣí Bayan láti padà sí wọn.
+Turn Tab completion of commands in cmd on or off	Tan tàbí pa ìparí àṣẹ pẹ̀lú Tab nínú cmd
+Show or hide the Git branch in cmd	Fi ẹ̀ka Git hàn tàbí pamọ́ nínú cmd

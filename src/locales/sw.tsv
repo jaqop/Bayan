@@ -385,3 +385,5 @@ When the window closes	Dirisha likifungwa
 Open Bayan	Fungua Bayan
 Stop programs and quit	Simamisha programu na uondoke
 Your programs are still running. Open Bayan to return to them.	Programu zako bado zinafanya kazi. Fungua Bayan ili uzirudie.
+Turn Tab completion of commands in cmd on or off	Washa au zima ukamilishaji wa amri kwa Tab katika cmd
+Show or hide the Git branch in cmd	Onyesha au ficha tawi la Git katika cmd

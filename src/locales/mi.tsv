@@ -385,3 +385,5 @@ When the window closes	Ina kati te matapihi
 Open Bayan	Huakina a Bayan
 Stop programs and quit	Whakamutua ngā papatono ka puta
 Your programs are still running. Open Bayan to return to them.	Kei te rere tonu ō papatono. Huakina a Bayan kia hoki atu ki a rātou.
+Turn Tab completion of commands in cmd on or off	Whakakā, whakaweto rānei i te whakaoti tono mā te Tab i cmd
+Show or hide the Git branch in cmd	Whakaatu, huna rānei i te peka Git i cmd

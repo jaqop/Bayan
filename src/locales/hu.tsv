@@ -385,3 +385,5 @@ When the window closes	Az ablak bezárásakor
 Open Bayan	Bayan megnyitása
 Stop programs and quit	Programok leállítása és kilépés
 Your programs are still running. Open Bayan to return to them.	A programjai még futnak. Nyissa meg a Bayant, hogy visszatérjen hozzájuk.
+Turn Tab completion of commands in cmd on or off	Parancsok Tab-kiegészítésének be- vagy kikapcsolása a cmd-ben
+Show or hide the Git branch in cmd	A Git-ág megjelenítése vagy elrejtése a cmd-ben

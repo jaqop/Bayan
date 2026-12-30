@@ -385,3 +385,5 @@ When the window closes	Oyna yopilganda
 Open Bayan	Bayan’ni ochish
 Stop programs and quit	Dasturlarni to‘xtatib chiqish
 Your programs are still running. Open Bayan to return to them.	Dasturlaringiz hali ishlayapti. Ularga qaytish uchun Bayan’ni oching.
+Turn Tab completion of commands in cmd on or off	cmd da buyruqlarni Tab bilan toʻldirishni yoqish yoki oʻchirish
+Show or hide the Git branch in cmd	cmd da Git shoxini koʻrsatish yoki yashirish

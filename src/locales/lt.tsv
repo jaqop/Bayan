@@ -385,3 +385,5 @@ When the window closes	Uždarant langą
 Open Bayan	Atidaryti Bayan
 Stop programs and quit	Sustabdyti programas ir išeiti
 Your programs are still running. Open Bayan to return to them.	Jūsų programos tebeveikia. Kad prie jų grįžtumėte, atidarykite Bayan.
+Turn Tab completion of commands in cmd on or off	Įjungti arba išjungti komandų užbaigimą Tab klavišu cmd lange
+Show or hide the Git branch in cmd	Rodyti arba slėpti Git šaką cmd lange

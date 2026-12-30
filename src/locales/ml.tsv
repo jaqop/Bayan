@@ -385,3 +385,5 @@ When the window closes	വിൻഡോ അടയ്ക്കുമ്പോൾ
 Open Bayan	Bayan തുറക്കുക
 Stop programs and quit	പ്രോഗ്രാമുകൾ നിർത്തി പുറത്തുകടക്കുക
 Your programs are still running. Open Bayan to return to them.	നിങ്ങളുടെ പ്രോഗ്രാമുകൾ ഇപ്പോഴും പ്രവർത്തിക്കുന്നു. അവയിലേക്ക് മടങ്ങാൻ Bayan തുറക്കുക.
+Turn Tab completion of commands in cmd on or off	cmd-ൽ Tab ഉപയോഗിച്ച് കമാൻഡ് പൂർത്തിയാക്കൽ ഓണോ ഓഫോ ആക്കുക
+Show or hide the Git branch in cmd	cmd-ൽ Git ശാഖ കാണിക്കുക അല്ലെങ്കിൽ മറയ്ക്കുക

@@ -385,3 +385,5 @@ When the window closes	Kur mbyllet dritarja
 Open Bayan	Hap Bayan
 Stop programs and quit	Ndalo programet dhe dil
 Your programs are still running. Open Bayan to return to them.	Programet tuaja punojnë ende. Hapni Bayan për t'u kthyer tek ato.
+Turn Tab completion of commands in cmd on or off	Aktivizo ose çaktivizo plotësimin e komandave me Tab në cmd
+Show or hide the Git branch in cmd	Shfaq ose fshih degën e Git në cmd

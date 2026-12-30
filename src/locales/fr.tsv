@@ -385,3 +385,5 @@ When the window closes	À la fermeture de la fenêtre
 Open Bayan	Ouvrir Bayan
 Stop programs and quit	Arrêter les programmes et quitter
 Your programs are still running. Open Bayan to return to them.	Vos programmes tournent toujours. Ouvrez Bayan pour y revenir.
+Turn Tab completion of commands in cmd on or off	Activer ou désactiver la complétion des commandes avec Tab dans cmd
+Show or hide the Git branch in cmd	Afficher ou masquer la branche Git dans cmd

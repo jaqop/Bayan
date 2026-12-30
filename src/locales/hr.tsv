@@ -385,3 +385,5 @@ When the window closes	Pri zatvaranju prozora
 Open Bayan	Otvori Bayan
 Stop programs and quit	Zaustavi programe i izađi
 Your programs are still running. Open Bayan to return to them.	Vaši programi još rade. Otvorite Bayan da im se vratite.
+Turn Tab completion of commands in cmd on or off	Uključi ili isključi dovršavanje naredbi tipkom Tab u cmd-u
+Show or hide the Git branch in cmd	Prikaži ili sakrij Git granu u cmd-u

@@ -385,3 +385,5 @@ When the window closes	Beim Zoumaache vun der Fënster
 Open Bayan	Bayan opmaachen
 Stop programs and quit	Programmer stoppen an zoumaachen
 Your programs are still running. Open Bayan to return to them.	Är Programmer lafen nach. Maacht Bayan op, fir dohin zréckzekommen.
+Turn Tab completion of commands in cmd on or off	Vervollstännege vu Befeeler mat Tab an cmd an- oder ausschalten
+Show or hide the Git branch in cmd	Git-Branch an cmd weisen oder verstoppen

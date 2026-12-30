@@ -385,3 +385,5 @@ When the window closes	La închiderea ferestrei
 Open Bayan	Deschide Bayan
 Stop programs and quit	Oprește programele și ieși
 Your programs are still running. Open Bayan to return to them.	Programele rulează în continuare. Deschideți Bayan pentru a reveni la ele.
+Turn Tab completion of commands in cmd on or off	Activează sau dezactivează completarea comenzilor cu Tab în cmd
+Show or hide the Git branch in cmd	Afișează sau ascunde ramura Git în cmd

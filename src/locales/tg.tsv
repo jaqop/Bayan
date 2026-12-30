@@ -385,3 +385,5 @@ When the window closes	Ҳангоми пӯшидани равзана
 Open Bayan	Кушодани Bayan
 Stop programs and quit	Қатъи барномаҳо ва баромадан
 Your programs are still running. Open Bayan to return to them.	Барномаҳои шумо ҳанӯз кор мекунанд. Барои бозгашт ба онҳо Bayan-ро кушоед.
+Turn Tab completion of commands in cmd on or off	Пурракунии фармонҳоро бо Tab дар cmd фаъол ё ғайрифаъол кунед
+Show or hide the Git branch in cmd	Шохаи Git-ро дар cmd нишон диҳед ё пинҳон кунед

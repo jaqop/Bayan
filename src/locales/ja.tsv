@@ -385,3 +385,5 @@ When the window closes	ウィンドウを閉じるとき
 Open Bayan	Bayan を開く
 Stop programs and quit	プログラムを停止して終了
 Your programs are still running. Open Bayan to return to them.	プログラムはまだ実行中です。Bayan を開くと戻れます。
+Turn Tab completion of commands in cmd on or off	cmd での Tab によるコマンド補完のオン/オフを切り替え
+Show or hide the Git branch in cmd	cmd の Git ブランチを表示/非表示

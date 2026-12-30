@@ -385,3 +385,5 @@ When the window closes	Ikkunaa suljettaessa
 Open Bayan	Avaa Bayan
 Stop programs and quit	Lopeta ohjelmat ja sulje
 Your programs are still running. Open Bayan to return to them.	Ohjelmasi ovat yhä käynnissä. Palaa niihin avaamalla Bayan.
+Turn Tab completion of commands in cmd on or off	Ota komentojen Tab-täydennys käyttöön tai pois käytöstä cmd:ssä
+Show or hide the Git branch in cmd	Näytä tai piilota Git-haara cmd:ssä

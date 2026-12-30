@@ -385,3 +385,5 @@ When the window closes	Lokacin rufe taga
 Open Bayan	Buɗe Bayan
 Stop programs and quit	Tsayar da shirye-shirye ka fita
 Your programs are still running. Open Bayan to return to them.	Shirye-shiryenka suna aiki har yanzu. Buɗe Bayan don komawa gare su.
+Turn Tab completion of commands in cmd on or off	Kunna ko kashe cika umarni da Tab a cmd
+Show or hide the Git branch in cmd	Nuna ko ɓoye reshen Git a cmd

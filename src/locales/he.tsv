@@ -385,3 +385,5 @@ When the window closes	בעת סגירת החלון
 Open Bayan	פתיחת Bayan
 Stop programs and quit	עצירת התוכניות ויציאה
 Your programs are still running. Open Bayan to return to them.	התוכניות שלך עדיין פועלות. כדי לחזור אליהן פותחים את Bayan.
+Turn Tab completion of commands in cmd on or off	הפעלה או כיבוי של השלמת פקודות עם Tab ב-cmd
+Show or hide the Git branch in cmd	הצגה או הסתרה של ענף ה-Git ב-cmd

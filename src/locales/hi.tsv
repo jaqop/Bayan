@@ -385,3 +385,5 @@ When the window closes	विंडो बंद होने पर
 Open Bayan	Bayan खोलें
 Stop programs and quit	प्रोग्राम रोककर बाहर निकलें
 Your programs are still running. Open Bayan to return to them.	आपके प्रोग्राम अब भी चल रहे हैं। उन पर लौटने के लिए Bayan खोलें।
+Turn Tab completion of commands in cmd on or off	cmd में Tab से कमांड पूरा करना चालू या बंद करें
+Show or hide the Git branch in cmd	cmd में Git शाखा दिखाएँ या छिपाएँ

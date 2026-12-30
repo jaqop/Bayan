@@ -385,3 +385,5 @@ When the window closes	ເມື່ອປິດໜ້າຕ່າງ
 Open Bayan	ເປີດ Bayan
 Stop programs and quit	ຢຸດໂປຣແກຣມແລ້ວອອກ
 Your programs are still running. Open Bayan to return to them.	ໂປຣແກຣມຂອງທ່ານຍັງເຮັດວຽກຢູ່. ເປີດ Bayan ເພື່ອກັບໄປຫາພວກມັນ.
+Turn Tab completion of commands in cmd on or off	ເປີດ ຫຼືປິດການຕື່ມຄຳສັ່ງດ້ວຍ Tab ໃນ cmd
+Show or hide the Git branch in cmd	ສະແດງ ຫຼືເຊື່ອງສາຂາ Git ໃນ cmd

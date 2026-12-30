@@ -385,3 +385,5 @@ When the window closes	Iyo idirishya rifunzwe
 Open Bayan	Fungura Bayan
 Stop programs and quit	Hagarika porogaramu usohoke
 Your programs are still running. Open Bayan to return to them.	Porogaramu zawe ziracyakora. Fungura Bayan kugira ngo uzisubireho.
+Turn Tab completion of commands in cmd on or off	Fungura cyangwa ufunge kuzuza amabwiriza ukoresheje Tab muri cmd
+Show or hide the Git branch in cmd	Erekana cyangwa uhishe ishami rya Git muri cmd

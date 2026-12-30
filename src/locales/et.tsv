@@ -385,3 +385,5 @@ When the window closes	Akna sulgemisel
 Open Bayan	Ava Bayan
 Stop programs and quit	Peata programmid ja välju
 Your programs are still running. Open Bayan to return to them.	Sinu programmid töötavad veel. Nende juurde naasmiseks ava Bayan.
+Turn Tab completion of commands in cmd on or off	Lülita käskude lõpetamine Tab-klahviga cmd-s sisse või välja
+Show or hide the Git branch in cmd	Näita või peida Giti haru cmd-s

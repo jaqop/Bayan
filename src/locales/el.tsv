@@ -385,3 +385,5 @@ When the window closes	Όταν κλείνει το παράθυρο
 Open Bayan	Άνοιγμα του Bayan
 Stop programs and quit	Διακοπή προγραμμάτων και έξοδος
 Your programs are still running. Open Bayan to return to them.	Τα προγράμματά σας εκτελούνται ακόμη. Ανοίξτε το Bayan για να επιστρέψετε σε αυτά.
+Turn Tab completion of commands in cmd on or off	Ενεργοποίηση ή απενεργοποίηση της συμπλήρωσης εντολών με Tab στο cmd
+Show or hide the Git branch in cmd	Εμφάνιση ή απόκρυψη του κλάδου Git στο cmd

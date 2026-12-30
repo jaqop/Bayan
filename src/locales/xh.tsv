@@ -385,3 +385,5 @@ When the window closes	Xa ifestile ivalwa
 Open Bayan	Vula iBayan
 Stop programs and quit	Misa iinkqubo uphume
 Your programs are still running. Open Bayan to return to them.	Iinkqubo zakho zisasebenza. Vula iBayan ukuze ubuyele kuzo.
+Turn Tab completion of commands in cmd on or off	Layita okanye ucime ukugqibezela imiyalelo ngo-Tab kwi-cmd
+Show or hide the Git branch in cmd	Bonisa okanye ufihle isebe le-Git kwi-cmd

@@ -385,3 +385,5 @@ When the window closes	Meta tingħalaq it-tieqa
 Open Bayan	Iftaħ Bayan
 Stop programs and quit	Waqqaf il-programmi u oħroġ
 Your programs are still running. Open Bayan to return to them.	Il-programmi tiegħek għadhom għaddejjin. Iftaħ Bayan biex terġa' lura għalihom.
+Turn Tab completion of commands in cmd on or off	Ixgħel jew itfi t-tlestija tal-kmandi b'Tab f'cmd
+Show or hide the Git branch in cmd	Uri jew aħbi l-fergħa Git f'cmd

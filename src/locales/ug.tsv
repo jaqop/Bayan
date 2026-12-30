@@ -385,3 +385,5 @@ When the window closes	كۆزنەك تاقالغاندا
 Open Bayan	Bayan نى ئاچ
 Stop programs and quit	پروگراممىلارنى توختىتىپ چېكىن
 Your programs are still running. Open Bayan to return to them.	پروگراممىلىرىڭىز يەنىلا ئىجرا بولۇۋاتىدۇ. ئۇلارغا قايتىش ئۈچۈن Bayan نى ئېچىڭ.
+Turn Tab completion of commands in cmd on or off	cmd دا بۇيرۇقلارنى Tab بىلەن تولۇقلاشنى ئېچىش ياكى تاقاش
+Show or hide the Git branch in cmd	cmd دا Git تارمىقىنى كۆرسىتىش ياكى يوشۇرۇش

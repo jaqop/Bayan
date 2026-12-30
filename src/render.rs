@@ -781,6 +781,9 @@ fn arabic_chars(n: usize) -> String {
     }
 }
 
+/// Columns the branch beside a prompt may take.
+const MAX_BRANCH: usize = 32;
+
 /// SGR 2 (faint): two thirds of each channel. Widened before the multiply —
 /// `u8 * 2` overflows for any channel above 127, which is most foregrounds.
 /// Text that is offered, not typed: half way to the background, so it reads as
@@ -6882,6 +6885,29 @@ impl Renderer {
             for (cell, c) in cells.iter_mut().filter(|c| c.col >= from).zip(shown) {
                 cell.c = c;
                 cell.fg = faded;
+            }
+        }
+
+        // The branch, only where the row is empty: what is typed comes first.
+        if let Some(cells) = frame
+            .input_at
+            .and_then(|(row, _)| lines.get_mut(usize::try_from(row).ok()?))
+            .filter(|_| !frame.branch.is_empty())
+        {
+            let label = crate::suggest::shown(&frame.branch, MAX_BRANCH);
+            let from = frame.columns.saturating_sub(label.len() + 3);
+            let empty = |c: &CellInfo| c.col < from || c.c.is_whitespace();
+            if from > 0 && cells.iter().all(empty) {
+                let ink = if self.grid_follows_hc {
+                    self.fg
+                } else {
+                    faded(self.fg, self.bg)
+                };
+                let label = std::iter::once('(').chain(label).chain([')']);
+                for (cell, c) in cells.iter_mut().filter(|c| c.col > from).zip(label) {
+                    cell.c = c;
+                    cell.fg = ink;
+                }
             }
         }
 
@@ -18648,6 +18674,22 @@ mod cache_tests {
             let from = ghost.iter().copied().fold(f32::MAX, f32::min);
             assert!(from + 1.0 >= typed_end, "{prompt}: {from} < {typed_end}");
             assert_eq!(frame.cells.iter().filter(|c| c.c == 's').count(), 0);
+
+            // the branch: at the far end, and gone when the row is needed
+            frame.ghost.clear();
+            frame.branch = "main".into();
+            assert!(
+                xs(&frame, true).is_empty(),
+                "{prompt}: no prompt, no branch"
+            );
+            frame.input_at = Some((0, 4));
+            let branch = xs(&frame, true);
+            let from = branch.iter().copied().fold(f32::MAX, f32::min);
+            assert!(from > typed_end, "{prompt}: {from} < {typed_end}");
+            frame.ghost = "long".repeat(8);
+            let both = xs(&frame, true);
+            frame.branch.clear();
+            assert_eq!(both, xs(&frame, true), "{prompt}: the text comes first");
         }
     }
 

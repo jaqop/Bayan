@@ -385,3 +385,5 @@ When the window closes	Wanneer die venster toemaak
 Open Bayan	Maak Bayan oop
 Stop programs and quit	Stop programme en sluit af
 Your programs are still running. Open Bayan to return to them.	Jou programme loop nog. Maak Bayan oop om na hulle terug te keer.
+Turn Tab completion of commands in cmd on or off	Skakel Tab-voltooiing van opdragte in cmd aan of af
+Show or hide the Git branch in cmd	Wys of versteek die Git-tak in cmd

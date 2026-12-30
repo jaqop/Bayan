@@ -385,3 +385,5 @@ When the window closes	Penjire ýapylanda
 Open Bayan	Bayan-y aç
 Stop programs and quit	Programmalary duruz we çyk
 Your programs are still running. Open Bayan to return to them.	Programmalaryňyz entek işleýär. Olara dolanmak üçin Bayan-y açyň.
+Turn Tab completion of commands in cmd on or off	cmd-de buýruklary Tab bilen doldurmagy aç ýa-da öçür
+Show or hide the Git branch in cmd	cmd-de Git şahasyny görkez ýa-da gizle

@@ -385,3 +385,5 @@ When the window closes	Pencere kapanırken
 Open Bayan	Bayan'ı aç
 Stop programs and quit	Programları durdur ve çık
 Your programs are still running. Open Bayan to return to them.	Programlarınız hâlâ çalışıyor. Onlara dönmek için Bayan'ı açın.
+Turn Tab completion of commands in cmd on or off	cmd'de komutları Tab ile tamamlamayı aç veya kapat
+Show or hide the Git branch in cmd	cmd'de Git dalını göster veya gizle

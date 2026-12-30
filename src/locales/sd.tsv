@@ -385,3 +385,5 @@ When the window closes	ونڊو بند ٿيڻ وقت
 Open Bayan	Bayan کوليو
 Stop programs and quit	پروگرام روڪي نڪرو
 Your programs are still running. Open Bayan to return to them.	توهان جا پروگرام اڃا هلي رهيا آهن. انهن ڏانهن موٽڻ لاءِ Bayan کوليو.
+Turn Tab completion of commands in cmd on or off	cmd ۾ Tab سان حڪم مڪمل ڪرڻ چالو يا بند ڪريو
+Show or hide the Git branch in cmd	cmd ۾ Git شاخ ڏيکاريو يا لڪايو

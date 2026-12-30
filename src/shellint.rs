@@ -898,12 +898,17 @@ fn cmd_args(original: &[String], setup: &str) -> Vec<String> {
 /// state or cwd trust comes from them. The user's `PROMPT` is wrapped, not replaced (cmd defines
 /// `$P$G` itself when none is set).
 ///
+/// `$P` is reported as OSC 9;9, the folder every program may report while no
+/// proven command runs. A new tab opens there, and the branch beside the
+/// prompt is the one of that folder. cmd prints the path anyway, so this
+/// costs nothing: do not put a program that finds the branch in here.
+///
 /// No `"` and no trailing `\`: portable-pty quotes this argument and would
 /// turn either into a backslash cmd keeps. shortcut: a raw `&` or `|` in the
 /// user's `PROMPT` (rather than `$A`/`$B`) splits this line; quote it if
 /// portable-pty ever passes an argument verbatim.
 pub(crate) fn cmd_setup() -> String {
-    r"prompt $E]133;A$E\%PROMPT%$E]133;B$E\&chcp 65001>nul".to_string()
+    r"prompt $E]133;A$E\$E]9;9;$P$E\%PROMPT%$E]133;B$E\&chcp 65001>nul".to_string()
 }
 
 /// `login` sources `/etc/profile` and, when `user` is set, the first of
@@ -2739,6 +2744,7 @@ mod tests {
         let setup = &got.args[1];
         assert!(setup.contains(r"$E]133;A$E\"), "{setup}");
         assert!(setup.contains(r"$E]133;B$E\"), "{setup}");
+        assert!(setup.contains(r"$E]9;9;$P$E\"), "{setup}");
         assert!(!setup.contains("133;D"), "cmd cannot report an exit code");
         assert!(!setup.contains("133;C"), "cmd has no command-start hook");
         // an existing /K is extended, not given a second /K

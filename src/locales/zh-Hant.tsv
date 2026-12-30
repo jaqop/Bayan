@@ -385,3 +385,5 @@ When the window closes	關閉視窗時
 Open Bayan	開啟 Bayan
 Stop programs and quit	停止程式並結束
 Your programs are still running. Open Bayan to return to them.	你的程式仍在執行。開啟 Bayan 即可返回。
+Turn Tab completion of commands in cmd on or off	開啟或關閉 cmd 中的 Tab 命令補全
+Show or hide the Git branch in cmd	顯示或隱藏 cmd 中的 Git 分支

@@ -385,3 +385,5 @@ When the window closes	Apabila tetingkap ditutup
 Open Bayan	Buka Bayan
 Stop programs and quit	Hentikan atur cara dan keluar
 Your programs are still running. Open Bayan to return to them.	Atur cara anda masih berjalan. Buka Bayan untuk kembali kepadanya.
+Turn Tab completion of commands in cmd on or off	Hidupkan atau matikan pelengkapan arahan dengan Tab dalam cmd
+Show or hide the Git branch in cmd	Tunjukkan atau sembunyikan cabang Git dalam cmd

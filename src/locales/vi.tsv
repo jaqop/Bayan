@@ -385,3 +385,5 @@ When the window closes	Khi đóng cửa sổ
 Open Bayan	Mở Bayan
 Stop programs and quit	Dừng chương trình và thoát
 Your programs are still running. Open Bayan to return to them.	Chương trình của bạn vẫn đang chạy. Mở Bayan để quay lại.
+Turn Tab completion of commands in cmd on or off	Bật hoặc tắt hoàn thành lệnh bằng Tab trong cmd
+Show or hide the Git branch in cmd	Hiện hoặc ẩn nhánh Git trong cmd

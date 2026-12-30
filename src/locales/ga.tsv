@@ -385,3 +385,5 @@ When the window closes	Nuair a dhúntar an fhuinneog
 Open Bayan	Oscail Bayan
 Stop programs and quit	Stop na cláir agus scoir
 Your programs are still running. Open Bayan to return to them.	Tá do chláir fós ag rith. Oscail Bayan chun filleadh orthu.
+Turn Tab completion of commands in cmd on or off	Cuir comhlánú orduithe le Tab in cmd ar siúl nó as
+Show or hide the Git branch in cmd	Taispeáin nó folaigh an brainse Git in cmd

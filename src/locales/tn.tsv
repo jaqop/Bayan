@@ -385,3 +385,5 @@ When the window closes	Fa letlhabaphefo le tswalwa
 Open Bayan	Bula Bayan
 Stop programs and quit	Emisa mananeo o tswe
 Your programs are still running. Open Bayan to return to them.	Mananeo a gago a santse a dira. Bula Bayan go boela kwa go one.
+Turn Tab completion of commands in cmd on or off	Tshuba kgotsa o time go feleletsa ditaelo ka Tab mo cmd
+Show or hide the Git branch in cmd	Bontsha kgotsa o fitlhe kala ya Git mo cmd

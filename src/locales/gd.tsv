@@ -385,3 +385,5 @@ When the window closes	Nuair a dhùinear an uinneag
 Open Bayan	Fosgail Bayan
 Stop programs and quit	Stad na prògraman is fàg
 Your programs are still running. Open Bayan to return to them.	Tha na prògraman agad a' ruith fhathast. Fosgail Bayan gus tilleadh thuca.
+Turn Tab completion of commands in cmd on or off	Cuir coileanadh àitheantan le Tab ann an cmd air no dheth
+Show or hide the Git branch in cmd	Seall no falaich am meur Git ann an cmd

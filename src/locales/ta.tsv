@@ -385,3 +385,5 @@ When the window closes	சாளரம் மூடும்போது
 Open Bayan	Bayan ஐத் திற
 Stop programs and quit	நிரல்களை நிறுத்தி வெளியேறு
 Your programs are still running. Open Bayan to return to them.	உங்கள் நிரல்கள் இன்னும் இயங்குகின்றன. அவற்றுக்குத் திரும்ப Bayan ஐத் திறக்கவும்.
+Turn Tab completion of commands in cmd on or off	cmd இல் Tab மூலம் கட்டளை நிறைவை இயக்கவும் அல்லது அணைக்கவும்
+Show or hide the Git branch in cmd	cmd இல் Git கிளையைக் காட்டவும் அல்லது மறைக்கவும்

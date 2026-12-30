@@ -385,3 +385,5 @@ When the window closes	መስኮት ክዕጾ ከሎ
 Open Bayan	Bayan ክፈት
 Stop programs and quit	ፕሮግራማት ኣቋሪጽካ ውጻእ
 Your programs are still running. Open Bayan to return to them.	ፕሮግራማትኩም ገና ይሰርሑ ኣለዉ። ናብኦም ንምምላስ Bayan ክፈቱ።
+Turn Tab completion of commands in cmd on or off	ኣብ cmd ብTab ትእዛዛት ምምላእ ኣብርህ ወይ ኣጥፍእ
+Show or hide the Git branch in cmd	ኣብ cmd ጨንፈር Git ኣርኢ ወይ ሕባእ

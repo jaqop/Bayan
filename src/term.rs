@@ -364,6 +364,11 @@ pub struct SessionMeta {
     /// Where input began by a prompt mark without the nonce, as (row, column).
     /// cmd's marks never carry one. Only [`Self::unproven_cmd`] comes from it.
     pub unproven_prompt: Option<(u64, usize)>,
+    /// The folder the prompt on screen reported, and its number: one more
+    /// for every report. `None` from Enter to the next report, so the prompt
+    /// of an ssh or a WSL started here is not taken for this folder's.
+    pub prompt_cwd: Option<(u64, String)>,
+    pub prompts: u64,
     /// The command line typed behind such a mark, until the next mark. A hint
     /// for two things: how Claude's Arabic is drawn and copied, and whether
     /// closing the pane asks first. `running_cmd`, the prompt state and cwd
@@ -2109,6 +2114,8 @@ fn process_bytes<T: EventListener>(
         })
         .flatten()
     {
+        meta.prompts += 1;
+        meta.prompt_cwd = Some((meta.prompts, cwd.clone()));
         meta.cwd = Some(cwd.clone());
         ev.cwd = Some(cwd);
     }
@@ -2663,6 +2670,7 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
     }
     if !meta.at_prompt {
         if let Some((abs, col)) = meta.unproven_prompt.take() {
+            meta.prompt_cwd = None;
             let typed = typed_command(t, meta.evicted, Some(abs), col).unwrap_or_default();
             meta.note_submitted(&typed, after_cursor(t));
             meta.unproven_cmd = typed.trim().to_string();
@@ -3327,6 +3335,7 @@ fn fill_meta(
     frame.claude = m.claude_running();
     frame.cmd_started = m.cmd_started;
     frame.cwd.clone_from(&m.cwd);
+    frame.prompt_cwd.clone_from(&m.prompt_cwd);
     frame.bidi = m.bidi.clone();
     frame.evicted = m.evicted;
     frame.bidi_reorder = m.bidi_reorder;
@@ -7244,6 +7253,34 @@ mod tests {
             let open = meta.unproven_prompt.map(|(abs, _)| abs);
             assert_eq!(last_output_range(&meta.marks, open), Some((1, 21)));
         }
+    }
+
+    /// cmd's prompt says where it stands, and Enter ends that: what an ssh
+    /// or a WSL started there prints next is not cmd's prompt.
+    #[test]
+    fn a_cmd_prompt_reports_its_folder_until_enter() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
+            process_chunk(&mut p, t, meta, &mut carry, bytes);
+        };
+        // cmd_setup, as cmd prints it
+        let prompt = b"\x1b]133;A\x1b\\\x1b]9;9;C:\\repo\x1b\\C:\\repo>\x1b]133;B\x1b\\";
+        feed(&mut t, &mut meta, prompt);
+        assert_eq!(meta.prompt_cwd, Some((1, "C:\\repo".to_string())));
+        assert_eq!(meta.cwd.as_deref(), Some("C:\\repo"));
+        assert_eq!(meta.unproven_prompt, Some((0, 8)));
+        feed(&mut t, &mut meta, b"ssh host");
+        capture_command_core(&t, &mut meta);
+        assert_eq!(meta.prompt_cwd, None);
+        feed(
+            &mut t,
+            &mut meta,
+            b"\r\n\x1b]133;A\x07me@host$ \x1b]133;B\x07",
+        );
+        assert!(meta.unproven_prompt.is_some() && meta.prompt_cwd.is_none());
+        capture_command_core(&t, &mut meta);
+        feed(&mut t, &mut meta, prompt);
+        assert_eq!(meta.prompt_cwd.as_ref().map(|(n, _)| *n), Some(2));
     }
 
     #[test]
