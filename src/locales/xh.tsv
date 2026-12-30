@@ -281,7 +281,6 @@ Search settings…	Khangela iisetingi…
 Silent	Thulile
 Sound	Isandi
 Alert	Isilumkiso
-Click to change · Esc closes	Cofa ukuze utshintshe · Esc iyavala
 Search…	Khangela…
 Press the new shortcut…	Cofa isinqumli esitsha…
 Enter change · Delete default · Esc close	Enter tshintsha · Delete okumiselweyo · Esc vala
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Iskripthi asiqalisekanga. Iink
 Open Bayan here	Vula i-Bayan apha
 More commands…	Eminye imiyalelo…
 Open the session file	Vula ifayile yeseshoni
-More settings	Iisetingi ezingakumbi
-Fewer settings	Iisetingi ezimbalwa
 All tabs	Zonke iithebhu
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Wamkelekile ku-Bayan. Cofa ekunene ufumane imenyu · Ctrl+Shift+P yonke imiyalelo · ⚙ iisetingi
 Waiting for you	Ilinde wena
