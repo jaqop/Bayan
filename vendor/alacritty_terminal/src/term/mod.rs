@@ -1099,9 +1099,9 @@ impl<T> Term<T> {
         (line, column)
     }
 
-    /// Write the letters of two cells that `text` starts with, as many as fit in the row and
-    /// touch no other wide character. Returns the bytes written: 0 leaves the first letter to
-    /// `input`, which knows about wrapping and about cutting a wide character in half.
+    /// Write the letters of two cells that `text` starts with, as many as fit in the row. Over
+    /// other wide characters the whole run goes through `input`, which knows about cutting them in
+    /// half. Returns the bytes written: 0 when not one letter fits.
     fn input_wide_run(&mut self, text: &str) -> usize
     where
         T: EventListener,
@@ -1129,7 +1129,8 @@ impl<T> Term<T> {
         let end = start + count * 2;
         let cells = self.grid[line].range_mut(Column(start), Column(end));
         if cells.iter().fold(Flags::empty(), |all, c| all | c.flags).intersects(wide) {
-            return 0;
+            text[..taken].chars().for_each(|c| self.input(c));
+            return taken;
         }
         for (pair, c) in cells.chunks_exact_mut(2).zip(text.chars()) {
             put(&mut pair[0], c, fg, bg, flags | Flags::WIDE_CHAR, &extra);
