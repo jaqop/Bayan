@@ -1821,6 +1821,14 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       mirrored bar, link addresses, a scrollbar and the cockpit's progress too
       faint on a light theme, prompt previews in the wrong font, and a theme
       chosen by the arrows out of view.
+      A day of use on a real PC found the next ones. Twelve tabs hid seven of
+      themselves instead of getting narrower, and a window 480 pixels wide
+      showed no tab at all: tabs now share the bar, the longest give way first,
+      and the one on screen always shows. The shortcuts editor squeezed 42 rows
+      into a short window until none could be read: it is one column that
+      scrolls. The arrows put on every theme they passed: they move a ring now,
+      and Enter picks. The theme menu opened by key turned a light window dark,
+      because it started on another row than the theme in use.
 
 - [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
       had been used in Arabic. Each language was typed, deleted, copied and
