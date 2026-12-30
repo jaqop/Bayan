@@ -7,18 +7,23 @@
 //! moves, so its stream with the escapes taken out is not the text on the
 //! screen. A line is written when it leaves the screen for the scrollback,
 //! where nothing can change it any more, and what is still on the screen is
-//! written when logging stops. Full-screen programs have no scrollback and
-//! leave nothing in the file.
+//! written when logging stops. Every call takes the primary screen's grid
+//! (`Term::primary_grid`), also while a full-screen program shows the other
+//! one: that has no scrollback and leaves nothing in the file.
+//!
+//! The reader takes less than half a scrollback at a time while a log is on,
+//! so nothing is dropped before it is written. The exception is a synchronized
+//! update (`?2026`) longer than the scrollback: the parser holds it and lets
+//! all of it go at once, and its first lines are not in the file.
 
 use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use alacritty_terminal::event::EventListener;
-use alacritty_terminal::grid::Dimensions;
+use alacritty_terminal::grid::{Dimensions, Grid};
 use alacritty_terminal::index::Line;
-use alacritty_terminal::term::{Term, TermMode};
+use alacritty_terminal::term::cell::Cell;
 
 use crate::copyclean;
 
@@ -40,6 +45,15 @@ impl Sink {
     }
 }
 
+/// Where the next line to write is, seen from the line the cursor is on. A
+/// resize moves both, and cuts or adds rows above and below them.
+pub enum Place {
+    /// So many whole lines above it.
+    Above(usize),
+    /// So many rows under its start.
+    Below(i32),
+}
+
 /// Lives in the pane's `SessionMeta`, so it is read under the locks the
 /// reader already holds.
 #[derive(Debug)]
@@ -53,11 +67,7 @@ pub struct PaneLog {
 impl PaneLog {
     /// A new file in `dir`. It starts with what is on the screen now, not
     /// with the history from before.
-    pub fn start<T: EventListener>(
-        dir: &Path,
-        t: &Term<T>,
-        evicted: u64,
-    ) -> std::io::Result<PaneLog> {
+    pub fn start(dir: &Path, grid: &Grid<Cell>, evicted: u64) -> std::io::Result<PaneLog> {
         std::fs::create_dir_all(dir)?;
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -74,7 +84,7 @@ impl PaneLog {
                 pending: Mutex::new(String::new()),
                 file: Mutex::new(file),
             }),
-            next: evicted + t.grid().history_size() as u64,
+            next: evicted + grid.history_size() as u64,
         })
     }
 
@@ -82,59 +92,54 @@ impl PaneLog {
     /// still wraps onto the screen waits for its end, so a new width finds
     /// every line either written or not; a line longer than half of the
     /// scrollback does not wait.
-    pub fn collect<T: EventListener>(&mut self, t: &Term<T>, evicted: u64, claude: Option<u64>) {
-        // the alternate screen has a grid of its own, with no history
-        if t.mode().contains(TermMode::ALT_SCREEN) {
-            return;
-        }
-        let history = t.grid().history_size() as u64;
+    pub fn collect(&mut self, grid: &Grid<Cell>, evicted: u64, claude: Option<u64>) {
+        let history = grid.history_size() as u64;
         let top = evicted + history;
         let from = self.next.max(evicted);
-        if top.saturating_sub(from) == 0 {
+        if from >= top {
             return;
         }
         let mut end = top;
-        while end > from && copyclean::row_wraps(t, Line((end as i64 - top as i64) as i32 - 1)) {
+        while end > from && copyclean::row_wraps(grid, Line((end as i64 - top as i64) as i32 - 1)) {
             end -= 1;
         }
         if top - end > history / 2 {
             end = top;
         }
-        self.take_until(t, evicted, claude, end);
+        self.take_until(grid, evicted, claude, end);
+    }
+
+    /// Take every line that left the screen, wrapped or not: the scrollback is
+    /// about to be thrown away.
+    pub fn collect_all(&mut self, grid: &Grid<Cell>, evicted: u64, claude: Option<u64>) {
+        self.take_until(grid, evicted, claude, evicted + grid.history_size() as u64);
     }
 
     /// Take the rest: the screen down to its last line with text.
-    pub fn finish<T: EventListener>(&mut self, t: &Term<T>, evicted: u64, claude: Option<u64>) {
-        if t.mode().contains(TermMode::ALT_SCREEN) {
-            return;
-        }
-        let top = evicted + t.grid().history_size() as u64;
-        let used = copyclean::rows(t, 0, t.screen_lines() as i32, None)
+    pub fn finish(&mut self, grid: &Grid<Cell>, evicted: u64, claude: Option<u64>) {
+        let top = evicted + grid.history_size() as u64;
+        let used = copyclean::rows(grid, 0, grid.screen_lines() as i32, None)
             .iter()
             .rposition(|row| !row.text.trim().is_empty())
             .map_or(0, |i| i as u64 + 1);
-        self.take_until(t, evicted, claude, top + used);
+        self.take_until(grid, evicted, claude, top + used);
     }
 
-    fn take_until<T: EventListener>(
-        &mut self,
-        t: &Term<T>,
-        evicted: u64,
-        claude: Option<u64>,
-        end: u64,
-    ) {
+    /// The program reset the terminal: the screen is empty, and what is
+    /// written on it from here on is new.
+    pub fn screen_was_reset(&mut self, grid: &Grid<Cell>, evicted: u64) {
+        self.next = evicted + grid.history_size() as u64;
+    }
+
+    fn take_until(&mut self, grid: &Grid<Cell>, evicted: u64, claude: Option<u64>, end: u64) {
         if self.next >= end {
             return;
         }
         let mut out = String::new();
-        // one read brought lines and then cleared the scrollback
-        if self.next < evicted {
-            out.push_str(&format!("[... {} ...]\n", evicted - self.next));
-            self.next = evicted;
-        }
-        let top = (evicted + t.grid().history_size() as u64) as i64;
-        let line = |abs: u64| (abs as i64 - top) as i32;
-        for row in copyclean::rows(t, line(self.next), line(end), claude.map(line)) {
+        self.next = self.next.max(evicted);
+        let top = (evicted + grid.history_size() as u64) as i64;
+        let line = |abs: u64| (abs as i64 - top).max(i32::MIN as i64) as i32;
+        for row in copyclean::rows(grid, line(self.next), line(end), claude.map(line)) {
             if row.wrapped {
                 out.push_str(&row.text);
             } else {
@@ -150,35 +155,47 @@ impl PaneLog {
             .push_str(&out);
     }
 
-    /// How many whole lines on the screen are not written yet, before a new
-    /// width reflows them.
-    pub fn before_reflow<T: EventListener>(&self, t: &Term<T>, evicted: u64) -> usize {
-        let top = (evicted + t.grid().history_size() as u64) as i64;
-        let from = (self.next as i64 - top).max(0) as i32;
-        copyclean::rows(t, from, t.screen_lines() as i32, None)
-            .iter()
-            .filter(|row| !row.wrapped)
-            .count()
+    /// Where `next` is, before the grid changes its size.
+    pub fn before_resize(&self, grid: &Grid<Cell>, evicted: u64) -> Place {
+        let top = (evicted + grid.history_size() as u64) as i64;
+        let first = -(grid.history_size() as i32);
+        let next = (self.next as i64 - top).max(first as i64) as i32;
+        let cursor = line_start(grid, grid.cursor.point.line.0);
+        if next > cursor {
+            return Place::Below(next - cursor);
+        }
+        let whole = (next..cursor).filter(|&i| !copyclean::row_wraps(grid, Line(i)));
+        Place::Above(whole.count())
     }
 
-    /// Find the same place after the reflow: that many whole lines up from
-    /// the bottom.
-    pub fn after_reflow<T: EventListener>(&mut self, t: &Term<T>, evicted: u64, whole: usize) {
-        let top = (evicted + t.grid().history_size() as u64) as i64;
-        let first = -(t.grid().history_size() as i32);
-        let mut line = t.screen_lines() as i32;
-        let mut seen = 0;
-        while line > first {
-            if !copyclean::row_wraps(t, Line(line - 1)) {
-                if seen == whole {
-                    break;
+    /// Find it again. The resize may have dropped the oldest lines without
+    /// counting them in `evicted`: nothing else looks at them.
+    pub fn after_resize(&mut self, grid: &Grid<Cell>, evicted: u64, place: Place) {
+        let first = -(grid.history_size() as i32);
+        let mut line = line_start(grid, grid.cursor.point.line.0);
+        match place {
+            Place::Below(rows) => line = (line + rows).min(grid.screen_lines() as i32),
+            Place::Above(whole) => {
+                for _ in 0..whole {
+                    if line == first {
+                        break;
+                    }
+                    line = line_start(grid, line - 1);
                 }
-                seen += 1;
             }
-            line -= 1;
         }
+        let top = (evicted + grid.history_size() as u64) as i64;
         self.next = (top + line as i64).max(0) as u64;
     }
+}
+
+/// The first row of the soft-wrapped line that row `line` belongs to.
+fn line_start(grid: &Grid<Cell>, mut line: i32) -> i32 {
+    let first = -(grid.history_size() as i32);
+    while line > first && copyclean::row_wraps(grid, Line(line - 1)) {
+        line -= 1;
+    }
+    line
 }
 
 #[cfg(test)]
@@ -186,7 +203,7 @@ mod tests {
     use super::*;
     use crate::term::{process_chunk, SessionMeta, TermSize};
     use alacritty_terminal::event::VoidListener;
-    use alacritty_terminal::term::Config;
+    use alacritty_terminal::term::{Config, Term};
     use alacritty_terminal::vte::ansi::Processor;
 
     struct Pane {
@@ -212,7 +229,8 @@ mod tests {
         }
 
         fn start(&mut self) {
-            self.meta.log = Some(PaneLog::start(&self.dir, &self.t, self.meta.evicted).unwrap());
+            self.meta.log =
+                Some(PaneLog::start(&self.dir, self.t.primary_grid(), self.meta.evicted).unwrap());
         }
 
         fn feed(&mut self, bytes: &str) {
@@ -225,9 +243,21 @@ mod tests {
             );
         }
 
+        fn resize(&mut self, cols: usize, rows: usize) {
+            let evicted = self.meta.evicted;
+            let log = self.meta.log.as_mut().unwrap();
+            let place = log.before_resize(self.t.primary_grid(), evicted);
+            self.t.resize(TermSize { cols, rows });
+            log.after_resize(self.t.primary_grid(), evicted, place);
+        }
+
         fn stop(mut self) -> String {
             let mut log = self.meta.log.take().unwrap();
-            log.finish(&self.t, self.meta.evicted, self.meta.claude_from_abs);
+            log.finish(
+                self.t.primary_grid(),
+                self.meta.evicted,
+                self.meta.claude_from_abs,
+            );
             log.sink.flush().unwrap();
             let text = std::fs::read_to_string(&log.path).unwrap();
             let _ = std::fs::remove_file(&log.path);
@@ -260,17 +290,12 @@ mod tests {
     }
 
     #[test]
-    fn a_full_screen_program_leaves_nothing_and_lines_cleared_in_one_read_are_counted() {
+    fn a_full_screen_program_leaves_nothing() {
         let mut pane = Pane::new("alt", 10, 3, 4);
         pane.start();
         pane.feed("a\r\n\x1b[?1049h\x1b[Hsecret\r\n1\r\n2\r\n3\r\n4\r\n\x1b[?1049l");
         pane.feed("b\r\n");
-        let burst: String = (0..6).map(|i| format!("{i}\r\n")).collect();
-        pane.feed(&format!("{burst}\x1b[3J"));
-        let text = pane.stop();
-        assert!(!text.contains("secret"), "{text}");
-        assert!(text.contains("[... "), "{text}");
-        assert!(text.ends_with("4\n5\n"), "{text}");
+        assert_eq!(pane.stop(), "a\nb\n");
     }
 
     #[test]
@@ -283,22 +308,104 @@ mod tests {
                 pane.feed(&format!("number {i:02} long\r\n"));
                 want.push_str(&format!("number {i:02} long\n"));
             }
-            let whole = pane
-                .meta
-                .log
-                .as_ref()
-                .unwrap()
-                .before_reflow(&pane.t, pane.meta.evicted);
-            pane.t.resize(TermSize { cols: to, rows: 4 });
-            let evicted = pane.meta.evicted;
-            pane.meta
-                .log
-                .as_mut()
-                .unwrap()
-                .after_reflow(&pane.t, evicted, whole);
+            pane.resize(to, 4);
             pane.feed("after\r\n");
             want.push_str("after\n");
             assert_eq!(pane.stop(), want, "{from} to {to}");
         }
+    }
+
+    #[test]
+    fn a_wider_pane_with_nothing_scrolled_loses_no_line() {
+        let mut pane = Pane::new("wider", 8, 4, 50);
+        pane.start();
+        pane.feed("abcdefghij\r\nx\r\n");
+        pane.resize(20, 4);
+        assert_eq!(pane.stop(), "abcdefghij\nx\n");
+    }
+
+    #[test]
+    fn a_new_height_neither_loses_nor_repeats_a_line() {
+        // the scrollback is full, so what a lower pane pushes up drops others
+        for heights in [&[3][..], &[12], &[3, 12, 5], &[12, 3]] {
+            let mut pane = Pane::new(&format!("height{heights:?}"), 20, 8, 10);
+            pane.start();
+            let mut want = String::new();
+            for i in 0..30 {
+                pane.feed(&format!("line {i}\r\n"));
+                want.push_str(&format!("line {i}\n"));
+            }
+            for &rows in heights {
+                pane.resize(20, rows);
+            }
+            pane.feed("after\r\n");
+            want.push_str("after\n");
+            assert_eq!(pane.stop(), want, "{heights:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_from_before_the_start_is_written_after_a_full_screen_program() {
+        // started inside it, or resized inside it
+        for start_inside in [true, false] {
+            let mut pane = Pane::new(&format!("inside{start_inside}"), 20, 4, 100);
+            for i in 0..30 {
+                pane.feed(&format!("old {i}\r\n"));
+            }
+            if !start_inside {
+                pane.start();
+            }
+            pane.feed("\x1b[?1049h\x1b[Hprogram");
+            if start_inside {
+                pane.start();
+            }
+            pane.resize(12, 4);
+            pane.feed("\x1b[?1049l");
+            pane.feed("new\r\n");
+            assert_eq!(
+                pane.stop(),
+                "old 27\nold 28\nold 29\nnew\n",
+                "{start_inside}"
+            );
+        }
+    }
+
+    #[test]
+    fn stopping_inside_a_full_screen_program_keeps_the_lines_under_it() {
+        let mut pane = Pane::new("under", 20, 4, 100);
+        pane.start();
+        pane.feed("kept\r\n\x1b[?1049h\x1b[Hprogram");
+        assert_eq!(pane.stop(), "kept\n");
+    }
+
+    #[test]
+    fn a_cleared_screen_is_written_before_it_goes() {
+        for clear in ["\x1b[H\x1b[2J\x1b[3J", "\x1bc"] {
+            let mut pane = Pane::new(&format!("clear{}", clear.len()), 20, 4, 100);
+            pane.start();
+            pane.feed("one\r\ntwo\r\n");
+            pane.feed(&format!("{clear}three\r\nfour\r\n"));
+            pane.feed("five\r\n");
+            let text = pane.stop();
+            let lines: Vec<_> = text.lines().filter(|l| !l.is_empty()).collect();
+            assert_eq!(lines, ["one", "two", "three", "four", "five"], "{clear:?}");
+        }
+    }
+
+    #[test]
+    fn a_table_of_claude_is_whole_when_its_rows_leave_one_at_a_time() {
+        let table = [
+            "\u{250c}\u{2500}\u{2500}\u{2500}\u{252c}\u{2500}\u{2500}\u{2500}\u{2510}",
+            "\u{2502} a \u{2502} b \u{2502}",
+            "\u{2514}\u{2500}\u{2500}\u{2500}\u{2534}\u{2500}\u{2500}\u{2500}\u{2518}",
+        ];
+        let mut pane = Pane::new("table", 20, 2, 100);
+        pane.meta.claude_from_abs = Some(0);
+        pane.start();
+        for row in table {
+            pane.feed(&format!("{row}\r\n"));
+        }
+        pane.feed("end\r\n");
+        assert_eq!(pane.stop(), format!("{}\nend\n", table.join("\n")));
     }
 }

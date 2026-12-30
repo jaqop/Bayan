@@ -12343,6 +12343,14 @@ impl App {
 
     /// Start or stop writing the focused pane's output to a file.
     fn toggle_log(&mut self) {
+        // `~/.bayan` belongs to the user, and so could be a link by now
+        if !elevate::may_write_bayan(self.elevated) {
+            self.report_error(
+                tr("نافذة مسؤول", "Administrator window"),
+                tr("توقف التسجيل في الملف", "Logging to the file stopped"),
+            );
+            return;
+        }
         let Some(session) = self.session() else {
             return;
         };
@@ -13823,7 +13831,7 @@ impl App {
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
-                term::set_claude_follow(auto_follow, self.config.bidi_mode());
+                term::set_claude_follow(auto_follow, claude_manual, self.config.bidi_mode());
                 let mut focused_claude = false;
                 let mut focused_copy = false;
                 for (pi, (pane, rect)) in tab.panes.iter_mut().zip(&rects).enumerate() {

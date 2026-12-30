@@ -1370,13 +1370,18 @@ fn trusted_cwd(data: &[u8], running: bool, alt: bool, nonce: &str) -> Option<Str
 static CLAUDE_FOLLOW_OFF: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 const FOLLOW_MANUAL: u8 = 1;
 const FOLLOW_NO_BIDI: u8 = 2;
+/// The manual switch is on: every row is shown restored.
+const FOLLOW_ALL: u8 = 4;
 
 /// The window's side of [`settle_claude`]: Claude mode follows the running
 /// program (not the manual switch), and the configured BiDi mode.
-pub(crate) fn set_claude_follow(auto: bool, mode: crate::bidi_ctl::BidiReorder) {
+pub(crate) fn set_claude_follow(auto: bool, manual: bool, mode: crate::bidi_ctl::BidiReorder) {
     let mut off = 0;
     if !auto {
         off |= FOLLOW_MANUAL;
+        if manual {
+            off |= FOLLOW_ALL;
+        }
     }
     if mode == crate::bidi_ctl::BidiReorder::Off {
         off |= FOLLOW_NO_BIDI;
@@ -1391,6 +1396,21 @@ fn restores_on_its_own(off: u8, pane: Option<crate::bidi_ctl::BidiReorder>) -> b
         None => off & FOLLOW_NO_BIDI != 0,
     };
     off & FOLLOW_MANUAL == 0 && !bidi_off
+}
+
+/// The absolute line from which the pane's log turns rows into logical order:
+/// the rows the window shows restored, and no others.
+fn logged_claude(meta: &SessionMeta) -> Option<u64> {
+    logged_claude_from(CLAUDE_FOLLOW_OFF.load(Ordering::Relaxed), meta)
+}
+
+fn logged_claude_from(off: u8, meta: &SessionMeta) -> Option<u64> {
+    if restores_on_its_own(off, meta.bidi_reorder) {
+        return meta.claude_from_abs;
+    }
+    // the same question with the manual switch left out: is BiDi on?
+    (off & FOLLOW_ALL != 0 && restores_on_its_own(off & !FOLLOW_MANUAL, meta.bidi_reorder))
+        .then_some(0)
 }
 
 /// Claude is about to stop being the running program (an OSC 133 A or D that
@@ -2334,8 +2354,9 @@ fn apply_image_pieces<T: EventListener>(
         }
     }
     record_line_times(t, meta);
+    let claude = logged_claude(meta);
     if let Some(log) = meta.log.as_mut() {
-        log.collect(t, meta.evicted, meta.claude_from_abs);
+        log.collect(t.primary_grid(), meta.evicted, claude);
     }
     ev
 }
@@ -2379,8 +2400,12 @@ fn feed_region<T: EventListener>(
                 feed_counted(parser, t, meta, &bytes[pos..abs_s], replies);
                 meta.images.evict(meta.evicted);
                 apply_grid_op(kind, t, meta);
+                log_before_clear(kind, t, meta);
                 feed_counted(parser, t, meta, &bytes[abs_s..abs_e], replies);
                 meta.images.evict(meta.evicted);
+                if let (GridOp::Ris, Some(log)) = (kind, meta.log.as_mut()) {
+                    log.screen_was_reset(t.primary_grid(), meta.evicted);
+                }
                 pos = abs_e;
             }
             None => {
@@ -2392,11 +2417,26 @@ fn feed_region<T: EventListener>(
     }
 }
 
+#[derive(Clone, Copy)]
 enum GridOp {
     Ed(u16),
     El(u16),
     Alt(bool),
     Ris,
+}
+
+/// What the pane's log has not taken yet goes to it before the program throws
+/// it away: `clear` moves the screen into the scrollback and empties that in
+/// one read.
+fn log_before_clear<T: EventListener>(kind: GridOp, t: &Term<T>, meta: &mut SessionMeta) {
+    let claude = logged_claude(meta);
+    if let Some(log) = meta.log.as_mut() {
+        match kind {
+            GridOp::Ed(3) => log.collect_all(t.primary_grid(), meta.evicted, claude),
+            GridOp::Ris => log.finish(t.primary_grid(), meta.evicted, claude),
+            _ => {}
+        }
+    }
 }
 
 fn apply_grid_op<T: EventListener>(kind: GridOp, t: &Term<T>, meta: &mut SessionMeta) {
@@ -4088,7 +4128,7 @@ impl Session {
     pub fn start_log(&self, dir: &std::path::Path) -> std::io::Result<std::path::PathBuf> {
         let t = self.term.lock();
         let mut m = self.meta.lock_or_recover();
-        let log = crate::pane_log::PaneLog::start(dir, &t, m.evicted)?;
+        let log = crate::pane_log::PaneLog::start(dir, t.primary_grid(), m.evicted)?;
         let path = log.path.clone();
         m.log = Some(log);
         self.logging.store(true, Ordering::Release);
@@ -4104,7 +4144,7 @@ impl Session {
                 return Ok(None);
             };
             self.logging.store(false, Ordering::Release);
-            log.finish(&t, m.evicted, m.claude_from_abs);
+            log.finish(t.primary_grid(), m.evicted, logged_claude(&m));
             log
         };
         log.sink.flush()?;
@@ -4870,14 +4910,13 @@ impl Session {
             let mut t = self.term.lock();
             let mut m = self.meta.lock_or_recover();
             let evicted = m.evicted;
-            let whole = m
+            let place = m
                 .log
                 .as_ref()
-                .filter(|_| reflow)
-                .map(|log| log.before_reflow(&t, evicted));
+                .map(|log| log.before_resize(t.primary_grid(), evicted));
             t.resize(size);
-            if let (Some(log), Some(whole)) = (m.log.as_mut(), whole) {
-                log.after_reflow(&t, evicted, whole);
+            if let (Some(log), Some(place)) = (m.log.as_mut(), place) {
+                log.after_resize(t.primary_grid(), evicted, place);
             }
         }
         self.backlog.resized();
@@ -7217,6 +7256,19 @@ mod tests {
         assert!(!restores_on_its_own(FOLLOW_NO_BIDI, None));
         assert!(restores_on_its_own(FOLLOW_NO_BIDI, Some(Full)));
         assert!(!restores_on_its_own(FOLLOW_MANUAL, Some(Full)));
+        // the log follows what the window shows, the manual switch included
+        let mut meta = SessionMeta {
+            claude_from_abs: Some(7),
+            ..SessionMeta::default()
+        };
+        let all = FOLLOW_MANUAL | FOLLOW_ALL;
+        assert_eq!(logged_claude_from(0, &meta), Some(7));
+        assert_eq!(logged_claude_from(FOLLOW_NO_BIDI, &meta), None);
+        assert_eq!(logged_claude_from(FOLLOW_MANUAL, &meta), None);
+        assert_eq!(logged_claude_from(all, &meta), Some(0));
+        assert_eq!(logged_claude_from(all | FOLLOW_NO_BIDI, &meta), None);
+        meta.bidi_reorder = Some(Off);
+        assert_eq!(logged_claude_from(all, &meta), None);
     }
 
     /// While a command of our own prompt runs, a mark in its output is not
