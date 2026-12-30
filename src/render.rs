@@ -2083,13 +2083,12 @@ pub(crate) fn line_wrapped_into<T: alacritty_terminal::event::EventListener>(
     viewport_row: usize,
     display_offset: i32,
 ) -> bool {
-    use alacritty_terminal::index::{Column, Line};
+    use alacritty_terminal::index::Line;
     let prev = Line(viewport_row as i32 - display_offset - 1);
     if prev < term.grid().topmost_line() {
         return false;
     }
-    let col = Column(term.columns().saturating_sub(1));
-    term.grid()[prev][col].flags.contains(Flags::WRAPLINE)
+    term.grid()[prev].wrap_end().is_some()
 }
 
 /// Today's alternate-screen / Claude rule on its own; the tests compare

@@ -93,8 +93,7 @@ impl PaneLog {
     /// every line either written or not; a line longer than half of the
     /// scrollback does not wait.
     pub fn collect(&mut self, grid: &Grid<Cell>, evicted: u64, claude: Option<u64>) {
-        let history = grid.history_size() as u64;
-        let top = evicted + history;
+        let top = evicted + grid.history_size() as u64;
         let from = self.next.max(evicted);
         if from >= top {
             return;
@@ -103,7 +102,7 @@ impl PaneLog {
         while end > from && copyclean::row_wraps(grid, Line((end as i64 - top as i64) as i32 - 1)) {
             end -= 1;
         }
-        if top - end > history / 2 {
+        if top - end > grid.history_limit() as u64 / 2 {
             end = top;
         }
         self.take_until(grid, evicted, claude, end);
@@ -407,5 +406,19 @@ mod tests {
         }
         pane.feed("end\r\n");
         assert_eq!(pane.stop(), format!("{}\nend\n", table.join("\n")));
+    }
+
+    #[test]
+    fn a_line_broken_at_the_top_of_the_screen_stays_one_line() {
+        // its first row ends in a space, as wide as the pane
+        let mut pane = Pane::new("broken", 8, 4, 100);
+        pane.start();
+        pane.feed("one two three four five\r\n1\r\n2");
+        assert_eq!(pane.t.grid().history_size(), 1);
+        for cols in [20, 7, 30] {
+            pane.resize(cols, 4);
+        }
+        pane.feed("\r\nend\r\n");
+        assert_eq!(pane.stop(), "one two three four five\n1\n2\nend\n");
     }
 }
