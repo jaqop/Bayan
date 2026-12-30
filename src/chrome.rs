@@ -367,6 +367,8 @@ pub(crate) fn cursor_for_press(
 pub(crate) enum RightPress {
     /// The tab bar: a menu of the installed shells, one new tab each.
     ShellMenu,
+    /// This tab, by its index: its own menu.
+    Tab(usize),
     /// A row of the side panel.
     Side(usize),
     /// Chrome that has no right-click meaning (caption buttons, the gear,
@@ -376,8 +378,9 @@ pub(crate) enum RightPress {
     Terminal,
 }
 
-/// A right press anywhere on the tab bar — a tab, its ×, the group chip,
-/// the arrows and plus, the empty strip — opens the shell menu. The
+/// A right press on a tab or its × opens that tab's menu; anywhere else on
+/// the tab bar — the group chip, the arrows and plus, the empty strip — it
+/// opens the shell menu. The
 /// caption buttons, the gear and the edges keep no right-click meaning.
 /// `overlay` is `overlay_blocks_mouse`: a panel, card or the cockpit owns
 /// the pointer, and a menu must not open over it (R-02's rule for cards).
@@ -396,6 +399,8 @@ pub(crate) fn right_press(h: &Hits, overlay: bool) -> RightPress {
             crate::side::Hit::Row(row) if !overlay && !h.card_open => RightPress::Side(row),
             _ => RightPress::Ignore,
         }
+    } else if let Some(tab) = h.tab.or(h.tab_close) {
+        RightPress::Tab(tab)
     } else if on_bar {
         RightPress::ShellMenu
     } else {
@@ -1093,7 +1098,8 @@ mod tests {
             },
         ];
         for h in bar_spots {
-            assert_eq!(right_press(&h, false), RightPress::ShellMenu, "{h:?}");
+            let menu = h.tab.map_or(RightPress::ShellMenu, RightPress::Tab);
+            assert_eq!(right_press(&h, false), menu, "{h:?}");
             // a card, a panel or the cockpit owns the pointer: no menu
             assert_eq!(right_press(&h, true), RightPress::Ignore, "{h:?}");
             let carded = Hits {

@@ -22,8 +22,8 @@ use winit::window::{CursorIcon, ResizeDirection};
 use crate::chrome::{self, Caption, LeftPress, TabControl};
 use crate::keyroute::CursorAreaEvent;
 use crate::{
-    blur_forgets_held_keys, consume_guard_release, keep, keybinds, link, menu, mouse, render,
-    scrollbar, term, App, CloseTarget, Orientation, Palette, PaletteRow,
+    blur_forgets_held_keys, consume_guard_release, keep, keybinds, link, menu, mouse, palette_tab,
+    render, scrollbar, term, App, CloseTarget, Orientation, Palette, PaletteRow, PALETTE_TABS,
 };
 
 /// The font zoom range, in points on top of the configured size.
@@ -326,7 +326,7 @@ impl App {
             self.answer_link_card(button == 0, button == 1);
         } else if let Some(p) = self.pending_paste.as_mut() {
             match card_button(button, p.editing) {
-                CardButton::Send => self.confirm_pending(el),
+                CardButton::Send => self.confirm_pending(),
                 CardButton::Dismiss => self.dismiss_paste_card(el),
                 CardButton::Edit(on) => p.editing = on,
                 CardButton::Newline => p.edit_push("\n"),
@@ -466,6 +466,13 @@ impl App {
             // Phase 4a: a divider is not a pressable row.
             .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
         if state == ElementState::Pressed {
+            let tab = palette_tab(p.mode)
+                .and(layout.as_ref())
+                .and_then(|l| (0..PALETTE_TABS.len()).find(|&i| l.tab_hit(i, x, y)));
+            if let Some(i) = tab {
+                self.show_palette_tab(i);
+                return;
+            }
             if layout.is_some_and(|l| !l.contains(x, y)) {
                 self.palette = None;
                 self.swallow_guard_release = true;
@@ -1338,14 +1345,24 @@ impl App {
             self.after_confirm_card();
             self.request_redraw();
         }
-        // the tab bar first: its right-click is the shell menu
+        // the tab bar first: a tab's menu, or the shell menu
         let hits = self.chrome_hits(self.cursor_pos);
         match chrome::right_press(&hits, self.overlay_blocks_mouse()) {
             chrome::RightPress::ShellMenu => {
                 self.open_shell_menu();
                 return;
             }
+            chrome::RightPress::Tab(ti) => {
+                self.open_tab_menu(ti);
+                return;
+            }
             chrome::RightPress::Side(row) => {
+                if self.side_section() == crate::side::Section::Tabs {
+                    if let Some(ti) = Some(row).filter(|&i| i < self.tabs.len()) {
+                        self.open_tab_menu(ti);
+                    }
+                    return;
+                }
                 self.side_insert(row);
                 return;
             }
@@ -1426,6 +1443,8 @@ impl App {
     /// The chrome first, in `chrome::left_press` order, then the terminal.
     fn left_press(&mut self, el: &ActiveEventLoop) {
         let pos = self.cursor_pos;
+        // the mouse says where the keys go next
+        self.leave_side();
         // a press answers what a tooltip would have said
         if let Some(r) = self.renderer.as_mut() {
             r.tip = None;

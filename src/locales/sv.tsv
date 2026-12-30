@@ -364,6 +364,17 @@ Changes	Ändringar
 Not a Git repository	Inte ett Git-arkiv
 Git was not found	Git hittades inte
 No changes	Inga ändringar
+Blue	Blå
+Tab color	Flikfärg
+Move to group	Flytta till grupp
+Copy folder path	Kopiera mappsökväg
+Close other tabs	Stäng andra flikar
+Close tabs after this one	Stäng flikar efter denna
+Close tab	Stäng flik
+{n} command(s) still running — close these tabs?	{n} kommando(n) körs — stänga dessa flikar?
+Commands	Kommandon
+Output	Utdata
+Go to side panel	Gå till sidopanelen
 No room for another pane here	Det finns inte plats för en ruta till här
 Keep running	Låt köra vidare
 Stop	Stoppa

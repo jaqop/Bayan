@@ -364,6 +364,17 @@ Changes	Alterações
 Not a Git repository	Não é um repositório Git
 Git was not found	O Git não foi encontrado
 No changes	Nenhuma alteração
+Blue	Azul
+Tab color	Cor da aba
+Move to group	Mover para um grupo
+Copy folder path	Copiar caminho da pasta
+Close other tabs	Fechar outras abas
+Close tabs after this one	Fechar abas depois desta
+Close tab	Fechar aba
+{n} command(s) still running — close these tabs?	{n} comando(s) em execução — fechar estas abas?
+Commands	Comandos
+Output	Saída
+Go to side panel	Ir para o painel lateral
 No room for another pane here	Não há espaço para outro painel aqui
 Keep running	Manter em execução
 Stop	Parar

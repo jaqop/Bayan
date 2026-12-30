@@ -364,6 +364,17 @@ Changes	बदल
 Not a Git repository	ही Git रिपॉझिटरी नाही
 Git was not found	Git सापडले नाही
 No changes	कोणतेही बदल नाहीत
+Blue	निळा
+Tab color	टॅबचा रंग
+Move to group	गटात हलवा
+Copy folder path	फोल्डरचा पथ कॉपी करा
+Close other tabs	इतर टॅब बंद करा
+Close tabs after this one	यानंतरचे टॅब बंद करा
+Close tab	टॅब बंद करा
+{n} command(s) still running — close these tabs?	{n} आदेश अजून चालू आहेत — हे टॅब बंद करायचे?
+Commands	आदेश
+Output	आउटपुट
+Go to side panel	बाजूच्या पॅनेलवर जा
 No room for another pane here	येथे आणखी एका पेनसाठी जागा नाही
 Keep running	चालू ठेवा
 Stop	थांबवा

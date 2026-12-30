@@ -213,6 +213,17 @@ impl Geo {
         )
     }
 
+    /// Whole rows the list has room for.
+    pub fn page(&self) -> usize {
+        (self.list.3 / self.row_h.max(1)).max(1) as usize
+    }
+
+    /// `scroll`, moved as little as shows the whole of row `index`.
+    pub fn reveal(&self, index: usize, scroll: i32) -> i32 {
+        let top = index as i32 * self.row_h;
+        scroll.min(top).max(top + self.row_h - self.list.3).max(0)
+    }
+
     pub fn max_scroll(&self, rows: usize) -> i32 {
         (rows as i32 * self.row_h - self.list.3).max(0)
     }
@@ -245,6 +256,60 @@ impl Geo {
     }
 }
 
+/// What a key asks of the list while the keyboard is in the panel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Move {
+    Up,
+    Down,
+    PageUp,
+    PageDown,
+    First,
+    Last,
+}
+
+/// The row `to` leads to from `at`, in a list of `count` rows, `page` on screen.
+pub fn step(at: usize, to: Move, count: usize, page: usize) -> usize {
+    let last = count.saturating_sub(1);
+    match to {
+        Move::Up => at.saturating_sub(1),
+        Move::Down => at + 1,
+        Move::PageUp => at.saturating_sub(page.max(1)),
+        Move::PageDown => at + page.max(1),
+        Move::First => 0,
+        Move::Last => last,
+    }
+    .min(last)
+}
+
+/// What an arrow across the reading direction does in the folder tree.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Across {
+    /// Open or close the folder of the row.
+    Toggle,
+    Go(usize),
+    Stay,
+}
+
+/// `inward` opens a folder, or goes to its first row when it is open. The
+/// other way closes it, or goes to the folder that holds the row.
+pub fn across(rows: &[Row], at: usize, inward: bool) -> Across {
+    let Some(row) = rows.get(at) else {
+        return Across::Stay;
+    };
+    match (row.kind, inward) {
+        (Kind::Folder { open }, _) if open != inward => Across::Toggle,
+        (Kind::Folder { .. }, true) => match rows.get(at + 1) {
+            Some(next) if next.depth > row.depth => Across::Go(at + 1),
+            _ => Across::Stay,
+        },
+        (_, true) => Across::Stay,
+        (_, false) => rows[..at]
+            .iter()
+            .rposition(|up| up.depth < row.depth)
+            .map_or(Across::Stay, Across::Go),
+    }
+}
+
 /// A list to read.
 pub struct Ask {
     seq: u64,
@@ -271,6 +336,8 @@ pub struct Side {
     pub title: String,
     pub scroll: i32,
     pub hover: Option<Hit>,
+    /// The row the keyboard is on. `None` while the keys are the terminal's.
+    pub sel: Option<usize>,
     pub dragging: bool,
     open: HashSet<PathBuf>,
     /// The pane the lists belong to.
@@ -310,6 +377,7 @@ impl Side {
         self.rows.clear();
         self.title.clear();
         self.scroll = 0;
+        self.sel = self.sel.map(|_| 0);
         self.now(now);
     }
 
@@ -357,6 +425,12 @@ impl Side {
         // the section was changed to the tab list while this was being read
         if section == Section::Tabs || (self.rows == reply.rows && self.title == reply.title) {
             return false;
+        }
+        // the keyboard stays on its file when files come or go above it
+        let on = self.sel.and_then(|i| self.rows.get(i));
+        let moved = on.and_then(|on| reply.rows.iter().position(|r| r.path == on.path));
+        if moved.is_some() {
+            self.sel = moved;
         }
         (self.rows, self.title) = (reply.rows, reply.title);
         true
@@ -666,6 +740,70 @@ mod tests {
         assert!(side.rows.is_empty());
         assert!(side.answered(reply(2), Section::Changes, t));
         assert!(!side.answered(reply(2), Section::Changes, t));
+    }
+
+    #[test]
+    fn the_keyboard_walks_the_list_and_the_tree() {
+        assert_eq!(step(0, Move::Up, 5, 3), 0);
+        assert_eq!(step(4, Move::Down, 5, 3), 4);
+        assert_eq!(step(1, Move::PageDown, 5, 3), 4);
+        assert_eq!(step(4, Move::PageUp, 5, 3), 1);
+        assert_eq!(step(2, Move::Last, 5, 3), 4);
+        assert_eq!(step(9, Move::Down, 0, 3), 0, "an empty list");
+        let row = |depth, kind| Row {
+            depth,
+            name: String::new(),
+            path: PathBuf::new(),
+            kind,
+        };
+        let open = |open| Kind::Folder { open };
+        let rows = [
+            row(0, open(true)),
+            row(1, open(false)),
+            row(1, Kind::File),
+            row(0, open(true)),
+            row(0, Kind::File),
+        ];
+        assert_eq!(across(&rows, 0, true), Across::Go(1));
+        assert_eq!(across(&rows, 0, false), Across::Toggle);
+        assert_eq!(across(&rows, 1, true), Across::Toggle);
+        assert_eq!(across(&rows, 1, false), Across::Go(0));
+        assert_eq!(across(&rows, 2, false), Across::Go(0));
+        assert_eq!(across(&rows, 2, true), Across::Stay);
+        assert_eq!(across(&rows, 3, true), Across::Stay, "an empty folder");
+        assert_eq!(across(&rows, 4, false), Across::Stay);
+        assert_eq!(across(&[], 0, true), Across::Stay);
+    }
+
+    #[test]
+    fn the_keyboard_row_stays_on_screen_and_on_its_file() {
+        let geo = Geo::new((40, 260, 300), 20, Section::Files, Section::all(false));
+        assert_eq!(geo.reveal(0, 500), 0);
+        let far = geo.reveal(50, 0);
+        let (_, y, _, h) = geo.row(50, far);
+        assert_eq!(y + h, geo.list.1 + geo.list.3);
+        assert_eq!(geo.reveal(50, far), far, "a row on screen moves nothing");
+
+        let file = |name: &str| Row {
+            depth: 0,
+            name: name.into(),
+            path: name.into(),
+            kind: Kind::File,
+        };
+        let now = Instant::now();
+        let mut side = Side {
+            rows: vec![file("b"), file("c")],
+            sel: Some(1),
+            ..Side::default()
+        };
+        let reply = Reply {
+            seq: 0,
+            took: Duration::ZERO,
+            title: String::new(),
+            rows: vec![file("a"), file("b"), file("c")],
+        };
+        assert!(side.answered(reply, Section::Files, now));
+        assert_eq!(side.sel, Some(2));
     }
 
     #[test]

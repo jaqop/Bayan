@@ -227,6 +227,8 @@ pub struct ImageSnap {
     pub col: usize,
     pub cols: usize,
     pub rows: usize,
+    /// The part of those cells the picture covers, in cells.
+    pub shown: (f32, f32),
     pub width: u32,
     pub height: u32,
     pub rgba: Arc<[u8]>,
@@ -267,11 +269,33 @@ struct Placement {
     image: u32,
     line: u64,
     col: usize,
-    cols: usize,
-    rows: usize,
+    span: Span,
     alt: bool,
     proto: Proto,
     z: i32,
+}
+
+/// The cells a picture takes, and how much of them it covers. Only a size
+/// asked for in both directions stretches a picture; its own size is rarely
+/// a whole number of cells, and filling the last row would distort it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Span {
+    cols: usize,
+    rows: usize,
+    shown: (f32, f32),
+}
+
+impl Span {
+    fn new(w: f32, h: f32) -> Self {
+        let cap = |n: f32| n.min(MAX_CELLS as f32);
+        // a rounding error is not another row
+        let cells = |n: f32| (cap(n) - 0.001).ceil().max(1.0) as usize;
+        Self {
+            cols: cells(w),
+            rows: cells(h),
+            shown: (cap(w), cap(h)),
+        }
+    }
 }
 
 pub(crate) struct Raster {
@@ -368,13 +392,7 @@ impl ImageStore {
         self.limits
     }
 
-    fn cell_span(
-        &self,
-        px_w: u32,
-        px_h: u32,
-        cols: Option<u32>,
-        rows: Option<u32>,
-    ) -> (usize, usize) {
+    fn cell_span(&self, px_w: u32, px_h: u32, cols: Option<u32>, rows: Option<u32>) -> Span {
         cell_span(px_w, px_h, cols, rows, self.cell_w, self.cell_h)
     }
 
@@ -490,8 +508,8 @@ impl ImageStore {
             .map(|p| PlacementInfo {
                 line: p.line,
                 col: p.col,
-                cols: p.cols,
-                rows: p.rows,
+                cols: p.span.cols,
+                rows: p.span.rows,
                 alt: p.alt,
                 image: p.image,
             })
@@ -515,8 +533,9 @@ impl ImageStore {
                     cookie: img.cookie,
                     line: p.line,
                     col: p.col,
-                    cols: p.cols,
-                    rows: p.rows,
+                    cols: p.span.cols,
+                    rows: p.span.rows,
+                    shown: p.span.shown,
                     width: img.w,
                     height: img.h,
                     rgba: Arc::clone(&img.rgba),
@@ -634,14 +653,14 @@ impl ImageStore {
         let Some(raster) = raster.or_else(|| decode_sixel(p2, data, &self.limits)) else {
             return Effect::default();
         };
-        let (cols, rows) = self.cell_span(raster.w, raster.h, None, None);
+        let span = self.cell_span(raster.w, raster.h, None, None);
         let Some(id) = self.alloc_id() else {
             return Effect::default();
         };
         if !self.store_image(id, raster, false) {
             return Effect::default();
         }
-        self.add_placement(id, None, at, cols, rows, Proto::Sixel, 0);
+        self.add_placement(id, None, at, span, Proto::Sixel, 0);
         Effect::default()
     }
 
@@ -678,14 +697,14 @@ impl ImageStore {
             };
             raster
         };
-        let (cols, rows) = iterm_cells(&parsed, raster.w, raster.h, at, self.cell_w, self.cell_h);
+        let span = iterm_cells(&parsed, raster.w, raster.h, at, self.cell_w, self.cell_h);
         let Some(id) = self.alloc_id() else {
             return Effect::default();
         };
         if !self.store_image(id, raster, false) {
             return Effect::default();
         }
-        self.add_placement(id, None, at, cols, rows, Proto::Iterm, 0);
+        self.add_placement(id, None, at, span, Proto::Iterm, 0);
         Effect::default()
     }
 
@@ -865,16 +884,8 @@ impl ImageStore {
         }
         if place {
             let img = &self.images[&id];
-            let (cols, rows) = self.cell_span(img.w, img.h, columns, rows_hint);
-            self.add_placement(
-                id,
-                fields.placement_id,
-                at,
-                cols,
-                rows,
-                Proto::Kitty,
-                fields.z,
-            );
+            let span = self.cell_span(img.w, img.h, columns, rows_hint);
+            self.add_placement(id, fields.placement_id, at, span, Proto::Kitty, fields.z);
         }
         Effect {
             replies: kitty_reply(quiet, client_id.then_some(id), fields.placement_id, true),
@@ -893,16 +904,8 @@ impl ImageStore {
             return self.kitty_fail(fields);
         }
         let img = &self.images[&id];
-        let (cols, rows) = self.cell_span(img.w, img.h, fields.columns, fields.rows);
-        self.add_placement(
-            id,
-            fields.placement_id,
-            at,
-            cols,
-            rows,
-            Proto::Kitty,
-            fields.z,
-        );
+        let span = self.cell_span(img.w, img.h, fields.columns, fields.rows);
+        self.add_placement(id, fields.placement_id, at, span, Proto::Kitty, fields.z);
         Effect {
             replies: kitty_reply(fields.quiet, Some(id), fields.placement_id, true),
         }
@@ -1095,15 +1098,14 @@ impl ImageStore {
         })
     }
 
-    // image, placement id, anchor, cols, rows, cursor policy, protocol, z
+    // image, placement id, anchor, size, protocol, z
     #[allow(clippy::too_many_arguments)]
     fn add_placement(
         &mut self,
         image: u32,
         protocol_id: Option<u32>,
         at: &PlaceAt,
-        cols: usize,
-        rows: usize,
+        span: Span,
         proto: Proto,
         z: i32,
     ) {
@@ -1112,15 +1114,12 @@ impl ImageStore {
             self.next_place
         });
         self.placements.retain(|p| p.id != id);
-        let cols = cols.clamp(1, MAX_CELLS);
-        let rows = rows.clamp(1, MAX_CELLS);
         self.placements.push(Placement {
             id,
             image,
             line: at.line,
             col: at.col,
-            cols,
-            rows,
+            span,
             alt: self.on_alt,
             proto,
             z,
@@ -1179,25 +1178,25 @@ fn hits_clear(p: &Placement, kind: ClearKind, at: &PlaceAt) -> bool {
         ClearKind::Ed(0) => {
             full_lines(p, line.saturating_add(1), bottom)
                 || (line >= p.line
-                    && line < p.line.saturating_add(p.rows as u64)
+                    && line < p.line.saturating_add(p.span.rows as u64)
                     && cols_overlap(p, at.col, at.columns))
         }
         ClearKind::Ed(1) => {
             full_lines(p, top, line)
                 || (line >= p.line
-                    && line < p.line.saturating_add(p.rows as u64)
+                    && line < p.line.saturating_add(p.span.rows as u64)
                     && cols_overlap(p, 0, at.col.saturating_add(1)))
         }
         ClearKind::Ed(_) => false,
-        ClearKind::El(2) => line >= p.line && line < p.line.saturating_add(p.rows as u64),
+        ClearKind::El(2) => line >= p.line && line < p.line.saturating_add(p.span.rows as u64),
         ClearKind::El(0) => {
             line >= p.line
-                && line < p.line.saturating_add(p.rows as u64)
+                && line < p.line.saturating_add(p.span.rows as u64)
                 && cols_overlap(p, at.col, at.columns)
         }
         ClearKind::El(1) => {
             line >= p.line
-                && line < p.line.saturating_add(p.rows as u64)
+                && line < p.line.saturating_add(p.span.rows as u64)
                 && cols_overlap(p, 0, at.col.saturating_add(1))
         }
         ClearKind::El(_) => false,
@@ -1208,7 +1207,7 @@ fn full_lines(p: &Placement, from: u64, to: u64) -> bool {
     if from >= to {
         return false;
     }
-    let end = p.line.saturating_add(p.rows as u64);
+    let end = p.line.saturating_add(p.span.rows as u64);
     p.line < to && end > from
 }
 
@@ -1220,15 +1219,15 @@ fn cols_overlap(p: &Placement, from: usize, to: usize) -> bool {
     if from >= to {
         return false;
     }
-    let end = p.col.saturating_add(p.cols);
+    let end = p.col.saturating_add(p.span.cols);
     p.col < to && end > from
 }
 
 fn cell_in(p: &Placement, line: u64, col: usize) -> bool {
     line >= p.line
-        && line < p.line.saturating_add(p.rows as u64)
+        && line < p.line.saturating_add(p.span.rows as u64)
         && col >= p.col
-        && col < p.col.saturating_add(p.cols)
+        && col < p.col.saturating_add(p.span.cols)
 }
 
 fn cell_span(
@@ -1238,18 +1237,19 @@ fn cell_span(
     rows: Option<u32>,
     cell_w: u32,
     cell_h: u32,
-) -> (usize, usize) {
-    let c = cols
-        .map(|n| n as usize)
-        .unwrap_or_else(|| px_span(px_w, cell_w));
-    let r = rows
-        .map(|n| n as usize)
-        .unwrap_or_else(|| px_span(px_h, cell_h));
-    (c.clamp(1, MAX_CELLS), r.clamp(1, MAX_CELLS))
+) -> Span {
+    let own = (cells(px_w, cell_w), cells(px_h, cell_h));
+    match (cols.map(|n| n as f32), rows.map(|n| n as f32)) {
+        (Some(c), Some(r)) => Span::new(c, r),
+        (Some(c), None) => Span::new(c, own.1 * c / own.0),
+        (None, Some(r)) => Span::new(own.0 * r / own.1, r),
+        (None, None) => Span::new(own.0, own.1),
+    }
 }
 
-fn px_span(px: u32, cell: u32) -> usize {
-    (px as usize).div_ceil(cell.max(1) as usize).max(1)
+/// Pixels as cells, never zero.
+fn cells(px: u32, cell: u32) -> f32 {
+    px.max(1) as f32 / cell.max(1) as f32
 }
 
 fn dims_ok(w: u32, h: u32, limits: &ImageLimits) -> bool {
@@ -1902,6 +1902,8 @@ struct ItermParsed {
     inline: bool,
     width: Dim,
     height: Dim,
+    /// `preserveAspectRatio=0`: fill the box, whatever that does to it.
+    stretch: bool,
     size: Option<usize>,
     b64: String,
 }
@@ -1914,6 +1916,7 @@ fn parse_iterm(body: &[u8]) -> Option<ItermParsed> {
     let mut inline = false;
     let mut width = Dim::Auto;
     let mut height = Dim::Auto;
+    let mut stretch = false;
     let mut size = None;
     for arg in args.split(';') {
         if arg.is_empty() {
@@ -1926,6 +1929,7 @@ fn parse_iterm(body: &[u8]) -> Option<ItermParsed> {
             "inline" => inline = v == "1",
             "width" => width = parse_dim(v),
             "height" => height = parse_dim(v),
+            "preserveAspectRatio" => stretch = v == "0",
             "size" => {
                 size = v.parse::<usize>().ok();
             }
@@ -1936,6 +1940,7 @@ fn parse_iterm(body: &[u8]) -> Option<ItermParsed> {
         inline,
         width,
         height,
+        stretch,
         size,
         b64: b64.to_string(),
     })
@@ -1954,6 +1959,9 @@ fn parse_dim(v: &str) -> Dim {
     v.parse().map(Dim::Cells).unwrap_or(Dim::Auto)
 }
 
+/// iTerm2's box: the width and height asked for bound the picture, which
+/// keeps its shape unless told not to. With neither, a picture wider than
+/// the room to the right of the cursor is made to fit it.
 fn iterm_cells(
     p: &ItermParsed,
     img_w: u32,
@@ -1961,26 +1969,30 @@ fn iterm_cells(
     at: &PlaceAt,
     cell_w: u32,
     cell_h: u32,
-) -> (usize, usize) {
-    let cols = dim_cells(p.width, img_w, cell_w, at.columns);
-    let rows = match p.height {
-        Dim::Auto if !matches!(p.width, Dim::Auto) && img_w > 0 => (cols
-            .saturating_mul(img_h as usize))
-        .div_ceil(img_w as usize)
-        .clamp(1, MAX_CELLS),
-        other => dim_cells(other, img_h, cell_h, at.screen_rows),
+) -> Span {
+    let own = (cells(img_w, cell_w), cells(img_h, cell_h));
+    let room = at.columns.saturating_sub(at.col).max(1) as f32;
+    let w = dim_cells(p.width, cell_w, at.columns);
+    let h = dim_cells(p.height, cell_h, at.screen_rows);
+    if let (Some(w), Some(h), true) = (w, h, p.stretch) {
+        return Span::new(w, h);
+    }
+    let scale = match (w, h) {
+        (Some(w), Some(h)) => (w / own.0).min(h / own.1),
+        (Some(w), None) => w / own.0,
+        (None, Some(h)) => h / own.1,
+        (None, None) => (room / own.0).min(1.0),
     };
-    (cols, rows)
+    Span::new(own.0 * scale, own.1 * scale)
 }
 
-fn dim_cells(dim: Dim, px: u32, cell_px: u32, screen: usize) -> usize {
-    let n = match dim {
-        Dim::Cells(n) => n as usize,
-        Dim::Px(n) => px_span(n, cell_px),
-        Dim::Percent(p) => (screen as u32 * p.min(100) / 100).max(1) as usize,
-        Dim::Auto => px_span(px, cell_px),
-    };
-    n.clamp(1, MAX_CELLS)
+fn dim_cells(dim: Dim, cell_px: u32, screen: usize) -> Option<f32> {
+    match dim {
+        Dim::Cells(n) => Some(n.max(1) as f32),
+        Dim::Px(n) => Some(cells(n, cell_px)),
+        Dim::Percent(p) => Some((screen as f32 * p.min(100) as f32 / 100.0).max(1.0)),
+        Dim::Auto => None,
+    }
 }
 
 // --- byte filter -----------------------------------------------------------
@@ -3508,6 +3520,36 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_keeps_its_shape_unless_both_sides_are_given() {
+        let span = |c, r| cell_span(120, 60, c, r, 10, 25);
+        let own = span(None, None);
+        assert_eq!((own.cols, own.rows, own.shown), (12, 3, (12.0, 2.4)));
+        assert_eq!(span(Some(24), None).shown, (24.0, 4.8));
+        assert_eq!(span(None, Some(12)).shown.0.round(), 60.0);
+        assert_eq!(span(Some(4), Some(9)).shown, (4.0, 9.0));
+
+        let at = PlaceAt {
+            line: 0,
+            col: 8,
+            columns: 80,
+            screen_rows: 24,
+            screen_top: 0,
+        };
+        let iterm = |args: &str, w, h| {
+            let body = format!("1337;File=inline=1{args}:AAAA");
+            iterm_cells(&parse_iterm(body.as_bytes()).unwrap(), w, h, &at, 10, 25).shown
+        };
+        assert_eq!(iterm("", 120, 60), (12.0, 2.4));
+        // a photo wider than what is left of the row shrinks to it
+        assert_eq!(iterm("", 1440, 1000), (72.0, 20.0));
+        assert_eq!(iterm(";width=40", 1000, 500), (40.0, 8.0));
+        // a box bounds it
+        assert_eq!(iterm(";width=40;height=4", 1000, 500), (20.0, 4.0));
+        let filled = ";width=40;height=4;preserveAspectRatio=0";
+        assert_eq!(iterm(filled, 1000, 500), (40.0, 4.0));
+    }
+
+    #[test]
     fn image_quads_are_clipped_to_the_pane() {
         let snap = ImageSnap {
             cookie: 1,
@@ -3515,6 +3557,7 @@ mod tests {
             col: 0,
             cols: 20,
             rows: 2,
+            shown: (20.0, 2.0),
             width: 2,
             height: 2,
             rgba: Arc::from(vec![0u8; 16]),
@@ -3545,6 +3588,7 @@ mod tests {
             col: 0,
             cols: 1,
             rows: 1,
+            shown: (1.0, 1.0),
             width: 1,
             height: 1,
             rgba: Arc::from(vec![0u8; 4]),
@@ -3627,6 +3671,7 @@ mod tests {
             col: 0,
             cols: 2,
             rows: 1,
+            shown: (2.0, 1.0),
             width: 2,
             height: 1,
             rgba: Arc::from(vec![255, 0, 0, 255, 0, 0, 255, 255]),

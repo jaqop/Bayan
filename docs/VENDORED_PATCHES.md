@@ -39,6 +39,8 @@ of a scrollback is blank cells. What differs from upstream:
   `unicode-segmentation`. Tests are in Bayan's `src/term.rs`.
 - `term/mod.rs`: DECRQM for mode 2027 answers 3, permanently set.
 - `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
+- `term/mod.rs`: `primary_grid` and `primary_grid_mut`, the grid with the
+  scrollback whichever screen is shown. Bayan counts evicted lines on it.
 - `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
   its row at once. Wide and combining characters, insert mode, a line drawing
   charset and a row that holds wide cells still go through `input`.
@@ -100,6 +102,11 @@ refreshing it; do not overwrite the tree with a clean upstream archive.
   each pseudoconsole. Elevated processes never use the optional bundle.
   The 1.22+ Microsoft rewrite forwards VT by default; historical bit 0x8
   now selects grapheme width and is not used for passthrough.
+- `psuedocon.rs`: right after the program starts, `ReleasePseudoConsole`
+  (bundled host, Windows 11 24H2) lets the output pipe end with the last
+  program in the console. Without the export a thread waits for the program
+  and closes the console. Upstream leaves that to the caller, and Bayan's
+  reader was never told that a shell had ended.
 - The Windows dependency section adds `sha2` and `serde_json`, already
   present in Bayan's locked dependency graph. No crate version was upgraded.
 

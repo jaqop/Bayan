@@ -65,11 +65,15 @@ selection and BiDi paths must do.
 | `shellint.rs` | OSC 133 injection for Git Bash, WSL bash/zsh, and cmd (PowerShell's wrapper stays in `term.rs`) |
 | `spell.rs` | English spell check of the line being typed (Claude's box, quoted prose in a command): which words are prose, a verdict per word from Windows' `ISpellChecker` on its own thread, and the correction, which looks at the screen before it deletes |
 | `ssh.rs` | OpenSSH tab: System32 `ssh.exe`, `~/.ssh/config` hosts, injection-safe argv |
+| `sftp.rs` | the SFTP browser: `sftp.exe` batches, each a new login that starts with `cd` to the folder on screen |
+| `forwards.rs` | port forwards: contained `ssh -N` children, the reason of one that ends |
+| `telnet.rs` | telnet as a pane fed by a socket in this process. Never a child: a program without a console of its own gets none from ConPTY |
+| `ctl.rs` | the control pipe behind `--ctl`: one JSON line in, one out |
 | `mux.rs` | opt-in per-user mux: named-pipe server, detach / reattach / kill |
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
 | `lua_host.rs` | sandboxed `config.lua` and allowlisted executable plugins |
-| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. Its folders pass the same gate as a new tab's cwd |
+| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. `Side::sel` is the keyboard's row (Ctrl+Shift+F8), `None` while the keys are the terminal's. Its folders pass the same gate as a new tab's cwd |
 | `scrollbar.rs` | per-pane scrollbar in the padding or the split seam: thumb from viewport/total and `display_offset`, hit-tested only outside the grid |
 | `config.rs` | `~/.bayan/config.json`, optional and BOM-tolerant. `scrollbar.position` (`right`/`left`/`hidden`), `scrollbar.width`, `scrollbar.autohide` |
 | `config_watch.rs` | reload that file on change: debounce, rename-replace saves, keep the last good config on a parse error |
@@ -285,6 +289,12 @@ elevated. No environment block, registry value,
 pipe, or file carries the request. The jump list's admin task is
 `--elevated` with no profile.
 
+**A pane ends when its output pipe does.** That needs
+`ReleasePseudoConsole` right after the spawn (`vendor/portable-pty`), or the
+console keeps its own pipe open and `UserEvent::Exit` never comes. SSH tabs
+reconnect from that event: exit code 255 is a failed connection and -1 (all 32
+bits set) one that broke, anything else is a logout. Do not go back to searching the output for words.
+
 **The PowerShell profile loads from our script, not from PowerShell.** The
 command line keeps `-NoProfile`; `powershell_setup` takes the nonce out of the
 environment first, then dot-sources the `$PROFILE` files, then wraps the
@@ -497,7 +507,7 @@ key identity or typed text:
 | `BAYAN_ARABIC_FONT=<family>` | draw terminal Arabic in that font for this run (config.json untouched) — with `BAYAN_TYPE`, compare Arabic fonts side by side |
 | `BAYAN_LANG=<id>` | start in that language (`en`, `ja`, `de`…, an id from `LOCALES`) without touching `config.json` |
 | `BAYAN_SHELLS=1` | open the tab bar's shell menu at startup, as a right-click on the bar would (it fills in when shell detection reports) |
-| `BAYAN_MENU=<menu\|shells\|history\|themes>` | open the right-click menu once the renderer is ready, with that menu open beside it |
+| `BAYAN_MENU=<menu\|shells\|history\|themes\|tab\|tab-colors>` | open the right-click menu once the renderer is ready, with that menu open beside it; `tab` is the active tab's own menu, `tab-colors` that with the colours open |
 | `BAYAN_GROUPS=1` | add a second tab to the first group, then open a second group of one tab: the group chip and the per-group tab bar |
 | `BAYAN_COCKPIT=1` | open the agent cockpit |
 | `BAYAN_SIDE=<tabs\|files\|changes>` | start with the side panel open on that list, `config.json` untouched |

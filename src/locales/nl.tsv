@@ -364,6 +364,17 @@ Changes	Wijzigingen
 Not a Git repository	Geen Git-repository
 Git was not found	Git is niet gevonden
 No changes	Geen wijzigingen
+Blue	Blauw
+Tab color	Tabbladkleur
+Move to group	Naar groep verplaatsen
+Copy folder path	Mappad kopiëren
+Close other tabs	Andere tabbladen sluiten
+Close tabs after this one	Tabbladen hierna sluiten
+Close tab	Tabblad sluiten
+{n} command(s) still running — close these tabs?	{n} opdracht(en) nog bezig — deze tabbladen sluiten?
+Commands	Opdrachten
+Output	Uitvoer
+Go to side panel	Naar zijpaneel
 No room for another pane here	Hier is geen ruimte voor nog een deelvenster
 Keep running	Laten draaien
 Stop	Stoppen

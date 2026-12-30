@@ -1068,10 +1068,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       retries up to three times, the budget reset by a minute of stability;
       without it a card asks — Enter reconnects, Esc closes. The documented
       cost is a rare echoed phrase ("broken pipe") reading as a drop.
-      Telnet (`bayan --telnet <host> [port]`) is a stdio↔TCP bridge started
-      in a ConPTY: `std::net` plus an IAC filter that refuses every option
-      (WONT/DONT) and strips subnegotiations — no external client, no new
-      dependency.
+      Telnet (`bayan --telnet <host> [port]`) was a stdio↔TCP bridge started
+      in a ConPTY, which a released build could not show (see "The remote
+      features, used for real").
       **Control API.** `control_api` (opt-in, never elevated) serves one
       JSON request/response line over a per-user named pipe carrying the
       mux's SID-only security descriptor; `bayan --ctl <json>` is the
@@ -1564,6 +1563,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `bayan.exe` and everything Bayan keeps goes there instead of `~/.bayan`.
       A Git for Windows unpacked into `bayan-data\git` is offered as Git Bash,
       and its tools are found by every shell.
+      The release workflow builds `bayan-portable.zip` with that folder, and with
+      `Get Git.cmd`, which downloads the official archive, checks it against
+      the hash in `resources/git.json` and unpacks it there. Git is not in the
+      zip: under the GPL, handing out its programs means handing out the
+      source of all 167 packages in it, and Git for Windows publishes no such
+      set. CI does all of it as an ordinary user: unzips, fetches, commits,
+      opens Bayan, and looks where the session was saved.
       **What did not work.** Defining a PowerShell alias through the provider:
       `Remove-Item alias:..` means all aliases, not one named `..`.
 - [x] **Faster typing, behind a switch.** Bayan hands its frame over soon after
@@ -1638,8 +1644,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Ctrl+Shift+O splits again.** The prompt picker had taken the stacked
       split's shortcut. The picker is an action now, on Ctrl+F10 and in the
       command palette, and both can be rebound.
-      **Not done.** The panel has no keyboard navigation and is not in the
-      accessibility tree yet.
+      M60 gave it the keyboard and a place in the accessibility tree.
+- [x] **M58** — A menu for each tab. A right-click on a tab, in the bar or in the
+      side panel, shows that tab and opens its menu: rename it, give it one of
+      seven colours, move it to a group, duplicate it, open a tab with another
+      shell, copy its folder's path, close it, close the others in its group, or
+      close those after it. The colour is a line under the tab's name and comes
+      back with the session. The rest of the bar still opens the list of shells.
+      Closing several tabs asks once when a command runs in any of them.
+      **Split panes have room.** The frame of a pane stood on its first column
+      and row, so the text touched it. It stands in the middle of the seam now,
+      and stacked panes have the same seam as those side by side. With no
+      padding, or with the scrollbar hidden, nothing moves.
+      **The bar's signs are drawn from the bundled symbol font**, sharp at every
+      scale, where some were letters of the terminal's font and one was built
+      from squares.
+      **Proven** with posted clicks on a real window of three tabs: the menu, a
+      colour, and closing the others; the colour was in `session.json`. The
+      split and the menus were looked at in English, the tab menu in Arabic too.
+      **Not done.** The confirm card for several tabs has not been seen on
+      screen. The new strings were not reviewed by native speakers.
 - [x] **Seventeen free fonts inside Bayan, and a new default.** JetBrains Mono,
       Fira Code, Cascadia Code and Mono, Hack, Source Code Pro, Maple Mono,
       Iosevka Term, IBM Plex Mono, 0xProto, Geist Mono, Roboto Mono, Ubuntu
@@ -1688,6 +1712,40 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `scripts/test-keep.ps1` runs the cycle on Windows in CI: close, return,
       each button, a sign-out message, and an update and an uninstall over a
       hidden window.
+- [x] **M60** — The side panel by keyboard, and tabs in the command palette.
+      Ctrl+Shift+F8 takes the keyboard to the panel, opening it if it is closed,
+      and Esc takes it back; the row it is on has a frame. Arrows, Page Up and
+      Page Down, Home and End move. Enter opens. Left and Right close and open a
+      folder, the other way round in a right-to-left language. Tab shows the
+      next list, Space writes the file's path at the prompt, Delete closes a
+      tab. A shortcut or a click goes back to the terminal by itself. For a
+      screen reader the panel is a tree: the rows on screen, their depth,
+      whether a folder is open, and the length of the whole list.
+      **The palette has five tabs** where its title was: commands, tabs, files,
+      output and history. They are the searches Bayan had, each behind its own
+      shortcut. Tab, Shift+Tab or a click changes between them, and what was
+      typed stays. History is new as a list: every pane's finished commands,
+      where the palette had room for twenty.
+      **Proven** by tests of the movement, the tree and the tabs' places, and by
+      looking at both drawn by the processor's painter, dark in Arabic and light
+      in English.
+      Tried with real key presses in a window: moving, opening a folder, End
+      and Home, all three lists, Enter, Delete and Esc, and Tab through the
+      palette's five tabs.
+- [x] **The view follows the output again after a full-screen program.** With
+      lines in the scrollback, leaving `less` or `vim` left the view one line up.
+      It stood still while output went on below it, until a key was pressed, and
+      every mark (jump between commands, images, timestamps) moved by the length
+      of the scrollback. Counting the lines that leave the scrollback moves the
+      view for a moment, and it was moved back on the wrong screen when the same
+      read switched screens. The count is kept on the main screen now. Found by a
+      measuring script whose last picture never came.
+      **Two versions of Cascadia Mono on one PC** sent Arabic beside a font
+      without it to Segoe UI: Windows had an old one for all users and the user a
+      newer one. When upright copies of a bundled font disagree about Arabic,
+      the bundled one is used.
+
+      **Not done.** No screen reader has read the tree.
 - [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
       had been used in Arabic. Each language was typed, deleted, copied and
       searched in a real window on Windows, by key codes under that language's
@@ -1780,6 +1838,56 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       its `Future` waits on a handle it has closed. Bayan ignores the first and
       never calls the second. The skill's Miri step was not run: Miri cannot
       call Win32.
+
+- [x] **The remote features, used for real.** M41 was proven by unit tests
+      only. Now each feature ran on a hosted Windows machine against servers
+      made for the run: Windows' own OpenSSH server and a Linux one, a telnet
+      server, throwaway accounts and keys. The keys were typed into the window
+      and the screen was read back through the accessibility tree.
+      **A tab never noticed that its program had ended.** The pseudoconsole
+      counts as a client of its own console, so the output pipe stayed open
+      after `exit`, the reader waited for ever, and everything hung on that
+      end: the tab stayed, and no dropped SSH connection was ever made again
+      or asked about. `ReleasePseudoConsole` drops that count; on a Windows
+      without it a thread closes the console when the program ends.
+      **Reconnecting had never run, so its faults had not shown.** A drop is
+      now told from a logout by ssh's exit code, not by words anywhere in the
+      session, where a `curl` that said "Connection refused" an hour before
+      was enough. The code is 255 for a connection that failed and -1 for one
+      that broke, which Windows keeps as 4294967295: the first fix knew only
+      255, and only killing a live connection showed it. The new connection takes the old pane's place. Two
+      drops at once each get their card, when their pane is looked at. A
+      refused key or a changed host key keeps its reason on screen and is not
+      tried again on its own. A program that fails within three seconds also
+      stays, until Enter or Esc.
+      **SFTP** threw its first listing away because its own "working" row was
+      still up. Every folder below the first was listed and read from the
+      login folder. A download replaced a file of the same name, and one that
+      took over 30 seconds was cut off. Now it takes a free name, and is
+      `.part` until it is whole. A name Windows does not allow (`a:b`, `"q"`,
+      `nul.txt`) is saved under the nearest one it does. Windows' sftp.exe reads
+      `\"` as a path separator, so a quote in a name is sent quoted.
+      **Telnet showed nothing at all** in a released build: a program without
+      a console of its own gets none from ConPTY. It is a socket inside the
+      window now, and it speaks ECHO, window size and terminal type, so a
+      password stays hidden and full-screen programs fit.
+      **`--ctl` answered into a dialog** that a script never sees. It prints,
+      and returns 1 on an error; one silent client no longer blocks the rest.
+      A command sent to several hosts keeps each result on screen.
+      **Also:** `host:port` works wherever a host is typed, a port forward
+      that ends says why, SFTP and port forwards are found by the palette's
+      search, letters that no key carries (touch keyboard, dictation, input
+      methods) reach the palette and the settings search, and a picture keeps its shape instead of filling whole rows.
+      **Worked as it was:** passwords, keys, new and changed host keys, vim
+      and Arabic over SSH, forwards both ways, all three picture protocols in
+      cmd and over SSH, typing to all panes, JSON and Lua plugins, and both
+      exports.
+      **Not proven:** a key login to Windows' own OpenSSH server (the run's
+      account fell back to its password), a server across a real network, and
+      Ctrl+C over telnet: the test server hung up on it, with any client.
+      **Limits.** SFTP and forwards take keys, not passwords. iTerm2 pictures
+      are PNG only. A picture does not push the cursor down (see Inline
+      images).
 
 ## SSH tabs and the session multiplexer
 

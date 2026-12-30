@@ -364,6 +364,17 @@ Changes	Ændringer
 Not a Git repository	Ikke et Git-lager
 Git was not found	Git blev ikke fundet
 No changes	Ingen ændringer
+Blue	Blå
+Tab color	Fanefarve
+Move to group	Flyt til gruppe
+Copy folder path	Kopiér mappesti
+Close other tabs	Luk andre faner
+Close tabs after this one	Luk faner efter denne
+Close tab	Luk fane
+{n} command(s) still running — close these tabs?	{n} kommando(er) kører — luk disse faner?
+Commands	Kommandoer
+Output	Output
+Go to side panel	Gå til sidepanelet
 No room for another pane here	Der er ikke plads til endnu en rude her
 Keep running	Lad køre
 Stop	Stop
