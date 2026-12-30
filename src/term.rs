@@ -364,6 +364,8 @@ pub struct SessionMeta {
     /// closing the pane asks first. `running_cmd`, the prompt state and cwd
     /// trust stay as a forged mark leaves them.
     pub unproven_cmd: String,
+    /// Commands entered since the window last looked, for `suggest.rs`.
+    pub submitted: Vec<crate::suggest::Submitted>,
     /// One-shot cleanup once a newly launched interactive Claude is ready.
     pub clean_claude_after: Option<u64>,
     /// First absolute row belonging to the current inline Claude screen.
@@ -456,6 +458,17 @@ impl SessionMeta {
     /// Is the running program Claude, whose Arabic arrives in visual order?
     pub fn claude_running(&self) -> bool {
         self.claude_unproven() || crate::bidi::cmd_is_claude(&self.running_cmd)
+    }
+
+    /// Keep a command for the suggestions. The window takes them at its next
+    /// frame; a hidden one takes none, so the list has an end.
+    fn note_submitted(&mut self, typed: &str, rest: String) {
+        if !typed.trim().is_empty() && self.submitted.len() < 64 {
+            self.submitted.push(crate::suggest::Submitted {
+                typed: typed.to_string(),
+                rest,
+            });
+        }
     }
 
     fn push_mark(&mut self, mark: CmdMark) {
@@ -2602,6 +2615,30 @@ fn typed_command<T: EventListener>(
     Some(s)
 }
 
+/// The rest of the typed line when the cursor went back into it.
+fn after_cursor<T: EventListener>(t: &Term<T>) -> String {
+    use alacritty_terminal::term::cell::Flags;
+    let cur = t.grid().cursor.point;
+    let mut s = String::new();
+    let mut from = cur.column.0;
+    for line in cur.line.0..t.screen_lines() as i32 {
+        let row = &t.grid()[alacritty_terminal::index::Line(line)];
+        for c in from..t.columns() {
+            let cell = &row[Column(c)];
+            if !cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                s.push(cell.c);
+                s.extend(cell.zerowidth().into_iter().flatten());
+            }
+        }
+        if !row[Column(t.columns() - 1)].flags.contains(Flags::WRAPLINE) {
+            break;
+        }
+        from = 0;
+    }
+    s.truncate(s.trim_end().len());
+    s
+}
+
 /// On Enter at a prompt, read the typed command straight off the screen
 /// (prompt echo included, so history-recalled/edited lines are captured
 /// correctly too — EasyTer's technique). Feeds cmd_is_claude.
@@ -2612,6 +2649,7 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
     if !meta.at_prompt {
         if let Some((abs, col)) = meta.unproven_prompt.take() {
             let typed = typed_command(t, meta.evicted, Some(abs), col).unwrap_or_default();
+            meta.note_submitted(&typed, after_cursor(t));
             meta.unproven_cmd = typed.trim().to_string();
             // cmd's prompt has no mark of its own: a program can print one.
             // A command typed behind it is the user's doing, so that gets
@@ -2646,6 +2684,7 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
     let Some(s) = typed_command(t, meta.evicted, meta.prompt_abs, pcol) else {
         return;
     };
+    meta.note_submitted(&s, after_cursor(t));
     let s = s.trim();
     if let Some(m) = meta.marks.last_mut() {
         m.submitted(s, out);
@@ -3269,6 +3308,7 @@ fn fill_meta(
         .find(|mark| mark.exit.is_some())
         .map(|mark| (mark.abs, mark.exit));
     frame.running_cmd.clone_from(&m.running_cmd);
+    frame.submitted.append(&mut m.submitted);
     frame.claude = m.claude_running();
     frame.cmd_started = m.cmd_started;
     frame.cwd.clone_from(&m.cwd);
@@ -3425,6 +3465,7 @@ impl Session {
         images: Arc<crate::images::ImageBudget>,
         // `"shell_integration": false` launches the shell without prompt marks.
         shell_integration: bool,
+        aliases: &crate::aliases::Aliases,
         // Extra environment a custom profile asks for. Empty for a detected
         // shell or the default launch. BAYAN_* keys are filtered upstream.
         env: &[(String, String)],
@@ -3440,6 +3481,7 @@ impl Session {
                 elevated,
                 nonce: prompt_nonce.clone(),
             },
+            aliases,
         )?;
         let pty = native_pty_system();
         let pair = pty.openpty(PtySize {
@@ -3462,6 +3504,9 @@ impl Session {
         // what programs key their terminal features on: Claude Code, ripgrep,
         // delta and the rest read these before deciding what to emit
         terminal_environment(&mut cmd);
+        if let Some(path) = crate::portable::path_with_tools() {
+            cmd.env("PATH", path);
+        }
         // A custom profile's environment is user-authored config, not
         // inherited bytes: it is applied after the generated integration and
         // terminal variables so an explicit choice wins.
@@ -3891,6 +3936,11 @@ impl Session {
 
     // ---- test-only raw guards: the scroll-app tests drive the grid
     // directly; production code goes through the intents above ----
+
+    #[cfg(test)]
+    pub(crate) fn set_shell_for_test(&mut self, shell: &str) {
+        self.shell = shell.to_string();
+    }
 
     #[cfg(test)]
     pub(crate) fn test_term(&self) -> impl std::ops::DerefMut<Target = Term<EventProxy>> + '_ {
@@ -4875,6 +4925,11 @@ fn is_bidi_mark(c: char) -> bool {
     matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}')
 }
 
+/// A character that shows nothing, or changes the order of what is shown.
+pub(crate) fn is_invisible(c: char) -> bool {
+    paste_spoof_label(c).is_some()
+}
+
 fn paste_spoof_label(c: char) -> Option<&'static str> {
     Some(match c {
         '\u{061C}' => "<ALM>",
@@ -5245,6 +5300,7 @@ mod tests {
                 elevated: true,
                 nonce: NONCE_OFF.into(),
             },
+            &Default::default(),
         )
         .unwrap();
         let expected: Vec<String> = ["--noprofile", "--norc", "-p"]

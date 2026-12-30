@@ -49,6 +49,9 @@ selection and BiDi paths must do.
 | `groups.rs` | tab groups: a group id TAG on each tab (tabs never move in the flat list), the group order and labels, the stay-in-group close rule |
 | `localpath.rs` | no-follow walk: is a drive path local in every component, links read but not followed (link probe, new-tab cwd) |
 | `mru.rs` | most-recently-used tab order for Ctrl+Tab, walkable within one group |
+| `suggest.rs` | the rest of a command from earlier ones, faded after the cursor (cmd, bash, PowerShell 5.1), and `history.txt`; `keep` decides what may be written to disk |
+| `aliases.rs` | one alias list as doskey macros, bash/zsh and PowerShell functions; never in an administrator shell |
+| `portable.rs` | `bayan-data` beside the exe in place of `~/.bayan`, and the Git inside it. Ask `config::bayan_dir()` for a path, never `USERPROFILE` |
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
 | `cli.rs` | argv: `#45`'s `-d`/`--cwd`, plus profile, `--` command, `--maximized`, `--elevated`, handoff, help, version |
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
@@ -177,6 +180,11 @@ to the program, and `overlay_blocks_mouse` (including the link card)
 blocks the click. HIDDEN cells are not clickable. Link spans are cached
 per row and dropped on PTY damage, scroll, and relayout; the hover is
 cleared on that wakeup too.
+
+**A suggestion is drawn, never in the grid.** `PaneFrame::ghost` goes into the
+painter's cells only, so the command read off the screen at Enter, copy,
+search and the screen reader never see it. A key that goes out clears it,
+because it was about the text before that key.
 
 **Claude mode is narrow on purpose.** Claude Code (Ink) applies BiDi itself on
 Windows and emits Arabic in reversed visual order, so `bidi.rs` reverses UAX#9

@@ -116,6 +116,11 @@ pub struct PaneFrame {
     pub input_at: Option<(i64, usize)>,
     /// Misspelled words of the line being typed (`spell.rs`).
     pub spell: Vec<crate::spell::Found>,
+    /// The rest of the suggested command, drawn after the cursor and sent
+    /// only when it is taken (`suggest.rs`).
+    pub ghost: String,
+    /// Commands entered since the last frame.
+    pub submitted: Vec<crate::suggest::Submitted>,
     pub bidi_reorder: Option<BidiReorder>,
     pub tracked_alt: bool,
     pub images: Vec<ImageSnap>,
@@ -162,6 +167,8 @@ impl PaneFrame {
             claude_from_grid: None,
             input_at: None,
             spell: Vec::new(),
+            ghost: String::new(),
+            submitted: Vec::new(),
             bidi_reorder: None,
             tracked_alt: false,
             images: Vec::new(),

@@ -197,6 +197,22 @@ jobs:
         env:
           BAYAN_SHADER: "1"
         run: ./tools/perf-gate/target/debug/perf-gate.exe gui-smoke --binary target/release/bayan.exe --ci-safe
+      # TEMPORARY, removed before review: a standard token, as on a user's PC
+      - name: Suggestion capture
+        shell: pwsh
+        run: |
+          $g = (Resolve-Path tools/perf-gate/target/debug/perf-gate.exe).Path
+          $b = (Resolve-Path target/release/bayan.exe).Path
+          New-Item -ItemType Directory shots -Force | Out-Null
+          "`"$g`" gui-smoke --binary `"$b`" --scenario command-suggestion --keep `"$pwd\shots`" > `"$pwd\shots\log.txt`" 2>&1" | Set-Content shot.cmd
+          icacls $pwd /grant 'Users:(OI)(CI)F' /q | Out-Null
+          runas /trustlevel:0x20000 "$pwd\shot.cmd"
+          Start-Sleep 45
+          Get-Content shots/log.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)
+        with:
+          name: suggestion-shot
+          path: shots
       - name: Upload captures on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)
