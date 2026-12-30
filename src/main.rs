@@ -2040,6 +2040,10 @@ fn state_path() -> Option<std::path::PathBuf> {
     if let Some(path) = SESSION_FILE.with(|slot| slot.borrow().clone()) {
         return Some(path);
     }
+    // a test that names no file has none: never the user's own
+    if cfg!(test) {
+        return None;
+    }
     Some(config::bayan_dir().join("session.json"))
 }
 
@@ -3823,9 +3827,14 @@ impl TapPlan {
 #[derive(Clone, Copy)]
 struct TabDrag {
     tab: usize,
-    start_x: f64,
+    start: PhysicalPosition<f64>,
     target: usize,
     engaged: bool,
+    /// The tab to show while the pointer is over the panes: the one that was
+    /// on screen before the press. `None` with no other tab in the group.
+    under: Option<usize>,
+    /// The edge of a pane of `under` where release docks the tab.
+    dock: Option<layout::Dock>,
 }
 
 /// A Ctrl+Alt+left press in a pane arms a swap drag (Phase C3a): release over
@@ -10669,6 +10678,7 @@ impl App {
     /// with its neighbour in the tab vector, follow it, and remap the MRU.
     /// Groups ride along with their tabs; the bar order is the tab order.
     fn move_active_tab(&mut self, back: bool) {
+        self.cancel_tab_drag(); // it names tabs by their place
         let (vis, pos) = self.visible_tabs();
         if vis.is_empty() {
             return;
@@ -10701,15 +10711,36 @@ impl App {
     /// Phase C2: a tab drag owns the pointer. Past the threshold it engages
     /// and tracks the drop slot; the insertion caret follows the pointer.
     fn drag_tab_motion(&mut self, position: PhysicalPosition<f64>) {
-        let Some(mut d) = self.tab_drag else {
+        // taken, so that showing the other tab does not cancel it
+        let Some(mut d) = self.tab_drag.take() else {
             return;
         };
         let threshold = self
             .renderer
             .as_ref()
             .map_or(8.0, |r| (r.cell_w * 0.6).max(6.0) as f64);
+        let over = self.over_panes(d.start, position);
+        if let (Some(under), Some(position)) = (d.under, over) {
+            d.engaged = true;
+            self.show_tab(under);
+            let dock = self.dock_at(d.tab, position);
+            d.dock = dock.map(|(at, _)| at);
+            self.tab_drag = Some(d);
+            if let Some(r) = self.renderer.as_mut() {
+                r.drag_tab_x = None;
+                r.pane_swap_rect = dock.map(|(_, half)| half);
+            }
+            self.request_redraw();
+            return;
+        }
+        d.dock = None;
+        if let Some(r) = self.renderer.as_mut() {
+            r.pane_swap_rect = None;
+        }
+        self.show_tab(d.tab); // back on the bar
+        self.tab_drag = Some(d);
         if !d.engaged {
-            if (position.x - d.start_x).abs() < threshold {
+            if (position.x - d.start.x).abs() < threshold {
                 return;
             }
             d.engaged = true;
@@ -10757,11 +10788,125 @@ impl App {
         }
     }
 
+    /// Which tab a drag of tab `i` shows when it reaches the panes: the one
+    /// on screen, or if that is `i` itself, the one before it.
+    pub(crate) fn tab_under_drag(&self, i: usize) -> Option<usize> {
+        if self.active != i {
+            return Some(self.active);
+        }
+        let (mut others, _) = self.visible_tabs();
+        others.retain(|&t| t != i);
+        let last = self.mru.most_recent(&others);
+        last.or_else(|| others.first().copied())
+    }
+
+    /// Where a tab drag points among the panes, or `None` while it is on the
+    /// bar. A press that slips two rows down is still a click. Past an outer
+    /// edge counts as that edge: a hand that overshoots means the same.
+    fn over_panes(
+        &self,
+        start: PhysicalPosition<f64>,
+        at: PhysicalPosition<f64>,
+    ) -> Option<PhysicalPosition<f64>> {
+        let (x, y, w, h) = self.content_rect()?;
+        let slip = self.renderer.as_ref()?.cell_h as f64 * 2.0;
+        if at.y < y as f64 || at.y - start.y < slip {
+            return None;
+        }
+        Some(PhysicalPosition::new(
+            at.x.clamp(x as f64, (x + w - 1) as f64),
+            at.y.min((y + h - 1) as f64),
+        ))
+    }
+
+    /// The edge under the pointer where tab `from` can go, and the place it
+    /// would take there. A zoomed pane takes no tab: the others are hidden,
+    /// so the place could not be shown.
+    fn dock_at(
+        &self,
+        from: usize,
+        at: PhysicalPosition<f64>,
+    ) -> Option<(layout::Dock, render::Rect)> {
+        let tab = self.tabs.get(self.active).filter(|t| !t.zoomed)?;
+        let pane = self.pane_at(at)?;
+        let rect = *self.pane_rects().get(pane)?;
+        let side = layout::Side::at(rect, at.x, at.y)?;
+        let dock = layout::Dock { pane, side };
+        let tree = self.docked_layout(from, self.active, dock)?;
+        let (had, more) = (tab.panes.len(), self.tabs.get(from)?.panes.len());
+        let all = tree.rects_spaced(self.content_rect()?, had + more, self.split_gaps());
+        let place = all[had..].iter().copied().reduce(|a, b| {
+            let (x, y) = (a.0.min(b.0), a.1.min(b.1));
+            let (right, low) = ((a.0 + a.2).max(b.0 + b.2), (a.1 + a.3).max(b.1 + b.3));
+            (x, y, right - x, low - y)
+        })?;
+        Some((dock, place))
+    }
+
+    /// Tab `into`'s tree with tab `from` docked in it, if it has the room.
+    fn docked_layout(&self, from: usize, into: usize, at: layout::Dock) -> Option<layout::Node> {
+        let (Some(a), Some(b)) = (self.tabs.get(into), self.tabs.get(from)) else {
+            return None;
+        };
+        if from == into || a.panes.len() + b.panes.len() > MAX_PANES_PER_TAB {
+            return None;
+        }
+        let r = self.renderer.as_ref()?;
+        let room = layout::Room {
+            content: self.content_rect()?,
+            gaps: self.split_gaps(),
+            min: (r.cell_w * MIN_SPLIT_CELLS.0, r.cell_h * MIN_SPLIT_CELLS.1),
+        };
+        a.layout
+            .dock(a.panes.len(), at, &b.layout, b.panes.len(), room)
+    }
+
+    /// Tab `from` was dropped on the edge of a pane of tab `into`: its panes
+    /// go there with their programs running, and the tab is gone. `false` when
+    /// it no longer fits.
+    pub(crate) fn dock_tab(&mut self, from: usize, into: usize, at: layout::Dock) -> bool {
+        let Some(tree) = self.docked_layout(from, into, at) else {
+            return false;
+        };
+        self.abandon_mouse();
+        if matches!(
+            self.pending_close,
+            Some(CloseTarget::Pane(..)) | Some(CloseTarget::Tab(_))
+        ) {
+            self.pending_close = None; // it names a tab by its place
+        }
+        let moved = self.tabs.remove(from);
+        self.mru.removed(from);
+        let into = if from < into { into - 1 } else { into };
+        let t = &mut self.tabs[into];
+        t.focused = t.panes.len() + moved.focused;
+        t.panes.extend(moved.panes);
+        t.layout = tree;
+        t.zoomed = false;
+        // typing to every pane was asked for without these ones
+        t.broadcast = false;
+        self.active = into;
+        self.mru.touch(into);
+        self.groups.prune(&self.tab_groups());
+        self.enter_tab();
+        self.relayout_active();
+        self.sync_focus(None);
+        self.save_state();
+        self.request_redraw();
+        true
+    }
+
     /// Cancel a tab drag and drop its caret (resize, focus loss, release).
+    /// The tab that was pressed is on screen again.
     fn cancel_tab_drag(&mut self) {
-        self.tab_drag = None;
+        if let Some(d) = self.tab_drag.take() {
+            if d.under == Some(self.active) {
+                self.show_tab(d.tab);
+            }
+        }
         if let Some(r) = self.renderer.as_mut() {
             r.drag_tab_x = None;
+            r.pane_swap_rect = None;
         }
     }
 
@@ -20852,6 +20997,91 @@ mod scroll_app_tests {
         app.config.command_suggestions = None;
         app.elevated = true;
         assert_eq!(look(&mut app), "");
+    }
+
+    /// A tab pressed on the bar and let go at the edge of a pane of the tab
+    /// that was on screen: one tab is left, with both programs side by side.
+    #[test]
+    fn a_tab_let_go_at_a_panes_edge_joins_the_other_tab() {
+        let start = || {
+            let (mut app, first, _) = host(true);
+            let (mut other, _, written) = host(false);
+            let mut tab = other.tabs.remove(0);
+            tab.panes[0].id = 7;
+            app.tabs.push(tab);
+            app.mru.touch(1);
+            app.mru.touch(0);
+            let under = app.tab_under_drag(1);
+            assert_eq!(under, Some(0));
+            app.switch_tab(1);
+            app.tab_drag = Some(TabDrag {
+                tab: 1,
+                start: PhysicalPosition::new(4.0, -10.0),
+                target: 1,
+                engaged: false,
+                under,
+                dock: None,
+            });
+            (app, first, written)
+        };
+        let ids = |app: &App, ti: usize| -> Vec<u64> {
+            app.tabs[ti].panes.iter().map(|p| p.id).collect()
+        };
+        let (mut app, first, written) = start();
+        let (_, _, w, h) = app.content_rect().unwrap();
+        let at = |x: f64, y: f64| PhysicalPosition::new(w as f64 * x, h as f64 * y);
+        app.cursor_moved(at(0.9, 0.5));
+        assert_eq!(app.active, 0, "the tab under the drag is on screen");
+        let outline = |app: &App| app.renderer.as_ref().unwrap().pane_swap_rect;
+        let shown = outline(&app);
+        // past the outer edge is still that edge
+        app.cursor_moved(at(1.2, 0.5));
+        assert_eq!(outline(&app), shown);
+        let drag = app.tab_drag.take().unwrap();
+        assert!(app.dock_tab(drag.tab, drag.under.unwrap(), drag.dock.unwrap()));
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(ids(&app, 0), [first, 7]);
+        assert_eq!((app.active, app.tabs[0].focused), (0, 1));
+        let rects = app.pane_rects();
+        assert!(rects[0].0 < rects[1].0, "{rects:?}");
+        assert_eq!(shown, Some(rects[1]), "it lands where the outline was");
+        assert!(app.renderer.as_ref().unwrap().pane_swap_rect.is_none());
+        app.tabs[0].panes[1].session.write(b"still here");
+        assert_eq!(written.wait(), b"still here");
+
+        // the middle docks nowhere, and the bar brings the tab back
+        let (mut app, ..) = start();
+        app.cursor_moved(at(0.5, 0.5));
+        assert_eq!(app.tab_drag.unwrap().dock, None);
+        app.cursor_moved(PhysicalPosition::new(4.0, -10.0));
+        assert_eq!(app.active, 1);
+        assert!(app.tab_drag.unwrap().engaged);
+        assert_eq!(app.tabs.len(), 2);
+
+        // a click that slips a little below the bar is still a click
+        let (mut app, ..) = start();
+        app.cursor_moved(PhysicalPosition::new(4.0, 2.0));
+        assert_eq!(app.active, 1);
+        assert!(!app.tab_drag.unwrap().engaged);
+
+        // a drag cut short, by the keyboard too, leaves the pressed tab
+        for cut in [App::abandon_mouse, |app: &mut App| {
+            app.move_active_tab(true)
+        }] {
+            let (mut app, ..) = start();
+            app.cursor_moved(at(0.9, 0.5));
+            let pressed = app.tabs[1].panes[0].id;
+            cut(&mut app);
+            assert!(app.tab_drag.is_none());
+            assert_eq!(app.tabs[app.active].panes[0].id, pressed);
+        }
+
+        // a zoomed pane hides the place a tab would take
+        let (mut app, ..) = start();
+        app.tabs[0].zoomed = true;
+        app.cursor_moved(at(0.9, 0.5));
+        assert_eq!(app.tab_drag.unwrap().dock, None);
+        assert_eq!(outline(&app), None);
     }
 
     /// cmd, from the bytes of its prompt: Tab writes, lists, or stays cmd's,

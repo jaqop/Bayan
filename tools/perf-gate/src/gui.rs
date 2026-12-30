@@ -195,10 +195,31 @@ fn click(hwnd: HWND, bmp_w: usize, bmp_h: usize, fx: f64, fy: f64, right: bool) 
     }
 }
 
+/// Slowly, as a hand does: the window has to see the pointer on its way.
+fn drag(hwnd: HWND, size: (f64, f64), from: (f64, f64), to: (f64, f64)) {
+    let go = |part: f64| {
+        let (x, y) = (from.0 + (to.0 - from.0) * part, from.1 + (to.1 - from.1) * part);
+        let mut p = Point { x: (size.0 * x) as i32, y: (size.1 * y) as i32 };
+        unsafe {
+            ClientToScreen(hwnd, &mut p);
+            SetCursorPos(p.x, p.y);
+        }
+        std::thread::sleep(Duration::from_millis(60));
+    };
+    go(0.0);
+    std::thread::sleep(Duration::from_millis(250));
+    unsafe { mouse_event(0x0002, 0, 0, 0, 0) };
+    (1..=20).for_each(|i| go(i as f64 / 20.0));
+    std::thread::sleep(Duration::from_millis(250));
+    unsafe { mouse_event(0x0004, 0, 0, 0, 0) };
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Click {
     /// Right-clicks at a fraction of the window, and how many.
     Right(f64, f64, u32),
+    /// Press the left button at one place, and let go at another.
+    Drag((f64, f64), (f64, f64)),
     /// The first button of the confirm card.
     Confirm,
 }
@@ -559,6 +580,22 @@ fn scenarios() -> Vec<Scenario> {
                 assert_ink_region(0.55, 0.08, 0.90, 0.18)(b, dpi)?;
                 // and nothing but the seam between two panes is down here,
                 // below the card of an administrator window
+                seam(b)
+            }),
+        },
+        Scenario {
+            // The first of two tabs is dragged with the real pointer to the
+            // right edge of the other one: both prompts are on screen after.
+            name: "dock-tab",
+            env: vec![("BAYAN_TABS", "2".into())],
+            settle: 8,
+            ci_safe: true,
+            click: Some(Click::Drag((0.09, 0.03), (0.95, 0.5))),
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                assert_ink_region(0.04, 0.08, 0.40, 0.18)(b, dpi)?;
+                assert_ink_region(0.55, 0.08, 0.90, 0.18)(b, dpi)?;
                 seam(b)
             }),
         },
@@ -961,6 +998,7 @@ fn run_scenario(exe: &Path, sc: &Scenario, keep: Option<&Path>) -> bool {
             match action {
                 Click::Confirm if answered == 0 => return Err("no card button on screen".into()),
                 Click::Confirm => {}
+                Click::Drag(from, to) => drag(hwnd, ((r.right - r.left) as f64, (r.bottom - r.top) as f64), from, to),
                 Click::Right(fx, fy, clicks) => {
                     for i in 0..clicks {
                         // Slower than any double click: the second one must

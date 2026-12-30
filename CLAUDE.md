@@ -54,7 +54,7 @@ selection and BiDi paths must do.
 | `keep.rs` | programs outlive the window: closing hides it and its process stays; a bare launch finds it by a window property and brings it back. `on_close`, the close card's keys, the tray menu |
 | `keys.rs` | keyboard → VT byte sequences (ported from EasyTer) |
 | `kitty.rs` | kitty keyboard protocol encoder, layout-aware alternate keys |
-| `layout.rs` | a tab's split tree: side-by-side and stacked splits nest in any mix; leaves index the tab's flat pane list. The side-by-side seam widens to hold a scrollbar |
+| `layout.rs` | a tab's split tree: side-by-side and stacked splits nest in any mix; leaves index the tab's flat pane list. The side-by-side seam widens to hold a scrollbar. `dock` puts one tab's tree at a pane's edge of another (a tab dragged off the bar) |
 | `groups.rs` | tab groups: a group id TAG on each tab (tabs never move in the flat list), the group order and labels, the stay-in-group close rule |
 | `localpath.rs` | no-follow walk: is a drive path local in every component, links read but not followed (link probe, new-tab cwd) |
 | `mru.rs` | most-recently-used tab order for Ctrl+Tab, walkable within one group |

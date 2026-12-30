@@ -1629,6 +1629,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       The files go after seven days. Nothing is saved from an SSH or telnet
       tab, whose server could not open the file, nor in an administrator
       window.
+- [x] **M67** — A tab dragged onto a pane's edge splits it.
+      Press a tab on the bar and pull it down over the panes: the tab that was
+      on screen before shows, the half the dragged one would take is outlined,
+      and letting go there puts both side by side or one above the other. A tab
+      that is already split goes in whole. Its programs keep running, they only
+      change place. In a pane's middle, or back on the bar, nothing is split,
+      and moving a tab along the bar still reorders it. It is refused, with no
+      outline, when a pane would get too small, when the tab would hold too many,
+      and while a pane of the tab below is zoomed.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The
