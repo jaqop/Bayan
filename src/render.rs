@@ -3580,6 +3580,32 @@ fn load_auto_arabic(db: &mut cosmic_text::fontdb::Database) -> &'static str {
     ARABIC
 }
 
+/// The weight nearest to `want` that `family` can draw. cosmic-text passes
+/// over a font with no such face and no weight axis, so a bold of 600 in a
+/// font with 400 and 700, or a bold icon, would come from another font.
+fn drawable_weight(db: &cosmic_text::fontdb::Database, family: &str, want: u16) -> u16 {
+    use cosmic_text::skrifa::{raw::types::Tag, FontRef, MetadataProvider};
+    let mut nearest: Option<u16> = None;
+    for face in db.faces() {
+        if !face.families.iter().any(|(n, _)| n == family) {
+            continue;
+        }
+        let variable = db.with_face_data(face.id, |data, index| {
+            let font = FontRef::from_index(data, index).ok()?;
+            let axis = font.axes().get_by_tag(Tag::new(b"wght"))?;
+            Some((axis.min_value()..=axis.max_value()).contains(&f32::from(want)))
+        });
+        if face.weight.0 == want || variable.flatten() == Some(true) {
+            return want;
+        }
+        let closer = |w: u16| face.weight.0.abs_diff(want) < w.abs_diff(want);
+        if nearest.is_none_or(closer) {
+            nearest = Some(face.weight.0);
+        }
+    }
+    nearest.unwrap_or(want)
+}
+
 /// Does `family` have italics, but none for Arabic? Cascadia is so: asked for
 /// its italic, an Arabic word would leave the font for any other that has it.
 fn italic_lacks_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool {
@@ -3813,6 +3839,8 @@ pub struct Renderer {
     /// CSS-style weight for bold terminal text (default 700), read from config
     /// at build. A change rebuilds (the shaped-run cache starts fresh).
     bold_weight: u16,
+    /// [`drawable_weight`] of `bold_weight`, by family.
+    bold_weights: std::cell::RefCell<std::collections::HashMap<String, u16>>,
     /// Display digit shaping (default none), read from config at build. A
     /// change rebuilds. Display-only — the grid keeps logical ASCII digits.
     digit_shaping: crate::config::DigitShaping,
@@ -4167,6 +4195,7 @@ impl Renderer {
             bold_as_bright: cfg.bold_as_bright_on(),
             min_contrast: cfg.min_contrast(),
             bold_weight: cfg.bold_weight(),
+            bold_weights: Default::default(),
             digit_shaping: cfg.digit_shaping(),
             shell_menu_end: 0,
             preedit: None,
@@ -5012,16 +5041,24 @@ impl Renderer {
             .or(self.auto_arabic)
             .filter(|_| !ui_text);
         let arabic_upright = self.arabic_upright && !ui_text;
-        let bold_w = self.bold_weight;
+        let bold_w = |family: &str| {
+            let mut known = self.bold_weights.borrow_mut();
+            if let Some(&w) = known.get(family) {
+                return w;
+            }
+            let w = drawable_weight(self.font_system.db(), family, self.bold_weight);
+            known.insert(family.to_string(), w);
+            w
+        };
         let (db, primary) = (self.font_system.db(), self.family.as_str());
         let rich: Vec<(&str, Attrs)> = segs
             .iter()
             .flat_map(|s| {
                 // 0.19 Attrs is no longer Copy — clone the base per span
-                fn style<'a>(b: &Attrs<'a>, s: &Seg, bw: u16) -> Attrs<'a> {
+                fn style<'a>(b: &Attrs<'a>, s: &Seg, bold: &dyn Fn() -> u16) -> Attrs<'a> {
                     let mut a = b.clone().color(Color::rgb(s.fg.0, s.fg.1, s.fg.2));
                     if s.style & ST_BOLD != 0 {
-                        a = a.weight(Weight(bw));
+                        a = a.weight(Weight(bold()));
                     }
                     if s.style & ST_ITALIC != 0 {
                         a = a.style(Style::Italic);
@@ -5048,14 +5085,15 @@ impl Renderer {
                     .map(|(r, family)| {
                         let a = match family {
                             Some(f) => {
-                                let a = style(&Attrs::new().family(Family::Name(f)), s, bold_w);
+                                let a =
+                                    style(&Attrs::new().family(Family::Name(f)), s, &|| bold_w(f));
                                 if arabic_upright && s.text[r.clone()].contains(is_arabic) {
                                     a.style(Style::Normal)
                                 } else {
                                     a
                                 }
                             }
-                            None => style(&base, s, bold_w),
+                            None => style(&base, s, &|| bold_w(primary)),
                         };
                         (&s.text[r], a)
                     })
@@ -16677,6 +16715,40 @@ mod cache_tests {
             .all(|f| r.font_choices().iter().any(|c| c == f.name)));
     }
 
+    /// Settings offers bolds from 100 to 900; most fonts have 400 and 700.
+    #[test]
+    fn any_bold_weight_stays_in_the_chosen_font() {
+        for weight in [100, 300, 500, 600, 800, 900] {
+            for family in crate::bundled_fonts::FAMILIES {
+                let cfg = crate::config::UserConfig {
+                    font_family: Some(family.name.into()),
+                    bold_weight: Some(weight),
+                    ..Default::default()
+                };
+                let mut r = Renderer::new(1.0, &cfg, 0.0);
+                let mut from = |text: &str| {
+                    let seg = Seg {
+                        style: ST_BOLD,
+                        ..Seg::plain(text, FG)
+                    };
+                    let key = r.ensure_shaped(&[seg], true);
+                    let mut lines = r.cache_hot[&key].buffer.layout_runs();
+                    let id = lines.next().unwrap().glyphs[0].font_id;
+                    let face = r.font_system.db().face(id).unwrap();
+                    face.families[0].0.clone()
+                };
+                assert_eq!(from("bold"), family.name, "{weight}");
+                assert_eq!(from("\u{f09b}"), SYMBOLS_FAMILY, "{weight}");
+                let arabic = from("نص");
+                assert!(
+                    arabic == family.name || arabic == crate::bundled_fonts::ARABIC,
+                    "{} {weight}: Arabic from {arabic}",
+                    family.name
+                );
+            }
+        }
+    }
+
     /// Seen on the hosted runner: a Cascadia Mono without Arabic was there, and its
     /// name alone sent the Arabic to Segoe UI.
     #[test]
@@ -16703,7 +16775,7 @@ mod cache_tests {
             let mut r = with_font(Some(family.name));
             let cell = r.cell_w;
             for style in [0, ST_BOLD, ST_ITALIC, ST_BOLD | ST_ITALIC] {
-                let mut shape = |text: &str| -> (Vec<(String, u16, u16)>, f32) {
+                let mut shape = |text: &str| -> (Vec<(String, u16, bool)>, f32) {
                     let seg = Seg {
                         style,
                         ..Seg::plain(text, FG)
@@ -16716,7 +16788,9 @@ mod cache_tests {
                         .flat_map(|l| l.glyphs.iter())
                         .map(|g| {
                             let face = r.font_system.db().face(g.font_id).unwrap();
-                            (face.families[0].0.clone(), g.glyph_id, face.weight.0)
+                            // an installed copy may be one variable file
+                            let bold = face.weight.0 == 700 || g.font_weight.0 == 700;
+                            (face.families[0].0.clone(), g.glyph_id, bold)
                         })
                         .collect();
                     (glyphs, run.natw)
@@ -16727,7 +16801,7 @@ mod cache_tests {
                     assert_eq!(from, name, "style {style}");
                     assert_ne!(*id, 0, "{name} style {style}");
                     if style & ST_BOLD != 0 {
-                        assert_eq!(*weight, 700, "{name} style {style}: not bold");
+                        assert!(*weight, "{name} style {style}: not bold");
                     }
                 }
                 assert!(
