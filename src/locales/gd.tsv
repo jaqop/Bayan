@@ -386,6 +386,10 @@ When the window closes	Nuair a dhùinear an uinneag
 Open Bayan	Fosgail Bayan
 Stop programs and quit	Stad na prògraman is fàg
 Your programs are still running. Open Bayan to return to them.	Tha na prògraman agad a' ruith fhathast. Fosgail Bayan gus tilleadh thuca.
+Compare this key with the one the server's owner gave you	Dèan coimeas eadar an iuchair seo ’s an tè a thug sealbhadair an fhrithealaiche dhut
+The server says: {text}	Tha am frithealaiche ag ràdh: {text}
+New server: trust {host}?	Frithealaiche ùr: earbsa a chur ann an {host}?
+Password for {host}	Facal-faire airson {host}
 Log output to a file	Clàraich an t-às-chur ann am faidhle
 Logging to the file stopped	Sguir an clàradh dhan fhaidhle
 Logging to the file started	Thòisich an clàradh dhan fhaidhle

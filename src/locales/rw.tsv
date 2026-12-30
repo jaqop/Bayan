@@ -386,6 +386,10 @@ When the window closes	Iyo idirishya rifunzwe
 Open Bayan	Fungura Bayan
 Stop programs and quit	Hagarika porogaramu usohoke
 Your programs are still running. Open Bayan to return to them.	Porogaramu zawe ziracyakora. Fungura Bayan kugira ngo uzisubireho.
+Compare this key with the one the server's owner gave you	Gereranya uru rufunguzo n'urwo nyiri seriveri yaguhaye
+The server says: {text}	Seriveri iravuga: {text}
+New server: trust {host}?	Seriveri nshya: wizeye {host}?
+Password for {host}	Ijambobanga rya {host}
 Log output to a file	Andika ibisohoka mu idosiye
 Logging to the file stopped	Kwandika mu idosiye byahagaze
 Logging to the file started	Kwandika mu idosiye byatangiye

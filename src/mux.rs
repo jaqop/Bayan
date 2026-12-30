@@ -2450,7 +2450,7 @@ pub(crate) mod os {
         first: bool,
     ) -> Result<windows_sys::Win32::Foundation::HANDLE, String> {
         let (open_mode, pipe_mode) = server_instance_flags(first);
-        create_secured_pipe(name, open_mode, pipe_mode)
+        create_secured_pipe(name, open_mode, pipe_mode, pipe_max_instances())
     }
 
     /// One pipe instance whose DACL is exactly one allow ACE for the
@@ -2461,6 +2461,7 @@ pub(crate) mod os {
         name: &str,
         open_mode: u32,
         pipe_mode: u32,
+        instances: u32,
     ) -> Result<windows_sys::Win32::Foundation::HANDLE, String> {
         use windows_sys::Win32::Foundation::LocalFree;
         use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
@@ -2499,7 +2500,7 @@ pub(crate) mod os {
                 name_w.as_ptr(),
                 open_mode,
                 pipe_mode,
-                pipe_max_instances(),
+                instances,
                 64 * 1024,
                 64 * 1024,
                 0,

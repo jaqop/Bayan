@@ -7771,7 +7771,9 @@ impl Renderer {
                 fg: *ink,
                 style: ST_MONO,
             }];
-            let tw = self.measure(&seg, true).ceil() as i32;
+            // a fingerprint cut short cannot be compared: small, but whole
+            let fit = self.squeeze(&seg, clip.2);
+            let tw = (self.measure(&seg, true) * fit).ceil() as i32;
             let first = text.chars().find(|c| c.is_alphabetic());
             let at = if first.is_some_and(is_rtl) {
                 clip.0 + clip.2 - tw
@@ -7779,7 +7781,7 @@ impl Renderer {
                 clip.0
             };
             let top = y + pad + i as i32 * line;
-            self.draw_run(&seg, true, out, clip, at as f32, top, 1.0);
+            self.draw_run(&seg, true, out, clip, at as f32, top, fit);
         }
     }
 

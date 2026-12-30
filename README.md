@@ -1992,12 +1992,57 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and Arabic over SSH, forwards both ways, all three picture protocols in
       cmd and over SSH, typing to all panes, JSON and Lua plugins, and both
       exports.
-      **Not proven:** a key login to Windows' own OpenSSH server (the run's
-      account fell back to its password), a server across a real network, and
-      Ctrl+C over telnet: the test server hung up on it, with any client.
-      **Limits.** SFTP and forwards take keys, not passwords. iTerm2 pictures
+      **Not proven:** a server across a real network, and Ctrl+C over telnet: the test server hung up on it, with any client.
+      **Limits.** iTerm2 pictures
       are PNG only. A picture does not push the cursor down (see Inline
       images).
+- [x] **A password for SFTP and port forwards** — they had no terminal to ask
+      in, so they took keys only, and a server ssh did not know yet was an
+      error. Now ssh asks through a card (`askpass.rs`).
+      **How.** ssh starts `bayan.exe` as its askpass helper. The helper hands
+      the question to the window over a named pipe only this user may open,
+      with a key made for that one connection and dead when it ends. The
+      answer goes to ssh on the helper's output: not on a command line, not in
+      an environment variable, not on disk. Every step in the SFTP browser is
+      a login of its own, so the browser keeps the answer to that exact
+      question and overwrites it with zeros when it closes. A wrong one is
+      forgotten. A forward keeps nothing.
+      **A new server** shows its fingerprint and asks once. **A changed host
+      key is still an error**: ssh refuses it before it asks anything, so there
+      is no yes to press.
+      **What a hostile server can do.** Its text is marked as the server's,
+      cleaned of control and direction characters, and cut. The card names the
+      server that asks, which behind a jump host is not always the one that was
+      opened. Keys on their way to the terminal when the card comes up do not
+      answer it. Time spent at the card is not counted as a slow connection.
+      **Proven live**, on a hosted Windows machine: a new server, a wrong and
+      then a right password, a pasted one, 40 seconds of thinking, Esc, two
+      forwards asking one after the other, and Windows' own OpenSSH server by
+      password and by key (a group rule had kept the test account out before).
+      The window's memory held the password once while the browser was open and
+      not at all after it closed; no command line and no file ever held it. A
+      changed key offered nothing to accept.
+      **The live round found** the fingerprint running out of the card, the one
+      thing there is to compare: it has its own row now, and a card squeezes a
+      row that is too long. It also showed that the reason of a failed SFTP step
+      was drawn under the palette it was about, and that for a
+      changed key it read `@@@@@@`, the frame ssh draws around its warning.
+      **A code review found** what the first live round could not: Esc made ssh
+      send empty passwords, which a server counts as failed logins, so Esc now
+      ends the connection. A card that went away mid-word let the next one, or
+      the terminal, have the rest of the password. A folder that may not be read
+      made the browser forget a right password. ssh's 15 second limit ran while
+      a jump host's card was up. An input method showed what was typed.
+      **A review of the whole browser and the last live round found** faults
+      older than the card. A host with a port could not be browsed: `-p` is the
+      port to ssh and something else to sftp, where it is `-P`. A folder that
+      may not be read was shown as an empty one, because sftp.exe ends well
+      after `ls` is refused. An upload could replace a link, or a file whose
+      folder had not been listed, and a download a file that took its name
+      while it ran. And 255 programs that opened the control pipe and said
+      nothing ended it until Bayan was started again: one now has 5 seconds.
+      **Limits.** An ssh client older than 8.5 does not mark a server's own
+      questions, so there a jump host can word one like ssh's.
 
 - [x] **Coloured blanks after Arabic text had cracks in them.** On a shaped
       row the cells past the text got a rounded place and a rounded width, so

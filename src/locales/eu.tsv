@@ -386,6 +386,10 @@ When the window closes	Leihoa ixtean
 Open Bayan	Ireki Bayan
 Stop programs and quit	Gelditu programak eta irten
 Your programs are still running. Open Bayan to return to them.	Zure programak martxan daude oraindik. Ireki Bayan haietara itzultzeko.
+Compare this key with the one the server's owner gave you	Alderatu gako hau zerbitzariaren jabeak eman dizunarekin
+The server says: {text}	Zerbitzariak dio: {text}
+New server: trust {host}?	Zerbitzari berria: {host} fidagarria da?
+Password for {host}	{host} zerbitzariaren pasahitza
 Log output to a file	Idatzi irteera fitxategi batean
 Logging to the file stopped	Fitxategian idazteari utzi zaio
 Logging to the file started	Fitxategian idazten hasi da

@@ -386,6 +386,10 @@ When the window closes	Ob zapiranju okna
 Open Bayan	Odpri Bayan
 Stop programs and quit	Ustavi programe in končaj
 Your programs are still running. Open Bayan to return to them.	Vaši programi še tečejo. Odprite Bayan, da se vrnete k njim.
+Compare this key with the one the server's owner gave you	Primerjajte ta ključ s tistim, ki vam ga je dal lastnik strežnika
+The server says: {text}	Strežnik sporoča: {text}
+New server: trust {host}?	Nov strežnik: zaupate {host}?
+Password for {host}	Geslo za {host}
 Log output to a file	Zapisuj izhod v datoteko
 Logging to the file stopped	Zapisovanje v datoteko se je ustavilo
 Logging to the file started	Zapisovanje v datoteko se je začelo
