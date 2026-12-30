@@ -2762,6 +2762,28 @@ fn after_cursor<T: EventListener>(t: &Term<T>) -> String {
     s
 }
 
+/// The row a wrapped line starts on, for a row of it. A narrow pane wraps the
+/// prompt itself, and cmd's mark is at its end.
+fn line_start_abs<T: EventListener>(t: &Term<T>, evicted: u64, abs: u64) -> u64 {
+    let grid = t.grid();
+    let top = (evicted + grid.history_size() as u64) as i64;
+    let first = -(grid.history_size() as i64);
+    let row = abs as i64 - top;
+    if row < first || row >= grid.screen_lines() as i64 {
+        return abs;
+    }
+    let mut row = row;
+    let wraps = |r: i64| {
+        grid[alacritty_terminal::index::Line(r as i32)]
+            .wrap_end()
+            .is_some()
+    };
+    while row > first && wraps(row - 1) {
+        row -= 1;
+    }
+    (top + row) as u64
+}
+
 /// On Enter at a prompt, read the typed command straight off the screen
 /// (prompt echo included, so history-recalled/edited lines are captured
 /// correctly too — EasyTer's technique). Feeds cmd_is_claude.
@@ -2781,7 +2803,7 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
             // cmd's prompt has no mark of its own: a program can print one.
             // A command typed behind it is the user's doing, so that gets
             // its mark here. No exit code: cmd does not report one.
-            let mut mark = CmdMark::at(abs);
+            let mut mark = CmdMark::at(line_start_abs(t, meta.evicted, abs));
             if !meta.unproven_cmd.is_empty() {
                 let out = crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1;
                 mark.submitted(&meta.unproven_cmd, out);
@@ -4528,7 +4550,9 @@ impl Session {
             return None;
         }
         let m = self.meta.lock_or_recover();
-        let prompt = m.unproven_prompt.map(|(abs, _)| abs);
+        let prompt = m
+            .unproven_prompt
+            .map(|(abs, _)| line_start_abs(t, m.evicted, abs));
         let (start, end) = last_output_range(&m.marks, prompt)?;
         let history = t.grid().history_size() as u64;
         let (first, mut last) =
@@ -5076,19 +5100,9 @@ impl Session {
                 .log
                 .as_ref()
                 .map(|log| log.before_resize(t.primary_grid(), evicted));
-            let rows = |t: &Term<EventProxy>| {
-                let grid = t.primary_grid();
-                grid.history_size() as i32 + grid.cursor.point.line.0
-            };
-            let before = rows(&t);
             let places = crate::row_places::Places::before(&mut m, t.primary_grid(), reflow);
             t.resize(size);
             places.after(&mut m, t.primary_grid());
-            // Lines wrapped anew, or came together: where an output began is
-            // not followed. A history that was full hides that.
-            if reflow && (evicted > 0 || rows(&t) != before) {
-                m.marks.iter_mut().for_each(|mark| mark.out = None);
-            }
             if let (Some(log), Some(place)) = (m.log.as_mut(), place) {
                 log.after_resize(t.primary_grid(), evicted, place);
             }
@@ -7959,9 +7973,69 @@ mod tests {
         assert!(!session.select_last_output());
         session.feed_local(b"\x1b[?1049l");
         assert_eq!(session.last_output(9), lines);
-        // where an output began is not followed through a new width
+        // the rows moved, and the marks went with them
         session.resize(TermSize { cols: 20, rows: 4 });
-        assert!(session.last_output(9).is_empty());
+        let wide = [
+            row(1, "one"),
+            row(2, "abcdefghi jkl"),
+            row(3, ""),
+            row(4, "last"),
+        ];
+        assert_eq!(session.last_output(9), wide);
+        session.resize(TermSize { cols: 5, rows: 6 });
+        let text = |lines: &[(u64, String)]| lines.iter().map(|l| l.1.clone()).collect::<Vec<_>>();
+        assert_eq!(text(&session.last_output(9)), text(&lines));
+        session.resize(TermSize { cols: 10, rows: 4 });
+        assert_eq!(session.last_output(9), lines, "and back");
+    }
+
+    /// A narrow pane wraps cmd's prompt, whose mark is at its end: none of
+    /// the prompt is output, and its line starts where the text does.
+    #[cfg(windows)]
+    #[test]
+    fn a_wrapped_prompt_is_not_part_of_the_output() {
+        let size = TermSize { cols: 12, rows: 9 };
+        let (mut session, _written) = Session::headless(size, crate::test_proxy(), 996);
+        session.feed_local(b"C:\\long\\folder>echo hi");
+        session.test_meta().unproven_prompt = Some((1, 3));
+        {
+            let t = session.term.lock();
+            capture_command_core(&t, &mut session.meta.lock_or_recover());
+        }
+        session.feed_local(b"\r\nhi\r\n\r\nC:\\long\\folder>");
+        session.test_meta().unproven_prompt = Some((5, 3));
+        assert_eq!(session.test_meta().marks[0].abs, 0);
+        let lines: Vec<_> = session.last_output(9).into_iter().map(|l| l.1).collect();
+        assert_eq!(lines, ["hi"]);
+    }
+
+    /// The branch and the Tab at cmd's prompt read the line from the mark, so
+    /// it has to be on the prompt after any new width.
+    #[test]
+    fn an_open_prompt_is_found_after_a_new_width() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let mut text = String::new();
+        for i in 0..9 {
+            text += &format!("{i} {}\r\n", "word ".repeat(i * 3));
+        }
+        text += "\x1b]133;A\x07C:\\repo>\x1b]133;B;cwd=C:\\repo\x07git sta";
+        process_chunk(&mut p, &mut t, &mut meta, &mut carry, text.as_bytes());
+        let typed = |t: &Term<VoidListener>, m: &SessionMeta| {
+            let (row, col) = m.unproven_prompt.unwrap();
+            typed_command(t, m.evicted, Some(row), col)
+        };
+        for cols in [30, 12, 7, 90, 50] {
+            let places = crate::row_places::Places::before(&mut meta, t.primary_grid(), true);
+            t.resize(TermSize { cols, rows: 6 });
+            places.after(&mut meta, t.primary_grid());
+            assert_eq!(typed(&t, &meta).as_deref(), Some("git sta"), "{cols}");
+        }
+        assert!(meta.prompt_cwd.is_some());
+        let row = crate::bidi_ctl::cursor_abs(&t, meta.evicted).0;
+        assert!(
+            meta.line_times.get(row).is_some(),
+            "the last line has a time"
+        );
     }
 
     /// The branch was drawn on the row where cmd's prompt had been before a

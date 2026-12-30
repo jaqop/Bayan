@@ -48,6 +48,17 @@ impl LineTimes {
         }
     }
 
+    /// A resize gave the lines other numbers: `to` has the new one, or none
+    /// for a line that was dropped. `oldest` is the first line left.
+    pub fn follow(&mut self, oldest: u64, mut to: impl FnMut(u64) -> Option<u64>) {
+        let mut moved = |line| to(line).map_or(oldest, |line| line.max(oldest));
+        for (first, _) in &mut self.runs {
+            *first = moved(*first);
+        }
+        self.floor = moved(self.floor);
+        self.last = self.last.and_then(to);
+    }
+
     pub fn get(&self, line: u64) -> Option<SystemTime> {
         if line < self.floor || self.last.is_none_or(|last| line > last) {
             return None;

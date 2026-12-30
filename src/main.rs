@@ -1217,6 +1217,19 @@ enum PendingKind {
     Reconnect,
 }
 
+impl PendingKind {
+    /// The question a card of this kind asks, on screen and to a screen
+    /// reader. `None`: the paste card's own title.
+    fn heading(self) -> Option<&'static str> {
+        match self {
+            Self::ApproveLua => Some(tr("تشغيل سكربت لوا؟", "Run this Lua script?")),
+            Self::ReadClipboard => Some(tr("السماح بقراءة الحافظة؟", "Allow clipboard read?")),
+            Self::Reconnect => Some(tr("إعادة الاتصال بـ SSH؟", "Reconnect SSH?")),
+            _ => None,
+        }
+    }
+}
+
 /// Text held for the confirm card: the bytes to send, and why the card is up.
 struct PendingPaste {
     kind: PendingKind,
@@ -5446,8 +5459,8 @@ impl App {
         let _ = h;
         let level = self.config.opacity_level();
         if self.composition_transparent {
-            // UI/UX 2a: only terminal content carries the alpha; chrome,
-            // margins and popups stay opaque (draw_opaque_backdrop).
+            // UI/UX 2a: only the terminal's sheet carries the alpha; chrome
+            // and popups stay opaque (draw_frame).
             let alpha = (level * 255.0).round() as u8;
             if let Some(r) = self.renderer.as_mut() {
                 r.content_alpha = alpha;
@@ -5598,8 +5611,12 @@ impl App {
         }
         use std::sync::atomic::Ordering;
         let names = posh::available();
-        if names.is_empty() {
-            return; // no oh-my-posh themes: nothing to pick from
+        // Its themes stay on disk when it is removed. A list of styles that
+        // cannot be drawn, or a command that does nothing, says neither.
+        if names.is_empty() || posh::posh_exe().is_none() {
+            let title = tr("لم يُعثر على oh-my-posh", "oh-my-posh was not found");
+            self.report_error(title, "winget install JanDeDobbeleer.OhMyPosh");
+            return;
         }
         let cur = posh::current();
         let sel = cur
@@ -6610,12 +6627,8 @@ impl App {
                     None => self.spawn_tab_command(cwd, &command, None),
                 }
                 if self.tabs.len() == before && self.blocked_link.is_none() {
-                    self.blocked_link = Some(BlockedLink {
-                        reason: tr("تعذر تشغيل الطرفية", "Could not start the shell").into(),
-                        shown: link::preview(&command, 240),
-                        confirm: None,
-                        is_app_error: false,
-                    });
+                    let title = tr("تعذر تشغيل الطرفية", "Could not start the shell");
+                    self.report_error(title, &command);
                 }
             }
             PaletteRow::CopyText(text) => self.set_clipboard(text),
@@ -9042,12 +9055,11 @@ impl App {
 
     fn open_snippets_menu(&mut self) {
         if self.config.snippets.is_empty() {
-            self.blocked_link = Some(BlockedLink {
-                reason: tr("لا قصاصات محفوظة", "No saved snippets").into(),
-                shown: tr("أضف قصاصة في ملف الإعداد", "Add a snippet in config.json").into(),
-                confirm: None,
-                is_app_error: false,
-            });
+            let title = tr("لا قصاصات محفوظة", "No saved snippets");
+            self.report_error(
+                title,
+                tr("أضف قصاصة في ملف الإعداد", "Add a snippet in config.json"),
+            );
             return;
         }
         let rows = self
@@ -9070,16 +9082,14 @@ impl App {
     /// raises the same confirm card a snippet does — never a direct write.
     fn open_paste_history_menu(&mut self) {
         if self.paste_history.is_empty() {
-            self.blocked_link = Some(BlockedLink {
-                reason: tr("لا سجل لصق بعد", "No paste history yet").into(),
-                shown: tr(
+            let title = tr("لا سجل لصق بعد", "No paste history yet");
+            self.report_error(
+                title,
+                tr(
                     "الصق نصًا أولًا ليُحفظ هنا",
                     "Paste some text first and it is remembered here",
-                )
-                .into(),
-                confirm: None,
-                is_app_error: false,
-            });
+                ),
+            );
             return;
         }
         let rows = self
@@ -9126,16 +9136,14 @@ impl App {
     fn open_sftp_hosts(&mut self) {
         let hosts = ssh::host_list(&self.config.ssh_hosts, &ssh::read_user_config());
         if hosts.is_empty() {
-            self.blocked_link = Some(BlockedLink {
-                reason: tr("لا مضيفين محفوظين", "No saved hosts").into(),
-                shown: tr(
+            let title = tr("لا مضيفين محفوظين", "No saved hosts");
+            self.report_error(
+                title,
+                tr(
                     "أضف مضيفًا من قائمة SSH أولًا",
                     "Add a host in the SSH menu first",
-                )
-                .into(),
-                confirm: None,
-                is_app_error: false,
-            });
+                ),
+            );
             return;
         }
         let rows = ssh_host_rows(hosts)
@@ -9202,16 +9210,17 @@ impl App {
                 tr("رفع ملف…", "Upload file…").to_string(),
             ));
         }
+        // isolated: after an Arabic name the size would join its extension
         for e in &b.entries {
             if e.dir {
                 rows.push((
                     PaletteRow::SftpDir(e.name.clone()),
-                    format!("📁 {}", e.name),
+                    format!("📁 \u{2068}{}\u{2069}", e.name),
                 ));
             } else {
                 rows.push((
                     PaletteRow::SftpFile(e.name.clone()),
-                    format!("{} — {} B", e.name, e.size),
+                    format!("\u{2068}{}\u{2069} — {} B", e.name, e.size),
                 ));
             }
         }
@@ -10077,12 +10086,8 @@ impl App {
 
     fn open_ssh_host(&mut self, token: &str) {
         if let Some(path) = ssh::missing_identity(&self.ssh_identity, |p| p.is_file()) {
-            self.blocked_link = Some(BlockedLink {
-                reason: tr("ملف الهوية غير موجود", "The identity file is missing").into(),
-                shown: link::preview(&path.display().to_string(), 240),
-                confirm: None,
-                is_app_error: false,
-            });
+            let title = tr("ملف الهوية غير موجود", "The identity file is missing");
+            self.report_error(title, &path.display().to_string());
             return;
         }
         let dir = ssh::system32_dir();
@@ -10094,38 +10099,27 @@ impl App {
         ) {
             Ok(launch) => launch,
             Err(ssh::SshError::NoClient) => {
-                self.blocked_link = Some(BlockedLink {
-                    reason: tr(
-                        "تعذر العثور على عميل الاتصال",
-                        "Could not find the OpenSSH client",
-                    )
-                    .into(),
-                    shown: tr(
+                let title = tr(
+                    "تعذر العثور على عميل الاتصال",
+                    "Could not find the OpenSSH client",
+                );
+                self.report_error(
+                    title,
+                    tr(
                         "العميل يأتي من مجلد النظام",
                         "The client comes from the system directory",
-                    )
-                    .into(),
-                    confirm: None,
-                    is_app_error: false,
-                });
+                    ),
+                );
                 return;
             }
             Err(ssh::SshError::BadHost) => {
-                self.blocked_link = Some(BlockedLink {
-                    reason: tr("اسم المضيف مرفوض", "That host name was rejected").into(),
-                    shown: String::new(),
-                    confirm: None,
-                    is_app_error: false,
-                });
+                let title = tr("اسم المضيف مرفوض", "That host name was rejected");
+                self.report_error(title, "");
                 return;
             }
             Err(ssh::SshError::BadIdentity) => {
-                self.blocked_link = Some(BlockedLink {
-                    reason: tr("مسار الهوية مرفوض", "That identity path was rejected").into(),
-                    shown: String::new(),
-                    confirm: None,
-                    is_app_error: false,
-                });
+                let title = tr("مسار الهوية مرفوض", "That identity path was rejected");
+                self.report_error(title, "");
                 return;
             }
         };
@@ -10141,12 +10135,8 @@ impl App {
             .collect();
         self.spawn_tab_named(cwd, &launch.command_line, Some(&argv), Some(launch.title));
         if self.tabs.len() == before && self.blocked_link.is_none() {
-            self.blocked_link = Some(BlockedLink {
-                reason: tr("تعذر تشغيل الاتصال", "Could not start the connection").into(),
-                shown: link::preview(&launch.command_line, 240),
-                confirm: None,
-                is_app_error: false,
-            });
+            let title = tr("تعذر تشغيل الاتصال", "Could not start the connection");
+            self.report_error(title, &launch.command_line);
         }
     }
 
@@ -10285,12 +10275,8 @@ impl App {
             .and_then(|c| c.list().ok())
             .unwrap_or_default();
         if sessions.is_empty() {
-            self.blocked_link = Some(BlockedLink {
-                reason: tr("لا جلسات مفصولة", "No detached sessions").into(),
-                shown: String::new(),
-                confirm: None,
-                is_app_error: false,
-            });
+            let title = tr("لا جلسات مفصولة", "No detached sessions");
+            self.report_error(title, "");
             return;
         }
         let rows = sessions
@@ -12215,11 +12201,9 @@ impl App {
         let preview = card_preview(paste.kind, &paste.text);
         let shown = preview.first().map(String::as_str).unwrap_or("");
         Some(screen_reader::DialogItem {
-            name: if paste.kind == PendingKind::ReadClipboard {
-                tr("السماح بقراءة الحافظة؟", "Allow clipboard read?").into()
-            } else {
-                screen_reader::paste_dialog_name().to_string()
-            },
+            name: (paste.kind.heading())
+                .unwrap_or_else(screen_reader::paste_dialog_name)
+                .to_string(),
             body: format!("{}\n{shown}", paste.reason),
         })
     }
@@ -15264,26 +15248,6 @@ impl App {
                     renderer.stress_reset_atlas();
                 }
                 renderer.begin_frame();
-                // UI/UX 2a: chrome, margins and divider gaps stay opaque;
-                // only pane interiors carry the opacity / DWM backdrop
-                let content_rects: Vec<render::Rect> = if tab.zoomed {
-                    rects
-                        .iter()
-                        .copied()
-                        .enumerate()
-                        .filter(|(i, _)| *i == tab.focused)
-                        .map(|(_, r)| r)
-                        .collect()
-                } else {
-                    rects.clone()
-                };
-                renderer.draw_opaque_backdrop(
-                    &mut verts,
-                    (0, 0, px.width as i32, px.height as i32),
-                    px.width as i32,
-                    px.height as i32,
-                    &content_rects,
-                );
                 let (fw, fh) = (px.width as i32, px.height as i32);
                 let side = side_geo.as_ref().map_or(0, |(geo, _)| geo.panel.2);
                 let sheet = renderer.sheet_rect(fw, fh, side);
@@ -15613,18 +15577,7 @@ impl App {
                         } else {
                             all
                         };
-                        let heading = match p.kind {
-                            PendingKind::ApproveLua => {
-                                Some(tr("تشغيل سكربت لوا؟", "Run this Lua script?"))
-                            }
-                            PendingKind::ReadClipboard => {
-                                Some(tr("السماح بقراءة الحافظة؟", "Allow clipboard read?"))
-                            }
-                            PendingKind::Reconnect => {
-                                Some(tr("إعادة الاتصال بـ SSH؟", "Reconnect SSH?"))
-                            }
-                            _ => None,
-                        };
+                        let heading = p.kind.heading();
                         let hint = p.editable().then(|| {
                             tr(
                                 "Enter تأكيد · Esc إلغاء · Ctrl+E تحرير",
