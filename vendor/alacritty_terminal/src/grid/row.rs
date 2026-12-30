@@ -94,6 +94,13 @@ impl<T> Row<T> {
         self.inner.len() < self.columns as usize
     }
 
+    /// The cells written since the row was last cleared: the ones after them are blank. `None` for a
+    /// packed row, which does not store each of its cells.
+    #[inline]
+    pub fn written(&self) -> Option<&[T]> {
+        (!self.is_packed()).then(|| &self.inner[..min(self.occ as usize, self.inner.len())])
+    }
+
     /// Whether the cells are stored as bytes.
     #[inline]
     pub fn is_frozen(&self) -> bool {

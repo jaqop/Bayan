@@ -1102,13 +1102,54 @@ impl<T> Term<T> {
         (line, column)
     }
 
+    /// Can a run be written straight over the cells from `start` to `end`? Not when that would
+    /// leave half of a wide character beside them. One that lies inside whole is only replaced,
+    /// and the mark at the end of the row above goes with one in the first two columns.
+    #[inline]
+    fn replaces_whole(&mut self, line: Line, start: usize, end: usize) -> bool {
+        let wide = Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER;
+        let cells = &*self.grid[line].range_mut(Column(start), Column(end));
+        if !cells.iter().fold(Flags::empty(), |all, c| all | c.flags).intersects(wide) {
+            return true;
+        }
+        // Insert mode can leave a second half without its first.
+        let mut open = false;
+        for cell in cells {
+            if cell.flags.contains(Flags::WIDE_CHAR_SPACER) && !open {
+                return false;
+            }
+            open = cell.flags.contains(Flags::WIDE_CHAR);
+        }
+        if open {
+            return false;
+        }
+        let head = cells.iter().take(2usize.saturating_sub(start));
+        if head.fold(Flags::empty(), |all, c| all | c.flags).intersects(wide)
+            && line != self.topmost_line()
+        {
+            let last = self.last_column();
+            self.grid[line - 1i32][last].flags.remove(Flags::LEADING_WIDE_CHAR_SPACER);
+        }
+        true
+    }
+
     /// Write the letters of two cells that `text` starts with, as many as fit in the row. Over
-    /// other wide characters the whole run goes through `input`, which knows about cutting them in
-    /// half. Returns the bytes written: 0 when not one letter fits.
+    /// half of a wide character the whole run goes through `input`, which clears the other half.
+    /// Returns the bytes written: 0 when not one letter fits, or the first one is joined to the
+    /// emoji before it.
     fn input_wide_run(&mut self, text: &str) -> usize
     where
         T: EventListener,
     {
+        // Only the first letter can belong to what the grid holds already.
+        if text.chars().next().is_some_and(cluster::is_wide_emoji)
+            && self.grid.cursor.point.column.0 > 0
+        {
+            let (line, column) = self.cell_before_cursor();
+            if self.grid[line][column].zerowidth().is_some_and(|m| m.last() == Some(&'\u{200d}')) {
+                return 0;
+            }
+        }
         let columns = self.columns();
         if self.grid.cursor.input_needs_wrap {
             if !self.mode.contains(TermMode::LINE_WRAP) {
@@ -1128,13 +1169,12 @@ impl<T> Term<T> {
             taken += c.len_utf8();
         }
         let Cell { fg, bg, flags, extra, .. } = self.grid.cursor.template.clone();
-        let wide = Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER;
         let end = start + count * 2;
-        let cells = self.grid[line].range_mut(Column(start), Column(end));
-        if cells.iter().fold(Flags::empty(), |all, c| all | c.flags).intersects(wide) {
+        if !self.replaces_whole(line, start, end) {
             text[..taken].chars().for_each(|c| self.input(c));
             return taken;
         }
+        let cells = self.grid[line].range_mut(Column(start), Column(end));
         for (pair, c) in cells.chunks_exact_mut(2).zip(text.chars()) {
             put(&mut pair[0], c, fg, bg, flags | Flags::WIDE_CHAR, &extra);
             put(&mut pair[1], ' ', fg, bg, flags | Flags::WIDE_CHAR_SPACER, &extra);
@@ -1305,9 +1345,12 @@ impl<T: EventListener> Handler for Term<T> {
             // How much of the text is plain, and fits.
             let mut count = 0;
             let mut taken = 0;
-            let ascii = text.as_bytes()[..room.min(text.len())]
-                .iter()
-                .fold(true, |all, b| all & b.is_ascii());
+            // A lone space between words of another script is not worth the look ahead.
+            let ascii = first.is_ascii()
+                && text.as_bytes().get(1).is_none_or(u8::is_ascii)
+                && text.as_bytes()[..room.min(text.len())]
+                    .iter()
+                    .fold(true, |all, b| all & b.is_ascii());
             if ascii {
                 count = room.min(text.len());
                 taken = count;
@@ -1321,14 +1364,13 @@ impl<T: EventListener> Handler for Term<T> {
             }
             let (run, rest) = text.split_at(taken);
             let Cell { fg, bg, flags, extra, .. } = self.grid.cursor.template.clone();
-            let wide = Flags::WIDE_CHAR | Flags::WIDE_CHAR_SPACER;
             let col = start + count;
-            let cells = self.grid[line].range_mut(Column(start), Column(col));
-            if cells.iter().fold(Flags::empty(), |all, c| all | c.flags).intersects(wide) {
+            if !self.replaces_whole(line, start, col) {
                 run.chars().for_each(|c| self.input(c));
                 text = rest;
                 continue;
             }
+            let cells = self.grid[line].range_mut(Column(start), Column(col));
             if taken == count {
                 for (cell, &b) in cells.iter_mut().zip(run.as_bytes()) {
                     put(cell, b as char, fg, bg, flags, &extra);
@@ -3888,6 +3930,23 @@ mod tests {
 /// of Arabic, Cyrillic, Greek and accented Latin, and the lines a frame is drawn with.
 #[inline]
 fn is_plain_narrow(c: char) -> bool {
+    /// One bit a character: the list is asked of every character of a run.
+    static NARROW: [u64; 0x3000 / 64] = {
+        let mut bits = [0; 0x3000 / 64];
+        let mut c = 0;
+        while c < 0x3000 {
+            if let Some(narrow) = char::from_u32(c) {
+                bits[c as usize / 64] |= (is_listed_narrow(narrow) as u64) << (c % 64);
+            }
+            c += 1;
+        }
+        bits
+    };
+    let c = c as usize;
+    c < 0x3000 && NARROW[c / 64] >> (c % 64) & 1 != 0
+}
+
+const fn is_listed_narrow(c: char) -> bool {
     matches!(c, ' '..='~'
         | '\u{c0}'..='\u{2ff}'
         | '\u{391}'..='\u{3a1}'
@@ -3898,14 +3957,17 @@ fn is_plain_narrow(c: char) -> bool {
         | '\u{660}'..='\u{66f}'
         | '\u{671}'..='\u{6d3}'
         // lines, blocks and shades
-        | '\u{2500}'..='\u{259f}')
+        | '\u{2500}'..='\u{259f}'
+        // braille, which graphs and spinners are drawn with
+        | '\u{2800}'..='\u{28ff}')
 }
 
-/// Two cells wide, and never part of the character before: Chinese characters and Korean
-/// syllables.
+/// Two cells wide, and part of the character before only after a joiner: Chinese characters,
+/// Korean syllables and emoji.
 #[inline]
 fn is_plain_wide(c: char) -> bool {
     matches!(c, '\u{3400}'..='\u{4dbf}' | '\u{4e00}'..='\u{9fff}' | '\u{ac00}'..='\u{d7a3}')
+        || cluster::is_wide_emoji(c)
 }
 
 #[inline(always)]

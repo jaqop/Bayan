@@ -459,9 +459,8 @@ pub struct SessionMeta {
     /// Taken by the next prompt, so a printed one says "ended" at most once
     /// for each Enter, and never with a word of the program's.
     pub unproven_started: Option<std::time::Instant>,
-    /// The row up to which the output was looked through for triggers and
-    /// build issues: the cursor's own, whose line may still grow.
-    pub read_to: u64,
+    /// Finished lines, for triggers and build issues.
+    pub new_lines: crate::new_lines::NewLines,
     /// Wall-clock arrival time of absolute grid lines, for timestamped
     /// history export. Entries older than the scrollback are pruned.
     pub line_times: crate::line_times::LineTimes,
@@ -2418,6 +2417,13 @@ fn apply_image_pieces<T: EventListener>(
     pieces: Vec<crate::images::Inbound>,
 ) -> ChunkEvents {
     let mut ev = ChunkEvents::default();
+    let (mut len, mut word) = (0, false);
+    for piece in &pieces {
+        if let crate::images::Inbound::Bytes(bytes) = piece {
+            len += bytes.len();
+            word |= meta.new_lines.has_word(bytes);
+        }
+    }
     for piece in pieces {
         match piece {
             crate::images::Inbound::Bytes(bytes) => {
@@ -2471,6 +2477,7 @@ fn apply_image_pieces<T: EventListener>(
         }
     }
     record_line_times(t, meta);
+    crate::new_lines::collect(t, meta, len, word);
     let claude = logged_claude(meta);
     if let Some(log) = meta.log.as_mut() {
         log.collect(t.primary_grid(), meta.evicted, claude);
@@ -4817,15 +4824,15 @@ impl Session {
     /// The whole lines that came since the last call. Output triggers and
     /// build issues match this, so both see every line once.
     pub fn new_output(&self) -> String {
-        let t = self.term.lock();
-        new_output(&t, &mut self.meta.lock_or_recover())
+        self.meta.lock_or_recover().new_lines.take()
     }
 
     /// The last `rows` lines down to the cursor, as text.
     pub fn last_lines(&self, rows: i32) -> String {
         let t = self.term.lock();
         let cursor = t.grid().cursor.point.line.0;
-        let mut text = whole_lines(&t, cursor - rows, cursor);
+        let mut text = String::new();
+        crate::new_lines::push_lines(&t, cursor - rows, cursor, &mut text);
         let last = Column(t.columns().saturating_sub(1));
         text.push_str(&crate::copyclean::cells_to_string(
             &t,
@@ -5675,38 +5682,6 @@ pub fn regex_escape(s: &str) -> String {
         out.push(c);
     }
     out
-}
-
-/// [`Session::new_output`]. The full-screen programs' own grid has no history
-/// and shares no row with the primary one, so nothing is read from it.
-pub(crate) fn new_output<T: alacritty_terminal::event::EventListener>(
-    t: &Term<T>,
-    meta: &mut SessionMeta,
-) -> String {
-    if t.mode().contains(TermMode::ALT_SCREEN) {
-        return String::new();
-    }
-    let cursor = t.grid().cursor.point.line.0;
-    let top = (meta.evicted + t.grid().history_size() as u64) as i64;
-    let from = (meta.read_to as i64 - top).max(i32::MIN as i64) as i32;
-    meta.read_to = (top + cursor as i64).max(0) as u64;
-    whole_lines(t, from, cursor)
-}
-
-/// Grid rows `from..end` as text, one per line.
-fn whole_lines<T: alacritty_terminal::event::EventListener>(
-    t: &Term<T>,
-    from: i32,
-    end: i32,
-) -> String {
-    let last = Column(t.columns().saturating_sub(1));
-    let mut text = String::new();
-    for line in from.max(-(t.grid().history_size() as i32))..end {
-        let line = alacritty_terminal::index::Line(line);
-        text.push_str(&crate::copyclean::cells_to_string(t, line, Column(0), last));
-        text.push('\n');
-    }
-    text
 }
 
 #[cfg(test)]
@@ -6859,40 +6834,6 @@ mod tests {
             }
         }
         text.contains(needle)
-    }
-
-    #[test]
-    fn output_triggers_scan_only_new_lines() {
-        let (mut t, mut p, mut meta, mut carry) = test_term();
-        process_chunk(
-            &mut p,
-            &mut t,
-            &mut meta,
-            &mut carry,
-            b"first ERROR line\r\n",
-        );
-        assert!(screen_has(&t, "ERROR"), "text must reach the grid");
-        assert_eq!(new_output(&t, &mut meta), "first ERROR line\n");
-        assert_eq!(new_output(&t, &mut meta), "", "every line once");
-        // a line that is not finished waits for its end
-        let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
-            process_chunk(&mut p, t, meta, &mut carry, bytes);
-            new_output(t, meta)
-        };
-        assert_eq!(feed(&mut t, &mut meta, b"all "), "");
-        assert_eq!(feed(&mut t, &mut meta, b"good\r\n"), "all good\n");
-        // a full-screen program is not read, nor is the history again after it
-        assert_eq!(feed(&mut t, &mut meta, b"\x1b[?1049hERROR\r\n\r\n"), "");
-        assert_eq!(feed(&mut t, &mut meta, b"\x1b[?1049l"), "");
-        // and it goes on once the history is full
-        let limit = t.grid().history_limit();
-        for i in 0..limit + 50 {
-            let line = format!("line {i}");
-            let new = feed(&mut t, &mut meta, format!("{line}\r\n").as_bytes());
-            assert_eq!(new.trim_end(), line);
-        }
-        assert_eq!(t.grid().history_size(), limit);
-        assert!(meta.evicted > 0);
     }
 
     fn grid_chars(t: &Term<VoidListener>) -> String {
@@ -10665,7 +10606,7 @@ mod cluster_tests {
     fn a_run_of_text_leaves_the_grid_as_single_characters_do() {
         use alacritty_terminal::grid::Dimensions;
         use alacritty_terminal::vte::ansi::{CharsetIndex, Processor, StandardCharset};
-        const PIECES: [&str; 19] = [
+        const PIECES: [&str; 24] = [
             "plain text ",
             "a",
             "مرحبا ",
@@ -10684,6 +10625,11 @@ mod cluster_tests {
             "漢字한글中文字符한국어漢字中文",
             "한글\u{301}",
             "─│█▓",
+            "\u{200d}",
+            "💻🚀",
+            "🚀\u{200d}",
+            "⣿⠋",
+            "✅ ❌",
             "🚀🚀👍\u{1f3fd}",
         ];
         const CONTROLS: [&str; 12] = [

@@ -23,6 +23,8 @@ pub fn stands_alone(c: char) -> bool {
             | 0x370..=0x8ff
             // lines and blocks
             | 0x2500..=0x259f
+            // braille
+            | 0x2800..=0x28ff
             // kana and CJK, but for the two signs that are also emoji
             | 0x3040..=0x3296
             | 0x329a..=0x9fff
@@ -40,8 +42,52 @@ pub fn may_continue(c: char, before: Option<char>) -> bool {
         || before == Some(JOINER)
 }
 
+/// The emoji of two cells that programs print most. Each is a picture to
+/// Unicode, so it joins the one before it after a joiner and never otherwise.
+#[inline]
+pub fn is_wide_emoji(c: char) -> bool {
+    /// One bit a character, from U+1F300.
+    static WIDE: [u64; 0x700 / 64] = {
+        let mut bits = [0; 0x700 / 64];
+        let mut i = 0;
+        while i < 0x700 {
+            bits[i as usize / 64] |= (is_listed_emoji(0x1f300 + i) as u64) << (i % 64);
+            i += 1;
+        }
+        bits
+    };
+    let i = (c as usize).wrapping_sub(0x1f300);
+    if i < 0x700 {
+        return WIDE[i / 64] >> (i % 64) & 1 != 0;
+    }
+    matches!(c, '\u{2705}' | '\u{274c}')
+}
+
+const fn is_listed_emoji(c: u32) -> bool {
+    matches!(
+        c,
+        0x1f300..=0x1f320
+            | 0x1f337..=0x1f37c
+            | 0x1f380..=0x1f393
+            | 0x1f3a0..=0x1f3ca
+            | 0x1f3e0..=0x1f3f0
+            | 0x1f400..=0x1f43e
+            | 0x1f442..=0x1f4fc
+            | 0x1f4ff..=0x1f53d
+            | 0x1f5fb..=0x1f64f
+            | 0x1f680..=0x1f6c5
+            | 0x1f7e0..=0x1f7eb
+            | 0x1f90c..=0x1f93a
+            | 0x1f947..=0x1f9ff
+    )
+}
+
 /// Is `c` part of the cluster in a cell that holds `base` and `marks`?
 pub fn continues(base: char, marks: &[char], c: char) -> bool {
+    // Two pictures and a joiner, the usual case, without the segmentation.
+    if marks == [JOINER] && is_wide_emoji(base) && is_wide_emoji(c) {
+        return true;
+    }
     let mut text = String::with_capacity(16);
     // Two cells hold no more of such a stack than two cells' worth.
     if marks.iter().any(|&mark| stacks_only_in_newer_unicode(mark)) {
@@ -135,8 +181,22 @@ mod tests {
             let wide = super::super::is_plain_wide(c);
             assert!(!(narrow && wide));
             if narrow || wide {
-                assert!(stands_alone(c), "{:x}", c as u32);
+                assert!(stands_alone(c) || is_wide_emoji(c), "{:x}", c as u32);
                 assert_eq!(width(c), Some(1 + usize::from(wide)), "{:x}", c as u32);
+            }
+        }
+    }
+
+    /// What a run takes for granted about an emoji, asked of the segmentation.
+    #[test]
+    fn a_wide_emoji_joins_after_a_joiner_and_not_otherwise() {
+        let one = |text: String| text.graphemes(true).count() == 1;
+        for c in (' '..=char::MAX).filter(|&c| is_wide_emoji(c)) {
+            assert!(one(format!("{c}{JOINER}{c}")), "{:x}", c as u32);
+            assert!(one(format!("\u{1f468}{JOINER}{c}")), "{:x}", c as u32);
+            assert!(one(format!("{c}{JOINER}\u{1f4bb}")), "{:x}", c as u32);
+            for before in ["a", "\u{628}", "\u{1f468}", "\u{1f468}\u{1f3fd}", "\u{2764}\u{fe0f}", "\u{1f1e6}"] {
+                assert!(!one(format!("{before}{c}")), "{:x} after {before}", c as u32);
             }
         }
     }

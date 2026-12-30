@@ -93,7 +93,7 @@ fn each_point(meta: &mut SessionMeta, mut f: impl FnMut(Point) -> Option<Point>)
         meta.claude_from_abs = Some(f((abs, 0)).map_or(meta.evicted, |(abs, _)| abs));
     }
     // what triggers have not read yet starts here
-    meta.read_to = f((meta.read_to, 0)).map_or(meta.evicted, |(abs, _)| abs);
+    meta.new_lines.to = f((meta.new_lines.to, 0)).map_or(meta.evicted, |(abs, _)| abs);
     (meta.line_times).follow(meta.evicted, |abs| f((abs, 0)).map(|(abs, _)| abs));
 }
 

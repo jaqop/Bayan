@@ -10,6 +10,11 @@
 //! word "error" is not an issue unless the diagnostic prefix is where a
 //! compiler puts it; otherwise ordinary program output would fill the list.
 
+use memchr::memmem;
+use std::borrow::Cow;
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
 /// Most issues one pane keeps. A compiler flood is still useful at the top;
 /// the tail is dropped so a redraw and the palette stay bounded.
 pub const CAP: usize = 64;
@@ -65,6 +70,16 @@ impl Issue {
     }
 }
 
+/// Every form of a diagnostic has one of these in it.
+const WORDS: [&str; 2] = ["error", "warning"];
+
+/// Can `text` hold a diagnostic? Quick, for output that has none.
+pub fn has_word(text: &[u8]) -> bool {
+    static FIND: LazyLock<[memmem::Finder<'static>; 2]> =
+        LazyLock::new(|| WORDS.map(memmem::Finder::new));
+    FIND.iter().any(|word| word.find(text).is_some())
+}
+
 /// Scan `text` for diagnostic lines, newest-last in the order they appeared.
 /// Control and bidi-control characters are removed from what is stored, so a
 /// program cannot disguise an issue with an override or a terminal escape.
@@ -86,9 +101,29 @@ pub fn capture(text: &str) -> Vec<Issue> {
     out
 }
 
+/// Put `found` behind what a pane remembers, each issue once and the newest
+/// [`CAP`] of them. `false` when all of them were there already.
+///
+/// One read of a long build log can bring tens of thousands, on the window's
+/// thread, so the ones before are looked up by key and never walked.
+pub fn remember(list: &mut Vec<Issue>, found: Vec<Issue>) -> bool {
+    if found.is_empty() {
+        return false;
+    }
+    let mut seen: HashSet<String> = list.iter().map(Issue::key).collect();
+    let before = list.len();
+    list.extend(found.into_iter().filter(|issue| seen.insert(issue.key())));
+    let changed = list.len() > before;
+    list.drain(..list.len().saturating_sub(CAP));
+    changed
+}
+
 fn parse_line(raw: &str) -> Option<Issue> {
-    let line = clean(raw.trim());
-    if line.is_empty() {
+    if !has_word(raw.as_bytes()) {
+        return None;
+    }
+    let line = clean_line(raw.trim());
+    if !word_in_place(&line) {
         return None;
     }
     // Rust: `error[E0425]: cannot find value` / `warning: unused import`.
@@ -159,9 +194,11 @@ fn parse_line(raw: &str) -> Option<Issue> {
 fn parse_tsc(line: &str) -> Option<Issue> {
     for (word, severity) in [("error ", Severity::Error), ("warning ", Severity::Warning)] {
         for before in ["): ", " - "] {
-            let Some((head, rest)) = line.split_once(&format!("{before}{word}")) else {
+            let ends = |at: usize| line[..at].ends_with(before);
+            let Some((at, _)) = line.match_indices(word).find(|&(at, _)| ends(at)) else {
                 continue;
             };
+            let (head, rest) = (&line[..at - before.len()], &line[at + word.len()..]);
             let Some((code, message)) = rest.split_once(": ") else {
                 continue;
             };
@@ -189,6 +226,30 @@ fn parse_tsc(line: &str) -> Option<Issue> {
         }
     }
     None
+}
+
+/// Every form below has the word at the start of the line and `:` or `[` after
+/// it, or a space before it and `:` or a space after it. Most lines that only
+/// mention an error end here.
+fn word_in_place(line: &str) -> bool {
+    WORDS.iter().any(|word| {
+        line.match_indices(word).any(|(at, _)| {
+            let after = line.as_bytes().get(at + word.len());
+            match line.as_bytes()[..at].last() {
+                None => matches!(after, Some(b':' | b'[')),
+                Some(b' ') => matches!(after, Some(b':' | b' ')),
+                Some(_) => false,
+            }
+        })
+    })
+}
+
+/// [`clean`], without a copy of a line that has nothing to take out.
+fn clean_line(raw: &str) -> Cow<'_, str> {
+    if raw.len() <= MAX_MESSAGE && raw.bytes().all(|b| matches!(b, b' '..=b'~')) {
+        return Cow::Borrowed(raw);
+    }
+    Cow::Owned(clean(raw))
 }
 
 pub(crate) fn clean(raw: &str) -> String {
@@ -254,6 +315,58 @@ mod tests {
             assert_eq!(rows[0].message, "[TS2322] Type 'string' is not assignable.");
         }
         assert!(capture("retry(s) - error rate: high").is_empty());
+    }
+
+    #[test]
+    fn a_pane_remembers_the_newest_issues_once() {
+        let log = |range: std::ops::Range<usize>| -> Vec<Issue> {
+            capture(&range.map(|i| format!("error: {i}\n")).collect::<String>())
+        };
+        let numbers = |list: &[Issue]| -> Vec<usize> {
+            list.iter().map(|i| i.message.parse().unwrap()).collect()
+        };
+        let mut list = Vec::new();
+        assert!(!remember(&mut list, Vec::new()));
+        assert!(remember(&mut list, log(0..3)));
+        assert!(!remember(&mut list, log(1..3)), "nothing new");
+        // twice in one read, and one that was there: its place stays
+        let mut found = log(2..5);
+        found.extend(log(4..6));
+        assert!(remember(&mut list, found));
+        assert_eq!(numbers(&list), [0, 1, 2, 3, 4, 5]);
+        // comparing each with all before it took minutes for this many
+        let started = std::time::Instant::now();
+        assert!(remember(&mut list, log(0..50_000)));
+        assert!(started.elapsed().as_secs() < 10);
+        assert_eq!(numbers(&list), Vec::from_iter(50_000 - CAP..50_000));
+    }
+
+    /// The quick way past a line must not pass over any form.
+    #[test]
+    fn every_form_is_found_beside_words_that_are_not_one() {
+        let forms = [
+            "error[E1]: m",
+            "error: m",
+            "warning[W1]: m",
+            "warning: m",
+            "a.c:1: error: m",
+            "a.c:1: warning: m",
+            "a.c:1: fatal error: m",
+            "a.ts(1,2): error TS1: m",
+            "a.ts(1,2): warning TS1: m",
+            "a.ts:1:2 - error TS1: m",
+            "a.ts:1:2 - warning TS1: m",
+        ];
+        for form in forms {
+            assert_eq!(capture(form).len(), 1, "{form}");
+            assert_eq!(capture(&format!("  {form}  ")).len(), 1, "{form}");
+            // an override inside the line is taken out before it is read
+            let hidden = form.replacen("m", "\u{202E}m", 1);
+            assert_eq!(capture(&hidden).len(), 1, "{form}");
+        }
+        let beside = "my error in warnings a.c:1: error: m";
+        assert_eq!(capture(beside).len(), 1);
+        assert!(capture("errors: 3 warnings: 4").is_empty());
     }
 
     #[test]
