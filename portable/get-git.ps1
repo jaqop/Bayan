@@ -21,8 +21,10 @@ try {
     Write-Host 'Unpacking, about 440 MB'
     # The archive unpacks itself, then runs Git's post-install.bat, which
     # deletes itself as its last act.
-    $run = Start-Process -FilePath $archive -ArgumentList '-y', '-gm2', "-o`"$part`"" -Wait -PassThru
-    if ($run.ExitCode -ne 0) { throw "Unpacking stopped with $($run.ExitCode)" }
+    # The path needs doubled backslashes (gitforwindows.org, "Zip Archives"),
+    # and an exit code of 0 does not mean that it unpacked there.
+    $run = Start-Process -FilePath $archive -ArgumentList '-y', '-gm2', "-InstallPath=`"$($part.Replace('\', '\\'))`"" -Wait -PassThru
+    if ($run.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $part 'cmd\git.exe'))) { throw "Unpacking failed ($($run.ExitCode))" }
     for ($i = 0; $i -lt 120 -and (Test-Path -LiteralPath (Join-Path $part 'post-install.bat')); $i++) { Start-Sleep 1 }
     if (Test-Path -LiteralPath (Join-Path $part 'post-install.bat')) { throw "Git's own setup did not finish" }
     # The name Bayan looks for appears only once everything is there.
