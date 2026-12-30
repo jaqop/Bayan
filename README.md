@@ -1563,6 +1563,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `bayan.exe` and everything Bayan keeps goes there instead of `~/.bayan`.
       A Git for Windows unpacked into `bayan-data\git` is offered as Git Bash,
       and its tools are found by every shell.
+      The release workflow builds `bayan-portable.zip` with that folder, and with
+      `Get Git.cmd`, which downloads the official archive, checks it against
+      the hash in `resources/git.json` and unpacks it there. Git is not in the
+      zip: under the GPL, handing out its programs means handing out the
+      source of all 167 packages in it, and Git for Windows publishes no such
+      set. CI does all of it as an ordinary user: unzips, fetches, commits,
+      opens Bayan, and looks where the session was saved.
       **What did not work.** Defining a PowerShell alias through the provider:
       `Remove-Item alias:..` means all aliases, not one named `..`.
 - [x] **Faster typing, behind a switch.** Bayan hands its frame over soon after
