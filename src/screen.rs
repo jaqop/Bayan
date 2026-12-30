@@ -273,15 +273,19 @@ impl Flip {
         };
         use windows::Win32::Graphics::Dxgi::{
             IDXGIDevice, IDXGIFactory2, DXGI_MWA_NO_ALT_ENTER, DXGI_MWA_NO_WINDOW_CHANGES,
-            DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, DXGI_SWAP_EFFECT_SEQUENTIAL,
+            DXGI_SCALING_NONE, DXGI_SCALING_STRETCH, DXGI_SWAP_CHAIN_DESC1,
+            DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, DXGI_SWAP_EFFECT_SEQUENTIAL,
             DXGI_USAGE_RENDER_TARGET_OUTPUT,
         };
         let Device { device, context } = device;
         // Sequential, because a buffer has to keep its rows: only the ones
         // that changed are sent.
-        let (buffers, effect) = match route {
-            Route::Flip => (2, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL),
-            Route::Copy => (1, DXGI_SWAP_EFFECT_SEQUENTIAL),
+        // The window hides the picture's last row (see `shown_rows`), and a flip
+        // chain squeezes the whole picture to bring it in unless told not to.
+        // A copy is not squeezed, and takes no other mode.
+        let (buffers, effect, scaling) = match route {
+            Route::Flip => (2, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, DXGI_SCALING_NONE),
+            Route::Copy => (1, DXGI_SWAP_EFFECT_SEQUENTIAL, DXGI_SCALING_STRETCH),
         };
         let desc = DXGI_SWAP_CHAIN_DESC1 {
             Width: size.0,
@@ -293,6 +297,7 @@ impl Flip {
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
             BufferCount: buffers,
+            Scaling: scaling,
             SwapEffect: effect,
             ..Default::default()
         };
@@ -686,9 +691,63 @@ impl Screen {
     }
 }
 
+/// The rows of a client area `height` high that its window really shows.
+/// winit puts the client area of an undecorated window one pixel lower than
+/// the window itself, for the shadow. A buffer as tall as the client area is
+/// then a row too tall, and Windows resamples it to fit, which blurs the text.
+pub fn shown_rows(window: &winit::window::Window, height: u32) -> u32 {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::{POINT, RECT};
+        use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
+        use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowRect;
+        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        if let Ok(RawWindowHandle::Win32(h)) = window.window_handle().map(|h| h.as_raw()) {
+            let hwnd = h.hwnd.get() as windows_sys::Win32::Foundation::HWND;
+            let mut top = POINT { x: 0, y: 0 };
+            let mut frame = RECT {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            };
+            // SAFETY: the window is alive while it is borrowed, and both
+            // calls only write to the locals above.
+            let known = unsafe {
+                ClientToScreen(hwnd, &mut top) != 0 && GetWindowRect(hwnd, &mut frame) != 0
+            };
+            if known {
+                return rows_above(frame.bottom - top.y, height);
+            }
+        }
+    }
+    let _ = window;
+    height
+}
+
+/// `room` is what lies between the client area's top and the window's bottom.
+/// Only a hidden edge is cut off: a window caught between two sizes is not.
+fn rows_above(room: i32, height: u32) -> u32 {
+    let hidden = i64::from(height) - i64::from(room);
+    if (1..=2).contains(&hidden) && height > 2 {
+        height - hidden as u32
+    } else {
+        height
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_row_under_the_window_edge_is_cut() {
+        assert_eq!(rows_above(1149, 1150), 1149, "a normal window");
+        assert_eq!(rows_above(2100, 2100), 2100);
+        assert_eq!(rows_above(2110, 2100), 2100, "maximized");
+        assert_eq!(rows_above(700, 1150), 1150, "caught in a resize");
+        assert_eq!(rows_above(0, 1), 1, "never an empty buffer");
+    }
 
     fn fed(costs_ms: &[u64], every_ms: u64) -> bool {
         let start = Instant::now();
