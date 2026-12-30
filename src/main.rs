@@ -9689,6 +9689,15 @@ impl App {
             && self.blocked_link.is_none()
     }
 
+    /// The card that is up has been drawn, and long enough ago to be read. A
+    /// card drawn before it does not count for ssh's question.
+    pub(crate) fn card_read(&self, now: Instant) -> bool {
+        let ask = self.ask_visible();
+        let shown = self.card_shown;
+        let same = |s: &input::CardShown| (s.kind == input::CardKind::Ask) == ask;
+        input::card_click_counts(shown.filter(same), now)
+    }
+
     /// Enter or Esc on that card, from the keyboard or from its buttons.
     pub(crate) fn answer_ask(&mut self, yes: bool) {
         let now = Instant::now();
@@ -9743,12 +9752,15 @@ impl App {
     fn stop_forward(&mut self, spec: &forwards::Spec) {
         if let Some(pos) = self.forwards.iter().position(|r| &r.spec == spec) {
             let run = self.forwards.remove(pos);
-            self.end_ask(run.ask.as_ref().map_or(0, |a| a.id), false);
+            let ask = run.ask.as_ref().map_or(0, |a| a.id);
             if let Ok(mut child) = run.child.lock() {
                 let _ = child.kill();
                 let _ = child.wait();
             }
-            // run._job drops here: the job closes and the tree dies
+            // the job closes and the tree dies, before its question does: ssh
+            // would answer "no" with an empty password
+            drop(run);
+            self.end_ask(ask, false);
             self.request_redraw();
         }
     }
@@ -15185,7 +15197,12 @@ impl App {
                 } else {
                     ask_card.then_some(input::CardKind::Ask)
                 };
-                self.card_shown = input::card_shown(self.card_shown, card, Instant::now());
+                let now = Instant::now();
+                let was = self.card_shown;
+                self.card_shown = input::card_shown(was, card, now);
+                if card == Some(input::CardKind::Ask) && self.card_shown != was {
+                    self.asks.wait_again(now); // only now can it be read
+                }
                 if let Some(p) = &self.pending_paste {
                     let (preview, heading, hint) = if p.editing {
                         // The edit cursor sits at the end: show the tail of
@@ -15894,7 +15911,9 @@ impl ApplicationHandler<UserEvent> for App {
                         let _ = c.kill();
                         let _ = c.wait();
                     }
-                    if self.end_ask(run.ask.as_ref().map_or(0, |a| a.id), false) {
+                    let ask = run.ask.as_ref().map_or(0, |a| a.id);
+                    drop(run); // the tree before its question, as in stop_forward
+                    if self.end_ask(ask, false) {
                         return; // the user said no to its question
                     }
                     let mut text = format!(

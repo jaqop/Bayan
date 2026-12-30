@@ -17,7 +17,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex, Weak};
+use std::sync::{mpsc, Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 const PIPE_ENV: &str = "BAYAN_ASK_PIPE";
@@ -104,7 +104,9 @@ pub enum Kind {
     Refuse,
 }
 
-pub fn classify(prompt: &str) -> Kind {
+/// `marked` says that this ssh marks a server's words, so that anything without
+/// the mark is ssh's own.
+pub fn classify(prompt: &str, marked: bool) -> Kind {
     let shown = |s: &str| crate::link::preview(s.trim(), 200);
     if prompt.starts_with("The authenticity of host ") {
         // The title names the host. The fingerprint is there to be compared,
@@ -131,15 +133,16 @@ pub fn classify(prompt: &str) -> Kind {
         return Kind::Refuse;
     }
     // "(user@host) text": ssh puts the first part before the server's words
-    if let Some((who, said)) = prompt.strip_prefix('(').and_then(|p| p.split_once(") ")) {
+    let server = prompt.strip_prefix('(').filter(|_| marked);
+    if let Some((who, said)) = server.and_then(|p| p.split_once(") ")) {
         return Kind::Secret {
             text: shown(said),
             by_server: true,
             keep: who.contains('@') && said.trim().eq_ignore_ascii_case("password:"),
         };
     }
-    let by_ssh =
-        prompt.ends_with("'s password: ") || prompt.starts_with("Enter passphrase for key ");
+    let by_ssh = marked
+        && (prompt.ends_with("'s password: ") || prompt.starts_with("Enter passphrase for key "));
     Kind::Secret {
         text: shown(prompt),
         by_server: !by_ssh,
@@ -169,6 +172,8 @@ fn asker(prompt: &str) -> Option<String> {
 pub struct Question {
     run: u64,
     prompt: String,
+    /// As in [`classify`].
+    marked: bool,
     reply: mpsc::Sender<Secret>,
 }
 
@@ -284,13 +289,46 @@ impl Server {
     }
 }
 
+/// Whether the ssh on this computer marks a server's words. When its version
+/// cannot be read, they count as unmarked. Asked once, on a pipe thread.
+fn client_marks() -> bool {
+    static MARKS: OnceLock<bool> = OnceLock::new();
+    *MARKS.get_or_init(|| {
+        let dir = crate::ssh::system32_dir();
+        let exe = crate::ssh::resolve_openssh(dir.as_deref(), |p| p.is_file());
+        let version = exe.and_then(|exe| {
+            let mut cmd = Command::new(exe);
+            cmd.arg("-V");
+            let none = || Some(Duration::ZERO);
+            crate::process::run_with_stdin(cmd, Vec::new(), Duration::from_secs(5), &none)
+        });
+        version.is_some_and(|out| marks(&String::from_utf8_lossy(&out.stderr)))
+    })
+}
+
+/// The mark, "(user@host) ", came with OpenSSH 8.5.
+fn marks(version: &str) -> bool {
+    let number = version.trim().strip_prefix("OpenSSH_").and_then(|v| {
+        let v = v.strip_prefix("for_Windows_").unwrap_or(v);
+        let (major, rest) = v.split_once('.')?;
+        let minor: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        Some((major.parse::<u32>().ok()?, minor.parse::<u32>().ok()?))
+    });
+    number.is_some_and(|n| n >= (8, 5))
+}
+
 fn wait_for_answer(line: &str, runs: &Runs, ask: &impl Fn(Question)) -> Option<Secret> {
     let v: serde_json::Value = serde_json::from_str(line).ok()?;
     let prompt = v.get("prompt")?.as_str()?.to_string();
     let (run, waited) = runs.lock().ok()?.get(v.get("key")?.as_str()?)?.clone();
     let (reply, answer) = mpsc::channel();
     waited.begin();
-    ask(Question { run, prompt, reply });
+    ask(Question {
+        run,
+        prompt,
+        marked: client_marks(),
+        reply,
+    });
     // ends when the card is answered, or dropped with its connection
     let answer = answer.recv().ok();
     waited.end();
@@ -474,11 +512,12 @@ impl Asks {
             asking.held.push(q.reply);
             return false;
         }
-        let kind = classify(&q.prompt);
+        let kind = classify(&q.prompt, q.marked);
         if kind == Kind::Refuse {
             return false;
         }
-        if let Some(kept) = asking.kept.upgrade() {
+        let may_keep = matches!(kind, Kind::Secret { keep: true, .. });
+        if let Some(kept) = asking.kept.upgrade().filter(|_| may_keep) {
             if let Ok(mut kept) = kept.lock() {
                 if !asking.used.insert(q.prompt.clone()) {
                     kept.remove(&q.prompt);
@@ -490,7 +529,10 @@ impl Asks {
         }
         self.cards.push_back(Card {
             run: q.run,
-            host: asker(&q.prompt).unwrap_or_else(|| asking.host.clone()),
+            // a name in unmarked text may be one the server made up
+            host: asker(&q.prompt)
+                .filter(|_| q.marked || matches!(kind, Kind::NewHost(_)))
+                .unwrap_or_else(|| asking.host.clone()),
             kind,
             entry: Secret::new(),
             prompt: q.prompt,
@@ -578,8 +620,10 @@ impl Asks {
         self.cut_off = self.cut_off(now).then_some(now);
     }
 
-    /// The key that answered one card must not answer the next.
-    fn wait_again(&mut self, now: Instant) {
+    /// The front card listens only after a pause from now: the key that
+    /// answered one card must not answer the next, and keys typed while a card
+    /// lay hidden were not for it.
+    pub fn wait_again(&mut self, now: Instant) {
         if let Some(next) = self.cards.front_mut() {
             (next.quiet_since, next.awake) = (now, false);
         }
@@ -595,6 +639,7 @@ pub fn for_a_picture(prompt: &str, typed: &str) -> Asks {
     let question = Question {
         run: 1,
         prompt,
+        marked: true,
         reply,
     };
     asks.arrive(question, Instant::now());
@@ -615,7 +660,13 @@ mod tests {
     fn question(run: u64, prompt: &str) -> (Question, mpsc::Receiver<Secret>) {
         let (reply, answer) = mpsc::channel();
         let prompt = prompt.to_string();
-        (Question { run, prompt, reply }, answer)
+        let question = Question {
+            run,
+            prompt,
+            marked: true,
+            reply,
+        };
+        (question, answer)
     }
 
     fn typed(asks: &mut Asks, text: &str) {
@@ -630,13 +681,16 @@ mod tests {
 
     #[test]
     fn a_question_is_told_apart_by_who_wrote_it() {
-        let Kind::NewHost(lines) = classify(NEW_HOST) else {
+        let Kind::NewHost(lines) = classify(NEW_HOST, true) else {
             panic!("not a new host");
         };
         assert_eq!(lines.len(), 3);
         assert_eq!(lines[..2], ["ED25519", "SHA256:abc"]);
         assert_eq!(
-            classify("Are you sure you want to continue connecting (yes/no)? "),
+            classify(
+                "Are you sure you want to continue connecting (yes/no)? ",
+                true
+            ),
             Kind::Refuse
         );
         let secret = |text: &str, by_server, keep| Kind::Secret {
@@ -645,31 +699,37 @@ mod tests {
             keep,
         };
         assert_eq!(
-            classify(PASSWORD),
+            classify(PASSWORD, true),
             secret("ana@h.example's password:", false, true)
         );
         assert_eq!(
-            classify("Enter passphrase for key 'C:\\k': "),
+            classify("Enter passphrase for key 'C:\\k': ", true),
             secret("Enter passphrase for key 'C:\\k':", false, true)
         );
         assert_eq!(
-            classify("(ana@h) Password: "),
+            classify("(ana@h) Password: ", true),
             secret("Password:", true, true)
         );
         // a code is good once, and unmarked text may be the server's
-        assert_eq!(classify("(ana@h) Code: "), secret("Code:", true, false));
-        assert_eq!(classify("Password: "), secret("Password:", true, false));
+        assert_eq!(
+            classify("(ana@h) Code: ", true),
+            secret("Code:", true, false)
+        );
+        assert_eq!(
+            classify("Password: ", true),
+            secret("Password:", true, false)
+        );
         // a server cannot dress its text as ssh's own question
         let fake = format!("(eve@jump) {NEW_HOST}");
         assert!(matches!(
-            classify(&fake),
+            classify(&fake, true),
             Kind::Secret {
                 by_server: true,
                 keep: false,
                 ..
             }
         ));
-        let Kind::Secret { text, .. } = classify("(e@j) a\u{202e}b\x1b[2J") else {
+        let Kind::Secret { text, .. } = classify("(e@j) a\u{202e}b\x1b[2J", true) else {
             panic!("not a secret");
         };
         assert!(!text.contains(['\u{202e}', '\x1b']));
@@ -689,6 +749,47 @@ mod tests {
         let (q, _answer) = question(1, "(eve@jump) Password: ");
         assert!(asks.arrive(q, Instant::now()));
         assert!(asks.card().unwrap().title().contains("eve@jump"));
+    }
+
+    #[test]
+    fn an_ssh_that_marks_nothing_is_not_believed() {
+        for yes in [
+            "OpenSSH_for_Windows_9.5p2, LibreSSL 3.8.2",
+            "OpenSSH_8.5p1\r\n",
+            "OpenSSH_10.0p2",
+        ] {
+            assert!(marks(yes), "{yes}");
+        }
+        for no in [
+            "OpenSSH_for_Windows_8.1p1, LibreSSL 3.0.2",
+            "OpenSSH_8.4",
+            "",
+            "OpenSSH_x.y",
+        ] {
+            assert!(!marks(no), "{no}");
+        }
+        let kept = Kept::default();
+        let mut asks = Asks::default();
+        let now = Instant::now();
+        asks.begin(1, "bank", Some(&kept));
+        let (q, _answer) = question(1, PASSWORD);
+        assert!(asks.arrive(q, now));
+        typed(&mut asks, "right");
+        // the same words again, from who knows whom
+        asks.begin(2, "bank", Some(&kept));
+        let (q, answer) = question(2, PASSWORD);
+        assert!(asks.arrive(Question { marked: false, ..q }, now));
+        assert!(said(&answer).is_none());
+        let card = asks.card().unwrap();
+        assert!(card.title().contains("bank") && !card.title().contains("ana"));
+        assert!(matches!(
+            card.kind,
+            Kind::Secret {
+                by_server: true,
+                keep: false,
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -785,6 +886,10 @@ mod tests {
         asks.accept(after(1510));
         assert_eq!(said(&answer).as_deref(), Some("yes"));
         assert!(!asks.card_mut().unwrap().hears(after(1600)));
+        // it lay under another card for long, and has just come into view
+        asks.wait_again(after(9000));
+        assert!(!asks.card_mut().unwrap().hears(after(9100)));
+        assert!(asks.card_mut().unwrap().hears(after(9800)));
     }
 
     #[test]
@@ -823,7 +928,7 @@ mod tests {
         let art = "+--[ED25519 256]--+\n".to_string() + &"|  o.. |\n".repeat(9);
         let dns = "No matching host key fingerprint found in DNS.";
         let prompt = NEW_HOST.replace("abc.\n", &format!("abc.\n{art}{dns}\n"));
-        let Kind::NewHost(lines) = classify(&prompt) else {
+        let Kind::NewHost(lines) = classify(&prompt, true) else {
             panic!("not a new host");
         };
         assert!(lines.iter().any(|l| l == dns));
