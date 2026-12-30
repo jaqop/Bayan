@@ -362,6 +362,8 @@ Files	Filer
 Changes	Endringar
 Not a Git repository	Ikkje eit Git-depot
 Git was not found	Fann ikkje Git
+Trust this folder and show its changes	Stol på denne mappa og vis endringane
+Could not read the changes	Kunne ikkje lese endringane
 No changes	Ingen endringar
 Blue	Blå
 Tab color	Fanefarge

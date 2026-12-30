@@ -7206,6 +7206,8 @@ impl App {
             || self.config.digit_shaping() != runtime.digit_shaping();
         let topmost_changed = self.config.always_on_top_on() != runtime.always_on_top_on();
         let title_mode_changed = self.config.tab_title_mode() != runtime.tab_title_mode();
+        let (was, is) = (&self.config.side_panel, &runtime.side_panel);
+        self.side.reconfigured(was, is, Instant::now());
         self.config = runtime;
         // #24: a title-mode change renames every tab from its focused pane.
         if title_mode_changed {
@@ -8155,7 +8157,9 @@ impl App {
                 match row.kind {
                     side::Kind::Folder { open } => (i, name, row.depth, Some(open)),
                     side::Kind::Change(letter) => (i, format!("{name}, {letter}"), 0, None),
-                    side::Kind::File | side::Kind::Note => (i, name, row.depth, None),
+                    side::Kind::File | side::Kind::Note | side::Kind::Trust => {
+                        (i, name, row.depth, None)
+                    }
                 }
             })
             .collect();
@@ -8210,6 +8214,13 @@ impl App {
                 match row.kind {
                     side::Kind::Folder { .. } => self.side.toggle(&row.path, Instant::now()),
                     side::Kind::File | side::Kind::Change(_) => self.edit_local_file(&row.path),
+                    side::Kind::Trust => {
+                        let mut panel = self.config.side_panel.clone();
+                        panel.trust(&row.path);
+                        self.remember(panel, |c, v| c.side_panel = v);
+                        self.side.now(Instant::now());
+                        self.save_side();
+                    }
                     side::Kind::Note => {}
                 }
             }
@@ -8227,7 +8238,7 @@ impl App {
         }
         let row = self.side.rows.get(i);
         if let Some(path) = row
-            .filter(|row| row.kind != side::Kind::Note)
+            .filter(|row| !matches!(row.kind, side::Kind::Note | side::Kind::Trust))
             .map(|row| row.path.clone())
         {
             self.drop_file(&path);
@@ -8279,7 +8290,8 @@ impl App {
         }
         let roots = self.session().map(|s| s.cwds()).unwrap_or_default();
         let proxy = self.proxy.clone();
-        self.side.ask(section, roots, || {
+        let panel = self.config.side_panel.clone();
+        self.side.ask(section, roots, panel, || {
             side::start(move |reply| proxy.send_event(UserEvent::Side(reply)).is_ok())
         });
         None

@@ -362,6 +362,8 @@ Files	Fichiers
 Changes	Modifications
 Not a Git repository	Pas un dépôt Git
 Git was not found	Git est introuvable
+Trust this folder and show its changes	Faire confiance à ce dossier et afficher ses modifications
+Could not read the changes	Impossible de lire les modifications
 No changes	Aucune modification
 Blue	Bleu
 Tab color	Couleur de l'onglet

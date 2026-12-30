@@ -362,6 +362,8 @@ Files	ឯកសារ
 Changes	ការផ្លាស់ប្ដូរ
 Not a Git repository	មិនមែនជាឃ្លាំង Git ទេ
 Git was not found	រកមិនឃើញ Git
+Trust this folder and show its changes	ទុកចិត្តថតនេះ ហើយបង្ហាញការផ្លាស់ប្ដូររបស់វា
+Could not read the changes	មិនអាចអានការផ្លាស់ប្ដូរបានទេ
 No changes	គ្មានការផ្លាស់ប្ដូរ
 Blue	ខៀវ
 Tab color	ពណ៌ថេប

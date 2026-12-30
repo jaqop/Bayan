@@ -362,6 +362,8 @@ Files	فایلەکان
 Changes	گۆڕانکارییەکان
 Not a Git repository	کۆگای Git نییە
 Git was not found	Git نەدۆزرایەوە
+Trust this folder and show its changes	متمانە بەم بوخچەیە بکە و گۆڕانکارییەکانی پیشان بدە
+Could not read the changes	نەتوانرا گۆڕانکارییەکان بخوێنرێنەوە
 No changes	هیچ گۆڕانکارییەک نییە
 Blue	شین
 Tab color	ڕەنگی تاب

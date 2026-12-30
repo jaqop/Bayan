@@ -362,6 +362,8 @@ Files	ไฟล์
 Changes	การเปลี่ยนแปลง
 Not a Git repository	ไม่ใช่ที่เก็บ Git
 Git was not found	ไม่พบ Git
+Trust this folder and show its changes	เชื่อถือโฟลเดอร์นี้และแสดงการเปลี่ยนแปลง
+Could not read the changes	อ่านการเปลี่ยนแปลงไม่ได้
 No changes	ไม่มีการเปลี่ยนแปลง
 Blue	น้ำเงิน
 Tab color	สีแท็บ

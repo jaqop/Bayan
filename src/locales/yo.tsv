@@ -362,6 +362,8 @@ Files	Àwọn fáìlì
 Changes	Àwọn àyípadà
 Not a Git repository	Kì í ṣe ibi ìpamọ́ Git
 Git was not found	A kò rí Git
+Trust this folder and show its changes	Gbẹ́kẹ̀lé fódà yìí kí o sì fi àwọn àyípadà rẹ̀ hàn
+Could not read the changes	A kò lè ka àwọn àyípadà náà
 No changes	Kò sí àyípadà
 Blue	Búlúù
 Tab color	Àwọ̀ táàbù

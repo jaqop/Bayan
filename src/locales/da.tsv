@@ -362,6 +362,8 @@ Files	Filer
 Changes	Ændringer
 Not a Git repository	Ikke et Git-lager
 Git was not found	Git blev ikke fundet
+Trust this folder and show its changes	Hav tillid til denne mappe, og vis dens ændringer
+Could not read the changes	Ændringerne kunne ikke læses
 No changes	Ingen ændringer
 Blue	Blå
 Tab color	Fanefarve

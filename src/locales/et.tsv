@@ -362,6 +362,8 @@ Files	Failid
 Changes	Muudatused
 Not a Git repository	See pole Giti hoidla
 Git was not found	Giti ei leitud
+Trust this folder and show its changes	Usalda seda kausta ja näita selle muudatusi
+Could not read the changes	Muudatusi ei saanud lugeda
 No changes	Muudatusi pole
 Blue	Sinine
 Tab color	Kaardi värv

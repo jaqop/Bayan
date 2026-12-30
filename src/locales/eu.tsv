@@ -362,6 +362,8 @@ Files	Fitxategiak
 Changes	Aldaketak
 Not a Git repository	Ez da Git biltegi bat
 Git was not found	Ez da Git aurkitu
+Trust this folder and show its changes	Fidatu karpeta honetaz eta erakutsi haren aldaketak
+Could not read the changes	Ezin izan dira aldaketak irakurri
 No changes	Aldaketarik ez
 Blue	Urdina
 Tab color	Fitxaren kolorea

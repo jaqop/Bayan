@@ -362,6 +362,8 @@ Files	Archivos
 Changes	Cambios
 Not a Git repository	No es un repositorio Git
 Git was not found	No se encontró Git
+Trust this folder and show its changes	Confiar en esta carpeta y mostrar sus cambios
+Could not read the changes	No se pudieron leer los cambios
 No changes	Sin cambios
 Blue	Azul
 Tab color	Color de la pestaña

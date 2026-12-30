@@ -362,6 +362,8 @@ Files	Fitxers
 Changes	Canvis
 Not a Git repository	No és un repositori Git
 Git was not found	No s'ha trobat Git
+Trust this folder and show its changes	Confia en aquesta carpeta i mostra'n els canvis
+Could not read the changes	No s'han pogut llegir els canvis
 No changes	Cap canvi
 Blue	Blau
 Tab color	Color de la pestanya

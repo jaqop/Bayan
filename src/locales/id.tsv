@@ -362,6 +362,8 @@ Files	File
 Changes	Perubahan
 Not a Git repository	Bukan repositori Git
 Git was not found	Git tidak ditemukan
+Trust this folder and show its changes	Percayai folder ini dan tampilkan perubahannya
+Could not read the changes	Perubahan tidak dapat dibaca
 No changes	Tidak ada perubahan
 Blue	Biru
 Tab color	Warna tab

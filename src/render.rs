@@ -6999,7 +6999,7 @@ impl Renderer {
                 Kind::Folder { open: true } => Some(crate::icons::FOLDER_OPEN),
                 Kind::Folder { open: false } => Some(crate::icons::FOLDER),
                 Kind::File => Some(crate::icons::FILE),
-                Kind::Change(_) | Kind::Note => None,
+                Kind::Change(_) | Kind::Note | Kind::Trust => None,
             };
             if let Some(icon) = icon {
                 let seg = [Seg::plain(icon.to_string(), soft)];
@@ -7044,7 +7044,12 @@ impl Renderer {
                     }
                 }
                 _ => {
-                    let color = if row.kind == Kind::Note { muted } else { fg };
+                    // a row that does something when pressed looks like a link
+                    let color = match row.kind {
+                        Kind::Note => muted,
+                        Kind::Trust => self.skin.accent,
+                        _ => fg,
+                    };
                     let name = self.fit_title(&crate::chrome_text(&row.name), color, room);
                     segs.push(Seg::plain(name, color));
                 }

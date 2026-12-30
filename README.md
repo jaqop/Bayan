@@ -1651,6 +1651,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       click opens a folder, or a file in the editor; a right-click writes the
       path at the prompt, quoted for the shell, as dropping the file would.
       **Changes**, what `git status` says there, with the branch.
+      It asks once for each repository before Git reads it.
       The edge drags to any width. In a right-to-left language the rows start
       on the right.
       **It costs nothing while closed**, and little while open: a thread reads
@@ -2000,6 +2001,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       boxes. Counted on one screen of Arabic with a coloured block, at 150 %:
       299 broken pixels before, none after. Found by a script that waited for
       a colour and had one of the cracks under its probe.
+
+- [x] **Plain text is read about a fifth faster.** With a full scrollback every
+      new line reuses the oldest one, which has to be read back from main
+      memory to be emptied. A sampler put 60 % of the reading time there. The
+      line due two scrolls later is now asked for ahead of time.
+      In a window with 10,000 lines of scrollback, six rounds each by turns:
+      plain text 151 to 187 MB/s (medians). Coloured text, Arabic, typing
+      and idle memory did not move.
+      **Tried and dropped:** emptying a line with one bulk fill was a little
+      slower, and storing each line in its small form as it leaves the screen
+      more than halved the speed of plain text.
 
 ## SSH tabs and the session multiplexer
 

@@ -362,6 +362,8 @@ Files	Ֆայլեր
 Changes	Փոփոխություններ
 Not a Git repository	Git պահոց չէ
 Git was not found	Git-ը չի գտնվել
+Trust this folder and show its changes	Վստահել այս պանակին և ցույց տալ փոփոխությունները
+Could not read the changes	Չհաջողվեց կարդալ փոփոխությունները
 No changes	Փոփոխություններ չկան
 Blue	Կապույտ
 Tab color	Ներդիրի գույնը

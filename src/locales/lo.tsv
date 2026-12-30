@@ -362,6 +362,8 @@ Files	ໄຟລ໌
 Changes	ການປ່ຽນແປງ
 Not a Git repository	ບໍ່ແມ່ນບ່ອນເກັບ Git
 Git was not found	ບໍ່ພົບ Git
+Trust this folder and show its changes	ເຊື່ອຖືໂຟນເດີນີ້ ແລະ ສະແດງການປ່ຽນແປງ
+Could not read the changes	ບໍ່ສາມາດອ່ານການປ່ຽນແປງໄດ້
 No changes	ບໍ່ມີການປ່ຽນແປງ
 Blue	ສີຟ້າ
 Tab color	ສີແທັບ

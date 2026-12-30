@@ -362,6 +362,8 @@ Files	Tiedostot
 Changes	Muutokset
 Not a Git repository	Ei Git-tietovarasto
 Git was not found	Gitiä ei löytynyt
+Trust this folder and show its changes	Luota tähän kansioon ja näytä sen muutokset
+Could not read the changes	Muutoksia ei voitu lukea
 No changes	Ei muutoksia
 Blue	Sininen
 Tab color	Välilehden väri

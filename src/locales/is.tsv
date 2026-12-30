@@ -362,6 +362,8 @@ Files	Skrár
 Changes	Breytingar
 Not a Git repository	Ekki Git-hirsla
 Git was not found	Git fannst ekki
+Trust this folder and show its changes	Treysta þessari möppu og sýna breytingar hennar
+Could not read the changes	Ekki tókst að lesa breytingarnar
 No changes	Engar breytingar
 Blue	Blár
 Tab color	Litur flipa

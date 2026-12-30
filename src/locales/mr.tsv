@@ -362,6 +362,8 @@ Files	फाइल्स
 Changes	बदल
 Not a Git repository	ही Git रिपॉझिटरी नाही
 Git was not found	Git सापडले नाही
+Trust this folder and show its changes	या फोल्डरवर विश्वास ठेवा आणि त्यातील बदल दाखवा
+Could not read the changes	बदल वाचता आले नाहीत
 No changes	कोणतेही बदल नाहीत
 Blue	निळा
 Tab color	टॅबचा रंग

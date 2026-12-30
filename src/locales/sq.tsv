@@ -362,6 +362,8 @@ Files	Skedarët
 Changes	Ndryshimet
 Not a Git repository	Nuk është depo Git
 Git was not found	Git nuk u gjet
+Trust this folder and show its changes	Beso këtë dosje dhe shfaq ndryshimet e saj
+Could not read the changes	Ndryshimet nuk u lexuan dot
 No changes	Asnjë ndryshim
 Blue	Blu
 Tab color	Ngjyra e skedës

@@ -362,6 +362,8 @@ Files	Датотеке
 Changes	Промене
 Not a Git repository	Није Git спремиште
 Git was not found	Git није пронађен
+Trust this folder and show its changes	Веруј овој фасцикли и прикажи њене промене
+Could not read the changes	Промене нису могле да се прочитају
 No changes	Нема промена
 Blue	Плава
 Tab color	Боја картице

@@ -362,6 +362,8 @@ Files	Faili
 Changes	Izmaiņas
 Not a Git repository	Nav Git repozitorijs
 Git was not found	Git nav atrasts
+Trust this folder and show its changes	Uzticēties šai mapei un rādīt tās izmaiņas
+Could not read the changes	Izmaiņas neizdevās nolasīt
 No changes	Nav izmaiņu
 Blue	Zila
 Tab color	Cilnes krāsa

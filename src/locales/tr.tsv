@@ -362,6 +362,8 @@ Files	Dosyalar
 Changes	Değişiklikler
 Not a Git repository	Git deposu değil
 Git was not found	Git bulunamadı
+Trust this folder and show its changes	Bu klasöre güven ve değişikliklerini göster
+Could not read the changes	Değişiklikler okunamadı
 No changes	Değişiklik yok
 Blue	Mavi
 Tab color	Sekme rengi

@@ -362,6 +362,8 @@ Files	Filer
 Changes	Ändringar
 Not a Git repository	Inte ett Git-arkiv
 Git was not found	Git hittades inte
+Trust this folder and show its changes	Lita på den här mappen och visa dess ändringar
+Could not read the changes	Det gick inte att läsa ändringarna
 No changes	Inga ändringar
 Blue	Blå
 Tab color	Flikfärg

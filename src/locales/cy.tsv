@@ -362,6 +362,8 @@ Files	Ffeiliau
 Changes	Newidiadau
 Not a Git repository	Nid yw'n ystorfa Git
 Git was not found	Ni chafwyd hyd i Git
+Trust this folder and show its changes	Ymddiried yn y ffolder hon a dangos ei newidiadau
+Could not read the changes	Methwyd darllen y newidiadau
 No changes	Dim newidiadau
 Blue	Glas
 Tab color	Lliw'r tab

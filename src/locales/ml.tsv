@@ -362,6 +362,8 @@ Files	ഫയലുകൾ
 Changes	മാറ്റങ്ങൾ
 Not a Git repository	ഇത് Git റിപ്പോസിറ്ററിയല്ല
 Git was not found	Git കണ്ടെത്തിയില്ല
+Trust this folder and show its changes	ഈ ഫോൾഡറിനെ വിശ്വസിച്ച് അതിലെ മാറ്റങ്ങൾ കാണിക്കുക
+Could not read the changes	മാറ്റങ്ങൾ വായിക്കാനായില്ല
 No changes	മാറ്റങ്ങളൊന്നുമില്ല
 Blue	നീല
 Tab color	ടാബിന്റെ നിറം

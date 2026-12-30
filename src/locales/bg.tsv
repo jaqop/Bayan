@@ -362,6 +362,8 @@ Files	Файлове
 Changes	Промени
 Not a Git repository	Не е хранилище на Git
 Git was not found	Git не е намерен
+Trust this folder and show its changes	Доверяване на тази папка и показване на промените ѝ
+Could not read the changes	Промените не можаха да се прочетат
 No changes	Няма промени
 Blue	Синьо
 Tab color	Цвят на раздела
