@@ -84,8 +84,9 @@ of a scrollback is blank cells. What differs from upstream:
   Neovim asks the first to know whether 24-bit colour works when `COLORTERM`
   did not come along, as over ssh. Tests for these are in `src/vt_rules.rs`.
 - `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
-  its row at once. Wide and combining characters, insert mode, a line drawing
-  charset and a row that holds wide cells still go through `input`.
+  its row at once, and `input_wide_run` a run of Chinese characters or Korean
+  syllables. Other wide and combining characters, insert mode, a line drawing
+  charset and cells that already hold wide ones still go through `input`.
 
 `packing_the_history_never_changes_the_grid` feeds two terminals the same random
 output and resizes, packs one of them at random moments, and compares every

@@ -2183,6 +2183,19 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       slower, and storing each line in its small form as it leaves the screen
       more than halved the speed of plain text.
 
+- [x] **Chinese, Korean, emoji and table lines are read faster.** Letters of
+      two cells went into the grid one at a time, and so did the lines a frame
+      is drawn with. A run of them is written at once now, as plain text
+      already was. An emoji was also compared with the character before it by
+      full text segmentation; only a joiner or a skin tone needs that.
+      The parser and the grid alone, best of five, in MB/s: emoji 68 to 118,
+      Chinese 173 to 239, table lines 234 to 317, Korean 121 to 148. Plain and
+      Arabic text did not move.
+      **Proven:** each character of the first two Unicode planes leaves the
+      same cells and the same cursor in a run as it does alone, and so does
+      random text that wraps, overwrites wide letters and changes modes.
+      **Limits.** Kana still goes one at a time.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,

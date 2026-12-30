@@ -10201,7 +10201,7 @@ mod cluster_tests {
     fn a_run_of_text_leaves_the_grid_as_single_characters_do() {
         use alacritty_terminal::grid::Dimensions;
         use alacritty_terminal::vte::ansi::{CharsetIndex, Processor, StandardCharset};
-        const PIECES: [&str; 14] = [
+        const PIECES: [&str; 19] = [
             "plain text ",
             "a",
             "مرحبا ",
@@ -10216,6 +10216,11 @@ mod cluster_tests {
             "═╗",
             "0123456789012345678901234567890123456789",
             "ก็",
+            "漢",
+            "漢字한글中文字符한국어漢字中文",
+            "한글\u{301}",
+            "─│█▓",
+            "🚀🚀👍\u{1f3fd}",
         ];
         const CONTROLS: [&str; 12] = [
             "\r\n",
@@ -10286,6 +10291,39 @@ mod cluster_tests {
                         singles.grid()[line][col],
                         "round {round} line {line} column {col}"
                     );
+                }
+            }
+        }
+    }
+
+    /// Which characters go in a run is a list by hand. Every one of the first
+    /// two planes has to come out as `input` leaves it.
+    #[test]
+    fn every_character_in_a_run_keeps_its_width_and_its_cell() {
+        use alacritty_terminal::grid::Dimensions;
+        let size = crate::term::TermSize { cols: 9, rows: 2 };
+        let new = || Term::new(Config::default(), &size, VoidListener);
+        let (mut runs, mut singles) = (new(), new());
+        for c in (' '..='\u{1ffff}').filter(|c| !c.is_control()) {
+            for t in [&mut runs, &mut singles] {
+                t.goto(0, 0);
+                t.clear_screen(alacritty_terminal::vte::ansi::ClearMode::All);
+            }
+            let text: String = ['a', c, c, 'b'].iter().collect();
+            runs.input_str(&text);
+            text.chars().for_each(|c| singles.input(c));
+            assert_eq!(
+                runs.grid().cursor.point,
+                singles.grid().cursor.point,
+                "{:x}",
+                c as u32
+            );
+            for line in 0..size.rows as i32 {
+                let line = alacritty_terminal::index::Line(line);
+                for col in 0..runs.columns() {
+                    let col = Column(col);
+                    let (run, single) = (&runs.grid()[line][col], &singles.grid()[line][col]);
+                    assert_eq!(run, single, "{:x}", c as u32);
                 }
             }
         }
