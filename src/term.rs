@@ -1557,23 +1557,24 @@ fn feed_counted_with<T: EventListener>(
     if bytes.is_empty() {
         return;
     }
-    let alt = t.mode().contains(TermMode::ALT_SCREEN);
-    let hist_before = t.grid().history_size();
-    let off_before = t.grid().display_offset();
-    let parked = !alt && off_before == 0 && hist_before > 0;
+    // The primary screen's grid, by name: a read may open or close the
+    // alternate screen, and then `grid()` is another one at the end.
+    let hist_before = t.primary_grid().history_size();
+    let off_before = t.primary_grid().display_offset();
+    let parked = off_before == 0 && hist_before > 0;
     if parked {
-        t.scroll_display(Scroll::Delta(1));
+        t.primary_grid_mut().scroll_display(Scroll::Delta(1));
     }
     // vte 0.15 takes the whole slice (it batches internally) instead of one
     // byte per call. The counter brackets the entire feed, so this is a
     // straight speedup, not a change in what gets measured.
     feed(t, meta);
-    let off_after = t.grid().display_offset();
-    let hist_after = t.grid().history_size();
+    let off_after = t.primary_grid().display_offset();
+    let hist_after = t.primary_grid().history_size();
     let base = if parked { 1 } else { off_before };
     let scrolled = off_after.saturating_sub(base) as i64;
     if parked {
-        t.scroll_display(Scroll::Bottom);
+        t.primary_grid_mut().scroll_display(Scroll::Bottom);
     }
     // history that shrank (ED3/RIS) counts as evicted too, EasyTer-style
     let growth = hist_after as i64 - hist_before as i64;
@@ -6593,6 +6594,83 @@ mod tests {
         process_chunk(&mut p, &mut t, &mut meta, &mut carry, b"\x1b[?2026l");
         assert!(screen_has(&t, "HIDDEN"));
         assert!(search_has(&mut t, "HIDDEN"));
+    }
+
+    /// Counting evicted lines parks the view one line up while a read is
+    /// parsed. A read that opened the alternate screen left the primary one
+    /// parked: after `less` or `vim` the view stood still while output went on
+    /// below it, and every mark moved by the length of the scrollback.
+    #[test]
+    fn leaving_the_alternate_screen_follows_the_output_again() {
+        for one_read in [false, true] {
+            let (mut t, mut p, mut meta, mut carry) = test_term();
+            let mut feed = |t: &mut Term<VoidListener>, bytes: &[u8]| {
+                process_chunk(&mut p, t, &mut meta, &mut carry, bytes);
+                meta.evicted
+            };
+            for i in 0..12 {
+                feed(&mut t, format!("row{i}\r\n").as_bytes());
+            }
+            let history = t.grid().history_size();
+            assert!(history > 0);
+            let evicted = if one_read {
+                feed(&mut t, b"\x1b[?1049h\x1b[2JFULL\x1b[?1049l")
+            } else {
+                assert_eq!(feed(&mut t, b"\x1b[?1049h\x1b[2JFULL"), 0, "entering");
+                feed(&mut t, b"\x1b[?1049l")
+            };
+            assert_eq!(evicted, 0, "nothing was dropped");
+            assert_eq!(t.grid().history_size(), history);
+            assert_eq!(t.grid().display_offset(), 0, "the view is at the bottom");
+            feed(&mut t, b"after\r\nleaving");
+            assert_eq!(t.grid().display_offset(), 0);
+            assert!(screen_has(&t, "leaving"));
+        }
+    }
+
+    /// A view the user scrolled up stays where it was across `less`.
+    #[test]
+    fn a_scrolled_view_survives_the_alternate_screen() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        for i in 0..20 {
+            let line = format!("row{i}\r\n");
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, line.as_bytes());
+        }
+        t.scroll_display(Scroll::Delta(3));
+        for bytes in [&b"\x1b[?1049hFULL"[..], b"more", b"\x1b[?1049l"] {
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, bytes);
+        }
+        assert_eq!(t.grid().display_offset(), 3);
+        assert_eq!(meta.evicted, 0);
+    }
+
+    /// Lines that leave a full scrollback count, also when the read that
+    /// pushes them out closes the alternate screen first.
+    #[test]
+    fn lines_dropped_in_the_read_that_leaves_the_alternate_screen_count() {
+        let run = |alt: bool| {
+            let (mut t, mut p, mut meta, mut carry) = test_term();
+            t.set_options(alacritty_terminal::term::Config {
+                scrolling_history: 10,
+                ..Default::default()
+            });
+            let mut feed =
+                |bytes: &[u8]| process_chunk(&mut p, &mut t, &mut meta, &mut carry, bytes);
+            feed("x\r\n".repeat(60).as_bytes());
+            if alt {
+                feed(b"\x1b[?1049h");
+            }
+            let mut last = if alt {
+                b"\x1b[?1049l".to_vec()
+            } else {
+                Vec::new()
+            };
+            last.extend_from_slice(b"y\r\ny\r\ny\r\n");
+            feed(&last);
+            meta.evicted
+        };
+        assert!(run(false) > 0);
+        assert_eq!(run(true), run(false));
     }
 
     fn screen_flat(t: &Term<VoidListener>) -> String {

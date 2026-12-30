@@ -364,6 +364,17 @@ Changes	Pakeitimai
 Not a Git repository	Tai ne „Git“ saugykla
 Git was not found	„Git“ nerasta
 No changes	Pakeitimų nėra
+Blue	Mėlyna
+Tab color	Skirtuko spalva
+Move to group	Perkelti į grupę
+Copy folder path	Kopijuoti aplanko kelią
+Close other tabs	Uždaryti kitus skirtukus
+Close tabs after this one	Uždaryti tolesnius skirtukus
+Close tab	Uždaryti skirtuką
+{n} command(s) still running — close these tabs?	Vykdomos komandos: {n} — uždaryti šiuos skirtukus?
+Commands	Komandos
+Output	Išvestis
+Go to side panel	Eiti į šoninį skydelį
 No room for another pane here	Čia nėra vietos dar vienam polangiui
 Keep running	Palikti veikti
 Stop	Sustabdyti

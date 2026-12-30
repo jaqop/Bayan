@@ -364,6 +364,17 @@ Changes	Promjene
 Not a Git repository	Nije Git repozitorij
 Git was not found	Git nije pronađen
 No changes	Nema promjena
+Blue	Plava
+Tab color	Boja kartice
+Move to group	Premjesti u grupu
+Copy folder path	Kopiraj putanju mape
+Close other tabs	Zatvori ostale kartice
+Close tabs after this one	Zatvori kartice nakon ove
+Close tab	Zatvori karticu
+{n} command(s) still running — close these tabs?	Naredbe u tijeku: {n} — zatvoriti ove kartice?
+Commands	Naredbe
+Output	Izlaz
+Go to side panel	Idi na bočnu ploču
 No room for another pane here	Ovdje nema mjesta za još jedno okno
 Keep running	Nastavi s radom
 Stop	Zaustavi

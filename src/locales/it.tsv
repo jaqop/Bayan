@@ -364,6 +364,17 @@ Changes	Modifiche
 Not a Git repository	Non è un repository Git
 Git was not found	Git non trovato
 No changes	Nessuna modifica
+Blue	Blu
+Tab color	Colore della scheda
+Move to group	Sposta in un gruppo
+Copy folder path	Copia percorso cartella
+Close other tabs	Chiudi le altre schede
+Close tabs after this one	Chiudi le schede successive
+Close tab	Chiudi scheda
+{n} command(s) still running — close these tabs?	{n} comando/i ancora in corso — chiudere queste schede?
+Commands	Comandi
+Output	Output
+Go to side panel	Vai al pannello laterale
 No room for another pane here	Qui non c'è spazio per un altro riquadro
 Keep running	Lascia in esecuzione
 Stop	Interrompi

@@ -34,6 +34,8 @@ pub(crate) enum KeyOwner {
     Cockpit,
     /// Hint-jump labels over the focused pane's links (`main.rs`).
     Hints,
+    /// The keyboard is in the side panel's list (`side.rs`).
+    SidePanel,
     Search,
     /// The focused pane is in copy mode (`copymode.rs`).
     CopyMode,
@@ -51,6 +53,7 @@ pub(crate) struct Open {
     pub settings: bool,
     pub cockpit: bool,
     pub hints: bool,
+    pub side_panel: bool,
     pub search: bool,
     pub copy_mode: bool,
 }
@@ -68,6 +71,7 @@ pub(crate) fn key_owner(open: &Open) -> Option<KeyOwner> {
         (open.settings, KeyOwner::Settings),
         (open.cockpit, KeyOwner::Cockpit),
         (open.hints, KeyOwner::Hints),
+        (open.side_panel, KeyOwner::SidePanel),
         (open.search, KeyOwner::Search),
         (open.copy_mode, KeyOwner::CopyMode),
     ]
@@ -102,6 +106,8 @@ pub(crate) fn commit_target(owner: Option<KeyOwner>) -> CommitTo {
             | KeyOwner::Cockpit
             // hint labels are consumed by the jump, never typed
             | KeyOwner::Hints
+            // the list has no text field
+            | KeyOwner::SidePanel
             // copy mode moves a cursor over the scrollback; nothing is typed
             | KeyOwner::CopyMode,
         ) => CommitTo::Drop,
@@ -374,6 +380,7 @@ impl App {
             settings: self.settings.is_some(),
             cockpit: self.cockpit,
             hints: self.hints.is_some(),
+            side_panel: self.side.sel.is_some(),
             search: self.search.is_some(),
             copy_mode: self.term_mode().contains(TermMode::VI),
         }
@@ -567,6 +574,7 @@ impl App {
             KeyOwner::Settings => self.settings_input(event),
             KeyOwner::Cockpit => self.cockpit_input(event),
             KeyOwner::Hints => self.hint_input(event, shift),
+            KeyOwner::SidePanel => self.side_input(event, el),
             KeyOwner::Search => self.search_input(event, shift),
             KeyOwner::CopyMode => self.copy_mode_key(event, shift),
         }
@@ -804,7 +812,7 @@ impl App {
 
     /// The rebindable shortcuts (Ctrl+, ⌨ edits them). Plain Ctrl+letters
     /// belong to TUIs, except clipboard paste. True when one ran.
-    fn keymap_key(
+    pub(crate) fn keymap_key(
         &mut self,
         event: &KeyEvent,
         ctrl: bool,
@@ -1217,6 +1225,7 @@ mod tests {
             settings: true,
             cockpit: true,
             hints: true,
+            side_panel: true,
             search: true,
             copy_mode: true,
         };
@@ -1230,6 +1239,7 @@ mod tests {
             KeyOwner::Settings,
             KeyOwner::Cockpit,
             KeyOwner::Hints,
+            KeyOwner::SidePanel,
             KeyOwner::Search,
             KeyOwner::CopyMode,
         ];
@@ -1247,6 +1257,7 @@ mod tests {
                 KeyOwner::Settings => open.settings = false,
                 KeyOwner::Cockpit => open.cockpit = false,
                 KeyOwner::Hints => open.hints = false,
+                KeyOwner::SidePanel => open.side_panel = false,
                 KeyOwner::Search => open.search = false,
                 KeyOwner::CopyMode => open.copy_mode = false,
             }

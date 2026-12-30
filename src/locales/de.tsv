@@ -364,6 +364,17 @@ Changes	Änderungen
 Not a Git repository	Kein Git-Repository
 Git was not found	Git wurde nicht gefunden
 No changes	Keine Änderungen
+Blue	Blau
+Tab color	Tab-Farbe
+Move to group	In Gruppe verschieben
+Copy folder path	Ordnerpfad kopieren
+Close other tabs	Andere Tabs schließen
+Close tabs after this one	Tabs danach schließen
+Close tab	Tab schließen
+{n} command(s) still running — close these tabs?	{n} Befehl(e) laufen noch — diese Tabs schließen?
+Commands	Befehle
+Output	Ausgabe
+Go to side panel	Zur Seitenleiste
 No room for another pane here	Hier ist kein Platz für einen weiteren Bereich
 Keep running	Weiterlaufen lassen
 Stop	Beenden

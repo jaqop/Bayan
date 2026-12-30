@@ -653,6 +653,15 @@ mod tests {
                 }
             }
         }
+        for entry in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src/locales")).unwrap()
+        {
+            let path = entry.unwrap().path();
+            for line in std::fs::read_to_string(&path).unwrap().lines() {
+                // the loader steps over such a line, a merge's marker too
+                let known = line.is_empty() || line.starts_with('#') || line.contains('\t');
+                assert!(known, "{}: {line}", path.display());
+            }
+        }
         missing.sort();
         missing.dedup();
         assert!(missing.is_empty(), "untranslated:\n{}", missing.join("\n"));

@@ -364,6 +364,17 @@ Changes	変更
 Not a Git repository	Git リポジトリではありません
 Git was not found	Git が見つかりません
 No changes	変更はありません
+Blue	青
+Tab color	タブの色
+Move to group	グループへ移動
+Copy folder path	フォルダーのパスをコピー
+Close other tabs	他のタブを閉じる
+Close tabs after this one	これより後のタブを閉じる
+Close tab	タブを閉じる
+{n} command(s) still running — close these tabs?	{n} 個のコマンドが実行中です — これらのタブを閉じますか?
+Commands	コマンド
+Output	出力
+Go to side panel	サイドパネルへ移動
 No room for another pane here	ここにはペインを追加する余地がありません
 Keep running	実行を続ける
 Stop	停止

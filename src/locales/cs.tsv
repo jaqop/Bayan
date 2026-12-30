@@ -364,6 +364,17 @@ Changes	Změny
 Not a Git repository	Není repozitář Git
 Git was not found	Git nebyl nalezen
 No changes	Žádné změny
+Blue	Modrá
+Tab color	Barva karty
+Move to group	Přesunout do skupiny
+Copy folder path	Kopírovat cestu ke složce
+Close other tabs	Zavřít ostatní karty
+Close tabs after this one	Zavřít karty za touto
+Close tab	Zavřít kartu
+{n} command(s) still running — close these tabs?	Běžící příkazy: {n} — zavřít tyto karty?
+Commands	Příkazy
+Output	Výstup
+Go to side panel	Přejít na boční panel
 No room for another pane here	Další panel se sem nevejde
 Keep running	Nechat běžet
 Stop	Ukončit

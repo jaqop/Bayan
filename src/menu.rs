@@ -2,6 +2,7 @@
 //! the pointer is on its way into it, and the icon each row wears.
 
 use crate::keybinds::Action;
+use crate::lang::tr;
 use crate::render::Rect;
 use crate::PaletteRow;
 
@@ -14,6 +15,98 @@ pub(crate) enum Sub {
     Themes,
     /// what is done with the pane's output and history
     History,
+    /// the colours a tab can wear
+    TabColors,
+    /// the groups a tab can move to
+    Groups,
+}
+
+/// Which tabs a row of the tab menu closes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Closing {
+    This,
+    /// every other tab in its group
+    Others,
+    /// the tabs after it in its group
+    After,
+}
+
+/// The colours of a tab, in the order of [`color_rows`]. A tab keeps the
+/// index, so an entry must not move.
+pub(crate) const TAB_COLORS: [(u8, u8, u8); 7] = [
+    (0xe5, 0x53, 0x4b),
+    (0xe0, 0x82, 0x3d),
+    (0xd4, 0xa7, 0x2c),
+    (0x46, 0xa7, 0x58),
+    (0x2a, 0xa5, 0xa0),
+    (0x4c, 0x8d, 0xf6),
+    (0xc0, 0x68, 0xd8),
+];
+
+pub(crate) fn tab_color(i: u8) -> Option<(u8, u8, u8)> {
+    TAB_COLORS.get(usize::from(i)).copied()
+}
+
+/// The rows of [`Sub::TabColors`].
+pub(crate) fn color_rows() -> Vec<(PaletteRow, String)> {
+    let names = [
+        tr("أحمر", "Red"),
+        tr("برتقالي", "Orange"),
+        tr("أصفر", "Yellow"),
+        tr("أخضر", "Green"),
+        tr("سماوي", "Cyan"),
+        tr("أزرق", "Blue"),
+        tr("أرجواني", "Magenta"),
+    ];
+    let none = (PaletteRow::TabColor(None), tr("بلا", "None").to_string());
+    let named = (0..).zip(names);
+    std::iter::once(none)
+        .chain(named.map(|(i, name)| (PaletteRow::TabColor(Some(i)), name.to_string())))
+        .collect()
+}
+
+/// A tab's own menu. `folder`: its folder is known; `others` and `after`:
+/// there are tabs in its group to close beside it.
+pub(crate) fn tab_rows(folder: bool, others: bool, after: bool) -> Vec<(PaletteRow, String)> {
+    let action = |a: Action| (PaletteRow::Builtin(a), a.label().to_string());
+    let line = || (PaletteRow::Separator, String::new());
+    let close = |which, label: &str| (PaletteRow::CloseTabs(which), label.to_string());
+    let mut rows = vec![
+        action(Action::RenameTab),
+        (
+            PaletteRow::Sub(Sub::TabColors),
+            tr("لون التبويب", "Tab color").to_string(),
+        ),
+        (
+            PaletteRow::Sub(Sub::Groups),
+            tr("نقل إلى مجموعة", "Move to group").to_string(),
+        ),
+        line(),
+        action(Action::DuplicateTab),
+        (
+            PaletteRow::Sub(Sub::Shells),
+            tr("تبويب جديد بطرفية…", "New tab with shell…")
+                .trim_end_matches('…')
+                .to_string(),
+        ),
+    ];
+    if folder {
+        rows.push((
+            PaletteRow::CopyFolder,
+            tr("نسخ مسار المجلد", "Copy folder path").to_string(),
+        ));
+    }
+    rows.push(line());
+    if others {
+        let label = tr("إغلاق التبويبات الأخرى", "Close other tabs");
+        rows.push(close(Closing::Others, label));
+    }
+    if after {
+        let label = tr("إغلاق ما بعده", "Close tabs after this one");
+        rows.push(close(Closing::After, label));
+    }
+    rows.push(close(Closing::This, tr("إغلاق التبويب", "Close tab")));
+    rows
 }
 
 /// The rows of [`Sub::History`].
@@ -79,8 +172,8 @@ pub(crate) fn first_in_view(first: usize, sel: usize, shown: usize, count: usize
 }
 
 /// The icon of a row, from the bundled symbol font; `None` for a row whose
-/// text says it all.
-pub(crate) fn icon(row: &PaletteRow) -> Option<char> {
+/// text says it all. `worn` is the active tab's colour, which has a check.
+pub(crate) fn icon(row: &PaletteRow, worn: Option<u8>) -> Option<char> {
     Some(match row {
         PaletteRow::Builtin(a) => action_icon(*a),
         PaletteRow::Plugin(_) => '\u{eae6}',
@@ -92,7 +185,11 @@ pub(crate) fn icon(row: &PaletteRow) -> Option<char> {
         PaletteRow::GlobalHit(..)
         | PaletteRow::ProjectHit { .. }
         | PaletteRow::OpenProjectSearch => '\u{ea6d}',
-        PaletteRow::CopyText(_) => '\u{ebcc}',
+        PaletteRow::Sub(Sub::TabColors) => '\u{eb5c}',
+        PaletteRow::Sub(Sub::Groups) => '\u{ea83}',
+        PaletteRow::TabColor(color) if *color == worn => '\u{eab2}',
+        PaletteRow::CloseTabs(_) => '\u{ea76}',
+        PaletteRow::CopyText(_) | PaletteRow::CopyFolder => '\u{ebcc}',
         PaletteRow::InsertCommand(_) => '\u{ec10}',
         PaletteRow::HistoryCommand(_) => '\u{ea82}',
         PaletteRow::OpenPath(_) => '\u{ea83}',
@@ -152,7 +249,7 @@ fn action_icon(a: Action) -> char {
         Action::MoveTabBack => '\u{ea9b}',
         Action::MoveTabForward => '\u{ea9c}',
         Action::HintJump => '\u{eb15}',
-        Action::SidePanel => SIDEBAR,
+        Action::SidePanel | Action::FocusSidePanel => SIDEBAR,
         Action::PromptStyle => '\u{eb5c}',
     }
 }

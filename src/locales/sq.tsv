@@ -364,6 +364,17 @@ Changes	Ndryshimet
 Not a Git repository	Nuk është depo Git
 Git was not found	Git nuk u gjet
 No changes	Asnjë ndryshim
+Blue	Blu
+Tab color	Ngjyra e skedës
+Move to group	Zhvendos te grupi
+Copy folder path	Kopjo shtegun e dosjes
+Close other tabs	Mbyll skedat e tjera
+Close tabs after this one	Mbyll skedat pas kësaj
+Close tab	Mbyll skedën
+{n} command(s) still running — close these tabs?	{n} komanda ende punojnë — të mbyllen këto skeda?
+Commands	Komandat
+Output	Dalja
+Go to side panel	Shko te paneli anësor
 No room for another pane here	Këtu nuk ka vend për një panel tjetër
 Keep running	Lëri të punojnë
 Stop	Ndalo

@@ -364,6 +364,17 @@ Changes	ለውጥታት
 Not a Git repository	መኽዘን Git ኣይኮነን
 Git was not found	Git ኣይተረኽበን
 No changes	ለውጢ የለን
+Blue	ሰማያዊ
+Tab color	ሕብሪ ታብ
+Move to group	ናብ ጉጅለ ኣግዕዝ
+Copy folder path	መንገዲ ማህደር ቅዳሕ
+Close other tabs	ካልኦት ታባት ዕጾ
+Close tabs after this one	ድሕሪ እዚ ዘለዉ ታባት ዕጾ
+Close tab	ታብ ዕጾ
+{n} command(s) still running — close these tabs?	{n} ትእዛዛት ገና ይሰርሑ ኣለዉ — እዞም ታባት ይዕጸዉ?
+Commands	ትእዛዛት
+Output	ውጽኢት
+Go to side panel	ናብ ጎናዊ ፓነል ኪድ
 No room for another pane here	ኣብዚ ንኻልእ ክፍሊ ቦታ የለን
 Keep running	ክሰርሑ ግደፍ
 Stop	ኣቋርጽ

@@ -54,11 +54,12 @@ pub enum Action {
     MoveTabForward,
     HintJump,
     SidePanel,
+    FocusSidePanel,
     PromptStyle,
 }
 
 impl Action {
-    pub const ALL: [Action; 42] = [
+    pub const ALL: [Action; 43] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
@@ -100,6 +101,7 @@ impl Action {
         Action::MoveTabForward,
         Action::HintJump,
         Action::SidePanel,
+        Action::FocusSidePanel,
         Action::PromptStyle,
     ];
 
@@ -147,6 +149,7 @@ impl Action {
             Action::MoveTabForward => "move-tab-forward",
             Action::HintJump => "hint-jump",
             Action::SidePanel => "side-panel",
+            Action::FocusSidePanel => "focus-side-panel",
             Action::PromptStyle => "prompt-style",
         }
     }
@@ -224,6 +227,9 @@ impl Action {
             }
             Action::HintJump => crate::lang::pick(lang, "قفز إلى رابط", "Hint jump"),
             Action::SidePanel => crate::lang::pick(lang, "اللوحة الجانبية", "Side panel"),
+            Action::FocusSidePanel => {
+                crate::lang::pick(lang, "الانتقال إلى اللوحة الجانبية", "Go to side panel")
+            }
             Action::PromptStyle => crate::lang::pick(
                 lang,
                 "شكل الموجِّه — معاينة حيّة",
@@ -335,6 +341,7 @@ impl Action {
             Action::HintJump => c(true, true, Letter('q')),
             // The button at the bar's far left does the same.
             Action::SidePanel => c(true, false, F(8)),
+            Action::FocusSidePanel => c(true, true, F(8)),
             Action::PromptStyle => c(true, false, F(10)),
         }
     }
