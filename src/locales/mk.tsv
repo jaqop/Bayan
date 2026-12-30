@@ -365,6 +365,8 @@ Files	Датотеки
 Changes	Промени
 Not a Git repository	Не е складиште на Git
 Git was not found	Git не е пронајден
+Trust this folder and show its changes	Верувај ѝ на папкава и прикажи ги промените
+Could not read the changes	Промените не можеа да се прочитаат
 No changes	Нема промени
 Blue	Сина
 Tab color	Боја на јазичето

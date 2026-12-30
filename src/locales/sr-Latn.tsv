@@ -365,6 +365,8 @@ Files	Datoteke
 Changes	Promene
 Not a Git repository	Nije Git spremište
 Git was not found	Git nije pronađen
+Trust this folder and show its changes	Veruj ovoj fascikli i prikaži njene promene
+Could not read the changes	Promene nisu mogle da se pročitaju
 No changes	Nema promena
 Blue	Plava
 Tab color	Boja kartice

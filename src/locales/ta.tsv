@@ -365,6 +365,8 @@ Files	கோப்புகள்
 Changes	மாற்றங்கள்
 Not a Git repository	இது Git களஞ்சியம் அல்ல
 Git was not found	Git கிடைக்கவில்லை
+Trust this folder and show its changes	இந்தக் கோப்புறையை நம்பி அதன் மாற்றங்களைக் காட்டு
+Could not read the changes	மாற்றங்களைப் படிக்க முடியவில்லை
 No changes	மாற்றங்கள் இல்லை
 Blue	நீலம்
 Tab color	தாவல் நிறம்

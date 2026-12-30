@@ -365,6 +365,8 @@ Files	Fayllar
 Changes	Dəyişikliklər
 Not a Git repository	Git repozitoriyası deyil
 Git was not found	Git tapılmadı
+Trust this folder and show its changes	Bu qovluğa etibar et və dəyişikliklərini göstər
+Could not read the changes	Dəyişiklikləri oxumaq olmadı
 No changes	Dəyişiklik yoxdur
 Blue	Mavi
 Tab color	Vərəq rəngi

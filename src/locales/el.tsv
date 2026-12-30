@@ -365,6 +365,8 @@ Files	Αρχεία
 Changes	Αλλαγές
 Not a Git repository	Δεν είναι αποθετήριο Git
 Git was not found	Το Git δεν βρέθηκε
+Trust this folder and show its changes	Εμπιστοσύνη στον φάκελο και εμφάνιση των αλλαγών του
+Could not read the changes	Δεν ήταν δυνατή η ανάγνωση των αλλαγών
 No changes	Καμία αλλαγή
 Blue	Μπλε
 Tab color	Χρώμα καρτέλας

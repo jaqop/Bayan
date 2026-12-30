@@ -365,6 +365,8 @@ Files	檔案
 Changes	變更
 Not a Git repository	不是 Git 儲存庫
 Git was not found	找不到 Git
+Trust this folder and show its changes	信任此資料夾並顯示其變更
+Could not read the changes	無法讀取變更
 No changes	沒有變更
 Blue	藍色
 Tab color	分頁顏色

@@ -365,6 +365,8 @@ Files	Файлҳо
 Changes	Тағйирот
 Not a Git repository	Ин анбори Git нест
 Git was not found	Git ёфт нашуд
+Trust this folder and show its changes	Ба ин ҷузвдон бовар карда, тағйироташро нишон додан
+Could not read the changes	Тағйиротро хондан нашуд
 No changes	Тағйирот нест
 Blue	Кабуд
 Tab color	Ранги варақа

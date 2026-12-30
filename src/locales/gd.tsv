@@ -365,6 +365,8 @@ Files	Faidhlichean
 Changes	Atharraichean
 Not a Git repository	Chan e ionad-tasgaidh Git a th' ann
 Git was not found	Cha deach Git a lorg
+Trust this folder and show its changes	Cuir earbsa sa phasgan seo is seall na h-atharraichean
+Could not read the changes	Cha b' urrainnear na h-atharraichean a leughadh
 No changes	Gun atharraichean
 Blue	Gorm
 Tab color	Dath an taba

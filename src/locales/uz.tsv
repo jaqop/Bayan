@@ -365,6 +365,8 @@ Files	Fayllar
 Changes	O‘zgarishlar
 Not a Git repository	Git repozitoriysi emas
 Git was not found	Git topilmadi
+Trust this folder and show its changes	Bu jildga ishonish va oʻzgarishlarini koʻrsatish
+Could not read the changes	Oʻzgarishlarni oʻqib boʻlmadi
 No changes	O‘zgarish yo‘q
 Blue	Ko‘k
 Tab color	Varaq rangi

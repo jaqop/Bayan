@@ -365,6 +365,8 @@ Files	קבצים
 Changes	שינויים
 Not a Git repository	זה לא מאגר Git
 Git was not found	Git לא נמצא
+Trust this folder and show its changes	לתת אמון בתיקייה הזו ולהציג את השינויים בה
+Could not read the changes	לא ניתן היה לקרוא את השינויים
 No changes	אין שינויים
 Blue	כחול
 Tab color	צבע הלשונית

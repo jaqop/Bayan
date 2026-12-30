@@ -365,6 +365,8 @@ Files	Файлдар
 Changes	Өзгөрүүлөр
 Not a Git repository	Git репозиторийи эмес
 Git was not found	Git табылган жок
+Trust this folder and show its changes	Бул папкага ишенип, өзгөрүүлөрүн көрсөтүү
+Could not read the changes	Өзгөрүүлөрдү окуу мүмкүн болбоду
 No changes	Өзгөрүү жок
 Blue	Көк
 Tab color	Өтмөктүн түсү

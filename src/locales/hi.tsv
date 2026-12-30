@@ -365,6 +365,8 @@ Files	फ़ाइलें
 Changes	बदलाव
 Not a Git repository	यह Git रिपॉज़िटरी नहीं है
 Git was not found	Git नहीं मिला
+Trust this folder and show its changes	इस फ़ोल्डर पर भरोसा करें और इसके बदलाव दिखाएँ
+Could not read the changes	बदलाव पढ़े नहीं जा सके
 No changes	कोई बदलाव नहीं
 Blue	नीला
 Tab color	टैब का रंग

@@ -365,6 +365,8 @@ Files	فایل‌ها
 Changes	تغییرات
 Not a Git repository	مخزن Git نیست
 Git was not found	Git پیدا نشد
+Trust this folder and show its changes	به این پوشه اعتماد کن و تغییراتش را نشان بده
+Could not read the changes	خواندن تغییرات ممکن نشد
 No changes	بدون تغییر
 Blue	آبی
 Tab color	رنگ زبانه

@@ -365,6 +365,8 @@ Files	Dateien
 Changes	Änderungen
 Not a Git repository	Kein Git-Repository
 Git was not found	Git wurde nicht gefunden
+Trust this folder and show its changes	Diesem Ordner vertrauen und Änderungen zeigen
+Could not read the changes	Die Änderungen konnten nicht gelesen werden
 No changes	Keine Änderungen
 Blue	Blau
 Tab color	Tab-Farbe

@@ -365,6 +365,8 @@ Files	Tệp
 Changes	Thay đổi
 Not a Git repository	Không phải kho Git
 Git was not found	Không tìm thấy Git
+Trust this folder and show its changes	Tin cậy thư mục này và hiện các thay đổi
+Could not read the changes	Không đọc được các thay đổi
 No changes	Không có thay đổi
 Blue	Xanh dương
 Tab color	Màu thẻ

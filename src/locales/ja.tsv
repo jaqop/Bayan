@@ -365,6 +365,8 @@ Files	ファイル
 Changes	変更
 Not a Git repository	Git リポジトリではありません
 Git was not found	Git が見つかりません
+Trust this folder and show its changes	このフォルダーを信頼して変更を表示
+Could not read the changes	変更を読み取れませんでした
 No changes	変更はありません
 Blue	青
 Tab color	タブの色

@@ -365,6 +365,8 @@ Files	Bestanden
 Changes	Wijzigingen
 Not a Git repository	Geen Git-repository
 Git was not found	Git is niet gevonden
+Trust this folder and show its changes	Deze map vertrouwen en de wijzigingen tonen
+Could not read the changes	De wijzigingen konden niet worden gelezen
 No changes	Geen wijzigingen
 Blue	Blauw
 Tab color	Tabbladkleur

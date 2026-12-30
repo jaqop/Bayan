@@ -365,6 +365,8 @@ Files	ফাইলসমূহ
 Changes	সালসলনিসমূহ
 Not a Git repository	এইটো Git ভঁৰাল নহয়
 Git was not found	Git পোৱা নগ'ল
+Trust this folder and show its changes	এই ফোল্ডাৰটো বিশ্বাস কৰক আৰু ইয়াৰ সালসলনি দেখুৱাওক
+Could not read the changes	সালসলনি পঢ়িব পৰা নগ'ল
 No changes	কোনো সালসলনি নাই
 Blue	নীলা
 Tab color	টেবৰ ৰং

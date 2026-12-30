@@ -365,6 +365,8 @@ Files	Datoteke
 Changes	Spremembe
 Not a Git repository	Ni skladišče Git
 Git was not found	Gita ni bilo mogoče najti
+Trust this folder and show its changes	Zaupaj tej mapi in pokaži njene spremembe
+Could not read the changes	Sprememb ni bilo mogoče prebrati
 No changes	Ni sprememb
 Blue	Modra
 Tab color	Barva zavihka

@@ -365,6 +365,8 @@ Files	文件
 Changes	更改
 Not a Git repository	不是 Git 仓库
 Git was not found	未找到 Git
+Trust this folder and show its changes	信任此文件夹并显示其更改
+Could not read the changes	无法读取更改
 No changes	没有更改
 Blue	蓝色
 Tab color	标签页颜色
