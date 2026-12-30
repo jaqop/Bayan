@@ -364,9 +364,9 @@ pub struct SessionMeta {
     /// Where input began by a prompt mark without the nonce, as (row, column).
     /// cmd's marks never carry one. Only [`Self::unproven_cmd`] comes from it.
     pub unproven_prompt: Option<(u64, usize)>,
-    /// The folder the prompt on screen reported, and its number: one more
-    /// for every report. `None` from Enter to the next report, so the prompt
-    /// of an ssh or a WSL started here is not taken for this folder's.
+    /// The folder on the mark of cmd's own prompt, and the prompt's number.
+    /// `None` at every other prompt and from Enter to the next one, so a
+    /// shell or an ssh started in cmd is not taken for it.
     pub prompt_cwd: Option<(u64, String)>,
     pub prompts: u64,
     /// The command line typed behind such a mark, until the next mark. A hint
@@ -835,6 +835,15 @@ fn osc_opener_before(data: &[u8], esc: usize) -> Option<usize> {
     } else {
         None
     }
+}
+
+/// The folder on the B mark of the prompt `shellint::cmd_setup` makes.
+fn cmd_prompt_folder(mark: &[u8]) -> Option<String> {
+    let rest = mark.strip_prefix(b"\x1b]133;B;cwd=")?;
+    let path = rest
+        .strip_suffix(b"\x1b\\")
+        .or_else(|| rest.strip_suffix(b"\x07"))?;
+    accept_local_cwd(std::str::from_utf8(path).ok()?)
 }
 
 /// OSC 133 markers in a chunk: (start, end, kind, exit code for D marks,
@@ -2114,8 +2123,6 @@ fn process_bytes<T: EventListener>(
         })
         .flatten()
     {
-        meta.prompts += 1;
-        meta.prompt_cwd = Some((meta.prompts, cwd.clone()));
         meta.cwd = Some(cwd.clone());
         ev.cwd = Some(cwd);
     }
@@ -2136,6 +2143,12 @@ fn process_bytes<T: EventListener>(
         feed_region(parser, t, meta, &buf[pos..s], &mut ev.pty_replies);
         settle_claude(t, meta, kind, trusted);
         handle_osc133(t, meta, kind, exit, trusted, &mut ev);
+        if matches!(kind, b'A' | b'B') {
+            meta.prompt_cwd = cmd_prompt_folder(&buf[s..e]).map(|folder| {
+                meta.prompts += 1;
+                (meta.prompts, folder)
+            });
+        }
         // A new prompt means the previous program is gone. A crashed TUI
         // never pops its keyboard flags; clear the current screen before
         // the shell types. Off, or an empty stack, this is a no-op. A
@@ -3273,6 +3286,8 @@ pub struct Session {
     on_resize: Option<Box<dyn Fn(u16, u16) + Send + Sync>>,
     /// Command line this pane was spawned with. Drag-drop quoting follows it,
     /// not whatever the settings say now — the live shell is the one reading.
+    /// When anything was last written to the program: its echo is newer.
+    pub(crate) wrote_at: std::time::Instant,
     shell: String,
     /// Bash/WSL integration scripts, removed when the pane closes.
     integration_dir: Option<std::path::PathBuf>,
@@ -3827,6 +3842,7 @@ impl Session {
         // spawned with would otherwise never be in it.
         set_text_area_grid(id, size.cols, size.rows);
         Ok(Self {
+            wrote_at: std::time::Instant::now(),
             term,
             meta,
             writer,
@@ -3890,6 +3906,7 @@ impl Session {
             on_kill: None,
             on_resize: None,
             shell: String::new(),
+            wrote_at: std::time::Instant::now(),
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
             output_paused: Arc::new(AtomicBool::new(false)),
@@ -4768,6 +4785,7 @@ impl Session {
     }
 
     pub fn write(&mut self, bytes: &[u8]) {
+        self.wrote_at = std::time::Instant::now();
         if let Err(error) = self.writer.try_write(bytes) {
             if first_report(&self.write_error) {
                 let _ = self
@@ -7264,7 +7282,8 @@ mod tests {
             process_chunk(&mut p, t, meta, &mut carry, bytes);
         };
         // cmd_setup, as cmd prints it
-        let prompt = b"\x1b]133;A\x1b\\\x1b]9;9;C:\\repo\x1b\\C:\\repo>\x1b]133;B\x1b\\";
+        let prompt =
+            b"\x1b]133;A\x1b\\\x1b]9;9;C:\\repo\x1b\\C:\\repo>\x1b]133;B;cwd=C:\\repo\x1b\\";
         feed(&mut t, &mut meta, prompt);
         assert_eq!(meta.prompt_cwd, Some((1, "C:\\repo".to_string())));
         assert_eq!(meta.cwd.as_deref(), Some("C:\\repo"));
@@ -7272,10 +7291,11 @@ mod tests {
         feed(&mut t, &mut meta, b"ssh host");
         capture_command_core(&t, &mut meta);
         assert_eq!(meta.prompt_cwd, None);
+        // a Windows machine's PowerShell reports a folder too: its own
         feed(
             &mut t,
             &mut meta,
-            b"\r\n\x1b]133;A\x07me@host$ \x1b]133;B\x07",
+            b"\r\n\x1b]133;A\x07\x1b]9;9;C:\\repo\x07PS> \x1b]133;B\x07",
         );
         assert!(meta.unproven_prompt.is_some() && meta.prompt_cwd.is_none());
         capture_command_core(&t, &mut meta);

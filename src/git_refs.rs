@@ -71,12 +71,15 @@ pub enum Kind {
 pub struct GitRefs {
     worker: Option<Sender<Ask>>,
     heads: HashMap<u64, Head>,
+    focused: Option<u64>,
 }
 
 #[derive(Default)]
 struct Head {
     folder: String,
     label: String,
+    /// The prompt on screen.
+    prompt: u64,
     /// The prompt the label was read for.
     read_for: Option<u64>,
     waiting: bool,
@@ -93,7 +96,12 @@ impl GitRefs {
         folder: &str,
         start: impl FnOnce() -> Option<Sender<Ask>>,
     ) -> &str {
+        if self.heads.get(&pane).is_some_and(|h| h.prompt != prompt) {
+            // the command that ended may have changed the branch of others
+            self.look_again();
+        }
         let head = self.heads.entry(pane).or_default();
+        head.prompt = prompt;
         if head.folder != folder {
             head.folder = folder.to_string();
             head.label.clear();
@@ -133,8 +141,15 @@ impl GitRefs {
         }
     }
 
-    /// The window has the focus again: the branch may have been changed in
-    /// another program meanwhile.
+    /// The pane the keys go to. A new one is read again.
+    pub fn focus(&mut self, pane: Option<u64>) {
+        if std::mem::replace(&mut self.focused, pane) != pane {
+            self.look_again();
+        }
+    }
+
+    /// The branches on screen may be old: the window has the focus again, or
+    /// a command ended in another pane.
     pub fn look_again(&mut self) {
         for head in self.heads.values_mut() {
             head.read_for = None;
@@ -421,8 +436,19 @@ mod tests {
         git.answered(1, 3, "C:\\b", "dev".into());
         assert_eq!(look(&mut git, 3, "C:\\b"), "dev");
         assert_eq!(rx.try_iter().count(), 0);
-        git.look_again();
+        git.focus(Some(2));
+        git.focus(Some(2));
         assert_eq!(look(&mut git, 3, "C:\\b"), "dev");
+        assert_eq!(rx.try_iter().count(), 1);
+
+        // a command that ends in one pane has the others read again
+        git.answered(1, 3, "C:\\b", "dev".into());
+        for prompt in [1, 1, 2] {
+            git.branch(2, prompt, "C:\\b", || None);
+            git.answered(2, prompt, "C:\\b", "dev".into());
+        }
+        rx.try_iter().count();
+        look(&mut git, 3, "C:\\b");
         assert_eq!(rx.try_iter().count(), 1);
     }
 

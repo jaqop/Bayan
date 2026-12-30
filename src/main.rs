@@ -2362,6 +2362,19 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
     })
 }
 
+/// How long after a key its echo is on the screen, once output has come.
+const ECHO: std::time::Duration = std::time::Duration::from_millis(40);
+/// And when none comes at all.
+const NO_ECHO: std::time::Duration = std::time::Duration::from_millis(500);
+
+struct TabWait {
+    pane: u64,
+    /// The last thing sent to the pane. Anything newer ends the wait.
+    wrote: Instant,
+    /// The line whose ref names were asked for. `None`: waiting for the echo.
+    typed: Option<String>,
+}
+
 fn start_git_refs(
     proxy: &EventLoopProxy<UserEvent>,
 ) -> Option<std::sync::mpsc::Sender<git_refs::Ask>> {
@@ -3833,6 +3846,8 @@ struct App {
     debug_spell: Option<DebugSpell>,
     /// `BAYAN_COMPLETE`: press Tab once this is what stands at the prompt.
     debug_complete: Option<String>,
+    /// A Tab in cmd that is not answered yet.
+    tab_wait: Option<TabWait>,
     /// `BAYAN_TAP`: keys still to deliver through `type_key`.
     tap: Option<TapPlan>,
     /// Last PTY read on any pane. The tap waits for this to sit still.
@@ -4163,6 +4178,7 @@ impl App {
             debug_menu: None,
             debug_spell: None,
             debug_complete: None,
+            tab_wait: None,
             tap: None,
             last_pty: None,
             idle_busy: false,
@@ -13077,6 +13093,7 @@ impl App {
     /// The branch of the folder each idle cmd prompt on screen stands in.
     fn refresh_branches(&mut self) {
         let on = self.config.git_branch_on() && !self.elevated;
+        self.git.focus(self.focused_pane_id());
         let proxy = &self.proxy;
         let Some(tab) = self.tabs.get_mut(self.active) else {
             return;
@@ -13111,11 +13128,14 @@ impl App {
                 self.request_redraw();
             }
             git_refs::Reply::Names { pane, typed, names } => {
-                // the user typed on, or went elsewhere: too late
-                if self.focused_pane_id() != Some(pane)
-                    || self.palette.is_some()
-                    || self.command_at_cmd().is_none_or(|(now, _)| now != typed)
-                {
+                // Only for the Tab that waits, and only once: the user may
+                // have typed on, pressed Tab twice or gone elsewhere.
+                let asked = |wait: &TabWait| wait.typed.as_ref() == Some(&typed);
+                if !self.tab_waits(pane) || !self.tab_wait.as_ref().is_some_and(asked) {
+                    return;
+                }
+                self.tab_wait = None;
+                if self.command_at_cmd().is_none_or(|(now, _)| now != typed) {
                     return;
                 }
                 let part = complete::need(&typed).map_or("", |(part, _)| part);
@@ -13147,6 +13167,72 @@ impl App {
         {
             return false;
         }
+        let Some(pane) = self.focused_pane_id() else {
+            return false;
+        };
+        if self.command_at_cmd().is_none() {
+            return false;
+        }
+        if self.tab_waits(pane) {
+            return true;
+        }
+        let now = Instant::now();
+        if self.echo_due(now).is_none() {
+            return self.complete_now();
+        }
+        let wrote = self.session().map_or(now, |s| s.wrote_at);
+        self.tab_wait = Some(TabWait {
+            pane,
+            wrote,
+            typed: None,
+        });
+        true
+    }
+
+    /// Does a Tab wait in this pane, with nothing sent to it since, and the
+    /// pane still the one that is typed in?
+    fn tab_waits(&self, pane: u64) -> bool {
+        let wait = self.tab_wait.as_ref();
+        wait.is_some_and(|wait| wait.pane == pane)
+            && self.palette.is_none()
+            && self.focused_pane_id() == Some(pane)
+            && self.session().map(|s| s.wrote_at) == wait.map(|wait| wait.wrote)
+    }
+
+    /// The line on screen lacks the keys cmd has not echoed yet, and a word
+    /// finished from it would be wrong. When to look again, or `None` once
+    /// everything sent is on it: output has come since and a moment passed,
+    /// or none came for long, as after a key that changes nothing.
+    fn echo_due(&self, now: Instant) -> Option<Instant> {
+        let pane = self.focused_pane()?;
+        let wrote = pane.session.wrote_at;
+        let answered = pane.last_output.is_some_and(|at| at > wrote);
+        let due = wrote + if answered { ECHO } else { NO_ECHO };
+        (due > now).then_some(due)
+    }
+
+    /// The Tab that waited for the echo. Returns when to look again.
+    fn step_tab(&mut self, now: Instant) -> Option<Instant> {
+        let wait = self.tab_wait.as_ref()?;
+        let (pane, asked) = (wait.pane, wait.typed.is_some());
+        if !self.tab_waits(pane) {
+            self.tab_wait = None;
+            return None;
+        }
+        if asked {
+            return None;
+        }
+        let due = self.echo_due(now);
+        if due.is_none() {
+            self.tab_wait = None;
+            if !self.complete_now() {
+                self.write_to_focused(b"\t");
+            }
+        }
+        due
+    }
+
+    fn complete_now(&mut self) -> bool {
         let Some((typed, folder)) = self.command_at_cmd() else {
             return false;
         };
@@ -13166,7 +13252,13 @@ impl App {
                     kinds,
                 };
                 let proxy = &self.proxy;
-                self.git.ask(ask, || start_git_refs(proxy))
+                let asked = self.git.ask(ask, || start_git_refs(proxy));
+                self.tab_wait = self.session().filter(|_| asked).map(|s| TabWait {
+                    pane,
+                    wrote: s.wrote_at,
+                    typed: Some(typed),
+                });
+                asked
             }
             None => false,
         }
@@ -15422,7 +15514,8 @@ impl ApplicationHandler<UserEvent> for App {
         }
         self.step_spell_fix(now);
         let spell_at = self.spell_fix.as_ref().map(spell::Fix::due);
-        let wake = [plan.wake, tap_wake, pump_at, flood_wake, spell_at]
+        let tab_at = self.step_tab(now);
+        let wake = [plan.wake, tap_wake, pump_at, flood_wake, spell_at, tab_at]
             .into_iter()
             .flatten()
             .min();
@@ -19653,6 +19746,9 @@ mod scroll_app_tests {
             let mut meta = session.test_meta();
             meta.unproven_prompt = Some((row as u64 - 1, 4));
             meta.prompt_cwd = folder.map(|f| (row as u64, f.to_string()));
+            drop(meta);
+            let long_ago = Instant::now() - NO_ECHO;
+            app.tabs[0].panes[0].session.wrote_at = long_ago;
         };
         let here = Some("C:\\");
         prompt(&mut app, "git swi", here);
@@ -19675,12 +19771,31 @@ mod scroll_app_tests {
         };
         let late = answer("git switch ", &["main"]);
         let found = answer("git switch f", &["fix/one", "main"]);
+        let again = answer("git switch f", &["fix/one", "main"]);
         let none = answer("git switch f", &["main"]);
+        assert!(app.complete_command());
         app.git_answered(late);
+        assert!(app.complete_command(), "a second Tab waits with the first");
         app.git_answered(found);
         assert_eq!(written.wait(), b"ix/one ", "the late answer wrote nothing");
+        app.git_answered(again);
+        prompt(&mut app, "git switch f", here);
+        assert!(app.complete_command());
         app.git_answered(none);
-        assert_eq!(written.wait(), b"\t", "a file's name, perhaps");
+        assert_eq!(written.wait(), b"\t", "the second answer wrote nothing");
+
+        // keys on their way: the line on screen is an old one
+        prompt(&mut app, "git sw", here);
+        let sent = Instant::now();
+        app.tabs[0].panes[0].session.wrote_at = sent;
+        assert!(app.complete_command());
+        assert_eq!(app.step_tab(sent), Some(sent + NO_ECHO));
+        app.tabs[0].panes[0].last_output = Some(sent + ECHO / 2);
+        assert_eq!(app.step_tab(sent + ECHO / 2), Some(sent + ECHO));
+        prompt(&mut app, "git swi", here);
+        app.tabs[0].panes[0].session.wrote_at = sent;
+        assert_eq!(app.step_tab(sent + ECHO), None);
+        assert_eq!(written.wait(), b"tch ");
 
         prompt(&mut app, "cd pro", here);
         assert!(!app.complete_command());

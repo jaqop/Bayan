@@ -203,8 +203,10 @@ because it was about the text before that key.
 cmd's prompt and the names Tab offers come from `git_refs.rs`, which opens
 `HEAD`, `packed-refs` and the `refs` folder behind the same local-path gate as
 a new tab. Do not call `git` there, and do not read `.git/config`: it can name
-programs to start. `SessionMeta::prompt_cwd` ends at Enter, so the prompt of an
-ssh started in cmd gets neither the branch nor the Tab.
+programs to start. `SessionMeta::prompt_cwd` comes only from the `cwd=` on the
+B mark of `cmd_setup` and ends at Enter, so the prompt of a PowerShell or an ssh
+started in cmd gets neither the branch nor the Tab. Tab works from the line on
+screen, so it waits until the keys before it are echoed (`echo_due`).
 
 **Claude mode is narrow on purpose.** Claude Code (Ink) applies BiDi itself on
 Windows and emits Arabic in reversed visual order, so `bidi.rs` reverses UAX#9
