@@ -2683,14 +2683,15 @@ fn after_cursor<T: EventListener>(t: &Term<T>) -> String {
     let mut from = cur.column.0;
     for line in cur.line.0..t.screen_lines() as i32 {
         let row = &t.grid()[alacritty_terminal::index::Line(line)];
-        for c in from..t.columns() {
+        let wrap = row.wrap_end();
+        for c in from..wrap.unwrap_or(t.columns()) {
             let cell = &row[Column(c)];
             if !cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
                 s.push(cell.c);
                 s.extend(cell.zerowidth().into_iter().flatten());
             }
         }
-        if !row[Column(t.columns() - 1)].flags.contains(Flags::WRAPLINE) {
+        if wrap.is_none() {
             break;
         }
         from = 0;
@@ -4903,17 +4904,6 @@ impl Session {
                 Some(reflow) => reflow,
             }
         };
-        if let Some(master) = &self.master {
-            let _ = master.resize(PtySize {
-                rows: size.rows as u16,
-                cols: size.cols as u16,
-                pixel_width: 0,
-                pixel_height: 0,
-            });
-        }
-        if let Some(hook) = &self.on_resize {
-            hook(size.cols as u16, size.rows as u16);
-        }
         // Drop the term lock before meta. A column change reflows rows, so
         // SCP stamps and image anchors no longer name the text they were
         // written on. The text-area map is taken after both: a query on the
@@ -4936,6 +4926,19 @@ impl Session {
             after_resize(&mut self.meta.lock_or_recover());
         }
         set_text_area_grid(self.id, size.cols, size.rows);
+        // The console host asks where the cursor is after every resize and moves
+        // its own there, so it must not ask a screen that has the old size.
+        if let Some(master) = &self.master {
+            let _ = master.resize(PtySize {
+                rows: size.rows as u16,
+                cols: size.cols as u16,
+                pixel_width: 0,
+                pixel_height: 0,
+            });
+        }
+        if let Some(hook) = &self.on_resize {
+            hook(size.cols as u16, size.rows as u16);
+        }
     }
 }
 

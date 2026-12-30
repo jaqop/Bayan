@@ -687,7 +687,8 @@ impl<T> Term<T> {
 
         // Move vi mode cursor with the content.
         let history_size = self.history_size();
-        let mut delta = num_lines as i32 - old_lines as i32;
+        // Rows added to the screen come under the text and move nothing.
+        let mut delta = cmp::min(0, num_lines as i32 - old_lines as i32);
         let min_delta = cmp::min(0, num_lines as i32 - self.grid.cursor.point.line.0 - 1);
         delta = cmp::min(cmp::max(delta, min_delta), history_size as i32);
         self.vi_mode_cursor.point.line += delta;
@@ -1686,6 +1687,9 @@ impl<T: EventListener> Handler for Term<T> {
         let line = cursor.point.line;
         self.damage.damage_line(line.0 as usize, 0, self.columns() - 1);
         let row = self.grid[line].cells_mut();
+
+        // The mark of a wrapped row belongs to its last column and does not move with the text.
+        row[columns - 1].flags.remove(Flags::WRAPLINE);
 
         for offset in 0..num_cells {
             row.swap(start + offset, end + offset);
@@ -3035,6 +3039,20 @@ mod tests {
     }
 
     #[test]
+    fn deleting_characters_leaves_no_wrap_mark_in_the_row() {
+        let size = TermSize::new(5, 4);
+        let mut term = Term::new(Config::default(), &size, VoidListener);
+        "abcdefg".chars().for_each(|c| term.input(c));
+        assert_eq!(term.grid[Line(0)].wrap_end(), Some(5));
+        term.goto(0, 0);
+        term.delete_chars(2);
+        assert_eq!(term.grid[Line(0)].wrap_end(), None);
+        term.resize(TermSize::new(10, 4));
+        assert_eq!(term.grid[Line(0)][Column(3)].c, ' ');
+        assert_eq!(term.grid[Line(1)][Column(0)].c, 'f');
+    }
+
+    #[test]
     fn grow_lines_updates_active_cursor_pos() {
         let mut size = TermSize::new(100, 10);
         let mut term = Term::new(Config::default(), &size, VoidListener);
@@ -3050,8 +3068,9 @@ mod tests {
         size.screen_lines = 30;
         term.resize(size);
 
-        assert_eq!(term.history_size(), 0);
-        assert_eq!(term.grid.cursor.point, Point::new(Line(19), Column(0)));
+        // The new lines come under the text, as in the console host.
+        assert_eq!(term.history_size(), 10);
+        assert_eq!(term.grid.cursor.point, Point::new(Line(9), Column(0)));
     }
 
     #[test]
@@ -3076,8 +3095,8 @@ mod tests {
         // Leave alt screen.
         term.unset_private_mode(NamedPrivateMode::SwapScreenAndSetRestoreCursor.into());
 
-        assert_eq!(term.history_size(), 0);
-        assert_eq!(term.grid.cursor.point, Point::new(Line(19), Column(0)));
+        assert_eq!(term.history_size(), 10);
+        assert_eq!(term.grid.cursor.point, Point::new(Line(9), Column(0)));
     }
 
     #[test]

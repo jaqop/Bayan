@@ -32,6 +32,19 @@ of a scrollback is blank cells. What differs from upstream:
   and looks at each line once; `Grid::unpacked_history` says how many are left.
   `GridCell` requires `Clone`.
 - `grid/resize.rs`: a resize marks the whole history to be looked at again.
+- `grid/resize.rs`: the screen reflows the way the console host reflows its own
+  copy of it, from the top. Rows a narrower screen adds use up the blank ones
+  under the text before the top goes into the history; a wider or higher screen
+  gets blank rows under the text, where upstream pulls lines out of the history;
+  and a line that starts in the history and ends on the screen is reflowed as two
+  until all of it is in the history (`Row::wrap_end`). Upstream's rules left the
+  two screens on different rows, and the host writes by row and column.
+  `src/host_resize.rs` replays a recording of the real host against this. A
+  search does not find a word cut by such a break. While scrolled back, the first
+  visible line stays in place; upstream keeps the last one.
+- `term/mod.rs`: deleting characters takes the wrap mark off the row instead of
+  carrying it along with the text.
+- `grid/mod.rs`: `Grid::history_limit`.
 - `term/cluster.rs`, `term/mod.rs`: `input` puts a character that continues a
   grapheme cluster (joined emoji, skin tones, the second half of a flag) into
   the cell before the cursor, and U+FE0F widens that cell to two. The bundled

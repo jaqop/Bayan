@@ -52,6 +52,8 @@ mod frecency;
 mod gpu;
 mod groups;
 mod handoff;
+#[cfg(test)]
+mod host_resize;
 mod icon;
 mod images;
 mod input;

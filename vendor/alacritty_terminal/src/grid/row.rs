@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::grid::GridCell;
 use crate::index::Column;
-use crate::term::cell::ResetDiscriminant;
+use crate::term::cell::{Flags, ResetDiscriminant};
 
 /// Fewest cells [`Row::pack`] has to save. Below this the saving is about the size of the heap's
 /// own overhead for a block.
@@ -32,6 +32,9 @@ struct Frozen<T> {
 
     /// The last of them, which stands for the rest of the columns, is an empty one.
     blank_tail: bool,
+
+    /// The cell before that blank end wraps, see [`Row::wrap_end`].
+    broken: bool,
 }
 
 impl<T: GridCell> Frozen<T> {
@@ -131,9 +134,10 @@ impl<T: GridCell> Row<T> {
         if budget > 0 {
             if let Some(bytes) = T::freeze(stored, budget) {
                 let blank_tail = *tail == T::default();
+                let broken = blank_tail && self.wrap_end().is_some();
                 let len = stored.len() as u32;
-                self.frozen =
-                    Some(Box::new(Frozen { bytes, thawed: OnceCell::new(), len, blank_tail }));
+                let thawed = OnceCell::new();
+                self.frozen = Some(Box::new(Frozen { bytes, thawed, len, blank_tail, broken }));
                 self.inner = Vec::new();
                 return;
             }
@@ -158,6 +162,19 @@ impl<T: GridCell> Row<T> {
     #[inline]
     pub(crate) fn ends_blank(&self) -> bool {
         self.frozen.as_ref().is_some_and(|frozen| frozen.blank_tail)
+    }
+
+    /// The column after the last cell of a row that goes on in the next one.
+    ///
+    /// It is the last column, or before that where a resize left a line broken at the top of the
+    /// screen.
+    pub fn wrap_end(&self) -> Option<usize> {
+        if self.frozen.as_ref().is_some_and(|frozen| frozen.blank_tail && !frozen.broken) {
+            return None;
+        }
+        let cells = self.stored();
+        let last = cells.iter().rposition(|cell| !cell.is_empty())?;
+        cells[last].flags().contains(Flags::WRAPLINE).then_some(last + 1)
     }
 
     /// Give every column its own cell again.
