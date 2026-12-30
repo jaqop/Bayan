@@ -226,6 +226,8 @@ try {
     $seen = Open-Busy 'keep'
     Close-It $b; Assert-Kept $b
     Start-Process -FilePath $Exe -ArgumentList '--end-kept' -Wait
+    # the uninstaller deletes bayan.exe right after this
+    if (Alive $b.Id) { throw '--end-kept came back while Bayan still ran' }
     Assert-Ended $b
     if (-not (Alive $seen.Id) -or -not (Alive $seen.Ping)) { throw 'a visible window was ended' }
     if ($Setup) {
@@ -238,7 +240,12 @@ try {
         Close-It $b; Assert-Kept $b
         Run-Quiet (Join-Path $app 'unins000.exe')
         Assert-Ended $b
-        Wait-For 'the files to go' { -not (Test-Path -LiteralPath $Exe) }
+        try { Wait-For 'the files to go' { -not (Test-Path -LiteralPath $app) } }
+        catch {
+            Get-ChildItem -LiteralPath $app -Recurse | Out-Host
+            Get-Content -LiteralPath (Join-Path $env:TEMP "bayan-setup-$PID.log") -Tail 60 | Out-Host
+            throw
+        }
     }
     Write-Output 'Kept, returned, asked and ended as it should'
 }
