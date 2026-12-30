@@ -146,6 +146,7 @@ pub(crate) fn prepare(
     command: &str,
     raw_argv: Option<&[String]>,
     policy: Policy,
+    aliases: &crate::aliases::Aliases,
 ) -> Result<PreparedLaunch, String> {
     sweep_stale_integration_dirs();
     let Policy {
@@ -222,14 +223,15 @@ pub(crate) fn prepare(
         // Elevated: no POSH_THEME/$PROFILE read, no oh-my-posh line. NEW-05:
         // no random nonce or opt-out leaves the wrapper out entirely.
         let theme = if elevated { None } else { detect_posh_theme() };
-        args.push(powershell_setup(
-            elevated,
-            profile,
-            theme.as_deref(),
-            integrate,
-        ));
+        let mut setup = powershell_setup(elevated, profile, theme.as_deref(), integrate);
+        if !elevated {
+            setup.push_str(&crate::aliases::powershell(aliases));
+        }
+        args.push(setup);
     } else if wrap || protection_required {
-        if let Some(plan) = protected_bash.or_else(|| plan(command, enabled, elevated, &nonce)) {
+        if let Some(mut plan) = protected_bash.or_else(|| plan(command, enabled, elevated, &nonce))
+        {
+            crate::aliases::add_to(&mut plan, aliases, elevated);
             if let Some(done) = startup_materialization(materialize(&plan), protection_required)? {
                 args = done.args;
                 env.extend(done.env);
@@ -900,7 +902,7 @@ fn cmd_args(original: &[String], setup: &str) -> Vec<String> {
 /// turn either into a backslash cmd keeps. shortcut: a raw `&` or `|` in the
 /// user's `PROMPT` (rather than `$A`/`$B`) splits this line; quote it if
 /// portable-pty ever passes an argument verbatim.
-fn cmd_setup() -> String {
+pub(crate) fn cmd_setup() -> String {
     r"prompt $E]133;A$E\%PROMPT%$E]133;B$E\&chcp 65001>nul".to_string()
 }
 
@@ -1621,7 +1623,17 @@ pub(crate) fn materialize(plan: &Plan) -> Result<Materialized, String> {
             // process has no HOME of its own.
             env.push((REAL_HOME_ENV.to_string(), saved_home()));
         }
-        env.push((key.clone(), path.display().to_string()));
+        let shown = path.display().to_string();
+        // cmd expands this one into its own command line
+        let quoted = key == crate::aliases::FILE_ENV;
+        env.push((
+            key.clone(),
+            if quoted {
+                format!("\"{shown}\"")
+            } else {
+                shown
+            },
+        ));
     }
     for (key, rel) in &plan.path_env_prepend {
         let path = if rel.is_empty() {
@@ -2432,7 +2444,7 @@ pub(crate) fn dacl_sddl(path: &Path) -> std::io::Result<String> {
 }
 
 #[cfg(test)]
-fn find_real_bash() -> Option<PathBuf> {
+pub(crate) fn find_real_bash() -> Option<PathBuf> {
     for candidate in [
         r"C:\Program Files\Git\usr\bin\bash.exe",
         r"C:\Program Files (x86)\Git\usr\bin\bash.exe",
@@ -2785,6 +2797,7 @@ mod tests {
                 elevated: false,
                 nonce: "n0nce".into(),
             },
+            &Default::default(),
         )
         .unwrap();
         assert_eq!(
@@ -2803,6 +2816,7 @@ mod tests {
                 elevated: false,
                 nonce: "n0nce".into(),
             },
+            &Default::default(),
         )
         .unwrap();
         assert!(prepared
@@ -2835,6 +2849,7 @@ mod tests {
                     elevated,
                     nonce: "n0nce".into(),
                 },
+                &Default::default(),
             )
             .unwrap()
             .args
@@ -2862,6 +2877,7 @@ mod tests {
                 elevated: false,
                 nonce: "n0nce".into(),
             },
+            &Default::default(),
         )
         .unwrap();
         assert!(
@@ -2889,6 +2905,7 @@ mod tests {
                 elevated: false,
                 nonce: "n0nce".into(),
             },
+            &Default::default(),
         )
         .unwrap();
         assert_eq!(prepared.program, "cmd.exe");
@@ -2906,6 +2923,7 @@ mod tests {
                 elevated: false,
                 nonce: "n0nce".into(),
             },
+            &Default::default(),
         )
         .unwrap();
         assert!(
@@ -2928,6 +2946,7 @@ mod tests {
                 elevated: true,
                 nonce: NONCE_OFF.into(),
             },
+            &Default::default(),
         )
         .err()
         .unwrap();
