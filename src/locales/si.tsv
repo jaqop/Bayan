@@ -385,3 +385,6 @@ When the window closes	කවුළුව වසන විට
 Open Bayan	Bayan විවෘත කරන්න
 Stop programs and quit	වැඩසටහන් නවතා පිටවන්න
 Your programs are still running. Open Bayan to return to them.	ඔබේ වැඩසටහන් තවමත් ධාවනය වේ. ඒවාට ආපසු යාමට Bayan විවෘත කරන්න.
+Log output to a file	ප්‍රතිදානය ගොනුවකට ලියන්න
+Logging to the file stopped	ගොනුවට ලිවීම නැවතුණි
+Logging to the file started	ගොනුවට ලිවීම ආරම්භ විය

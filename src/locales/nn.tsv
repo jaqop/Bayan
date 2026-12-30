@@ -385,3 +385,6 @@ When the window closes	Når vindauget blir lukka
 Open Bayan	Opne Bayan
 Stop programs and quit	Stopp programma og avslutt
 Your programs are still running. Open Bayan to return to them.	Programma dine køyrer framleis. Opne Bayan for å gå tilbake til dei.
+Log output to a file	Skriv utdata til ei fil
+Logging to the file stopped	Skrivinga til fila stoppa
+Logging to the file started	Skrivinga til fila har starta

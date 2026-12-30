@@ -385,3 +385,6 @@ When the window closes	Fa letlhabaphefo le tswalwa
 Open Bayan	Bula Bayan
 Stop programs and quit	Emisa mananeo o tswe
 Your programs are still running. Open Bayan to return to them.	Mananeo a gago a santse a dira. Bula Bayan go boela kwa go one.
+Log output to a file	Kwala dipoelo mo faeleng
+Logging to the file stopped	Go kwala mo faeleng go emisitse
+Logging to the file started	Go kwala mo faeleng go simolotse

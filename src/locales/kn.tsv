@@ -385,3 +385,6 @@ When the window closes	ವಿಂಡೋ ಮುಚ್ಚಿದಾಗ
 Open Bayan	Bayan ತೆರೆಯಿರಿ
 Stop programs and quit	ಪ್ರೋಗ್ರಾಂ ನಿಲ್ಲಿಸಿ ನಿರ್ಗಮಿಸಿ
 Your programs are still running. Open Bayan to return to them.	ನಿಮ್ಮ ಪ್ರೋಗ್ರಾಂಗಳು ಇನ್ನೂ ಚಾಲನೆಯಲ್ಲಿವೆ. ಅವುಗಳಿಗೆ ಮರಳಲು Bayan ತೆರೆಯಿರಿ.
+Log output to a file	ಔಟ್‌ಪುಟ್ ಅನ್ನು ಫೈಲ್‌ಗೆ ದಾಖಲಿಸಿ
+Logging to the file stopped	ಫೈಲ್‌ಗೆ ದಾಖಲಿಸುವುದು ನಿಂತಿದೆ
+Logging to the file started	ಫೈಲ್‌ಗೆ ದಾಖಲಿಸುವುದು ಪ್ರಾರಂಭವಾಗಿದೆ

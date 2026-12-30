@@ -385,3 +385,6 @@ When the window closes	La închiderea ferestrei
 Open Bayan	Deschide Bayan
 Stop programs and quit	Oprește programele și ieși
 Your programs are still running. Open Bayan to return to them.	Programele rulează în continuare. Deschideți Bayan pentru a reveni la ele.
+Log output to a file	Înregistrează ieșirea într-un fișier
+Logging to the file stopped	Înregistrarea în fișier s-a oprit
+Logging to the file started	Înregistrarea în fișier a început

@@ -385,3 +385,6 @@ When the window closes	Þegar glugganum er lokað
 Open Bayan	Opna Bayan
 Stop programs and quit	Stöðva forrit og hætta
 Your programs are still running. Open Bayan to return to them.	Forritin þín eru enn í gangi. Opnaðu Bayan til að snúa aftur til þeirra.
+Log output to a file	Skrá úttak í skrá
+Logging to the file stopped	Skráning í skrána stöðvaðist
+Logging to the file started	Skráning í skrána hófst

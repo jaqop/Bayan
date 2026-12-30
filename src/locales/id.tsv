@@ -385,3 +385,6 @@ When the window closes	Saat jendela ditutup
 Open Bayan	Buka Bayan
 Stop programs and quit	Hentikan program dan keluar
 Your programs are still running. Open Bayan to return to them.	Program Anda masih berjalan. Buka Bayan untuk kembali ke sana.
+Log output to a file	Catat keluaran ke berkas
+Logging to the file stopped	Pencatatan ke berkas berhenti
+Logging to the file started	Pencatatan ke berkas dimulai

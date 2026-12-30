@@ -385,3 +385,6 @@ When the window closes	சாளரம் மூடும்போது
 Open Bayan	Bayan ஐத் திற
 Stop programs and quit	நிரல்களை நிறுத்தி வெளியேறு
 Your programs are still running. Open Bayan to return to them.	உங்கள் நிரல்கள் இன்னும் இயங்குகின்றன. அவற்றுக்குத் திரும்ப Bayan ஐத் திறக்கவும்.
+Log output to a file	வெளியீட்டைக் கோப்பில் பதிவு செய்
+Logging to the file stopped	கோப்பில் பதிவு செய்வது நின்றது
+Logging to the file started	கோப்பில் பதிவு செய்வது தொடங்கியது

@@ -385,3 +385,6 @@ When the window closes	Aizverot logu
 Open Bayan	Atvērt Bayan
 Stop programs and quit	Apturēt programmas un iziet
 Your programs are still running. Open Bayan to return to them.	Jūsu programmas joprojām darbojas. Lai pie tām atgrieztos, atveriet Bayan.
+Log output to a file	Rakstīt izvadi failā
+Logging to the file stopped	Rakstīšana failā apstājās
+Logging to the file started	Rakstīšana failā sākās

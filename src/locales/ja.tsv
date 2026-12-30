@@ -385,3 +385,6 @@ When the window closes	ウィンドウを閉じるとき
 Open Bayan	Bayan を開く
 Stop programs and quit	プログラムを停止して終了
 Your programs are still running. Open Bayan to return to them.	プログラムはまだ実行中です。Bayan を開くと戻れます。
+Log output to a file	出力をファイルに記録
+Logging to the file stopped	ファイルへの記録が停止しました
+Logging to the file started	ファイルへの記録を開始しました

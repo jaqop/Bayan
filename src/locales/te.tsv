@@ -385,3 +385,6 @@ When the window closes	విండో మూసినప్పుడు
 Open Bayan	Bayan తెరవండి
 Stop programs and quit	ప్రోగ్రామ్‌లను ఆపి నిష్క్రమించండి
 Your programs are still running. Open Bayan to return to them.	మీ ప్రోగ్రామ్‌లు ఇంకా నడుస్తున్నాయి. వాటికి తిరిగి వెళ్లడానికి Bayan తెరవండి.
+Log output to a file	అవుట్‌పుట్‌ను ఫైల్‌లో నమోదు చేయి
+Logging to the file stopped	ఫైల్‌లో నమోదు ఆగిపోయింది
+Logging to the file started	ఫైల్‌లో నమోదు ప్రారంభమైంది
