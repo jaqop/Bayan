@@ -48,6 +48,69 @@ pub fn on_clipboard() -> bool {
     false
 }
 
+/// The most a picture may have: eight 4K screens.
+const MAX_PIXELS: u64 = 8 * 3840 * 2160;
+
+/// Bytes of a PNG or of a bitmap header that hold its size.
+const HEADER: usize = 24;
+
+/// Is the picture that starts with `head` of a size to decode?
+fn fits(png: bool, head: &[u8]) -> bool {
+    let word = |at: usize| Some(*head.get(at..)?.first_chunk::<4>()?);
+    let size = if png {
+        // the size is in the first chunk, and that has to be IHDR
+        (word(12) == Some(*b"IHDR"))
+            .then(|| Some((word(16)?, word(20)?)))
+            .flatten()
+            .map(|(w, h)| (u32::from_be_bytes(w), u32::from_be_bytes(h)))
+    } else {
+        // the height of a bitmap stored from the top is negative
+        let side = |at| word(at).map(|side| i32::from_le_bytes(side).unsigned_abs());
+        side(4).zip(side(8))
+    };
+    size.is_some_and(|(w, h)| (1..=MAX_PIXELS).contains(&(u64::from(w) * u64::from(h))))
+}
+
+/// The start of the picture arboard is going to read, and whether that is the
+/// clipboard's PNG or its bitmap: it takes the PNG when there is one.
+#[cfg(windows)]
+fn header() -> Option<(bool, Vec<u8>)> {
+    use windows_sys::Win32::System::DataExchange::{
+        CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+        RegisterClipboardFormatW,
+    };
+    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
+    const CF_DIBV5: u32 = 17;
+    let name: Vec<u16> = "PNG\0".encode_utf16().collect();
+    // SAFETY: the name ends in a zero. The clipboard is open from the first
+    // successful OpenClipboard to CloseClipboard, and the handle it gives is
+    // read only in between, locked, and not past the size Windows reports.
+    unsafe {
+        let mut tries = 0;
+        while OpenClipboard(std::ptr::null_mut()) == 0 {
+            tries += 1;
+            if tries == 10 {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let png = RegisterClipboardFormatW(name.as_ptr());
+        let is_png = png != 0 && IsClipboardFormatAvailable(png) != 0;
+        let data = GetClipboardData(if is_png { png } else { CF_DIBV5 });
+        let mut head = None;
+        if !data.is_null() {
+            let bytes = GlobalLock(data).cast::<u8>();
+            if !bytes.is_null() {
+                let len = GlobalSize(data).min(HEADER);
+                head = Some(std::slice::from_raw_parts(bytes, len).to_vec());
+                GlobalUnlock(data);
+            }
+        }
+        CloseClipboard();
+        head.map(|head| (is_png, head))
+    }
+}
+
 pub fn folder() -> PathBuf {
     crate::config::bayan_dir().join("pasted")
 }
@@ -55,6 +118,12 @@ pub fn folder() -> PathBuf {
 /// Write the clipboard's picture into `dir`. Slow for a large one: not for
 /// the window's thread.
 pub fn save(dir: &Path) -> Result<PathBuf, String> {
+    // Decoding takes the memory its header asks for, and memory that is not
+    // there ends the process, not this thread.
+    #[cfg(windows)]
+    if !header().is_some_and(|(png, bytes)| fits(png, &bytes)) {
+        return Err("the picture is damaged or too large".to_string());
+    }
     let picture = arboard::Clipboard::new()
         .and_then(|mut c| c.get_image())
         .map_err(|e| e.to_string())?;
@@ -113,6 +182,22 @@ pub fn sweep(dir: &Path, now: SystemTime) {
             let _ = std::fs::remove_file(entry.path());
         }
     }
+}
+
+/// The shell and the running command for [`argument`]. A shell started at
+/// cmd's prompt (`cmd_runs`) is the one that reads, and `running` is then what
+/// was typed in it.
+pub fn reader(shell: String, cmd_runs: String, running: String) -> (String, String) {
+    if opens_shell(&cmd_runs) {
+        let own = running == cmd_runs;
+        return (cmd_runs, if own { String::new() } else { running });
+    }
+    let running = if running.is_empty() {
+        cmd_runs
+    } else {
+        running
+    };
+    (shell, running)
 }
 
 /// What to type for `path` in a pane that was started with `shell` and now
@@ -196,6 +281,53 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_too_large_to_decode_is_refused_by_its_header() {
+        let png = |w: u32, h: u32| {
+            let mut head = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+            head.extend(w.to_be_bytes());
+            head.extend(h.to_be_bytes());
+            head
+        };
+        assert!(fits(true, &png(3840 * 3, 2160)));
+        assert!(!fits(true, &png(1_000_000_000, 1_000_000_000)));
+        assert!(!fits(true, &png(0, 5)));
+        assert!(!fits(true, &png(5, 5)[..20]), "cut short");
+        let mut other = png(5, 5);
+        other[12..16].copy_from_slice(b"tEXt");
+        assert!(!fits(true, &other));
+
+        let dib = |w: i32, h: i32| {
+            let mut head = 124u32.to_le_bytes().to_vec();
+            head.extend(w.to_le_bytes());
+            head.extend(h.to_le_bytes());
+            head
+        };
+        assert!(fits(false, &dib(1920, 1080)) && fits(false, &dib(1920, -1080)));
+        assert!(!fits(false, &dib(65535, 65535)) && !fits(false, &dib(9, i32::MIN)));
+        assert!(!fits(false, &[]));
+    }
+
+    /// Puts a picture on the clipboard of whoever runs it.
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "overwrites the clipboard"]
+    fn a_picture_on_the_real_clipboard_is_saved() {
+        let dir = std::env::temp_dir().join(format!("bayan-clip-{}", std::process::id()));
+        let picture = arboard::ImageData {
+            width: 2,
+            height: 1,
+            bytes: vec![1, 2, 3, 255, 4, 5, 6, 255].into(),
+        };
+        arboard::Clipboard::new()
+            .unwrap()
+            .set_image(picture)
+            .unwrap();
+        assert!(header().is_some_and(|(png, head)| png && fits(png, &head)));
+        assert!(save(&dir).unwrap().exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn the_path_fits_who_reads_it() {
         let plain = Path::new("C:\\Users\\me\\.bayan\\pasted\\picture-1-2.png");
         let spaced = Path::new("C:\\Users\\Me Too\\p.png");
@@ -219,6 +351,18 @@ mod tests {
             assert_eq!(typed(spaced, "powershell.exe", wsl), linux);
         }
         let program = "\"/mnt/c/Users/Me Too/p.png\" ";
+        // started in cmd, whose prompt marks the shell inside has ended
+        for (cmd_runs, running, want) in [
+            ("wsl", "", linux),
+            ("wsl", "wsl", linux),
+            ("wsl", "claude", program),
+            ("claude", "", double),
+            ("", "", double),
+        ] {
+            let (shell, running) = reader("cmd.exe".into(), cmd_runs.into(), running.into());
+            let typed = argument(spaced, &shell, &running, false).unwrap();
+            assert_eq!(typed, want, "{cmd_runs}");
+        }
         assert_eq!(typed(spaced, "wsl.exe -d Ubuntu", "claude"), program);
         assert_eq!(typed(spaced, "powershell.exe", "wsl claude"), program);
         assert_eq!(linux_path(Path::new("\\\\server\\share\\p.png")), None);

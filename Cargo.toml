@@ -1,6 +1,6 @@
 [package]
 name = "bayan"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 # Set by the dependency graph, not by our own code: cosmic-text 0.19, smol_str
 # and font-types all declare 1.89 (wgpu 30 wants 1.87). Our own floor is lower
@@ -94,6 +94,8 @@ windows-sys = { version = "0.61", features = [
     "Win32_UI_Shell", # Shell_NotifyIcon balloons = native toasts, no WinRT
     "Win32_Storage_FileSystem", # GetShortPathNameW: ConPTY chokes on spaces in paths
     "Win32_System_DataExchange", # IsClipboardFormatAvailable: a picture to paste (pasted.rs)
+    "Win32_System_Memory", # GlobalLock: the size of that picture, before it is decoded
+    "Win32_System_Diagnostics_ToolHelp", # does anything run in cmd (process.rs)
     "Win32_System_Com", # CoInitializeEx on the link-open thread, before ShellExecuteW
     "Win32_System_LibraryLoader", # SetDefaultDllDirectories, AddDllDirectory; ConPTY comes from kernel32
     "Win32_System_Environment", # ExpandEnvironmentStringsW for an OpenGL ICD REG_EXPAND_SZ
