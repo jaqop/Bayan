@@ -35,6 +35,7 @@ anywhere and run `bayan.exe`. ومنه أيضًا نسخة بلا تثبيت.
 | Change the look | click ⚙ in the tab bar |
 | See every tab | click ▤ beside it; it reads **+8** when eight tabs do not fit |
 | Open a tab, close a pane | **Ctrl+T**, **Ctrl+Shift+W** |
+| Keep programs running without the window | close it and press **Enter**; open Bayan to return |
 
 The interface follows the Windows display language, in 99 languages. The button
 at the top of the settings panel lists them all, with a search. The
@@ -1639,6 +1640,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       command palette, and both can be rebound.
       **Not done.** The panel has no keyboard navigation and is not in the
       accessibility tree yet.
+- [x] **M59** — Closing the window can leave its programs running. With a
+      program running, closing asks: **Keep running** (Enter), **Stop**
+      (Delete) or **Cancel** (Esc). Kept programs go on without a window, and
+      opening Bayan again brings back the same tabs, splits and scrollback.
+      Settings has "When the window closes" to always keep or never keep. The
+      icon near the clock names what runs when the pointer is on it, and its
+      right-click menu returns to Bayan or stops everything.
+      **How.** The window is hidden and its process stays. The session
+      multiplexer (`mux.rs`) was the other way: it would have put a pipe
+      between every shell and its window, and it brings back 256 KB of output.
+      **Limits.** The programs end with the process: at a sign-out, a restart,
+      an update of Bayan (the installer says so first) or a crash. An
+      administrator window is never kept. A launch with arguments (a folder, a
+      profile, a command) opens a window of its own.
+      **Also changed.** A tab opened on a program, such as `ssh` or
+      `npm run dev`, now counts as running when the window closes; it had no
+      prompt to say so and was ended without a question.
+      `scripts/test-keep.ps1` runs the cycle on Windows in CI: close, return,
+      each button, a sign-out message, and an update and an uninstall over a
+      hidden window.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
@@ -1787,7 +1808,7 @@ key falls back to a sane default:
   "cursor_style": "bar", "cursor_blink": true, "scrollback": 20000,
   "copy_on_select": true, "ligatures": true, "bell": "attention",
   "shell": "pwsh.exe", "shell_integration": true, "padding": 8, "opacity": 0.9,
-  "hide_single_tab": true, "confirm_close": true, "osc52": "off",
+  "hide_single_tab": true, "confirm_close": true, "on_close": "ask", "osc52": "off",
   "follow_system_text_size": true, "terminal_follow_high_contrast": true,
   "editor": "code -g {file}:{line}:{col}", "tab_switch": "recent",
   "keybinds": { "new-tab": "ctrl+shift+n" },
@@ -1803,6 +1824,10 @@ frames get expensive (M53). `"fast"`, the "Faster typing, more memory" switch
 in Settings, copies each frame through the graphics card, to show a key sooner
 at the cost of the driver's memory. A transparent window is the GPU's
 already and ignores it. All of them are read when Bayan starts.
+
+`"on_close"` is what closing the window does while programs run: `"ask"`,
+`"keep"` (hide the window, they go on) or `"stop"`. With `"confirm_close"`
+false nothing asks, and only `"keep"` keeps them.
 
 `"theme"` is `"system"`, `"dark"`, `"light"`, or a named scheme such as
 `"Dracula"`. `"system"` (and leaving the key out) follows the Windows app

@@ -364,3 +364,12 @@ Changes	Aldaketak
 Not a Git repository	Ez da Git biltegi bat
 Git was not found	Ez da Git aurkitu
 No changes	Aldaketarik ez
+Keep running	Utzi martxan
+Stop	Gelditu
+Cancel	Utzi
+Ask	Galdetu
+If kept, they run until you sign out of Windows.	Mantentzen badituzu, Windows-eko saioa itxi arte ibiliko dira.
+When the window closes	Leihoa ixtean
+Open Bayan	Ireki Bayan
+Stop programs and quit	Gelditu programak eta irten
+Your programs are still running. Open Bayan to return to them.	Zure programak martxan daude oraindik. Ireki Bayan haietara itzultzeko.

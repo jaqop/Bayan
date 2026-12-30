@@ -25,6 +25,11 @@ pub const TRAY_MSG: u32 = 0x8000 + 2;
 pub const NIN_BALLOONUSERCLICK: u32 = 0x0405;
 #[cfg(windows)]
 pub const WM_LBUTTONUP: u32 = 0x0202;
+/// The pointer is over the icon, and a right-click asks for its menu.
+#[cfg(windows)]
+pub const WM_MOUSEMOVE: u32 = 0x0200;
+#[cfg(windows)]
+pub const WM_CONTEXTMENU: u32 = 0x007B;
 const TRAY_UID: u32 = 1;
 
 fn has_arabic(s: &str) -> bool {
@@ -137,6 +142,17 @@ pub fn set_icon(hwnd: HWND, letter: crate::icon::Letter) {
         Shell_NotifyIconW(NIM_MODIFY, &d);
         DestroyIcon(icon);
     }
+}
+
+/// Change the tray icon's hover text.
+#[cfg(windows)]
+pub fn set_tip(hwnd: HWND, tip: &str) {
+    let mut d = base(hwnd);
+    d.uFlags = NIF_TIP | NIF_SHOWTIP;
+    d.szTip = wstr(tip);
+    // SAFETY: `d` comes from `base` with `cbSize` set, and the tip is
+    // NUL-terminated by `wstr`.
+    unsafe { Shell_NotifyIconW(NIM_MODIFY, &d) };
 }
 
 /// Show a toast. NIIF_RESPECT_QUIET_TIME defers to focus assist — a

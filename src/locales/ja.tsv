@@ -364,3 +364,12 @@ Changes	変更
 Not a Git repository	Git リポジトリではありません
 Git was not found	Git が見つかりません
 No changes	変更はありません
+Keep running	実行を続ける
+Stop	停止
+Cancel	キャンセル
+Ask	確認する
+If kept, they run until you sign out of Windows.	残すと、Windows からサインアウトするまで動き続けます。
+When the window closes	ウィンドウを閉じるとき
+Open Bayan	Bayan を開く
+Stop programs and quit	プログラムを停止して終了
+Your programs are still running. Open Bayan to return to them.	プログラムはまだ実行中です。Bayan を開くと戻れます。

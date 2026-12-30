@@ -364,3 +364,12 @@ Changes	වෙනස්කම්
 Not a Git repository	මෙය Git ගබඩාවක් නොවේ
 Git was not found	Git හමු නොවීය
 No changes	වෙනස්කම් නැත
+Keep running	දිගටම ධාවනය
+Stop	නවත්වන්න
+Cancel	අවලංගු කරන්න
+Ask	අසන්න
+If kept, they run until you sign out of Windows.	තබා ගත්තොත්, ඔබ Windows වෙතින් ඉවත් වන තුරු ඒවා ධාවනය වේ.
+When the window closes	කවුළුව වසන විට
+Open Bayan	Bayan විවෘත කරන්න
+Stop programs and quit	වැඩසටහන් නවතා පිටවන්න
+Your programs are still running. Open Bayan to return to them.	ඔබේ වැඩසටහන් තවමත් ධාවනය වේ. ඒවාට ආපසු යාමට Bayan විවෘත කරන්න.

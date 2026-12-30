@@ -9678,6 +9678,103 @@ mod cluster_tests {
         (cells, term.grid().cursor.point.column.0)
     }
 
+    /// `Handler::input_str` writes a run of text at once. `input`, one
+    /// character at a time, is the reference: every cell, the cursor and the
+    /// scrollback have to come out the same.
+    #[test]
+    fn a_run_of_text_leaves_the_grid_as_single_characters_do() {
+        use alacritty_terminal::grid::Dimensions;
+        use alacritty_terminal::vte::ansi::{CharsetIndex, Processor, StandardCharset};
+        const PIECES: [&str; 14] = [
+            "plain text ",
+            "a",
+            "مرحبا ",
+            "بِسْمِ ",
+            "日本",
+            "é",
+            "e\u{301}",
+            "👩\u{200d}💻",
+            "❤\u{fe0f}",
+            "🇸🇦",
+            "\u{200f}",
+            "═╗",
+            "0123456789012345678901234567890123456789",
+            "ก็",
+        ];
+        const CONTROLS: [&str; 12] = [
+            "\r\n",
+            "\r",
+            "\x08",
+            "\t",
+            "\x1b[31;1m",
+            "\x1b[0m",
+            "\x1b[4h",
+            "\x1b[4l",
+            "\x1b[?7l",
+            "\x1b[?7h",
+            "\x1b[2;7H",
+            "\x1b]8;id=1;https://a.example\x1b\\",
+        ];
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut pick = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        for round in 0..300 {
+            let size = crate::term::TermSize {
+                cols: 2 + pick(30),
+                rows: 2 + pick(6),
+            };
+            let new = || Term::new(Config::default(), &size, VoidListener);
+            let (mut runs, mut singles) = (new(), new());
+            let (mut p, mut q): (Processor, Processor) = (Processor::new(), Processor::new());
+            for step in 0..60 {
+                if pick(3) == 0 {
+                    let control = CONTROLS[pick(CONTROLS.len())].as_bytes();
+                    p.advance(&mut runs, control);
+                    q.advance(&mut singles, control);
+                } else if pick(20) == 0 {
+                    let set = [
+                        StandardCharset::Ascii,
+                        StandardCharset::SpecialCharacterAndLineDrawing,
+                    ][pick(2)];
+                    runs.configure_charset(CharsetIndex::G0, set);
+                    singles.configure_charset(CharsetIndex::G0, set);
+                } else {
+                    let text: String = (0..1 + pick(5))
+                        .map(|_| PIECES[pick(PIECES.len())])
+                        .collect();
+                    runs.input_str(&text);
+                    text.chars().for_each(|c| singles.input(c));
+                }
+                assert_eq!(
+                    (
+                        runs.grid().cursor.point,
+                        runs.grid().cursor.input_needs_wrap
+                    ),
+                    (
+                        singles.grid().cursor.point,
+                        singles.grid().cursor.input_needs_wrap
+                    ),
+                    "round {round} step {step}"
+                );
+            }
+            assert_eq!(runs.grid().history_size(), singles.grid().history_size());
+            for line in -(runs.grid().history_size() as i32)..size.rows as i32 {
+                for col in 0..size.cols {
+                    let (line, col) = (alacritty_terminal::index::Line(line), Column(col));
+                    assert_eq!(
+                        runs.grid()[line][col],
+                        singles.grid()[line][col],
+                        "round {round} line {line} column {col}"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn a_cluster_takes_the_columns_the_console_host_gives_it() {
         // measured in OpenConsole, by asking it where its cursor is

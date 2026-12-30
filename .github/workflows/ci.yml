@@ -74,6 +74,16 @@ jobs:
           if ($harness.Count -ne 1) { throw 'Expected one Bayan test harness' }
           & $harness[0].executable --exact conpty_load::installed_microsoft_pair_is_verified_and_locked --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Pinned host verification failed' }
+      # A closed window's programs go on, and a second launch brings them back.
+      - name: Closing a window keeps its programs
+        shell: pwsh
+        run: ./scripts/test-keep.ps1 -Exe target/debug/bayan.exe -Shots target/keep-shots
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4 (v4.6.2)
+        if: always()
+        with:
+          name: keep-shots
+          if-no-files-found: ignore
+          path: target/keep-shots
       - name: Record build identity
         shell: pwsh
         env:
