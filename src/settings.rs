@@ -110,7 +110,7 @@ pub fn spoken(spot: Spot, value: impl Fn(Row) -> Value) -> String {
         // the keyboard walks the themes before it picks one
         Value::Pick(chosen) if row == Row::Theme => {
             let theme = super::gallery().into_iter().nth(part);
-            let name = theme.map_or("", |t| super::theme_label(t.name));
+            let name = theme.map_or("", |t| t.label());
             let mark = if chosen == Some(part) { " ✓" } else { "" };
             format!("{name}{mark}")
         }
@@ -1288,7 +1288,7 @@ impl Renderer {
         }
         let under = (x, pic.1 + pic.3 + self.px(2.0), w, name_h - self.px(2.0));
         let ink = if on || lit { skin.text } else { skin.dim };
-        self.centered(out, clip, under, theme_label(theme.name), ink, 0);
+        self.centered(out, clip, under, theme.label(), ink, 0);
     }
 
     fn settings_menu(&mut self, out: &mut Vec<Vertex>, whole: Rect, lay: &Layout, m: &MenuView) {

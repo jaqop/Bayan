@@ -134,7 +134,7 @@ Insert a snippet from the palette	Вмъкване на фрагмент от п
 Insert from paste history	Вмъкване от историята на поставянето
 Insert a command from the palette	Вмъкване на команда от палитрата
 Could not open a new window	Не може да се отвори нов прозорец
-A shortcut needs Ctrl, Alt or an F key	Клавишната комбинация изисква Ctrl, Alt или клавиш F
+A shortcut needs Ctrl, Alt or an F key	Клавишната комбинация изисква Ctrl, Alt или F1–F12
 Settings are not saved from an administrator window.	Настройките не се записват от администраторски прозорец.
 Could not save settings	Настройките не могат да се запишат
 Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Поправете config.json. Bayan пази последните валидни настройки и ще презареди файла, когато е валиден.

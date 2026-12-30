@@ -87,6 +87,23 @@ pub struct Theme {
     pub palette: [(u8, u8, u8); 16],
 }
 
+impl Theme {
+    /// The name to show. Two built-in names are Arabic, and stay so in
+    /// config.json; every other language gets a name its readers can read.
+    pub fn label(&self) -> &'static str {
+        theme_label(self.name)
+    }
+}
+
+pub fn theme_label(name: &str) -> &str {
+    match name {
+        _ if crate::lang::get().id() == "ar" => name,
+        DEFAULT_THEME => "Bayan Blue",
+        "أسود مطلق" => "Pure Black",
+        _ => name,
+    }
+}
+
 const fn rgb(v: u32) -> (u8, u8, u8) {
     ((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
@@ -98,17 +115,6 @@ pub fn gallery() -> Vec<Theme> {
     let mut v = THEMES.to_vec();
     v.extend(crate::plugins::registry().themes.iter().map(plugin_theme));
     v
-}
-
-/// What a theme is called on screen. Its `name` is its key in config.json, and
-/// two of them are Arabic, which says nothing to who reads another script.
-pub fn theme_label(name: &str) -> &str {
-    match name {
-        _ if crate::lang::get() == crate::lang::Lang::Ar => name,
-        "بيان (الأزرق)" => "Bayan",
-        "أسود مطلق" => "Pure Black",
-        _ => name,
-    }
 }
 
 /// A plugin theme. The &'static name field cannot hold a runtime string;
@@ -10766,6 +10772,19 @@ mod tests {
     /// The card that can keep the programs: three buttons that never touch,
     /// and labels whole in every language, in a row or stacked.
     #[test]
+    fn theme_names_are_arabic_only_in_the_arabic_interface() {
+        let before = crate::lang::get();
+        for lang in crate::lang::Lang::ALL {
+            crate::lang::set(lang);
+            for t in THEMES {
+                let arabic = t.label().chars().any(crate::bidi::is_rtl_script);
+                assert!(!arabic || lang.id() == "ar", "{}: {}", lang.id(), t.label());
+            }
+        }
+        crate::lang::set(before);
+    }
+
+    #[test]
     fn the_keep_card_shows_every_label_whole_in_every_language() {
         use crate::keep::Answer;
         use crate::lang::{set, Lang};
@@ -15889,6 +15908,43 @@ mod paragraph_align {
                 ul: FG,
             })
             .collect()
+    }
+
+    /// A word in two fonts or weights is shaped in pieces, and the pieces have
+    /// to follow the word's direction: a menu read `PowerShell מהיר)(`.
+    #[test]
+    fn a_right_to_left_word_in_two_styles_stays_in_order() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let seg = |text: &str, style| Seg {
+            text: text.into(),
+            fg: FG,
+            style,
+        };
+        // Bold needs a weight of its own whatever fonts are installed.
+        for segs in [
+            [seg("(", 0), seg("מהיר)", ST_BOLD)],
+            [seg("ملاحظة", ST_BOLD), seg(":", 0)],
+            [seg("חשוב", ST_BOLD), seg("!", 0)],
+        ] {
+            for before in ["", "שלום ", "שלום PowerShell "] {
+                let line = [&[seg(before, 0)], &segs[..]].concat();
+                let key = r.ensure_shaped(&line, true);
+                let run = &r.cache_hot[&key];
+                let split = before.len() + segs[0].text.len();
+                let of = |second: bool| {
+                    run.buffer
+                        .layout_runs()
+                        .flat_map(|l| l.glyphs.iter())
+                        .filter(|g| g.start >= before.len() && (g.start >= split) == second)
+                        .map(|g| g.x)
+                        .collect::<Vec<_>>()
+                };
+                let first = of(false).into_iter().fold(f32::MAX, f32::min);
+                let second = of(true).into_iter().fold(f32::MIN, f32::max);
+                let text: String = line.iter().map(|s| s.text.as_str()).collect();
+                assert!(second < first, "{text}: {second} is not left of {first}");
+            }
+        }
     }
 
     /// An RTL paragraph's glyphs end on the pane's right edge. An LTR

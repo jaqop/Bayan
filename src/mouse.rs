@@ -394,6 +394,17 @@ pub fn cell_at(
     })
 }
 
+/// The point of a pane nearest to the pointer. A drag that leaves the pane goes
+/// on along its edge: motion comes in steps, so without this the last letters
+/// before the edge stay out, and in a right-to-left line those are the first.
+pub fn clamp_into((rx, ry, rw, rh): (i32, i32, i32, i32), x: f64, y: f64) -> (f64, f64) {
+    let along = |v: f64, start: i32, len: i32| {
+        let start = f64::from(start);
+        v.clamp(start, start + f64::from(len.max(1)) - 0.5)
+    };
+    (along(x, rx, rw), along(y, ry, rh))
+}
+
 /// One shaped glyph, in pane-local pixels before `scale` (the compression
 /// `draw_line_bidi` applies when a line is wider than its pane).
 #[derive(Clone, Copy, Debug)]
@@ -931,6 +942,16 @@ mod tests {
 
     /// The font-independent half of the lam-alef fix: whichever order the
     /// shaper lists the pair in, ل keeps the right half and ا gets the left.
+    #[test]
+    fn a_drag_past_the_edge_stays_on_the_edge() {
+        let rect = (14, 50, 1000, 400);
+        assert_eq!(clamp_into(rect, 300.0, 60.0), (300.0, 60.0));
+        assert_eq!(clamp_into(rect, 1091.0, 60.0), (1013.5, 60.0));
+        assert_eq!(clamp_into(rect, 2.0, 900.0), (14.0, 449.5));
+        let (x, y) = clamp_into(rect, 5000.0, -7.0);
+        assert!(cell_at(x, y, &[rect], 10.0, 20.0).is_some());
+    }
+
     #[test]
     fn a_zero_width_letter_shares_the_box_before_it() {
         let text = "لاب";

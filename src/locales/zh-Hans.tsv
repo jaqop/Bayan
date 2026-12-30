@@ -7,9 +7,9 @@ shell for new tabs	新标签页的 Shell
 restore tabs on next launch	下次启动时恢复标签页
 plugins after restart	插件(重启后)
 kitty keyboard protocol for new panes	新窗格的 kitty 键盘协议
-Takes effect later:	稍后生效:
-Could not read settings; keeping the last good ones	无法读取设置,继续使用上次有效的设置
-Copy mode: v select · y copy · Esc exit	复制模式: v 选择 · y 复制 · Esc 退出
+Takes effect later:	稍后生效：
+Could not read settings; keeping the last good ones	无法读取设置，继续使用上次有效的设置
+Copy mode: v select · y copy · Esc exit	复制模式：v 选择 · y 复制 · Esc 退出
 Administrator	管理员
 Administrator window	管理员窗口
 Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	不会使用插件、已保存的会话、提示符主题以及配置的 Shell 和编辑器。提示符选择器不可用。
@@ -32,9 +32,9 @@ Search	搜索
 Copy selection	复制所选内容
 Select All	全选
 Paste	粘贴
-Split: side by side	拆分: 左右并排
+Split: side by side	拆分：左右并排
 Pane below	在下方添加窗格
-Agent cockpit	代理面板
+Agent cockpit	智能体面板
 Previous command	上一条命令
 Next command	下一条命令
 Claude mode	Claude 模式
@@ -81,7 +81,7 @@ Run a Lua script	运行 Lua 脚本
 bytes	字节
 invalid pattern	无效的模式
 no matches	无匹配项
-Session file was corrupt; backed up and started fresh	会话文件已损坏;已备份并重新开始
+Session file was corrupt; backed up and started fresh	会话文件已损坏；已备份并重新开始
 Unzoom pane	还原窗格大小
 Stop typing to all panes	停止向所有窗格输入
 New tab with shell…	使用指定 Shell 新建标签页…
@@ -109,7 +109,7 @@ Pinned command	固定的命令
 Insert Claude command — claude	插入 Claude 命令 — claude
 Continue Claude conversation — claude --continue	继续 Claude 对话 — claude --continue
 Copy	复制
-The settings file changed a value the panel had edited, so the file's value is now in effect.	设置文件更改了面板中编辑过的值,现以文件中的值为准。
+The settings file changed a value the panel had edited, so the file's value is now in effect.	设置文件更改了面板中编辑过的值，现以文件中的值为准。
 Home	主文件夹
 Transparency	透明度
 Transparency applies after restart	透明度将在重启后生效
@@ -134,10 +134,10 @@ Insert a snippet from the palette	从面板插入代码片段
 Insert from paste history	从粘贴历史插入
 Insert a command from the palette	从面板插入命令
 Could not open a new window	无法打开新窗口
-A shortcut needs Ctrl, Alt or an F key	快捷键需要包含 Ctrl、Alt 或 F 键
+A shortcut needs Ctrl, Alt or an F key	快捷键需要包含 Ctrl、Alt 或 F1–F12
 Settings are not saved from an administrator window.	管理员窗口中不会保存设置。
 Could not save settings	无法保存设置
-Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	请修正 config.json。Bayan 会继续使用上次有效的设置,并在文件有效后重新加载。
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	请修正 config.json。Bayan 会继续使用上次有效的设置，并在文件有效后重新加载。
 Could not load settings	无法加载设置
 idle	空闲
 panes	窗格
@@ -182,10 +182,10 @@ Could not save the session	无法保存会话
 Command finished	命令已完成
 Bayan — test notification (M19)	Bayan — 测试通知 (M19)
 Session	会话
-Allow clipboard read?	允许读取剪贴板吗?
+Allow clipboard read?	允许读取剪贴板吗？
 History saved	历史已保存
 Could not export history	无法导出历史
-Send clipboard text to this pane once; it may reach a remote host.	将剪贴板文本向此窗格发送一次;它可能会到达远程主机。
+Send clipboard text to this pane once; it may reach a remote host.	将剪贴板文本向此窗格发送一次；它可能会到达远程主机。
 Clipboard too large	剪贴板内容过大
 Limit is 64 KiB; nothing was sent.	上限为 64 KiB;未发送任何内容。
  — scroll to the end	 — 滚动到末尾
@@ -196,8 +196,8 @@ Delete	删除
 Save current layout…	保存当前布局…
 Edit before sending	发送前编辑
 Enter send · Esc back · Shift+Enter new line	Enter 发送 · Esc 返回 · Shift+Enter 换行
-Run this Lua script?	运行此 Lua 脚本吗?
-Reconnect SSH?	重新连接 SSH 吗?
+Run this Lua script?	运行此 Lua 脚本吗？
+Reconnect SSH?	重新连接 SSH 吗？
 Enter confirm · Esc cancel · Ctrl+E edit	Enter 确认 · Esc 取消 · Ctrl+E 编辑
 Bayan — trigger	Bayan — 触发器
 Forward ended	转发已结束
@@ -301,7 +301,7 @@ New output	新输出
 Confirm paste	确认粘贴
 Command failed	命令失败
 Command ended	命令已结束
-Long output; review the document to read it	输出较长,请在文档中查看
+Long output; review the document to read it	输出较长，请在文档中查看
 PowerShell (fast)	PowerShell (快速)
 Open SSH	打开 SSH
 Contains Enter	包含 Enter
@@ -319,7 +319,7 @@ Yellow	黄色
 Magenta	品红
 Orange	橙色
 White	白色
-BiDi mode: {which}	BiDi 模式: {which}
+BiDi mode: {which}	BiDi 模式：{which}
 Add “{token}” and connect	添加“{token}”并连接
 Telnet to {token}	Telnet 到 {token}
 Upload “{path}”	上传“{path}”
@@ -329,16 +329,16 @@ Move tab to “{label}”	将标签页移到“{label}”
  — goes to {n} panes	 — 发送到 {n} 个窗格
 “{name}” already uses this shortcut	“{name}”已使用此快捷键
 {n} results · Enter run · ↑↓ move · Esc close	{n} 个结果 · Enter 运行 · ↑↓ 移动 · Esc 关闭
-Paste {lines} ({chars})?	粘贴 {lines} 行 ({chars} 个字符)?
+Paste {lines} ({chars})?	粘贴 {lines} 行 ({chars} 个字符)？
 Pane {n}	窗格 {n}
-“{cmd}” is still running — close the pane?	“{cmd}”仍在运行 — 关闭窗格吗?
-{n} command(s) still running — close the tab?	{n} 个命令仍在运行 — 关闭标签页吗?
-{n} command(s) still running — close Bayan?	{n} 个命令仍在运行 — 关闭 Bayan 吗?
+“{cmd}” is still running — close the pane?	“{cmd}”仍在运行 — 关闭窗格吗？
+{n} command(s) still running — close the tab?	{n} 个命令仍在运行 — 关闭标签页吗？
+{n} command(s) still running — close Bayan?	{n} 个命令仍在运行 — 关闭 Bayan 吗？
 exit code {n}	退出代码 {n}
 no exit code	无退出代码
 … {n} earlier lines	… 前面还有 {n} 行
-The file changed and needs approval again.	文件已更改,需要重新批准。
-Lua scripts and plugins are off because this window runs as administrator.	此窗口以管理员身份运行,Lua 脚本和插件已关闭。
+The file changed and needs approval again.	文件已更改，需要重新批准。
+Lua scripts and plugins are off because this window runs as administrator.	此窗口以管理员身份运行，Lua 脚本和插件已关闭。
 The script went over its time or instruction limit.	脚本超出了时间或指令数上限。
 The script went over its memory limit.	脚本超出了内存上限。
 The script has a syntax error.	脚本存在语法错误。
