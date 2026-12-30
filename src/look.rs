@@ -238,7 +238,7 @@ fn pictures_of_the_interface() {
             }
             let mut r = render::Renderer::with_a11y(1.0, &cfg, 0.0, snapshot);
             type Draw = fn(&mut render::Renderer, &mut Vec<gpu::Vertex>);
-            let scenes: [(&str, Draw); 20] = [
+            let scenes: [(&str, Draw); 22] = [
                 ("window", |_, _| {}),
                 ("split", |_, _| {}),
                 ("search", |r, out| {
@@ -321,6 +321,25 @@ fn pictures_of_the_interface() {
                 }),
                 ("settings", |r, out| {
                     r.draw_settings(out, W, H, &render::cache_tests::settings_view());
+                }),
+                ("settings-keys", |r, out| {
+                    let mut view = render::cache_tests::settings_view();
+                    view.focus = Some(Spot::Part(Row::Theme, 4));
+                    r.draw_settings(out, W, H, &view);
+                }),
+                ("tabs", |r, out| {
+                    let title = |i| format!("project-folder-{i}");
+                    let tab = |i| render::TabInfo {
+                        title: title(i),
+                        color: None,
+                        busy: i == 3,
+                        attention: i == 5,
+                        active: i == 2,
+                        progress: None,
+                        icon: crate::icons::TERMINAL,
+                    };
+                    let tabs: Vec<_> = (0..9).map(tab).collect();
+                    r.draw_chrome(out, W, H, &tabs, None, None);
                 }),
                 ("settings-font", |r, out| {
                     r.settings_page = 1;

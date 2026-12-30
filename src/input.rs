@@ -971,6 +971,15 @@ impl App {
             }
             return;
         }
+        if self.shortcuts.is_some() {
+            let step = wheel_lines(delta, cell_h, 1.0);
+            let (n, rest) = take_whole_lines(self.wheel_accum, step);
+            self.wheel_accum = rest;
+            if n != 0 {
+                self.scroll_shortcuts(-n);
+            }
+            return;
+        }
         // The approval card scrolls instead of the pane behind it. Whole
         // lines, like the zoom below.
         if self

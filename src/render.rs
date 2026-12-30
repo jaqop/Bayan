@@ -1469,6 +1469,8 @@ const UI_CELL: f32 = 0.586;
 /// The widest and the narrowest a tab gets, in [`UI_CELL`]s.
 pub const TAB_CELLS: f32 = 26.0;
 pub const TAB_MIN_CELLS: f32 = 13.0;
+/// Letters of its title that a tab keeps when many share the bar.
+const TAB_FLOOR_CELLS: f32 = 3.0;
 
 /// The measures of the bar and the menus, in points. One place, so that the
 /// gaps and the corners are the same wherever they are met.
@@ -1705,44 +1707,22 @@ pub struct ShortcutRow {
 pub struct ShortcutsLayout {
     pub card: Rect,
     pub rowh: i32,
+    /// where the rows are seen; the rest of them is scrolled out of it
+    pub view: Rect,
     /// full-width hit strip per action row
     pub rows: Vec<Rect>,
-    /// 1 when the card fits. Below 1 every row was scaled into the window.
-    pub fit: f32,
+    /// how far the rows can scroll, and how far they are
+    pub scroll_max: i32,
+    pub scroll: i32,
 }
 
 impl ShortcutsLayout {
-    fn fit_into(&mut self, top: i32, frame_h: i32) {
-        let (_, y, _, h) = self.card;
-        let span = y.saturating_sub(top) + h;
-        let room = frame_h.saturating_sub(top).saturating_sub(8);
-        if room <= 0 || span <= room {
-            self.fit = 1.0;
-            return;
+    /// The row under the pointer, of those in sight.
+    pub fn row_at(&self, px: f64, py: f64) -> Option<usize> {
+        if !rect_hit(self.view, px, py) {
+            return None;
         }
-        let fit = room as f32 / span as f32;
-        self.fit = fit;
-        let sy = |v: i32| top + ((v - top) as f32 * fit).round() as i32;
-        let sh = |v: i32| ((v as f32) * fit).round().max(1.0) as i32;
-        let (x, _, w, _) = self.card;
-        let ny = sy(y);
-        let nh = sh(h).min((frame_h - 8 - ny).max(1));
-        self.card = (x, ny, w, nh);
-        self.rowh = sh(self.rowh);
-        let limit = frame_h - 8;
-        self.rows = self
-            .rows
-            .iter()
-            .copied()
-            .map(|r| {
-                let y = sy(r.1);
-                let mut h = sh(r.3);
-                if y + h > limit {
-                    h = (limit - y).max(1);
-                }
-                (r.0, y, r.2, h)
-            })
-            .collect();
+        self.rows.iter().position(|&r| rect_hit(r, px, py))
     }
 }
 
@@ -3351,6 +3331,8 @@ pub struct Renderer {
     /// The largest valid `settings_scroll` for the last layout (0 when the
     /// whole page fits). The wheel and page keys clamp against it.
     pub settings_scroll_max: i32,
+    /// How far the shortcuts editor is scrolled. Every layout clamps it.
+    pub shortcuts_scroll: i32,
     /// Row height and viewport height of the last settings layout, so the
     /// wheel and page keys scroll without laying it out again.
     pub settings_rowh: i32,
@@ -3496,6 +3478,27 @@ pub fn menu_anchor_for(origin: (f64, f64), w: i32) -> (f64, f64) {
 
 /// What the all-tabs button says when `hidden` tabs do not fit in the bar. The
 /// button is three cells wide.
+/// Widths for tabs that share `room`, each given as its narrowest and the
+/// width it wants. The widest give way first, down to one width for all.
+fn share_bar(tabs: &[(i32, i32)], room: i32) -> Vec<i32> {
+    let at = |cap: i32| tabs.iter().map(move |&(low, want)| want.min(cap).max(low));
+    let widest = tabs.iter().map(|t| t.1).max().unwrap_or(0);
+    let (mut low, mut high) = (0, widest);
+    while low < high {
+        let mid = low + (high - low + 1) / 2;
+        if at(mid).sum::<i32>() <= room {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    let mut widths: Vec<i32> = at(low).collect();
+    if let [only] = &mut widths[..] {
+        *only = (*only).min(room);
+    }
+    widths
+}
+
 fn hidden_tabs_badge(hidden: usize) -> String {
     format!("+{}", hidden.min(99))
 }
@@ -3699,6 +3702,7 @@ impl Renderer {
             settings_scroll: 0,
             settings_page: 0,
             settings_scroll_max: 0,
+            shortcuts_scroll: 0,
             settings_rowh: 0,
             settings_view_h: 0,
             content_alpha: 255,
@@ -4494,10 +4498,18 @@ impl Renderer {
     /// in chars rather than measured, because measuring here would cost a
     /// shape on every frame.
     pub fn tab_width(&self, title: &str) -> i32 {
-        let around = pt::TAB_GAP + pt::TAB_PAD + pt::TAB_ICON + pt::ICON_GAP + pt::CLOSE + 20.0;
+        let around = pt::TAB_GAP + pt::TAB_PAD + pt::TAB_ICON + pt::ICON_GAP + pt::CLOSE + 8.0;
         let cell = self.ui_cell_w();
         let w = cell * title.chars().count() as f32 + around * self.dpi_scale;
         w.clamp(cell * TAB_MIN_CELLS, cell * TAB_CELLS) as i32
+    }
+
+    /// The narrowest a tab gets when there are many: its icon and a few
+    /// letters, and for the one on screen its close button too.
+    fn tab_floor(&self, active: bool) -> i32 {
+        let around = pt::TAB_GAP + pt::TAB_PAD * 2.0 + pt::TAB_ICON + pt::ICON_GAP;
+        let close = if active { pt::CLOSE } else { 0.0 };
+        (self.ui_cell_w() * TAB_FLOOR_CELLS) as i32 + self.px(around + close)
     }
 
     /// Height of the tab bar in pixels — pane content starts below it.
@@ -7079,72 +7091,59 @@ impl Renderer {
         self.draw_run(&tag, false, out, whole, 4.0, fh as i32 - 30, 1.0);
     }
 
-    /// Geometry of the shortcuts editor: clickable rows in one column, or
-    /// two when a wide, short window needs them. Draw and hit-test agree.
+    /// Geometry of the shortcuts editor: one column of clickable rows, which
+    /// scrolls when the window is too short for all of them. Draw and hit-test
+    /// agree.
     pub fn shortcuts_layout(&self, fw: usize, fh: usize, n: usize) -> ShortcutsLayout {
-        let mut w = span_in((self.ui_cell_w() * 44.0) as i32, 380, fw as i32 - 60);
-        let head_h = (self.ui_cell_h() + 30.0) as i32;
-        let foot_h = (self.ui_cell_h() + 30.0) as i32;
+        let (fw, fh) = (fw as i32, fh as i32);
         let bar = self.tab_bar_h() as i32;
-        // One column of rows. The registry outgrew a 900px window at the
-        // roomy row height (20 actions with tab groups), so rows tighten
-        // to fit the window, down to a floor that still holds the keycaps.
-        let roomy = (self.ui_cell_h() + 18.0) as i32;
-        // Keep 25 actions on a 900px window without shrinking the text.
-        // Keycaps use the row's available height below.
-        let tight = (self.ui_cell_h() + 4.0) as i32;
-        let room = fh as i32 - bar - 24 - head_h - 6 - foot_h;
-        let columns = if n as i32 * tight > room && fw >= 1000 {
-            2
-        } else {
-            1
-        };
-        if columns == 2 {
-            w = fw as i32 - 60;
-        }
-        let per_column = n.div_ceil(columns).max(1) as i32;
-        let rowh = (room / per_column).clamp(tight, roomy);
-        let h = head_h + 6 + rowh * per_column + foot_h;
-        let x = (fw as i32 - w) / 2;
-        // a third of the spare height above, but never past the bottom.
-        // A registry that fills the window sits against the tab bar instead
-        // of running off the bottom edge.
-        let y = {
-            let placed = (bar + (fh as i32 - h) / 3)
-                .min(fh as i32 - h - 12)
-                .max(bar + 12);
-            if placed + h > fh as i32 {
-                bar.max(fh as i32 - h)
-            } else {
-                placed
-            }
-        };
-        let rows_top = y + head_h + 6;
-        let column_w = w / columns as i32;
+        let gap = self.px(12.0);
+        let line = self.ui_cell_h().ceil() as i32;
+        let rowh = line + self.px(16.0);
+        let most = (fh - bar - 2 * gap).max(1);
+        let head_h = self.em(56.0).min(most / 4);
+        let foot_h = (line + self.px(18.0)).min(most / 4);
+        let all = rowh * n as i32;
+        let w = self.em(620.0).min(fw - 2 * gap).max(1);
+        let h = (head_h + all + foot_h).min(self.em(640.0)).min(most);
+        let card = ((fw - w) / 2, bar + (fh - bar - h) / 2, w, h);
+        let view = (card.0, card.1 + head_h, w, (h - head_h - foot_h).max(1));
+        let scroll_max = (all - view.3).max(0);
+        let scroll = self.shortcuts_scroll.clamp(0, scroll_max);
+        let edge = self.px(10.0);
         let rows = (0..n as i32)
             .map(|i| {
-                let column = i / per_column;
-                let column = if crate::lang::rtl() {
-                    columns as i32 - 1 - column
-                } else {
-                    column
-                };
                 (
-                    x + column * column_w + 8,
-                    rows_top + rowh * (i % per_column),
-                    column_w - 16,
+                    view.0 + edge,
+                    view.1 + rowh * i - scroll,
+                    w - 2 * edge,
                     rowh,
                 )
             })
             .collect();
-        let mut lay = ShortcutsLayout {
-            card: (x, y, w, h),
+        ShortcutsLayout {
+            card,
             rowh,
+            view,
             rows,
-            fit: 1.0,
-        };
-        lay.fit_into(bar, fh as i32);
-        lay
+            scroll_max,
+            scroll,
+        }
+    }
+
+    /// Scroll the shortcuts by `rows`, from where they are.
+    pub fn scroll_shortcuts(&mut self, (fw, fh): (usize, usize), n: usize, rows: i32) {
+        let lay = self.shortcuts_layout(fw, fh, n);
+        let to = lay.scroll.saturating_add(rows.saturating_mul(lay.rowh));
+        self.shortcuts_scroll = to.clamp(0, lay.scroll_max);
+    }
+
+    /// Scroll just far enough to see row `i`.
+    pub fn reveal_shortcut(&mut self, (fw, fh): (usize, usize), n: usize, i: usize) {
+        let lay = self.shortcuts_layout(fw, fh, n);
+        let top = i as i32 * lay.rowh;
+        let low = top + lay.rowh - lay.view.3;
+        self.shortcuts_scroll = lay.scroll.max(low).min(top).clamp(0, lay.scroll_max);
     }
 
     /// The shortcuts editor: what a key does at the edge where reading
@@ -7163,17 +7162,17 @@ impl Renderer {
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
         let lay = self.shortcuts_layout(fw, fh, rows.len());
-        let saved_panel = self.apply_panel_fit(lay.fit);
         let skin = self.skin;
         let (x, y, w, h) = lay.card;
         self.dialog(out, whole, lay.card);
 
-        let icon = self.em(18.0 * lay.fit);
+        let icon = self.em(18.0);
         let pad = self.px(pt::CARD_PAD);
-        let head_h = lay.rows.first().map_or(h, |r| r.1 - y);
+        let clip = lay.view;
+        let head_h = clip.1 - y;
         let head = (x + pad, y, w - pad * 2, head_h);
         let at = crate::lang::lead_x(head.0, head.2, 0, icon);
-        let (mark, size) = (crate::icons::KEYBOARD, 18.0 * lay.fit);
+        let (mark, size) = (crate::icons::KEYBOARD, 18.0);
         self.draw_icon(out, whole, (at, y, icon, head_h), mark, size, skin.accent);
         let title = crate::lang::tr("الاختصارات", "Shortcuts");
         let inset = icon + self.px(10.0);
@@ -7183,10 +7182,14 @@ impl Renderer {
         let cap_h = (self.cell_h.ceil() as i32 + self.px(4.0)).min(lay.rowh - 2);
         for (i, row) in rows.iter().enumerate() {
             let strip @ (rx, ry, rw, rh) = lay.rows[i];
+            if ry + rh <= clip.1 || ry >= clip.1 + clip.3 {
+                continue;
+            }
             let selected = i == sel;
             if selected {
                 let r = self.px(pt::SMALL_R);
-                self.rounded(out, whole, strip, r, true, c4(skin.sel, 255));
+                let pill = (rx, ry + 1, rw, rh - 2);
+                self.rounded(out, clip, pill, r, true, c4(skin.sel, 255));
             }
             let ink = if selected { skin.sel_text } else { skin.text };
             let used = if selected && capturing {
@@ -7201,7 +7204,7 @@ impl Renderer {
                 let pw = (self.measure(&seg, true) * fit).ceil() as i32;
                 let px = crate::lang::trail_x(rx, rw, inset, pw);
                 let ty = ry + (rh - self.cell_h.ceil() as i32) / 2;
-                self.draw_run(&seg, true, out, whole, px as f32, ty, fit);
+                self.draw_run(&seg, true, out, clip, px as f32, ty, fit);
                 pw
             } else {
                 // one keycap per key, in the order they are pressed, which
@@ -7220,21 +7223,23 @@ impl Renderer {
                 let r = self.px(5.0);
                 for (seg, cw) in &caps {
                     let edge = (cx, cy, *cw, cap_h);
-                    self.rounded(out, whole, edge, r, true, c4(skin.line, 255));
+                    self.rounded(out, clip, edge, r, true, c4(skin.line, 255));
                     let face = (cx + 1, cy + 1, cw - 2, cap_h - 2);
-                    self.rounded(out, whole, face, r - 1, true, c4(skin.raise, 255));
+                    self.rounded(out, clip, face, r - 1, true, c4(skin.raise, 255));
                     let tw = self.measure(seg, false);
                     let tx = cx as f32 + (*cw as f32 - tw) / 2.0;
                     let ty = cy + (cap_h - self.cell_h.ceil() as i32) / 2;
-                    self.draw_run(seg, false, out, whole, tx.round(), ty, 1.0);
+                    self.draw_run(seg, false, out, clip, tx.round(), ty, 1.0);
                     cx += cw + gap;
                 }
                 all
             };
             let room = (rw - inset * 2 - used - self.px(16.0)).max(0);
             let label = self.fit_title(&row.label, ink, room as f32);
-            self.draw_label(out, whole, strip, inset, &label, ink, 0);
+            self.draw_label(out, clip, strip, inset, &label, ink, 0);
         }
+
+        self.page_thumb(out, clip, lay.scroll, lay.scroll_max);
 
         // what a refused chord ran into, or the keys of this card
         let keys = crate::lang::tr(
@@ -7245,10 +7250,10 @@ impl Renderer {
             Some(f) => (f, skin.warn),
             None => (keys, skin.dim),
         };
-        let top = lay.rows.iter().map(|r| r.1 + r.3).max().unwrap_or(y);
+        let top = clip.1 + clip.3;
+        push_rect(out, whole, x + 1, top, w - 2, 1, c4(skin.line, 255));
         let ty = top + (y + h - top - self.cell_h.ceil() as i32) / 2;
         self.card_line(out, whole, (x + pad, ty, w - pad * 2), text, color);
-        self.restore_panel(saved_panel);
     }
 
     /// Shared geometry for painting and pointer input, independent of terminal zoom.
@@ -8806,7 +8811,9 @@ impl Renderer {
             self.draw_icon(out, face, square, tab.icon, pt::TAB_ICON, tint);
             // The title gets the pixels between its icon and the status dot
             // or close button, and is fitted by MEASURING the shaped text.
-            let has_close = self.tab_has_close(tw);
+            // the close button takes its place only where it is drawn, so
+            // the other tabs give that place to their titles
+            let has_close = self.tab_has_close(tw) && (tab.active || hovered);
             let has_dot = tab.attention || tab.busy;
             let avail = self.title_room(tw, has_close, has_dot) as f32;
             let title = self.fit_title(&tab.title, fg, avail);
@@ -8814,7 +8821,7 @@ impl Renderer {
                 tip = Some((face, tab.title.clone()));
             }
             self.draw_label(out, face, face, lead, &title, fg, 0);
-            if has_close && (tab.active || hovered) {
+            if has_close {
                 let close = self.tab_close_rect(face);
                 self.draw_icon(out, face, close, crate::icons::CLOSE, 13.0, fg);
             }
@@ -9381,29 +9388,45 @@ impl Renderer {
         titles: &[&str],
         active: usize,
     ) -> Vec<(usize, i32, i32)> {
+        if titles.is_empty() {
+            return Vec::new();
+        }
+        let active = active.min(titles.len() - 1);
         let x0 = self.tabs_x0(width);
         // room for the new-tab button and the count of tabs out of sight,
         // then a strip to drag the window by
         let controls = self.bar_button_w() * 2 + self.px(24.0);
         let (search, _, _, _) = self.flip(self.tabs_button_rect(width), width);
-        let available = (search - controls - x0).max(0);
-        if titles.is_empty() || available == 0 {
-            return Vec::new();
-        }
-        let active = active.min(titles.len() - 1);
+        let floor = |i: usize| self.tab_floor(i == active);
+        // a narrow window gives up the strip before the tab it is about
+        let least = floor(active).min(search - x0 - self.bar_button_w() * 2);
+        let available = (search - controls - x0).max(least).max(1);
+        // which tabs fit at their narrowest, from the active one outwards
         let mut start = active;
-        let mut used = self.tab_width(titles[active]).min(available);
-        while start > 0 && used + self.tab_width(titles[start - 1]) <= available {
+        let mut used = floor(active).min(available);
+        while start > 0 && used + floor(start - 1) <= available {
             start -= 1;
-            used += self.tab_width(titles[start]);
+            used += floor(start);
         }
+        let mut end = active + 1;
+        while end < titles.len() && used + floor(end) <= available {
+            used += floor(end);
+            end += 1;
+        }
+        // then they share the bar: long ones give way first. The close
+        // button of the active one is outside its share, so that its title
+        // is not the shortest.
+        let close = self.px(pt::CLOSE).min(available / 2);
+        let wants: Vec<(i32, i32)> = (start..end)
+            .map(|i| match i == active {
+                true => (floor(i) - close, self.tab_width(titles[i]) - close),
+                false => (floor(i), self.tab_width(titles[i])),
+            })
+            .collect();
         let mut x = 0;
         let mut rects = Vec::new();
-        for (i, title) in titles.iter().enumerate().skip(start) {
-            let w = self.tab_width(title).min(available);
-            if x + w > available {
-                break;
-            }
+        for (i, w) in (start..end).zip(share_bar(&wants, (available - close).max(1))) {
+            let w = if i == active { w + close } else { w };
             rects.push((i, self.flip((x0 + x, 0, w, 0), width).0, w));
             x += w;
         }
@@ -12626,11 +12649,8 @@ pub(crate) mod cache_tests {
             let (sx, sy, sw, sh) = keys.card;
             assert!(sx >= 0 && sy >= 0 && sx + sw <= fw as i32);
             assert!(sy + sh <= fh as i32, "shortcuts bottom {} > {fh}", sy + sh);
-            let row = keys.rows.last().copied().unwrap();
-            assert!(
-                row.1 + row.3 <= fh as i32,
-                "last shortcut row leaves the window"
-            );
+            let (_, vy, _, vh) = keys.view;
+            assert!(vy >= sy && vy + vh <= sy + sh, "the rows leave the card");
         }
     }
 
@@ -14416,41 +14436,35 @@ pub(crate) mod cache_tests {
         }
     }
 
-    /// The shortcuts editor layout: one clickable strip per action, all
-    /// inside the card, none overlapping, in row order top to bottom.
+    /// The shortcuts editor: one strip per action, never squeezed. What does
+    /// not fit is a scroll away, and only what is in sight takes a click.
     #[test]
-    fn shortcuts_layout_places_one_strip_per_action() {
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+    fn the_shortcuts_scroll_to_every_action_in_any_window() {
         let n = crate::keybinds::Action::ALL.len();
-        let lay = r.shortcuts_layout(1400, 900, n);
-        assert_eq!(lay.rows.len(), n);
-        let (cx, cy, cw, ch) = lay.card;
-        assert!(cx > 0 && cy > 0 && cx + cw <= 1400 && cy + ch <= 900);
-        // 30 actions take two columns at this height, so "no overlap" is
-        // checked between every pair, not as one stack
-        for (i, &(rx, ry, rw, rh)) in lay.rows.iter().enumerate() {
-            assert!(rx >= cx && rx + rw <= cx + cw && ry >= cy && ry + rh <= cy + ch);
-            for &(ox, oy, ow, oh) in &lay.rows[..i] {
-                let apart = rx >= ox + ow || ox >= rx + rw || ry >= oy + oh || oy >= ry + rh;
-                assert!(apart, "strips must not overlap");
+        for (dpi, fw, fh) in [(1.0, 1400, 900), (1.0, 480, 360), (1.5, 480, 360)] {
+            let mut r = Renderer::new(dpi, &crate::config::UserConfig::default(), 0.0);
+            for i in [0, n / 2, n - 1, 3] {
+                r.reveal_shortcut((fw, fh), n, i);
+                let lay = r.shortcuts_layout(fw, fh, n);
+                let (cx, cy, cw, ch) = lay.card;
+                assert!(cx >= 0 && cy >= 0 && cx + cw <= fw as i32 && cy + ch <= fh as i32);
+                assert_eq!(lay.rows.len(), n);
+                assert!(lay.rowh as f32 >= r.ui_cell_h(), "a row holds its text");
+                assert!(lay.rows.windows(2).all(|p| p[1].1 == p[0].1 + p[0].3));
+                let (x, y, w, h) = lay.rows[i];
+                let (_, vy, _, vh) = lay.view;
+                assert!(y >= vy && y + h <= vy + vh, "row {i} is not in sight");
+                let (mx, my) = ((x + w / 2) as f64, (y + h / 2) as f64);
+                assert_eq!(lay.row_at(mx, my), Some(i));
+                // the title and the keys at the foot are no rows
+                assert_eq!(lay.row_at(mx, (cy + 1) as f64), None);
+                assert_eq!(lay.row_at(mx, (cy + ch - 1) as f64), None);
             }
-        }
-        // a window tall enough keeps one column, stacked in order
-        let tall = r.shortcuts_layout(1400, 2000, n);
-        assert!(tall.rows.windows(2).all(|p| p[1].1 >= p[0].1 + p[0].3));
-    }
-
-    #[test]
-    fn shortcuts_fit_the_default_window_with_all_workflow_actions() {
-        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let lay = r.shortcuts_layout(1100, 730, crate::keybinds::Action::ALL.len());
-        assert_eq!(lay.rows.len(), crate::keybinds::Action::ALL.len());
-        assert!(lay.card.1 + lay.card.3 <= 730);
-        for (i, &(x, y, w, h)) in lay.rows.iter().enumerate() {
-            assert!(x >= 0 && y >= 0 && x + w <= 1100 && y + h <= 730);
-            for &(a, b, c, d) in &lay.rows[..i] {
-                assert!(x + w <= a || a + c <= x || y + h <= b || b + d <= y);
-            }
+            r.scroll_shortcuts((fw, fh), n, i32::MAX);
+            let lay = r.shortcuts_layout(fw, fh, n);
+            assert_eq!(lay.scroll, lay.scroll_max);
+            r.scroll_shortcuts((fw, fh), n, i32::MIN);
+            assert_eq!(r.shortcuts_scroll, 0);
         }
     }
 
@@ -14491,6 +14505,40 @@ pub(crate) mod cache_tests {
         assert!(!r.settings_button_hit(w, start as f64, (by + bh / 2) as f64));
         // the button is in the bar's far half
         assert!(r.flip((bx, by, bw, bh), w).0 > w as i32 / 2);
+    }
+
+    #[test]
+    fn many_tabs_share_the_bar_before_any_is_hidden() {
+        let r = Renderer::new(1.5, &crate::config::UserConfig::default(), 0.0);
+        let titles = ["a long folder name here"; 12];
+        let shown = r.tab_rects(1900, &titles, 3);
+        assert_eq!(shown.len(), 12, "none is out of sight");
+        let shown = r.tab_rects(1500, &titles, 3).len();
+        assert!(shown >= 8, "{shown}");
+        // with room to spare each has the width it asks for
+        let few = r.tab_rects(3000, &titles[..2], 0);
+        assert!(few.iter().all(|t| t.2 == r.tab_width(titles[0])));
+        // the widest give way first
+        assert_eq!(share_bar(&[(10, 100), (10, 40)], 100), [60, 40]);
+        assert_eq!(share_bar(&[(10, 100), (10, 100)], 100), [50, 50]);
+        assert_eq!(share_bar(&[(30, 100), (10, 100)], 45), [30, 15]);
+        assert_eq!(share_bar(&[(30, 100)], 20), [20]);
+        assert!(share_bar(&[], 20).is_empty());
+    }
+
+    #[test]
+    fn one_tab_shows_in_the_narrowest_window() {
+        for (dpi, width) in [(1.0, 360), (1.5, 540), (1.0, 480), (1.5, 640), (2.0, 720)] {
+            let mut r = Renderer::new(dpi, &crate::config::UserConfig::default(), 0.0);
+            let shown = r.tab_rects(width, &["Admin"], 0);
+            assert_eq!(shown.len(), 1);
+            r.tabs_end = r.end_of_tabs(width, &shown);
+            let icon = r.px(pt::TAB_PAD + pt::TAB_ICON);
+            assert!(shown[0].2 >= icon, "{dpi} {width}: {}", shown[0].2);
+            let [plus, _] = r.tab_controls(width);
+            let end = r.flip(plus, width).0 + plus.2;
+            assert!(end <= r.flip(r.tabs_button_rect(width), width).0);
+        }
     }
 
     #[test]

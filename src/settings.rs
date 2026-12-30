@@ -95,8 +95,8 @@ pub const PAGE_COUNT: usize = PAGES.len();
 /// What a screen reader says the keyboard is on: a row with its value, a page,
 /// or another part of the card.
 pub fn spoken(spot: Spot, value: impl Fn(Row) -> Value) -> String {
-    let row = match spot {
-        Spot::Part(row, _) => row,
+    let (row, part) = match spot {
+        Spot::Part(row, part) => (row, part),
         Spot::Page(page) => return page_label(page).to_string(),
         Spot::Search => return tr("بحث", "Search").to_string(),
         Spot::Shortcuts => return tr("الاختصارات", "Shortcuts").to_string(),
@@ -107,11 +107,14 @@ pub fn spoken(spot: Spot, value: impl Fn(Row) -> Value) -> String {
         Value::Text(text) => text,
         Value::On(true) => "✓".to_string(),
         Value::On(false) => tr("إيقاف", "off").to_string(),
-        Value::Pick(None) => String::new(),
-        Value::Pick(Some(i)) if row == Row::Theme => {
-            let theme = super::gallery().into_iter().nth(i);
-            theme.map_or(String::new(), |t| super::theme_label(t.name).to_string())
+        // the keyboard walks the themes before it picks one
+        Value::Pick(chosen) if row == Row::Theme => {
+            let theme = super::gallery().into_iter().nth(part);
+            let name = theme.map_or("", |t| super::theme_label(t.name));
+            let mark = if chosen == Some(part) { " ✓" } else { "" };
+            format!("{name}{mark}")
         }
+        Value::Pick(None) => String::new(),
         Value::Pick(Some(i)) => row.segments().get(i).map_or("", |s| s).to_string(),
     };
     format!("{}: {now}", row.label())
@@ -469,8 +472,9 @@ pub fn next_stop(stops: &[Spot], focus: Option<Spot>, back: bool) -> Option<Spot
 }
 
 /// The part that the left or right arrow presses. `right` is the key, and
-/// `onward` whether it points where the language reads. Segments and tiles
-/// lie in reading order; less and more do not turn round.
+/// `onward` whether it points where the language reads. Segments lie in
+/// reading order; less and more do not turn round. Tiles are walked by
+/// `tile_from` and pressed by Enter.
 pub fn arrow_part(
     row: Row,
     value: &Value,
@@ -482,7 +486,7 @@ pub fn arrow_part(
         (Control::Stepper, _) => Some(usize::from(right)),
         // on is where the row ends
         (Control::Toggle, Value::On(on)) => (*on != onward).then_some(0),
-        (Control::Segments(_) | Control::Tiles, Value::Pick(at)) => {
+        (Control::Segments(_), Value::Pick(at)) => {
             let to = match at {
                 None => Some(0),
                 Some(i) if onward => Some(i + 1),
@@ -492,6 +496,31 @@ pub fn arrow_part(
         }
         _ => None,
     }
+}
+
+/// The tile that an arrow goes to from tile `at`, or `None` where the grid
+/// ends. `step` is one tile onward or back, or a whole line of them.
+pub fn tile_from(line: &Line, at: usize, step: TileStep) -> Option<usize> {
+    let top = line.parts.first()?.1;
+    let cols = line.parts.iter().take_while(|r| r.1 == top).count();
+    let last = line.parts.len() - 1;
+    match step {
+        TileStep::Onward => Some(at + 1),
+        TileStep::Back => at.checked_sub(1),
+        TileStep::Up => at.checked_sub(cols),
+        // from above a gap in the last line, to its last tile
+        TileStep::Down if at / cols < last / cols => Some((at + cols).min(last)),
+        TileStep::Down => None,
+    }
+    .filter(|&i| i <= last)
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum TileStep {
+    Onward,
+    Back,
+    Up,
+    Down,
 }
 
 /// The part that Enter presses: segments go round, a stepper has none.
@@ -590,10 +619,12 @@ impl Renderer {
         let compact = w - full < self.em(360.0);
         let nav_w = if compact { self.em(52.0) } else { full };
         let nav = (card.0, card.1, nav_w, h);
-        let edge = self.px(10.0);
-        let item = (nav.0 + edge, nav_w - 2 * edge);
         let count = PAGE_COUNT as i32 + 3;
-        let seam = self.px(14.0);
+        // a short window takes the air out of the column before its items
+        let tight = h < self.em(32.0) * count + self.px(48.0);
+        let edge = self.px(if tight { 4.0 } else { 10.0 });
+        let item = (nav.0 + edge, nav_w - 2 * edge);
+        let seam = self.px(if tight { 4.0 } else { 14.0 });
         let nav_h = self.em(36.0).min((h - 2 * edge - 2 * seam) / count).max(1);
         let search = (item.0, card.1 + edge, item.1, nav_h);
         let top = search.1 + nav_h + seam;
@@ -986,26 +1017,23 @@ impl Renderer {
             self.settings_control(out, clip, line, v);
         }
 
-        // how far down the page this is
-        if self.settings_scroll_max > 0 {
-            let total = clip.3 + self.settings_scroll_max;
-            let bar_h = (clip.3 * clip.3 / total).max(self.px(24.0));
-            let at = (clip.3 - bar_h) * self.settings_scroll / self.settings_scroll_max;
-            let bar_w = self.px(4.0);
-            let x = trail_x(clip.0, clip.2, self.px(4.0), bar_w);
-            let ink = c4(self.toggle_off_track(), 255);
-            self.rounded(
-                out,
-                clip,
-                (x, clip.1 + at, bar_w, bar_h),
-                bar_w / 2,
-                true,
-                ink,
-            );
-        }
+        self.page_thumb(out, clip, self.settings_scroll, self.settings_scroll_max);
         if let Some(m) = &v.menu {
             self.settings_menu(out, whole, &lay, m);
         }
+    }
+
+    /// How far down a page of a card is, at the edge where reading ends.
+    pub(super) fn page_thumb(&mut self, out: &mut Vec<Vertex>, clip: Rect, at: i32, most: i32) {
+        if most <= 0 {
+            return;
+        }
+        let high = (clip.3 * clip.3 / (clip.3 + most)).max(self.px(24.0));
+        let y = clip.1 + (clip.3 - high) * at / most;
+        let w = self.px(4.0);
+        let x = trail_x(clip.0, clip.2, self.px(4.0), w);
+        let ink = c4(self.toggle_off_track(), 255);
+        self.rounded(out, clip, (x, y, w, high), w / 2, true, ink);
     }
 
     fn settings_nav(&mut self, out: &mut Vec<Vertex>, lay: &Layout, v: &View) {
@@ -1051,9 +1079,11 @@ impl Renderer {
                 }
                 skin.text
             };
-            let size = self.em(pt::ICON);
+            // never taller than its place in a short window
+            let size = self.em(pt::ICON).min(rect.3 * 3 / 4);
+            let points = pt::ICON * size as f32 / self.em(pt::ICON).max(1) as f32;
             if lay.compact {
-                self.draw_icon(out, lay.card, rect, icon, pt::ICON, ink);
+                self.draw_icon(out, lay.card, rect, icon, points, ink);
                 continue;
             }
             let edge = self.px(10.0);
@@ -1063,7 +1093,7 @@ impl Renderer {
             } else {
                 ink
             };
-            self.draw_icon(out, lay.card, spot, icon, pt::ICON, tint);
+            self.draw_icon(out, lay.card, spot, icon, points, tint);
             let at = edge + size + self.px(10.0);
             let text = self.guard_label(&text, (rect.2 - at - self.px(4.0)) as f32);
             self.draw_label(out, lay.card, rect, at, &text, ink, 0);
@@ -1082,13 +1112,23 @@ impl Renderer {
         let r = self.px(pt::SMALL_R);
         match (kind, value) {
             (Control::Tiles, Value::Pick(chosen)) => {
-                let focused = matches!(v.focus, Some(Spot::Part(on, _)) if on == row);
+                let focused = match v.focus {
+                    Some(Spot::Part(on, i)) if on == row => Some(i),
+                    _ => None,
+                };
                 for (i, (theme, &rect)) in gallery().iter().zip(&line.parts).enumerate() {
-                    self.theme_tile(out, clip, rect, theme, chosen == Some(i), lit(i));
-                    if focused && chosen.unwrap_or(0) == i {
-                        let (x, y, w, h) = rect;
-                        push_rect(out, clip, x, y + h - 2, w, 2, c4(skin.accent, 255));
+                    if focused == Some(i) {
+                        // around the picture and its name, wider than the
+                        // ring of the theme in use
+                        let (near, far) = (self.px(5.0), self.px(5.0) + 2);
+                        let r = self.px(pt::SMALL_R);
+                        let ring = c4(skin.text, 255);
+                        self.rounded(out, clip, inset(rect, -far), r + far, true, ring);
+                        let ground = c4(skin.sel, 255);
+                        self.rounded(out, clip, inset(rect, -near), r + near, true, ground);
                     }
+                    let lit = lit(i) || focused == Some(i);
+                    self.theme_tile(out, clip, rect, theme, chosen == Some(i), lit);
                 }
             }
             (Control::Segments(_), Value::Pick(chosen)) => {
@@ -1493,6 +1533,28 @@ mod tests {
         assert_eq!(enter_part(Row::Bell, &pick(2), 3), Some(0));
         assert_eq!(enter_part(Row::Font, &text, 1), Some(0));
         assert_eq!(enter_part(Row::FontSize, &text, 2), None);
+    }
+
+    #[test]
+    fn arrows_walk_the_theme_tiles_and_leave_at_the_grids_ends() {
+        use TileStep::{Back, Down, Onward, Up};
+        // seven tiles, three to a line
+        let line = Line {
+            row: Row::Theme,
+            area: (0, 0, 300, 90),
+            label: (0, 0, 0, 0),
+            control: (0, 0, 300, 90),
+            parts: (0..7).map(|i| (i % 3 * 100, i / 3 * 30, 90, 25)).collect(),
+        };
+        let go = |at, step| tile_from(&line, at, step);
+        assert_eq!(go(1, Down), Some(4));
+        assert_eq!(go(4, Up), Some(1));
+        assert_eq!(go(5, Down), Some(6), "a short last line still takes it");
+        assert_eq!(go(6, Down), None, "below the grid is the next row");
+        assert_eq!(go(2, Up), None);
+        assert_eq!(go(2, Onward), Some(3), "round to the next line");
+        assert_eq!(go(6, Onward), None);
+        assert_eq!(go(0, Back), None);
     }
 
     #[test]

@@ -920,7 +920,7 @@ mod prof {
 }
 
 use lang::tr;
-use render::settings::{MenuBox, Row, Spot, Value};
+use render::settings::{Control, MenuBox, Row, Spot, TileStep, Value};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -5872,11 +5872,14 @@ impl App {
         let frame = (fw as i32, fh as i32);
         let (x, y) = menu::beside(layout.card, row, (mw, mh), frame, lang::rtl());
         let at = render::menu_anchor_for((x as f64, y as f64), mw);
+        // on the theme in use, because the row it opens on is previewed
+        let now = match current {
+            Some(i) => Some(ThemePick::Named(i)),
+            None => theme::appearance_highlight(&self.config).map(ThemePick::Mode),
+        };
         let sel = if by_key {
             rows.iter()
-                .position(|(r, _)| {
-                    current.is_some_and(|i| *r == PaletteRow::Theme(ThemePick::Named(i)))
-                })
+                .position(|(r, _)| now.is_some_and(|now| *r == PaletteRow::Theme(now)))
                 .unwrap_or(0)
         } else {
             MENU_NO_SEL
@@ -6773,20 +6776,28 @@ impl App {
                 self.save_config();
                 self.request_redraw();
             }
-            Key::Named(NamedKey::ArrowUp) => {
-                st.sel = keyroute::cycle(st.sel, -1, n);
-                st.flash = None;
-                self.request_redraw();
-            }
-            Key::Named(NamedKey::ArrowDown) => {
-                st.sel = keyroute::cycle(st.sel, 1, n);
-                st.flash = None;
-                self.request_redraw();
+            Key::Named(
+                key @ (NamedKey::ArrowUp
+                | NamedKey::ArrowDown
+                | NamedKey::PageUp
+                | NamedKey::PageDown
+                | NamedKey::Home
+                | NamedKey::End),
+            ) => {
+                let to = match key {
+                    NamedKey::ArrowUp => keyroute::cycle(st.sel, -1, n),
+                    NamedKey::ArrowDown => keyroute::cycle(st.sel, 1, n),
+                    NamedKey::PageUp => st.sel.saturating_sub(8),
+                    NamedKey::PageDown => (st.sel + 8).min(n - 1),
+                    NamedKey::Home => 0,
+                    _ => n - 1,
+                };
+                self.select_shortcut(to);
             }
             Key::Named(NamedKey::Enter) => {
                 st.capturing = true;
-                st.flash = None;
-                self.request_redraw();
+                let at = st.sel;
+                self.select_shortcut(at);
             }
             Key::Named(NamedKey::Delete) | Key::Named(NamedKey::Backspace) => {
                 let action = keybinds::Action::ALL[st.sel];
@@ -6795,6 +6806,38 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// Put the shortcuts editor on row `i`, in sight.
+    fn select_shortcut(&mut self, i: usize) {
+        if let Some(st) = self.shortcuts.as_mut() {
+            st.sel = i;
+            st.flash = None;
+        }
+        if let Some((r, w)) = self.renderer.as_mut().zip(self.window.as_ref()) {
+            let s = w.inner_size();
+            let n = keybinds::Action::ALL.len();
+            r.reveal_shortcut((s.width as usize, s.height as usize), n, i);
+        }
+        self.request_redraw();
+    }
+
+    /// Turn the wheel `rows` rows down over the shortcuts editor.
+    pub(crate) fn scroll_shortcuts(&mut self, rows: i32) {
+        if let Some((r, w)) = self.renderer.as_mut().zip(self.window.as_ref()) {
+            let s = w.inner_size();
+            let n = keybinds::Action::ALL.len();
+            r.scroll_shortcuts((s.width as usize, s.height as usize), n, rows);
+        }
+        self.request_redraw();
+    }
+
+    fn open_shortcuts(&mut self) {
+        self.shortcuts = Some(ShortcutsState::default());
+        if let Some(r) = self.renderer.as_mut() {
+            r.shortcuts_scroll = 0;
+        }
+        self.request_redraw();
     }
 
     /// Store a binding (pruned back out if it IS the default) and rebuild
@@ -6849,7 +6892,7 @@ impl App {
             self.request_redraw();
             return;
         }
-        if let Some(i) = lay.rows.iter().position(|&r| render::rect_hit(r, px, py)) {
+        if let Some(i) = lay.row_at(px, py) {
             if let Some(st) = self.shortcuts.as_mut() {
                 st.sel = i;
                 st.capturing = true;
@@ -7551,8 +7594,7 @@ impl App {
             Spot::Shortcuts => {
                 // the shortcuts editor takes the stage; the settings save first
                 self.close_settings();
-                self.shortcuts = Some(ShortcutsState::default());
-                self.request_redraw();
+                self.open_shortcuts();
             }
             Spot::Part(row, part) => self.change_setting(row, part),
         }
@@ -7625,12 +7667,23 @@ impl App {
                 } else {
                     render::settings::arrow_stops(&lay, focus)
                 };
-                let next = render::settings::next_stop(&stops, focus, back);
+                // up and down walk the themes before they leave them
+                let step = if back { TileStep::Up } else { TileStep::Down };
+                let next = match self.tile_focus(&lay, step).filter(|_| !tab) {
+                    None => render::settings::next_stop(&stops, focus, back)
+                        .map(|spot| self.entered(spot)),
+                    tile => tile,
+                };
                 self.settings_focus = next;
                 match next {
-                    Some(Spot::Part(row, _)) => {
+                    Some(Spot::Part(row, part)) => {
+                        let query = &self.settings_query;
                         if let Some(r) = self.renderer.as_mut() {
-                            r.settings_reveal(fw, fh, &self.settings_query, row);
+                            if row.control() == Control::Tiles {
+                                r.settings_reveal_part((fw, fh), query, row, part);
+                            } else {
+                                r.settings_reveal(fw, fh, query, row);
+                            }
                         }
                     }
                     // walking the column shows each page
@@ -7643,6 +7696,20 @@ impl App {
                 let right = *key == NamedKey::ArrowRight;
                 let onward = right != lang::rtl();
                 match focus {
+                    Some(Spot::Part(row, _)) if row.control() == Control::Tiles => {
+                        let step = if onward {
+                            TileStep::Onward
+                        } else {
+                            TileStep::Back
+                        };
+                        if let Some(Spot::Part(_, part)) = self.tile_focus(&lay, step) {
+                            self.settings_focus = Some(Spot::Part(row, part));
+                            if let Some(r) = self.renderer.as_mut() {
+                                let query = &self.settings_query;
+                                r.settings_reveal_part((fw, fh), query, row, part);
+                            }
+                        }
+                    }
                     Some(Spot::Part(row, _)) => {
                         let value = self.setting_value(row);
                         let parts = lay.line(row).map_or(0, |l| l.parts.len());
@@ -7657,13 +7724,18 @@ impl App {
                         }
                     }
                     Some(Spot::Page(_)) if onward => {
-                        self.settings_focus = lay.lines.first().map(|l| Spot::Part(l.row, 0));
+                        let first = lay.lines.first().map(|l| Spot::Part(l.row, 0));
+                        self.settings_focus = first.map(|spot| self.entered(spot));
                     }
                     _ => {}
                 }
                 self.request_redraw();
             }
             NamedKey::Enter | NamedKey::Space => match focus {
+                // the theme the ring is on
+                Some(Spot::Part(row, part)) if row.control() == Control::Tiles => {
+                    self.change_setting(row, part);
+                }
                 Some(Spot::Part(row, _)) => {
                     let value = self.setting_value(row);
                     let parts = lay.line(row).map_or(0, |l| l.parts.len());
@@ -7672,7 +7744,8 @@ impl App {
                     }
                 }
                 Some(Spot::Page(_)) => {
-                    self.settings_focus = lay.lines.first().map(|l| Spot::Part(l.row, 0));
+                    let first = lay.lines.first().map(|l| Spot::Part(l.row, 0));
+                    self.settings_focus = first.map(|spot| self.entered(spot));
                     self.request_redraw();
                 }
                 Some(spot) => self.press_setting(spot),
@@ -7688,6 +7761,33 @@ impl App {
                 self.search_settings(query);
             }
             _ => {}
+        }
+    }
+
+    /// The theme an arrow goes to from the one the keyboard is on. `None` off
+    /// the themes and at their ends.
+    fn tile_focus(&self, lay: &render::settings::Layout, step: TileStep) -> Option<Spot> {
+        let Some(Spot::Part(row, at)) = self.settings_focus else {
+            return None;
+        };
+        if row.control() != Control::Tiles {
+            return None;
+        }
+        let to = render::settings::tile_from(lay.line(row)?, at, step)?;
+        Some(Spot::Part(row, to))
+    }
+
+    /// Where the keyboard lands on coming to `spot`: among the themes, on the
+    /// one in use.
+    fn entered(&self, spot: Spot) -> Spot {
+        match spot {
+            Spot::Part(row, _) if row.control() == Control::Tiles => {
+                match self.setting_value(row) {
+                    Value::Pick(Some(i)) => Spot::Part(row, i),
+                    _ => spot,
+                }
+            }
+            _ => spot,
         }
     }
 
@@ -10584,7 +10684,7 @@ impl App {
             self.settings_menu = None;
         }
         if dev_hook("BAYAN_SHORTCUTS").is_some() {
-            self.shortcuts = Some(ShortcutsState::default());
+            self.open_shortcuts();
         }
         // BAYAN_TYPE=<text>: feed text into the first pane's PTY — the
         // visual-verification hook (ligatures, shaping) with no keyboard
@@ -14677,7 +14777,10 @@ impl ApplicationHandler<UserEvent> for App {
         // M24: no OS title bar. The tab strip IS the title bar, so the
         // window carries one row of chrome instead of two. We draw the
         // caption buttons and handle drag/resize ourselves below.
-        let mut attrs = Window::default_attributes().with_decorations(false);
+        let mut attrs = Window::default_attributes()
+            .with_decorations(false)
+            // narrower than this the bar has no room for a tab
+            .with_min_inner_size(LogicalSize::new(360.0, 120.0));
         // UI/UX 2a/2b: per-pixel transparency is a CREATION-time decision.
         // With a redirection bitmap the composition visual blends against
         // an opaque surface, and flipping WS_EX_NOREDIRECTIONBITMAP after
