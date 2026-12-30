@@ -113,6 +113,7 @@ def readme():
     for lang in ('ar', 'en', 'ru', 'ja'):
         a = App({'language': lang}, env={'BAYAN_SETTINGS': '1'}); raw(a, f'readme-settings-{lang}'); a.close()
 def busy():
+    log = os.path.join(HOME, r'AppData\Local\Temp\bayan_profile.log')
     a = App({'language': 'en'}, env={'BAYAN_PROFILE': '1'}); typ('ping -n 9 127.0.0.1'); chord('enter'); time.sleep(.5); a.ctl(op='new_tab'); time.sleep(4); a.shot('busy-on')
     time.sleep(11); a.shot('busy-off'); say('BUSY', [l.strip()[:60] for l in open(log, errors='replace') if 'ui redraws' in l]); a.close()
 def second():
@@ -130,6 +131,7 @@ def second():
     a = App({'language': 'en'}, env={'BAYAN_PROFILE': '1'}); tabs(a, 2); at(a, 25, 20); time.sleep(6); a.shot('tip')
     say('TIP', [l.strip() for l in open(log, errors='replace') if 'ui redraws' in l][-8:] if os.path.exists(log) else 'no log'); a.close()
 if part == 'second': case(second)
+if part == 'busy': case(busy)
 if part == 'dpi150': dpi(2); case(menus)
 if part == 'light': case(light)
 if part == 'readme': case(readme)
