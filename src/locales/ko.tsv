@@ -354,6 +354,8 @@ All tabs	모든 탭
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan에 오신 것을 환영합니다. 오른쪽 클릭으로 메뉴 · Ctrl+Shift+P로 모든 명령 · ⚙로 설정
 Waiting for you	응답을 기다리는 중
 Turn command suggestions on or off	명령 제안 켜기/끄기
+Turn Tab completion of commands in cmd on or off	cmd에서 Tab 명령 자동 완성 켜기/끄기
+Show or hide the Git branch in cmd	cmd에서 Git 브랜치 표시/숨기기
 Add to dictionary	사전에 추가
 Turn English spell check on or off	영어 맞춤법 검사 켜기/끄기
 Faster typing, more memory	더 빠른 입력 표시, 더 많은 메모리
@@ -363,6 +365,8 @@ Files	파일
 Changes	변경 사항
 Not a Git repository	Git 저장소가 아닙니다
 Git was not found	Git을 찾을 수 없습니다
+Trust this folder and show its changes	이 폴더를 신뢰하고 변경 사항 표시
+Could not read the changes	변경 사항을 읽을 수 없습니다
 No changes	변경 사항 없음
 Blue	파랑
 Tab color	탭 색

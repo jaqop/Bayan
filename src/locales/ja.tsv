@@ -354,6 +354,8 @@ All tabs	すべてのタブ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan へようこそ。右クリックでメニュー · Ctrl+Shift+P ですべてのコマンド · ⚙ で設定
 Waiting for you	あなたの応答を待っています
 Turn command suggestions on or off	コマンド候補のオン/オフを切り替える
+Turn Tab completion of commands in cmd on or off	cmd での Tab によるコマンド補完のオン/オフを切り替え
+Show or hide the Git branch in cmd	cmd の Git ブランチを表示/非表示
 Add to dictionary	辞書に追加
 Turn English spell check on or off	英語のスペルチェックのオン/オフを切り替える
 Faster typing, more memory	入力表示を高速化（メモリ増）
@@ -363,6 +365,8 @@ Files	ファイル
 Changes	変更
 Not a Git repository	Git リポジトリではありません
 Git was not found	Git が見つかりません
+Trust this folder and show its changes	このフォルダーを信頼して変更を表示
+Could not read the changes	変更を読み取れませんでした
 No changes	変更はありません
 Blue	青
 Tab color	タブの色

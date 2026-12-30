@@ -19,6 +19,10 @@ mod tests;
 pub use self::row::Row;
 use self::storage::Storage;
 
+/// How many scrolls before its reuse a history row is fetched into the cache. One to eight measured
+/// the same.
+const PREFETCH_AHEAD: usize = 2;
+
 pub trait GridCell: Clone {
     /// Check if the cell contains any content.
     fn is_empty(&self) -> bool;
@@ -331,6 +335,12 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             // each other.
             for i in (0..region.start.0).rev().map(Line::from) {
                 self.raw.swap(i, i + positions);
+            }
+
+            // A full history hands out its oldest row next, which has usually left the cache.
+            let history = self.history_size();
+            if history == self.max_scroll_limit && history > PREFETCH_AHEAD {
+                self.raw[Line(PREFETCH_AHEAD as i32 - history as i32)].prefetch();
             }
 
             // Rotate the entire line buffer upward.

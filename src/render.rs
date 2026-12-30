@@ -798,6 +798,9 @@ fn arabic_chars(n: usize) -> String {
     }
 }
 
+/// Columns the branch beside a prompt may take.
+const MAX_BRANCH: usize = 32;
+
 /// SGR 2 (faint): two thirds of each channel. Widened before the multiply —
 /// `u8 * 2` overflows for any channel above 127, which is most foregrounds.
 /// Text that is offered, not typed: half way to the background, so it reads as
@@ -3042,6 +3045,17 @@ fn highlight_spans(
         }
     }
     out
+}
+
+/// Left edge and width of the `past`-th cell after a shaped line's text, which
+/// grows left from `anchor` when `rtl`. Both edges are rounded, so neighbours
+/// share one: a rounded width beside a rounded position leaves a pixel of the
+/// pane showing between two cells of the same colour.
+fn cell_past_text(anchor: i32, past: usize, cell_w: f32, rtl: bool) -> (i32, i32) {
+    let edge = |cells: usize| (cells as f32 * cell_w).round() as i32;
+    let (near, far) = (edge(past), edge(past + 1));
+    let left = if rtl { anchor - far } else { anchor + near };
+    (left, far - near)
 }
 
 /// A cursor past the end of a mixed line can attach mid-line: after
@@ -5892,22 +5906,15 @@ impl Renderer {
                 }
             }
         }
-        let width = self.cell_w.round() as i32;
         let x_at = |col: usize, trailing: bool| {
             end_for(trailing).map(|(x, rtl)| {
                 let anchor = text_x0 + (x * scale).round() as i32;
-                let past = col - text_end_col + usize::from(rtl);
-                let offset = (past as f32 * self.cell_w).round() as i32;
-                let x = if rtl {
-                    anchor - offset
-                } else {
-                    anchor + offset
-                };
-                (x, rtl)
+                let (x, width) = cell_past_text(anchor, col - text_end_col, self.cell_w, rtl);
+                (x, width, rtl)
             })
         };
         for ci in cells[end..].iter().filter(|ci| ci.bg != self.bg) {
-            if let Some((x, rtl)) = x_at(ci.col, true) {
+            if let Some((x, width, rtl)) = x_at(ci.col, true) {
                 backgrounds.push((x, width, ci.bg));
                 if let Some((pane, row)) = self.mapping_context {
                     self.cell_geometry
@@ -5918,7 +5925,7 @@ impl Renderer {
             }
         }
         if let Some(col) = cursor_col.filter(|col| *col >= text_end_col) {
-            if let Some((x, rtl)) = x_at(col, col > text_end_col) {
+            if let Some((x, width, rtl)) = x_at(col, col > text_end_col) {
                 mapped_cursor = Some(fit_past_end_cursor(x, width, rtl, &letters));
             }
         }
@@ -6903,6 +6910,29 @@ impl Renderer {
             }
         }
 
+        // The branch, only where the row is empty: what is typed comes first.
+        if let Some(cells) = frame
+            .input_at
+            .and_then(|(row, _)| lines.get_mut(usize::try_from(row).ok()?))
+            .filter(|_| !frame.branch.is_empty())
+        {
+            let label = crate::suggest::shown(&frame.branch, MAX_BRANCH);
+            let from = frame.columns.saturating_sub(label.len() + 3);
+            let empty = |c: &CellInfo| c.col < from || c.c.is_whitespace();
+            if from > 0 && cells.iter().all(empty) {
+                let ink = if self.grid_follows_hc {
+                    self.fg
+                } else {
+                    faded(self.fg, self.bg)
+                };
+                let label = std::iter::once('(').chain(label).chain([')']);
+                for (cell, c) in cells.iter_mut().filter(|c| c.col > from).zip(label) {
+                    cell.c = c;
+                    cell.fg = ink;
+                }
+            }
+        }
+
         self.claude_draft_rows
             .retain(|(pane, _), _| *pane != view.rect);
         if view.claude {
@@ -7713,7 +7743,7 @@ impl Renderer {
                 Kind::Folder { open: true } => Some('\u{eaf7}'),
                 Kind::Folder { open: false } => Some('\u{ea83}'),
                 Kind::File => Some('\u{ea7b}'),
-                Kind::Change(_) | Kind::Note => None,
+                Kind::Change(_) | Kind::Note | Kind::Trust => None,
             };
             if let Some(icon) = icon {
                 let seg = [Seg::plain(icon.to_string(), soft)];
@@ -12413,6 +12443,22 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cells_after_the_text_leave_no_gap_and_do_not_overlap() {
+        for cell_w in [9.6_f32, 14.4, 14.45, 14.5, 15.0, 8.05] {
+            for past in 0..200 {
+                let (left, width) = cell_past_text(500, past, cell_w, false);
+                assert_eq!(left + width, cell_past_text(500, past + 1, cell_w, false).0);
+                let (left, _) = cell_past_text(500, past, cell_w, true);
+                let next = cell_past_text(500, past + 1, cell_w, true);
+                assert_eq!(next.0 + next.1, left, "{cell_w} {past}");
+            }
+            assert_eq!(cell_past_text(500, 0, cell_w, false).0, 500);
+            let (left, width) = cell_past_text(500, 0, cell_w, true);
+            assert_eq!(left + width, 500);
+        }
+    }
 
     #[test]
     fn palette_rows_fit_the_card_and_hit_the_drawn_indices() {
@@ -18680,6 +18726,22 @@ mod cache_tests {
             let from = ghost.iter().copied().fold(f32::MAX, f32::min);
             assert!(from + 1.0 >= typed_end, "{prompt}: {from} < {typed_end}");
             assert_eq!(frame.cells.iter().filter(|c| c.c == 's').count(), 0);
+
+            // the branch: at the far end, and gone when the row is needed
+            frame.ghost.clear();
+            frame.branch = "main".into();
+            assert!(
+                xs(&frame, true).is_empty(),
+                "{prompt}: no prompt, no branch"
+            );
+            frame.input_at = Some((0, 4));
+            let branch = xs(&frame, true);
+            let from = branch.iter().copied().fold(f32::MAX, f32::min);
+            assert!(from > typed_end, "{prompt}: {from} < {typed_end}");
+            frame.ghost = "long".repeat(8);
+            let both = xs(&frame, true);
+            frame.branch.clear();
+            assert_eq!(both, xs(&frame, true), "{prompt}: the text comes first");
         }
     }
 

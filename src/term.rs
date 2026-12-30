@@ -364,6 +364,11 @@ pub struct SessionMeta {
     /// Where input began by a prompt mark without the nonce, as (row, column).
     /// cmd's marks never carry one. Only [`Self::unproven_cmd`] comes from it.
     pub unproven_prompt: Option<(u64, usize)>,
+    /// The folder on the mark of cmd's own prompt, and the prompt's number.
+    /// `None` at every other prompt and from Enter to the next one, so a
+    /// shell or an ssh started in cmd is not taken for it.
+    pub prompt_cwd: Option<(u64, String)>,
+    pub prompts: u64,
     /// The command line typed behind such a mark, until the next mark. A hint
     /// for two things: how Claude's Arabic is drawn and copied, and whether
     /// closing the pane asks first. `running_cmd`, the prompt state and cwd
@@ -832,6 +837,15 @@ fn osc_opener_before(data: &[u8], esc: usize) -> Option<usize> {
     } else {
         None
     }
+}
+
+/// The folder on the B mark of the prompt `shellint::cmd_setup` makes.
+fn cmd_prompt_folder(mark: &[u8]) -> Option<String> {
+    let rest = mark.strip_prefix(b"\x1b]133;B;cwd=")?;
+    let path = rest
+        .strip_suffix(b"\x1b\\")
+        .or_else(|| rest.strip_suffix(b"\x07"))?;
+    accept_local_cwd(std::str::from_utf8(path).ok()?)
 }
 
 /// OSC 133 markers in a chunk: (start, end, kind, exit code for D marks,
@@ -2018,7 +2032,7 @@ fn apply_kitty_seq<T: EventListener>(
         // The parser was built with kitty_keyboard false, so it would not
         // answer. The probe still gets the empty mode Rio reports.
         if matches!(kind, KittySeqKind::Query) {
-            replies.push("\x1b[?0u".to_string());
+            answer(t, replies, "\x1b[?0u".to_string());
         }
         return;
     }
@@ -2151,6 +2165,12 @@ fn process_bytes<T: EventListener>(
         feed_region(parser, t, meta, &buf[pos..s], &mut ev.pty_replies);
         settle_claude(t, meta, kind, trusted);
         handle_osc133(t, meta, kind, exit, trusted, &mut ev);
+        if matches!(kind, b'A' | b'B') {
+            meta.prompt_cwd = cmd_prompt_folder(&buf[s..e]).map(|folder| {
+                meta.prompts += 1;
+                (meta.prompts, folder)
+            });
+        }
         // A new prompt means the previous program is gone. A crashed TUI
         // never pops its keyboard flags; clear the current screen before
         // the shell types. Off, or an empty stack, this is a no-op. A
@@ -2328,7 +2348,8 @@ fn apply_image_pieces<T: EventListener>(
                         }
                         crate::bidi_ctl::StreamItem::Version => {
                             let version = env!("CARGO_PKG_VERSION");
-                            ev.pty_replies.push(format!("\x1bP>|Bayan {version}\x1b\\"));
+                            let name = format!("\x1bP>|Bayan {version}\x1b\\");
+                            answer(t, &mut ev.pty_replies, name);
                         }
                         crate::bidi_ctl::StreamItem::Ris => {
                             meta.saw_ris = true;
@@ -2340,7 +2361,9 @@ fn apply_image_pieces<T: EventListener>(
             other => {
                 let at = place_at(t, meta);
                 let effect = meta.images.ingest(other, &at);
-                ev.pty_replies.extend(effect.replies);
+                for reply in effect.replies {
+                    answer(t, &mut ev.pty_replies, reply);
+                }
                 // The cursor is not moved past the image, whatever the
                 // protocol asks. Inbox conhost owns the cursor and does not
                 // know the image: it keeps counting rows without it and
@@ -2384,6 +2407,13 @@ fn place_at<T: EventListener>(t: &Term<T>, meta: &SessionMeta) -> crate::images:
 /// Feed `bytes`, and clear images on ED / EL / alt-screen / RIS at the
 /// cursor those bytes have reached. The control itself is still fed, so
 /// the grid and the image store move together.
+/// Send a reply of Bayan's own. A program asks its question and then DA1,
+/// and takes DA1 answered first as "not supported", so the live listener puts
+/// this one after the parser's replies so far. `rest` gets it otherwise.
+fn answer<T: EventListener>(t: &Term<T>, rest: &mut Vec<String>, reply: String) {
+    rest.extend(t.reply(reply));
+}
+
 fn feed_region<T: EventListener>(
     parser: &mut Processor,
     t: &mut Term<T>,
@@ -2708,6 +2738,7 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
     }
     if !meta.at_prompt {
         if let Some((abs, col)) = meta.unproven_prompt.take() {
+            meta.prompt_cwd = None;
             let typed = typed_command(t, meta.evicted, Some(abs), col).unwrap_or_default();
             meta.note_submitted(&typed, after_cursor(t));
             meta.unproven_cmd = typed.trim().to_string();
@@ -3292,6 +3323,13 @@ impl EventListener for EventProxy {
         };
         let _ = self.0.send_event(mapped);
     }
+
+    fn reply(&self, text: String) -> Option<String> {
+        match self.2.lock_or_recover().absorb(Event::PtyWrite(text)) {
+            Some(Event::PtyWrite(text)) => Some(text),
+            _ => None,
+        }
+    }
 }
 
 /// What ends a word for a double-click and for copy mode's word motions:
@@ -3320,6 +3358,8 @@ pub struct Session {
     on_resize: Option<Box<dyn Fn(u16, u16) + Send + Sync>>,
     /// Command line this pane was spawned with. Drag-drop quoting follows it,
     /// not whatever the settings say now — the live shell is the one reading.
+    /// When anything was last written to the program: its echo is newer.
+    pub(crate) wrote_at: std::time::Instant,
     shell: String,
     /// Bash/WSL integration scripts, removed when the pane closes.
     integration_dir: Option<std::path::PathBuf>,
@@ -3384,6 +3424,7 @@ fn fill_meta(
     frame.claude = m.claude_running();
     frame.cmd_started = m.cmd_started;
     frame.cwd.clone_from(&m.cwd);
+    frame.prompt_cwd.clone_from(&m.prompt_cwd);
     frame.bidi = m.bidi.clone();
     frame.evicted = m.evicted;
     frame.bidi_reorder = m.bidi_reorder;
@@ -3897,6 +3938,7 @@ impl Session {
         // spawned with would otherwise never be in it.
         set_text_area_grid(id, size.cols, size.rows);
         Ok(Self {
+            wrote_at: std::time::Instant::now(),
             term,
             meta,
             writer,
@@ -3962,6 +4004,7 @@ impl Session {
             on_kill: None,
             on_resize: None,
             shell: String::new(),
+            wrote_at: std::time::Instant::now(),
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
             output_paused: Arc::new(AtomicBool::new(false)),
@@ -4880,6 +4923,7 @@ impl Session {
     }
 
     pub fn write(&mut self, bytes: &[u8]) {
+        self.wrote_at = std::time::Instant::now();
         if let Err(error) = self.writer.try_write(bytes) {
             if first_report(&self.write_error) {
                 let _ = self
@@ -5357,6 +5401,10 @@ pub(crate) fn output_text_since_term<T: alacritty_terminal::event::EventListener
     }
     (text, pos)
 }
+
+#[cfg(test)]
+#[path = "reader_fuzz.rs"]
+mod reader_fuzz;
 
 #[cfg(test)]
 mod tests {
@@ -7424,6 +7472,36 @@ mod tests {
         }
     }
 
+    /// cmd's prompt says where it stands, and Enter ends that: what an ssh
+    /// or a WSL started there prints next is not cmd's prompt.
+    #[test]
+    fn a_cmd_prompt_reports_its_folder_until_enter() {
+        let (mut t, mut p, mut meta, mut carry) = test_term();
+        let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
+            process_chunk(&mut p, t, meta, &mut carry, bytes);
+        };
+        // cmd_setup, as cmd prints it
+        let prompt =
+            b"\x1b]133;A\x1b\\\x1b]9;9;C:\\repo\x1b\\C:\\repo>\x1b]133;B;cwd=C:\\repo\x1b\\";
+        feed(&mut t, &mut meta, prompt);
+        assert_eq!(meta.prompt_cwd, Some((1, "C:\\repo".to_string())));
+        assert_eq!(meta.cwd.as_deref(), Some("C:\\repo"));
+        assert_eq!(meta.unproven_prompt, Some((0, 8)));
+        feed(&mut t, &mut meta, b"ssh host");
+        capture_command_core(&t, &mut meta);
+        assert_eq!(meta.prompt_cwd, None);
+        // a Windows machine's PowerShell reports a folder too: its own
+        feed(
+            &mut t,
+            &mut meta,
+            b"\r\n\x1b]133;A\x07\x1b]9;9;C:\\repo\x07PS> \x1b]133;B\x07",
+        );
+        assert!(meta.unproven_prompt.is_some() && meta.prompt_cwd.is_none());
+        capture_command_core(&t, &mut meta);
+        feed(&mut t, &mut meta, prompt);
+        assert_eq!(meta.prompt_cwd.as_ref().map(|(n, _)| *n), Some(2));
+    }
+
     #[test]
     fn claude_is_never_kept_over_its_own_screen() {
         let mark = |cmd: &str| CmdMark {
@@ -8067,6 +8145,13 @@ mod tests {
                 self.1.lock_or_recover().push(format!("{event:?}"));
             }
         }
+
+        fn reply(&self, text: String) -> Option<String> {
+            match self.0.lock_or_recover().absorb(Event::PtyWrite(text)) {
+                Some(Event::PtyWrite(text)) => Some(text),
+                _ => None,
+            }
+        }
     }
 
     type BatchTerm = (
@@ -8169,6 +8254,49 @@ mod tests {
         assert_eq!(status.text, "claude");
         assert_eq!(feed(b"plain text"), None);
         assert_eq!(feed(b"\x1b]133;A\x07$ "), Some(None), "the program is gone");
+    }
+
+    /// A program asks what it wants to know and then DA1, which every terminal
+    /// answers: DA1 first means "not supported". Kitty's graphics and keyboard
+    /// documents both say to ask this way.
+    #[test]
+    fn answers_come_back_in_the_order_of_the_questions() {
+        for question in [
+            "\x1b[?u",
+            "\x1b[>q",
+            "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\",
+        ] {
+            let (mut t, batch, _) = batch_term();
+            let out = run_batched(&mut t, &batch, format!("{question}\x1b[c").as_bytes());
+            assert!(out.replies.ends_with("\x1b[?6c"), "{:?}", out.replies);
+            assert!(out.replies.len() > 5, "{question:?} was answered");
+        }
+    }
+
+    /// A read that ends inside a letter used to swallow the next one when a
+    /// third began before the fourth byte.
+    #[test]
+    fn a_read_that_ends_inside_a_letter_loses_nothing() {
+        let text = "سلا ما é d ❤ 你a好";
+        for cut in 0..=text.len() {
+            let size = TermSize { cols: 40, rows: 6 };
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            let (mut p, mut meta, mut carry) =
+                (Processor::new(), SessionMeta::default(), Vec::new());
+            let (first, second) = text.as_bytes().split_at(cut);
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, first);
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, second);
+            let row = &t.grid()[alacritty_terminal::index::Line(0)];
+            let seen: String = (0..text.chars().count() + 2)
+                .map(|x| &row[Column(x)])
+                .filter(|c| {
+                    !c.flags
+                        .contains(alacritty_terminal::term::cell::Flags::WIDE_CHAR_SPACER)
+                })
+                .map(|c| c.c)
+                .collect();
+            assert_eq!(seen, text, "cut at byte {cut}");
+        }
     }
 
     #[test]

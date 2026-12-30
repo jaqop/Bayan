@@ -1589,6 +1589,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       resizes, about 40 pixels differ, as many on the default route. A quiet
       window drew no frame to move to the card with, so the card being ready
       now asks for one: 0.2 to 0.3 s after the start, by itself.
+- [x] **M63** — cmd knows Git: its commands at Tab, its branch at the prompt.
+      **Tab** (`complete.rs`). `git swi` and Tab writes `switch`; `git switch f`
+      and Tab goes on with a branch. One answer is written, several are carried
+      as far as they agree, and then a list opens. For the commands and common
+      options of git, and the commands of cargo, docker, dotnet, gh, npm, pip,
+      pnpm, rustup, scoop and winget. With no answer the key is cmd's own and
+      completes a file name, as before. Off with `"tab_completion": false`.
+      **The branch** stands in faded letters at the far end of the prompt's
+      row, for as long as the row has room. It is drawn, not printed, so it is
+      never copied and the prompt never waits for it. Off with
+      `"git_branch": false`; both are in the command palette too.
+      **Git is never run for either** (`git_refs.rs`), nor is its configuration
+      read: a folder's configuration can name programs for Git to start.
+      `HEAD` and the names of the refs are read as files, on a thread of their
+      own, on local drives only. So the branch says nothing about unsaved
+      changes, and a repository in the reftable format shows none. A branch
+      whose name cmd would run as a command (`a&calc`) is not offered.
+      cmd's prompt now reports its folder, so a new tab opens where cmd stands.
+      Neither works in an administrator window.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The
@@ -1631,6 +1650,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       click opens a folder, or a file in the editor; a right-click writes the
       path at the prompt, quoted for the shell, as dropping the file would.
       **Changes**, what `git status` says there, with the branch.
+      It asks once for each repository before Git reads it.
       The edge drags to any width. In a right-to-left language the rows start
       on the right.
       **It costs nothing while closed**, and little while open: a thread reads
@@ -1933,6 +1953,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       nothing ended it until Bayan was started again: one now has 5 seconds.
       **Limits.** An ssh client older than 8.5 does not mark a server's own
       questions, so there a jump host can word one like ssh's.
+
+- [x] **Coloured blanks after Arabic text had cracks in them.** On a shaped
+      row the cells past the text got a rounded place and a rounded width, so
+      where a cell is not a whole number of pixels, a one-pixel line of the
+      pane's colour showed between two cells of the same background. Both edges
+      are rounded now, as on the plain grid, and selection there uses the same
+      boxes. Counted on one screen of Arabic with a coloured block, at 150 %:
+      299 broken pixels before, none after. Found by a script that waited for
+      a colour and had one of the cracks under its probe.
+
+- [x] **Plain text is read about a fifth faster.** With a full scrollback every
+      new line reuses the oldest one, which has to be read back from main
+      memory to be emptied. A sampler put 60 % of the reading time there. The
+      line due two scrolls later is now asked for ahead of time.
+      In a window with 10,000 lines of scrollback, six rounds each by turns:
+      plain text 151 to 187 MB/s (medians). Coloured text, Arabic, typing
+      and idle memory did not move.
+      **Tried and dropped:** emptying a line with one bulk fill was a little
+      slower, and storing each line in its small form as it leaves the screen
+      more than halved the speed of plain text.
 
 ## SSH tabs and the session multiplexer
 

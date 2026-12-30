@@ -354,6 +354,8 @@ All tabs	Vichupo vyote
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Karibu Bayan. Bofya kulia kwa menyu · Ctrl+Shift+P kwa amri zote · ⚙ kwa mipangilio
 Waiting for you	Inakusubiri
 Turn command suggestions on or off	Washa au zima mapendekezo ya amri
+Turn Tab completion of commands in cmd on or off	Washa au zima ukamilishaji wa amri kwa Tab katika cmd
+Show or hide the Git branch in cmd	Onyesha au ficha tawi la Git katika cmd
 Add to dictionary	Ongeza kwenye kamusi
 Turn English spell check on or off	Washa au zima ukaguzi wa tahajia ya Kiingereza
 Faster typing, more memory	Kuandika haraka zaidi, kumbukumbu zaidi
@@ -363,6 +365,8 @@ Files	Faili
 Changes	Mabadiliko
 Not a Git repository	Si hazina ya Git
 Git was not found	Git haikupatikana
+Trust this folder and show its changes	Amini folda hii na uonyeshe mabadiliko yake
+Could not read the changes	Mabadiliko hayakuweza kusomwa
 No changes	Hakuna mabadiliko
 Blue	Buluu
 Tab color	Rangi ya kichupo

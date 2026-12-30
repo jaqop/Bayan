@@ -354,6 +354,8 @@ All tabs	ھەممە بەتكۈچ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan غا خۇش كەپسىز. تىزىملىك ئۈچۈن ئوڭ كۇنۇپكا · ھەممە بۇيرۇق ئۈچۈن Ctrl+Shift+P · تەڭشەكلەر ئۈچۈن ⚙
 Waiting for you	سىزنى كۈتۈۋاتىدۇ
 Turn command suggestions on or off	بۇيرۇق تەۋسىيەلىرىنى ئېچىش ياكى تاقاش
+Turn Tab completion of commands in cmd on or off	cmd دا بۇيرۇقلارنى Tab بىلەن تولۇقلاشنى ئېچىش ياكى تاقاش
+Show or hide the Git branch in cmd	cmd دا Git تارمىقىنى كۆرسىتىش ياكى يوشۇرۇش
 Add to dictionary	لۇغەتكە قوشۇش
 Turn English spell check on or off	ئىنگلىزچە ئىملا تەكشۈرۈشنى ئېچىش ياكى تاقاش
 Faster typing, more memory	تېخىمۇ تېز كىرگۈزۈش، كۆپرەك ئەسلەك
@@ -363,6 +365,8 @@ Files	ھۆججەتلەر
 Changes	ئۆزگىرىشلەر
 Not a Git repository	Git ئامبىرى ئەمەس
 Git was not found	Git تېپىلمىدى
+Trust this folder and show its changes	بۇ قىسقۇچقا ئىشىنىپ ئۆزگىرىشلىرىنى كۆرسەت
+Could not read the changes	ئۆزگىرىشلەرنى ئوقۇغىلى بولمىدى
 No changes	ئۆزگىرىش يوق
 Blue	كۆك
 Tab color	بەتكۈچ رەڭگى

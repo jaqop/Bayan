@@ -354,6 +354,8 @@ All tabs	Gach cluaisín
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Fáilte go Bayan. Deaschliceáil don roghchlár · Ctrl+Shift+P do gach ordú · ⚙ do na socruithe
 Waiting for you	Ag fanacht leat
 Turn command suggestions on or off	Cuir moltaí orduithe ar siúl nó as
+Turn Tab completion of commands in cmd on or off	Cuir comhlánú orduithe le Tab in cmd ar siúl nó as
+Show or hide the Git branch in cmd	Taispeáin nó folaigh an brainse Git in cmd
 Add to dictionary	Cuir leis an bhfoclóir
 Turn English spell check on or off	Cuir seiceáil litrithe an Bhéarla ar siúl nó as
 Faster typing, more memory	Clóscríobh níos tapúla, níos mó cuimhne
@@ -363,6 +365,8 @@ Files	Comhaid
 Changes	Athruithe
 Not a Git repository	Ní stór Git é seo
 Git was not found	Níor aimsíodh Git
+Trust this folder and show its changes	Cuir muinín san fhillteán seo agus taispeáin a chuid athruithe
+Could not read the changes	Níorbh fhéidir na hathruithe a léamh
 No changes	Gan athruithe
 Blue	Gorm
 Tab color	Dath an chluaisín

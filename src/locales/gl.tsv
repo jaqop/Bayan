@@ -354,6 +354,8 @@ All tabs	Todas as lapelas
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Dámoslle a benvida a Bayan. Botón dereito para o menú · Ctrl+Shift+P para todas as ordes · ⚙ para a configuración
 Waiting for you	Está a agardar por ti
 Turn command suggestions on or off	Activar ou desactivar as suxestións de ordes
+Turn Tab completion of commands in cmd on or off	Activar ou desactivar o completado de ordes con Tab en cmd
+Show or hide the Git branch in cmd	Amosar ou agochar a rama de Git en cmd
 Add to dictionary	Engadir ao dicionario
 Turn English spell check on or off	Activar ou desactivar a corrección ortográfica do inglés
 Faster typing, more memory	Escritura máis rápida, máis memoria
@@ -363,6 +365,8 @@ Files	Ficheiros
 Changes	Cambios
 Not a Git repository	Non é un repositorio Git
 Git was not found	Non se atopou Git
+Trust this folder and show its changes	Confiar neste cartafol e amosar os seus cambios
+Could not read the changes	Non se puideron ler os cambios
 No changes	Sen cambios
 Blue	Azul
 Tab color	Cor da lapela

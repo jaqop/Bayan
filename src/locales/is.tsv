@@ -354,6 +354,8 @@ All tabs	Allir flipar
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkomin í Bayan. Hægrismelltu fyrir valmynd · Ctrl+Shift+P fyrir allar skipanir · ⚙ fyrir stillingar
 Waiting for you	Bíður eftir þér
 Turn command suggestions on or off	Kveikja eða slökkva á skipanatillögum
+Turn Tab completion of commands in cmd on or off	Kveikja eða slökkva á útfyllingu skipana með Tab í cmd
+Show or hide the Git branch in cmd	Sýna eða fela Git-greinina í cmd
 Add to dictionary	Bæta við orðabók
 Turn English spell check on or off	Kveikja eða slökkva á enskri stafsetningarathugun
 Faster typing, more memory	Hraðari innsláttur, meira minni
@@ -363,6 +365,8 @@ Files	Skrár
 Changes	Breytingar
 Not a Git repository	Ekki Git-hirsla
 Git was not found	Git fannst ekki
+Trust this folder and show its changes	Treysta þessari möppu og sýna breytingar hennar
+Could not read the changes	Ekki tókst að lesa breytingarnar
 No changes	Engar breytingar
 Blue	Blár
 Tab color	Litur flipa

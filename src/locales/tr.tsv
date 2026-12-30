@@ -354,6 +354,8 @@ All tabs	Tüm sekmeler
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan'a hoş geldiniz. Menü için sağ tıklayın · Tüm komutlar için Ctrl+Shift+P · Ayarlar için ⚙
 Waiting for you	Sizi bekliyor
 Turn command suggestions on or off	Komut önerilerini aç veya kapat
+Turn Tab completion of commands in cmd on or off	cmd'de komutları Tab ile tamamlamayı aç veya kapat
+Show or hide the Git branch in cmd	cmd'de Git dalını göster veya gizle
 Add to dictionary	Sözlüğe ekle
 Turn English spell check on or off	İngilizce yazım denetimini aç veya kapat
 Faster typing, more memory	Daha hızlı yazma, daha çok bellek
@@ -363,6 +365,8 @@ Files	Dosyalar
 Changes	Değişiklikler
 Not a Git repository	Git deposu değil
 Git was not found	Git bulunamadı
+Trust this folder and show its changes	Bu klasöre güven ve değişikliklerini göster
+Could not read the changes	Değişiklikler okunamadı
 No changes	Değişiklik yok
 Blue	Mavi
 Tab color	Sekme rengi

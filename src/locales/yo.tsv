@@ -354,6 +354,8 @@ All tabs	Gbogbo táàbù
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Káàbọ̀ sí Bayan. Tẹ ọ̀tún fún àkójọ · Ctrl+Shift+P fún gbogbo àṣẹ · ⚙ fún ètò
 Waiting for you	Ó ń dúró dè ọ́
 Turn command suggestions on or off	Tan tàbí pa àwọn àbá àṣẹ
+Turn Tab completion of commands in cmd on or off	Tan tàbí pa ìparí àṣẹ pẹ̀lú Tab nínú cmd
+Show or hide the Git branch in cmd	Fi ẹ̀ka Git hàn tàbí pamọ́ nínú cmd
 Add to dictionary	Fi kún ìwé atúmọ̀ èdè
 Turn English spell check on or off	Tan tàbí pa àyẹ̀wò àkọtọ́ Gẹ̀ẹ́sì
 Faster typing, more memory	Títẹ̀ yíyára, ìrántí púpọ̀ sí i
@@ -363,6 +365,8 @@ Files	Àwọn fáìlì
 Changes	Àwọn àyípadà
 Not a Git repository	Kì í ṣe ibi ìpamọ́ Git
 Git was not found	A kò rí Git
+Trust this folder and show its changes	Gbẹ́kẹ̀lé fódà yìí kí o sì fi àwọn àyípadà rẹ̀ hàn
+Could not read the changes	A kò lè ka àwọn àyípadà náà
 No changes	Kò sí àyípadà
 Blue	Búlúù
 Tab color	Àwọ̀ táàbù

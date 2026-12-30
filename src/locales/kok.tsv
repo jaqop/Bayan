@@ -354,6 +354,8 @@ All tabs	सगळे टॅब
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan त येवकार. मेनू खातीर उजवो क्लिक · सगळ्या आज्ञां खातीर Ctrl+Shift+P · मांडणी खातीर ⚙
 Waiting for you	तुमची वाट पळयता
 Turn command suggestions on or off	कमांड सुचोवण्यो चालू वा बंद करच्यो
+Turn Tab completion of commands in cmd on or off	cmd त Tab न आदेश पुराय करप चालू वा बंद करात
+Show or hide the Git branch in cmd	cmd त Git फांटी दाखयात वा लिपयात
 Add to dictionary	शब्दकोशांत जोडचें
 Turn English spell check on or off	इंग्लीश स्पेलिंग तपासणी चालू वा बंद करची
 Faster typing, more memory	वेगान टायपिंग, चड मेमरी
@@ -363,6 +365,8 @@ Files	फायली
 Changes	बदल
 Not a Git repository	हें Git भांडार न्हय
 Git was not found	Git मेळूंक ना
+Trust this folder and show its changes	ह्या फोल्डराचेर विस्वास दवरात आनी ताचे बदल दाखयात
+Could not read the changes	बदल वाचूंक मेळ्ळे नात
 No changes	कसलेच बदल नात
 Blue	निळो
 Tab color	टॅबाचो रंग

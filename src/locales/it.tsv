@@ -354,6 +354,8 @@ All tabs	Tutte le schede
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Benvenuto in Bayan. Clic destro per il menu · Ctrl+Shift+P per tutti i comandi · ⚙ per le impostazioni
 Waiting for you	In attesa di te
 Turn command suggestions on or off	Attiva o disattiva i suggerimenti dei comandi
+Turn Tab completion of commands in cmd on or off	Attiva o disattiva il completamento dei comandi con Tab in cmd
+Show or hide the Git branch in cmd	Mostra o nascondi il ramo Git in cmd
 Add to dictionary	Aggiungi al dizionario
 Turn English spell check on or off	Attiva o disattiva il controllo ortografico dell'inglese
 Faster typing, more memory	Digitazione più rapida, più memoria
@@ -363,6 +365,8 @@ Files	File
 Changes	Modifiche
 Not a Git repository	Non è un repository Git
 Git was not found	Git non trovato
+Trust this folder and show its changes	Considera attendibile la cartella e mostra le modifiche
+Could not read the changes	Impossibile leggere le modifiche
 No changes	Nessuna modifica
 Blue	Blu
 Tab color	Colore della scheda

@@ -326,6 +326,8 @@ fn red_border_check(b: &Bmp) -> Result<(), String> {
     Ok(())
 }
 
+const CMD_CONFIG: &str = "{\"font_family\":\"Kawkab Mono\",\"font_size\":16.0,\"padding\":0,\"opacity\":1.0,\"cursor_blink\":false,\"shell\":\"cmd.exe\",\"fg\":\"#ffffff\",\"bg\":\"#000000\"}";
+
 fn scenarios() -> Vec<Scenario> {
     vec![
         Scenario {
@@ -467,6 +469,47 @@ fn scenarios() -> Vec<Scenario> {
                     Err(format!("the brightest pixel where the suggestion ends is {brightest}, not a faded letter"))
                 }
             }),
+        },
+        Scenario {
+            // A standard token too. Tab writes the rest of the branch's name
+            // in full letters, and the branch stands faded at the far end.
+            name: "git-tab",
+            env: vec![("PROMPT", "$G$S".into()), ("BAYAN_TYPE", "git switch fea".into()), ("BAYAN_COMPLETE", "1".into())],
+            settle: 8,
+            ci_safe: false,
+            click: None,
+            plant: vec![
+                (".bayan/config.json", CMD_CONFIG),
+                ("repo/.git/HEAD", "ref: refs/heads/main\n"),
+                ("repo/.git/refs/heads/main", "0\n"),
+                ("repo/.git/packed-refs", "# pack-refs with: peeled\n0 refs/heads/feature/written-by-tab\n"),
+            ],
+            cwd: Some("repo"),
+            assert: Box::new(|b, dpi| {
+                let top = (60.0 * dpi as f64 / 96.0) as usize;
+                let brightest = |from: f64, to: f64| {
+                    let (from, to) = ((b.w as f64 * from) as usize, (b.w as f64 * to) as usize);
+                    let px = (top..b.h / 2).flat_map(|y| (from..to).map(move |x| (x, y)));
+                    px.map(|(x, y)| b.pixel(x, y).1).max().unwrap_or(0)
+                };
+                let (name, branch) = (brightest(0.24, 0.32), brightest(0.88, 0.98));
+                if name > 200 && (90..=140).contains(&branch) {
+                    Ok(())
+                } else {
+                    Err(format!("the name Tab writes is at {name}, not white; the branch at {branch}, not faded"))
+                }
+            }),
+        },
+        Scenario {
+            // Two commands start so: Tab opens the list.
+            name: "git-tab-list",
+            env: vec![("PROMPT", "$G$S".into()), ("BAYAN_TYPE", "git sta".into()), ("BAYAN_COMPLETE", "1".into())],
+            settle: 8,
+            ci_safe: false,
+            click: None,
+            plant: vec![(".bayan/config.json", CMD_CONFIG)],
+            cwd: Some(".bayan"),
+            assert: Box::new(assert_ink_region(0.35, 0.10, 0.65, 0.40)),
         },
         Scenario {
             name: "cyrillic-ltr",
