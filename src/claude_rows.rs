@@ -100,7 +100,7 @@ impl TuiSplit {
 }
 
 /// Put the rows from `first` up to and excluding `end` into logical order.
-/// Rows with no Arabic letter are not touched.
+/// Rows with no right-to-left letter are not touched.
 pub(crate) fn settle<T: EventListener>(t: &mut Term<T>, first: Line, end: Line) {
     let mut line = first.max(t.topmost_line());
     let end = end.min(Line(t.screen_lines() as i32));
@@ -113,7 +113,7 @@ pub(crate) fn settle<T: EventListener>(t: &mut Term<T>, first: Line, end: Line) 
 fn settle_row<T: EventListener>(t: &mut Term<T>, line: Line) {
     let cols = t.columns();
     let row = &t.grid()[line];
-    if !(0..cols).any(|c| crate::bidi::is_arabic_letter(row[Column(c)].c)) {
+    if !(0..cols).any(|c| crate::bidi::is_rtl_script(row[Column(c)].c)) {
         return;
     }
     let mut cells: Vec<FieldCell> = Vec::with_capacity(cols);

@@ -3249,6 +3249,16 @@ impl EventListener for EventProxy {
     }
 }
 
+/// What ends a word for a double-click and for copy mode's word motions:
+/// alacritty's ASCII set, and the punctuation of the scripts that do not use
+/// it. Without the second part a double-click takes `你好，世界！` whole.
+fn word_breaks() -> String {
+    format!(
+        "{}\u{3000}，。、；：！？（）「」『』《》〈〉【】…،؛؟«»“”„‹›",
+        alacritty_terminal::term::SEMANTIC_ESCAPE_CHARS
+    )
+}
+
 pub struct Session {
     term: Arc<FairMutex<Term<EventProxy>>>,
     meta: Arc<Mutex<SessionMeta>>,
@@ -3604,6 +3614,7 @@ impl Session {
             // ClipboardStore). A query is delivered as ClipboardLoad so
             // the proxy can forward it. The proxy writes no reply.
             osc52: Osc52::OnlyPaste,
+            semantic_escape_chars: word_breaks(),
             ..Config::default()
         };
         let batch = Arc::new(Mutex::new(EventBatch::default()));
@@ -3863,6 +3874,7 @@ impl Session {
         let term = Arc::new(FairMutex::new(Term::new(
             Config {
                 scrolling_history: 1_000,
+                semantic_escape_chars: word_breaks(),
                 ..Config::default()
             },
             &size,
@@ -5543,6 +5555,38 @@ mod tests {
     /// Overrides and zero-width characters are not `is_control`. A confirmed
     /// paste must not send them. LRM, RLM, and ALM are not in this set.
     /// ZWJ and ZWNJ stay: shaping needs them.
+    #[test]
+    fn a_word_ends_at_the_punctuation_of_its_own_script() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::index::{Line, Point, Side};
+        use alacritty_terminal::selection::{Selection, SelectionType};
+        let size = TermSize { cols: 40, rows: 2 };
+        for (line, col, word) in [
+            ("你好，世界！", 0, "你好"),
+            ("你好，世界！", 6, "世界"),
+            ("هل وصلت؟ نعم، وصلت", 4, "وصلت"),
+            ("שלום, עולם", 7, "עולם"),
+            ("скажи «привет» мне", 8, "привет"),
+            ("don’t stop", 1, "don’t"),
+        ] {
+            let mut t = Term::new(
+                Config {
+                    semantic_escape_chars: word_breaks(),
+                    ..Config::default()
+                },
+                &size,
+                VoidListener,
+            );
+            alacritty_terminal::vte::ansi::Processor::<
+                alacritty_terminal::vte::ansi::StdSyncHandler,
+            >::new()
+            .advance(&mut t, line.as_bytes());
+            let at = Point::new(Line(0), Column(col));
+            t.selection = Some(Selection::new(SelectionType::Semantic, at, Side::Left));
+            assert_eq!(t.selection_to_string().as_deref(), Some(word), "{line}");
+        }
+    }
+
     #[test]
     fn paste_guard_flags_bidi_overrides_and_zero_width() {
         for (c, label) in [

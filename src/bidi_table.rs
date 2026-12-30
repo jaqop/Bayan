@@ -14,7 +14,7 @@
 
 use std::cmp::Reverse;
 
-use crate::bidi::{is_arabic_letter, is_combining};
+use crate::bidi::{is_combining, is_number_sign as is_sign, is_rtl_script, turns_digits_arabic};
 
 const BORDER: char = '│';
 
@@ -36,7 +36,7 @@ struct Unit {
 }
 
 fn class_of(c: char) -> Class {
-    if is_arabic_letter(c) && c.is_alphabetic() {
+    if is_rtl_script(c) && c.is_alphabetic() {
         Class::Arabic
     } else if c.is_numeric() || matches!(c, '٫' | '٬') {
         Class::Digit
@@ -181,7 +181,7 @@ fn ltr_island(units: &[Unit], from: usize, to: usize, join: bool) -> Option<usiz
             || units[at..to]
                 .iter()
                 .find(|u| matches!(u.class, Class::Latin | Class::Arabic))
-                .is_some_and(|u| u.class == Class::Arabic)
+                .is_some_and(|u| turns_digits_arabic(u.c))
     };
     let signs = |at: usize| units[at..to].iter().take_while(|u| is_sign(u.c)).count();
     let start = from + signs(from);
@@ -323,11 +323,6 @@ fn stray_signs(units: &[Unit], order: &[usize]) -> usize {
         .count()
 }
 
-/// What the algorithm calls a European number terminator.
-fn is_sign(c: char) -> bool {
-    matches!(c, '%' | '٪' | '#' | '$' | '¢'..='¥' | '°' | '±' | '‰' | '₠'..='⃀' | '−')
-}
-
 /// How well the cells of a candidate look like cells Claude padded.
 fn fit(units: &[Unit], order: &[usize]) -> usize {
     order
@@ -400,6 +395,9 @@ mod tests {
             &["عدد", "15   ", "وحدة"],
             &["Rust", "سرعة عالية   ", "15  "],
             &["العنوان", "الوصف", "الحالة"],
+            &["שלום ", "קובץ עברי"],
+            &["עברית   ", "привет мир", "你好"],
+            &["Rust", "מ־50% עד 100%  ", "15  "],
         ] {
             let row = format!("│ {} │", cells.join(" │ "));
             let sent = as_claude(&row);

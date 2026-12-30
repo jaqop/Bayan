@@ -1746,6 +1746,40 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the bundled one is used.
 
       **Not done.** No screen reader has read the tree.
+- [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
+      had been used in Arabic. Each language was typed, deleted, copied and
+      searched in a real window on Windows, by key codes under that language's
+      own keyboard, with the menus and settings in it. What was wrong:
+      - Claude Code sends Hebrew in screen order, as it does Arabic. Bayan
+        turned only Arabic back, and turned Russian or Chinese words inside an
+        Arabic sentence around with it. Every right-to-left script goes back
+        now, and every left-to-right one stays. Dates and percentages follow
+        the rule for the word before them, which differs after Hebrew.
+      - Search did not find a right-to-left word in Claude's rows, nor a word
+        written without its vowel marks.
+      - A drag that ran past the window's right edge left out the first letters
+        of a right-to-left line, which are the ones at that edge.
+      - Command aliases did nothing in PowerShell with prompt marks on: the
+        statement before them had no semicolon.
+      - A double-click took a whole Chinese sentence. Words end at `，。「」،؟«»`.
+      - Alt with a letter typed the local letter on a Russian, Hebrew or Greek
+        keyboard. It sends the Latin letter of that key.
+      - Ctrl with a letter typed that letter in PowerShell on an Arabic, Russian
+        or Hebrew keyboard: Ctrl+C, Ctrl+R, Ctrl+A, Ctrl+Z, Ctrl+W, all of them.
+        PSReadLine looks a chord up by the layout's letter. Bayan's PowerShell
+        script binds the same functions under the letters of the installed
+        layouts.
+      - `C:\مجلدي الجديد\ملف.txt` had its folders shuffled, because a path was
+        taken to end at a space. It now runs to the closing quote, the `>` of
+        the prompt or the next `\`, and two folders in one right-to-left script
+        keep their order.
+      - `(מהיר)` after a Latin word had its brackets on the wrong side, as had a
+        bold Arabic word followed by a plain colon: a fault in cosmic-text,
+        fixed in `vendor/`.
+      - Two themes had Arabic names in every language, and Chinese text used
+        half-width punctuation.
+      **Limits.** A number that follows a bracket inside a right-to-left Claude
+      row can still land on the wrong side of it.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
