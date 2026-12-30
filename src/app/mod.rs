@@ -1,0 +1,27 @@
+//! `App`'s methods, one file per subject. The struct itself and the types it
+//! holds are in `main.rs`; pointer, keyboard and scrolling are in `input.rs`,
+//! `keyroute.rs` and `scroll.rs`.
+
+mod clipboard;
+mod connections;
+mod context_menus;
+mod control;
+mod detached;
+mod frame;
+mod links;
+mod lua;
+mod palette;
+mod panes;
+mod pointer;
+mod preferences;
+mod prompt_picker;
+mod reader;
+mod restore;
+mod search;
+mod settings_panel;
+mod sftp_panel;
+mod side_panel;
+mod suggestions;
+mod tab_drag;
+mod tabs;
+mod window;
