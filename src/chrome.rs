@@ -118,7 +118,12 @@ pub(crate) fn tab_index_at(spans: &[(usize, i32, i32)], x: f64) -> Option<usize>
 /// after it; past either end of the drawn row clamps to that end. The result
 /// is in the spans' own index space (the visible tab list), so a scrolled bar
 /// that only draws tabs 2..4 drops within 2..4.
-pub(crate) fn tab_drop_target(spans: &[(usize, i32, i32)], x: f64) -> usize {
+/// `rtl` spans run from the right, and are read as their mirror image.
+pub(crate) fn tab_drop_target(spans: &[(usize, i32, i32)], x: f64, rtl: bool) -> usize {
+    if rtl {
+        let mirrored: Vec<_> = spans.iter().map(|&(i, x, w)| (i, -x - w, w)).collect();
+        return tab_drop_target(&mirrored, -x, false);
+    }
     let Some(&(first, fx, _)) = spans.first() else {
         return 0;
     };
@@ -166,25 +171,6 @@ impl Caption {
     }
 }
 
-/// What a tab-bar control does: 0 is the previous tab, 1 the next, 2 a
-/// new tab, 3 the shell menu. Navigation stops at either end of the tabs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TabControl {
-    Switch(usize),
-    NewTab,
-    ShellMenu,
-}
-
-pub(crate) fn tab_control(control: usize, active: usize, tabs: usize) -> Option<TabControl> {
-    match control {
-        0 if active > 0 => Some(TabControl::Switch(active - 1)),
-        1 if active + 1 < tabs => Some(TabControl::Switch(active + 1)),
-        2 => Some(TabControl::NewTab),
-        3 => Some(TabControl::ShellMenu),
-        _ => None,
-    }
-}
-
 /// Everything a left press could land on, gathered once at the pointer.
 /// The open panels are part of it because they change what the chrome
 /// under them means.
@@ -196,7 +182,7 @@ pub(crate) struct Hits {
     pub settings_open: bool,
     pub tab_control: Option<usize>,
     pub gear: bool,
-    /// The session.json quick-access button, left of the gear.
+    /// The search button, before the menu's.
     pub session: bool,
     pub cockpit_open: bool,
     pub cockpit_row: Option<usize>,
@@ -231,12 +217,13 @@ pub(crate) enum LeftPress {
     /// The settings panel swallows the click: apply the control hit, or
     /// close and save outside the card.
     Settings,
-    /// A tab-bar arrow or plus. Consumed even when it does nothing.
+    /// New tab (0), or the list of all tabs (1).
     TabControl(usize),
-    /// The gear opens settings: a click is layout-proof, unlike Ctrl+,.
-    OpenSettings,
-    /// The title-bar proxy icon opens session.json in the configured editor.
-    AllTabs,
+    /// The menu button. Settings are in it: a click is layout-proof, unlike
+    /// Ctrl+,.
+    Menu,
+    /// The search button opens the command palette.
+    Palette,
     /// The cockpit swallows the click: pick a row or dismiss.
     Cockpit(Option<usize>),
     Divider(usize),
@@ -306,10 +293,10 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
         return LeftPress::TabControl(control);
     }
     if h.session {
-        return LeftPress::AllTabs;
+        return LeftPress::Palette;
     }
     if h.gear {
-        return LeftPress::OpenSettings;
+        return LeftPress::Menu;
     }
     if h.side_button {
         return LeftPress::SidePanel;
@@ -470,7 +457,7 @@ impl App {
         if r.settings_button_hit(pw, pos.x, pos.y)
             || r.tabs_button_hit(pw, pos.x, pos.y)
             || r.tab_control_hit(pw, pos.x, pos.y).is_some()
-            || r.side_button_hit(pos.x, pos.y)
+            || r.side_button_hit(pw, pos.x, pos.y)
         {
             return false;
         }
@@ -502,9 +489,8 @@ impl App {
 
     /// Is the pointer on the group chip (only drawn with 2+ groups)?
     pub(crate) fn group_chip_at(&self, pos: PhysicalPosition<f64>) -> bool {
-        self.renderer
-            .as_ref()
-            .is_some_and(|r| r.group_chip_hit(pos.x, pos.y))
+        (self.renderer.as_ref().zip(self.window.as_ref()))
+            .is_some_and(|(r, w)| r.group_chip_hit(w.inner_size().width as usize, pos.x, pos.y))
     }
 
     /// Tab whose close × is under the pointer, if any.
@@ -563,10 +549,9 @@ impl App {
             tab_close: self.tab_close_at(pos),
             group_chip: self.group_chip_at(pos),
             drag_strip: self.in_drag_strip(pos),
-            side_button: self
-                .renderer
-                .as_ref()
-                .is_some_and(|r| r.side_button_hit(pos.x, pos.y)),
+            side_button: (self.renderer.as_ref().zip(self.window.as_ref())).is_some_and(
+                |(r, w)| r.side_button_hit(w.inner_size().width as usize, pos.x, pos.y),
+            ),
             side: self.side_at(pos),
             card_open: self.card_open(),
             sticky: self.sticky_at(pos),
@@ -914,37 +899,26 @@ mod tests {
     }
 
     #[test]
-    fn tab_controls_stop_at_the_ends_of_the_row() {
-        assert_eq!(tab_control(0, 0, 3), None);
-        assert_eq!(tab_control(0, 2, 3), Some(TabControl::Switch(1)));
-        assert_eq!(tab_control(1, 2, 3), None);
-        assert_eq!(tab_control(1, 0, 3), Some(TabControl::Switch(1)));
-        assert_eq!(tab_control(2, 0, 1), Some(TabControl::NewTab));
-        assert_eq!(tab_control(3, 0, 1), Some(TabControl::ShellMenu));
-        assert_eq!(tab_control(4, 0, 1), None);
-    }
-
-    #[test]
     fn drag_drop_target_inserts_before_or_after_the_hovered_tab() {
         let spans = [(0, 0, 100), (1, 100, 100), (2, 200, 100)];
-        assert_eq!(tab_drop_target(&spans, -5.0), 0);
-        assert_eq!(tab_drop_target(&spans, 350.0), 2);
-        assert_eq!(tab_drop_target(&spans, 10.0), 0);
-        assert_eq!(tab_drop_target(&spans, 60.0), 1);
-        assert_eq!(tab_drop_target(&spans, 140.0), 1);
-        assert_eq!(tab_drop_target(&spans, 160.0), 2);
-        assert_eq!(tab_drop_target(&spans, 210.0), 2);
-        assert_eq!(tab_drop_target(&spans, 290.0), 2);
-        assert_eq!(tab_drop_target(&[], 50.0), 0);
+        assert_eq!(tab_drop_target(&spans, -5.0, false), 0);
+        assert_eq!(tab_drop_target(&spans, 350.0, false), 2);
+        assert_eq!(tab_drop_target(&spans, 10.0, false), 0);
+        assert_eq!(tab_drop_target(&spans, 60.0, false), 1);
+        assert_eq!(tab_drop_target(&spans, 140.0, false), 1);
+        assert_eq!(tab_drop_target(&spans, 160.0, false), 2);
+        assert_eq!(tab_drop_target(&spans, 210.0, false), 2);
+        assert_eq!(tab_drop_target(&spans, 290.0, false), 2);
+        assert_eq!(tab_drop_target(&[], 50.0, false), 0);
     }
 
     #[test]
     fn drag_drop_target_clamps_to_a_scrolled_row() {
         let spans = [(2, 0, 100), (3, 100, 100), (4, 200, 100)];
-        assert_eq!(tab_drop_target(&spans, -5.0), 2);
-        assert_eq!(tab_drop_target(&spans, 350.0), 4);
-        assert_eq!(tab_drop_target(&spans, 60.0), 3);
-        assert_eq!(tab_drop_target(&spans, 290.0), 4);
+        assert_eq!(tab_drop_target(&spans, -5.0, false), 2);
+        assert_eq!(tab_drop_target(&spans, 350.0, false), 4);
+        assert_eq!(tab_drop_target(&spans, 60.0, false), 3);
+        assert_eq!(tab_drop_target(&spans, 290.0, false), 4);
     }
 
     #[test]
@@ -1045,7 +1019,7 @@ mod tests {
             session: true,
             ..Hits::default()
         };
-        assert_eq!(left_press(&hits), LeftPress::AllTabs);
+        assert_eq!(left_press(&hits), LeftPress::Palette);
         assert_eq!(right_press(&hits, false), RightPress::Ignore);
         let card = Hits {
             session: true,
@@ -1148,7 +1122,7 @@ mod tests {
             tab_control: None,
             ..all
         };
-        assert_eq!(left_press(&h), LeftPress::OpenSettings);
+        assert_eq!(left_press(&h), LeftPress::Menu);
         let h = Hits { gear: false, ..h };
         assert_eq!(left_press(&h), LeftPress::Cockpit(Some(4)));
         let h = Hits {

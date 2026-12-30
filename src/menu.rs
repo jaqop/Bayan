@@ -1,6 +1,7 @@
 //! Menus that open menus: which ones there are, where a child card goes, when
 //! the pointer is on its way into it, and the icon each row wears.
 
+use crate::icons;
 use crate::keybinds::Action;
 use crate::lang::tr;
 use crate::render::Rect;
@@ -109,6 +110,75 @@ pub(crate) fn tab_rows(folder: bool, others: bool, after: bool) -> Vec<(PaletteR
     rows
 }
 
+/// How a row of a menu is laid out.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Shape {
+    Row,
+    /// A thin line between two groups.
+    Rule,
+    /// One of the first few actions, side by side on one line.
+    Quick,
+}
+
+/// The actions that share the first line of the right-click menu.
+pub(crate) fn is_quick(row: &PaletteRow) -> bool {
+    use Action::{Copy, Paste, Search, SelectAll};
+    matches!(row, PaletteRow::Builtin(Copy | Paste | Search | SelectAll))
+}
+
+/// The shapes of `rows`. Quick ones count only at the head of a menu under
+/// the pointer: a filtered list, or the palette, is rows from top to bottom.
+pub(crate) fn shapes(rows: &[(PaletteRow, String)], quick: bool) -> Vec<Shape> {
+    let head = rows
+        .iter()
+        .take_while(|(r, _)| quick && is_quick(r))
+        .count();
+    rows.iter()
+        .enumerate()
+        .map(|(i, (row, _))| match row {
+            PaletteRow::Separator => Shape::Rule,
+            _ if i < head => Shape::Quick,
+            _ => Shape::Row,
+        })
+        .collect()
+}
+
+/// Up and down take the line of quick actions as one row: down leaves it from
+/// any of them, and up enters it at its first. Returns how many there are and
+/// the row to step from.
+pub(crate) fn quick_line(shapes: &[Shape], from: usize, step: i32) -> (usize, usize) {
+    let quick = shapes.iter().take_while(|s| **s == Shape::Quick).count();
+    let start = match from < quick {
+        true if step > 0 => quick - 1,
+        true => 0,
+        false => from,
+    };
+    (quick, start)
+}
+
+/// Left and right along the line of quick actions, `None` off it.
+pub(crate) fn along_quick(shapes: &[Shape], sel: usize, forward: bool) -> Option<usize> {
+    let quick = shapes.iter().take_while(|s| **s == Shape::Quick).count();
+    (sel < quick).then(|| {
+        if forward {
+            (sel + 1).min(quick - 1)
+        } else {
+            sel.saturating_sub(1)
+        }
+    })
+}
+
+/// The icon of a tab: what its focused pane runs.
+pub(crate) fn tab_icon(shell: &str, claude: bool) -> char {
+    if claude {
+        icons::CLAUDE
+    } else if shell.contains("ssh") {
+        icons::SERVER
+    } else {
+        shell_icon(shell)
+    }
+}
+
 /// The rows of [`Sub::History`].
 pub(crate) const HISTORY: [Action; 9] = [
     Action::CopyLastOutput,
@@ -176,80 +246,80 @@ pub(crate) fn first_in_view(first: usize, sel: usize, shown: usize, count: usize
 pub(crate) fn icon(row: &PaletteRow, worn: Option<u8>) -> Option<char> {
     Some(match row {
         PaletteRow::Builtin(a) => action_icon(*a),
-        PaletteRow::Plugin(_) => '\u{eae6}',
+        PaletteRow::Plugin(_) => icons::PLUGIN,
         PaletteRow::Shell(command) => shell_icon(command),
-        PaletteRow::Sub(Sub::Shells) => '\u{ea85}',
-        PaletteRow::Sub(Sub::Themes) | PaletteRow::Theme(_) => '\u{eac6}',
-        PaletteRow::Sub(Sub::History) => '\u{ea82}',
-        PaletteRow::QuickTab(..) | PaletteRow::PinnedTab(_) => '\u{ea85}',
+        PaletteRow::Sub(Sub::Shells) => icons::TERMINAL,
+        PaletteRow::Sub(Sub::Themes) | PaletteRow::Theme(_) => icons::PALETTE,
+        PaletteRow::Sub(Sub::History) => icons::HISTORY,
+        PaletteRow::QuickTab(..) | PaletteRow::PinnedTab(_) => icons::TERMINAL,
         PaletteRow::GlobalHit(..)
         | PaletteRow::ProjectHit { .. }
-        | PaletteRow::OpenProjectSearch => '\u{ea6d}',
-        PaletteRow::Sub(Sub::TabColors) => '\u{eb5c}',
-        PaletteRow::Sub(Sub::Groups) => '\u{ea83}',
-        PaletteRow::TabColor(color) if *color == worn => '\u{eab2}',
-        PaletteRow::CloseTabs(_) => '\u{ea76}',
-        PaletteRow::CopyText(_) | PaletteRow::CopyFolder => '\u{ebcc}',
-        PaletteRow::InsertCommand(_) => '\u{ec10}',
-        PaletteRow::HistoryCommand(_) => '\u{ea82}',
-        PaletteRow::OpenPath(_) => '\u{ea83}',
-        PaletteRow::OpenSsh | PaletteRow::SshHost(_) => '\u{eb3a}',
-        PaletteRow::OpenSshIdentity | PaletteRow::SshIdentity(_) => '\u{eb11}',
-        PaletteRow::OpenTelnet => '\u{eb01}',
-        PaletteRow::OpenSnippets | PaletteRow::Snippet(_) => '\u{eb66}',
-        PaletteRow::OpenPasteHistory | PaletteRow::PasteHistoryEntry(_) => '\u{eac0}',
-        PaletteRow::OpenPasteTransform | PaletteRow::PasteTransform(_) => '\u{eb64}',
-        PaletteRow::OpenLayouts | PaletteRow::LayoutApply(_) => '\u{ebeb}',
-        PaletteRow::OpenSessionFile => '\u{ea94}',
-        PaletteRow::MoreCommands => '\u{eb17}',
-        PaletteRow::ShowGroup(_) | PaletteRow::MoveToGroup(_) => '\u{ea83}',
-        PaletteRow::OpenRenameGroup | PaletteRow::RenameGroup(_) => '\u{ea73}',
-        PaletteRow::SpellToggle | PaletteRow::SpellLearn(_) => '\u{eaa4}',
+        | PaletteRow::OpenProjectSearch => icons::SEARCH,
+        PaletteRow::Sub(Sub::TabColors) => icons::PALETTE,
+        PaletteRow::Sub(Sub::Groups) => icons::FOLDER,
+        PaletteRow::TabColor(color) if *color == worn => icons::CHECK,
+        PaletteRow::CloseTabs(_) => icons::CLOSE,
+        PaletteRow::CopyText(_) | PaletteRow::CopyFolder => icons::COPY,
+        PaletteRow::InsertCommand(_) => icons::CLAUDE,
+        PaletteRow::HistoryCommand(_) => icons::HISTORY,
+        PaletteRow::OpenPath(_) => icons::FOLDER,
+        PaletteRow::OpenSsh | PaletteRow::SshHost(_) => icons::SERVER,
+        PaletteRow::OpenSshIdentity | PaletteRow::SshIdentity(_) => icons::KEY,
+        PaletteRow::OpenTelnet => icons::TELNET,
+        PaletteRow::OpenSnippets | PaletteRow::Snippet(_) => icons::SNIPPET,
+        PaletteRow::OpenPasteHistory | PaletteRow::PasteHistoryEntry(_) => icons::PASTE,
+        PaletteRow::OpenPasteTransform | PaletteRow::PasteTransform(_) => icons::TRANSFORM,
+        PaletteRow::OpenLayouts | PaletteRow::LayoutApply(_) => icons::LAYOUT,
+        PaletteRow::OpenSessionFile => icons::GO,
+        PaletteRow::MoreCommands => icons::LIST,
+        PaletteRow::ShowGroup(_) | PaletteRow::MoveToGroup(_) => icons::FOLDER,
+        PaletteRow::OpenRenameGroup | PaletteRow::RenameGroup(_) => icons::RENAME,
+        PaletteRow::SpellToggle | PaletteRow::SpellLearn(_) => icons::SPELL,
         _ => return None,
     })
 }
 
 /// The side panel's button in the tab bar, and its row in a menu.
-pub(crate) const SIDEBAR: char = '\u{ebf3}';
+pub(crate) const SIDEBAR: char = icons::SIDEBAR;
 
 fn action_icon(a: Action) -> char {
     match a {
-        Action::NewTab => '\u{ea60}',
-        Action::ClosePane => '\u{ea76}',
-        Action::Search => '\u{ea6d}',
-        Action::SearchRegex => '\u{eb38}',
-        Action::GlobalSearch => '\u{ec0d}',
-        Action::ExportHistory | Action::ExportHistoryTimed => '\u{ebac}',
-        Action::Settings => '\u{eaf8}',
-        Action::Copy | Action::CopyClean => '\u{ebcc}',
-        Action::SelectAll => '\u{eb7e}',
-        Action::Paste => '\u{eac0}',
-        Action::SplitH => '\u{eb56}',
-        Action::SplitV => '\u{eb57}',
-        Action::Cockpit => '\u{eacd}',
-        Action::PromptPrev => '\u{eaa1}',
-        Action::PromptNext => '\u{ea9a}',
-        Action::ClaudeToggle => '\u{ec10}',
-        Action::BidiToggle => '\u{eb69}',
-        Action::ResetKeyboard | Action::ResetTerminal => '\u{eb37}',
-        Action::RenameTab => '\u{ea73}',
-        Action::Broadcast => '\u{eaad}',
-        Action::ZoomPane | Action::Fullscreen => '\u{eb4c}',
-        Action::ArrangePanes => '\u{ebeb}',
-        Action::CopyLastOutput => '\u{eb9d}',
-        Action::PauseOutput => '\u{ead1}',
-        Action::QuickOpen => '\u{ea94}',
-        Action::NewGroup => '\u{ea80}',
-        Action::NextGroup | Action::PrevGroup => '\u{ea83}',
-        Action::CopyMode => '\u{ea70}',
-        Action::ClearScrollback => '\u{eabf}',
-        Action::NewWindow => '\u{eb23}',
-        Action::DuplicateTab => '\u{eaf0}',
-        Action::MoveTabBack => '\u{ea9b}',
-        Action::MoveTabForward => '\u{ea9c}',
-        Action::HintJump => '\u{eb15}',
+        Action::NewTab => icons::PLUS,
+        Action::ClosePane => icons::CLOSE,
+        Action::Search => icons::SEARCH,
+        Action::SearchRegex => icons::REGEX,
+        Action::GlobalSearch => icons::SEARCH_ALL,
+        Action::ExportHistory | Action::ExportHistoryTimed => icons::EXPORT,
+        Action::Settings => icons::SETTINGS,
+        Action::Copy | Action::CopyClean => icons::COPY,
+        Action::SelectAll => icons::SELECT,
+        Action::Paste => icons::PASTE,
+        Action::SplitH => icons::SPLIT_BESIDE,
+        Action::SplitV => icons::SPLIT_BELOW,
+        Action::Cockpit => icons::OVERVIEW,
+        Action::PromptPrev => icons::UP,
+        Action::PromptNext => icons::DOWN,
+        Action::ClaudeToggle => icons::CLAUDE,
+        Action::BidiToggle => icons::TEXT_DIR,
+        Action::ResetKeyboard | Action::ResetTerminal => icons::RESET,
+        Action::RenameTab => icons::RENAME,
+        Action::Broadcast => icons::BROADCAST,
+        Action::ZoomPane | Action::Fullscreen => icons::ZOOM,
+        Action::ArrangePanes => icons::LAYOUT,
+        Action::CopyLastOutput => icons::OUTPUT,
+        Action::PauseOutput => icons::PAUSE,
+        Action::QuickOpen => icons::GO,
+        Action::NewGroup => icons::NEW_GROUP,
+        Action::NextGroup | Action::PrevGroup => icons::FOLDER,
+        Action::CopyMode => icons::COPY_MODE,
+        Action::ClearScrollback => icons::CLEAR,
+        Action::NewWindow => icons::WINDOW,
+        Action::DuplicateTab => icons::DUPLICATE,
+        Action::MoveTabBack => icons::LEFT,
+        Action::MoveTabForward => icons::RIGHT,
+        Action::HintJump => icons::LINK,
         Action::SidePanel | Action::FocusSidePanel => SIDEBAR,
-        Action::PromptStyle => '\u{eb5c}',
+        Action::PromptStyle => icons::PALETTE,
     }
 }
 
@@ -257,21 +327,39 @@ fn action_icon(a: Action) -> char {
 fn shell_icon(command: &str) -> char {
     let c = command.to_lowercase();
     if c.contains("powershell") || c.contains("pwsh") {
-        '\u{ebc7}'
+        icons::POWERSHELL
     } else if c.contains("wsl") {
-        '\u{ebc6}'
+        icons::LINUX
     } else if c.contains("bash") {
-        '\u{ebca}'
+        icons::BASH
     } else if c.contains("cmd") {
-        '\u{ebc4}'
+        icons::CMD
     } else {
-        '\u{ea85}'
+        icons::TERMINAL
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_quick_line_is_one_row_for_up_and_down_and_a_row_of_buttons_across() {
+        use Shape::{Quick, Row, Rule};
+        let shapes = [Quick, Quick, Quick, Rule, Row];
+        assert_eq!(quick_line(&shapes, 1, 1), (3, 2));
+        assert_eq!(quick_line(&shapes, 1, -1), (3, 0));
+        assert_eq!(quick_line(&shapes, 4, -1), (3, 4));
+        assert_eq!(along_quick(&shapes, 0, true), Some(1));
+        assert_eq!(along_quick(&shapes, 2, true), Some(2));
+        assert_eq!(along_quick(&shapes, 0, false), Some(0));
+        assert_eq!(along_quick(&shapes, 4, true), None);
+        // only the head of the list, and only where the menu asks for it
+        let action = |a| (PaletteRow::Builtin(a), String::new());
+        let rows = [Action::Copy, Action::NewTab, Action::Paste].map(action);
+        assert_eq!(super::shapes(&rows, true), [Quick, Row, Row]);
+        assert_eq!(super::shapes(&rows, false), [Row, Row, Row]);
+    }
 
     #[test]
     fn a_child_opens_on_the_reading_side_and_flips_without_room() {

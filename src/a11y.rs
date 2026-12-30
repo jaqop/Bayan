@@ -50,9 +50,9 @@ pub const COLOR_GRAYTEXT: i32 = 17;
 pub const COLOR_HOTLIGHT: i32 = 26;
 
 /// UI chrome face size at 96 DPI and 100% text size, in pixels.
-pub const UI_FONT_PX: f32 = 16.0;
+pub const UI_FONT_PX: f32 = 14.0;
 /// Matching line height. The terminal font does not use this.
-pub const UI_LINE_PX: f32 = 22.4;
+pub const UI_LINE_PX: f32 = 20.0;
 
 /// Accessibility slider, inclusive, in percent.
 pub const TEXT_SCALE_MIN_PERCENT: i32 = 100;
@@ -551,14 +551,14 @@ mod tests {
     #[test]
     fn text_scale_150_enlarges_the_ui_font_and_composes_with_dpi() {
         let ui = compose_ui_font_px(UI_FONT_PX, 1.5, 1.5);
-        assert_eq!(ui, 36.0);
+        assert_eq!(ui, 31.5);
         assert_eq!(ui, UI_FONT_PX * 1.5 * 1.5);
         // Each factor contributes. 150% text on a 100% monitor is not the
         // same pixels as 100% text on a 150% monitor's... they match only
         // because both factors are 1.5. Folding them (using 1.5 once) is
-        // the bug this guards: 16 × 1.5 × 1.5 is 36, not 24.
-        assert_eq!(compose_ui_font_px(UI_FONT_PX, 1.0, 1.5), 24.0);
-        assert_eq!(compose_ui_font_px(UI_FONT_PX, 1.5, 1.0), 24.0);
+        // the bug this guards: 14 × 1.5 × 1.5 is 31.5, not 21.
+        assert_eq!(compose_ui_font_px(UI_FONT_PX, 1.0, 1.5), 21.0);
+        assert_eq!(compose_ui_font_px(UI_FONT_PX, 1.5, 1.0), 21.0);
         assert_ne!(ui, compose_ui_font_px(UI_FONT_PX, 1.0, 1.5));
         let line = compose_ui_line_px(UI_LINE_PX, 1.5, 1.5);
         assert_eq!(line, UI_LINE_PX * 1.5 * 1.5);

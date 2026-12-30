@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
 
+use crate::icons;
 use crate::render::Rect;
 
 /// Width before the edge is dragged, in points.
@@ -51,9 +52,9 @@ impl Section {
 
     pub fn icon(self) -> char {
         match self {
-            Section::Tabs => '\u{eb17}',
-            Section::Files => '\u{ea83}',
-            Section::Changes => '\u{ea68}',
+            Section::Tabs => icons::LIST,
+            Section::Files => icons::FOLDER,
+            Section::Changes => icons::CHANGES,
         }
     }
 
@@ -106,7 +107,7 @@ impl SideConfig {
         px(points.max(MIN_WIDTH)).min(win_w * 45 / 100).max(0)
     }
 
-    /// The edge was dragged to `x`.
+    /// The edge was dragged to `x` pixels from the window's side.
     pub fn drag_to(&mut self, x: f64, scale: f32) {
         self.width = ((x / f64::from(scale.max(0.1))) as u32).clamp(MIN_WIDTH, 2000);
     }
@@ -170,7 +171,7 @@ pub struct Geo {
 impl Geo {
     /// `line` is the height of a line of interface text.
     pub fn new(
-        (y, w, h): (i32, i32, i32),
+        (x, y, w, h): (i32, i32, i32, i32),
         line: i32,
         section: Section,
         shown: &'static [Section],
@@ -179,16 +180,21 @@ impl Geo {
         let each = w / shown.len() as i32;
         let mut sections = [(0, 0, 0, 0); 3];
         for (i, rect) in sections.iter_mut().take(shown.len()).enumerate() {
-            *rect = (i as i32 * each, y, each, bar);
+            *rect = (
+                crate::lang::lead_x(x, w, i as i32 * each, each),
+                y,
+                each,
+                bar,
+            );
         }
-        let head = (0, y + bar, w, line + 10);
+        let head = (x, y + bar, w, line + 10);
         let top = head.1 + head.3;
         Self {
-            panel: (0, y, w, h),
+            panel: (x, y, w, h),
             sections,
             shown,
             head,
-            list: (0, top, w, (y + h - top).max(0)),
+            list: (x, top, w, (y + h - top).max(0)),
             row_h: match section {
                 Section::Tabs => line * 2 + 12,
                 _ => line + 6,
@@ -230,7 +236,8 @@ impl Geo {
 
     pub fn hit(&self, section: Section, rows: usize, scroll: i32, x: f64, y: f64) -> Option<Hit> {
         let on = |r: Rect| crate::render::rect_hit(r, x, y);
-        let edge = f64::from(self.panel.2);
+        // the border with the panes: the panel is on the reading side
+        let edge = f64::from(crate::lang::trail_x(self.panel.0, self.panel.2, 0, 0));
         let tall = y >= f64::from(self.panel.1) && y < f64::from(self.panel.1 + self.panel.3);
         if tall && (x - edge).abs() <= EDGE_GRAB {
             return Some(Hit::Edge);
@@ -623,7 +630,7 @@ mod tests {
     use super::*;
 
     fn geo(section: Section) -> Geo {
-        Geo::new((40, 300, 600), 20, section, Section::all(false))
+        Geo::new((0, 40, 300, 600), 20, section, Section::all(false))
     }
 
     #[test]
@@ -654,6 +661,7 @@ mod tests {
 
     #[test]
     fn the_pointer_finds_what_is_drawn_under_it() {
+        crate::lang::set(crate::lang::Lang::En);
         let g = geo(Section::Files);
         let hit = |x, y| g.hit(Section::Files, 3, 0, x, y);
         assert_eq!(hit(10.0, 50.0), Some(Hit::Section(Section::Tabs)));
@@ -667,6 +675,15 @@ mod tests {
         assert_eq!(hit(320.0, 300.0), None);
         // above the panel is the tab bar
         assert_eq!(hit(300.0, 20.0), None);
+        // in Arabic the panel is on the right: its first section too, and the
+        // border with the panes is its left edge
+        crate::lang::set(crate::lang::Lang::Ar);
+        let g = Geo::new((700, 40, 300, 600), 20, Section::Files, Section::all(false));
+        let hit = |x, y| g.hit(Section::Files, 3, 0, x, y);
+        assert_eq!(hit(980.0, 50.0), Some(Hit::Section(Section::Tabs)));
+        assert_eq!(hit(710.0, 50.0), Some(Hit::Section(Section::Changes)));
+        assert_eq!(hit(699.0, 300.0), Some(Hit::Edge));
+        assert_eq!(hit(998.0, 300.0), Some(Hit::Blank));
     }
 
     #[test]
@@ -777,7 +794,7 @@ mod tests {
 
     #[test]
     fn the_keyboard_row_stays_on_screen_and_on_its_file() {
-        let geo = Geo::new((40, 260, 300), 20, Section::Files, Section::all(false));
+        let geo = Geo::new((0, 40, 260, 300), 20, Section::Files, Section::all(false));
         assert_eq!(geo.reveal(0, 500), 0);
         let far = geo.reveal(50, 0);
         let (_, y, _, h) = geo.row(50, far);

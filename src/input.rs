@@ -19,7 +19,7 @@ use winit::event_loop::ActiveEventLoop;
 use winit::keyboard::ModifiersState;
 use winit::window::{CursorIcon, ResizeDirection};
 
-use crate::chrome::{self, Caption, LeftPress, TabControl};
+use crate::chrome::{self, Caption, LeftPress};
 use crate::keyroute::CursorAreaEvent;
 use crate::{
     blur_forgets_held_keys, consume_guard_release, keep, keybinds, link, menu, mouse, palette_tab,
@@ -408,8 +408,9 @@ impl App {
                 let Some(p) = self.palette.as_ref() else {
                     return true;
                 };
-                let count = self.palette_rows(&p.query).len();
-                let shown = self.geometry_of(p, count).map_or(0, |l| l.rows.len());
+                let rows = self.palette_rows(&p.query);
+                let count = rows.len();
+                let shown = self.geometry_of(p, &rows).map_or(0, |l| l.rows.len());
                 let long_menu = p.mode.menu_anchor().is_some() && shown < count;
                 if let Some(p) = self.palette.as_mut() {
                     p.pressed = None;
@@ -459,7 +460,7 @@ impl App {
             return;
         };
         let rows = self.palette_rows(&p.query);
-        let layout = self.geometry_of(p, rows.len());
+        let layout = self.geometry_of(p, &rows);
         let hit = layout
             .as_ref()
             .and_then(|l| l.row_at(x, y))
@@ -491,13 +492,20 @@ impl App {
 
     /// Where the palette is on screen: centred, or as the right-click
     /// popup at its anchor. Painting and hit-testing both ask here.
-    pub(crate) fn geometry_of(&self, p: &Palette, count: usize) -> Option<render::PaletteLayout> {
+    pub(crate) fn geometry_of(
+        &self,
+        p: &Palette,
+        rows: &[(PaletteRow, String)],
+    ) -> Option<render::PaletteLayout> {
         let (r, w) = self.renderer.as_ref().zip(self.window.as_ref())?;
         let size = w.inner_size();
         let (fw, fh) = (size.width as usize, size.height as usize);
         Some(match p.mode.menu_anchor() {
-            Some(anchor) => r.menu_layout(fw, fh, count, p.first, anchor),
-            None => r.palette_layout(fw, fh, count, p.sel),
+            Some(anchor) => {
+                let shapes = menu::shapes(rows, p.quick());
+                r.menu_layout(fw, fh, &shapes, p.first, anchor)
+            }
+            None => r.palette_layout(fw, fh, rows.len(), p.sel),
         })
     }
 
@@ -507,7 +515,7 @@ impl App {
     fn menu_under(&self, x: f64, y: f64) -> Option<(usize, Option<usize>)> {
         let menus = self.palette.iter().flat_map(|p| p.chain());
         let (depth, layout) = menus.enumerate().find_map(|(depth, p)| {
-            let layout = self.geometry_of(p, self.rows_of(p, &p.query).len())?;
+            let layout = self.geometry_of(p, &self.rows_of(p, &p.query))?;
             layout.contains(x, y).then_some((depth, layout))
         })?;
         (depth > 0).then(|| (depth, layout.row_at(x, y)))
@@ -520,8 +528,8 @@ impl App {
         if let Some((depth, row)) = self.menu_under(x, y) {
             let card = |depth: usize| {
                 let p = self.palette.iter().flat_map(|p| p.chain()).nth(depth)?;
-                let count = self.rows_of(p, &p.query).len();
-                Some((p.sel, self.geometry_of(p, count)?.card))
+                let rows = self.rows_of(p, &p.query);
+                Some((p.sel, self.geometry_of(p, &rows)?.card))
             };
             if let (Some((_, child)), Some((opener, parent))) = (card(depth - 1), card(depth)) {
                 let on_the_way = menu::heading_in((from.x, from.y), (x, y), parent, child);
@@ -542,7 +550,7 @@ impl App {
         };
         let rows = self.palette_rows(&p.query);
         let hit = self
-            .geometry_of(p, rows.len())
+            .geometry_of(p, &rows)
             .and_then(|l| l.row_at(self.cursor_pos.x, self.cursor_pos.y))
             // Phase 4a: hovering a divider selects nothing.
             .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
@@ -852,27 +860,26 @@ impl App {
             ];
             let controls = r.tab_controls(pw);
             let ctl_labels = [
-                crate::tr("التبويب السابق", "Previous tab"),
-                crate::tr("التبويب التالي", "Next tab"),
                 crate::tr("تبويب جديد", "New tab"),
-                crate::tr("قائمة الصدفة", "Shell menu"),
+                crate::tr("كل التبويبات", "All tabs"),
             ];
             if let Some(i) = caps.iter().position(|&c| render::rect_hit(c, px, py)) {
                 target = Some((caps[i], cap_labels[i].to_string()));
             } else if r.settings_button_hit(pw, px, py) {
                 target = Some((
                     r.settings_button_rect(pw),
-                    crate::tr("الإعدادات", "Settings").to_string(),
+                    crate::tr("القائمة", "Menu").to_string(),
                 ));
-            } else if r.side_button_hit(px, py) && !r.side_open {
+            } else if r.side_button_hit(pw, px, py) && !r.side_open {
                 let label = crate::tr("اللوحة الجانبية", "Side panel");
-                target = Some((r.side_button_rect(), label.to_string()));
+                target = Some((r.side_button_rect(pw), label.to_string()));
             } else if let Some(tip) = self.side_tip(position) {
                 target = Some(tip);
             } else if r.tabs_button_hit(pw, px, py) {
                 target = Some((
                     r.tabs_button_rect(pw),
-                    crate::tr("كل التبويبات", "All tabs").to_string(),
+                    crate::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…")
+                        .to_string(),
                 ));
             } else if let Some(i) = controls.iter().position(|&c| render::rect_hit(c, px, py)) {
                 target = Some((controls[i], ctl_labels[i].to_string()));
@@ -1479,25 +1486,14 @@ impl App {
             LeftPress::Shortcuts => self.shortcuts_click(pos.x, pos.y),
             LeftPress::Settings => self.settings_click(pos.x, pos.y),
             LeftPress::TabControl(control) => {
-                // the arrows walk the group on screen, as the bar shows it
-                let (vis, pos) = self.visible_tabs();
-                match chrome::tab_control(control, pos, vis.len()) {
-                    Some(TabControl::Switch(i)) => {
-                        if let Some(&ti) = vis.get(i) {
-                            self.switch_tab(ti);
-                        }
-                    }
-                    Some(TabControl::NewTab) => self.perform_action(keybinds::Action::NewTab, el),
-                    Some(TabControl::ShellMenu) => self.open_shell_menu(),
-                    None => {}
+                match control {
+                    0 => self.perform_action(keybinds::Action::NewTab, el),
+                    _ => self.open_quick_open(),
                 }
                 self.request_redraw();
             }
-            LeftPress::OpenSettings => {
-                self.settings = Some(0);
-                self.request_redraw();
-            }
-            LeftPress::AllTabs => self.open_quick_open(),
+            LeftPress::Menu => self.open_bar_menu(),
+            LeftPress::Palette => self.open_palette(String::new()),
             LeftPress::Cockpit(row) => {
                 self.cockpit = false;
                 if let Some(row) = row {

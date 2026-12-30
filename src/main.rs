@@ -51,6 +51,7 @@ mod gpu;
 mod groups;
 mod handoff;
 mod icon;
+mod icons;
 mod images;
 mod input;
 mod issues;
@@ -67,6 +68,8 @@ mod layouts;
 mod line_times;
 mod link;
 mod localpath;
+#[cfg(test)]
+mod look;
 mod lua_host;
 mod menu;
 mod mouse;
@@ -97,6 +100,7 @@ mod shellint;
 mod shellintel;
 mod shells;
 mod side;
+mod skin;
 mod spell;
 mod ssh;
 mod status;
@@ -845,6 +849,7 @@ mod prof {
 
     /// Replace `dest` with `from` in one directory operation so a reader
     /// never observes a half-written line.
+    #[cfg(windows)]
     fn replace_frame_counters(from: &std::path::Path, to: &std::path::Path) {
         use std::os::windows::ffi::OsStrExt;
         let wide = |path: &std::path::Path| -> Vec<u16> {
@@ -869,6 +874,11 @@ mod prof {
         if ok == 0 {
             let _ = std::fs::remove_file(from);
         }
+    }
+
+    #[cfg(not(windows))]
+    fn replace_frame_counters(from: &std::path::Path, to: &std::path::Path) {
+        let _ = std::fs::rename(from, to);
     }
 
     pub fn mark(label: &str) {
@@ -1330,6 +1340,15 @@ impl Tab {
 
     /// The amber dot: something happened in the background, or a program is
     /// still waiting for an answer, which visiting the tab does not give it.
+    /// What the focused pane runs, as the icon before the title.
+    fn icon(&self) -> char {
+        let Some(pane) = self.panes.get(self.focused) else {
+            return icons::TERMINAL;
+        };
+        let claude = bidi::cmd_is_claude(&pane.frame.running_cmd);
+        menu::tab_icon(&pane.command, claude)
+    }
+
     fn wants_you(&self, now_active: bool) -> bool {
         self.attention
             || !now_active
@@ -2361,18 +2380,21 @@ fn context_menu_rows(
             rows.push((PaletteRow::Separator, String::new()));
         }
     };
-    // Clipboard: copy only with a selection (then it leads), select-all
-    // always, paste only when the clipboard actually holds text.
+    // The first line, side by side: copy only with a selection, paste only
+    // when the clipboard holds text.
     if has_selection {
-        add(&mut rows, Copy, Copy.label());
-        add(&mut rows, CopyClean, CopyClean.label());
+        // short: it has a quarter of the menu's width
+        add(&mut rows, Copy, tr("نسخ", "Copy"));
     }
-    add(&mut rows, SelectAll, SelectAll.label());
     if clipboard_has_text {
         add(&mut rows, Paste, Paste.label());
     }
-    // No divider before it: each one is a whole row tall.
     add(&mut rows, Search, Search.label());
+    add(&mut rows, SelectAll, SelectAll.label());
+    sep(&mut rows);
+    if has_selection {
+        add(&mut rows, CopyClean, CopyClean.label());
+    }
     // Panes / split
     sep(&mut rows);
     add(&mut rows, SplitH, SplitH.label());
@@ -2418,6 +2440,36 @@ fn context_menu_rows(
     ));
     add(&mut rows, Settings, Settings.label());
     rows
+}
+
+/// The rows of the bar's menu button.
+fn bar_menu_rows() -> Vec<(PaletteRow, String)> {
+    use keybinds::Action::*;
+    let action = |a: keybinds::Action| (PaletteRow::Builtin(a), a.label().to_string());
+    let rule = || (PaletteRow::Separator, String::new());
+    let sub = |kind, label: &str| {
+        let label = label.trim_end_matches('…').to_string();
+        (PaletteRow::Sub(kind), label)
+    };
+    vec![
+        action(NewTab),
+        sub(
+            menu::Sub::Shells,
+            tr("تبويب جديد بطرفية…", "New tab with shell…"),
+        ),
+        action(NewWindow),
+        rule(),
+        action(QuickOpen),
+        action(Cockpit),
+        action(SidePanel),
+        rule(),
+        sub(menu::Sub::Themes, tr("المظهر", "Theme")),
+        action(Settings),
+        (
+            PaletteRow::MoreCommands,
+            tr("أوامر أخرى…", "More commands…").to_string(),
+        ),
+    ]
 }
 
 /// The shell menu's rows: every detected shell, in detection order
@@ -2681,7 +2733,8 @@ enum PaletteMode {
     ContextMenu { at: (f64, f64) },
     /// The tab bar's shell list, anchored under the pointer.
     ShellMenu { at: (f64, f64) },
-    /// A tab's own menu, anchored under the pointer.
+    /// A menu whose rows were made when it opened: a tab's own, and the one
+    /// of the bar's menu button.
     TabMenu { at: (f64, f64) },
     /// A menu opened by a row of the menu under it.
     SubMenu { at: (f64, f64) },
@@ -3366,6 +3419,12 @@ struct Palette {
 }
 
 impl Palette {
+    /// The first actions sit side by side: the menu under the pointer, until
+    /// something is typed.
+    fn quick(&self) -> bool {
+        matches!(self.mode, PaletteMode::ContextMenu { .. }) && self.query.is_empty()
+    }
+
     /// This one, then each menu under it.
     fn chain(&self) -> impl Iterator<Item = &Palette> {
         std::iter::successors(Some(self), |p| p.under.as_deref())
@@ -5676,8 +5735,8 @@ impl App {
                 rows
             }
         };
-        let count = self.rows_of(parent, &parent.query).len();
-        let Some(layout) = self.geometry_of(parent, count) else {
+        let shown = self.rows_of(parent, &parent.query);
+        let Some(layout) = self.geometry_of(parent, &shown) else {
             return;
         };
         let Some(&(_, row)) = layout.rows.iter().find(|(i, _)| *i == parent.sel) else {
@@ -5688,7 +5747,9 @@ impl App {
         };
         let size = w.inner_size();
         let (fw, fh) = (size.width as usize, size.height as usize);
-        let (_, _, mw, mh) = r.menu_layout(fw, fh, rows.len(), 0, (0.0, 0.0)).card;
+        let (_, _, mw, mh) = r
+            .menu_layout(fw, fh, &menu::shapes(&rows, false), 0, (0.0, 0.0))
+            .card;
         let frame = (fw as i32, fh as i32);
         let (x, y) = menu::beside(layout.card, row, (mw, mh), frame, lang::rtl());
         let at = render::menu_anchor_for((x as f64, y as f64), mw);
@@ -5720,10 +5781,17 @@ impl App {
         let Some(p) = self.palette.as_ref() else {
             return;
         };
-        let count = self.palette_rows(&p.query).len();
-        let shown = self.geometry_of(p, count).map_or(0, |l| l.rows.len());
-        if let Some(p) = self.palette.as_mut() {
-            p.first = menu::first_in_view(p.first, p.sel, shown, count);
+        let rows = self.palette_rows(&p.query);
+        // the rows are not all of one height, so how many fit depends on
+        // where the list starts
+        for _ in 0..3 {
+            let Some(p) = self.palette.as_ref() else {
+                return;
+            };
+            let shown = self.geometry_of(p, &rows).map_or(0, |l| l.rows.len());
+            if let Some(p) = self.palette.as_mut() {
+                p.first = menu::first_in_view(p.first, p.sel, shown, rows.len());
+            }
         }
     }
 
@@ -5826,8 +5894,14 @@ impl App {
             {
                 // toward the reading end goes in, the other way comes back
                 let inward = (*k == NamedKey::ArrowLeft) == lang::rtl();
-                let (q, sel) = (p.query.clone(), p.sel);
-                if !inward {
+                let (q, sel, quick) = (p.query.clone(), p.sel, p.quick());
+                let shapes = menu::shapes(&self.palette_rows(&q), quick);
+                if let Some(next) = menu::along_quick(&shapes, sel, inward) {
+                    if let Some(p) = self.palette.as_mut() {
+                        p.sel = next;
+                    }
+                    self.request_redraw();
+                } else if !inward {
                     self.close_submenu();
                 } else if let Some((PaletteRow::Sub(kind), _)) =
                     self.palette_rows(&q).into_iter().nth(sel)
@@ -5874,7 +5948,12 @@ impl App {
                     .collect();
                 if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
-                    p.sel = menu_arrow_sel(p.sel, step, &selectable);
+                    let shapes = menu::shapes(&rows, p.quick());
+                    let (quick, from) = menu::quick_line(&shapes, p.sel, step);
+                    p.sel = menu_arrow_sel(from, step, &selectable);
+                    if p.sel < quick {
+                        p.sel = 0;
+                    }
                     self.keep_menu_row_in_view();
                 }
             }
@@ -7639,8 +7718,8 @@ impl App {
         let width = self.side_width();
         let (r, w) = (self.renderer.as_ref()?, self.window.as_ref()?);
         let section = self.side_section();
-        let h = w.inner_size().height as i32;
-        (width > 0).then(|| (r.side_geo(width, h, section, self.elevated), section))
+        let size = (w.inner_size().width as i32, w.inner_size().height as i32);
+        (width > 0).then(|| (r.side_geo(width, size, section, self.elevated), section))
     }
 
     fn side_count(&self) -> usize {
@@ -7812,6 +7891,8 @@ impl App {
         let Some(scale) = self.renderer.as_ref().map(|r| r.scale()) else {
             return;
         };
+        let win_w = self.window.as_ref().map_or(0, |w| w.inner_size().width);
+        let x = if lang::rtl() { f64::from(win_w) - x } else { x };
         let mut panel = self.config.side_panel.clone();
         panel.drag_to(x, scale);
         if panel != self.config.side_panel {
@@ -9459,16 +9540,10 @@ impl App {
         }
         let (r, w) = (self.renderer.as_ref()?, self.window.as_ref()?);
         let px = w.inner_size();
-        let bar = r.tab_bar_h().round() as i32;
         // the padding setting insets the whole content area evenly
         let pad = self.padding_physical();
-        let side = self.side_width();
-        Some((
-            side + pad,
-            bar + pad,
-            (px.width as i32 - side - pad * 2).max(1),
-            (px.height as i32 - bar - pad * 2).max(1),
-        ))
+        let (x, y, w, h) = r.sheet_rect(px.width as i32, px.height as i32, self.side_width());
+        Some((x + pad, y + pad, (w - pad * 2).max(1), (h - pad * 2).max(1)))
     }
 
     /// The seams: wide enough for the scrollbar when one is shown, and for a
@@ -9937,14 +10012,17 @@ impl App {
             .renderer
             .as_ref()
             .map_or_else(Vec::new, |r| r.tab_rects(width, &titles, pos_active));
-        d.target = crate::chrome::tab_drop_target(&spans, position.x);
+        d.target = crate::chrome::tab_drop_target(&spans, position.x, lang::rtl());
         // the caret sits at the leading edge of the target slot, or the row's
         // end when the target is past the last drawn tab
         let x = spans
             .iter()
             .find(|&&(i, ..)| i == d.target)
-            .map(|&(_, sx, _)| sx)
-            .or_else(|| spans.last().map(|&(_, sx, sw)| sx + sw));
+            .map(|&(_, sx, sw)| if lang::rtl() { sx + sw } else { sx })
+            .or_else(|| {
+                let &(_, sx, sw) = spans.last()?;
+                Some(if lang::rtl() { sx } else { sx + sw })
+            });
         self.tab_drag = Some(d);
         if let Some(r) = self.renderer.as_mut() {
             r.drag_tab_x = x;
@@ -12047,13 +12125,13 @@ impl App {
         // and never past the monitor WORK area (taskbar included) either.
         if let Some(w) = &self.window {
             let size = w.inner_size();
-            let rows = self.context_rows().len();
+            let rows = menu::shapes(&self.context_rows(), true);
             // the size the menu is really drawn at: an estimate that came out
             // short pushed the pointer up to where the real menu no longer
             // fit below it, so it flipped to the top of the window
             if let Some(r) = &self.renderer {
                 let (fw, fh) = (size.width as usize, size.height as usize);
-                let (x, y, mw, mh) = r.menu_layout(fw, fh, rows, 0, at).card;
+                let (x, y, mw, mh) = r.menu_layout(fw, fh, &rows, 0, at).card;
                 let pos = w.outer_position().unwrap_or_default();
                 let work = monitor_work_areas(&live_monitor_rects());
                 let origin = clamp_menu_to_work(
@@ -12117,6 +12195,22 @@ impl App {
     fn open_shell_menu(&mut self) {
         let at = (self.cursor_pos.x, self.cursor_pos.y);
         self.open_palette_rows(PaletteMode::ShellMenu { at }, String::new(), Vec::new());
+    }
+
+    /// The bar's menu button: what belongs to the window rather than to one
+    /// pane, hanging from the button.
+    fn open_bar_menu(&mut self) {
+        let Some((r, w)) = self.renderer.as_ref().zip(self.window.as_ref()) else {
+            return;
+        };
+        let (x, y, bw, h) = r.settings_button_rect(w.inner_size().width as usize);
+        // the far edge of the card is the far edge of the button
+        let at = if lang::rtl() { x } else { x + bw };
+        let at = (f64::from(at), f64::from(y + h + 4));
+        self.open_palette_rows(PaletteMode::TabMenu { at }, String::new(), bar_menu_rows());
+        if let Some(p) = self.palette.as_mut() {
+            p.sel = MENU_NO_SEL;
+        }
     }
 
     /// Right-click on a tab: what is done with that tab. It comes on screen
@@ -13273,10 +13367,13 @@ impl App {
         let palette_view = |p: &Palette| {
             // every built-in row shows its live shortcut, so the menu and the
             // palette teach the keys (a rebinding shows up here too)
-            let rows: Vec<render::MenuRow> = self
-                .rows_of(p, &p.query)
+            let listed = self.rows_of(p, &p.query);
+            let shapes = menu::shapes(&listed, p.quick());
+            let rows: Vec<render::MenuRow> = listed
                 .into_iter()
-                .map(|(row, label)| render::MenuRow {
+                .zip(shapes)
+                .map(|((row, label), shape)| render::MenuRow {
+                    quick: shape == menu::Shape::Quick,
                     // in the theme menu the swatch is the picture
                     icon: menu::icon(&row, tab_color).filter(|_| {
                         !matches!(p.mode, PaletteMode::SubMenu { .. })
@@ -13348,6 +13445,7 @@ impl App {
                     busy: t.busy(i == self.active),
                     attention: t.wants_you(i == self.active),
                     active: i == self.active,
+                    icon: t.icon(),
                     progress: t.progress(),
                     // The colour picked in the tab's menu, then its profile's;
                     // `session_colors` colors any tab that has neither.
@@ -13404,11 +13502,14 @@ impl App {
                     px.height as i32,
                     &content_rects,
                 );
+                let (fw, fh) = (px.width as i32, px.height as i32);
+                let side = side_geo.as_ref().map_or(0, |(geo, _)| geo.panel.2);
+                let sheet = renderer.sheet_rect(fw, fh, side);
+                renderer.draw_frame(&mut verts, fw, fh, sheet);
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
                 term::set_claude_follow(auto_follow, self.config.bidi_mode());
-                let mut focused_claude = false;
                 let mut focused_copy = false;
                 for (pi, (pane, rect)) in tab.panes.iter_mut().zip(&rects).enumerate() {
                     if !rect_visible(rect) {
@@ -13443,7 +13544,6 @@ impl App {
                     // cursor reads as the selection's, not the shell's
                     let copy_mode = frame.vi_mode;
                     if focused {
-                        focused_claude = claude_pane;
                         focused_copy = copy_mode;
                     }
                     let history = frame.history;
@@ -13602,7 +13702,6 @@ impl App {
                         }
                     })
                     .as_deref(),
-                    focused_claude,
                     elevate::title_badge(self.elevated),
                 );
                 if let Some((geo, section)) = &side_geo {
@@ -17392,10 +17491,8 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             label(keybinds::Action::Paste),
             keybinds::Action::Paste.label()
         );
-        assert_eq!(
-            label(keybinds::Action::Copy),
-            keybinds::Action::Copy.label()
-        );
+        // under its icon, where a long name has no room
+        assert_eq!(label(keybinds::Action::Copy), "نسخ");
         assert_eq!(
             label(keybinds::Action::SelectAll),
             keybinds::Action::SelectAll.label()
@@ -17892,7 +17989,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             .filter(|(_, (r, _))| matches!(r, PaletteRow::Separator))
             .map(|(i, _)| i)
             .collect();
-        assert_eq!(seps.len(), 3, "four base groups, three dividers");
+        assert_eq!(seps.len(), 4, "five groups, four dividers");
         assert!(matches!(
             rows[0].0,
             PaletteRow::Builtin(keybinds::Action::Copy)
@@ -18569,10 +18666,7 @@ mod m38_tests {
             .into_iter()
             .map(|(_, l)| l)
             .collect();
-        assert_eq!(
-            &labels[..4],
-            ["Copy selection", "Copy clean", "Select All", "Paste"]
-        );
+        assert_eq!(&labels[..4], ["Copy", "Paste", "Search", "Select All"]);
         assert!(labels.iter().any(|l| l == "New tab with shell"));
         let rows = shell_menu_rows(&[], "cmd.exe");
         assert_eq!(rows[1].1, "Command Prompt · default");
@@ -18623,19 +18717,10 @@ mod m38_tests {
             rows.into_iter().map(|(_, l)| l).collect()
         };
         let one = labels(context_menu_rows(false, 1, false, false, true));
-        assert_eq!(
-            keybinds::Action::Copy.label(),
-            "نسخ التحديد",
-            "the menu and the keymap share one label"
-        );
-        assert_eq!(
-            one[0],
-            keybinds::Action::SelectAll.label(),
-            "select all first when nothing is selected"
-        );
-        assert_eq!(one[1], "لصق", "then paste");
+        assert_eq!(one[0], "لصق", "paste first when nothing is selected");
+        assert_eq!(one[2], keybinds::Action::SelectAll.label());
         assert!(
-            !one.iter().any(|l| l == keybinds::Action::Copy.label()),
+            !one.iter().any(|l| l == "نسخ"),
             "copy stays off the menu until something is selected"
         );
         assert!(
@@ -18649,12 +18734,14 @@ mod m38_tests {
         assert!(one.iter().any(|l| l == "الإعدادات"));
         let sel = labels(context_menu_rows(true, 1, false, false, true));
         assert_eq!(
-            &sel[..4],
+            &sel[..6],
             [
-                keybinds::Action::Copy.label(),
-                keybinds::Action::CopyClean.label(),
-                keybinds::Action::SelectAll.label(),
+                "نسخ",
                 keybinds::Action::Paste.label(),
+                keybinds::Action::Search.label(),
+                keybinds::Action::SelectAll.label(),
+                "",
+                keybinds::Action::CopyClean.label(),
             ]
         );
         let split = labels(context_menu_rows(false, 2, true, true, true));

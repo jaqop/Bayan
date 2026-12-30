@@ -78,10 +78,10 @@ pub fn title_bar_dark_for((r, g, b): (u8, u8, u8)) -> bool {
 
 /// Dark pair: the same colours as the built-in «بيان (الأزرق)».
 pub const DARK: Colors = Colors {
-    bg: (0x0d, 0x11, 0x17),
+    bg: (0x14, 0x15, 0x17),
     fg: (0xe6, 0xed, 0xf3),
     palette: [
-        (0x0d, 0x11, 0x17),
+        (0x14, 0x15, 0x17),
         (0xff, 0x6b, 0x6b),
         (0x7e, 0xe7, 0x87),
         (0xe3, 0xb3, 0x41),
@@ -103,7 +103,7 @@ pub const DARK: Colors = Colors {
 
 /// Light pair: paper background, dark ink, ANSI colours that stay readable on it.
 pub const LIGHT: Colors = Colors {
-    bg: (0xf6, 0xf8, 0xfa),
+    bg: (0xff, 0xff, 0xff),
     fg: (0x1f, 0x23, 0x28),
     palette: [
         (0x1f, 0x23, 0x28),

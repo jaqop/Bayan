@@ -32,8 +32,9 @@ anywhere and run `bayan.exe`. ومنه أيضًا نسخة بلا تثبيت.
 | Paste | right-click: the first click pastes what you copied |
 | See the menu | right-click twice, or **Shift**+right-click to skip the paste |
 | Find any command | **Ctrl+Shift+P**, then type its name in your language, English or Arabic |
-| Change the look | click ⚙ in the tab bar |
-| See every tab | click ▤ beside it; it reads **+8** when eight tabs do not fit |
+| Change the look | click **…** in the tab bar, then Theme or Settings |
+| See every tab | click **+8** after the last tab, when eight tabs do not fit |
+| Show tabs, files and changes beside the terminal | the first button of the bar |
 | Open a tab, close a pane | **Ctrl+T**, **Ctrl+Shift+W** |
 | Keep programs running without the window | close it and press **Enter**; open Bayan to return |
 
@@ -1681,6 +1682,34 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       palette's five tabs.
 
       **Not done.** No screen reader has read the tree.
+- [x] **M61** — A new look, part 1: type, colours, the tab bar and the menus.
+      **The interface has its own type.** It was written in the terminal's
+      monospaced font at 16 px. It is now Segoe UI at 14, and what is a command
+      or a path stays monospaced.
+      **One set of colours.** `skin.rs` works them out from the terminal's own
+      background, text and palette: the window's frame, the sheet the terminal
+      is on, cards, lines, one accent. Every theme gets chrome that matches it,
+      and a test reads each ink against each ground in every theme of the
+      gallery. High Contrast still uses the system's colours. The default dark
+      background is a neutral grey instead of blue-black, the light one white.
+      **The bar.** The terminal is a sheet with round corners inside the
+      window's frame. A tab has the icon of what runs in it, and only the one
+      on screen is filled. The arrows, the shell chevron, the gear and the
+      Claude label are gone from the bar: there is a button for the side panel,
+      the tabs, a plus, a search and one menu (…). A right-click on the bar
+      still lists the shells. **In a right-to-left language the whole bar is
+      mirrored**, window buttons included, and the side panel is on the right.
+      **The menus.** The pointer's menu starts with copy, paste, search and
+      select all side by side, icon over name. Rows are taller, a divider is a
+      thin line and not an empty row, and every icon is from one set (Lucide,
+      ISC licence) at one size.
+      **Cards** have buttons in the accent, in red or quiet, and a notice is a
+      small card under the bar, clear of the line being typed on.
+      **Proven** by tests of the bar's and the menu's places in both
+      directions, and by looking at every scene drawn by the processor's
+      painter (`src/look.rs` writes them as pictures), in Arabic and English,
+      dark and light.
+
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
@@ -1818,7 +1847,7 @@ shells is still a separate item.
 
 ## Settings
 
-Everything lives in the in-app panel (Ctrl+, or the tab-bar gear); the
+Everything lives in the in-app panel (Ctrl+, or the tab bar's **…** menu); the
 shortcuts editor is the الاختصارات button in its header. State persists to
 `~/.bayan/config.json` — optional, human-editable, BOM-tolerant, and every
 key falls back to a sane default:
