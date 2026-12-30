@@ -2508,6 +2508,12 @@ fn exit_light(exit: Option<i32>) -> (u8, u8, u8) {
     }
 }
 
+/// The column of a pane's command lights: 3 px in the padding, 2 px clear of the
+/// text. With less than 5 px of `room` it moves toward the text.
+fn light_rect((px, py, _, ph): Rect, room: i32) -> Rect {
+    (px - room.clamp(0, 5), py, 3, ph)
+}
+
 /// The row a kept command line covers in `pane`, for the painter and the
 /// click alike.
 pub(crate) fn sticky_rect(pane: Rect, cell_h: f32) -> Rect {
@@ -7208,7 +7214,14 @@ impl Renderer {
             push_rect(out, clip, x0 + wpx - 1, y0, 1, hpx, c);
         }
 
-        // command-block lights in the pane's left gutter (EasyTer's bars)
+        // command-block lights in the pane's left gutter (EasyTer's bars),
+        // beside the first letter and not over it
+        let room = if view.bordered {
+            view.frame_room - self.pane_border as i32
+        } else {
+            px
+        };
+        let light = light_rect((px, py, pw, ph), room);
         for &(abs, exit) in view.marks {
             let vrow = abs as i64 - history as i64 + off as i64;
             let min_row = if shift > 0 { -1 } else { 0 };
@@ -7219,10 +7232,10 @@ impl Renderer {
             let y0 = y_at(vrow as i32);
             push_rect(
                 out,
-                clip,
-                px,
+                light,
+                light.0,
                 y0,
-                3,
+                light.2,
                 self.cell_h.round() as i32,
                 c4(color, 255),
             );
@@ -19399,6 +19412,16 @@ mod cache_tests {
             r.hot_chars,
             r.cache_hot.keys().map(run_chars).sum::<usize>()
         );
+    }
+
+    /// A command's light stays off the first letter wherever there is padding.
+    #[test]
+    fn a_commands_light_is_beside_the_text() {
+        let pane = (14, 40, 300, 200);
+        assert_eq!(light_rect(pane, 14), (9, 40, 3, 200));
+        assert_eq!(light_rect(pane, 4), (10, 40, 3, 200));
+        assert_eq!(light_rect(pane, 0), (14, 40, 3, 200));
+        assert_eq!(light_rect(pane, -2).0, 14);
     }
 
     /// The kept command covers one row and never leaves its pane.

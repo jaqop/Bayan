@@ -1778,6 +1778,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         fixed in `vendor/`.
       - Two themes had Arabic names in every language, and Chinese text used
         half-width punctuation.
+      - The light beside a finished command was painted over the first letter of
+        its prompt. It is in the padding now.
       **Limits.** A number that follows a bracket inside a right-to-left Claude
       row can still land on the wrong side of it.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
