@@ -27,7 +27,7 @@ use crate::vte::ansi::{
 };
 
 pub mod cell;
-mod cluster;
+pub mod cluster;
 mod width;
 pub mod color;
 pub mod search;

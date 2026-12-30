@@ -16,8 +16,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender};
 use std::sync::{Arc, Mutex};
 
-use unicode_width::UnicodeWidthChar;
-
 use crate::term::LockExt;
 
 /// The IAC byte and the option verbs the filter answers.
@@ -318,11 +316,11 @@ fn edit_line(s: &mut Shared, bytes: &[u8], echo: &mut Bytes, send: &mut Bytes) {
                 s.line.clear();
             }
             '\x08' | '\x7f' => {
-                if let Some(gone) = s.line.pop() {
-                    let width = if gone == '\t' { Some(1) } else { gone.width() };
-                    for _ in 0..width.unwrap_or(0) {
-                        echo.extend_from_slice(b"\x08 \x08");
-                    }
+                // what shares a cell on the screen goes at once
+                let (start, cells) = alacritty_terminal::term::cluster::last(&s.line);
+                s.line.truncate(start);
+                for _ in 0..cells {
+                    echo.extend_from_slice(b"\x08 \x08");
                 }
             }
             // part of the line, shown one cell wide so Backspace can take it back
@@ -682,6 +680,49 @@ mod tests {
         edit_line(&mut s, b"key\tval\t\x7f\r", &mut echo, &mut send);
         assert_eq!(send, b"key\tval\r\n");
         assert_eq!(echo, b"key val \x08 \x08\r\n");
+    }
+
+    /// Whatever is typed, as many Backspaces as it takes to empty the line
+    /// leave nothing of it on the screen.
+    #[test]
+    fn backspace_leaves_no_letter_behind() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+        for typed in [
+            "ab",
+            "কাকা",
+            "مَرْحَبًا",
+            "漢字한",
+            "ｶﾞ",
+            "👨\u{200d}👩\u{200d}👧❤️👍\u{1f3fd}",
+            "ក្ក",
+            "e\u{301}",
+        ] {
+            let mut s = Shared {
+                raw: false,
+                line: String::new(),
+                over: false,
+                typed: false,
+                wants_size: false,
+                size: (80, 24),
+            };
+            let (mut echo, mut send) = (b"> ".to_vec(), Vec::new());
+            edit_line(&mut s, typed.as_bytes(), &mut echo, &mut send);
+            while !s.line.is_empty() {
+                edit_line(&mut s, b"\x7f", &mut echo, &mut send);
+            }
+            let size = crate::term::TermSize { cols: 80, rows: 2 };
+            let mut t = Term::new(Config::default(), &size, VoidListener);
+            Processor::<alacritty_terminal::vte::ansi::StdSyncHandler>::new()
+                .advance(&mut t, &echo);
+            assert_eq!(t.grid().cursor.point.column.0, 2, "{typed}");
+            let row = &t.grid()[alacritty_terminal::index::Line(0)];
+            for col in 2..80 {
+                let cell = &row[alacritty_terminal::index::Column(col)];
+                assert!(cell.c == ' ' && cell.zerowidth().is_none(), "{typed}");
+            }
+        }
     }
 
     /// The terminal answered the server's question, the user typed nothing:
