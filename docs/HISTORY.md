@@ -1855,6 +1855,20 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       look: a showing tooltip, and a background tab that printed in the last two
       seconds, each made every frame ask for the next one, thousands a second.
       The tooltip asks once now, and the busy dot is drawn on its timer.
+
+      **Part 5: long text in a small window.** Every card was drawn with names,
+      searches and values far too long for it, in a window of 620 by 440, in
+      Arabic, English, German and Japanese. What was wrong:
+      - The word that marks an administrator window was never in the bar in a
+        right-to-left language, and in no language once tabs filled the bar.
+        It has its own place now, and the tabs share the rest.
+      - In a search field the caret stood before the first letter when the text
+        ran against the interface, such as a path in Arabic. The end of a long
+        search was cut, so the letter just typed was not seen.
+      - A line of keys starts with a Latin name, so in Arabic it ran left to
+        right and each key stood beside what another key does.
+      **Proven** by tests for the mark and the caret, and in real windows on
+      Windows in Arabic, English and Japanese, an administrator one among them.
 - [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
       had been used in Arabic. Each language was typed, deleted, copied and
       searched in a real window on Windows, by key codes under that language's
