@@ -112,6 +112,9 @@ pub(crate) fn icon(row: &PaletteRow) -> Option<char> {
     })
 }
 
+/// The side panel's button in the tab bar, and its row in a menu.
+pub(crate) const SIDEBAR: char = '\u{ebf3}';
+
 fn action_icon(a: Action) -> char {
     match a {
         Action::NewTab => '\u{ea60}',
@@ -148,6 +151,8 @@ fn action_icon(a: Action) -> char {
         Action::MoveTabBack => '\u{ea9b}',
         Action::MoveTabForward => '\u{ea9c}',
         Action::HintJump => '\u{eb15}',
+        Action::SidePanel => SIDEBAR,
+        Action::PromptStyle => '\u{eb5c}',
     }
 }
 

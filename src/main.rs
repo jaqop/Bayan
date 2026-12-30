@@ -95,6 +95,7 @@ mod sftp;
 mod shellint;
 mod shellintel;
 mod shells;
+mod side;
 mod spell;
 mod ssh;
 mod status;
@@ -216,6 +217,8 @@ struct WakeInputs {
     tooltip: Option<Instant>,
     /// Output waiting for its turn to be drawn ([`pace`]).
     output: Option<Instant>,
+    /// The side panel wants its list read again.
+    side: Option<Instant>,
 }
 
 /// The next `ControlFlow` deadline, and whether the busy-dot pulse paints
@@ -247,6 +250,7 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
         push(src.trail);
         push(src.tooltip);
         push(src.output);
+        push(src.side);
     }
     push(src.reader);
     WakePlan { pulse_redraw, wake }
@@ -1004,6 +1008,8 @@ pub enum UserEvent {
     /// Highlight rows a burst did not run: (generation, rows). The picker
     /// clears those claims so a later visit can ask again.
     PoshDropped(u64, Vec<usize>),
+    /// A list the side panel asked for.
+    Side(side::Reply),
     /// The spell checker's answer about one word.
     Spelled(String, spell::Verdict),
     /// Pane `id`'s shell exited.
@@ -3532,6 +3538,7 @@ struct App {
     palette: Option<Palette>,
     /// spelling verdicts, and the thread that gives them (`spell.rs`)
     speller: spell::Speller,
+    side: side::Side,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
     /// the card on screen and since when: its buttons wait (`card_pointer`)
@@ -3943,6 +3950,7 @@ impl App {
             spawn_group: None,
             palette: None,
             speller: spell::Speller::default(),
+            side: side::Side::default(),
             menu_word: None,
             card_shown: None,
             right_paste: None,
@@ -6119,6 +6127,8 @@ impl App {
                 self.remove_pane(ti, pi, el);
             }
             HintJump => self.arm_hints(),
+            SidePanel => self.toggle_side(),
+            PromptStyle => self.open_posh(),
             Search | SearchRegex => {
                 let (selected, restore) = self.focused_pane().map_or((None, false), |pane| {
                     pane.session.selection_seed(pane.visual_selection.as_ref())
@@ -6589,7 +6599,8 @@ impl App {
         self.json_config = decision.config.clone();
         let language = decision.plan.language && runtime.lang() != self.config.lang();
         // the bar's side and width decide the gutter, so the grid moves
-        let bar_moved = runtime.scrollbar != self.config.scrollbar;
+        let bar_moved = runtime.scrollbar != self.config.scrollbar
+            || runtime.side_panel != self.config.side_panel;
         // renderer-stored appearance: a file edit rebuilds like a panel edit
         let appearance_changed = self.config.inactive_dim_alpha() != runtime.inactive_dim_alpha()
             || self.config.cursor_thickness_pct() != runtime.cursor_thickness_pct()
@@ -7355,6 +7366,186 @@ impl App {
                 }
             })
             .collect()
+    }
+
+    /// Pixels the open side panel takes from the panes.
+    fn side_width(&self) -> i32 {
+        let (Some(r), Some(w)) = (self.renderer.as_ref(), self.window.as_ref()) else {
+            return 0;
+        };
+        if !self.config.side_panel.open {
+            return 0;
+        }
+        let win_w = w.inner_size().width as i32;
+        self.config.side_panel.width_px(win_w, r.scale())
+    }
+
+    /// The list the panel shows. An administrator window has fewer.
+    fn side_section(&self) -> side::Section {
+        let section = self.config.side_panel.section();
+        if side::Section::all(self.elevated).contains(&section) {
+            section
+        } else {
+            side::Section::Tabs
+        }
+    }
+
+    fn side_geo(&self) -> Option<(side::Geo, side::Section)> {
+        let width = self.side_width();
+        let (r, w) = (self.renderer.as_ref()?, self.window.as_ref()?);
+        let section = self.side_section();
+        let h = w.inner_size().height as i32;
+        (width > 0).then(|| (r.side_geo(width, h, section, self.elevated), section))
+    }
+
+    fn side_count(&self) -> usize {
+        match self.side_section() {
+            side::Section::Tabs => self.tabs.len(),
+            _ => self.side.rows.len(),
+        }
+    }
+
+    pub(crate) fn side_at(&self, pos: PhysicalPosition<f64>) -> Option<side::Hit> {
+        let (geo, section) = self.side_geo()?;
+        geo.hit(section, self.side_count(), self.side.scroll, pos.x, pos.y)
+    }
+
+    /// The button and Ctrl+F8: show the panel, or hide it.
+    fn toggle_side(&mut self) {
+        let mut panel = self.config.side_panel.clone();
+        panel.open = !panel.open;
+        self.remember(panel, |c, v| c.side_panel = v);
+        self.side.hover = None;
+        self.side.now(Instant::now());
+        self.relayout_active();
+        self.save_side();
+        self.request_redraw();
+    }
+
+    /// The panel's state is not worth an error card: an administrator window
+    /// and a broken config.json keep it for this run only.
+    fn save_side(&mut self) {
+        if elevate::may_write_bayan(self.elevated) && self.config_load_error.is_none() {
+            self.save_config();
+        }
+    }
+
+    fn drag_side_edge(&mut self, x: f64) {
+        let Some(scale) = self.renderer.as_ref().map(|r| r.scale()) else {
+            return;
+        };
+        let mut panel = self.config.side_panel.clone();
+        panel.drag_to(x, scale);
+        if panel != self.config.side_panel {
+            self.remember(panel, |c, v| c.side_panel = v);
+            self.relayout_active();
+            self.request_redraw();
+        }
+    }
+
+    fn side_click(&mut self, hit: side::Hit, el: &ActiveEventLoop) {
+        match hit {
+            side::Hit::Edge => self.side.dragging = true,
+            side::Hit::Section(section) => {
+                if section != self.side_section() {
+                    let mut panel = self.config.side_panel.clone();
+                    panel.set_section(section);
+                    self.remember(panel, |c, v| c.side_panel = v);
+                    self.side.section_changed(Instant::now());
+                    self.save_side();
+                }
+            }
+            side::Hit::Row(i) if self.side_section() == side::Section::Tabs => self.switch_tab(i),
+            side::Hit::Row(i) => {
+                let Some(row) = self.side.rows.get(i).cloned() else {
+                    return;
+                };
+                match row.kind {
+                    side::Kind::Folder { .. } => self.side.toggle(&row.path, Instant::now()),
+                    side::Kind::File | side::Kind::Change(_) => self.edit_local_file(&row.path),
+                    side::Kind::Note => {}
+                }
+            }
+            side::Hit::Close(i) => self.request_close_tab(i, el),
+            side::Hit::Blank => {}
+        }
+        self.request_redraw();
+    }
+
+    /// A right click on a file writes its path at the prompt, as dropping the
+    /// file on the pane would.
+    fn side_insert(&mut self, i: usize) {
+        if self.side_section() == side::Section::Tabs {
+            return;
+        }
+        let row = self.side.rows.get(i);
+        if let Some(path) = row
+            .filter(|row| row.kind != side::Kind::Note)
+            .map(|row| row.path.clone())
+        {
+            self.drop_file(&path);
+            self.request_redraw();
+        }
+    }
+
+    fn scroll_side(&mut self, by: i32) {
+        let Some((geo, _)) = self.side_geo() else {
+            return;
+        };
+        let to = (self.side.scroll - by).clamp(0, geo.max_scroll(self.side_count()));
+        if to != self.side.scroll {
+            self.side.scroll = to;
+            self.side.hover = self.side_at(self.cursor_pos);
+            self.request_redraw();
+        }
+    }
+
+    /// The section's name, or the whole path of a row.
+    fn side_tip(&self, pos: PhysicalPosition<f64>) -> Option<(render::Rect, String)> {
+        let (geo, section) = self.side_geo()?;
+        match self.side_at(pos)? {
+            side::Hit::Section(s) => {
+                let i = geo.shown.iter().position(|&shown| shown == s)?;
+                Some((geo.sections[i], s.label().to_string()))
+            }
+            // only what is cut short: a card over the list hides the next rows
+            side::Hit::Row(i) if section != side::Section::Tabs => {
+                let row = self.side.rows.get(i)?;
+                let cut = self.renderer.as_ref()?.side_row_cut(&geo, row);
+                let path = chrome_text(&row.path.display().to_string());
+                cut.then(|| (geo.row(i, self.side.scroll), path))
+            }
+            _ => None,
+        }
+    }
+
+    /// Ask for a new list when it is time. Returns when to wake for the next.
+    fn step_side(&mut self, now: Instant) -> Option<Instant> {
+        let section = self.side_section();
+        if !self.config.side_panel.open || section == side::Section::Tabs {
+            return None;
+        }
+        self.side.follow(self.focused_pane_id(), now);
+        let due = self.side.deadline()?;
+        if now < due {
+            return Some(due);
+        }
+        let roots = self.session().map(|s| s.cwds()).unwrap_or_default();
+        let proxy = self.proxy.clone();
+        self.side.ask(section, roots, || {
+            side::start(move |reply| proxy.send_event(UserEvent::Side(reply)).is_ok())
+        });
+        None
+    }
+
+    fn side_answered(&mut self, reply: side::Reply) {
+        let section = self.side_section();
+        if self.side.answered(reply, section, Instant::now()) {
+            if let Some((geo, _)) = self.side_geo() {
+                self.side.scroll = self.side.scroll.min(geo.max_scroll(self.side_count()));
+            }
+            self.request_redraw();
+        }
     }
 
     /// Keyboard handling while the cockpit is open.
@@ -8892,10 +9083,11 @@ impl App {
         let bar = r.tab_bar_h().round() as i32;
         // the padding setting insets the whole content area evenly
         let pad = self.padding_physical();
+        let side = self.side_width();
         Some((
-            pad,
+            side + pad,
             bar + pad,
-            (px.width as i32 - pad * 2).max(1),
+            (px.width as i32 - side - pad * 2).max(1),
             (px.height as i32 - bar - pad * 2).max(1),
         ))
     }
@@ -9689,6 +9881,13 @@ impl App {
         if dev_hook("BAYAN_SHELLS").is_some() {
             self.cursor_pos = PhysicalPosition::new(240.0, 20.0);
             self.open_shell_menu();
+        }
+        // debug hook: BAYAN_SIDE=<tabs|files|changes> starts with the side
+        // panel open on that list, config.json untouched
+        if let Some(v) = dev_hook("BAYAN_SIDE") {
+            self.config.side_panel.open = true;
+            self.config.side_panel.section = v.to_string_lossy().into_owned();
+            self.relayout_active();
         }
         if dev_hook("BAYAN_COCKPIT").is_some() {
             self.cockpit = true;
@@ -12523,6 +12722,14 @@ impl App {
         } else {
             Vec::new()
         };
+        let side_geo = self.side_geo();
+        let side_tabs = match side_geo {
+            Some((_, side::Section::Tabs)) => self.cockpit_entries(),
+            _ => Vec::new(),
+        };
+        if let Some(r) = self.renderer.as_mut() {
+            r.side_open = side_geo.is_some();
+        }
         let settings_open = self.settings.is_some();
         let settings_theme = self.active_theme();
         let settings_size = self.config.font_size.unwrap_or(render::DEFAULT_FONT_SIZE) as i32;
@@ -12911,6 +13118,9 @@ impl App {
                     focused_claude,
                     elevate::title_badge(self.elevated),
                 );
+                if let Some((geo, section)) = &side_geo {
+                    renderer.draw_side(&mut verts, geo, *section, &self.side, &side_tabs);
+                }
                 if self.cockpit {
                     renderer.draw_cockpit(
                         &mut verts,
@@ -13378,6 +13588,9 @@ impl App {
             let now = Instant::now();
             self.tabs[ti].panes[pi].last_output = Some(now);
             self.last_pty = Some(now);
+            if self.focused_pane_id() == Some(id) {
+                self.side.output(now);
+            }
             // One read of the new lines feeds both captured build issues and
             // the notify-only triggers. The cursor advances even with no
             // triggers, so a later config reload starts at today's output.
@@ -13860,6 +14073,9 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Cwd(id, cwd) => {
+                if self.focused_pane_id() == Some(id) {
+                    self.side.now(Instant::now());
+                }
                 // A directory change is one visit. A prompt that re-reports
                 // the same folder is not: otherwise every Enter would rank
                 // the current folder higher by typing alone.
@@ -13993,6 +14209,7 @@ impl ApplicationHandler<UserEvent> for App {
                     self.request_posh_preview();
                 }
             }
+            UserEvent::Side(reply) => self.side_answered(reply),
             UserEvent::Spelled(word, verdict) => {
                 if self.speller.answered(word, verdict) {
                     self.request_redraw();
@@ -14174,6 +14391,7 @@ impl ApplicationHandler<UserEvent> for App {
         if output.is_some_and(|at| now >= at) {
             self.request_redraw();
         }
+        let side = if shown { self.step_side(now) } else { None };
         let plan = plan_idle(
             now,
             BUSY_PULSE,
@@ -14191,6 +14409,7 @@ impl ApplicationHandler<UserEvent> for App {
                 reader,
                 tooltip,
                 output,
+                side,
             },
         );
         if plan.pulse_redraw {
@@ -14244,8 +14463,11 @@ impl ApplicationHandler<UserEvent> for App {
             WindowEvent::CursorLeft { .. } => {
                 self.clear_link_hover();
                 self.clear_scrollbar_pointer();
+                if self.side.hover.take().is_some() {
+                    self.request_redraw();
+                }
                 if let Some(r) = self.renderer.as_mut() {
-                    if r.hover_tab.take().is_some() {
+                    if r.hover_tab.take().is_some() | std::mem::take(&mut r.hover_side_button) {
                         self.request_redraw();
                     }
                 }
@@ -15217,6 +15439,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -15242,6 +15465,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -15268,6 +15492,7 @@ mod tests {
                     reader: None,
                     tooltip: None,
                     output: Some(at),
+                    side: None,
                 },
             )
         };
@@ -15294,6 +15519,7 @@ mod tests {
                 reader: Some(at),
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -15317,6 +15543,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!plan.pulse_redraw);
@@ -15365,6 +15592,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(plan.pulse_redraw);
@@ -15385,6 +15613,7 @@ mod tests {
                 reader: None,
                 tooltip: None,
                 output: None,
+                side: None,
             },
         );
         assert!(!hidden.pulse_redraw);

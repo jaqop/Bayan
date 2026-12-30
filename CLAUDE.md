@@ -63,6 +63,7 @@ selection and BiDi paths must do.
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
 | `lua_host.rs` | sandboxed `config.lua` and allowlisted executable plugins |
+| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. Its folders pass the same gate as a new tab's cwd |
 | `scrollbar.rs` | per-pane scrollbar in the padding or the split seam: thumb from viewport/total and `display_offset`, hit-tested only outside the grid |
 | `config.rs` | `~/.bayan/config.json`, optional and BOM-tolerant. `scrollbar.position` (`right`/`left`/`hidden`), `scrollbar.width`, `scrollbar.autohide` |
 | `config_watch.rs` | reload that file on change: debounce, rename-replace saves, keep the last good config on a parse error |
@@ -304,7 +305,7 @@ have no GPU, so CI runs the live pixel proofs a second time with
 `BAYAN_SHADER=1`; that is the only cover the shader gets.
 
 **Bare F-keys belong to the program.** Bayan's defaults are Ctrl+F2, F3, F6,
-F7, F9. F11 is the one exception.
+F7, F8, F9, F10. F11 is the one exception.
 
 **Shell integration is opt-out and shell-specific.** PowerShell's prompt
 wrapper is in `shellint.rs`. Git Bash, MSYS bash, WSL bash and WSL zsh
@@ -465,6 +466,7 @@ key identity or typed text:
 | `BAYAN_MENU=<menu\|shells\|history\|themes>` | open the right-click menu once the renderer is ready, with that menu open beside it |
 | `BAYAN_GROUPS=1` | add a second tab to the first group, then open a second group of one tab: the group chip and the per-group tab bar |
 | `BAYAN_COCKPIT=1` | open the agent cockpit |
+| `BAYAN_SIDE=<tabs\|files\|changes>` | start with the side panel open on that list, `config.json` untouched |
 | `BAYAN_GUARD=1` | arm the PASTE guard with a 3-line sample (not the close guard — the name misleads) |
 | `BAYAN_TYPE=<text>` | feed text into the first pane's PTY — the hook for ligature and shaping checks. Not the latency probe: it skips `key_sent` |
 | `BAYAN_TAP=<n>` | after the prompt is quiet, call `type_key` `n` times (`a`, then Backspace, 150 ms apart). CI key->frame path. Capped at 200 |

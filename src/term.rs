@@ -499,11 +499,16 @@ impl SessionMeta {
     /// rejects a remote drive or a reparse point before `is_dir`. A missing
     /// directory falls through to the launcher directory.
     pub fn spawn_cwd(&self) -> Option<String> {
+        self.cwds().into_iter().find(|p| usable_spawn_dir(p))
+    }
+
+    /// What [`Self::spawn_cwd`] chooses from, best first, before any probe.
+    pub fn cwds(&self) -> Vec<String> {
         self.reported_cwd()
             .into_iter()
             .chain(self.initial_cwd.as_deref())
             .filter_map(accept_local_cwd)
-            .find(|p| usable_spawn_dir(p))
+            .collect()
     }
 
     /// Replace this pane's image budget. Used by tests that share one
@@ -3917,6 +3922,11 @@ impl Session {
     /// The directory a new tab or split should start in.
     pub fn spawn_cwd(&self) -> Option<String> {
         self.meta.lock_or_recover().spawn_cwd()
+    }
+
+    /// Its candidates, for a caller that probes them on another thread.
+    pub fn cwds(&self) -> Vec<String> {
+        self.meta.lock_or_recover().cwds()
     }
 
     /// The command line currently executing ("" = idle).

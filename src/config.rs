@@ -245,6 +245,9 @@ pub struct UserConfig {
         skip_serializing_if = "crate::scrollbar::ScrollbarConfig::is_default"
     )]
     pub scrollbar: crate::scrollbar::ScrollbarConfig,
+    /// The side panel: shown or not, which list, how wide. See `side.rs`.
+    #[serde(default, skip_serializing_if = "crate::side::SideConfig::is_default")]
+    pub side_panel: crate::side::SideConfig,
     /// Inline images. Absent means on, with the caps in [`ImageConfig`].
     #[serde(default, skip_serializing_if = "ImageConfig::is_default")]
     pub images: ImageConfig,

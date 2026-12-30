@@ -3778,6 +3778,9 @@ pub struct Renderer {
     pub hover_gear: bool,
     /// pointer over the session.json quick-access button
     pub hover_tabs_button: bool,
+    /// The side panel's button is under the pointer / the panel is open.
+    pub hover_side_button: bool,
+    pub side_open: bool,
     /// Optional short cursor trail, read from config when this renderer is
     /// built. A trail change rebuilds through the cursor plan.
     pub cursor_trail: bool,
@@ -4136,6 +4139,8 @@ impl Renderer {
             hover_caption: None,
             hover_gear: false,
             hover_tabs_button: false,
+            hover_side_button: false,
+            side_open: false,
             cursor_trail: cfg.cursor_trail_on(),
             trail: None,
             trail_cursor: None,
@@ -4231,7 +4236,7 @@ impl Renderer {
         // the padding, the step mark and the attention dot
         let cells = (label.chars().count() as f32 + 5.0).clamp(6.0, 22.0);
         let w = (self.ui_cell_w() * cells) as i32;
-        Some((4, 7, w, oy - 7 - 4))
+        Some((self.side_button_end() + 4, 7, w, oy - 7 - 4))
     }
 
     /// Is (px, py) on the group chip? The whole bar height counts, so the
@@ -4242,9 +4247,25 @@ impl Renderer {
             .is_some_and(|(x, _, w, _)| px >= x as f64 && px < (x + w) as f64 && py < oy)
     }
 
-    /// Where the first tab starts: after the chip and a gap, else at 0.
+    /// The side panel's button, first in the bar in every language.
+    pub fn side_button_rect(&self) -> Rect {
+        let (_, y, w, h) = self.settings_button_rect(0);
+        (4, y, w, h)
+    }
+
+    pub fn side_button_hit(&self, px: f64, py: f64) -> bool {
+        !self.bar_hidden && rect_hit(self.side_button_rect(), px, py)
+    }
+
+    fn side_button_end(&self) -> i32 {
+        let (x, _, w, _) = self.side_button_rect();
+        x + w
+    }
+
+    /// Where the first tab starts: after the panel's button, the chip and a gap.
     fn tabs_x0(&self) -> i32 {
-        self.group_chip_rect().map_or(0, |(x, _, w, _)| x + w + 6)
+        self.group_chip_rect()
+            .map_or(self.side_button_end() + 2, |(x, _, w, _)| x + w + 6)
     }
 
     pub fn begin_frame(&mut self) {
@@ -7301,6 +7322,260 @@ impl Renderer {
             let status = self.fit_title(&status, muted, room);
             segs.push(Seg::plain(status, muted));
             self.draw_run(&segs, true, out, whole, (x + 32) as f32, ry + 6, 1.0);
+        }
+    }
+
+    /// The window's scale, 1.0 at 100%.
+    pub fn scale(&self) -> f32 {
+        self.dpi_scale
+    }
+
+    /// The side panel's geometry in a window `w` by `h`, `width` pixels wide.
+    pub fn side_geo(
+        &self,
+        width: i32,
+        h: i32,
+        section: crate::side::Section,
+        elevated: bool,
+    ) -> crate::side::Geo {
+        let bar = self.tab_bar_h().round() as i32;
+        crate::side::Geo::new(
+            (bar, width, (h - bar).max(0)),
+            self.ui_cell_h().round() as i32,
+            section,
+            crate::side::Section::all(elevated),
+        )
+    }
+
+    /// Is a row of the panel's list too long to be read whole? A guess by
+    /// columns, good enough to decide whether its path is worth a tooltip.
+    pub fn side_row_cut(&self, geo: &crate::side::Geo, row: &crate::side::Row) -> bool {
+        let columns = 5 + row.depth.min(12) as usize * 2 + row.name.chars().count();
+        row.kind != crate::side::Kind::Note && columns as f32 * self.ui_cell_w() > geo.list.2 as f32
+    }
+
+    /// The optional side panel: its sections, what the list is about, the list.
+    pub fn draw_side(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        geo: &crate::side::Geo,
+        section: crate::side::Section,
+        side: &crate::side::Side,
+        tabs: &[CockpitEntry],
+    ) {
+        use crate::side::{Hit, Kind, Section};
+        let ground = self.window_fill(chrome_bar_bg(self.bg));
+        let ink = self.chrome_fg();
+        let muted = crate::a11y::ensure_contrast(self.muted_color((0x86, 0x90, 0x9c)), ground, 4.5);
+        let mix = |a: u8, b: u8, part: u16| {
+            ((u16::from(a) * (100 - part) + u16::from(b) * part) / 100) as u8
+        };
+        let raised = |part: u16| {
+            (
+                mix(ground.0, ink.0, part),
+                mix(ground.1, ink.1, part),
+                mix(ground.2, ink.2, part),
+            )
+        };
+        let picked_fill = c4(self.palette_sel_fill(raised(14)), 255);
+        let hover_fill = c4(self.palette_sel_fill(raised(7)), 255);
+        let on_fill = self.palette_sel_text(ink);
+        let line = self.cell_h.ceil() as i32;
+        let icon_w = (self.cell_h * 1.2).round() as i32;
+        let r = self.card_r() / 2;
+        let pad = (10.0 * self.dpi_scale).round() as i32;
+        let lead = crate::lang::lead_x;
+        let trail = crate::lang::trail_x;
+
+        let (px, py, pw, ph) = geo.panel;
+        push_rect(out, geo.panel, px, py, pw, ph, c4(ground, 255));
+        let hair_a = if self.high_contrast { 255 } else { 28 };
+        push_rect(out, geo.panel, px + pw - 1, py, 1, ph, c4(ink, hair_a));
+
+        for (i, &s) in geo.shown.iter().enumerate() {
+            let (x, y, w, h) = geo.sections[i];
+            let pill = (x + 4, y + 5, w - 8, h - 8);
+            let fill = if s == section {
+                Some(picked_fill)
+            } else {
+                (side.hover == Some(Hit::Section(s))).then_some(hover_fill)
+            };
+            if let Some(fill) = fill {
+                self.rounded(out, geo.panel, pill, r, true, fill);
+            }
+            let fg = if fill.is_some() { on_fill } else { muted };
+            let seg = [Seg::plain(s.icon().to_string(), fg)];
+            let gw = self.measure(&seg, false);
+            self.draw_run(
+                &seg,
+                false,
+                out,
+                pill,
+                x as f32 + (w as f32 - gw) / 2.0,
+                pill.1 + (pill.3 - line) / 2,
+                1.0,
+            );
+        }
+
+        let (hx, hy, hw, hh) = geo.head;
+        let ty = hy + (hh - line) / 2;
+        let label = [Seg {
+            text: section.label().into(),
+            fg: ink,
+            style: ST_BOLD,
+        }];
+        let label_w = self.measure(&label, true).ceil() as i32;
+        let x = lead(hx, hw, pad, label_w);
+        self.draw_run(&label, true, out, geo.head, x as f32, ty, 1.0);
+        let about = match section {
+            Section::Tabs => tabs.len().to_string(),
+            _ => crate::chrome_text(&side.title),
+        };
+        let about = self.fit_title(&about, muted, (hw - pad * 3 - label_w) as f32);
+        let about = [Seg::plain(about, muted)];
+        let about_w = self.measure(&about, true).ceil() as i32;
+        let x = trail(hx, hw, pad, about_w);
+        self.draw_run(&about, true, out, geo.head, x as f32, ty, 1.0);
+
+        let count = match section {
+            Section::Tabs => tabs.len(),
+            _ => side.rows.len(),
+        };
+        let first = (side.scroll / geo.row_h.max(1)).max(0) as usize;
+        let fits = (geo.list.3 / geo.row_h.max(1)) as usize + 2;
+        let clip = geo.list;
+        for i in first..count.min(first + fits) {
+            let (x, y, w, h) = geo.row(i, side.scroll);
+            let closing = side.hover == Some(Hit::Close(i));
+            let hovered = closing || side.hover == Some(Hit::Row(i));
+            let active = section == Section::Tabs && tabs[i].active;
+            let note = section != Section::Tabs && side.rows[i].kind == Kind::Note;
+            let lit = active || (hovered && !note);
+            if lit {
+                let fill = if active { picked_fill } else { hover_fill };
+                self.rounded(out, clip, (x + 4, y + 1, w - 8, h - 2), r, true, fill);
+            }
+            // High Contrast fills a row with the selection colour, and only
+            // the text colour that goes with it may be on that
+            let (fg, soft) = match lit {
+                true => (on_fill, self.palette_sel_text(muted)),
+                false => (ink, muted),
+            };
+            if section == Section::Tabs {
+                let tab = &tabs[i];
+                let dot = if tab.attention {
+                    self.ink_on_bar((0xf2, 0xcc, 0x60), 3.0)
+                } else if tab.busy {
+                    self.ink_on_bar((0x56, 0xd3, 0x64), 3.0)
+                } else {
+                    soft
+                };
+                let d = (7.0 * self.dpi_scale).round() as i32;
+                let top = y + (h - line * 2) / 2;
+                let spot = (lead(x, w, pad, d), top + (line - d) / 2, d, d);
+                self.rounded(out, clip, spot, d / 2, true, c4(dot, 255));
+                let inset = pad + d + pad * 4 / 5;
+                let end = if hovered { geo.close(i, 0).2 + 6 } else { pad };
+                let room = (w - inset - end) as f32;
+                for (n, (text, fg)) in [(&tab.title, fg), (&tab.status, soft)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let text: String = text.chars().take(200).collect();
+                    let seg = [Seg::plain(self.fit_title(&text, fg, room), fg)];
+                    let tw = self.measure(&seg, true).ceil() as i32;
+                    let tx = lead(x, w, inset, tw) as f32;
+                    self.draw_run(&seg, true, out, clip, tx, top + n as i32 * line, 1.0);
+                }
+                if hovered {
+                    let (cx, cy, cw, ch) = geo.close(i, side.scroll);
+                    if closing {
+                        let fill = c4(self.palette_sel_fill(raised(24)), 255);
+                        self.rounded(out, clip, (cx, cy, cw, ch), r, true, fill);
+                    }
+                    let seg = [Seg::plain("✕", fg)];
+                    let gw = self.measure(&seg, false);
+                    let gx = cx as f32 + (cw as f32 - gw) / 2.0;
+                    self.draw_run(&seg, false, out, clip, gx, cy + (ch - line) / 2, 1.0);
+                }
+                continue;
+            }
+            let row = &side.rows[i];
+            let ty = y + (h - line) / 2;
+            let mut inset = pad + row.depth.min(12) * icon_w * 2 / 3;
+            let mut end = pad;
+            let icon = match row.kind {
+                Kind::Folder { open: true } => Some('\u{eaf7}'),
+                Kind::Folder { open: false } => Some('\u{ea83}'),
+                Kind::File => Some('\u{ea7b}'),
+                Kind::Change(_) | Kind::Note => None,
+            };
+            if let Some(icon) = icon {
+                let seg = [Seg::plain(icon.to_string(), soft)];
+                let ix = lead(x, w, inset, icon_w * 5 / 6) as f32;
+                self.draw_run(&seg, true, out, clip, ix, ty, 1.0);
+                inset += icon_w;
+            }
+            if let Kind::Change(letter) = row.kind {
+                let color = match letter {
+                    'A' | 'U' => (0x56, 0xd3, 0x64),
+                    'D' | '!' => (0xf8, 0x51, 0x49),
+                    _ => (0xf2, 0xcc, 0x60),
+                };
+                let color = if self.high_contrast {
+                    fg
+                } else {
+                    self.ink_on_bar(color, 4.5)
+                };
+                let seg = [Seg {
+                    text: letter.to_string(),
+                    fg: color,
+                    style: ST_BOLD,
+                }];
+                let lw = self.measure(&seg, true).ceil() as i32;
+                let lx = trail(x, w, pad, lw) as f32;
+                self.draw_run(&seg, true, out, clip, lx, ty, 1.0);
+                end += lw + pad / 2;
+            }
+            let room = (w - inset - end) as f32;
+            let mut segs = Vec::new();
+            match (row.kind, row.name.rsplit_once('/')) {
+                // the file's own name is what is looked for: it comes first,
+                // and its folder gives way when the panel is narrow
+                (Kind::Change(_), Some((folder, name))) if !name.is_empty() => {
+                    let name = self.fit_title(&crate::chrome_text(name), fg, room);
+                    segs.push(Seg::plain(format!("{name}  "), fg));
+                    let left = room - self.measure(&segs, true);
+                    if left > self.cell_w * 3.0 {
+                        let folder = self.fit_title(&crate::chrome_text(folder), soft, left);
+                        segs.push(Seg::plain(folder, soft));
+                        // first means rightmost where rows start on the right
+                        if crate::lang::rtl() {
+                            segs[0].text = format!("  {}", segs[0].text.trim_end());
+                            segs.swap(0, 1);
+                        }
+                    }
+                }
+                _ => {
+                    let color = if row.kind == Kind::Note { muted } else { fg };
+                    let name = self.fit_title(&crate::chrome_text(&row.name), color, room);
+                    segs.push(Seg::plain(name, color));
+                }
+            }
+            let tw = self.measure(&segs, true).ceil() as i32;
+            let tx = lead(x, w, inset, tw) as f32;
+            self.draw_run(&segs, true, out, clip, tx, ty, 1.0);
+        }
+
+        let hidden = geo.max_scroll(count);
+        if hidden > 0 {
+            let (x, y, w, h) = clip;
+            let bar = (3.0 * self.dpi_scale).round() as i32;
+            let long = (i64::from(h) * i64::from(h) / i64::from(h + hidden)) as i32;
+            let long = long.max(bar * 6).min(h);
+            let at = i64::from(h - long) * i64::from(side.scroll.min(hidden)) / i64::from(hidden);
+            let thumb = (trail(x, w, 2, bar), y + at as i32, bar, long);
+            self.rounded(out, clip, thumb, bar / 2, true, c4(raised(35), 255));
         }
     }
 
@@ -11431,6 +11706,37 @@ impl Renderer {
             1.0,
         );
 
+        let (bx, by, bw, bh) = self.side_button_rect();
+        if self.hover_side_button || self.side_open {
+            let fill = if self.high_contrast {
+                self.chrome.card
+            } else {
+                caption_hover(self.bg, false)
+            };
+            self.rounded(
+                out,
+                whole,
+                (bx, by + 3, bw, bh - 6),
+                self.card_r() / 2,
+                true,
+                c4(fill, 255),
+            );
+        }
+        let seg = [Seg::plain(
+            crate::menu::SIDEBAR.to_string(),
+            self.chrome_fg_or(caption_glyph(self.fg, false)),
+        )];
+        let gw = self.measure(&seg, false);
+        self.draw_run(
+            &seg,
+            false,
+            out,
+            whole,
+            bx as f32 + (bw as f32 - gw) / 2.0,
+            by + (bh - self.cell_h.ceil() as i32) / 2,
+            1.0,
+        );
+
         // the settings gear sits left of the window controls — discoverable
         // and layout-proof (a shortcut fights an Arabic layout)
         let (bx, by, bw, bh) = self.settings_button_rect(width);
@@ -13571,7 +13877,10 @@ mod tests {
         let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
         let titles = ["shell-one", "shell-two"];
         let plain = r.tab_rects(900, &titles, 0);
-        assert_eq!(plain[0].1, 0, "one group: the bar is unchanged");
+        let (sx, _, sw, _) = r.side_button_rect();
+        assert!(plain[0].1 >= sx + sw, "the panel's button comes first");
+        assert!(r.side_button_hit((sx + sw / 2) as f64, 20.0));
+        assert!(!r.side_button_hit((plain[0].1 + 5) as f64, 20.0));
         assert!(!r.group_chip_hit(10.0, 20.0));
         r.set_group_chip(Some(("مجموعة 2".into(), false)));
         let (cx, _, cw, _) = r.group_chip_rect().unwrap();
@@ -13586,6 +13895,7 @@ mod tests {
         // a hidden bar has no chip to hit
         r.set_bar_hidden(true);
         assert!(!r.group_chip_hit((cx + cw / 2) as f64, 20.0));
+        assert!(!r.side_button_hit((sx + sw / 2) as f64, 20.0));
     }
 
     /// An image in some cells of a row must not change how the Arabic in

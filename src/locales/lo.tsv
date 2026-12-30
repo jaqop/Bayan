@@ -355,3 +355,9 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	ກຳລັງລໍຖ້າທ່ານ
 Add to dictionary	ເພີ່ມໃສ່ວັດຈະນານຸກົມ
 Turn English spell check on or off	ເປີດ ຫຼື ປິດການກວດຕົວສະກົດພາສາອັງກິດ
+Side panel	ແຜງດ້ານຂ້າງ
+Files	ໄຟລ໌
+Changes	ການປ່ຽນແປງ
+Not a Git repository	ບໍ່ແມ່ນບ່ອນເກັບ Git
+Git was not found	ບໍ່ພົບ Git
+No changes	ບໍ່ມີການປ່ຽນແປງ

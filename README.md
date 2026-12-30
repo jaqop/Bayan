@@ -1579,6 +1579,30 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       until switched on in Settings, More settings.
       **Left out.** Retro-screen filters need a GPU pass over every frame, and
       Bayan's windows mostly run without the GPU.
+- [x] **M56** — A side panel for those who want one. It is closed at first, and
+      the window looks as it did but for one button at the start of the tab bar.
+      The button, or Ctrl+F8, shows it and hides it again, and Bayan
+      remembers which. Three lists, picked by icons:
+      **Tabs**, with what runs in each and a close button.
+      **Files**, the folder of the focused pane as a tree. It follows `cd`. A
+      click opens a folder, or a file in the editor; a right-click writes the
+      path at the prompt, quoted for the shell, as dropping the file would.
+      **Changes**, what `git status` says there, with the branch.
+      The edge drags to any width. In a right-to-left language the rows start
+      on the right.
+      **It costs nothing while closed**, and little while open: a thread reads
+      the folder after output has been quiet for 0.7 seconds, never more than
+      once in two seconds, and less often where Git is slow. Nothing polls.
+      An administrator window has no Changes list, because `git status` may run
+      programs a repository names. A folder on the network is not read.
+      **Proven** with posted clicks on a real window: show, hide, the three
+      lists, opening a folder, the wheel, dragging the edge, the right-click,
+      dark and light, English and Arabic.
+      **Ctrl+Shift+O splits again.** The prompt picker had taken the stacked
+      split's shortcut. The picker is an action now, on Ctrl+F10 and in the
+      command palette, and both can be rebound.
+      **Not done.** The panel has no keyboard navigation and is not in the
+      accessibility tree yet.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
