@@ -281,7 +281,6 @@ Search settings…	搜索设置…
 Silent	静音
 Sound	声音
 Alert	警报
-Click to change · Esc closes	点击更改 · Esc 关闭
 Search…	搜索…
 Press the new shortcut…	请按下新的快捷键…
 Enter change · Delete default · Esc close	Enter 更改 · Delete 默认 · Esc 关闭
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	无法运行脚本。详情见
 Open Bayan here	在此处打开 Bayan
 More commands…	更多命令…
 Open the session file	打开会话文件
-More settings	更多设置
-Fewer settings	更少设置
 All tabs	所有标签页
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	欢迎使用 Bayan。右键打开菜单 · Ctrl+Shift+P 查看所有命令 · ⚙ 打开设置
 Waiting for you	正在等你

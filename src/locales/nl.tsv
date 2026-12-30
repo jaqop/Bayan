@@ -281,7 +281,6 @@ Search settings…	Instellingen zoeken…
 Silent	Stil
 Sound	Geluid
 Alert	Melding
-Click to change · Esc closes	Klik om te wijzigen · Esc sluit
 Search…	Zoeken…
 Press the new shortcut…	Druk op de nieuwe sneltoets…
 Enter change · Delete default · Esc close	Enter wijzigen · Delete standaard · Esc sluiten
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Het script kon niet worden uit
 Open Bayan here	Bayan hier openen
 More commands…	Meer opdrachten…
 Open the session file	Sessiebestand openen
-More settings	Meer instellingen
-Fewer settings	Minder instellingen
 All tabs	Alle tabbladen
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Welkom bij Bayan. Rechtsklik voor het menu · Ctrl+Shift+P voor alle opdrachten · ⚙ voor instellingen
 Waiting for you	Wacht op u
