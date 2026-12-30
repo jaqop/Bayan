@@ -320,6 +320,16 @@ fn is_modifier(key: &Key) -> bool {
     )
 }
 
+/// Which keys take the faded suggestion: Right and End all of it, Ctrl+Right
+/// one word. The caller has ruled out Shift and Alt.
+fn takes_suggestion(key: &Key, ctrl: bool) -> Option<bool> {
+    match (key, ctrl) {
+        (Key::Named(NamedKey::ArrowRight | NamedKey::End), false) => Some(true),
+        (Key::Named(NamedKey::ArrowRight), true) => Some(false),
+        _ => None,
+    }
+}
+
 impl App {
     /// `WindowEvent::KeyboardInput`.
     pub(crate) fn key_input(&mut self, event: &KeyEvent, el: &ActiveEventLoop) {
@@ -487,6 +497,16 @@ impl App {
                     .map_or(self.size.rows, |s| s.scroll_facts().rows)
                     as i32;
                 self.scroll_lines(dir * rows);
+                return;
+            }
+        }
+        if !shift && !alt {
+            if let Some(all) = takes_suggestion(key, ctrl) {
+                if self.take_suggestion(all) {
+                    return;
+                }
+            }
+            if ctrl && key_letter(event) == Some('r') && self.open_command_history() {
                 return;
             }
         }
@@ -865,6 +885,7 @@ impl App {
             return;
         };
         self.finish_spell_fix();
+        self.drop_suggestion();
         // typing snaps to the bottom and clears any selection; it also
         // restarts the blink window, cursor visible
         self.last_input = Instant::now();
