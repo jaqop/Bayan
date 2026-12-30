@@ -8,24 +8,39 @@
 //!
 //! The files are Bayan's own and go after [`KEPT`].
 
+use crate::shellint::{self, ShellKind};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 /// How long a pasted picture stays on the disk.
 const KEPT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
-/// Is there a picture on the clipboard? Asks for the format only: the
-/// picture itself is tens of megabytes.
+/// Is there a picture on the clipboard, and no text? Asks for the formats
+/// only: the picture itself is tens of megabytes. Excel offers its cells as
+/// both, and there the text is what was copied, even while another program
+/// holds the clipboard and it cannot be read.
 #[cfg(windows)]
 pub fn on_clipboard() -> bool {
     use windows_sys::Win32::System::DataExchange::IsClipboardFormatAvailable;
     // Windows makes each of the two from the other, and from a bitmap
     const CF_DIB: u32 = 8;
     const CF_DIBV5: u32 = 17;
-    [CF_DIBV5, CF_DIB]
-        .iter()
-        // SAFETY: takes a format number, needs no open clipboard.
-        .any(|&format| unsafe { IsClipboardFormatAvailable(format) } != 0)
+    const CF_UNICODETEXT: u32 = 13;
+    // SAFETY: takes a format number, needs no open clipboard.
+    let has = |format| unsafe { IsClipboardFormatAvailable(format) } != 0;
+    (has(CF_DIBV5) || has(CF_DIB)) && !has(CF_UNICODETEXT)
+}
+
+/// Tells one copy from the next, for a clipboard without text.
+#[cfg(windows)]
+pub fn clipboard_key() -> u64 {
+    // SAFETY: takes nothing, needs no open clipboard.
+    unsafe { windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber() }.into()
+}
+
+#[cfg(not(windows))]
+pub fn clipboard_key() -> u64 {
+    0
 }
 
 #[cfg(not(windows))]
@@ -97,15 +112,21 @@ pub fn sweep(dir: &Path, now: SystemTime) {
     }
 }
 
-/// What to type for `path` in a pane whose shell is `shell`. At a prompt it
-/// is quoted for that shell. A program gets what a file dropped on Windows
-/// Terminal gives it: the bare path, in double quotes when it has a space.
-pub fn argument(path: &Path, shell: &str, program: bool) -> Option<String> {
-    let linux = is_wsl(shell).then(|| linux_path(path)).flatten();
+/// What to type for `path` in a pane that was started with `shell` and now
+/// runs `running` ("" = its prompt). A shell gets it quoted by its own rules.
+/// A program gets what a file dropped on Windows Terminal gives it: the bare
+/// path, in double quotes when it has a space.
+pub fn argument(path: &Path, shell: &str, running: &str, full_screen: bool) -> Option<String> {
+    let nested = opens_shell(running);
+    let program = full_screen || !(running.is_empty() || nested);
+    let is_wsl = |line| shellint::shell_kind(line) == ShellKind::Wsl;
+    let linux = (is_wsl(shell) || is_wsl(running))
+        .then(|| linux_path(path))
+        .flatten();
     if !program {
         return match linux {
             Some(p) => Some(format!("'{}' ", p.replace('\'', r"'\''"))),
-            None => crate::term::dropped_path_arg(path, shell),
+            None => crate::term::dropped_path_arg(path, if nested { running } else { shell }),
         };
     }
     let p = linux.unwrap_or_else(|| path.to_string_lossy().into_owned());
@@ -119,10 +140,19 @@ pub fn argument(path: &Path, shell: &str, program: bool) -> Option<String> {
     })
 }
 
-fn is_wsl(shell: &str) -> bool {
-    let program = shell.split_whitespace().next().unwrap_or_default();
-    let name = program.rsplit(['\\', '/']).next().unwrap_or_default();
-    name.eq_ignore_ascii_case("wsl.exe") || name.eq_ignore_ascii_case("wsl")
+/// Is this command a shell to type in, as `wsl` or `cmd` is, and not a shell
+/// that runs one thing, as `wsl claude`?
+fn opens_shell(command: &str) -> bool {
+    let (_, args) = crate::term::split_command(command);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    match shellint::shell_kind(command) {
+        ShellKind::Unknown => false,
+        ShellKind::Wsl => matches!(
+            args[..],
+            [] | ["~"] | ["-d" | "--distribution", _] | ["-d" | "--distribution", _, "~"]
+        ),
+        _ => args.is_empty(),
+    }
 }
 
 /// `C:\a\b` as WSL mounts it, `/mnt/c/a/b`.
@@ -166,26 +196,28 @@ mod tests {
     fn the_path_fits_who_reads_it() {
         let plain = Path::new("C:\\Users\\me\\.bayan\\pasted\\picture-1-2.png");
         let spaced = Path::new("C:\\Users\\Me Too\\p.png");
-        let typed = |path, shell, program| argument(path, shell, program).unwrap();
-        assert_eq!(
-            typed(plain, "powershell.exe", true),
-            "C:\\Users\\me\\.bayan\\pasted\\picture-1-2.png "
-        );
-        assert_eq!(
-            typed(spaced, "cmd.exe", true),
-            "\"C:\\Users\\Me Too\\p.png\" "
-        );
-        assert_eq!(
-            typed(spaced, "powershell.exe", false),
-            "'C:\\Users\\Me Too\\p.png' "
-        );
-        assert_eq!(
-            typed(spaced, "cmd.exe", false),
-            "\"C:\\Users\\Me Too\\p.png\" "
-        );
-        let wsl = "wsl.exe -d Ubuntu";
-        assert_eq!(typed(spaced, wsl, false), "'/mnt/c/Users/Me Too/p.png' ");
-        assert_eq!(typed(spaced, wsl, true), "\"/mnt/c/Users/Me Too/p.png\" ");
+        let typed = |path, shell, running| argument(path, shell, running, false).unwrap();
+        let bare = "C:\\Users\\me\\.bayan\\pasted\\picture-1-2.png ";
+        assert_eq!(typed(plain, "powershell.exe", "claude"), bare);
+        assert_eq!(argument(plain, "cmd.exe", "", true).unwrap(), bare);
+        let double = "\"C:\\Users\\Me Too\\p.png\" ";
+        assert_eq!(typed(spaced, "cmd.exe", "claude"), double);
+        assert_eq!(typed(spaced, "cmd.exe", ""), double);
+        assert_eq!(typed(spaced, "powershell.exe", "cmd"), double);
+        let ps = "'C:\\Users\\Me Too\\p.png' ";
+        assert_eq!(typed(spaced, "powershell.exe", ""), ps);
+        let linux = "'/mnt/c/Users/Me Too/p.png' ";
+        let quoted = "\"C:\\Program Files\\WSL\\wsl.exe\" -d Ubuntu";
+        for wsl in ["wsl.exe -d Ubuntu", quoted] {
+            assert_eq!(typed(spaced, wsl, ""), linux);
+            assert_eq!(typed(spaced, wsl, "bash"), linux);
+        }
+        for wsl in ["wsl", "wsl ~", "wsl -d Ubuntu"] {
+            assert_eq!(typed(spaced, "powershell.exe", wsl), linux);
+        }
+        let program = "\"/mnt/c/Users/Me Too/p.png\" ";
+        assert_eq!(typed(spaced, "wsl.exe -d Ubuntu", "claude"), program);
+        assert_eq!(typed(spaced, "powershell.exe", "wsl claude"), program);
         assert_eq!(linux_path(Path::new("\\\\server\\share\\p.png")), None);
     }
 }

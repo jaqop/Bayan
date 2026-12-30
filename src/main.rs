@@ -1642,8 +1642,10 @@ struct SavedTab {
 /// A closed tab, for [`App::reopen_tab`].
 struct ClosedTab {
     saved: SavedTab,
-    /// its group's id: groups are not renumbered while the window lives
+    /// its group, which closing its last tab took away: ids are not given
+    /// twice while the window lives
     group: u32,
+    group_name: Option<String>,
     /// the custom profile it was launched with, for its environment
     profile: Option<shells::Shell>,
 }
@@ -3736,6 +3738,8 @@ struct App {
     spawn_group: Option<u32>,
     /// the tabs closed in this window, the last one at the end; in memory only
     closed_tabs: Vec<ClosedTab>,
+    /// a pasted picture is on its way to the disk
+    saving_picture: bool,
     /// the command palette, when open
     palette: Option<Palette>,
     /// spelling verdicts, and the thread that gives them (`spell.rs`)
@@ -4160,6 +4164,7 @@ impl App {
             groups: groups::Groups::new(),
             spawn_group: None,
             closed_tabs: Vec::new(),
+            saving_picture: false,
             palette: None,
             speller: spell::Speller::default(),
             side: side::Side::default(),
@@ -10451,6 +10456,7 @@ impl App {
         let closed = ClosedTab {
             saved,
             group: t.group,
+            group_name: self.groups.name(t.group).map(str::to_string),
             profile: t.profile.clone(),
         };
         remember_closed_tab(&mut self.closed_tabs, closed);
@@ -10474,15 +10480,13 @@ impl App {
             // name of the server
             closed.saved.name = None;
         }
-        let group = if self.groups.contains(closed.group) {
-            closed.group
-        } else {
-            self.active_group()
-        };
+        self.groups.revive(closed.group, closed.group_name);
+        let group = closed.group;
         if self.open_saved_tab(closed.saved, group, closed.profile, &default, &installed) {
             self.relayout_active();
             self.sync_focus(None);
         }
+        self.groups.prune(&self.tab_groups()); // no shell started: no group either
         self.request_redraw();
     }
 
@@ -10822,7 +10826,7 @@ impl App {
         let first = shell();
         // its environment and badge, only with the command they belong to
         let profile = profile.filter(|p| p.command == first);
-        self.spawn_tab_profile(cwd.clone(), &first, None, None, profile);
+        self.spawn_tab_profile(cwd.clone(), &first, None, None, profile.clone());
         if self.tabs.len() == before && first != default {
             // the saved shell is gone (PowerShell 7 uninstalled, a WSL distro
             // removed): the tab still comes back
@@ -10843,8 +10847,10 @@ impl App {
         for cwd in cwds.take(plan.extra) {
             // re-split with the saved axis; weights come after
             let cmd = shell();
+            // a split inherits the tab's profile, as in `spawn_pane`
+            let profile = profile.as_ref().filter(|p| p.command == cmd);
             let pane = self
-                .spawn_pane_command(cwd.as_deref(), &cmd, None)
+                .spawn_pane_launch(cwd.as_deref(), &cmd, None, profile)
                 .or_else(|| self.spawn_pane(cwd.as_deref()));
             if let (Some(pane), Some(t)) = (pane, self.tabs.get_mut(self.active)) {
                 t.panes.push(pane);
@@ -12198,10 +12204,12 @@ impl App {
         self.clipboard.as_mut()
     }
 
-    /// Which text is on the clipboard, for [`mouse::RightPaste`].
+    /// Which text or picture is on the clipboard, for [`mouse::RightPaste`].
     fn clipboard_key(&mut self) -> Option<u64> {
-        let text = self.clipboard()?.get_text().ok()?;
-        Some(mouse::text_key(&text))
+        match self.clipboard()?.get_text() {
+            Ok(text) => Some(mouse::text_key(&text)),
+            Err(_) => Some(pasted::clipboard_key()),
+        }
     }
 
     fn clipboard_has_text(&mut self) -> bool {
@@ -12228,7 +12236,12 @@ impl App {
     /// Save the clipboard's picture on a thread of its own; the answer types
     /// its path into the pane it was pasted in.
     fn paste_picture(&mut self) {
-        let Some(pane) = self.focused_pane_id().filter(|_| self.takes_picture()) else {
+        // One at a time: a held key would save the same picture again and
+        // again, and each save keeps the clipboard from the next.
+        if self.saving_picture || !self.takes_picture() {
+            return;
+        }
+        let Some(pane) = self.focused_pane_id() else {
             return;
         };
         let proxy = self.proxy.clone();
@@ -12237,10 +12250,11 @@ impl App {
             let _ = proxy.send_event(UserEvent::Picture(pane, saved));
         };
         let named = std::thread::Builder::new().name("bayan-picture".into());
-        let _ = named.spawn(work);
+        self.saving_picture = named.spawn(work).is_ok();
     }
 
     fn picture_saved(&mut self, pane: u64, saved: Result<std::path::PathBuf, String>) {
+        self.saving_picture = false;
         let path = match saved {
             Ok(path) => path,
             Err(error) => {
@@ -12249,13 +12263,15 @@ impl App {
                 return;
             }
         };
+        self.finish_spell_fix(); // its keys go before the path, not into it
         let Some((ti, pi)) = self.find_pane(pane) else {
             return;
         };
         let session = &mut self.tabs[ti].panes[pi].session;
         let mode = session.mode_flags();
-        let program = mode.contains(TermMode::ALT_SCREEN) || !session.closing_ends().is_empty();
-        let Some(text) = pasted::argument(&path, session.shell(), program) else {
+        let full_screen = mode.contains(TermMode::ALT_SCREEN);
+        let running = session.closing_ends();
+        let Some(text) = pasted::argument(&path, session.shell(), &running, full_screen) else {
             return;
         };
         let body = term::normalize_paste(&text, mode.contains(TermMode::BRACKETED_PASTE));
@@ -17961,6 +17977,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 shells: vec![Some(shell.into())],
             },
             group: 0,
+            group_name: None,
             profile: None,
         };
         let mut kept = Vec::new();
