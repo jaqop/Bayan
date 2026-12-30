@@ -214,13 +214,13 @@ fn became_shown(was_shown: bool, now_shown: bool) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct WakeInputs {
     shown: bool,
-    /// A background tab produced output inside the busy-dot window.
-    background_busy: bool,
+    /// When the busy dot of a background tab is next drawn, while one works.
+    dot: Option<Instant>,
     blink: Option<Instant>,
     scroll: Option<Instant>,
     scrollbar: Option<Instant>,
     notice: Option<Instant>,
-    /// A running command's timeout countdown needs a one-second tick.
+    /// The next second of a running command's timeout countdown.
     countdown: Option<Instant>,
     /// The next frame of the optional cursor trail.
     trail: Option<Instant>,
@@ -248,17 +248,19 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
             wake = Some(wake.map_or(at, |earliest| earliest.min(at)));
         }
     };
-    let flying = src.trail.is_some_and(|at| now >= at);
-    let pulse_redraw = src.shown && (src.background_busy || src.countdown.is_some() || flying);
+    // Each of these is due once and then again after a frame. "While a tab is
+    // busy" was the rule before, and then every frame asked for the next one.
+    let due = |at: Option<Instant>| at.is_some_and(|at| now >= at);
+    let pulse_redraw = src.shown && (due(src.dot) || due(src.countdown) || due(src.trail));
+    // A due one is asked for on this turn; the timer is for the one after.
+    let after = |at: Option<Instant>| at.map(|at| if now >= at { now + pulse } else { at });
     if src.shown {
-        if src.background_busy {
-            push(Some(now + pulse));
-        }
+        push(after(src.dot));
         push(src.blink);
         push(src.scroll);
         push(src.scrollbar);
         push(src.notice);
-        push(src.countdown);
+        push(after(src.countdown));
         push(src.trail);
         push(src.tooltip);
         push(src.output);
@@ -4086,6 +4088,9 @@ struct App {
     reader_pace: screen_reader::TreePace,
     /// The tooltip a frame was already asked for, by its `since`.
     tip_asked: Option<Instant>,
+    /// When the last frame was started, and whether it may show a busy dot.
+    drew_at: Option<Instant>,
+    dot_on: bool,
     /// Trailing tree build, when a stamp changed inside the 10 Hz window.
     reader_tree_at: Option<Instant>,
     /// Epoch for the announcer's millisecond clock.
@@ -4418,6 +4423,8 @@ impl App {
             reader_gen: 0,
             reader_pace: screen_reader::TreePace::default(),
             tip_asked: None,
+            drew_at: None,
+            dot_on: false,
             reader_tree_at: None,
             reader_origin: Instant::now(),
             reader_deadline: None,
@@ -14256,6 +14263,7 @@ impl App {
         self.sync_theme_preview();
         self.raise_waiting_reconnect();
         crate::prof::note_redraw();
+        self.drew_at = Some(Instant::now());
         if let Some(gpu) = self.gpu.as_mut() {
             gpu.forget_wait();
         }
@@ -15975,19 +15983,25 @@ impl ApplicationHandler<UserEvent> for App {
             self.request_redraw();
         }
         let side = if shown { self.step_side(now) } else { None };
+        // The last tab went quiet: one frame takes its dot off.
+        if shown && std::mem::replace(&mut self.dot_on, background_busy) && !background_busy {
+            self.request_redraw();
+        }
+        let drew_at = self.drew_at;
+        let after_frame = |every| drew_at.map_or(now, |at| at + every);
         let plan = plan_idle(
             now,
             BUSY_PULSE,
             WakeInputs {
                 shown,
-                background_busy,
+                dot: background_busy.then(|| after_frame(BUSY_PULSE)),
                 blink,
                 scroll,
                 scrollbar,
                 notice,
                 countdown: self
                     .command_timeout_ticking(now)
-                    .then(|| now + std::time::Duration::from_secs(1)),
+                    .then(|| after_frame(std::time::Duration::from_secs(1))),
                 trail: self.renderer.as_ref().and_then(|r| r.trail_deadline(now)),
                 reader,
                 tooltip,
@@ -17051,7 +17065,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: false,
-                background_busy: true,
+                dot: Some(now),
                 blink: Some(now + Duration::from_millis(530)),
                 scroll: Some(now + Duration::from_millis(8)),
                 scrollbar: Some(now + Duration::from_millis(100)),
@@ -17077,7 +17091,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: true,
-                background_busy: true,
+                dot: Some(now),
                 blink: Some(soon),
                 scroll: None,
                 scrollbar: None,
@@ -17095,6 +17109,48 @@ mod tests {
     }
 
     #[test]
+    fn a_busy_tab_draws_its_dot_on_a_timer_not_frame_after_frame() {
+        let now = Instant::now();
+        let drew = now - Duration::from_millis(1);
+        let plan = |now, dot, countdown| {
+            super::plan_idle(
+                now,
+                super::BUSY_PULSE,
+                super::WakeInputs {
+                    shown: true,
+                    dot,
+                    blink: None,
+                    scroll: None,
+                    scrollbar: None,
+                    notice: None,
+                    countdown,
+                    trail: None,
+                    reader: None,
+                    tooltip: None,
+                    output: None,
+                    side: None,
+                },
+            )
+        };
+        let at = drew + super::BUSY_PULSE;
+        for (dot, countdown) in [(Some(at), None), (None, Some(at))] {
+            let just_drawn = plan(now, dot, countdown);
+            assert!(
+                !just_drawn.pulse_redraw,
+                "a frame must not ask for the next"
+            );
+            assert_eq!(just_drawn.wake, Some(at));
+            let later = plan(at, dot, countdown);
+            assert!(later.pulse_redraw);
+            assert_eq!(
+                later.wake,
+                Some(at + super::BUSY_PULSE),
+                "never in the past"
+            );
+        }
+    }
+
+    #[test]
     fn output_held_back_wakes_only_a_visible_window() {
         let now = Instant::now();
         let at = now + Duration::from_millis(80);
@@ -17104,7 +17160,7 @@ mod tests {
                 super::BUSY_PULSE,
                 super::WakeInputs {
                     shown,
-                    background_busy: false,
+                    dot: None,
                     blink: None,
                     scroll: None,
                     scrollbar: None,
@@ -17131,7 +17187,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: false,
-                background_busy: true,
+                dot: Some(now),
                 blink: Some(now + Duration::from_millis(10)),
                 scroll: None,
                 scrollbar: None,
@@ -17155,7 +17211,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: true,
-                background_busy: false,
+                dot: None,
                 blink: None,
                 scroll: None,
                 scrollbar: None,
@@ -17204,7 +17260,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: true,
-                background_busy: false,
+                dot: None,
                 blink: None,
                 scroll: None,
                 scrollbar: None,
@@ -17217,7 +17273,7 @@ mod tests {
                 side: None,
             },
         );
-        assert!(plan.pulse_redraw);
+        assert!(!plan.pulse_redraw, "drawn when the second is over");
         assert_eq!(plan.wake, Some(tick));
 
         let hidden = super::plan_idle(
@@ -17225,7 +17281,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: false,
-                background_busy: false,
+                dot: None,
                 blink: None,
                 scroll: None,
                 scrollbar: None,
