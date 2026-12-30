@@ -2224,3 +2224,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       memory stayed between 99 and 262 MB, and at rest it used no processor.
       **Known:** Windows shows an alert under Bayan's internal id
       (`Bayan.Terminal.` and digits), not under its name.
+
+- [x] **A line that begins with a number before an Arabic word.** In the search
+      among tabs (Ctrl+Shift+I) a tab named in Arabic had its first letters over
+      the icon. The text engine left the number at the start of a right-to-left
+      line out of the line's width, so any interface text such as `#2 · عملي` or
+      `50% مكتمل` was measured too short. The same row had also turned around as
+      a whole, folder first. A row made of several parts now runs as the
+      interface does, and each part reads its own way.
+      **Proven** by tests on the width, in Arabic and Hebrew, and on the order of
+      the parts in an Arabic and an English interface.

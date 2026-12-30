@@ -1842,7 +1842,10 @@ impl ShapeLine {
             };
             for word_idx in word_indices {
                 let word = &span.words[word_idx];
-                let word_width = if span_index == start.span && word_idx == start.word {
+                // Only a line that continues another one starts inside a word.
+                let continued = start_opt.is_some();
+                let word_width = if continued && span_index == start.span && word_idx == start.word
+                {
                     let (start_glyph_pos, end_glyph_pos) = Self::get_glyph_start_end(
                         word, start, span_index, word_idx, direction, congruent,
                     );
