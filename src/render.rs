@@ -2436,6 +2436,13 @@ fn highlight_spans(
     let mut open: Option<(f32, f32)> = None;
     let mut parts: Vec<(f32, f32, bool)> = Vec::new();
     for glyph in glyphs {
+        // This runs for every cell of the row, over every glyph of it.
+        if glyph.start < glyph.end && (glyph.end <= b0 || glyph.start >= b1) {
+            if let Some((lo, hi)) = open.take().filter(|(lo, hi)| hi > lo) {
+                out.push((lo, hi - lo));
+            }
+            continue;
+        }
         let cluster = &text[glyph.start..glyph.end];
         let mut units: Vec<(usize, usize)> = Vec::new();
         let mut joined = false;
@@ -17762,6 +17769,204 @@ mod cache_tests {
             [1.0, 0.0, 0.0, 1.0],
         );
         assert!(out.iter().all(|v| v.layer == 0.0));
+    }
+
+    fn highlight_spans_whole(
+        glyphs: &[crate::mouse::GlyphSpan],
+        text: &str,
+        b0: usize,
+        b1: usize,
+    ) -> Vec<(f32, f32)> {
+        let mut out: Vec<(f32, f32)> = Vec::new();
+        let mut open: Option<(f32, f32)> = None;
+        let mut parts: Vec<(f32, f32, bool)> = Vec::new();
+        for glyph in glyphs {
+            let cluster = &text[glyph.start..glyph.end];
+            let mut units: Vec<(usize, usize)> = Vec::new();
+            let mut joined = false;
+            for (i, c) in cluster.char_indices() {
+                let glue = crate::bidi::is_combining(c)
+                    || c == '\u{200d}'
+                    || joined
+                    || matches!(c as u32, 0xFE00..=0xFE0F | 0x1F3FB..=0x1F3FF | 0xE0020..=0xE007F);
+                joined = c == '\u{200d}';
+                match units.last_mut() {
+                    Some(u) if glue => u.1 = i + c.len_utf8(),
+                    _ => units.push((i, i + c.len_utf8())),
+                }
+            }
+            let n = units.len().max(1);
+            let w = glyph.w / n as f32;
+            parts.clear();
+            for (k, &(s, e)) in units.iter().enumerate() {
+                let slot = if glyph.rtl { n - 1 - k } else { k };
+                let (s, e) = (glyph.start + s, glyph.start + e);
+                parts.push((glyph.x + w * slot as f32, w, e > b0 && s < b1));
+            }
+            // visual order inside the glyph, so a span stays contiguous
+            parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for &(x, w, hit) in &parts {
+                if hit {
+                    open = Some(open.map_or((x, x + w), |(lo, hi)| (lo.min(x), hi.max(x + w))));
+                } else if let Some((lo, hi)) = open.take() {
+                    if hi > lo {
+                        out.push((lo, hi - lo));
+                    }
+                }
+            }
+        }
+        if let Some((lo, hi)) = open {
+            if hi > lo {
+                out.push((lo, hi - lo));
+            }
+        }
+        out
+    }
+
+    /// Passing over the glyphs of other cells must not change a box.
+    #[test]
+    fn a_cells_boxes_do_not_depend_on_the_glyphs_passed_over() {
+        let pieces = [
+            "ل",
+            "ا",
+            "لا",
+            "لَا",
+            "مَّ",
+            "ab",
+            " ",
+            "١٢",
+            "é",
+            "e\u{301}",
+            "👩\u{200d}💻",
+            "-",
+            "שלום",
+        ];
+        let mut seed = 7u32;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) as usize % n
+        };
+        for _ in 0..3000 {
+            let mut text = String::new();
+            let mut glyphs = Vec::new();
+            for _ in 0..next(14) {
+                let start = text.len();
+                text.push_str(pieces[next(pieces.len())]);
+                glyphs.push(crate::mouse::GlyphSpan {
+                    x: next(40) as f32 * 2.5,
+                    w: next(4) as f32 * 5.0,
+                    start: if next(12) == 0 { text.len() } else { start },
+                    end: text.len(),
+                    rtl: next(2) == 0,
+                });
+            }
+            let mut cuts: Vec<usize> = text.char_indices().map(|c| c.0).collect();
+            cuts.push(text.len());
+            let (a, b) = (cuts[next(cuts.len())], cuts[next(cuts.len())]);
+            let (b0, b1) = (a.min(b), a.max(b));
+            assert_eq!(
+                highlight_spans(&glyphs, &text, b0, b1),
+                highlight_spans_whole(&glyphs, &text, b0, b1),
+                "{text:?} {b0}..{b1}"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "measurement"]
+    fn measure_frame_building() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+        let word = [
+            "fn main",
+            "let x = 42;",
+            "return Ok(())",
+            "// note",
+            "self.grid",
+        ];
+        let ar = ["مرحبا", "هذا نص", "عربي طويل", "للقياس", "السطر"];
+        for kind in ["plain", "colour", "arabic"] {
+            for (cols, rows) in [(120usize, 40usize), (200, 50)] {
+                let mut r = test_renderer();
+                let size = crate::term::TermSize { cols, rows };
+                let mut t = Term::new(Config::default(), &size, VoidListener);
+                let mut p: Processor = Processor::new();
+                let mut s = String::from("\x1b[H");
+                for y in 0..rows {
+                    let (mut x, mut n) = (0, y);
+                    loop {
+                        let w = if kind == "arabic" {
+                            ar[n % 5]
+                        } else {
+                            word[n % 5]
+                        };
+                        let l = w.chars().count() + 1;
+                        if x + l >= cols {
+                            break;
+                        }
+                        if kind == "colour" {
+                            s += &format!("\x1b[{}m", 31 + n % 6);
+                        }
+                        s += w;
+                        s.push(' ');
+                        x += l;
+                        n += 1;
+                    }
+                    if y + 1 < rows {
+                        s += "\r\n";
+                    }
+                }
+                p.advance(&mut t, s.as_bytes());
+                let view = PaneView {
+                    rect: (
+                        0,
+                        0,
+                        (cols as f32 * r.cell_w) as i32,
+                        (rows as f32 * r.cell_h) as i32,
+                    ),
+                    focused: true,
+                    cursor: crate::config::CursorStyle::Block,
+                    cursor_on: true,
+                    bordered: false,
+                    claude: false,
+                    claude_from: None,
+                    reorder: true,
+                    line_dir: &[],
+                    bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                    search_match: None,
+                    marks: &[],
+                    link_hover: None,
+                    link_tip: None,
+                    scroll_px: 0,
+                    peek_dir: ParagraphDir::Default,
+                };
+                let mut frame = crate::pane_frame::PaneFrame::new();
+                let mut out = Vec::new();
+                let (mut copy, mut build) = (Vec::new(), Vec::new());
+                for i in 0..150u32 {
+                    // one letter changes in one row, as when typing
+                    p.advance(
+                        &mut t,
+                        format!("\x1b[5;5H{}", (b'a' + (i % 26) as u8) as char).as_bytes(),
+                    );
+                    let a = Instant::now();
+                    frame.capture_grid(&t);
+                    let b = Instant::now();
+                    r.begin_frame();
+                    out.clear();
+                    r.draw_pane_with_selection(&mut out, &view, &frame, None);
+                    if i >= 50 {
+                        copy.push(b - a);
+                        build.push(b.elapsed());
+                    }
+                }
+                copy.sort();
+                build.sort();
+                println!("FRAME {kind} {cols}x{rows} copy p50={:.0?} build p50={:.0?} p95={:.0?} quads={} bytes={}",
+                    copy[50], build[50], build[95], out.len() / 6, std::mem::size_of_val(out.as_slice()));
+            }
+        }
     }
 
     /// Not a strict assert (CI timing is flaky) — prints the win.
