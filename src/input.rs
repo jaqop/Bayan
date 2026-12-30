@@ -1226,6 +1226,7 @@ impl App {
             // window is back at the origin until the cursor box is sent
             // again, even when the cell has not moved (winit#2569).
             self.note_cursor_area(CursorAreaEvent::FocusGained);
+            self.git.look_again();
             self.request_redraw();
         } else {
             // A blur does not rebuild the candidate window. Alt+Tab with

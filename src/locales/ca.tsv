@@ -354,6 +354,8 @@ All tabs	Totes les pestanyes
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Us donem la benvinguda a Bayan. Clic dret per al menú · Ctrl+Shift+P per a totes les ordres · ⚙ per a la configuració
 Waiting for you	T'està esperant
 Turn command suggestions on or off	Activa o desactiva els suggeriments d'ordres
+Turn Tab completion of commands in cmd on or off	Activa o desactiva la compleció d'ordres amb Tab al cmd
+Show or hide the Git branch in cmd	Mostra o amaga la branca de Git al cmd
 Add to dictionary	Afegeix al diccionari
 Turn English spell check on or off	Activa o desactiva la correcció ortogràfica de l'anglès
 Faster typing, more memory	Escriptura més ràpida, més memòria
@@ -363,6 +365,8 @@ Files	Fitxers
 Changes	Canvis
 Not a Git repository	No és un repositori Git
 Git was not found	No s'ha trobat Git
+Trust this folder and show its changes	Confia en aquesta carpeta i mostra'n els canvis
+Could not read the changes	No s'han pogut llegir els canvis
 No changes	Cap canvi
 Blue	Blau
 Tab color	Color de la pestanya

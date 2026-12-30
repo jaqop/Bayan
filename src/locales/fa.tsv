@@ -354,6 +354,8 @@ All tabs	همهٔ زبانه‌ها
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	به Bayan خوش آمدید. کلیک راست برای منو · Ctrl+Shift+P برای همهٔ فرمان‌ها · ⚙ برای تنظیمات
 Waiting for you	در انتظار شما
 Turn command suggestions on or off	روشن یا خاموش کردن پیشنهاد فرمان‌ها
+Turn Tab completion of commands in cmd on or off	روشن یا خاموش کردن تکمیل فرمان‌ها با Tab در cmd
+Show or hide the Git branch in cmd	نمایش یا پنهان کردن شاخهٔ Git در cmd
 Add to dictionary	افزودن به واژه‌نامه
 Turn English spell check on or off	روشن یا خاموش کردن غلط‌یاب املایی انگلیسی
 Faster typing, more memory	تایپ سریع‌تر، حافظهٔ بیشتر
@@ -363,6 +365,8 @@ Files	فایل‌ها
 Changes	تغییرات
 Not a Git repository	مخزن Git نیست
 Git was not found	Git پیدا نشد
+Trust this folder and show its changes	به این پوشه اعتماد کن و تغییراتش را نشان بده
+Could not read the changes	خواندن تغییرات ممکن نشد
 No changes	بدون تغییر
 Blue	آبی
 Tab color	رنگ زبانه

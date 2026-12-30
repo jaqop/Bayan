@@ -354,6 +354,8 @@ All tabs	Sve kartice
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Dobro došli u Bayan. Desni klik za izbornik · Ctrl+Shift+P za sve naredbe · ⚙ za postavke
 Waiting for you	Čeka na vas
 Turn command suggestions on or off	Uključi ili isključi prijedloge naredbi
+Turn Tab completion of commands in cmd on or off	Uključi ili isključi dovršavanje naredbi tipkom Tab u cmd-u
+Show or hide the Git branch in cmd	Prikaži ili sakrij Git granu u cmd-u
 Add to dictionary	Dodaj u rječnik
 Turn English spell check on or off	Uključi ili isključi provjeru engleskog pravopisa
 Faster typing, more memory	Brže tipkanje, više memorije
@@ -363,6 +365,8 @@ Files	Datoteke
 Changes	Promjene
 Not a Git repository	Nije Git repozitorij
 Git was not found	Git nije pronađen
+Trust this folder and show its changes	Vjeruj ovoj mapi i prikaži njezine promjene
+Could not read the changes	Promjene se nisu mogle pročitati
 No changes	Nema promjena
 Blue	Plava
 Tab color	Boja kartice

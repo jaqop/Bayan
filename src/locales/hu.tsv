@@ -354,6 +354,8 @@ All tabs	Összes lap
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Üdvözli a Bayan. Jobb kattintás: menü · Ctrl+Shift+P: minden parancs · ⚙: beállítások
 Waiting for you	Önre vár
 Turn command suggestions on or off	Parancsjavaslatok be- vagy kikapcsolása
+Turn Tab completion of commands in cmd on or off	Parancsok Tab-kiegészítésének be- vagy kikapcsolása a cmd-ben
+Show or hide the Git branch in cmd	A Git-ág megjelenítése vagy elrejtése a cmd-ben
 Add to dictionary	Hozzáadás a szótárhoz
 Turn English spell check on or off	Angol helyesírás-ellenőrzés be- vagy kikapcsolása
 Faster typing, more memory	Gyorsabb gépelés, több memória
@@ -363,6 +365,8 @@ Files	Fájlok
 Changes	Változások
 Not a Git repository	Nem Git-tároló
 Git was not found	A Git nem található
+Trust this folder and show its changes	Megbízom ebben a mappában, változások megjelenítése
+Could not read the changes	A változásokat nem sikerült beolvasni
 No changes	Nincs változás
 Blue	Kék
 Tab color	Lap színe

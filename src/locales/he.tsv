@@ -354,6 +354,8 @@ All tabs	כל הלשוניות
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	ברוכים הבאים אל Bayan. לחיצה ימנית לתפריט · Ctrl+Shift+P לכל הפקודות · ⚙ להגדרות
 Waiting for you	ממתין לך
 Turn command suggestions on or off	הפעלה או כיבוי של הצעות לפקודות
+Turn Tab completion of commands in cmd on or off	הפעלה או כיבוי של השלמת פקודות עם Tab ב-cmd
+Show or hide the Git branch in cmd	הצגה או הסתרה של ענף ה-Git ב-cmd
 Add to dictionary	הוספה למילון
 Turn English spell check on or off	הפעלה או כיבוי של בדיקת האיות באנגלית
 Faster typing, more memory	הקלדה מהירה יותר, יותר זיכרון
@@ -363,6 +365,8 @@ Files	קבצים
 Changes	שינויים
 Not a Git repository	זה לא מאגר Git
 Git was not found	Git לא נמצא
+Trust this folder and show its changes	לתת אמון בתיקייה הזו ולהציג את השינויים בה
+Could not read the changes	לא ניתן היה לקרוא את השינויים
 No changes	אין שינויים
 Blue	כחול
 Tab color	צבע הלשונית

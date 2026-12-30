@@ -354,6 +354,8 @@ All tabs	Wonke amathebhu
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Siyakwamukela ku-Bayan. Chofoza kwesokudla ukuze uthole imenyu · Ctrl+Shift+P imiyalo yonke · ⚙ izilungiselelo
 Waiting for you	Ikulindele
 Turn command suggestions on or off	Vula noma uvale iziphakamiso zemiyalo
+Turn Tab completion of commands in cmd on or off	Vula noma uvale ukuqedela imiyalo nge-Tab ku-cmd
+Show or hide the Git branch in cmd	Bonisa noma ufihle igatsha le-Git ku-cmd
 Add to dictionary	Engeza kusichazamazwi
 Turn English spell check on or off	Vula noma uvale ukuhlola isipelingi sesiNgisi
 Faster typing, more memory	Ukuthayipha okusheshayo, inkumbulo eyengeziwe
@@ -363,6 +365,8 @@ Files	Amafayela
 Changes	Izinguquko
 Not a Git repository	Akusona isitoreji se-Git
 Git was not found	I-Git ayitholakalanga
+Trust this folder and show its changes	Thembela le folda bese ubonisa izinguquko zayo
+Could not read the changes	Izinguquko azikwazanga ukufundwa
 No changes	Azikho izinguquko
 Blue	Okwesibhakabhaka
 Tab color	Umbala wethebhu

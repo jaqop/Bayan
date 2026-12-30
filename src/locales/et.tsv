@@ -354,6 +354,8 @@ All tabs	Kõik kaardid
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Tere tulemast Bayanisse. Menüü avab paremklõps · Ctrl+Shift+P kõik käsud · ⚙ sätted
 Waiting for you	Ootab sind
 Turn command suggestions on or off	Lülita käsusoovitused sisse või välja
+Turn Tab completion of commands in cmd on or off	Lülita käskude lõpetamine Tab-klahviga cmd-s sisse või välja
+Show or hide the Git branch in cmd	Näita või peida Giti haru cmd-s
 Add to dictionary	Lisa sõnastikku
 Turn English spell check on or off	Lülita inglise keele õigekirjakontroll sisse või välja
 Faster typing, more memory	Kiirem tippimine, rohkem mälu
@@ -363,6 +365,8 @@ Files	Failid
 Changes	Muudatused
 Not a Git repository	See pole Giti hoidla
 Git was not found	Giti ei leitud
+Trust this folder and show its changes	Usalda seda kausta ja näita selle muudatusi
+Could not read the changes	Muudatusi ei saanud lugeda
 No changes	Muudatusi pole
 Blue	Sinine
 Tab color	Kaardi värv

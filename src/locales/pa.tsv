@@ -354,6 +354,8 @@ All tabs	ਸਾਰੀਆਂ ਟੈਬਾਂ
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan ਵਿੱਚ ਜੀ ਆਇਆਂ ਨੂੰ। ਮੀਨੂ ਲਈ ਸੱਜਾ ਕਲਿੱਕ · ਸਾਰੀਆਂ ਕਮਾਂਡਾਂ ਲਈ Ctrl+Shift+P · ਸੈਟਿੰਗਾਂ ਲਈ ⚙
 Waiting for you	ਤੁਹਾਡੀ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ
 Turn command suggestions on or off	ਕਮਾਂਡ ਸੁਝਾਅ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ
+Turn Tab completion of commands in cmd on or off	cmd ਵਿੱਚ Tab ਨਾਲ ਕਮਾਂਡਾਂ ਪੂਰੀਆਂ ਕਰਨਾ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ
+Show or hide the Git branch in cmd	cmd ਵਿੱਚ Git ਸ਼ਾਖਾ ਦਿਖਾਓ ਜਾਂ ਲੁਕਾਓ
 Add to dictionary	ਸ਼ਬਦਕੋਸ਼ ਵਿੱਚ ਜੋੜੋ
 Turn English spell check on or off	ਅੰਗਰੇਜ਼ੀ ਸ਼ਬਦ-ਜੋੜ ਜਾਂਚ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ
 Faster typing, more memory	ਤੇਜ਼ ਟਾਈਪਿੰਗ, ਵੱਧ ਮੈਮੋਰੀ
@@ -363,6 +365,8 @@ Files	ਫਾਈਲਾਂ
 Changes	ਤਬਦੀਲੀਆਂ
 Not a Git repository	ਇਹ Git ਰਿਪੋਜ਼ਟਰੀ ਨਹੀਂ ਹੈ
 Git was not found	Git ਨਹੀਂ ਮਿਲਿਆ
+Trust this folder and show its changes	ਇਸ ਫੋਲਡਰ 'ਤੇ ਭਰੋਸਾ ਕਰੋ ਅਤੇ ਇਸ ਦੀਆਂ ਤਬਦੀਲੀਆਂ ਦਿਖਾਓ
+Could not read the changes	ਤਬਦੀਲੀਆਂ ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ
 No changes	ਕੋਈ ਤਬਦੀਲੀ ਨਹੀਂ
 Blue	ਨੀਲਾ
 Tab color	ਟੈਬ ਦਾ ਰੰਗ

@@ -102,6 +102,12 @@ pub trait OnResize {
 /// Event Loop for notifying the renderer about terminal events.
 pub trait EventListener {
     fn send_event(&self, _event: Event) {}
+
+    /// A reply made outside the parser. A listener that puts it among the parser's own, in the
+    /// order the questions came, returns `None`; the default hands it back.
+    fn reply(&self, text: String) -> Option<String> {
+        Some(text)
+    }
 }
 
 /// Null sink for events.

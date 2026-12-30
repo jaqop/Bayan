@@ -354,6 +354,8 @@ All tabs	Të gjitha skedat
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Mirë se vini në Bayan. Klikim i djathtë për menynë · Ctrl+Shift+P për të gjitha komandat · ⚙ për cilësimet
 Waiting for you	Po ju pret
 Turn command suggestions on or off	Aktivizo ose çaktivizo sugjerimet e komandave
+Turn Tab completion of commands in cmd on or off	Aktivizo ose çaktivizo plotësimin e komandave me Tab në cmd
+Show or hide the Git branch in cmd	Shfaq ose fshih degën e Git në cmd
 Add to dictionary	Shto në fjalor
 Turn English spell check on or off	Aktivizo ose çaktivizo kontrollin drejtshkrimor të anglishtes
 Faster typing, more memory	Shkrim më i shpejtë, më shumë memorie
@@ -363,6 +365,8 @@ Files	Skedarët
 Changes	Ndryshimet
 Not a Git repository	Nuk është depo Git
 Git was not found	Git nuk u gjet
+Trust this folder and show its changes	Beso këtë dosje dhe shfaq ndryshimet e saj
+Could not read the changes	Ndryshimet nuk u lexuan dot
 No changes	Asnjë ndryshim
 Blue	Blu
 Tab color	Ngjyra e skedës

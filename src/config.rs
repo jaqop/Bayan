@@ -209,6 +209,13 @@ pub struct UserConfig {
     /// remember commands in `history.txt` (default on). `suggest.rs`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub command_suggestions: Option<bool>,
+    /// Tab completes the words of git, npm, docker and others in cmd
+    /// (default on). `complete.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tab_completion: Option<bool>,
+    /// The Git branch beside cmd's prompt (default on). `git_refs.rs`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub git_branch: Option<bool>,
     /// Command aliases for cmd, bash, zsh and PowerShell: `aliases.rs`.
     /// Example: `{ "gs": "git status", "gc": "git commit -m \"$1\"" }`.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -1044,6 +1051,14 @@ impl UserConfig {
 
     pub fn command_suggestions_on(&self) -> bool {
         self.command_suggestions.unwrap_or(true)
+    }
+
+    pub fn tab_completion_on(&self) -> bool {
+        self.tab_completion.unwrap_or(true)
+    }
+
+    pub fn git_branch_on(&self) -> bool {
+        self.git_branch.unwrap_or(true)
     }
 
     pub fn notifications_on(&self) -> bool {

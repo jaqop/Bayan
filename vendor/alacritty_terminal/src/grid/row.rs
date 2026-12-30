@@ -106,6 +106,24 @@ impl<T> Row<T> {
         self.frozen.as_ref().is_some_and(|frozen| frozen.thawed.get().is_some())
     }
 
+    /// Ask the processor for the cells a [`Row::reset`] is about to read. Only a hint: nothing is
+    /// read here, and a frozen row, which is dropped undecoded, has no cells to ask for.
+    #[inline]
+    pub(crate) fn prefetch(&self) {
+        #[cfg(target_arch = "x86_64")]
+        {
+            use std::arch::x86_64::{_MM_HINT_T0, _mm_prefetch};
+
+            const CACHE_LINE: usize = 64;
+            let used = &self.inner[..min(self.occ as usize, self.inner.len())];
+            let start = used.as_ptr().cast::<i8>();
+            for offset in (0..std::mem::size_of_val(used)).step_by(CACHE_LINE) {
+                // SAFETY: `offset` is inside `used`, and a prefetch does not access memory.
+                unsafe { _mm_prefetch::<_MM_HINT_T0>(start.add(offset)) };
+            }
+        }
+    }
+
     /// Forget the cells a read of a frozen row left behind.
     #[inline]
     pub fn drop_thawed(&mut self) {
