@@ -15107,6 +15107,7 @@ impl App {
                             || !matches!(row, PaletteRow::Theme(_))
                     }),
                     submenu: matches!(row, PaletteRow::Sub(_)),
+                    aside: matches!(row, PaletteRow::CopyOutputLines(_)),
                     swatch: match &row {
                         PaletteRow::Theme(ThemePick::Named(i)) => {
                             themes.get(*i).map(|t| render::swatch(t.bg, &t.palette))

@@ -96,6 +96,10 @@ impl Bmp {
         }
         n
     }
+    /// Is anything drawn between two columns of one row of pixels?
+    fn has_ink(&self, x0: usize, x1: usize, y: usize) -> bool {
+        self.ink_count(x0, y, x1, y) > 0
+    }
     fn uniform(&self, x0: usize, y0: usize, x1: usize, y1: usize) -> bool {
         self.ink_count(x0, y0, x1, y1) == 0
     }
@@ -708,16 +712,27 @@ fn scenarios() -> Vec<Scenario> {
             assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
         },
         Scenario {
-            // 199 lines, and 11 of them hold the query: under the row that
-            // copies them the list goes on for as many rows, and then ends.
+            // Of 194 lines, 6 hold the query: a row that copies them, the 6,
+            // and then nothing down to the foot of the card. The list has room
+            // for more, so one that was not filtered fails here.
             name: "output-lines",
-            env: vec![("BAYAN_TYPE", "1..199 | % { \"line $_ of the output\" }".into()), ("BAYAN_OUTPUT_LINES", "line 19".into())],
+            env: vec![("BAYAN_TYPE", "1..194 | % { \"line $_ of the output\" }".into()), ("BAYAN_OUTPUT_LINES", "line 19".into())],
             settle: 12,
             ci_safe: true,
             click: None,
             plant: vec![],
             cwd: None,
-            assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
+            assert: Box::new(|b, dpi| {
+                let (x0, y0, x1, y1) = band(b, dpi, 0.27, 0.31, 0.45, 0.94);
+                let inked = |y: usize| b.has_ink(x0, x1, y);
+                let rows = (y0..y1).filter(|&y| inked(y) && !inked(y - 1)).count();
+                // the 6 lines and the foot of the card; the terminal's own
+                // text ends left of these columns
+                if rows != 7 {
+                    return Err(format!("{rows} rows of text under the first, not 7"));
+                }
+                Ok(())
+            }),
         },
         Scenario {
             // M42: the project-search palette walks the pane's folder on a

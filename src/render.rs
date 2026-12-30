@@ -3525,6 +3525,8 @@ pub struct MenuRow {
     pub icon: Option<char>,
     /// The row opens a menu of its own.
     pub submenu: bool,
+    /// It acts on the list and is none of the results the foot line counts.
+    pub aside: bool,
     /// A theme's background and four of its colours.
     pub swatch: Option<[(u8, u8, u8); 5]>,
 }
@@ -8338,7 +8340,7 @@ impl Renderer {
         let hint = if w < (500.0 * self.dpi_scale) as i32 {
             "Enter · Esc".into()
         } else {
-            palette_hint(rows.iter().filter(|r| !r.separator).count())
+            palette_hint(rows.iter().filter(|r| !r.separator && !r.aside).count())
         };
         let hint = self.guard_label(&hint, (layout.footer.2 - inset * 2).max(0) as f32);
         // In the interface's own direction, so each key sits before what it
@@ -14120,6 +14122,7 @@ pub(crate) mod cache_tests {
                     destructive: false,
                     icon: Some(crate::icons::COPY),
                     submenu: true,
+                    aside: false,
                     swatch: None,
                 }],
                 0,

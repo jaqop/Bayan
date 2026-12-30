@@ -200,6 +200,7 @@ fn rows(listed: Vec<(PaletteRow, String)>, quick: bool) -> Vec<render::MenuRow> 
         quick: shape == menu::Shape::Quick,
         icon: menu::icon(&row, None),
         submenu: matches!(row, PaletteRow::Sub(_)),
+        aside: false,
         swatch: None,
         hint: crate::row_shortcut(&keymap, &row),
         separator: matches!(row, PaletteRow::Separator),
