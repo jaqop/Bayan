@@ -262,6 +262,9 @@ try {
     Close-It $one
     Wait-For 'Bayan to exit' { -not (Alive $one.Id) }
     Assert-Saved 'opened and closed again'
+    # the window still open reads config.json as it changes
+    @{ on_close = 'keep'; language = 'en' } | ConvertTo-Json | Set-Content -LiteralPath $config -Encoding utf8
+    Start-Sleep -Seconds 3
 
     if ($Setup) {
         Write-Output '== an update over a hidden window'
