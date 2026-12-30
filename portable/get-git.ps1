@@ -21,9 +21,9 @@ try {
     Write-Host 'Unpacking, about 440 MB'
     # The archive unpacks itself, then runs Git's post-install.bat, which
     # deletes itself as its last act.
-    # The path needs doubled backslashes (gitforwindows.org, "Zip Archives"),
-    # and an exit code of 0 does not mean that it unpacked there.
-    $run = Start-Process -FilePath $archive -ArgumentList '-y', '-gm2', "-InstallPath=`"$($part.Replace('\', '\\'))`"" -Wait -PassThru
+    # Exactly these two switches: with -gm2 or -InstallPath, as Git's own page
+    # has it, this extractor unpacks beside itself and still answers 0.
+    $run = Start-Process -FilePath $archive -ArgumentList '-y', "-o`"$part`"" -Wait -PassThru
     if ($run.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $part 'cmd\git.exe'))) { throw "Unpacking failed ($($run.ExitCode))" }
     for ($i = 0; $i -lt 120 -and (Test-Path -LiteralPath (Join-Path $part 'post-install.bat')); $i++) { Start-Sleep 1 }
     if (Test-Path -LiteralPath (Join-Path $part 'post-install.bat')) { throw "Git's own setup did not finish" }
