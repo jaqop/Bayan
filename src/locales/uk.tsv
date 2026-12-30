@@ -354,6 +354,8 @@ All tabs	Усі вкладки
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Вітаємо в Bayan. Меню — права кнопка миші · Ctrl+Shift+P усі команди · ⚙ налаштування
 Waiting for you	Чекає на вас
 Turn command suggestions on or off	Увімкнути або вимкнути підказки команд
+Turn Tab completion of commands in cmd on or off	Увімкнути або вимкнути доповнення команд клавішею Tab у cmd
+Show or hide the Git branch in cmd	Показати або сховати гілку Git у cmd
 Add to dictionary	Додати до словника
 Turn English spell check on or off	Увімкнути або вимкнути перевірку англійського правопису
 Faster typing, more memory	Швидше введення, більше пам'яті

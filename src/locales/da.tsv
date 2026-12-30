@@ -354,6 +354,8 @@ All tabs	Alle faner
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Velkommen til Bayan. Højreklik for menuen · Ctrl+Shift+P for alle kommandoer · ⚙ for indstillinger
 Waiting for you	Venter på dig
 Turn command suggestions on or off	Slå kommandoforslag til eller fra
+Turn Tab completion of commands in cmd on or off	Slå Tab-fuldførelse af kommandoer i cmd til eller fra
+Show or hide the Git branch in cmd	Vis eller skjul Git-grenen i cmd
 Add to dictionary	Føj til ordbog
 Turn English spell check on or off	Slå engelsk stavekontrol til eller fra
 Faster typing, more memory	Hurtigere skrivning, mere hukommelse

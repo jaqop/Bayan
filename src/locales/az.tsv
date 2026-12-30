@@ -354,6 +354,8 @@ All tabs	Bütün vərəqlər
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayana xoş gəlmisiniz. Menyu üçün sağ klik · Bütün əmrlər üçün Ctrl+Shift+P · Ayarlar üçün ⚙
 Waiting for you	Sizi gözləyir
 Turn command suggestions on or off	Əmr təkliflərini aç və ya söndür
+Turn Tab completion of commands in cmd on or off	cmd-də əmrlərin Tab ilə tamamlanmasını yandır və ya söndür
+Show or hide the Git branch in cmd	cmd-də Git budağını göstər və ya gizlət
 Add to dictionary	Lüğətə əlavə et
 Turn English spell check on or off	İngilis dili orfoqrafiya yoxlamasını aç və ya söndür
 Faster typing, more memory	Daha sürətli yazı, daha çox yaddaş

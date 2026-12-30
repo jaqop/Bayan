@@ -354,6 +354,8 @@ All tabs	Бардык өтмөктөр
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan программасына кош келиңиз. Меню үчүн оң баскыч · Бардык буйруктар үчүн Ctrl+Shift+P · Жөндөөлөр үчүн ⚙
 Waiting for you	Сизди күтүп жатат
 Turn command suggestions on or off	Буйрук сунуштарын күйгүзүү же өчүрүү
+Turn Tab completion of commands in cmd on or off	cmd ичинде буйруктарды Tab менен толуктоону күйгүзүү же өчүрүү
+Show or hide the Git branch in cmd	cmd ичинде Git бутагын көрсөтүү же жашыруу
 Add to dictionary	Сөздүккө кошуу
 Turn English spell check on or off	Англис орфографиясын текшерүүнү күйгүзүү же өчүрүү
 Faster typing, more memory	Тезирээк терүү, көбүрөөк эс

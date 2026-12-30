@@ -354,6 +354,8 @@ All tabs	Tous les onglets
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bienvenue dans Bayan. Clic droit pour le menu · Ctrl+Shift+P pour toutes les commandes · ⚙ pour les paramètres
 Waiting for you	Vous attend
 Turn command suggestions on or off	Activer ou désactiver les suggestions de commandes
+Turn Tab completion of commands in cmd on or off	Activer ou désactiver la complétion des commandes avec Tab dans cmd
+Show or hide the Git branch in cmd	Afficher ou masquer la branche Git dans cmd
 Add to dictionary	Ajouter au dictionnaire
 Turn English spell check on or off	Activer ou désactiver la vérification orthographique de l'anglais
 Faster typing, more memory	Frappe plus rapide, plus de mémoire

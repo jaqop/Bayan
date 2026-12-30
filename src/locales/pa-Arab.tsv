@@ -354,6 +354,8 @@ All tabs	سارے ٹیب
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan وچ جی آیاں نوں۔ مینو لئی سجا کلک · ساریاں کمانڈاں لئی Ctrl+Shift+P · سیٹنگاں لئی ⚙
 Waiting for you	تہاڈی اڈیک وچ
 Turn command suggestions on or off	کمانڈ دیاں تجویزاں چالو یا بند کرو
+Turn Tab completion of commands in cmd on or off	cmd وچ Tab نال کمانڈاں پوریاں کرنا چالو یا بند کرو
+Show or hide the Git branch in cmd	cmd وچ Git شاخ وکھاؤ یا لکاؤ
 Add to dictionary	لغت وچ شامل کرو
 Turn English spell check on or off	انگریزی املا دی پڑتال چالو یا بند کرو
 Faster typing, more memory	تیز ٹائپنگ، زیادہ میموری

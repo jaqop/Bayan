@@ -354,6 +354,8 @@ All tabs	Alle oortjies
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Welkom by Bayan. Regskliek vir die kieslys · Ctrl+Shift+P vir alle opdragte · ⚙ vir instellings
 Waiting for you	Wag vir jou
 Turn command suggestions on or off	Skakel opdragvoorstelle aan of af
+Turn Tab completion of commands in cmd on or off	Skakel Tab-voltooiing van opdragte in cmd aan of af
+Show or hide the Git branch in cmd	Wys of versteek die Git-tak in cmd
 Add to dictionary	Voeg by woordeboek
 Turn English spell check on or off	Skakel Engelse speltoets aan of af
 Faster typing, more memory	Vinniger tik, meer geheue

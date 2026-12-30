@@ -354,6 +354,8 @@ All tabs	அனைத்துத் தாவல்கள்
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan க்கு வரவேற்கிறோம். மெனுவிற்கு வலது கிளிக் · அனைத்துக் கட்டளைகளுக்கும் Ctrl+Shift+P · அமைப்புகளுக்கு ⚙
 Waiting for you	உங்களுக்காகக் காத்திருக்கிறது
 Turn command suggestions on or off	கட்டளைப் பரிந்துரைகளை இயக்கு அல்லது முடக்கு
+Turn Tab completion of commands in cmd on or off	cmd இல் Tab மூலம் கட்டளை நிறைவை இயக்கவும் அல்லது அணைக்கவும்
+Show or hide the Git branch in cmd	cmd இல் Git கிளையைக் காட்டவும் அல்லது மறைக்கவும்
 Add to dictionary	அகராதியில் சேர்
 Turn English spell check on or off	ஆங்கில எழுத்துப்பிழை சரிபார்ப்பை இயக்கு அல்லது முடக்கு
 Faster typing, more memory	வேகமான தட்டச்சு, அதிக நினைவகம்

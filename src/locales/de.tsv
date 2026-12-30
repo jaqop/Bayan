@@ -354,6 +354,8 @@ All tabs	Alle Tabs
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Willkommen bei Bayan. Rechtsklick für das Menü · Ctrl+Shift+P für alle Befehle · ⚙ für Einstellungen
 Waiting for you	Wartet auf Sie
 Turn command suggestions on or off	Befehlsvorschläge ein- oder ausschalten
+Turn Tab completion of commands in cmd on or off	Befehlsvervollständigung mit Tab in cmd ein- oder ausschalten
+Show or hide the Git branch in cmd	Git-Branch in cmd ein- oder ausblenden
 Add to dictionary	Zum Wörterbuch hinzufügen
 Turn English spell check on or off	Englische Rechtschreibprüfung ein- oder ausschalten
 Faster typing, more memory	Schnelleres Tippen, mehr Speicher

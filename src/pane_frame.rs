@@ -100,6 +100,8 @@ pub struct PaneFrame {
     /// the tab's optional timeout countdown reads this.
     pub cmd_started: Option<std::time::Instant>,
     pub cwd: Option<String>,
+    /// The folder the prompt on screen reported, and the prompt's number.
+    pub prompt_cwd: Option<(u64, String)>,
     /// Arc clone: the stamp list is not copied; the reader copy-on-writes.
     pub bidi: Arc<BidiState>,
     pub evicted: u64,
@@ -114,6 +116,8 @@ pub struct PaneFrame {
     /// The rest of the suggested command, drawn after the cursor and sent
     /// only when it is taken (`suggest.rs`).
     pub ghost: String,
+    /// The Git branch, drawn at the end of the prompt's row (`git_refs.rs`).
+    pub branch: String,
     /// Commands entered since the last frame.
     pub submitted: Vec<crate::suggest::Submitted>,
     pub bidi_reorder: Option<BidiReorder>,
@@ -159,6 +163,8 @@ impl PaneFrame {
             evicted: 0,
             claude_from_grid: None,
             input_at: None,
+            prompt_cwd: None,
+            branch: String::new(),
             spell: Vec::new(),
             ghost: String::new(),
             submitted: Vec::new(),

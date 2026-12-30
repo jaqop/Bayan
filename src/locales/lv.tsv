@@ -354,6 +354,8 @@ All tabs	Visas cilnes
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Laipni lūdzam Bayan. Izvēlne ar labo klikšķi · Ctrl+Shift+P visas komandas · ⚙ iestatījumi
 Waiting for you	Gaida jūs
 Turn command suggestions on or off	Ieslēgt vai izslēgt komandu ieteikumus
+Turn Tab completion of commands in cmd on or off	Ieslēgt vai izslēgt komandu pabeigšanu ar Tab cmd logā
+Show or hide the Git branch in cmd	Rādīt vai slēpt Git zaru cmd logā
 Add to dictionary	Pievienot vārdnīcai
 Turn English spell check on or off	Ieslēgt vai izslēgt angļu valodas pareizrakstības pārbaudi
 Faster typing, more memory	Ātrāka rakstīšana, vairāk atmiņas

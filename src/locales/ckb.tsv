@@ -354,6 +354,8 @@ All tabs	هەموو تابەکان
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	بەخێربێیت بۆ Bayan. کرتەی ڕاست بۆ پێڕست · Ctrl+Shift+P بۆ هەموو فەرمانەکان · ⚙ بۆ ڕێکخستنەکان
 Waiting for you	چاوەڕوانی تۆیە
 Turn command suggestions on or off	پێشنیاری فەرمانەکان بکەرەوە یان بیکوژێنەوە
+Turn Tab completion of commands in cmd on or off	تەواوکردنی فەرمانەکان بە Tab لە cmd هەڵبکە یان بکوژێنەوە
+Show or hide the Git branch in cmd	لقی Git لە cmd پیشان بدە یان بیشارەوە
 Add to dictionary	زیادکردن بۆ فەرهەنگ
 Turn English spell check on or off	پشکنینی ڕێنووسی ئینگلیزی بکەرەوە یان بیکوژێنەوە
 Faster typing, more memory	نووسینی خێراتر، بیرگەی زیاتر

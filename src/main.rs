@@ -21,6 +21,7 @@ mod chrome;
 mod claude_box;
 mod claude_rows;
 mod cli;
+mod complete;
 mod config;
 mod config_watch;
 mod context_menu;
@@ -49,6 +50,7 @@ mod esc;
 mod fonts;
 mod forwards;
 mod frecency;
+mod git_refs;
 mod gpu;
 mod groups;
 mod handoff;
@@ -1035,6 +1037,8 @@ pub enum UserEvent {
     PoshDropped(u64, Vec<usize>),
     /// A list the side panel asked for.
     Side(side::Reply),
+    /// A branch or ref names, read from a repository's files.
+    Git(git_refs::Reply),
     /// The spell checker's answer about one word.
     Spelled(String, spell::Verdict),
     /// Pane `id`'s shell exited.
@@ -2312,6 +2316,10 @@ enum PaletteRow {
     SpellToggle,
     /// turn command suggestions and their history on or off
     SuggestToggle,
+    /// turn Tab completion of commands in cmd on or off
+    CompleteToggle,
+    /// turn the Git branch beside cmd's prompt on or off
+    BranchToggle,
     /// put this earlier command in place of the one being typed
     Recall(String),
     /// save this alias to config.json; an empty value removes it
@@ -2347,7 +2355,7 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 12] = [
+const LIST_ROWS: [PaletteRow; 14] = [
     PaletteRow::OpenSsh,
     PaletteRow::OpenSftp,
     PaletteRow::OpenForwards,
@@ -2360,6 +2368,8 @@ const LIST_ROWS: [PaletteRow; 12] = [
     PaletteRow::OpenSessionFile,
     PaletteRow::SpellToggle,
     PaletteRow::SuggestToggle,
+    PaletteRow::CompleteToggle,
+    PaletteRow::BranchToggle,
 ];
 
 fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
@@ -2385,8 +2395,38 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
             "تشغيل اقتراحات الأوامر أو إيقافها",
             "Turn command suggestions on or off",
         ),
+        PaletteRow::CompleteToggle => pick(
+            lang,
+            "تشغيل إكمال الأوامر بزر Tab في cmd أو إيقافه",
+            "Turn Tab completion of commands in cmd on or off",
+        ),
+        PaletteRow::BranchToggle => pick(
+            lang,
+            "إظهار فرع Git في cmd أو إخفاؤه",
+            "Show or hide the Git branch in cmd",
+        ),
         _ => return None,
     })
+}
+
+/// How long after a key its echo is on the screen, once output has come.
+const ECHO: std::time::Duration = std::time::Duration::from_millis(40);
+/// And when none comes at all.
+const NO_ECHO: std::time::Duration = std::time::Duration::from_millis(500);
+
+struct TabWait {
+    pane: u64,
+    /// The last thing sent to the pane. Anything newer ends the wait.
+    wrote: Instant,
+    /// The line whose ref names were asked for. `None`: waiting for the echo.
+    typed: Option<String>,
+}
+
+fn start_git_refs(
+    proxy: &EventLoopProxy<UserEvent>,
+) -> Option<std::sync::mpsc::Sender<git_refs::Ask>> {
+    let proxy = proxy.clone();
+    git_refs::start(move |reply| proxy.send_event(UserEvent::Git(reply)).is_ok())
 }
 
 /// `alias gs=git status` in the palette saves it, `alias` lists them, and
@@ -3851,6 +3891,10 @@ struct App {
     debug_menu: Option<String>,
     /// `BAYAN_SPELL`: open the menu on a marked word, or correct this many.
     debug_spell: Option<DebugSpell>,
+    /// `BAYAN_COMPLETE`: press Tab once this is what stands at the prompt.
+    debug_complete: Option<String>,
+    /// A Tab in cmd that is not answered yet.
+    tab_wait: Option<TabWait>,
     /// `BAYAN_TAP`: keys still to deliver through `type_key`.
     tap: Option<TapPlan>,
     /// Last PTY read on any pane. The tap waits for this to sit still.
@@ -3901,6 +3945,7 @@ struct App {
     frecency: frecency::Frecency,
     /// Earlier commands, and the one suggested while typing.
     history: suggest::History,
+    git: git_refs::GitRefs,
     /// This window's clipboard paste history. Persisted only when the
     /// config says so; an elevated window neither loads nor saves it.
     paste_history: paste::History,
@@ -4179,6 +4224,8 @@ impl App {
             debug_paste: None,
             debug_menu: None,
             debug_spell: None,
+            debug_complete: None,
+            tab_wait: None,
             tap: None,
             last_pty: None,
             idle_busy: false,
@@ -4214,6 +4261,7 @@ impl App {
             triggers: trigger::TriggerSet::compile(&[]),
             frecency,
             history: suggest::History::default(),
+            git: git_refs::GitRefs::default(),
             paste_history,
             sftp: None,
             sftp_gen: 0,
@@ -6152,6 +6200,16 @@ impl App {
             PaletteRow::SuggestToggle => {
                 let on = !self.config.command_suggestions_on();
                 self.remember(on, |c, v| c.command_suggestions = Some(v));
+                self.save_config();
+            }
+            PaletteRow::CompleteToggle => {
+                let on = !self.config.tab_completion_on();
+                self.remember(on, |c, v| c.tab_completion = Some(v));
+                self.save_config();
+            }
+            PaletteRow::BranchToggle => {
+                let on = !self.config.git_branch_on();
+                self.remember(on, |c, v| c.git_branch = Some(v));
                 self.save_config();
             }
             PaletteRow::Recall(command) => self.recall_command(&command),
@@ -10525,6 +10583,8 @@ impl App {
                 if let Some(s) = self.session_mut() {
                     s.write(t.as_bytes());
                 }
+                // BAYAN_COMPLETE=1: then Tab, once cmd has echoed all of it
+                self.debug_complete = dev_hook("BAYAN_COMPLETE").map(|_| t);
             }
         }
         // BAYAN_PASTE=<text>: put text on the clipboard and right-click the
@@ -13121,6 +13181,207 @@ impl App {
         true
     }
 
+    /// The branch of the folder each idle cmd prompt on screen stands in.
+    fn refresh_branches(&mut self) {
+        let on = self.config.git_branch_on() && !self.elevated;
+        self.git.focus(self.focused_pane_id());
+        let proxy = &self.proxy;
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return;
+        };
+        for pane in &mut tab.panes {
+            let frame = &mut pane.frame;
+            frame.branch.clear();
+            let idle = on && frame.input_at.is_some() && !frame.alt_screen && !frame.claude;
+            if !idle || suggest::Kind::of(pane.session.shell()) != Some(suggest::Kind::Cmd) {
+                continue;
+            }
+            if let Some((prompt, folder)) = &frame.prompt_cwd {
+                let start = || start_git_refs(proxy);
+                let branch = self.git.branch(pane.id, *prompt, folder, start);
+                frame.branch.push_str(branch);
+            }
+        }
+    }
+
+    fn git_answered(&mut self, reply: git_refs::Reply) {
+        match reply {
+            git_refs::Reply::Head {
+                pane,
+                prompt,
+                folder,
+                label,
+            } => {
+                let tabs = &self.tabs;
+                self.git
+                    .keep(|id| tabs.iter().flat_map(|t| &t.panes).any(|p| p.id == id));
+                self.git.answered(pane, prompt, &folder, label);
+                self.request_redraw();
+            }
+            git_refs::Reply::Names { pane, typed, names } => {
+                // Only for the Tab that waits, and only once: the user may
+                // have typed on, pressed Tab twice or gone elsewhere.
+                let asked = |wait: &TabWait| wait.typed.as_ref() == Some(&typed);
+                if !self.tab_waits(pane) || !self.tab_wait.as_ref().is_some_and(asked) {
+                    return;
+                }
+                self.tab_wait = None;
+                if self.command_at_cmd().is_none_or(|(now, _)| now != typed) {
+                    return;
+                }
+                let part = complete::need(&typed).map_or("", |(part, _)| part);
+                let step = complete::step(part, names.iter().map(String::as_str));
+                if !self.complete_with(&typed, step) {
+                    // no such name: a file's, perhaps, and that is cmd's
+                    self.write_to_focused(b"\t");
+                }
+            }
+        }
+    }
+
+    /// What is typed at the focused pane's idle cmd prompt, and its folder.
+    /// Read again, because keys may have come since the last frame.
+    fn command_at_cmd(&mut self) -> Option<(String, String)> {
+        let tab = self.tabs.get_mut(self.active)?;
+        let pane = tab.panes.get_mut(tab.focused)?;
+        if suggest::Kind::of(pane.session.shell()) != Some(suggest::Kind::Cmd) {
+            return None;
+        }
+        pane.session.fill_frame(&mut pane.frame, None);
+        let (_, folder) = pane.frame.prompt_cwd.clone()?;
+        Some((suggest::typed(&pane.frame)?, folder))
+    }
+
+    /// Tab at an idle cmd prompt. False when the key is cmd's own.
+    fn complete_command(&mut self) -> bool {
+        if self.elevated || !self.config.tab_completion_on() || !self.broadcast_targets().is_empty()
+        {
+            return false;
+        }
+        let Some(pane) = self.focused_pane_id() else {
+            return false;
+        };
+        if self.command_at_cmd().is_none() {
+            return false;
+        }
+        if self.tab_waits(pane) {
+            return true;
+        }
+        let now = Instant::now();
+        if self.echo_due(now).is_none() {
+            return self.complete_now();
+        }
+        let wrote = self.session().map_or(now, |s| s.wrote_at);
+        self.tab_wait = Some(TabWait {
+            pane,
+            wrote,
+            typed: None,
+        });
+        true
+    }
+
+    /// Does a Tab wait in this pane, with nothing sent to it since, and the
+    /// pane still the one that is typed in?
+    fn tab_waits(&self, pane: u64) -> bool {
+        let wait = self.tab_wait.as_ref();
+        wait.is_some_and(|wait| wait.pane == pane)
+            && self.palette.is_none()
+            && self.focused_pane_id() == Some(pane)
+            && self.session().map(|s| s.wrote_at) == wait.map(|wait| wait.wrote)
+    }
+
+    /// The line on screen lacks the keys cmd has not echoed yet, and a word
+    /// finished from it would be wrong. When to look again, or `None` once
+    /// everything sent is on it: output has come since and a moment passed,
+    /// or none came for long, as after a key that changes nothing.
+    fn echo_due(&self, now: Instant) -> Option<Instant> {
+        let pane = self.focused_pane()?;
+        let wrote = pane.session.wrote_at;
+        let answered = pane.last_output.is_some_and(|at| at > wrote);
+        let due = wrote + if answered { ECHO } else { NO_ECHO };
+        (due > now).then_some(due)
+    }
+
+    /// The Tab that waited for the echo. Returns when to look again.
+    fn step_tab(&mut self, now: Instant) -> Option<Instant> {
+        let wait = self.tab_wait.as_ref()?;
+        let (pane, asked) = (wait.pane, wait.typed.is_some());
+        if !self.tab_waits(pane) {
+            self.tab_wait = None;
+            return None;
+        }
+        if asked {
+            return None;
+        }
+        let due = self.echo_due(now);
+        if due.is_none() {
+            self.tab_wait = None;
+            if !self.complete_now() {
+                self.write_to_focused(b"\t");
+            }
+        }
+        due
+    }
+
+    fn complete_now(&mut self) -> bool {
+        let Some((typed, folder)) = self.command_at_cmd() else {
+            return false;
+        };
+        match complete::need(&typed) {
+            Some((part, complete::Source::Words(words))) => {
+                let step = complete::step(part, words.split_whitespace());
+                self.complete_with(&typed, step)
+            }
+            Some((_, complete::Source::Refs(kinds))) => {
+                let Some(pane) = self.focused_pane_id() else {
+                    return false;
+                };
+                let ask = git_refs::Ask::Names {
+                    pane,
+                    folder,
+                    typed: typed.clone(),
+                    kinds,
+                };
+                let proxy = &self.proxy;
+                let asked = self.git.ask(ask, || start_git_refs(proxy));
+                self.tab_wait = self.session().filter(|_| asked).map(|s| TabWait {
+                    pane,
+                    wrote: s.wrote_at,
+                    typed: Some(typed),
+                });
+                asked
+            }
+            None => false,
+        }
+    }
+
+    fn complete_with(&mut self, typed: &str, step: Option<complete::Step>) -> bool {
+        match step {
+            None => return false,
+            Some(complete::Step::Write(rest)) => self.write_to_focused(rest.as_bytes()),
+            Some(complete::Step::Choose(names)) => {
+                let part = complete::need(typed).map_or("", |(part, _)| part);
+                let before = &typed[..typed.len() - part.len()];
+                let row = |name: String| {
+                    let whole = format!("{before}{name} ");
+                    (PaletteRow::Recall(whole), name)
+                };
+                let rows = names.into_iter().map(row).collect();
+                self.open_palette_rows(PaletteMode::CommandHistory, String::new(), rows);
+            }
+        }
+        true
+    }
+
+    fn write_to_focused(&mut self, bytes: &[u8]) {
+        self.drop_suggestion();
+        if let Some(session) = self.session_mut() {
+            session.snap_to_bottom();
+            session.write(bytes);
+        }
+        self.last_input = Instant::now();
+    }
+
     /// Rub out what is typed and write `command` in its place, without Enter.
     fn recall_command(&mut self, command: &str) {
         let Some(pane) = self
@@ -13624,6 +13885,7 @@ impl App {
             }
         }
         self.refresh_suggestions();
+        self.refresh_branches();
         // Before a client, this is a flag check. After one, an unchanged
         // stamp does not walk the grid; a flood builds at about 10 Hz.
         self.publish_reader();
@@ -15134,6 +15396,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Side(reply) => self.side_answered(reply),
+            UserEvent::Git(reply) => self.git_answered(reply),
             UserEvent::Spelled(word, verdict) => {
                 if self.speller.answered(word, verdict) {
                     self.request_redraw();
@@ -15345,9 +15608,16 @@ impl ApplicationHandler<UserEvent> for App {
         // while the window is hidden, which is what the minimized probe needs.
         let pump_at = if self.idle_busy { self.busy_at } else { None };
         self.debug_spell_step(now);
+        if self.debug_complete.is_some()
+            && self.command_at_cmd().map(|(typed, _)| typed) == self.debug_complete
+        {
+            self.debug_complete = None;
+            self.complete_command();
+        }
         self.step_spell_fix(now);
         let spell_at = self.spell_fix.as_ref().map(spell::Fix::due);
-        let wake = [plan.wake, tap_wake, pump_at, flood_wake, spell_at]
+        let tab_at = self.step_tab(now);
+        let wake = [plan.wake, tap_wake, pump_at, flood_wake, spell_at, tab_at]
             .into_iter()
             .flatten()
             .min();
@@ -19592,6 +19862,86 @@ mod scroll_app_tests {
         app.config.command_suggestions = None;
         app.elevated = true;
         assert_eq!(look(&mut app), "");
+    }
+
+    /// cmd, from the bytes of its prompt: Tab writes, lists, or stays cmd's,
+    /// and only at a prompt that reported its folder.
+    #[test]
+    fn tab_completes_a_command_at_cmds_own_prompt() {
+        let (mut app, _, written) = host(true);
+        app.tabs[0].panes[0].session.set_shell_for_test("cmd.exe");
+        let mut row = 0;
+        let mut prompt = |app: &mut App, typed: &str, folder: Option<&str>| {
+            let session = &app.tabs[0].panes[0].session;
+            let mut parser: alacritty_terminal::vte::ansi::Processor =
+                alacritty_terminal::vte::ansi::Processor::new();
+            row += 1;
+            let screen = format!("\x1b[{row};1HC:\\>{typed}");
+            parser.advance(&mut *session.test_term(), screen.as_bytes());
+            let mut meta = session.test_meta();
+            meta.unproven_prompt = Some((row as u64 - 1, 4));
+            meta.prompt_cwd = folder.map(|f| (row as u64, f.to_string()));
+            drop(meta);
+            let long_ago = Instant::now() - NO_ECHO;
+            app.tabs[0].panes[0].session.wrote_at = long_ago;
+        };
+        let here = Some("C:\\");
+        prompt(&mut app, "git swi", here);
+        assert!(app.complete_command());
+        assert_eq!(written.wait(), b"tch ");
+
+        prompt(&mut app, "git sta", here);
+        assert!(app.complete_command());
+        let rows = app.palette_rows("");
+        assert_eq!(rows.len(), 2);
+        assert!(rows[1].0 == PaletteRow::Recall("git status ".into()));
+        assert_eq!(rows[1].1, "status");
+        app.palette = None;
+
+        prompt(&mut app, "git switch f", here);
+        let answer = |typed: &str, names: &[&str]| git_refs::Reply::Names {
+            pane: app.tabs[0].panes[0].id,
+            typed: typed.into(),
+            names: names.iter().map(|n| n.to_string()).collect(),
+        };
+        let late = answer("git switch ", &["main"]);
+        let found = answer("git switch f", &["fix/one", "main"]);
+        let again = answer("git switch f", &["fix/one", "main"]);
+        let none = answer("git switch f", &["main"]);
+        assert!(app.complete_command());
+        app.git_answered(late);
+        assert!(app.complete_command(), "a second Tab waits with the first");
+        app.git_answered(found);
+        assert_eq!(written.wait(), b"ix/one ", "the late answer wrote nothing");
+        app.git_answered(again);
+        prompt(&mut app, "git switch f", here);
+        assert!(app.complete_command());
+        app.git_answered(none);
+        assert_eq!(written.wait(), b"\t", "the second answer wrote nothing");
+
+        // keys on their way: the line on screen is an old one
+        prompt(&mut app, "git sw", here);
+        let sent = Instant::now();
+        app.tabs[0].panes[0].session.wrote_at = sent;
+        assert!(app.complete_command());
+        assert_eq!(app.step_tab(sent), Some(sent + NO_ECHO));
+        app.tabs[0].panes[0].last_output = Some(sent + ECHO / 2);
+        assert_eq!(app.step_tab(sent + ECHO / 2), Some(sent + ECHO));
+        prompt(&mut app, "git swi", here);
+        app.tabs[0].panes[0].session.wrote_at = sent;
+        assert_eq!(app.step_tab(sent + ECHO), None);
+        assert_eq!(written.wait(), b"tch ");
+
+        prompt(&mut app, "cd pro", here);
+        assert!(!app.complete_command());
+        prompt(&mut app, "git swi", None);
+        assert!(!app.complete_command(), "an ssh's prompt is not cmd's");
+        prompt(&mut app, "git swi", here);
+        app.config.tab_completion = Some(false);
+        assert!(!app.complete_command());
+        app.config.tab_completion = None;
+        app.elevated = true;
+        assert!(!app.complete_command());
     }
 
     #[test]
