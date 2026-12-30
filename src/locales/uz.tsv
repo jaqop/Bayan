@@ -386,6 +386,10 @@ When the window closes	Oyna yopilganda
 Open Bayan	Bayan’ni ochish
 Stop programs and quit	Dasturlarni to‘xtatib chiqish
 Your programs are still running. Open Bayan to return to them.	Dasturlaringiz hali ishlayapti. Ularga qaytish uchun Bayan’ni oching.
+Compare this key with the one the server's owner gave you	Bu kalitni server egasi bergan kalit bilan solishtiring
+The server says: {text}	Server xabari: {text}
+New server: trust {host}?	Yangi server: {host} ishonchlimi?
+Password for {host}	{host} uchun parol
 Log output to a file	Chiqishni faylga yozish
 Logging to the file stopped	Faylga yozish toʻxtadi
 Logging to the file started	Faylga yozish boshlandi

@@ -386,6 +386,10 @@ When the window closes	Pri zatvorení okna
 Open Bayan	Otvoriť Bayan
 Stop programs and quit	Ukončiť programy a zavrieť
 Your programs are still running. Open Bayan to return to them.	Vaše programy stále bežia. Vrátite sa k nim otvorením Bayanu.
+Compare this key with the one the server's owner gave you	Porovnajte tento kľúč s tým, ktorý vám dal vlastník servera
+The server says: {text}	Server hovorí: {text}
+New server: trust {host}?	Nový server: dôverovať {host}?
+Password for {host}	Heslo pre {host}
 Log output to a file	Zapisovať výstup do súboru
 Logging to the file stopped	Zápis do súboru sa zastavil
 Logging to the file started	Zápis do súboru sa začal

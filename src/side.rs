@@ -407,6 +407,15 @@ impl Side {
         self.now(now);
     }
 
+    /// Tab `i` closed while the list shows the tabs, and `left` stay: the
+    /// keyboard keeps its own tab.
+    pub fn tab_removed(&mut self, i: usize, left: usize) {
+        if let Some(sel) = &mut self.sel {
+            *sel -= usize::from(i < *sel);
+            *sel = (*sel).min(left.saturating_sub(1));
+        }
+    }
+
     /// config.json was changed by another window or by hand.
     pub fn reconfigured(&mut self, was: &SideConfig, is: &SideConfig, now: Instant) {
         if !is.open {
@@ -944,6 +953,21 @@ mod tests {
         changes(&root, &panel);
         assert!(root.join("ran").exists());
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn the_keyboard_keeps_its_tab_when_another_closes() {
+        let after = |sel, removed, left| {
+            let mut side = Side {
+                sel: Some(sel),
+                ..Side::default()
+            };
+            side.tab_removed(removed, left);
+            side.sel
+        };
+        assert_eq!(after(2, 0, 3), Some(1), "a tab before it");
+        assert_eq!(after(2, 3, 3), Some(2), "a tab after it");
+        assert_eq!(after(3, 3, 3), Some(2), "the last one itself");
     }
 
     #[test]

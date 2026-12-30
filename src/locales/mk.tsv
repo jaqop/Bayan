@@ -386,6 +386,10 @@ When the window closes	При затворање на прозорецот
 Open Bayan	Отвори Bayan
 Stop programs and quit	Запри ги програмите и излези
 Your programs are still running. Open Bayan to return to them.	Вашите програми сè уште работат. Отворете Bayan за да се вратите кај нив.
+Compare this key with the one the server's owner gave you	Споредете го клучов со оној што ви го дал сопственикот на серверот
+The server says: {text}	Серверот вели: {text}
+New server: trust {host}?	Нов сервер: да му се верува на {host}?
+Password for {host}	Лозинка за {host}
 Log output to a file	Запишувај излез во датотека
 Logging to the file stopped	Запишувањето во датотеката запре
 Logging to the file started	Запишувањето во датотеката започна

@@ -3628,7 +3628,10 @@ impl Session {
         // what programs key their terminal features on: Claude Code, ripgrep,
         // delta and the rest read these before deciding what to emit
         terminal_environment(&mut cmd);
-        if let Some(path) = crate::portable::path_with_tools() {
+        // not this process's own PATH: a program installed since Bayan started
+        // is only in the one read from the registry
+        let path = cmd.get_env("PATH").unwrap_or_default();
+        if let Some(path) = crate::portable::path_with_tools(path) {
             cmd.env("PATH", path);
         }
         // A custom profile's environment is user-authored config, not

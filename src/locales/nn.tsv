@@ -386,6 +386,10 @@ When the window closes	Når vindauget blir lukka
 Open Bayan	Opne Bayan
 Stop programs and quit	Stopp programma og avslutt
 Your programs are still running. Open Bayan to return to them.	Programma dine køyrer framleis. Opne Bayan for å gå tilbake til dei.
+Compare this key with the one the server's owner gave you	Samanlikn denne nøkkelen med den eigaren av tenaren gav deg
+The server says: {text}	Tenaren seier: {text}
+New server: trust {host}?	Ny tenar: stole på {host}?
+Password for {host}	Passord for {host}
 Log output to a file	Skriv utdata til ei fil
 Logging to the file stopped	Skrivinga til fila stoppa
 Logging to the file started	Skrivinga til fila har starta

@@ -206,6 +206,12 @@ pub fn pane_target(command: &str) -> Option<(String, u16)> {
     }
 }
 
+/// The command line a telnet tab keeps, whatever this program's file is called:
+/// [`pane_target`] knows it by this name.
+pub fn command(host: &str, port: u16) -> String {
+    format!("bayan.exe --telnet {host} {port}")
+}
+
 /// What the typing side and the socket side both look at. Held for a few
 /// instructions, never across a write.
 struct Shared {
@@ -260,14 +266,13 @@ impl Write for Keys {
         {
             let mut s = self.shared.lock_or_recover();
             if s.over {
-                // a terminal reply is not a key
-                if bytes.len() == 1 || bytes[0] != 0x1b {
+                if is_key(bytes) {
                     let _ = self.done.send(());
                 }
                 return Ok(bytes.len());
             }
             if s.raw {
-                s.typed = true;
+                s.typed |= is_key(bytes);
                 send = escape_client(bytes);
             } else {
                 edit_line(&mut s, bytes, &mut echo, &mut send);
@@ -285,6 +290,12 @@ impl Write for Keys {
     fn flush(&mut self) -> std::io::Result<()> {
         Ok(())
     }
+}
+
+/// The terminal answers questions through the same writer. Such an answer is
+/// not a key; an arrow looks like one and counts as none.
+fn is_key(bytes: &[u8]) -> bool {
+    bytes.len() == 1 || bytes.first().is_some_and(|&b| b != 0x1b)
 }
 
 /// Line editing for a server that does not echo: what is typed shows here,
@@ -308,10 +319,16 @@ fn edit_line(s: &mut Shared, bytes: &[u8], echo: &mut Bytes, send: &mut Bytes) {
             }
             '\x08' | '\x7f' => {
                 if let Some(gone) = s.line.pop() {
-                    for _ in 0..gone.width().unwrap_or(0) {
+                    let width = if gone == '\t' { Some(1) } else { gone.width() };
+                    for _ in 0..width.unwrap_or(0) {
                         echo.extend_from_slice(b"\x08 \x08");
                     }
                 }
+            }
+            // part of the line, shown one cell wide so Backspace can take it back
+            '\t' => {
+                s.line.push(c);
+                echo.push(b' ');
             }
             // Ctrl+C and the like mean something to the server, not here.
             c if c.is_control() => send.push(c as u8),
@@ -598,6 +615,7 @@ mod tests {
         let ours = r#""C:\Program Files\Bayan\bayan.exe" --telnet h.example 2323"#;
         assert_eq!(pane_target(ours), Some(("h.example".into(), 2323)));
         assert_eq!(pane_target("bayan --telnet h"), Some(("h".into(), 23)));
+        assert_eq!(pane_target(&command("h", 7)), Some(("h".into(), 7)));
         assert!(pane_target("other.exe --telnet h 23").is_none());
         assert!(pane_target("bayan.exe -d C:\\").is_none());
         assert!(pane_target("cmd.exe").is_none());
@@ -648,6 +666,44 @@ mod tests {
         let mut rest = Vec::new();
         io.reader.read_to_end(&mut rest).unwrap();
         assert_eq!(rest, b"");
+    }
+
+    #[test]
+    fn a_tab_stays_where_it_was_typed_in_the_line() {
+        let mut s = Shared {
+            raw: false,
+            line: String::new(),
+            over: false,
+            typed: false,
+            wants_size: false,
+            size: (80, 24),
+        };
+        let (mut echo, mut send) = (Vec::new(), Vec::new());
+        edit_line(&mut s, b"key\tval\t\x7f\r", &mut echo, &mut send);
+        assert_eq!(send, b"key\tval\r\n");
+        assert_eq!(echo, b"key val \x08 \x08\r\n");
+    }
+
+    /// The terminal answered the server's question, the user typed nothing:
+    /// what the server said before it hung up is still to be read.
+    #[test]
+    fn a_reply_of_the_terminal_is_not_a_conversation() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut io = connect("127.0.0.1".into(), port, (80, 24));
+        let (mut server, _) = listener.accept().unwrap();
+        server.write_all(&[IAC, WILL, ECHO, b'?']).unwrap();
+        read_until(&mut io.reader, "?");
+        io.writer.write_all(b"\x1b[1;1R").unwrap();
+        let mut got = [0u8; 9];
+        server.read_exact(&mut got).unwrap();
+        server.write_all(b"busy, try later").unwrap();
+        drop(server);
+        read_until(&mut io.reader, "busy, try later");
+        read_until(&mut io.reader, "Esc");
+        io.writer.write_all(b"\r").unwrap();
+        let mut rest = Vec::new();
+        io.reader.read_to_end(&mut rest).unwrap();
     }
 
     /// The two ends as a server sees them, with its half of IAC DM urgent.

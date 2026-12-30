@@ -238,7 +238,8 @@ fn harden_dll_search_once() {
         // already mapped stay mapped. The cookie is intentionally not
         // passed to RemoveDllDirectory.
         let cookie = unsafe { AddDllDirectory(wide.as_ptr()) };
-        if cookie.is_null() && !noted_missing_dir {
+        // a helper of ssh writes where ssh's own reason is read
+        if cookie.is_null() && !noted_missing_dir && !crate::askpass::is_helper() {
             noted_missing_dir = true;
             eprintln!("bayan: a graphics dependency directory was not added");
         }

@@ -387,6 +387,10 @@ When the window closes	При закрытии окна
 Open Bayan	Открыть Bayan
 Stop programs and quit	Остановить программы и выйти
 Your programs are still running. Open Bayan to return to them.	Ваши программы ещё работают. Откройте Bayan, чтобы вернуться к ним.
+Compare this key with the one the server's owner gave you	Сравните этот ключ с тем, который дал владелец сервера
+The server says: {text}	Сервер сообщает: {text}
+New server: trust {host}?	Новый сервер: доверять {host}?
+Password for {host}	Пароль для {host}
 Log output to a file	Записывать вывод в файл
 Logging to the file stopped	Запись в файл остановлена
 Logging to the file started	Запись в файл началась
