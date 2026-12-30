@@ -43,7 +43,7 @@ Reset keyboard	איפוס מקלדת
 Rename tab	שינוי שם לשונית
 Type to all panes	כתיבה לכל החלוניות
 Zoom pane	הגדלת חלונית
-Equalize pane sizes	השוואת חלוניות
+Equalize pane sizes	השוואת גודל החלוניות
 Copy last output	העתקת הפלט האחרון
 Pause output	השהיית פלט
 Open Quickly	פתיחה מהירה
@@ -134,13 +134,13 @@ Insert a snippet from the palette	הוספת קטע מהלוח
 Insert from paste history	הוספה מהיסטוריית ההדבקות
 Insert a command from the palette	הוספת פקודה מהלוח
 Could not open a new window	לא ניתן לפתוח חלון חדש
-A shortcut needs Ctrl, Alt or an F key	קיצור צריך Ctrl, Alt או מקש F
+A shortcut needs Ctrl, Alt or an F key	קיצור צריך Ctrl, Alt או F1–F12
 Settings are not saved from an administrator window.	הגדרות אינן נשמרות מחלון מנהל מערכת.
 Could not save settings	לא ניתן לשמור את ההגדרות
 Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	יש לתקן את config.json. Bayan שומר את ההגדרות התקינות האחרונות ויטען את הקובץ מחדש כשיהיה תקין.
 Could not load settings	לא ניתן לטעון את ההגדרות
 idle	לא פעיל
-panes	חלונית
+panes	חלוניות
 No saved snippets	אין קטעים שמורים
 Add a snippet in config.json	יש להוסיף קטע ב־config.json
 No paste history yet	עדיין אין היסטוריית הדבקות

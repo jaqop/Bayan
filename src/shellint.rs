@@ -224,6 +224,7 @@ pub(crate) fn prepare(
         // no random nonce or opt-out leaves the wrapper out entirely.
         let theme = if elevated { None } else { detect_posh_theme() };
         let mut setup = powershell_setup(elevated, profile, theme.as_deref(), integrate);
+        setup.push_str(&ctrl_letters_ps(&crate::keys::other_layout_letters()));
         if !elevated {
             setup.push_str(&crate::aliases::powershell(aliases));
         }
@@ -311,7 +312,8 @@ const PS_TAIL: &str = "$([char]7)\
 $([char]27)]9;9;$($PWD.ProviderPath)$([char]7)$(__by_osc7)\"\
 +(& $global:__BY_OP)+\"$([char]27)]133;B;";
 
-const PS_END: &str = "$([char]7)\"}}}; __by_wrap";
+// The semicolon matters: aliases and the Ctrl letters are added after this.
+const PS_END: &str = "$([char]7)\"}}}; __by_wrap;";
 
 /// The PowerShell prompt wrapper injected at spawn. `nonce` is embedded in
 /// OSC 133 D, A and B; B carries it since NEW-02. The live session passes
@@ -416,6 +418,31 @@ pub(crate) fn powershell_setup(
         setup.push_str(&shell_integration_ps(NONCE_PS_EXPR));
     }
     setup
+}
+
+/// PSReadLine names a Ctrl chord by the letter the keyboard layout gives the
+/// key, not by the control character it was sent. On an Arabic, Russian or
+/// Hebrew layout Ctrl+W is `Ctrl+ص`, bound to nothing, and types the letter.
+/// So each Ctrl+letter bound by now, the user's own choices included, is bound
+/// under the letters of the installed layouts too. Empty without such a layout.
+fn ctrl_letters_ps(letters: &[(char, char)]) -> String {
+    if letters.is_empty() {
+        return String::new();
+    }
+    // Code points, so nothing a layout returns can end the string.
+    let pairs: Vec<String> = letters
+        .iter()
+        .map(|&(latin, own)| format!("{latin}{}", own as u32))
+        .collect();
+    format!(
+        " &{{try{{$m=[Collections.Hashtable]::new();\
+         foreach($h in Get-PSReadLineKeyHandler -Bound){{$m[$h.Key]=$h.Function}}}}catch{{return}};\
+         foreach($p in '{}'.Split(' ')){{$k='Ctrl+'+[char][int]$p.Substring(1);\
+         $f=$m['Ctrl+'+$p[0]];\
+         if($f -and !$m.ContainsKey($k)){{\
+         try{{Set-PSReadLineKeyHandler -Chord $k -Function $f}}catch{{}}}}}}}};",
+        pairs.join(" ")
+    )
 }
 
 /// The user's oh-my-posh theme: POSH_THEME env first, else auto-detected from
@@ -2804,6 +2831,18 @@ mod tests {
             prepared.args,
             vec!["/K".to_string(), "chcp 65001>nul".to_string()]
         );
+    }
+
+    #[test]
+    fn ctrl_letters_are_bound_by_code_point_and_only_when_needed() {
+        assert_eq!(ctrl_letters_ps(&[]), "");
+        // A statement added after the wrapper is not an argument of it.
+        assert!(powershell_setup(false, true, None, true).ends_with(';'));
+        assert!(powershell_setup(false, false, None, false).ends_with(';'));
+        let script = ctrl_letters_ps(&[('w', '\''), ('c', 'ؤ')]);
+        assert!(script.contains("'w39 c1572'.Split"), "{script}");
+        assert_eq!(script.matches('{').count(), script.matches('}').count());
+        assert!(!script.contains('\n') && !script.contains('"'));
     }
 
     #[test]
