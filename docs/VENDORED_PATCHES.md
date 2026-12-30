@@ -94,6 +94,9 @@ cell. When refreshing the crate, also run upstream's recordings against it: copy
 `"columns": <len of inner>` to the rows of each `grid.json`, which is how the 45
 of them were run for this change.
 
+- `term/mod.rs`: a window title is kept up to 4 KiB and the title stack up to
+  256 deep. Upstream keeps 4096 copies of a title of any length.
+
 # Local cosmic-text changes
 
 `vendor/cosmic-text` is commit `4fe1195e6451d6aaa3dc383895d6fd366ea9fc7b` of
@@ -128,6 +131,9 @@ differs from upstream:
 - `lib.rs`: when a read ends inside a character, only that character is taken
   from the next one. Upstream drops a whole character that follows it when
   another begins before the fourth byte.
+
+- `lib.rs`: an OSC is kept up to 8 MiB, the rest is dropped, and its buffer is
+  given back when it ends. Upstream's `std` build has no limit.
 
 # Local portable-pty changes
 

@@ -2311,7 +2311,7 @@ pub(crate) mod os {
         })
     }
 
-    pub(super) fn current_user_sid() -> Result<Vec<u8>, String> {
+    pub(crate) fn current_user_sid() -> Result<Vec<u8>, String> {
         use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::Security::{
             GetLengthSid, GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER,
@@ -2565,7 +2565,7 @@ pub(crate) mod os {
     /// The pipe's owner and the server process token must both be `client_sid`.
     /// Anything else — another account's pipe, or a process we cannot query —
     /// is refused, so keystrokes are not sent to an impersonator.
-    pub(super) fn verify_server(pipe: &PipeEnd, client_sid: &[u8]) -> Result<(), String> {
+    pub(crate) fn verify_server(pipe: &impl AsRawHandle, client_sid: &[u8]) -> Result<(), String> {
         let owner = pipe_owner_sid(pipe)?;
         if !owner_is_client(&owner, client_sid) {
             return Err("pipe owner is not this user".into());
@@ -2577,7 +2577,7 @@ pub(crate) mod os {
         Ok(())
     }
 
-    fn pipe_owner_sid(pipe: &PipeEnd) -> Result<Vec<u8>, String> {
+    fn pipe_owner_sid(pipe: &impl AsRawHandle) -> Result<Vec<u8>, String> {
         use windows_sys::Win32::Foundation::LocalFree;
         use windows_sys::Win32::Security::Authorization::{GetSecurityInfo, SE_KERNEL_OBJECT};
         const OWNER_SECURITY_INFORMATION: u32 = 0x0000_0001;
@@ -2611,7 +2611,7 @@ pub(crate) mod os {
         }
     }
 
-    fn server_process_user(pipe: &PipeEnd) -> Result<Vec<u8>, String> {
+    fn server_process_user(pipe: &impl AsRawHandle) -> Result<Vec<u8>, String> {
         use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY};
         use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;

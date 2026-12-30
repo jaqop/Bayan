@@ -2014,6 +2014,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       - A countdown that ran out went on saying "1s". A pane moved to another
         tab is split with the profile it was started with. Backspace in a
         telnet line takes back what stands on the screen, whatever its width.
+      - The files older than this review were read whole too. Security: project
+        search takes ignore rules only from inside this machine, titles,
+        pictures and unfinished sequences from a server have a limit, and the
+        control API's client checks whose pipe it writes to. Enter on a link
+        card no longer answers a paste card hidden under it.
       **Proven** by tests for the rules above that are plain functions. What
       needs a live window (the first pane ending, a shell that is gone, a key
       right after Tab) was read, not played.

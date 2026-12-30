@@ -40,6 +40,9 @@ pub const MAX_IMAGES_PER_SESSION: usize = 128;
 /// A placement wider or taller than this is clamped, not stored as a
 /// multi-megabyte rectangle of cells.
 const MAX_CELLS: usize = 512;
+/// Pictures standing in one pane. One image can be placed any number of times
+/// at no cost in image memory; past this the oldest goes.
+const MAX_PLACEMENTS: usize = 1024;
 
 const DEFAULT_MAX_BYTES: usize = 20 * 1024 * 1024;
 const DEFAULT_DIM: u32 = 4096;
@@ -1114,6 +1117,9 @@ impl ImageStore {
             self.next_place
         });
         self.placements.retain(|p| p.id != id);
+        if self.placements.len() >= MAX_PLACEMENTS {
+            self.placements.remove(0);
+        }
         self.placements.push(Placement {
             id,
             image,
@@ -2891,6 +2897,18 @@ mod tests {
         assert!(ev.pty_replies.iter().any(|r| r.contains("OK")));
         assert_eq!(meta.images.pane_bytes(), 0, "uppercase d=I frees the data");
         assert_eq!(meta.images.snapshot().len(), 0);
+    }
+
+    #[test]
+    fn a_pane_holds_only_so_many_pictures() {
+        let (mut t, mut p, mut meta, mut carry) = fresh();
+        let px = b64(&[0, 255, 0]);
+        let mut bytes = kitty(&format!("a=t,f=24,s=1,v=1,i=3,q=2;{px}"));
+        for _ in 0..MAX_PLACEMENTS + 20 {
+            bytes.extend(kitty("a=p,i=3,c=1,r=1,C=1,q=2"));
+        }
+        feed(&mut t, &mut p, &mut meta, &mut carry, &bytes);
+        assert_eq!(meta.images.placement_count(), MAX_PLACEMENTS);
     }
 
     #[test]
