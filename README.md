@@ -1725,7 +1725,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       login folder. A download replaced a file of the same name, and one that
       took over 30 seconds was cut off. Now it takes a free name, and is
       `.part` until it is whole. A name Windows does not allow (`a:b`, `"q"`,
-      `nul.txt`) is saved under the nearest one it does.
+      `nul.txt`) is saved under the nearest one it does. Windows' sftp.exe reads
+      `\"` as a path separator, so a quote in a name is sent quoted.
       **Telnet showed nothing at all** in a released build: a program without
       a console of its own gets none from ConPTY. It is a socket inside the
       window now, and it speaks ECHO, window size and terminal type, so a
@@ -1741,6 +1742,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and Arabic over SSH, forwards both ways, all three picture protocols in
       cmd and over SSH, typing to all panes, JSON and Lua plugins, and both
       exports.
+      **Not proven:** a key login to Windows' own OpenSSH server (the run's
+      account fell back to its password), a server across a real network, and
+      Ctrl+C over telnet: the test server hung up on it, with any client.
       **Limits.** SFTP and forwards take keys, not passwords. iTerm2 pictures
       are PNG only. A picture does not push the cursor down (see Inline
       images).
