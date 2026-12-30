@@ -6,6 +6,9 @@ use std::time::{Duration, Instant};
 
 const MAX_PROBE_OUTPUT_BYTES: usize = 1024 * 1024;
 
+/// A listing of a big folder on a server: about 100 bytes a file.
+const MAX_FED_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
+
 /// Every exit path reaps the direct child. Closing the job then terminates
 /// descendants too, including those still holding a copy of stdout.
 struct Probe {
@@ -24,10 +27,11 @@ impl Drop for Probe {
 /// and on Windows a job assigned before the first instruction executes.
 /// A probe that cannot be contained is skipped, not run without a bound.
 pub(crate) fn run_with_timeout(cmd: Command, limit: Duration) -> Option<Output> {
-    run_bounded(cmd, None, limit, &|| Some(Duration::ZERO))
+    let room = MAX_PROBE_OUTPUT_BYTES;
+    run_bounded(cmd, None, limit, room, &|| Some(Duration::ZERO))
 }
 
-/// The same bounds, but the child is fed `stdin_bytes` (the pipe closes
+/// The same bounds but for more room, and the child is fed `stdin_bytes` (the pipe closes
 /// after the write, so the child sees EOF) and stderr is captured too:
 /// sftp batch mode reads its commands from stdin and fails on stderr.
 /// `paused` is time that does not count, because the user was being asked
@@ -38,13 +42,14 @@ pub(crate) fn run_with_stdin(
     limit: Duration,
     paused: &dyn Fn() -> Option<Duration>,
 ) -> Option<Output> {
-    run_bounded(cmd, Some(stdin_bytes), limit, paused)
+    run_bounded(cmd, Some(stdin_bytes), limit, MAX_FED_OUTPUT_BYTES, paused)
 }
 
 fn run_bounded(
     mut cmd: Command,
     stdin_bytes: Option<Vec<u8>>,
     limit: Duration,
+    room: usize,
     paused: &dyn Fn() -> Option<Duration>,
 ) -> Option<Output> {
     let started = Instant::now();
@@ -88,8 +93,8 @@ fn run_bounded(
     let stderr = probe.child.stderr.take()?;
     let (out_tx, out_rx) = mpsc::channel();
     let (err_tx, err_rx) = mpsc::channel();
-    spawn_reader("bayan-probe-output", stdout, out_tx)?;
-    spawn_reader("bayan-probe-error", stderr, err_tx)?;
+    spawn_reader("bayan-probe-output", stdout, room, out_tx)?;
+    spawn_reader("bayan-probe-error", stderr, room, err_tx)?;
     let mut output = None;
     let mut errout = None;
     let status = loop {
@@ -126,12 +131,13 @@ fn run_bounded(
     })
 }
 
-/// One drained pipe: at most 1 MiB, then an error the caller turns into a
+/// One drained pipe: at most `room` bytes, then an error the caller turns into a
 /// skipped probe. The reader owns the pipe, so a killed child's inherited
 /// handles cannot keep it open past the deadline.
 fn spawn_reader(
     name: &str,
     pipe: impl Read + Send + 'static,
+    room: usize,
     tx: mpsc::Sender<Result<Vec<u8>, std::io::Error>>,
 ) -> Option<()> {
     std::thread::Builder::new()
@@ -139,11 +145,11 @@ fn spawn_reader(
         .spawn(move || {
             let mut bytes = Vec::new();
             let result = pipe
-                .take((MAX_PROBE_OUTPUT_BYTES + 1) as u64)
+                .take((room + 1) as u64)
                 .read_to_end(&mut bytes)
                 .and_then(|_| {
-                    if bytes.len() > MAX_PROBE_OUTPUT_BYTES {
-                        Err(std::io::Error::other("probe output exceeded 1 MiB"))
+                    if bytes.len() > room {
+                        Err(std::io::Error::other("too much output"))
                     } else {
                         Ok(bytes)
                     }

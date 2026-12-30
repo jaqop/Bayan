@@ -66,29 +66,49 @@ impl TriggerSet {
     /// cooldown has elapsed. The cursor advances once in the app's wakeup
     /// path, so one read feeds both issue capture and these notify-only
     /// triggers.
-    pub fn fire_text(&mut self, text: &str, now: Instant) -> Vec<TriggerAction> {
-        let hits: Vec<bool> = self.regexes.iter().map(|re| re.is_match(text)).collect();
-        self.cooldown_filter(&hits, now)
-    }
-
-    /// Pure cooldown logic, testable without a terminal. A hit fires only when
-    /// its cooldown has elapsed; firing stamps the cooldown.
-    fn cooldown_filter(&mut self, hits: &[bool], now: Instant) -> Vec<TriggerAction> {
+    ///
+    /// A pattern is matched one line at a time, so `^` and `$` are the line's.
+    /// Each action comes with the first line that matched.
+    pub fn fire_text(&mut self, text: &str, now: Instant) -> Vec<(TriggerAction, String)> {
+        let found: Vec<Option<&str>> = self
+            .regexes
+            .iter()
+            .map(|re| {
+                text.lines()
+                    .map(str::trim_end)
+                    .find(|line| re.is_match(line))
+            })
+            .collect();
         let mut fired = Vec::new();
-        for (i, &hit) in hits.iter().enumerate() {
-            if !hit {
-                continue;
+        for (i, line) in found.into_iter().enumerate() {
+            let Some(line) = line else { continue };
+            if let Some(action) = self.fire(i, now) {
+                fired.push((action, line.to_string()));
             }
-            let m = &mut self.meta[i];
-            if m.last_fired
-                .is_some_and(|t| now.duration_since(t) < m.cooldown)
-            {
-                continue;
-            }
-            m.last_fired = Some(now);
-            fired.push(m.action);
         }
         fired
+    }
+
+    /// Trigger `i` matched: its action, unless its cooldown still runs. A
+    /// firing starts the cooldown.
+    fn fire(&mut self, i: usize, now: Instant) -> Option<TriggerAction> {
+        let m = &mut self.meta[i];
+        let waits = m
+            .last_fired
+            .is_some_and(|t| now.duration_since(t) < m.cooldown);
+        if waits {
+            return None;
+        }
+        m.last_fired = Some(now);
+        Some(m.action)
+    }
+
+    #[cfg(test)]
+    fn cooldown_filter(&mut self, hits: &[bool], now: Instant) -> Vec<TriggerAction> {
+        (0..hits.len())
+            .filter(|&i| hits[i])
+            .filter_map(|i| self.fire(i, now))
+            .collect()
     }
 }
 
@@ -173,7 +193,12 @@ mod tests {
         let mut set = TriggerSet::compile(&[cfg("ERROR", "bell", 5000)]);
         let t0 = Instant::now();
         assert_eq!(set.fire_text("no problem", t0), Vec::new());
-        assert_eq!(set.fire_text("ERROR: boom", t0), vec![TriggerAction::Bell]);
+        assert_eq!(
+            set.fire_text("fine\nERROR: boom  \nERROR: two\n", t0),
+            vec![(TriggerAction::Bell, "ERROR: boom".to_string())]
+        );
+        let mut set = TriggerSet::compile(&[cfg(r"^done in \d+s$", "toast", 5000)]);
+        assert_eq!(set.fire_text("start\ndone in 3s\nmore\n", t0).len(), 1);
     }
 
     #[test]

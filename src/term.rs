@@ -459,6 +459,9 @@ pub struct SessionMeta {
     /// Taken by the next prompt, so a printed one says "ended" at most once
     /// for each Enter, and never with a word of the program's.
     pub unproven_started: Option<std::time::Instant>,
+    /// The row up to which the output was looked through for triggers and
+    /// build issues: the cursor's own, whose line may still grow.
+    pub read_to: u64,
     /// Wall-clock arrival time of absolute grid lines, for timestamped
     /// history export. Entries older than the scrollback are pruned.
     pub line_times: crate::line_times::LineTimes,
@@ -1654,24 +1657,11 @@ fn feed_counted_with<T: EventListener>(
     // The primary screen's grid, by name: a read may open or close the
     // alternate screen, and then `grid()` is another one at the end.
     let hist_before = t.primary_grid().history_size();
-    let off_before = t.primary_grid().display_offset();
-    let parked = off_before == 0 && hist_before > 0;
-    if parked {
-        t.primary_grid_mut().scroll_display(Scroll::Delta(1));
-    }
-    // vte 0.15 takes the whole slice (it batches internally) instead of one
-    // byte per call. The counter brackets the entire feed, so this is a
-    // straight speedup, not a change in what gets measured.
+    let gone_before = t.primary_grid().lines_scrolled();
     feed(t, meta);
-    let off_after = t.primary_grid().display_offset();
-    let hist_after = t.primary_grid().history_size();
-    let base = if parked { 1 } else { off_before };
-    let scrolled = off_after.saturating_sub(base) as i64;
-    if parked {
-        t.primary_grid_mut().scroll_display(Scroll::Bottom);
-    }
+    let scrolled = (t.primary_grid().lines_scrolled() - gone_before) as i64;
     // history that shrank (ED3/RIS) counts as evicted too, EasyTer-style
-    let growth = hist_after as i64 - hist_before as i64;
+    let growth = t.primary_grid().history_size() as i64 - hist_before as i64;
     let evict = scrolled - growth;
     if evict > 0 {
         meta.evicted += evict as u64;
@@ -2866,7 +2856,10 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
             if !meta.unproven_cmd.is_empty() {
                 let out = crate::bidi_ctl::cursor_abs(t, meta.evicted).0 + 1;
                 mark.submitted(&meta.unproven_cmd, out);
-                meta.unproven_started = Some(std::time::Instant::now());
+                // the prompt after `ssh host` is the server's, not its end
+                let first = meta.unproven_cmd.split_whitespace().next();
+                let ssh = first.is_some_and(|word| crate::bidi::program(word) == "ssh");
+                meta.unproven_started = (!ssh).then(std::time::Instant::now);
             }
             meta.push_mark(mark);
             if meta.claude_unproven() {
@@ -4646,14 +4639,16 @@ impl Session {
         &self,
         visual_snapshot: Option<&(Selection, crate::render::VisualSelection)>,
     ) -> (Option<String>, bool) {
-        let t = self.term.lock();
-        match crate::render::validated_visual(t.selection.as_ref(), visual_snapshot) {
+        let mut t = self.term.lock();
+        let seed = match crate::render::validated_visual(t.selection.as_ref(), visual_snapshot) {
             Some(visual) => (
                 Some(crate::copyclean::visual_selection_text(&t, visual, false)),
                 false,
             ),
             None => (t.selection_to_string(), true),
-        }
+        };
+        self.history_read(&mut t);
+        seed
     }
 
     /// The grid lines of what the last finished command printed, first and
@@ -4751,11 +4746,21 @@ impl Session {
     /// Lines received before timestamping started, or restored by a mux, use
     /// `-` rather than inventing a time.
     pub fn history_text_with_times(&self, claude: bool) -> String {
-        let text = self.history_text(claude);
+        let mut t = self.term.lock();
+        let text = crate::copyclean::history_text(&t, claude);
+        // a line of the text can take several rows, and its time is the first's
+        let grid = t.grid();
+        let first = -(grid.history_size() as i32);
+        let wraps = |row| crate::copyclean::row_wraps(grid, alacritty_terminal::index::Line(row));
+        let starts: Vec<u64> = (first..t.screen_lines() as i32)
+            .filter(|&row| row == first || !wraps(row - 1))
+            .map(|row| (row - first) as u64)
+            .collect();
         let meta = self.meta.lock_or_recover();
+        self.history_read(&mut t);
         let mut out = String::with_capacity(text.len() + text.lines().count() * 16);
-        for (index, line) in text.lines().enumerate() {
-            let abs = meta.evicted.saturating_add(index as u64);
+        for (line, row) in text.lines().zip(starts) {
+            let abs = meta.evicted.saturating_add(row);
             let stamp = meta.line_times.get(abs).map_or_else(
                 || "-".to_string(),
                 |time| {
@@ -4770,27 +4775,24 @@ impl Session {
         out
     }
 
-    /// The current output position (`history_size + cursor.line`) — where a
-    /// new pane's output-trigger cursor starts, so pre-existing output does
-    /// not fire triggers. Monotonic as output advances and scrolls.
-    pub fn trigger_output_pos(&self) -> i32 {
-        let t = self.term.lock();
-        t.grid().history_size() as i32 + t.grid().cursor.point.line.0
+    /// What the pane shows already, such as a session a mux gives back, is not
+    /// new output.
+    pub fn skip_output(&self) {
+        self.new_output();
     }
 
-    /// The text of only the NEW output lines since `since` (an absolute grid
-    /// line), plus the new cursor (the bottommost line). Output triggers match
-    /// this under one lock. The range is floored at the oldest retained
-    /// history line; no new lines yields an empty string.
-    pub fn output_text_since(&self, since: i32) -> (String, i32) {
-        output_text_since_term(&self.term.lock(), since)
+    /// The whole lines that came since the last call. Output triggers and
+    /// build issues match this, so both see every line once.
+    pub fn new_output(&self) -> String {
+        let t = self.term.lock();
+        new_output(&t, &mut self.meta.lock_or_recover())
     }
 
     /// The last `rows` lines down to the cursor, as text.
     pub fn last_lines(&self, rows: i32) -> String {
         let t = self.term.lock();
-        let end = t.grid().history_size() as i32 + t.grid().cursor.point.line.0;
-        let (mut text, _) = output_text_since_term(&t, end - rows);
+        let cursor = t.grid().cursor.point.line.0;
+        let mut text = whole_lines(&t, cursor - rows, cursor);
         let last = Column(t.columns().saturating_sub(1));
         text.push_str(&crate::copyclean::cells_to_string(
             &t,
@@ -4834,7 +4836,8 @@ impl Session {
     pub fn palette_links(&self) -> Vec<crate::link::LinkSpan> {
         let t = self.term.lock();
         (0..t.screen_lines())
-            .flat_map(|row| crate::link::links_on_row(&t, row))
+            .flat_map(|row| crate::link::picks_on_viewport(&t, row as i32))
+            .filter_map(|pick| pick.link)
             .take(500)
             .collect()
     }
@@ -5641,33 +5644,36 @@ pub fn regex_escape(s: &str) -> String {
     out
 }
 
-/// The text of only the new COMPLETE output lines since `since`, plus the new
-/// output cursor. The cursor is `history_size + cursor.line` — a monotonic
-/// count of output lines that advances as the cursor moves down and as lines
-/// scroll into history (the screen-bottom line alone is constant and cannot
-/// track new output). `since` is the previous cursor; the new complete lines
-/// are the absolute indices `[since, cursor-1]`, floored at 0. No new lines
-/// yields an empty string. Output triggers match this text.
-pub(crate) fn output_text_since_term<T: alacritty_terminal::event::EventListener>(
+/// [`Session::new_output`]. The full-screen programs' own grid has no history
+/// and shares no row with the primary one, so nothing is read from it.
+pub(crate) fn new_output<T: alacritty_terminal::event::EventListener>(
     t: &Term<T>,
-    since: i32,
-) -> (String, i32) {
-    use alacritty_terminal::index::Line;
-    let history = t.grid().history_size() as i32;
-    let pos = history + t.grid().cursor.point.line.0;
-    let start = since.max(0);
-    let end = pos - 1;
-    let mut text = String::new();
-    if start > end {
-        return (text, pos);
+    meta: &mut SessionMeta,
+) -> String {
+    if t.mode().contains(TermMode::ALT_SCREEN) {
+        return String::new();
     }
+    let cursor = t.grid().cursor.point.line.0;
+    let top = (meta.evicted + t.grid().history_size() as u64) as i64;
+    let from = (meta.read_to as i64 - top).max(i32::MIN as i64) as i32;
+    meta.read_to = (top + cursor as i64).max(0) as u64;
+    whole_lines(t, from, cursor)
+}
+
+/// Grid rows `from..end` as text, one per line.
+fn whole_lines<T: alacritty_terminal::event::EventListener>(
+    t: &Term<T>,
+    from: i32,
+    end: i32,
+) -> String {
     let last = Column(t.columns().saturating_sub(1));
-    for abs in start..=end {
-        let line = Line(abs - history);
+    let mut text = String::new();
+    for line in from.max(-(t.grid().history_size() as i32))..end {
+        let line = alacritty_terminal::index::Line(line);
         text.push_str(&crate::copyclean::cells_to_string(t, line, Column(0), last));
         text.push('\n');
     }
-    (text, pos)
+    text
 }
 
 #[cfg(test)]
@@ -6833,24 +6839,27 @@ mod tests {
             b"first ERROR line\r\n",
         );
         assert!(screen_has(&t, "ERROR"), "text must reach the grid");
-        // a fresh pane starts at output position 0; the first complete line
-        // (the ERROR line) is new output since then
-        let (text, cursor) = output_text_since_term(&t, 0);
-        assert!(text.contains("ERROR"));
-        assert_eq!(cursor, 1);
-        // re-scanning from the cursor: no new complete lines, empty text
-        let (text, _) = output_text_since_term(&t, cursor);
-        assert!(text.is_empty());
-        // new output without the pattern
-        process_chunk(&mut p, &mut t, &mut meta, &mut carry, b"all good\r\n");
-        let (text, cursor) = output_text_since_term(&t, cursor);
-        assert!(text.contains("all good"));
-        assert!(!text.contains("ERROR"));
-        // new output with the pattern, only on the new line
-        process_chunk(&mut p, &mut t, &mut meta, &mut carry, b"second ERROR\r\n");
-        let (text, _) = output_text_since_term(&t, cursor);
-        assert!(text.contains("second ERROR"));
-        assert!(!text.contains("first ERROR"));
+        assert_eq!(new_output(&t, &mut meta), "first ERROR line\n");
+        assert_eq!(new_output(&t, &mut meta), "", "every line once");
+        // a line that is not finished waits for its end
+        let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
+            process_chunk(&mut p, t, meta, &mut carry, bytes);
+            new_output(t, meta)
+        };
+        assert_eq!(feed(&mut t, &mut meta, b"all "), "");
+        assert_eq!(feed(&mut t, &mut meta, b"good\r\n"), "all good\n");
+        // a full-screen program is not read, nor is the history again after it
+        assert_eq!(feed(&mut t, &mut meta, b"\x1b[?1049hERROR\r\n\r\n"), "");
+        assert_eq!(feed(&mut t, &mut meta, b"\x1b[?1049l"), "");
+        // and it goes on once the history is full
+        let limit = t.grid().history_limit();
+        for i in 0..limit + 50 {
+            let line = format!("line {i}");
+            let new = feed(&mut t, &mut meta, format!("{line}\r\n").as_bytes());
+            assert_eq!(new.trim_end(), line);
+        }
+        assert_eq!(t.grid().history_size(), limit);
+        assert!(meta.evicted > 0);
     }
 
     fn grid_chars(t: &Term<VoidListener>) -> String {
@@ -8178,6 +8187,23 @@ mod tests {
         assert_eq!(ev.finished, Some(CmdOutcome::Unknown));
         let ev = process_chunk(&mut p, &mut t, &mut meta, &mut carry, prompt);
         assert_eq!(ev.finished, None, "nor again without an Enter");
+    }
+
+    /// The prompt that follows `ssh` is the server's while ssh still runs.
+    #[cfg(windows)]
+    #[test]
+    fn a_login_typed_at_cmd_has_no_end_to_tell() {
+        for (typed, told) in [("ssh.exe me@host", false), ("ping host", true)] {
+            let size = TermSize { cols: 40, rows: 5 };
+            let (mut session, _written) = Session::headless(size, crate::test_proxy(), 995);
+            session.feed_local(format!("C:\\>{typed}").as_bytes());
+            session.test_meta().unproven_prompt = Some((0, 4));
+            let t = session.term.lock();
+            let mut meta = session.meta.lock_or_recover();
+            capture_command_core(&t, &mut meta);
+            assert_eq!(meta.unproven_cmd, typed);
+            assert_eq!(meta.unproven_started.is_some(), told, "{typed}");
+        }
     }
 
     /// A narrow pane wraps cmd's prompt, whose mark is at its end: none of

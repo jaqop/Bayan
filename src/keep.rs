@@ -285,6 +285,8 @@ mod win {
     pub static TRAY_MENU_HIT: AtomicBool = AtomicBool::new(false);
     pub static TRAY_HOVER_HIT: AtomicBool = AtomicBool::new(false);
     pub static SESSION_END_HIT: AtomicBool = AtomicBool::new(false);
+    /// Explorer started again, and its new taskbar has none of the old icons.
+    pub static TASKBAR_MADE_HIT: AtomicBool = AtomicBool::new(false);
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(Some(0)).collect()
@@ -296,6 +298,16 @@ mod win {
         static ID: OnceLock<u32> = OnceLock::new();
         *ID.get_or_init(|| {
             let name = wide("Bayan.ShowKept");
+            // SAFETY: `name` is NUL-terminated and lives for the call.
+            unsafe { RegisterWindowMessageW(name.as_ptr()) }
+        })
+    }
+
+    /// What Explorer tells every window once its taskbar is up.
+    fn taskbar_message() -> u32 {
+        static ID: OnceLock<u32> = OnceLock::new();
+        *ID.get_or_init(|| {
+            let name = wide("TaskbarCreated");
             // SAFETY: `name` is NUL-terminated and lives for the call.
             unsafe { RegisterWindowMessageW(name.as_ptr()) }
         })
@@ -323,6 +335,11 @@ mod win {
         if msg == WM_ENDSESSION && wparam != 0 {
             SESSION_END_HIT.store(true, Ordering::Relaxed);
             // SAFETY: posting a null message has no pointers in it.
+            unsafe { PostMessageW(hwnd, WM_NULL, 0, 0) };
+        }
+        if msg != 0 && msg == taskbar_message() {
+            TASKBAR_MADE_HIT.store(true, Ordering::Relaxed);
+            // SAFETY: as above.
             unsafe { PostMessageW(hwnd, WM_NULL, 0, 0) };
         }
     }

@@ -556,9 +556,13 @@ pub fn effective_map(cfg: &crate::config::UserConfig) -> Vec<(Action, Chord)> {
         .collect()
 }
 
-/// The action a chord fires, if any.
+/// The action a chord fires, if any. One the user gave the chord to wins over
+/// one that has it by default.
 pub fn lookup(map: &[(Action, Chord)], chord: Chord) -> Option<Action> {
-    map.iter().find(|(_, c)| *c == chord).map(|(a, _)| *a)
+    map.iter()
+        .filter(|(_, c)| *c == chord)
+        .min_by_key(|(a, c)| a.default_chord() == *c)
+        .map(|(a, _)| *a)
 }
 
 /// Resolve an app action before sending an unhandled chord to the PTY.
@@ -591,6 +595,16 @@ pub fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chord_the_user_gave_away_leaves_its_default() {
+        for (i, &taker) in Action::ALL.iter().enumerate() {
+            let giver = Action::ALL[(i + 1) % Action::ALL.len()];
+            let mut map: Vec<_> = Action::ALL.map(|a| (a, a.default_chord())).to_vec();
+            map[i].1 = giver.default_chord();
+            assert_eq!(lookup(&map, giver.default_chord()), Some(taker));
+        }
+    }
 
     #[test]
     fn default_chords_are_unique_and_shift_t_reopens_the_closed_tab() {

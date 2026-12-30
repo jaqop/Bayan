@@ -2241,3 +2241,53 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       anything typed ahead in bash or WSL.
       On GitHub's Windows `powercfg /requests` listed Bayan while
       `Start-Sleep 25` ran and no longer once it had ended.
+- [x] **M70** — The files older than the last review, read whole, and what
+      that found.
+      **Every window's tabs come back.** `session.json` had room for one
+      window, so with two open the last to close wiped the tabs of the other.
+      It now holds an entry per window, and a start brings back those of every
+      window that has ended, in one window. A second window opened while the
+      first is there starts fresh; it used to open the same tabs again. A named
+      mutex says which windows are open, because Windows gives a process id
+      again. `scripts/test-keep.ps1` closes two real windows and looks.
+      **Limit.** The windows come back as one, not each in its place.
+      **A lost graphics card.** After a driver update, a window drawn by the
+      GPU stood still for good. It goes on with the processor now. The live
+      pixel proofs lose a device on purpose (`BAYAN_LOSE_GPU`).
+      **Triggers** match a line at a time, whole when it is wrapped, find it
+      again after a new width, and their toast shows it.
+      **Alerts** on a Windows that does not order words: a dash or `&&` no
+      longer turns the words around it, and a long alert keeps its beginning.
+      The prompt of a server reached by ssh from cmd is not taken as the end
+      of ssh.
+      **Keys.** Shift+Tab, Ctrl+Space and Ctrl with `[ \ ] ^ _ / @` send what a
+      terminal sends, on every layout.
+      **Kept SSH sessions** (`mux`). A long history comes back whole, a session
+      that ended leaves the list and the disk, and a broken pipe no longer
+      leaves panes waiting.
+      **Claude's rows.** An emoji of several parts, a flag and a Persian word
+      with a joiner stay whole when a row is put back in logical order. The
+      screen reader's caret is on the letter under the cursor in them.
+      **Settings.** Saving keeps the keys Bayan does not know, except a
+      password. The light theme no longer turns dark when the file is edited
+      from outside or config.lua runs. A config that is a link stays one. An
+      empty list in config.lua works. A chord the user gave to one action no
+      longer fires the one that had it by default. `control_api` is followed
+      when it is switched while Bayan runs.
+      **Shells.** `cmd /k` with a quoted path, `powershell -File`, and
+      `wsl -d Ubuntu tmux` start what they say; Bayan's own additions used to
+      break them. fish keeps its marks after a theme changes the prompt.
+      **Links and pictures.** An address that wraps is one address, where a
+      click opened the first half. A picture's id counts within its image, and
+      Sixel colours given as hue are right (they were 120 degrees off).
+      **Smaller.** `re:` searches know the end of a line, tsc's errors are
+      listed, a server folder with a long listing opens, a forward started again
+      right after it was stopped stays, the tray icon returns with Explorer,
+      and the wheel does not move what is under a card.
+      Security, in the same reading: project search takes ignore rules only from
+      inside this machine, titles, pictures and unfinished sequences from a
+      server have a limit, and the control API's client checks whose pipe it
+      writes to.
+      **Proven** by tests for all that is a plain function, and by the two live
+      scripts named above. The tray icon after a restart of Explorer, a real
+      driver update and fish were not tried.

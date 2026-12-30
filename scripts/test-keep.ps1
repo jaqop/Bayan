@@ -230,6 +230,44 @@ try {
     if (Alive $b.Id) { throw '--end-kept came back while Bayan still ran' }
     Assert-Ended $b
     if (-not (Alive $seen.Id) -or -not (Alive $seen.Ping)) { throw 'a visible window was ended' }
+
+    Write-Output '== two windows: closing both loses the tabs of neither'
+    @{ on_close = 'stop'; language = 'en'; restore_tabs = $true } | ConvertTo-Json |
+        Set-Content -LiteralPath $config -Encoding utf8
+    $names = 'bayan-window-one', 'bayan-window-two'
+    $session = Join-Path $settings 'session.json'
+    function Open-Plain([string]$Arguments) {
+        $id = [Keep]::Start($Exe, $Arguments)
+        Wait-For 'the window' { $w = [Keep]::Main($id); $w -ne $zero -and [Keep]::IsWindowVisible($w) } 30
+        Start-Sleep -Seconds 3
+        @{ Id = $id; Window = [Keep]::Main($id) }
+    }
+    function Assert-Saved([string]$When) {
+        $text = Get-Content -LiteralPath $session -Raw
+        foreach ($name in $names) {
+            if ($text -notmatch $name) { throw "$When, session.json has lost $name`: $text" }
+        }
+    }
+    $open = foreach ($name in $names) {
+        $folder = Join-Path $env:TEMP $name
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+        Open-Plain "-d `"$folder`""
+    }
+    foreach ($w in $open) {
+        Close-It $w
+        Wait-For 'Bayan to exit' { -not (Alive $w.Id) }
+    }
+    Assert-Saved 'both closed'
+    # one start takes both, and saves both as its own
+    $one = Open-Plain ''
+    Shot $one.Window 'two-windows-back'
+    Close-It $one
+    Wait-For 'Bayan to exit' { -not (Alive $one.Id) }
+    Assert-Saved 'opened and closed again'
+    # the window still open reads config.json as it changes
+    @{ on_close = 'keep'; language = 'en' } | ConvertTo-Json | Set-Content -LiteralPath $config -Encoding utf8
+    Start-Sleep -Seconds 3
+
     if ($Setup) {
         Write-Output '== an update over a hidden window'
         Close-It $seen; Assert-Kept $seen

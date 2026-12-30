@@ -102,7 +102,12 @@ pub fn ssh_destination(line: &str) -> Option<(Option<String>, String)> {
             continue;
         }
         if !after_dashes && word.starts_with('-') && word.len() > 1 {
-            let flag = word.as_bytes()[1] as char;
+            // `-vp 2222`: switches without a value can share the dash
+            let bundled = word[1..].find(|c| !"46AaCfGgKkMNnqsTtVvXxYy".contains(c));
+            let Some(at) = bundled.map(|at| at + 1) else {
+                continue;
+            };
+            let flag = word[at..].chars().next().unwrap_or('-');
             if matches!(
                 flag,
                 'p' | 'i'
@@ -127,11 +132,11 @@ pub fn ssh_destination(line: &str) -> Option<(Option<String>, String)> {
             ) {
                 // `-p2222` carries its value; a bare `-p` takes the next
                 // word. `-l` is the one value that is part of identity.
-                if word.len() == 2 {
+                if word.len() == at + 1 {
                     wants_value = true;
                     wants_user = flag == 'l';
                 } else if flag == 'l' {
-                    user = non_empty(Some(word[2..].to_string()));
+                    user = non_empty(Some(word[at + 1..].to_string()));
                 }
                 continue;
             }
@@ -265,6 +270,18 @@ impl CommandHistory {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn switches_can_share_a_dash_with_one_that_takes_a_value() {
+        for line in [
+            "ssh -vp 2222 me@box",
+            "ssh -vvp2222 me@box",
+            "ssh -4A me@box",
+        ] {
+            let found = ssh_destination(line);
+            assert_eq!(found, Some((Some("me".into()), "box".into())), "{line}");
+        }
+    }
 
     #[test]
     fn a_record_keeps_the_command_cwd_and_exit_but_not_controls() {

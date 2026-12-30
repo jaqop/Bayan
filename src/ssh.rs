@@ -478,7 +478,10 @@ pub fn read_user_config() -> String {
         return String::new();
     };
     let path = Path::new(&home).join(".ssh").join("config");
-    std::fs::read_to_string(path).unwrap_or_default()
+    // a comment in an old code page must not hide every host
+    let bytes = std::fs::read(path).unwrap_or_default();
+    let text = String::from_utf8_lossy(&bytes);
+    text.trim_start_matches('\u{feff}').to_string()
 }
 
 /// What a brand-new `~/.ssh/config` contains: commented examples only. A

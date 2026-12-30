@@ -750,7 +750,26 @@ fn apply_config_lua(cfg: &UserConfig, bytes: &[u8]) -> Result<UserConfig, String
         _ => return Err("config.lua must return a table or nothing".into()),
     }
     restore_security(&mut merged, &original);
-    serde_json::from_value(merged).map_err(|e| format!("merged config is not valid: {e}"))
+    empty_lists(&mut merged);
+    let mut config: UserConfig =
+        serde_json::from_value(merged).map_err(|e| format!("merged config is not valid: {e}"))?;
+    config.system_apps_light = cfg.system_apps_light;
+    Ok(config)
+}
+
+/// Lua writes an empty list and an empty table alike, `{}`. A setting that
+/// takes no table gets the list.
+fn empty_lists(config: &mut serde_json::Value) {
+    let Some(settings) = config.as_object_mut() else {
+        return;
+    };
+    for (key, value) in settings {
+        let empty = value.as_object().is_some_and(serde_json::Map::is_empty);
+        let table = serde_json::json!({ key.as_str(): {} });
+        if empty && serde_json::from_value::<UserConfig>(table).is_err() {
+            *value = serde_json::json!([]);
+        }
+    }
 }
 
 fn load_plugins(
@@ -1467,8 +1486,9 @@ fn compile_text(lua: &Lua, source: &str, name: &str) -> Result<mlua::Function, S
 /// Metamethods Lua 5.4 can run with the instruction hook off. `__gc` runs
 /// that way always. `__close` runs that way when the hook itself ends the
 /// call: mlua clears the Lua stack from inside the hook, and that closes
-/// every to-be-closed slot of the running function.
-const UNHOOKED_METAMETHODS: [&str; 2] = ["__gc", "__close"];
+/// every to-be-closed slot of the running function. `__len` runs under it, but
+/// `table.insert` and `table.remove` then loop in C for as long as it says.
+const REFUSED_METAMETHODS: [&str; 3] = ["__gc", "__close", "__len"];
 
 /// Set in a snapshot whose source carried its own `__metatable` field. A
 /// source that uses this key itself only gets a metatable it cannot change.
@@ -1505,7 +1525,7 @@ fn metatable_snapshot(lua: &Lua, source: &mlua::Table) -> mlua::Result<mlua::Tab
         let (key, value) = pair?;
         if let Value::String(name) = &key {
             let name = name.as_bytes();
-            if let Some(found) = UNHOOKED_METAMETHODS
+            if let Some(found) = REFUSED_METAMETHODS
                 .iter()
                 .find(|m| m.as_bytes() == &name[..])
             {
@@ -2638,8 +2658,7 @@ mod tests {
 
     #[test]
     fn deeply_nested_config_tables_are_an_error() {
-        let err =
-            config_lua_fails("local t = {} for i = 1, 100000 do t = { t } end config.foo = t");
+        let err = config_lua_fails("local t = {} for i = 1, 20000 do t = { t } end config.foo = t");
         assert!(err.contains("nest too deep"), "{err}");
     }
 

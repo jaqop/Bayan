@@ -681,6 +681,7 @@ impl CommandBuilder {
         };
 
         Self::append_quoted(&exe, &mut cmdline);
+        let for_cmd = is_cmd(&exe);
 
         // Ensure that we nul terminate the module name, otherwise we'll
         // ask CreateProcessW to start something random!
@@ -694,7 +695,15 @@ impl CommandBuilder {
                 "invalid encoding for command line argument {:?}",
                 arg
             );
-            Self::append_quoted(arg, &mut cmdline);
+            if for_cmd && arg.encode_wide().any(|c| c == b'"' as u16) {
+                // Bayan: cmd takes the outer pair off and reads the rest as
+                // it stands; a backslash in front of a quote stays in it
+                cmdline.push(b'"' as u16);
+                cmdline.extend(arg.encode_wide());
+                cmdline.push(b'"' as u16);
+            } else {
+                Self::append_quoted(arg, &mut cmdline);
+            }
         }
         // Ensure that the command line is nul terminated too!
         cmdline.push(0);
@@ -756,6 +765,14 @@ fn is_cwd_relative_path<P: AsRef<Path>>(p: P) -> bool {
         p.as_ref().components().next(),
         Some(Component::CurDir | Component::ParentDir)
     )
+}
+
+/// Is this `cmd.exe`, which has quoting rules of its own (Bayan)?
+#[cfg(windows)]
+fn is_cmd(exe: &OsStr) -> bool {
+    std::path::Path::new(exe)
+        .file_stem()
+        .is_some_and(|name| name.eq_ignore_ascii_case("cmd"))
 }
 
 #[cfg(test)]
