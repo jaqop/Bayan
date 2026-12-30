@@ -321,7 +321,11 @@ pub fn detect() -> Vec<Shell> {
 
 /// The installed Git Bash as `detect` lists it, if there is one.
 fn git_bash_command() -> Option<String> {
-    pick_git_bash(|p| Path::new(p).exists()).map(|p| format!("{} --login -i", short_path(p)))
+    let portable = crate::portable::bash().map(|p| p.display().to_string());
+    pick_git_bash(|p| Path::new(p).exists())
+        .map(str::to_string)
+        .or(portable)
+        .map(|p| format!("{} --login -i", short_path(&p)))
 }
 
 /// May a shell saved in session.json be started again? Only a command

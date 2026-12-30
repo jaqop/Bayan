@@ -436,6 +436,39 @@ fn scenarios() -> Vec<Scenario> {
             }),
         },
         Scenario {
+            // Needs a standard token: an administrator window suggests
+            // nothing. The suggestion runs to the pane's right edge, where
+            // only its faded letters are, at 45% of white on black.
+            name: "command-suggestion",
+            env: vec![("BAYAN_TYPE", "echo sugg".into())],
+            settle: 8,
+            ci_safe: false,
+            click: None,
+            plant: vec![
+                (".bayan/config.json", "{\"font_family\":\"Kawkab Mono\",\"font_size\":16.0,\"padding\":0,\"opacity\":1.0,\"cursor_blink\":false,\"shell\":\"cmd.exe\",\"fg\":\"#ffffff\",\"bg\":\"#000000\",\"aliases\":{\"gs\":\"git status\"}}"),
+                (
+                    ".bayan/history.txt",
+                    "c\techo suggested words that go on and on and on until the row of this pane has no room left for another word of them and is cut\n",
+                ),
+            ],
+            cwd: Some(".bayan"),
+            assert: Box::new(|b, dpi| {
+                let top = (60.0 * dpi as f64 / 96.0) as usize;
+                // the scrollbar and the window's edge are further right
+                let (from, to) = ((b.w as f64 * 0.90) as usize, (b.w as f64 * 0.97) as usize);
+                let brightest = (top..b.h / 2)
+                    .flat_map(|y| (from..to).map(move |x| (x, y)))
+                    .map(|(x, y)| b.pixel(x, y).1)
+                    .max()
+                    .unwrap_or(0);
+                if (90..=140).contains(&brightest) {
+                    Ok(())
+                } else {
+                    Err(format!("the brightest pixel where the suggestion ends is {brightest}, not a faded letter"))
+                }
+            }),
+        },
+        Scenario {
             name: "cyrillic-ltr",
             env: vec![("BAYAN_TYPE", "echo Привет мир это длинная строка текста\r".into())],
             settle: 10,
