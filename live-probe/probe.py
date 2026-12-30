@@ -120,4 +120,60 @@ def telnet_part():
         say([w.Name for w in U.GetRootControl().GetChildren()]); say(a.ctl(op='list')); a.close()
     for f in (linux_telnet, refused): case(f)
 
-{'ssh': ssh_part, 'files': files_part, 'remote': remote_part, 'telnet': telnet_part}[part]()
+def extra_part():
+    ssh_config(extra='Host *\n    StrictHostKeyChecking accept-new\n')
+    B = os.path.join(HOME, '.bayan')
+    def docs(a): return [v for t, n, v in a.nodes() if t == 'Document']
+    def broadcast():
+        a = App(); say(a.ctl(op='split', tab=0, pane=0)); time.sleep(2); a.run('all panes'); a.show('palette'); chord('enter'); time.sleep(.5)
+        typ('echo BOTH\n'); time.sleep(1.5); a.show('two panes'); say('panes with output', sum('\nBOTH' in d.replace('\r', '') for d in docs(a)))
+        a.run('all panes'); chord('enter'); typ('echo ONE\n'); time.sleep(1); say('after off', sum('\nONE' in d.replace('\r', '') for d in docs(a))); a.close()
+    def images():
+        import zlib, struct
+        from PIL import Image, ImageGrab
+        im = Image.new('RGB', (120, 60), (255, 0, 255)); b = io.BytesIO(); im.save(b, 'PNG'); png = base64.b64encode(b.getvalue()).decode()
+        rng = os.urandom(200 * 200 * 3); im2 = Image.frombytes('RGB', (200, 200), rng); im2.paste((255, 0, 255), (0, 0, 120, 60)); b = io.BytesIO(); im2.save(b, 'PNG'); big = base64.b64encode(b.getvalue()).decode()
+        raw = base64.b64encode(bytes((255, 0, 255)) * 7200).decode(); ch = [raw[i:i + 4096] for i in range(0, len(raw), 4096)]
+        kit = ''.join(f"\x1b_G{'a=T,f=24,s=120,v=60,' if i == 0 else ''}m={int(i < len(ch) - 1)};{c}\x1b\\" for i, c in enumerate(ch))
+        f = {'iterm': f'\x1b]1337;File=inline=1;size={len(png)}:{png}\x07', 'itermbig': f'\x1b]1337;File=inline=1:{big}\x07', 'kitty': kit, 'sixel': '\x1bPq#1;2;100;0;100' + '-'.join(['#1!120~'] * 10) + '\x1b\\'}
+        for n, d in f.items():
+            open(rf'C:\bt\{n}.img', 'w', newline='').write('\r\nBEFORE\r\n' + d + '\r\n' * 5 + 'AFTER\r\n')
+        subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'bash', '-c', 'cp /mnt/c/bt/*.img /home/lin/; chmod a+r /home/lin/*.img'])
+        def pink():
+            r = W.RECT(); a.focus(); u32.GetWindowRect(a.h, C.byref(r)); g = ImageGrab.grab().crop((max(r.left, 0), max(r.top, 0), r.right, r.bottom)); g = g.convert('RGB')
+            return sum(1 for p in g.getdata() if p[0] > 235 and p[1] < 20 and p[2] > 235)
+        for where in ('cmd', 'ssh'):
+            for n in f:
+                a = App()
+                if where == 'ssh': a.menu('lin'); a.wait('lin@')
+                typ(('type C:\\bt\\' if where == 'cmd' else 'cat ') + n + '.img\n'); time.sleep(3); say(where, n, 'bytes', len(f[n]), 'pink pixels', pink(), 'of 7200'); say(a.snap()[-400:]); a.close()
+    def plugins():
+        os.makedirs(B + r'\plugins', exist_ok=True); os.makedirs(B + r'\lua', exist_ok=True)
+        json.dump({'name': 'mine', 'actions': [{'label': 'Say plugin', 'send': 'echo PLUGIN-OK\r'}]}, open(B + r'\plugins\mine.json', 'w'))
+        open(B + r'\plugins\bad.json', 'w').write('{oops')
+        open(B + r'\lua\hello.lua', 'w', encoding='utf-8').write('bayan.bind("ctrl+shift+f8", function() bayan.send("echo LUA-مرحبا\\r") end)\nbayan.on("tab-opened", function() end)\n')
+        open(B + r'\config.lua', 'w').write('config.font_size = 18\nreturn config\n')
+        a = App({'lua_plugins_dir': 'lua', 'lua_plugins': [{'name': 'hello', 'spawn': False}]}); a.show('start: cards'); chord('enter'); time.sleep(1); a.show('card 2'); chord('enter'); time.sleep(1); a.show('after cards')
+        a.run('say plugin'); a.show('palette'); chord('enter'); time.sleep(.5); a.show('plugin card'); chord('enter'); time.sleep(1); a.show('plugin ran')
+        chord('ctrl+shift+f8'); time.sleep(1); a.show('lua card'); chord('enter'); time.sleep(1); a.show('lua ran'); a.close()
+        for n in ('plugins.log', 'lua.log'): say(n, open(B + '\\' + n, encoding='utf-8').read()[-500:] if os.path.exists(B + '\\' + n) else 'none')
+        os.remove(B + r'\config.lua')
+    def export():
+        a = App(); typ('echo مرحبا بالعالم\nfor /l %i in (1,1,300) do @echo line %i\n'); time.sleep(3)
+        for q in ('export pane', 'export history'):
+            a.run(q); a.show(q); chord('enter'); time.sleep(2); a.show('exported')
+        d = B + r'\exports'
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            t = open(d + '\\' + f, encoding='utf-8').read(); say(f, len(t.splitlines()), 'lines, missing', [i for i in range(1, 301) if f'line {i}\n' not in t.replace('\r', '') + '\n'][:5]); say(t[:400])
+        a.close()
+    def detach():
+        c = {'mux': {'enabled': True}}
+        a = App(c); a.menu('lin'); a.wait('lin@'); typ('echo KEEP-مرحبا; for i in $(seq 200); do sleep 1; echo tick $i; done\n'); time.sleep(3); a.show('in mux'); a.run('detach'); a.show('palette'); chord('enter'); time.sleep(1.5); a.show('detached')
+        a.run('reattach'); chord('enter'); time.sleep(1); a.show('list'); chord('enter'); time.sleep(2); a.show('reattached'); chord('ctrl+c'); typ('stty size; echo ALIVE\n'); time.sleep(1.5); a.show('typed after reattach')
+        a.run('detach'); chord('enter'); time.sleep(1); a.close(); say(subprocess.run('tasklist /fi "imagename eq bayan.exe"', capture_output=True, text=True).stdout)
+        a = App(c); a.run('reattach'); chord('enter'); time.sleep(1); a.show('new window: list'); chord('enter'); time.sleep(2); a.show('new window: reattached'); a.shot('mux')
+        a.run('detach'); chord('enter'); time.sleep(1); a.run('reattach'); chord('enter'); time.sleep(1); typ('end'); a.show('end row'); chord('enter'); time.sleep(1); a.run('reattach'); chord('enter'); time.sleep(1); a.show('after kill'); a.close()
+        say(subprocess.run('tasklist /fi "imagename eq bayan.exe"', capture_output=True, text=True).stdout)
+    for f in (broadcast, images, plugins, export, detach): case(f)
+
+{'extra': extra_part, 'ssh': ssh_part, 'files': files_part, 'remote': remote_part, 'telnet': telnet_part}[part]()
