@@ -3548,7 +3548,9 @@ fn quick_open_label(number: &str, title: &str, command: &str, running: &str, cwd
             parts.push(detail.to_string());
         }
     }
-    parts.join(" · ")
+    // one Arabic part would turn the whole row around, number and folder too
+    let parts: Vec<_> = parts.iter().map(|part| lang::part(part)).collect();
+    lang::keys_line(&parts.join(" · "))
 }
 
 /// Extra session badges shown by the cockpit: the tracked user/host and the
@@ -5924,12 +5926,12 @@ impl App {
                 };
                 rows.push((
                     PaletteRow::GlobalHit(ti, pi, needle.to_string(), regex),
-                    format!(
+                    lang::keys_line(&format!(
                         "{} · {} — {}",
-                        tab_number(ti, pi, tab.panes.len()),
-                        tab.label(),
-                        link::preview(&preview, 160)
-                    ),
+                        lang::part(&tab_number(ti, pi, tab.panes.len())),
+                        lang::part(&tab.label()),
+                        lang::part(&link::preview(&preview, 160))
+                    )),
                 ));
                 if rows.len() >= 50 {
                     return rows;
@@ -6125,7 +6127,9 @@ impl App {
             ssh_identity_label(&self.ssh_identity),
         ));
         if self.config.mux_enabled() {
-            extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
+            if self.focused_is_mux() {
+                extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
+            }
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
         }
         let prefix = format!("{} — ", tr("السمة", "Theme"));
@@ -9914,13 +9918,19 @@ impl App {
         // the child, not its spec: the same forward can have been stopped and
         // started again before this is read
         let gone = std::sync::Arc::downgrade(&child);
+        let wanted = spec.clone();
         let spawned = std::thread::Builder::new()
             .name("bayan-forward".into())
             .spawn(move || loop {
-                let status = watcher
+                let taken = said
                     .lock()
-                    .ok()
-                    .and_then(|mut c| c.try_wait().ok().flatten());
+                    .is_ok_and(|s| forwards::port_taken(&wanted, &String::from_utf8_lossy(&s)));
+                let status = watcher.lock().ok().and_then(|mut c| {
+                    if taken {
+                        let _ = c.kill();
+                    }
+                    c.try_wait().ok().flatten()
+                });
                 if status.is_some() {
                     // its last words may still be in the pipe
                     std::thread::sleep(std::time::Duration::from_millis(50));
@@ -17141,14 +17151,19 @@ fn show_info_dialog(text: &str) {
 /// Help, version, and menu registration have no terminal yet. A console
 /// parent (cmd) sees the text; Explorer gets a dialog instead of silence.
 fn present(text: &str) {
-    if !cli::write_console(text) {
-        #[cfg(windows)]
-        show_info_dialog(text);
-        #[cfg(not(windows))]
-        {
-            let _ = text;
+    #[cfg(windows)]
+    {
+        // The dialog is for someone who started this from Explorer. A script
+        // cannot press its button and would wait for ever.
+        let out = cli::stdout_kind();
+        if out == cli::Stdout::Captured {
+            cli::write_answer(text.trim_end());
+        } else if !cli::write_console(text) && out == cli::Stdout::None {
+            show_info_dialog(text);
         }
     }
+    #[cfg(not(windows))]
+    cli::write_console(text);
 }
 
 /// What a normal launch carries into the window. The folder is already gated.
@@ -22954,8 +22969,15 @@ mod quick_open_tests {
         assert!(filter_palette_rows(vec![row], "no-such-session").is_empty());
 
         // Empty and duplicate details do not make a noisy row.
-        assert_eq!(quick_open_label("#1", "tab", "", "", ""), "#1 · tab");
-        assert_eq!(quick_open_label("#1", "tab", "tab", "", ""), "#1 · tab");
+        let plain = |label: String| -> String {
+            let mark = |c: &char| matches!(c, '\u{200f}' | '\u{2068}' | '\u{2069}');
+            label.chars().filter(|c| !mark(c)).collect()
+        };
+        assert_eq!(plain(quick_open_label("#1", "tab", "", "", "")), "#1 · tab");
+        assert_eq!(
+            plain(quick_open_label("#1", "tab", "tab", "", "")),
+            "#1 · tab"
+        );
 
         // tabs with one title and command still differ, and a split tab
         // names its pane

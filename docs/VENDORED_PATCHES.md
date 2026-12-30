@@ -121,6 +121,12 @@ differs from upstream:
   Upstream's main branch still had this on 2026-12-30.
   `a_right_to_left_word_in_two_styles_stays_in_order` in `src/render.rs` checks
   it.
+- `shape.rs`, `ShapeLine::layout_spans`: when a line begins with text that runs
+  against it, such as the number in `#2 عملي`, one word of that text was not in
+  the line's width, and the line was drawn that much too far left. Only a line
+  that continues another one starts inside a word now.
+  `a_number_before_a_right_to_left_word_has_its_width` in `src/render.rs`
+  checks it.
 
 # Local vte changes
 

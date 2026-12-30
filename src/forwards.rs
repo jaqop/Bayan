@@ -103,6 +103,20 @@ pub fn reason(stderr: &str) -> Option<&str> {
     ssh::changed_key(stderr).or_else(|| stderr.lines().map(str::trim).rfind(|l| !l.is_empty()))
 }
 
+/// Whether another program has the local port. ssh listens on 127.0.0.1 and on
+/// ::1, and goes on when it gets one of the two, `ExitOnForwardFailure` or
+/// not: what connects to the port then reaches the other program. Only a port
+/// in use counts, since a PC without IPv6 has no ::1 to give.
+pub fn port_taken(spec: &Spec, stderr: &str) -> bool {
+    let taken = |l: &str| l.ends_with("Permission denied") || l.ends_with("in use");
+    let port = format!("]:{}: ", spec.listen_port);
+    !spec.remote
+        && stderr
+            .lines()
+            .map(str::trim)
+            .any(|l| l.starts_with("bind [") && l.contains(&port) && taken(l))
+}
+
 /// The palette row label: direction, host, and the tunnel shape.
 pub fn label(spec: &Spec) -> String {
     format!(
@@ -195,6 +209,29 @@ mod tests {
             Some("ssh: connect to host h port 22: Connection refused")
         );
         assert_eq!(reason(" \r\n"), None);
+    }
+
+    #[test]
+    fn a_port_another_program_has_is_seen() {
+        let mut local = spec();
+        local.remote = false;
+        local.listen_port = 18099;
+        let said = "Warning: added.\r\nbind [127.0.0.1]:18099: Permission denied\r\n";
+        assert!(port_taken(&local, said));
+        assert!(port_taken(
+            &local,
+            "bind [::1]:18099: Address already in use"
+        ));
+        for other in [
+            "",
+            "bind [::1]:18099: Cannot assign requested address",
+            "bind [127.0.0.1]:1809: Permission denied",
+            "me@host: Permission denied",
+        ] {
+            assert!(!port_taken(&local, other), "{other}");
+        }
+        local.remote = true;
+        assert!(!port_taken(&local, said));
     }
 
     #[test]
