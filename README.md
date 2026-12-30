@@ -1962,6 +1962,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       - Neovim over ssh ran with 256 colours: it asks the terminal which colour
         is set, and Bayan did not answer.
       **Not done.** Left and right margins, rectangles and protected cells.
+- [x] **Bengali, Tamil, Khmer and katakana keep the cursor in place.** Bayan
+      gave no cell to a vowel written after its letter, so after `বাংলা` or
+      `தா` the cursor stood left of where the console host had it, and what
+      came next was written over the text. The same held for the marks of
+      half-width katakana, for the soft hyphen, and for a Khmer or Javanese
+      vowel after a stacked consonant. **Proven** by 3,700 strings measured in
+      the bundled console host and in Bayan. Known to differ: `۝`, which the
+      host gives no cell; characters newer than the host's Unicode; and old
+      Hangul letters that stand alone.
 - [x] **M66** — The code read again for faults: all that changed since v0.1.0,
       then `main.rs` and `render.rs` from end to end. What it found and fixed:
       - Changes in the side panel ran Git in a folder nobody had vouched for.
