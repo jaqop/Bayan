@@ -371,3 +371,6 @@ Close other tabs	他のタブを閉じる
 Close tabs after this one	これより後のタブを閉じる
 Close tab	タブを閉じる
 {n} command(s) still running — close these tabs?	{n} 個のコマンドが実行中です — これらのタブを閉じますか?
+Commands	コマンド
+Output	出力
+Go to side panel	サイドパネルへ移動

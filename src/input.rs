@@ -22,8 +22,9 @@ use winit::window::{CursorIcon, ResizeDirection};
 use crate::chrome::{self, Caption, LeftPress, TabControl};
 use crate::keyroute::CursorAreaEvent;
 use crate::{
-    blur_forgets_held_keys, consume_guard_release, keybinds, link, menu, mouse,
+    blur_forgets_held_keys, consume_guard_release, keybinds, link, menu, mouse, palette_tab,
     prepare_window_close, render, scrollbar, term, App, Orientation, Palette, PaletteRow,
+    PALETTE_TABS,
 };
 
 /// The font zoom range, in points on top of the configured size.
@@ -459,6 +460,13 @@ impl App {
             // Phase 4a: a divider is not a pressable row.
             .filter(|&i| !matches!(rows.get(i), Some((PaletteRow::Separator, _))));
         if state == ElementState::Pressed {
+            let tab = palette_tab(p.mode)
+                .and(layout.as_ref())
+                .and_then(|l| (0..PALETTE_TABS.len()).find(|&i| l.tab_hit(i, x, y)));
+            if let Some(i) = tab {
+                self.show_palette_tab(i);
+                return;
+            }
             if layout.is_some_and(|l| !l.contains(x, y)) {
                 self.palette = None;
                 self.swallow_guard_release = true;
@@ -1420,6 +1428,8 @@ impl App {
     /// The chrome first, in `chrome::left_press` order, then the terminal.
     fn left_press(&mut self, el: &ActiveEventLoop) {
         let pos = self.cursor_pos;
+        // the mouse says where the keys go next
+        self.leave_side();
         // a press answers what a tooltip would have said
         if let Some(r) = self.renderer.as_mut() {
             r.tip = None;

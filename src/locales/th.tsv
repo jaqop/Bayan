@@ -371,3 +371,6 @@ Close other tabs	ปิดแท็บอื่น
 Close tabs after this one	ปิดแท็บถัดจากนี้
 Close tab	ปิดแท็บ
 {n} command(s) still running — close these tabs?	มี {n} คำสั่งทำงานอยู่ — ปิดแท็บเหล่านี้หรือไม่
+Commands	คำสั่ง
+Output	เอาต์พุต
+Go to side panel	ไปที่แผงด้านข้าง

@@ -371,3 +371,6 @@ Close other tabs	다른 탭 닫기
 Close tabs after this one	이 뒤의 탭 닫기
 Close tab	탭 닫기
 {n} command(s) still running — close these tabs?	명령 {n}개 실행 중 — 이 탭들을 닫을까요?
+Commands	명령
+Output	출력
+Go to side panel	사이드 패널로 이동

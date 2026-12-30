@@ -1618,8 +1618,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Ctrl+Shift+O splits again.** The prompt picker had taken the stacked
       split's shortcut. The picker is an action now, on Ctrl+F10 and in the
       command palette, and both can be rebound.
-      **Not done.** The panel has no keyboard navigation and is not in the
-      accessibility tree yet.
+      M59 gave it the keyboard and a place in the accessibility tree.
 - [x] **M58** — A menu for each tab. A right-click on a tab, in the bar or in the
       side panel, shows that tab and opens its menu: rename it, give it one of
       seven colours, move it to a group, duplicate it, open a tab with another
@@ -1639,6 +1638,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       split and the menus were looked at in English, the tab menu in Arabic too.
       **Not done.** The confirm card for several tabs has not been seen on
       screen. The new strings were not reviewed by native speakers.
+- [x] **M59** — The side panel by keyboard, and tabs in the command palette.
+      Ctrl+Shift+F8 takes the keyboard to the panel, opening it if it is closed,
+      and Esc takes it back; the row it is on has a frame. Arrows, Page Up and
+      Page Down, Home and End move. Enter opens. Left and Right close and open a
+      folder, the other way round in a right-to-left language. Tab shows the
+      next list, Space writes the file's path at the prompt, Delete closes a
+      tab. A shortcut or a click goes back to the terminal by itself. For a
+      screen reader the panel is a tree: the rows on screen, their depth,
+      whether a folder is open, and the length of the whole list.
+      **The palette has five tabs** where its title was: commands, tabs, files,
+      output and history. They are the searches Bayan had, each behind its own
+      shortcut. Tab, Shift+Tab or a click changes between them, and what was
+      typed stays. History is new as a list: every pane's finished commands,
+      where the palette had room for twenty.
+      **Proven** by tests of the movement, the tree and the tabs' places, and by
+      looking at both drawn by the processor's painter, dark in Arabic and light
+      in English.
+      **Not done.** Nobody has pressed these keys in a real window yet, and no
+      screen reader has read the tree.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the

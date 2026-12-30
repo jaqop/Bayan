@@ -1605,6 +1605,18 @@ impl PaletteLayout {
             .iter()
             .find_map(|&(index, r)| rect_hit(r, x, y).then_some(index))
     }
+
+    /// The palette's tabs share the title's place, first at the reading edge.
+    pub fn tab(&self, index: usize) -> Rect {
+        let (x, y, w, h) = self.title;
+        let each = w / crate::PALETTE_TABS.len() as i32;
+        let at = crate::lang::lead_x(x, w, index as i32 * each, each);
+        (at, y, each, h)
+    }
+
+    pub fn tab_hit(&self, index: usize, x: f64, y: f64) -> bool {
+        rect_hit(self.tab(index), x, y)
+    }
 }
 
 /// One underline/strikethrough span on a grid row:
@@ -7474,6 +7486,17 @@ impl Renderer {
                 let fill = if active { picked_fill } else { hover_fill };
                 self.rounded(out, clip, (x + 4, y + 1, w - 8, h - 2), r, true, fill);
             }
+            if side.sel == Some(i) {
+                // where the keyboard is: a frame, so it is told from the
+                // filled row of the tab on screen
+                let line = c4(self.focus_color((0x58, 0xa6, 0xff)), 255);
+                let t = (1.5 * self.dpi_scale).round().max(1.0) as i32;
+                let (fx, fy, fw, fh) = (x + 4, y + 1, w - 8, h - 2);
+                push_rect(out, clip, fx, fy, fw, t, line);
+                push_rect(out, clip, fx, fy + fh - t, fw, t, line);
+                push_rect(out, clip, fx, fy, t, fh, line);
+                push_rect(out, clip, fx + fw - t, fy, t, fh, line);
+            }
             // High Contrast fills a row with the selection colour, and only
             // the text colour that goes with it may be on that
             let (fg, soft) = match lit {
@@ -10303,6 +10326,7 @@ impl Renderer {
     /// The command palette (Ctrl+Shift+P). Query line, filtered rows, hint.
     /// `rows` is already filtered by the caller — the renderer never decides
     /// what matches, so the list drawn and the list Enter runs cannot differ.
+    #[allow(clippy::too_many_arguments)]
     pub fn draw_palette(
         &mut self,
         out: &mut Vec<Vertex>,
@@ -10311,6 +10335,7 @@ impl Renderer {
         query: &str,
         rows: &[MenuRow],
         sel: usize,
+        tab: Option<usize>,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 120));
@@ -10330,23 +10355,47 @@ impl Renderer {
         let accent = self.focus_color((0x58, 0xa6, 0xff));
         let fill = c4(self.palette_fill((0x16, 0x1b, 0x22)), 255);
         self.card(out, whole, (x, y, w, h), fill, None);
-        let title = [Seg {
-            text: crate::lang::tr("لوحة الأوامر", "Command palette").into(),
-            fg: self.chrome_fg_or((0xe6, 0xed, 0xf3)),
-            style: ST_BOLD,
-        }];
-        let tw = self.measure(&title, true);
         let (tx, ty, twidth, th) = layout.title;
-        self.draw_run(
-            &title,
-            true,
-            out,
-            layout.title,
-            crate::lang::lead_x(tx, twidth, 0, tw.ceil() as i32) as f32,
-            ty + (th - self.cell_h as i32) / 2,
-            1.0,
-        );
-        if w > (600.0 * self.dpi_scale) as i32 {
+        for i in (0..crate::PALETTE_TABS.len()).filter(|_| tab.is_some()) {
+            let rect @ (x, y, w, h) = layout.tab(i);
+            let on = tab == Some(i);
+            let fg = if on {
+                let fill = c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255);
+                let pill = (x + 2, y + 2, w - 4, h - 4);
+                self.rounded(out, layout.card, pill, self.card_r() / 2, true, fill);
+                self.palette_sel_text((0xf0, 0xf6, 0xfc))
+            } else {
+                self.muted_color((0x9a, 0xa6, 0xb5))
+            };
+            let label = crate::palette_tab_label(crate::PALETTE_TABS[i]);
+            let seg = [Seg {
+                text: self.guard_label(label, (w - inset) as f32),
+                fg,
+                style: if on { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let lx = x as f32 + (w as f32 - lw) / 2.0;
+            let ly = y + (h - self.cell_h as i32) / 2;
+            self.draw_run(&seg, true, out, rect, lx, ly, 1.0);
+        }
+        if tab.is_none() {
+            let title = [Seg {
+                text: crate::lang::tr("لوحة الأوامر", "Command palette").into(),
+                fg: self.chrome_fg_or((0xe6, 0xed, 0xf3)),
+                style: ST_BOLD,
+            }];
+            let tw = self.measure(&title, true);
+            self.draw_run(
+                &title,
+                true,
+                out,
+                layout.title,
+                crate::lang::lead_x(tx, twidth, 0, tw.ceil() as i32) as f32,
+                ty + (th - self.cell_h as i32) / 2,
+                1.0,
+            );
+        }
+        if tab.is_none() && w > (600.0 * self.dpi_scale) as i32 {
             let keys = [Seg::plain(
                 "Ctrl + Shift + P",
                 self.muted_color((0x8b, 0x94, 0x9e)),
@@ -10374,7 +10423,13 @@ impl Renderer {
         );
         push_rect(out, layout.card, qx, qy + qh - 2, qw, 2, c4(accent, 255));
         let query_text = if query.is_empty() {
-            crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…").to_string()
+            match tab {
+                None | Some(0) => {
+                    crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…")
+                }
+                _ => crate::lang::tr("بحث…", "Search…"),
+            }
+            .to_string()
         } else {
             format!("{query}│")
         };
@@ -12123,6 +12178,20 @@ mod tests {
                     assert!(layout.row_at((x + 2) as f64, (y + 2) as f64).is_none());
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_palette_tabs_fill_the_title_and_leave_the_rows_alone() {
+        let r = Renderer::new(1.5, &crate::config::UserConfig::default(), 0.0);
+        let layout = r.palette_layout(1650, 1100, 40, 0);
+        let count = crate::PALETTE_TABS.len();
+        for i in 0..count {
+            let (x, y, w, h) = layout.tab(i);
+            let (cx, cy) = (f64::from(x + w / 2), f64::from(y + h / 2));
+            let hit: Vec<_> = (0..count).filter(|&t| layout.tab_hit(t, cx, cy)).collect();
+            assert_eq!(hit, [i]);
+            assert!(layout.contains(cx, cy) && layout.row_at(cx, cy).is_none());
         }
     }
 
@@ -16468,6 +16537,7 @@ mod cache_tests {
                     swatch: None,
                 }],
                 0,
+                Some(0),
             );
             frames.push(("palette", std::mem::take(&mut out)));
             r.draw_posh(

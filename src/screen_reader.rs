@@ -58,6 +58,7 @@ const ID_DIALOG: NodeId = NodeId(5);
 const ID_PALETTE_LIST: NodeId = NodeId(6);
 const ID_PALETTE_QUERY: NodeId = NodeId(7);
 const ID_DIALOG_BODY: NodeId = NodeId(8);
+const ID_SIDE: NodeId = NodeId(9);
 
 pub fn tab_node(index: usize) -> NodeId {
     NodeId(0x0001_0000 + index as u64)
@@ -78,6 +79,10 @@ fn run_node(tab: usize, pane: usize, line: usize, part: usize) -> NodeId {
             | ((line as u64) << 24)
             | part as u64,
     )
+}
+
+fn side_node(index: usize) -> NodeId {
+    NodeId(0x0008_0000 + index as u64)
 }
 
 fn option_node(index: usize) -> NodeId {
@@ -761,6 +766,18 @@ pub struct DialogItem {
     pub body: String,
 }
 
+/// The open side panel: its list, and the rows on screen. A folder can hold
+/// thousands, and the keyboard's row is always one of those on screen.
+#[derive(Clone, Debug)]
+pub struct SideItem {
+    pub name: String,
+    /// Index in the whole list, name, depth, and whether a folder is open.
+    pub rows: Vec<(usize, String, i32, Option<bool>)>,
+    pub count: usize,
+    /// The keyboard's row, `None` while the keys are the terminal's.
+    pub selected: Option<usize>,
+}
+
 /// Everything the tree is built from. Strings are already in the UI language.
 #[derive(Clone, Debug)]
 pub struct View {
@@ -769,6 +786,7 @@ pub struct View {
     pub panes: Vec<PaneItem>,
     pub focused_pane: usize,
     pub live: String,
+    pub side: Option<SideItem>,
     pub palette: Option<PaletteItem>,
     pub dialog: Option<DialogItem>,
 }
@@ -814,6 +832,10 @@ pub fn build_tree(view: &View) -> TreeUpdate {
     nodes.push((ID_LIVE, live));
     root_children.push(ID_LIVE);
 
+    if let Some(side) = &view.side {
+        nodes.extend(side_nodes(side));
+        root_children.push(ID_SIDE);
+    }
     if let Some(palette) = &view.palette {
         nodes.extend(palette_nodes(palette));
         root_children.push(ID_PALETTE);
@@ -846,6 +868,12 @@ fn focus_of(view: &View) -> NodeId {
         }
         let sel = palette.selected.min(palette.rows.len() - 1);
         return option_node(sel);
+    }
+    if let Some(side) = &view.side {
+        if let Some(at) = side.selected {
+            let there = side.rows.iter().any(|row| row.0 == at);
+            return if there { side_node(at) } else { ID_SIDE };
+        }
     }
     if view.panes.is_empty() {
         return ID_ROOT;
@@ -1095,6 +1123,27 @@ fn point_on(
     position_at(tab, pane, row, &lines[row], col, after_cell)
 }
 
+fn side_nodes(side: &SideItem) -> Vec<(NodeId, Node)> {
+    let mut nodes = Vec::new();
+    for (index, name, depth, open) in &side.rows {
+        let mut node = Node::new(Role::TreeItem);
+        node.set_label(name.clone());
+        node.set_level(*depth as usize + 1);
+        node.set_position_in_set(*index);
+        if let Some(open) = open {
+            node.set_expanded(*open);
+        }
+        node.set_selected(side.selected == Some(*index));
+        nodes.push((side_node(*index), node));
+    }
+    let mut list = Node::new(Role::Tree);
+    list.set_label(side.name.clone());
+    list.set_size_of_set(side.count);
+    list.set_children(nodes.iter().map(|(id, _)| *id).collect::<Vec<_>>());
+    nodes.push((ID_SIDE, list));
+    nodes
+}
+
 fn palette_nodes(palette: &PaletteItem) -> Vec<(NodeId, Node)> {
     let mut nodes = Vec::new();
     let mut row_ids = Vec::new();
@@ -1217,9 +1266,35 @@ mod tests {
             }],
             focused_pane: 0,
             live: live_name().into(),
+            side: None,
             palette: None,
             dialog: None,
         }
+    }
+
+    #[test]
+    fn the_side_panel_is_a_tree_and_has_the_focus_only_while_the_keys_are_there() {
+        let mut view = one_pane("hello", (0, 2), None);
+        view.side = Some(SideItem {
+            name: "Files".into(),
+            rows: vec![
+                (4, "src".into(), 0, Some(true)),
+                (5, "main.rs".into(), 1, None),
+            ],
+            count: 9,
+            selected: None,
+        });
+        let tree = build_tree(&view);
+        assert_eq!(tree.focus, pane_node(0, 0));
+        assert_eq!(find(&tree, ID_SIDE).size_of_set(), Some(9));
+        assert_eq!(find(&tree, side_node(4)).is_expanded(), Some(true));
+        assert_eq!(find(&tree, side_node(5)).is_expanded(), None);
+        assert_eq!(find(&tree, side_node(5)).level(), Some(2));
+        view.side.as_mut().unwrap().selected = Some(5);
+        assert_eq!(build_tree(&view).focus, side_node(5));
+        // the list is being read: the focus names the panel, not a lost row
+        view.side.as_mut().unwrap().rows.clear();
+        assert_eq!(build_tree(&view).focus, ID_SIDE);
     }
 
     #[test]
@@ -1693,6 +1768,7 @@ mod tests {
             ],
             focused_pane: 1,
             live: live_name().into(),
+            side: None,
             palette: None,
             dialog: None,
         };
@@ -1773,6 +1849,7 @@ mod tests {
             ],
             focused_pane: 1,
             live: live_name().into(),
+            side: None,
             palette: None,
             dialog: None,
         };

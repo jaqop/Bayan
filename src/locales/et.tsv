@@ -371,3 +371,6 @@ Close other tabs	Sulge teised kaardid
 Close tabs after this one	Sulge järgnevad kaardid
 Close tab	Sulge kaart
 {n} command(s) still running — close these tabs?	{n} käsku töötab veel — kas sulgeda need kaardid?
+Commands	Käsud
+Output	Väljund
+Go to side panel	Mine külgpaneelile

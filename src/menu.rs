@@ -248,7 +248,7 @@ fn action_icon(a: Action) -> char {
         Action::MoveTabBack => '\u{ea9b}',
         Action::MoveTabForward => '\u{ea9c}',
         Action::HintJump => '\u{eb15}',
-        Action::SidePanel => SIDEBAR,
+        Action::SidePanel | Action::FocusSidePanel => SIDEBAR,
         Action::PromptStyle => '\u{eb5c}',
     }
 }
