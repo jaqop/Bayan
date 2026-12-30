@@ -89,8 +89,8 @@ pub fn close_step(
 
 /// Whether a pane's own command is a program rather than a shell: a tab
 /// opened on `npm run dev` or `claude` is busy for as long as it is open, and
-/// has no prompt that would say so. A shell not on the list only means one
-/// question too many.
+/// has no prompt that would say so. So is a shell that was given a command to
+/// run. A shell not on the list only means one question too many.
 pub fn is_program(command: &str) -> bool {
     const SHELLS: [&str; 21] = [
         "bash",
@@ -127,7 +127,73 @@ pub fn is_program(command: &str) -> bool {
     };
     let name = program.rsplit(['\\', '/']).next().unwrap_or_default();
     let name = name.strip_suffix(".exe").unwrap_or(name);
-    !name.is_empty() && !SHELLS.contains(&name)
+    if name.is_empty() || !SHELLS.contains(&name) {
+        return !name.is_empty();
+    }
+    let (_, args) = crate::term::split_command(command);
+    runs_a_command(name, &args)
+}
+
+/// Whether these arguments give the shell something to run instead of a
+/// prompt. `cmd /k` and `-NoExit` end at a prompt, which then speaks for
+/// itself.
+fn runs_a_command(shell: &str, args: &[String]) -> bool {
+    let nested = |rest: &[String]| {
+        rest.split_first().is_some_and(|(program, args)| {
+            is_program(&crate::ssh::command_line(
+                std::path::Path::new(program),
+                args,
+            ))
+        })
+    };
+    let is = |arg: &str, names: &[&str]| names.iter().any(|n| arg.eq_ignore_ascii_case(n));
+    match shell {
+        "cmd" | "tcc" => args
+            .iter()
+            .take_while(|a| !is(a, &["/k"]))
+            .any(|a| is(a, &["/c", "/r"])),
+        "powershell" | "pwsh" => {
+            let option = |arg: &String, least: &str, name: &str| {
+                let arg = arg.to_ascii_lowercase();
+                arg.strip_prefix(['-', '/'])
+                    .is_some_and(|a| a.starts_with(least) && name.starts_with(a))
+            };
+            !args.iter().any(|a| option(a, "noe", "noexit"))
+                && args.iter().any(|a| {
+                    option(a, "c", "command")
+                        || option(a, "f", "file")
+                        || option(a, "e", "encodedcommand")
+                })
+        }
+        "wsl" | "busybox" => {
+            let mut at = 0;
+            while let Some(arg) = args.get(at) {
+                match arg.as_str() {
+                    "-e" | "--exec" | "--" => return nested(&args[at + 1..]),
+                    "-d" | "--distribution" | "-u" | "--user" | "--cd" | "--shell-type" => at += 2,
+                    "~" => at += 1,
+                    arg if arg.starts_with('-') => at += 1,
+                    _ => return nested(&args[at..]),
+                }
+            }
+            false
+        }
+        "clink" | "git-bash" | "git-cmd" | "powershell_ise" => false,
+        // bash and its like: `-c`, also in `-lc`, or the name of a script
+        _ => {
+            let mut at = 0;
+            while let Some(arg) = args.get(at) {
+                match arg.as_str() {
+                    "--rcfile" | "--init-file" | "-o" | "-O" | "+o" | "+O" => at += 2,
+                    arg if arg.starts_with("--") => at += 1,
+                    arg if arg.starts_with('-') && arg.contains('c') => return true,
+                    arg if arg.starts_with(['-', '+']) => at += 1,
+                    _ => return true,
+                }
+            }
+            false
+        }
+    }
 }
 
 /// The answer to the close card.
@@ -458,7 +524,25 @@ mod tests {
         ] {
             assert!(!is_program(shell), "{shell}");
         }
+        for shell in [
+            "cmd.exe /k init.bat",
+            "powershell.exe -NoExit -Command cls",
+            "powershell.exe -ExecutionPolicy Bypass",
+            "wsl.exe -d Ubuntu --cd ~",
+            "wsl.exe -d Ubuntu -- zsh -l",
+            "bash.exe --login -i",
+            "bash.exe --rcfile x -i",
+        ] {
+            assert!(!is_program(shell), "{shell}");
+        }
         for program in [
+            "cmd /c build.bat",
+            "wsl.exe -e npm run dev",
+            "wsl.exe -d Ubuntu npm run dev",
+            "powershell -File serve.ps1",
+            "pwsh.exe -NoProfile -c npm start",
+            "bash.exe -lc \"npm run dev\"",
+            "bash build.sh",
             "npm run dev",
             "claude",
             r#""C:\Windows\System32\OpenSSH\ssh.exe" host"#,
