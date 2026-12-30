@@ -9,6 +9,8 @@
 //! and UNC, `\\?\`, `\\.\` and `\??\` are rejected before anything probes
 //! the disk.
 
+use crate::link::hex_val;
+
 /// Payload cap, bytes between the semicolon and the terminator. Matches the
 /// length PR #2 uses for OSC 9;9 so the two gates reject the same class of
 /// oversized report.
@@ -151,15 +153,6 @@ fn percent_decode(s: &str) -> Option<String> {
         }
     }
     String::from_utf8(out).ok()
-}
-
-fn hex_val(b: u8) -> Option<u8> {
-    match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
-        b'A'..=b'F' => Some(b - b'A' + 10),
-        _ => None,
-    }
 }
 
 /// `/C:/x` → `C:\x` through [`crate::term::accept_local_cwd`].

@@ -294,7 +294,7 @@ impl Server {
 fn client_marks() -> bool {
     static MARKS: OnceLock<bool> = OnceLock::new();
     *MARKS.get_or_init(|| {
-        let dir = crate::ssh::system32_dir();
+        let dir = crate::win32::system32_dir();
         let exe = crate::ssh::resolve_openssh(dir.as_deref(), |p| p.is_file());
         let version = exe.and_then(|exe| {
             let mut cmd = Command::new(exe);

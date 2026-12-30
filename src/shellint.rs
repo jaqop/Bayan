@@ -20,6 +20,8 @@
 use std::path::{Component, Path, PathBuf};
 
 use crate::term::{fill_random, split_command, NONCE_ENV, NONCE_OFF};
+#[cfg(windows)]
+use crate::win32::{wide, wide_path};
 
 /// Which shells can receive prompt marks. [`ShellKind::Unknown`] never does,
 /// whatever the config says.
@@ -2025,23 +2027,42 @@ pub(crate) fn security_sddl(elevated: bool) -> std::io::Result<String> {
 /// that means "this account and nobody else".
 #[cfg(windows)]
 fn current_user_sid() -> std::io::Result<String> {
+    token_sid(windows_sys::Win32::Security::TokenUser)
+}
+
+/// SID that owns objects this process creates. Elevated, that is usually
+/// BUILTIN\Administrators rather than the user account.
+#[cfg(windows)]
+fn token_owner_sid() -> std::io::Result<String> {
+    token_sid(windows_sys::Win32::Security::TokenOwner)
+}
+
+/// One SID of the process token as text. `class` is `TokenUser` or
+/// `TokenOwner`; any other is refused, because its answer is not a SID.
+#[cfg(windows)]
+fn token_sid(
+    class: windows_sys::Win32::Security::TOKEN_INFORMATION_CLASS,
+) -> std::io::Result<String> {
     use windows_sys::Win32::Foundation::{CloseHandle, LocalFree};
     use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
-    use windows_sys::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER};
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, TokenOwner, TokenUser, TOKEN_OWNER, TOKEN_QUERY, TOKEN_USER,
+    };
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
     // SAFETY: GetCurrentProcess is a pseudo-handle. OpenProcessToken writes
     // one token, closed before return. The first GetTokenInformation sizes
     // the buffer; the second writes into `buf`, which is pointer-aligned.
-    // TOKEN_USER.Sid points into that buffer and stays valid until
-    // ConvertSidToStringSidW copies it. LocalFree releases the copy.
+    // `buf` is read as the struct that `class` returns. Its SID points into
+    // that buffer and stays valid until ConvertSidToStringSidW copies it.
+    // LocalFree releases the copy.
     unsafe {
         let mut token = std::ptr::null_mut();
         if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
             return Err(std::io::Error::last_os_error());
         }
         let mut needed = 0u32;
-        GetTokenInformation(token, TokenUser, std::ptr::null_mut(), 0, &mut needed);
+        GetTokenInformation(token, class, std::ptr::null_mut(), 0, &mut needed);
         if needed == 0 {
             CloseHandle(token);
             return Err(std::io::Error::last_os_error());
@@ -2049,7 +2070,7 @@ fn current_user_sid() -> std::io::Result<String> {
         let mut buf = vec![0u64; needed.div_ceil(8) as usize];
         let ok = GetTokenInformation(
             token,
-            TokenUser,
+            class,
             buf.as_mut_ptr().cast(),
             (buf.len() * std::mem::size_of::<u64>()) as u32,
             &mut needed,
@@ -2058,9 +2079,15 @@ fn current_user_sid() -> std::io::Result<String> {
         if ok == 0 {
             return Err(std::io::Error::last_os_error());
         }
-        let user = &*buf.as_ptr().cast::<TOKEN_USER>();
+        let sid = if class == TokenUser {
+            (*buf.as_ptr().cast::<TOKEN_USER>()).User.Sid
+        } else if class == TokenOwner {
+            (*buf.as_ptr().cast::<TOKEN_OWNER>()).Owner
+        } else {
+            return Err(std::io::Error::other("this token value is not a sid"));
+        };
         let mut out = std::ptr::null_mut();
-        if ConvertSidToStringSidW(user.User.Sid, &mut out) == 0 || out.is_null() {
+        if ConvertSidToStringSidW(sid, &mut out) == 0 || out.is_null() {
             return Err(std::io::Error::last_os_error());
         }
         let mut n = 0usize;
@@ -2072,7 +2099,7 @@ fn current_user_sid() -> std::io::Result<String> {
         if text.starts_with("S-1-") {
             Ok(text)
         } else {
-            Err(std::io::Error::other("token user was not an SDDL sid"))
+            Err(std::io::Error::other("the token's sid was not an SDDL sid"))
         }
     }
 }
@@ -2083,59 +2110,6 @@ fn current_user_sid() -> std::io::Result<String> {
         std::io::ErrorKind::Unsupported,
         "the process token SID is a Windows query",
     ))
-}
-
-/// SID that owns objects this process creates. Elevated, that is usually
-/// BUILTIN\Administrators rather than the user account.
-#[cfg(windows)]
-fn token_owner_sid() -> std::io::Result<String> {
-    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree};
-    use windows_sys::Win32::Security::Authorization::ConvertSidToStringSidW;
-    use windows_sys::Win32::Security::{GetTokenInformation, TokenOwner, TOKEN_OWNER, TOKEN_QUERY};
-    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
-
-    // SAFETY: same token and buffer rules as `current_user_sid`. TokenOwner's
-    // SID points into `buf` until ConvertSidToStringSidW copies it.
-    unsafe {
-        let mut token = std::ptr::null_mut();
-        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        let mut needed = 0u32;
-        GetTokenInformation(token, TokenOwner, std::ptr::null_mut(), 0, &mut needed);
-        if needed == 0 {
-            CloseHandle(token);
-            return Err(std::io::Error::last_os_error());
-        }
-        let mut buf = vec![0u64; needed.div_ceil(8) as usize];
-        let ok = GetTokenInformation(
-            token,
-            TokenOwner,
-            buf.as_mut_ptr().cast(),
-            (buf.len() * std::mem::size_of::<u64>()) as u32,
-            &mut needed,
-        );
-        CloseHandle(token);
-        if ok == 0 {
-            return Err(std::io::Error::last_os_error());
-        }
-        let owner = &*buf.as_ptr().cast::<TOKEN_OWNER>();
-        let mut out = std::ptr::null_mut();
-        if ConvertSidToStringSidW(owner.Owner, &mut out) == 0 || out.is_null() {
-            return Err(std::io::Error::last_os_error());
-        }
-        let mut n = 0usize;
-        while *out.add(n) != 0 {
-            n += 1;
-        }
-        let text = String::from_utf16_lossy(std::slice::from_raw_parts(out, n));
-        LocalFree(out.cast());
-        if text.starts_with("S-1-") {
-            Ok(text)
-        } else {
-            Err(std::io::Error::other("token owner was not an SDDL sid"))
-        }
-    }
 }
 
 #[cfg(not(windows))]
@@ -2173,7 +2147,7 @@ fn set_privilege(name: &str, enable: bool) -> bool {
     };
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
-    let wide = wide_str(name);
+    let wide = wide(name);
     // SAFETY: GetCurrentProcess is a pseudo-handle. OpenProcessToken writes
     // one token handle, closed below. LookupPrivilegeValueW writes one LUID.
     // AdjustTokenPrivileges takes that token and a one-entry privilege list
@@ -2369,7 +2343,7 @@ fn with_security<T>(
     use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
     use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
 
-    let sddl = wide_str(&security_sddl(elevated)?);
+    let sddl = wide(&security_sddl(elevated)?);
     let mut sd = std::ptr::null_mut();
     // SAFETY: `sddl` is NUL-terminated and outlives the call. `sd` receives
     // one LocalAlloc'd descriptor. A zero return leaves `sd` unset. LocalFree
@@ -2395,17 +2369,6 @@ fn with_security<T>(
     // releases that one pointer. `f` has returned, so it no longer uses it.
     unsafe { LocalFree(sd.cast()) };
     result
-}
-
-#[cfg(windows)]
-fn wide_path(path: &Path) -> Vec<u16> {
-    use std::os::windows::ffi::OsStrExt;
-    path.as_os_str().encode_wide().chain(Some(0)).collect()
-}
-
-#[cfg(windows)]
-fn wide_str(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(Some(0)).collect()
 }
 
 /// DACL of `path` as an SDDL string. Label and owner are not requested, so

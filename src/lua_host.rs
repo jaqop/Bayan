@@ -1088,17 +1088,13 @@ fn check_send(text: &str) -> Result<(), String> {
     if text.is_empty() {
         return Err("send is empty".into());
     }
-    if text.chars().any(send_char_forbidden) {
+    if text.chars().any(crate::plugins::send_char_forbidden) {
         return Err("send carries control or hidden characters".into());
     }
     if text.chars().count() > crate::plugins::ACTION_SEND_MAX {
         return Err("send is too long".into());
     }
     Ok(())
-}
-
-fn send_char_forbidden(c: char) -> bool {
-    !matches!(c, '\r' | '\t') && crate::link::is_forbidden(c)
 }
 
 /// Build the sandbox. `Lua::new()` is not used: it loads `StdLib::ALL_SAFE`,

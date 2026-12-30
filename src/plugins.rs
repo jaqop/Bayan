@@ -162,7 +162,7 @@ pub const ACTION_SEND_MAX: usize = 512;
 /// before that expansion let 512 ZWSP stay under the limit and then paint
 /// dozens of rows, with the tail and the Enter hint off-screen, while Enter
 /// still typed the whole payload.
-fn send_char_forbidden(c: char) -> bool {
+pub(crate) fn send_char_forbidden(c: char) -> bool {
     !matches!(c, '\r' | '\t') && crate::link::is_forbidden(c)
 }
 

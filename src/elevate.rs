@@ -44,6 +44,8 @@
 use std::path::Path;
 
 use crate::cli::{self, Launch};
+#[cfg(windows)]
+use crate::win32::wide;
 
 /// The only elevation verb this program uses.
 pub const RUNAS_VERB: &str = "runas";
@@ -326,10 +328,6 @@ fn shell_execute_runas(exe: &str, parameters: &str) -> Result<(), String> {
 fn shell_execute_runas(exe: &str, parameters: &str) -> Result<(), String> {
     let _ = (exe, parameters);
     Err("elevation uses ShellExecuteW on Windows".into())
-}
-
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 #[cfg(test)]

@@ -9,6 +9,8 @@
 
 use std::path::Path;
 
+use crate::win32::system32_dir;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Shell {
     /// Label for the settings list.
@@ -231,28 +233,6 @@ fn quoted_program(exe: &Path) -> String {
     } else {
         p
     }
-}
-
-#[cfg(not(windows))]
-fn system32_dir() -> Option<std::path::PathBuf> {
-    None
-}
-
-#[cfg(windows)]
-fn system32_dir() -> Option<std::path::PathBuf> {
-    use std::os::windows::ffi::OsStringExt;
-    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
-    let mut buf = [0u16; 260];
-    // SAFETY: the length passed is `buf`'s own, so the write stays inside it.
-    // Zero, or a length that does not fit, skips WSL instead of spawning a
-    // bare name.
-    let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) };
-    if n == 0 || n as usize >= buf.len() {
-        return None;
-    }
-    Some(std::path::PathBuf::from(std::ffi::OsString::from_wide(
-        &buf[..n as usize],
-    )))
 }
 
 #[cfg(windows)]
