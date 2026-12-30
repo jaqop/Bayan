@@ -1850,6 +1850,8 @@ pub struct SettingsLayout {
     /// hide mouse while typing toggle (Behavior)
     pub hide_mouse_label_y: i32,
     pub hide_mouse_toggle: Rect,
+    pub fast_label_y: i32,
+    pub fast_toggle: Rect,
     /// bold-as-bright toggle (Appearance)
     pub bold_bright_label_y: i32,
     pub bold_bright_toggle: Rect,
@@ -2059,7 +2061,8 @@ fn settings_row_label_in(row: i32, lang: crate::lang::Lang) -> &'static str {
         37 => pick(lang, "ارتفاع السطر", "Line height"),
         38 => pick(lang, "وزن الخط العريض", "Bold weight"),
         39 => pick(lang, "تشكيل الأرقام", "Digit shaping"),
-        40 => pick(lang, "أثر المؤشّر", "Cursor trail"),
+        40 => pick(lang, "كتابة أسرع، ذاكرة أكثر", "Faster typing, more memory"),
+        41 => pick(lang, "أثر المؤشّر", "Cursor trail"),
         _ => pick(lang, "سمة النظام", "System theme"),
     }
 }
@@ -2186,6 +2189,8 @@ impl SettingsLayout {
         self.mid_paste_toggle = sr(self.mid_paste_toggle);
         self.hide_mouse_label_y = sy(self.hide_mouse_label_y);
         self.hide_mouse_toggle = sr(self.hide_mouse_toggle);
+        self.fast_label_y = sy(self.fast_label_y);
+        self.fast_toggle = sr(self.fast_toggle);
         self.bold_bright_label_y = sy(self.bold_bright_label_y);
         self.bold_bright_toggle = sr(self.bold_bright_toggle);
         self.contrast_label_y = sy(self.contrast_label_y);
@@ -2229,6 +2234,7 @@ impl SettingsLayout {
         self.startup_dir_btn = clamp_rect_bottom(self.startup_dir_btn, limit);
         self.mid_paste_toggle = clamp_rect_bottom(self.mid_paste_toggle, limit);
         self.hide_mouse_toggle = clamp_rect_bottom(self.hide_mouse_toggle, limit);
+        self.fast_toggle = clamp_rect_bottom(self.fast_toggle, limit);
         self.bold_bright_toggle = clamp_rect_bottom(self.bold_bright_toggle, limit);
         self.contrast_plus = clamp_rect_bottom(self.contrast_plus, limit);
         self.contrast_minus = clamp_rect_bottom(self.contrast_minus, limit);
@@ -2296,6 +2302,7 @@ pub struct SettingsView<'a> {
     pub startup_dir_name: String,
     pub middle_click_paste: bool,
     pub hide_mouse_on_typing: bool,
+    pub fast_screen: bool,
     pub bold_as_bright: bool,
     pub min_contrast: f32,
     pub alt_screen_scroll: bool,
@@ -2909,6 +2916,13 @@ fn highlight_spans(
     let mut open: Option<(f32, f32)> = None;
     let mut parts: Vec<(f32, f32, bool)> = Vec::new();
     for glyph in glyphs {
+        // This runs for every cell of the row, over every glyph of it.
+        if glyph.start < glyph.end && (glyph.end <= b0 || glyph.start >= b1) {
+            if let Some((lo, hi)) = open.take().filter(|(lo, hi)| hi > lo) {
+                out.push((lo, hi - lo));
+            }
+            continue;
+        }
         let cluster = &text[glyph.start..glyph.end];
         let mut units: Vec<(usize, usize)> = Vec::new();
         let mut joined = false;
@@ -7773,20 +7787,21 @@ impl Renderer {
             }
         };
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 42] = [
-            -1, 0, 1, 2, 3, 4, 40, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
+        const ORDER: [i32; 43] = [
+            -1, 0, 1, 2, 3, 4, 41, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
             8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
             10, 11, // Notifications
-            12, 15, 20, 21, 27, 34, 35, // System
+            12, 15, 20, 21, 27, 34, 35, 40, // System
         ];
         // index = row id: 0-7 Appearance (5 = scrollback is Behavior),
         // 8,9,13,14 Behavior, 10,11 Notifications, 12,15 System,
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
         // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior, 34,35 System,
-        // 36 Behavior, 37 to 40 Appearance
-        const GROUP_OF: [usize; 41] = [
+        // 36 Behavior, 37,38,39 Appearance, 40 System,
+        // 41 Appearance
+        const GROUP_OF: [usize; 42] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0, 0,
+            1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0, 3, 0,
         ];
         let visible: Vec<i32> = ORDER.iter().copied().filter(|&r| matches(r)).collect();
         let show_headings = q.is_empty();
@@ -7851,7 +7866,7 @@ impl Renderer {
             _ => pill_w,
         };
         let mut need = 0;
-        for r in 0..41 {
+        for r in 0..42 {
             let label = self.segment_width(&[settings_row_label_in(r, crate::lang::get())]);
             need = need.max(label + group_w(r));
         }
@@ -7932,7 +7947,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 41];
+        let mut row_y = [-1i32; 42];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = group_of(r);
@@ -7997,7 +8012,7 @@ impl Renderer {
         let arabic_next = (0, 0, 0, 0);
         let cursor_btns = self.settings_segs(row_y[3], ctl, card, ctl, cy);
         let blink_toggle = self.settings_pill(row_y[4], card, pill_w, pill_h, pcy);
-        let trail_toggle = self.settings_pill(row_y[40], card, pill_w, pill_h, pcy);
+        let trail_toggle = self.settings_pill(row_y[41], card, pill_w, pill_h, pcy);
         let (scroll_minus, scroll_plus) = self.settings_pair(row_y[5], scroll_slot, card, ctl, cy);
         let (pad_minus, pad_plus) = self.settings_pair(row_y[6], pad_slot, card, ctl, cy);
         let (opacity_minus, opacity_plus) = self.settings_pair(row_y[7], op_slot, card, ctl, cy);
@@ -8030,6 +8045,7 @@ impl Renderer {
         let startup_dir_btn = self.settings_pill(row_y[27], card, name_w + ctl * 2, ctl, cy);
         let mid_paste_toggle = self.settings_pill(row_y[28], card, pill_w, pill_h, pcy);
         let hide_mouse_toggle = self.settings_pill(row_y[29], card, pill_w, pill_h, pcy);
+        let fast_toggle = self.settings_pill(row_y[40], card, pill_w, pill_h, pcy);
         let bold_bright_toggle = self.settings_pill(row_y[30], card, pill_w, pill_h, pcy);
         let (contrast_minus, contrast_plus) =
             self.settings_pair(row_y[31], size_slot, card, ctl, cy);
@@ -8069,7 +8085,7 @@ impl Renderer {
             cursor_btns,
             blink_label_y: row_y[4],
             blink_toggle,
-            trail_label_y: row_y[40],
+            trail_label_y: row_y[41],
             trail_toggle,
             scroll_label_y: row_y[5],
             scroll_minus,
@@ -8130,6 +8146,8 @@ impl Renderer {
             mid_paste_toggle,
             hide_mouse_label_y: row_y[29],
             hide_mouse_toggle,
+            fast_label_y: row_y[40],
+            fast_toggle,
             bold_bright_label_y: row_y[30],
             bold_bright_toggle,
             contrast_label_y: row_y[31],
@@ -8209,6 +8227,7 @@ impl Renderer {
             vec![lay.startup_dir_btn],
             vec![lay.startup_cols_minus, lay.startup_cols_plus],
             vec![lay.startup_rows_minus, lay.startup_rows_plus],
+            vec![lay.fast_toggle],
             vec![lay.more_btn],
             vec![lay.shortcuts_btn, lay.lang_btn],
         ] {
@@ -9202,6 +9221,16 @@ impl Renderer {
         );
         leader(out, &[lay.hide_mouse_toggle], ll, lay.hide_mouse_label_y);
         draw_toggle(out, lay.hide_mouse_toggle, v.hide_mouse_on_typing);
+
+        // ---- fast screen (System) ----
+        let ll = label(
+            self,
+            out,
+            crate::lang::tr("كتابة أسرع، ذاكرة أكثر", "Faster typing, more memory"),
+            lay.fast_label_y,
+        );
+        leader(out, &[lay.fast_toggle], ll, lay.fast_label_y);
+        draw_toggle(out, lay.fast_toggle, v.fast_screen);
 
         // ---- bold as bright (Appearance) ----
         let ll = label(
@@ -16255,6 +16284,7 @@ mod cache_tests {
             startup_dir_name: "Default".into(),
             middle_click_paste: false,
             hide_mouse_on_typing: false,
+            fast_screen: false,
             bold_as_bright: false,
             min_contrast: 4.5,
             alt_screen_scroll: false,
@@ -16781,6 +16811,7 @@ mod cache_tests {
             lay.bar_toggle,
             lay.close_toggle,
             lay.blink_toggle,
+            lay.trail_toggle,
             lay.notif_toggle,
             lay.wheel_speed_minus,
             lay.wheel_speed_plus,
@@ -16798,6 +16829,7 @@ mod cache_tests {
             lay.startup_dir_btn,
             lay.mid_paste_toggle,
             lay.hide_mouse_toggle,
+            lay.fast_toggle,
             lay.bold_bright_toggle,
             lay.contrast_minus,
             lay.contrast_plus,
@@ -17784,7 +17816,8 @@ mod cache_tests {
             let inner = w - 48;
             for (row, y, group) in [
                 (3, lay.cursor_label_y, &lay.cursor_btns[..]),
-                (40, lay.trail_label_y, &[lay.trail_toggle]),
+                (41, lay.trail_label_y, &[lay.trail_toggle]),
+                (40, lay.fast_label_y, &[lay.fast_toggle]),
                 (10, lay.bell_label_y, &lay.bell_btns),
                 (14, lay.close_label_y, &[lay.close_toggle]),
                 (15, lay.appearance_label_y, &lay.appearance_btns),
@@ -18810,6 +18843,204 @@ mod cache_tests {
             [1.0, 0.0, 0.0, 1.0],
         );
         assert!(out.iter().all(|v| v.layer == 0.0));
+    }
+
+    fn highlight_spans_whole(
+        glyphs: &[crate::mouse::GlyphSpan],
+        text: &str,
+        b0: usize,
+        b1: usize,
+    ) -> Vec<(f32, f32)> {
+        let mut out: Vec<(f32, f32)> = Vec::new();
+        let mut open: Option<(f32, f32)> = None;
+        let mut parts: Vec<(f32, f32, bool)> = Vec::new();
+        for glyph in glyphs {
+            let cluster = &text[glyph.start..glyph.end];
+            let mut units: Vec<(usize, usize)> = Vec::new();
+            let mut joined = false;
+            for (i, c) in cluster.char_indices() {
+                let glue = crate::bidi::is_combining(c)
+                    || c == '\u{200d}'
+                    || joined
+                    || matches!(c as u32, 0xFE00..=0xFE0F | 0x1F3FB..=0x1F3FF | 0xE0020..=0xE007F);
+                joined = c == '\u{200d}';
+                match units.last_mut() {
+                    Some(u) if glue => u.1 = i + c.len_utf8(),
+                    _ => units.push((i, i + c.len_utf8())),
+                }
+            }
+            let n = units.len().max(1);
+            let w = glyph.w / n as f32;
+            parts.clear();
+            for (k, &(s, e)) in units.iter().enumerate() {
+                let slot = if glyph.rtl { n - 1 - k } else { k };
+                let (s, e) = (glyph.start + s, glyph.start + e);
+                parts.push((glyph.x + w * slot as f32, w, e > b0 && s < b1));
+            }
+            // visual order inside the glyph, so a span stays contiguous
+            parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for &(x, w, hit) in &parts {
+                if hit {
+                    open = Some(open.map_or((x, x + w), |(lo, hi)| (lo.min(x), hi.max(x + w))));
+                } else if let Some((lo, hi)) = open.take() {
+                    if hi > lo {
+                        out.push((lo, hi - lo));
+                    }
+                }
+            }
+        }
+        if let Some((lo, hi)) = open {
+            if hi > lo {
+                out.push((lo, hi - lo));
+            }
+        }
+        out
+    }
+
+    /// Passing over the glyphs of other cells must not change a box.
+    #[test]
+    fn a_cells_boxes_do_not_depend_on_the_glyphs_passed_over() {
+        let pieces = [
+            "ل",
+            "ا",
+            "لا",
+            "لَا",
+            "مَّ",
+            "ab",
+            " ",
+            "١٢",
+            "é",
+            "e\u{301}",
+            "👩\u{200d}💻",
+            "-",
+            "שלום",
+        ];
+        let mut seed = 7u32;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) as usize % n
+        };
+        for _ in 0..3000 {
+            let mut text = String::new();
+            let mut glyphs = Vec::new();
+            for _ in 0..next(14) {
+                let start = text.len();
+                text.push_str(pieces[next(pieces.len())]);
+                glyphs.push(crate::mouse::GlyphSpan {
+                    x: next(40) as f32 * 2.5,
+                    w: next(4) as f32 * 5.0,
+                    start: if next(12) == 0 { text.len() } else { start },
+                    end: text.len(),
+                    rtl: next(2) == 0,
+                });
+            }
+            let mut cuts: Vec<usize> = text.char_indices().map(|c| c.0).collect();
+            cuts.push(text.len());
+            let (a, b) = (cuts[next(cuts.len())], cuts[next(cuts.len())]);
+            let (b0, b1) = (a.min(b), a.max(b));
+            assert_eq!(
+                highlight_spans(&glyphs, &text, b0, b1),
+                highlight_spans_whole(&glyphs, &text, b0, b1),
+                "{text:?} {b0}..{b1}"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "measurement"]
+    fn measure_frame_building() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+        let word = [
+            "fn main",
+            "let x = 42;",
+            "return Ok(())",
+            "// note",
+            "self.grid",
+        ];
+        let ar = ["مرحبا", "هذا نص", "عربي طويل", "للقياس", "السطر"];
+        for kind in ["plain", "colour", "arabic"] {
+            for (cols, rows) in [(120usize, 40usize), (200, 50)] {
+                let mut r = test_renderer();
+                let size = crate::term::TermSize { cols, rows };
+                let mut t = Term::new(Config::default(), &size, VoidListener);
+                let mut p: Processor = Processor::new();
+                let mut s = String::from("\x1b[H");
+                for y in 0..rows {
+                    let (mut x, mut n) = (0, y);
+                    loop {
+                        let w = if kind == "arabic" {
+                            ar[n % 5]
+                        } else {
+                            word[n % 5]
+                        };
+                        let l = w.chars().count() + 1;
+                        if x + l >= cols {
+                            break;
+                        }
+                        if kind == "colour" {
+                            s += &format!("\x1b[{}m", 31 + n % 6);
+                        }
+                        s += w;
+                        s.push(' ');
+                        x += l;
+                        n += 1;
+                    }
+                    if y + 1 < rows {
+                        s += "\r\n";
+                    }
+                }
+                p.advance(&mut t, s.as_bytes());
+                let view = PaneView {
+                    rect: (
+                        0,
+                        0,
+                        (cols as f32 * r.cell_w) as i32,
+                        (rows as f32 * r.cell_h) as i32,
+                    ),
+                    focused: true,
+                    cursor: crate::config::CursorStyle::Block,
+                    cursor_on: true,
+                    bordered: false,
+                    claude: false,
+                    claude_from: None,
+                    reorder: true,
+                    line_dir: &[],
+                    bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+                    search_match: None,
+                    marks: &[],
+                    link_hover: None,
+                    link_tip: None,
+                    scroll_px: 0,
+                    peek_dir: ParagraphDir::Default,
+                };
+                let mut frame = crate::pane_frame::PaneFrame::new();
+                let mut out = Vec::new();
+                let (mut copy, mut build) = (Vec::new(), Vec::new());
+                for i in 0..150u32 {
+                    // one letter changes in one row, as when typing
+                    p.advance(
+                        &mut t,
+                        format!("\x1b[5;5H{}", (b'a' + (i % 26) as u8) as char).as_bytes(),
+                    );
+                    let a = Instant::now();
+                    frame.capture_grid(&t);
+                    let b = Instant::now();
+                    r.begin_frame();
+                    out.clear();
+                    r.draw_pane_with_selection(&mut out, &view, &frame, None);
+                    if i >= 50 {
+                        copy.push(b - a);
+                        build.push(b.elapsed());
+                    }
+                }
+                copy.sort();
+                build.sort();
+                println!("FRAME {kind} {cols}x{rows} copy p50={:.0?} build p50={:.0?} p95={:.0?} quads={} bytes={}",
+                    copy[50], build[50], build[95], out.len() / 6, std::mem::size_of_val(out.as_slice()));
+            }
+        }
     }
 
     /// Not a strict assert (CI timing is flaky) — prints the win.

@@ -74,6 +74,25 @@ Since M53 the window does not open the GPU at startup, and the mark is
 `screen ready`: the software swapchain exists. The table above is the older
 `gpu ready`.
 
+**The ratio's baseline is 1.22 since 2026-12-30**, limit 1.40. It had stayed at
+1.08, which belongs to `gpu ready`: M53 made the first part of the start
+shorter, so the same work after it is a larger share, and 3ba9471 read 1.238 and
+1.244 in two jobs, a pass and a failure on one tree. Seven hosted jobs since M53:
+
+| Commit | First frame | Ratio |
+|---|---|---|
+| f8cca7f (M53) | 56.9 ms | 1.221 |
+| 20ca04c (M53) | 81.4 ms | 1.18 |
+| 46da6f8 | 81.4 ms | 1.176 |
+| 8fecbed | 73.2 ms | 1.21 |
+| 71eaaf7 | 61.4 ms | 1.216 |
+| 3ba9471 | 63.0 ms | 1.238 |
+| 3ba9471 | 59.2 ms | 1.244 |
+
+From `screen ready` to the first frame that is 10 to 13 ms in every one of
+them. The limit leaves room for about 8 to 16 ms of new work there, no more than
+the old one did.
+
 The first start of each job is cold and is not what the gate reads: up to
 617 ms to the first frame and 3.9 s to a ready renderer. A hosted runner
 has no GPU; the window opens on WARP.

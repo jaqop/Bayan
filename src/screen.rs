@@ -13,6 +13,12 @@
 //! draws: 8.7 ms from key to screen against 12.4. GDI is what is left if that
 //! device does not open.
 //!
+//! `"renderer": "fast"` trades memory for the last millisecond. The desktop
+//! takes a flip-model frame when it starts composing, but reads a window's
+//! own surface when the GPU gets to it, which is later. So a frame *copied*
+//! there by the graphics card ([`Route::Copy`]) shows sooner. The copy is only
+//! quick on the card: on WARP it gained nothing. The driver takes memory.
+//!
 //! A window made for transparency needs a composition surface, so it is the
 //! GPU's from the start.
 
@@ -124,6 +130,9 @@ pub struct Software {
     hwnd: windows_sys::Win32::Foundation::HWND,
     drawing: Drawing,
     flip: Option<Flip>,
+    card: Card,
+    /// Told when the graphics card is ready. `None`: it is not used.
+    wake: Option<winit::event_loop::EventLoopProxy<crate::UserEvent>>,
     demand: Demand,
     /// The GPU was asked for, or is known to be no help.
     asked: bool,
@@ -147,42 +156,137 @@ fn together(a: &[(u32, u32)], b: &[(u32, u32)]) -> Vec<(u32, u32)> {
     out
 }
 
-/// A swapchain on WARP. Nothing is rendered by the device: it only carries
-/// finished pixels to the desktop.
+/// How a finished frame gets to the desktop.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Route {
+    /// Handed over whole, on Windows' software device.
+    Flip,
+    /// Copied into the window's own surface by the graphics card.
+    Copy,
+}
+
+impl Route {
+    /// The rows to send, given the ones that changed and the ones that changed
+    /// the frame before (`None`: nothing was sent yet). A flip chain has two
+    /// buffers, and this frame's was last filled two frames ago.
+    fn rows(
+        self,
+        before: Option<&[(u32, u32)]>,
+        new: &[(u32, u32)],
+        height: u32,
+    ) -> Vec<(u32, u32)> {
+        match (self, before) {
+            (_, None) => vec![(0, height)],
+            (Self::Flip, Some(before)) => together(before, new),
+            (Self::Copy, Some(_)) => new.to_vec(),
+        }
+    }
+}
+
+/// The graphics card's side of [`Route::Copy`]. Once a window has shown a flip
+/// chain, Windows ignores copies to it, so such a window starts through GDI
+/// and never goes back to `Copy` after a flip.
+#[cfg(windows)]
+enum Card {
+    /// Not asked for, or it did not open.
+    Unused,
+    /// Asked for, and opened behind the first picture, not in front of it.
+    Wanted,
+    Opening(std::sync::mpsc::Receiver<Option<Device>>),
+    InUse,
+}
+
+#[cfg(windows)]
+struct Device {
+    device: windows::Win32::Graphics::Direct3D11::ID3D11Device,
+    context: windows::Win32::Graphics::Direct3D11::ID3D11DeviceContext,
+}
+
+#[cfg(windows)]
+impl Device {
+    fn open(route: Route) -> windows::core::Result<Self> {
+        use windows::Win32::Foundation::{E_FAIL, HMODULE};
+        use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP};
+        use windows::Win32::Graphics::Direct3D11::{
+            D3D11CreateDevice, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS,
+            D3D11_CREATE_DEVICE_SINGLETHREADED, D3D11_SDK_VERSION,
+        };
+        let mut flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED;
+        let driver = match route {
+            Route::Flip => D3D_DRIVER_TYPE_WARP,
+            Route::Copy => {
+                // The driver's worker threads are 40 MB, for one copy a frame.
+                flags |= D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS;
+                D3D_DRIVER_TYPE_HARDWARE
+            }
+        };
+        let (mut device, mut context) = (None, None);
+        // SAFETY: every pointer is to a local that outlives the call. One
+        // thread at a time uses the device, which is what SINGLETHREADED
+        // promises: one opened elsewhere is moved to the window's thread and
+        // nothing of it stays behind.
+        unsafe {
+            D3D11CreateDevice(
+                None,
+                driver,
+                HMODULE::default(),
+                flags,
+                None,
+                D3D11_SDK_VERSION,
+                Some(&mut device),
+                None,
+                Some(&mut context),
+            )?;
+        }
+        match (device, context) {
+            (Some(device), Some(context)) => Ok(Self { device, context }),
+            _ => Err(E_FAIL.into()),
+        }
+    }
+}
+
+/// A swapchain that renders nothing: its device only carries finished pixels
+/// to the desktop.
 #[cfg(windows)]
 struct Flip {
     context: windows::Win32::Graphics::Direct3D11::ID3D11DeviceContext,
     chain: windows::Win32::Graphics::Dxgi::IDXGISwapChain1,
+    route: Route,
     size: (u32, u32),
-    /// Rows of the frame before, which the other of the two buffers lacks.
-    /// `None`: that buffer has never been filled.
+    /// Rows of the frame before. `None`: nothing has been sent yet.
     before: Option<Vec<(u32, u32)>>,
 }
 
 #[cfg(windows)]
 impl Flip {
-    const BUFFERS: u32 = 2;
-
     fn open(
         hwnd: windows_sys::Win32::Foundation::HWND,
         size: (u32, u32),
+        route: Route,
+        device: Device,
     ) -> windows::core::Result<Self> {
         use windows::core::Interface;
-        use windows::Win32::Foundation::{E_FAIL, HMODULE, HWND};
-        use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_WARP;
-        use windows::Win32::Graphics::Direct3D11::{
-            D3D11CreateDevice, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-            D3D11_CREATE_DEVICE_SINGLETHREADED, D3D11_SDK_VERSION,
-        };
+        use windows::Win32::Foundation::HWND;
         use windows::Win32::Graphics::Dxgi::Common::{
             DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC,
         };
         use windows::Win32::Graphics::Dxgi::{
             IDXGIDevice, IDXGIFactory2, DXGI_MWA_NO_ALT_ENTER, DXGI_MWA_NO_WINDOW_CHANGES,
-            DXGI_SCALING_NONE, DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
+            DXGI_SCALING_NONE, DXGI_SCALING_STRETCH, DXGI_SWAP_CHAIN_DESC1,
+            DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, DXGI_SWAP_EFFECT_SEQUENTIAL,
             DXGI_USAGE_RENDER_TARGET_OUTPUT,
         };
-        let (mut device, mut context) = (None, None);
+        let Device { device, context } = device;
+        // Sequential, because a buffer has to keep its rows: only the ones
+        // that changed are sent.
+        // The window hides the picture's last row (see `shown_rows`), and a flip
+        // chain squeezes the whole picture to bring it in unless told not to.
+        // A copy is not squeezed, and takes no other mode.
+        let (buffers, effect, scaling) = match route {
+            Route::Flip => (2, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL, DXGI_SCALING_NONE),
+            Route::Copy => (1, DXGI_SWAP_EFFECT_SEQUENTIAL, DXGI_SCALING_STRETCH),
+        };
         let desc = DXGI_SWAP_CHAIN_DESC1 {
             Width: size.0,
             Height: size.1,
@@ -192,33 +296,14 @@ impl Flip {
                 Quality: 0,
             },
             BufferUsage: DXGI_USAGE_RENDER_TARGET_OUTPUT,
-            BufferCount: Self::BUFFERS,
-            // The window hides the picture's last row (see `shown_rows`), and
-            // any other mode squeezes the whole picture to bring it in.
-            Scaling: DXGI_SCALING_NONE,
-            // Sequential, because a buffer has to keep its rows: only the ones
-            // that changed are sent.
-            SwapEffect: DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
+            BufferCount: buffers,
+            Scaling: scaling,
+            SwapEffect: effect,
             ..Default::default()
         };
-        // SAFETY: every pointer is to a local that outlives the call. The
-        // device is made and used on the window's thread alone, which is what
-        // SINGLETHREADED promises. `hwnd` is the app's own live window.
+        // SAFETY: `desc` outlives the call, and `hwnd` is the app's own live
+        // window.
         unsafe {
-            D3D11CreateDevice(
-                None,
-                D3D_DRIVER_TYPE_WARP,
-                HMODULE::default(),
-                D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED,
-                None,
-                D3D11_SDK_VERSION,
-                Some(&mut device),
-                None,
-                Some(&mut context),
-            )?;
-            let (Some(device), Some(context)) = (device, context) else {
-                return Err(E_FAIL.into());
-            };
             let factory: IDXGIFactory2 = device.cast::<IDXGIDevice>()?.GetAdapter()?.GetParent()?;
             let hwnd = HWND(hwnd);
             let chain = factory.CreateSwapChainForHwnd(&device, hwnd, &desc, None, None)?;
@@ -228,6 +313,7 @@ impl Flip {
             Ok(Self {
                 context,
                 chain,
+                route,
                 size,
                 before: None,
             })
@@ -259,18 +345,14 @@ impl Flip {
         use windows::Win32::Graphics::Direct3D11::{ID3D11Texture2D, D3D11_BOX};
         use windows::Win32::Graphics::Dxgi::DXGI_PRESENT;
         let (width, height) = self.size;
-        let stale = match self.before.replace(runs) {
-            Some(before) => before,
-            None => vec![(0, height)],
-        };
-        let new = self.before.as_deref().unwrap_or_default();
-        let runs = together(&stale, new);
+        let send = self.route.rows(self.before.as_deref(), &runs, height);
+        self.before = Some(runs);
         // SAFETY: `rows` is `rows` rows of `width` 32-bit pixels, the box is
         // inside the buffer, which has `drawing`'s size, and the copy is made
         // before the call returns.
         unsafe {
             let buffer: ID3D11Texture2D = self.chain.GetBuffer(0)?;
-            for (top, rows) in runs {
+            for (top, rows) in send {
                 let area = D3D11_BOX {
                     left: 0,
                     top,
@@ -308,12 +390,26 @@ impl Drop for Flip {
 
 #[cfg(windows)]
 impl Software {
-    pub fn new(hwnd: windows_sys::Win32::Foundation::HWND, width: u32, height: u32) -> Self {
+    /// `wake`: go through the graphics card once it is open ([`Route::Copy`]).
+    /// It hears [`crate::UserEvent::CardReady`] then.
+    pub fn new(
+        hwnd: windows_sys::Win32::Foundation::HWND,
+        width: u32,
+        height: u32,
+        wake: Option<winit::event_loop::EventLoopProxy<crate::UserEvent>>,
+    ) -> Self {
+        let fast = wake.is_some();
         let size = (width.max(1), height.max(1));
         Self {
             hwnd,
             drawing: Drawing::new(size.0, size.1, true),
-            flip: Self::open_flip(hwnd, size),
+            flip: if fast {
+                None
+            } else {
+                Self::open_flip(hwnd, size)
+            },
+            card: if fast { Card::Wanted } else { Card::Unused },
+            wake,
             demand: Demand::default(),
             asked: false,
             wants: false,
@@ -321,14 +417,67 @@ impl Software {
     }
 
     fn open_flip(hwnd: windows_sys::Win32::Foundation::HWND, size: (u32, u32)) -> Option<Flip> {
-        Flip::open(hwnd, size)
+        Device::open(Route::Flip)
+            .and_then(|device| Flip::open(hwnd, size, Route::Flip, device))
             .map_err(|error| eprintln!("bayan: drawing through GDI: {error}"))
             .ok()
+    }
+
+    /// Open the graphics card once a picture is up, and use it from the first
+    /// frame after it is ready. Until then GDI draws. The wake asks for that
+    /// frame: a quiet window draws none, and the first key would still go
+    /// through GDI.
+    fn step_card(&mut self) {
+        use std::sync::mpsc::TryRecvError;
+        let device = match &self.card {
+            Card::Unused | Card::InUse => return,
+            Card::Wanted => {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let wake = self.wake.clone();
+                std::thread::spawn(move || {
+                    let device = Device::open(Route::Copy)
+                        .map_err(|error| eprintln!("bayan: no graphics card: {error}"));
+                    let _ = tx.send(device.ok());
+                    if let Some(wake) = wake {
+                        let _ = wake.send_event(crate::UserEvent::CardReady);
+                    }
+                });
+                self.card = Card::Opening(rx);
+                return;
+            }
+            Card::Opening(rx) => match rx.try_recv() {
+                Err(TryRecvError::Empty) => return,
+                answer => answer.ok().flatten(),
+            },
+        };
+        self.flip = device.and_then(|device| {
+            Flip::open(self.hwnd, self.drawing.size, Route::Copy, device)
+                .map_err(|error| eprintln!("bayan: no copy through the graphics card: {error}"))
+                .ok()
+        });
+        self.card = if self.flip.is_some() {
+            crate::prof::mark("fast route ready");
+            Card::InUse
+        } else {
+            self.flip = Self::open_flip(self.hwnd, self.drawing.size);
+            Card::Unused
+        };
+    }
+
+    /// The surface is gone. Open the same kind again.
+    fn reopen(&mut self) {
+        self.flip = None;
+        match self.card {
+            Card::Unused => self.flip = Self::open_flip(self.hwnd, self.drawing.size),
+            _ => self.card = Card::Wanted,
+        }
     }
 
     /// Give the window up, so the GPU can take it.
     pub fn release(&mut self) {
         self.flip = None;
+        // the GPU's chain is a flip chain
+        self.card = Card::Unused;
     }
 
     /// The GPU did not work out. Go on, and do not ask for it again.
@@ -346,8 +495,7 @@ impl Software {
         self.drawing = Drawing::new(width, height, true);
         if let Some(flip) = &mut self.flip {
             if flip.resize(size).is_err() {
-                self.release();
-                self.flip = Self::open_flip(self.hwnd, size);
+                self.reopen();
             }
         }
         true
@@ -360,18 +508,20 @@ impl Software {
         pages: &[Vec<u8>],
         bg: (u8, u8, u8),
     ) -> bool {
+        if matches!(self.card, Card::Opening(_)) {
+            self.step_card();
+        }
         let started = Instant::now();
         let runs = self.drawing.draw(verts, images, pages, (bg, 255));
         let shown = match &mut self.flip {
-            Some(_) if runs.is_empty() => true,
+            Some(flip) if runs.is_empty() && flip.before.is_some() => true,
             Some(flip) => match flip.show(&self.drawing, runs) {
                 Ok(()) => true,
                 Err(error) => {
                     // the desktop's graphics were restarted: a new device,
                     // and the caller asks for the frame again
                     eprintln!("bayan: the window's surface was lost: {error}");
-                    self.release();
-                    self.flip = Self::open_flip(self.hwnd, self.drawing.size);
+                    self.reopen();
                     false
                 }
             },
@@ -379,6 +529,8 @@ impl Software {
         };
         if !shown {
             self.drawing.invalidate();
+        } else if matches!(self.card, Card::Wanted) {
+            self.step_card();
         }
         let now = Instant::now();
         let dear = self.demand.frame(now, now - started);
@@ -461,7 +613,7 @@ pub fn cloak(hwnd: windows_sys::Win32::Foundation::HWND, on: bool) {
 /// What the window's frames go through.
 pub enum Screen {
     #[cfg(windows)]
-    Software(Software),
+    Software(Box<Software>),
     Gpu(Box<Gpu>),
 }
 
@@ -610,6 +762,19 @@ mod tests {
     fn steady_dear_frames_ask_for_the_gpu() {
         assert!(fed(&[12; 12], 16));
         assert!(!fed(&[12; 11], 16), "a short burst is over before it helps");
+    }
+
+    #[test]
+    fn a_copy_sends_only_what_changed_and_a_flip_the_frame_before_too() {
+        let (before, new) = ([(0, 16)], [(64, 16)]);
+        assert_eq!(Route::Copy.rows(Some(&before), &new, 100), [(64, 16)]);
+        assert_eq!(
+            Route::Flip.rows(Some(&before), &new, 100),
+            [(0, 16), (64, 16)]
+        );
+        for route in [Route::Copy, Route::Flip] {
+            assert_eq!(route.rows(None, &new, 100), [(0, 100)], "{route:?}");
+        }
     }
 
     #[test]
