@@ -65,6 +65,59 @@ pub struct Divider {
     pub line: Rect,
 }
 
+/// The edge of a pane that a tab is dropped on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
+impl Side {
+    /// The edge nearest to a point in `pane`. `None` in the middle ninth, so
+    /// a drag has a place to be let go that changes nothing.
+    pub fn at(pane: Rect, x: f64, y: f64) -> Option<Side> {
+        let fx = (x - pane.0 as f64) / (pane.2 as f64).max(1.0);
+        let fy = (y - pane.1 as f64) / (pane.3 as f64).max(1.0);
+        let edges = [
+            (fx, Side::Left),
+            (1.0 - fx, Side::Right),
+            (fy, Side::Top),
+            (1.0 - fy, Side::Bottom),
+        ];
+        let near = edges.into_iter().min_by(|a, b| a.0.total_cmp(&b.0))?;
+        (0.0..1.0 / 3.0).contains(&near.0).then_some(near.1)
+    }
+
+    /// The half of `pane` on this side.
+    pub fn half(self, pane: Rect) -> Rect {
+        let (x, y, w, h) = pane;
+        match self {
+            Side::Left => (x, y, w / 2, h),
+            Side::Right => (x + w - w / 2, y, w / 2, h),
+            Side::Top => (x, y, w, h / 2),
+            Side::Bottom => (x, y + h - h / 2, w, h / 2),
+        }
+    }
+}
+
+/// Where a tab dropped on another one goes: the edge of a pane there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Dock {
+    pub pane: usize,
+    pub side: Side,
+}
+
+/// The place panes are laid out in.
+#[derive(Clone, Copy)]
+pub struct Room {
+    pub content: Rect,
+    pub gaps: Gaps,
+    /// The least width and height of a pane.
+    pub min: (f32, f32),
+}
+
 impl Node {
     /// A single pane.
     pub fn single() -> Node {
@@ -189,6 +242,61 @@ impl Node {
             return Some(shared);
         }
         (panes < ALWAYS_SPLITS).then_some(shared)
+    }
+
+    /// This tree of `panes` with the tree `other` of `more` docked at a pane's
+    /// edge, taking half of it. The panes of `other` count on from `panes`.
+    /// `None` when a pane would have no room, as in [`Self::split_to_fit`].
+    pub fn dock(
+        &self,
+        panes: usize,
+        at: Dock,
+        other: &Node,
+        more: usize,
+        room: Room,
+    ) -> Option<Node> {
+        let axis = match at.side {
+            Side::Left | Side::Right => Orientation::Row,
+            Side::Top | Side::Bottom => Orientation::Column,
+        };
+        let mut children = vec![Node::Leaf(at.pane), other.shifted(panes)];
+        if matches!(at.side, Side::Left | Side::Top) {
+            children.reverse();
+        }
+        let split = Node::Split {
+            axis,
+            children,
+            weights: vec![1.0, 1.0],
+        };
+        // no such pane to remove: this only folds a row inside a row
+        let tree = self.with_leaf(at.pane, &split).without(usize::MAX)?;
+        let all = panes + more;
+        let rects = tree.rects_spaced(room.content, all, room.gaps);
+        let holds = |r: &Rect| r.2 as f32 >= room.min.0 && r.3 as f32 >= room.min.1;
+        (all <= ALWAYS_SPLITS || rects.iter().all(holds)).then_some(tree)
+    }
+
+    fn shifted(&self, by: usize) -> Node {
+        self.map_leaves(&|i| Node::Leaf(i + by))
+    }
+
+    fn with_leaf(&self, id: usize, new: &Node) -> Node {
+        self.map_leaves(&|i| if i == id { new.clone() } else { Node::Leaf(i) })
+    }
+
+    fn map_leaves(&self, leaf: &dyn Fn(usize) -> Node) -> Node {
+        match self {
+            Node::Leaf(i) => leaf(*i),
+            Node::Split {
+                axis,
+                children,
+                weights,
+            } => Node::Split {
+                axis: *axis,
+                children: children.iter().map(|c| c.map_leaves(leaf)).collect(),
+                weights: weights.clone(),
+            },
+        }
     }
 
     /// Equal sizes for the panes and groups beside `id`, in its own split only.
@@ -882,5 +990,58 @@ mod tests {
         t.swap(0, 9);
         assert!(t.valid_for(2));
         assert_eq!(t.rects_spaced(C, 2, Gaps::HAIRLINE), before);
+    }
+
+    #[test]
+    fn a_point_names_the_edge_it_is_near() {
+        let pane = (100, 50, 300, 90);
+        let at = |x, y| Side::at(pane, x, y);
+        assert_eq!(at(110.0, 95.0), Some(Side::Left));
+        assert_eq!(at(390.0, 95.0), Some(Side::Right));
+        assert_eq!(at(250.0, 55.0), Some(Side::Top));
+        assert_eq!(at(250.0, 135.0), Some(Side::Bottom));
+        assert_eq!(at(250.0, 95.0), None, "the middle");
+        assert_eq!(at(90.0, 95.0), None, "outside");
+        assert_eq!(Side::Right.half(pane), (250, 50, 150, 90));
+        assert_eq!(Side::Bottom.half(pane), (100, 95, 300, 45));
+    }
+
+    #[test]
+    fn a_docked_tree_takes_half_of_the_pane_at_its_edge() {
+        let room = Room {
+            content: C,
+            gaps: Gaps::HAIRLINE,
+            min: (1.0, 1.0),
+        };
+        let two = Node::flat(Row, &[1.0, 1.0], 2);
+        let dock = |side, other: &Node, more| {
+            let at = Dock { pane: 1, side };
+            let tree = two.dock(2, at, other, more, room).unwrap();
+            assert!(tree.valid_for(2 + more), "{tree:?}");
+            (tree.rects_spaced(C, 2 + more, Gaps::HAIRLINE), tree)
+        };
+        // beside a pane of a row: the row gets one more, the first keeps its half
+        let before = two.rects_spaced(C, 2, Gaps::HAIRLINE);
+        let (r, tree) = dock(Side::Left, &Node::single(), 1);
+        assert!(matches!(&tree, Node::Split { children, .. } if children.len() == 3));
+        assert!((r[0].2 - before[0].2).abs() <= 2, "{r:?}");
+        assert!(r[0].0 < r[2].0 && r[2].0 < r[1].0, "{r:?}");
+        // a tab of two panes keeps its own shape under the pane
+        let column = Node::flat(Column, &[1.0, 1.0], 2);
+        let (r, _) = dock(Side::Bottom, &column, 2);
+        assert_eq!(r[0], before[0]);
+        assert!(r[1].1 < r[2].1 && r[2].1 < r[3].1, "{r:?}");
+        assert!(r[1..].iter().all(|p| p.0 == before[1].0));
+        // no room
+        let tight = Room {
+            min: (C.2 as f32 / 4.0, 1.0),
+            ..room
+        };
+        let at = Dock {
+            pane: 1,
+            side: Side::Right,
+        };
+        let row = Node::flat(Row, &[1.0; 3], 3);
+        assert_eq!(two.dock(2, at, &row, 3, tight), None);
     }
 }

@@ -1602,14 +1602,17 @@ impl App {
                 }
             }
             LeftPress::Tab(i) => {
+                let under = self.tab_under_drag(i);
                 self.switch_tab(i);
-                // arm a reorder drag; a press that never moves is just a click
+                // arm a drag; a press that never moves is just a click
                 let (_, slot) = self.visible_tabs();
                 self.tab_drag = Some(crate::TabDrag {
                     tab: i,
                     start_x: pos.x,
                     target: slot,
                     engaged: false,
+                    under,
+                    dock: None,
                 });
             }
             LeftPress::CloseTab(i) => self.request_close_tab(i, el),
@@ -1722,8 +1725,13 @@ impl App {
         }
         if button == MouseButton::Left {
             if let Some(d) = self.tab_drag.take() {
-                if d.engaged {
+                if let (Some(into), Some(at)) = (d.under, d.dock) {
+                    self.dock_tab(d.tab, into, at);
+                } else if d.engaged && self.active == d.tab {
                     self.drop_tab_drag(d);
+                } else if d.engaged {
+                    // let go over the panes, but at no edge: nothing changes
+                    self.show_tab(d.tab);
                 }
                 self.cancel_tab_drag();
                 self.request_redraw();
