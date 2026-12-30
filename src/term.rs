@@ -121,15 +121,20 @@ pub fn split_command(cmd: &str) -> (String, Vec<String>) {
 
 /// Split arguments, grouping a double-quoted run into one token so a spaced
 /// path (`-i "C:\Users\First Last\.ssh\id_rsa"`) survives the round trip.
-/// Backslashes are literal (Windows paths); a quote toggles grouping. Unquoted
+/// Backslashes are literal (Windows paths); a quote toggles grouping, and a
+/// doubled one inside a group is a quote (`ssh::command_line`). Unquoted
 /// input splits on whitespace exactly as before.
 fn split_args_quoted(s: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut quote = false;
     let mut has = false;
-    for c in s.chars() {
-        if c == '"' {
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '"' && quote && chars.peek() == Some(&'"') {
+            chars.next();
+            cur.push('"');
+        } else if c == '"' {
             quote = !quote;
             has = true;
         } else if c.is_whitespace() && !quote {
@@ -4375,6 +4380,41 @@ impl Session {
     /// history line; no new lines yields an empty string.
     pub fn output_text_since(&self, since: i32) -> (String, i32) {
         output_text_since_term(&self.term.lock(), since)
+    }
+
+    /// The last `rows` lines down to the cursor, as text.
+    pub fn last_lines(&self, rows: i32) -> String {
+        let t = self.term.lock();
+        let end = t.grid().history_size() as i32 + t.grid().cursor.point.line.0;
+        let (mut text, _) = output_text_since_term(&t, end - rows);
+        let last = Column(t.columns().saturating_sub(1));
+        text.push_str(&crate::copyclean::cells_to_string(
+            &t,
+            t.grid().cursor.point.line,
+            Column(0),
+            last,
+        ));
+        text
+    }
+
+    /// The exit code of a pane whose output has ended, or `None` for one with
+    /// no process here (mux, telnet). The console lets go of the pipe a
+    /// moment before the process is gone, so this waits for it, briefly.
+    pub fn exit_code(&mut self) -> Option<u32> {
+        let child = self.child.as_mut()?;
+        for _ in 0..50 {
+            if let Some(status) = child.try_wait().ok()? {
+                return Some(status.exit_code());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        None
+    }
+
+    /// Write a line of Bayan's own under what an ended program left.
+    pub fn note(&mut self, line: &str) {
+        self.reset_modes();
+        self.feed_local(format!("\r\n\x1b[0;2m{line}\x1b[0m\x1b[?25l").as_bytes());
     }
 
     /// The cursor's own line as text. A password prompt sits here without

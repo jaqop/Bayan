@@ -130,11 +130,6 @@ pub enum CliAction {
     /// One control-API request: the JSON line is sent to the running
     /// window's pipe and its response printed. Needs `control_api` on.
     Ctl(String),
-    /// The telnet bridge: a stdio↔TCP child a tab starts in a ConPTY.
-    Telnet {
-        host: String,
-        port: u16,
-    },
 }
 
 /// A normal startup. `directory` is still the raw text; [`gate_start_dir`]
@@ -222,7 +217,17 @@ where
                     }
                     None => 23,
                 };
-                return Ok(CliAction::Telnet { host, port });
+                // The window opens this command line itself, without a
+                // process (`telnet::pane_target`).
+                return Ok(CliAction::Launch(Launch {
+                    command: Some(vec![
+                        "bayan.exe".into(),
+                        "--telnet".into(),
+                        host,
+                        port.to_string(),
+                    ]),
+                    ..Launch::default()
+                }));
             }
             "--register-context-menu" => {
                 if menu.is_some() {
@@ -514,6 +519,27 @@ fn write_console_win(text: &str) -> bool {
     }
 }
 
+/// Write a machine's answer to standard output: the pipe or file a script
+/// gave this process, else the console it was typed in. There is no dialog
+/// to fall back to, because a script waiting on one would wait for ever.
+pub fn write_answer(text: &str) {
+    use std::io::Write;
+    let line = format!("{text}\n");
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+        use windows_sys::Win32::System::Console::{GetStdHandle, STD_OUTPUT_HANDLE};
+        // SAFETY: takes a constant and returns a handle that is only compared.
+        let out = unsafe { GetStdHandle(STD_OUTPUT_HANDLE) };
+        if out.is_null() || out == INVALID_HANDLE_VALUE {
+            write_console(&line);
+            return;
+        }
+    }
+    let mut out = std::io::stdout().lock();
+    let _ = out.write_all(line.as_bytes()).and_then(|()| out.flush());
+}
+
 /// The executable path, without the `\\?\` prefix `current_exe` sometimes
 /// returns. A quote cannot be escaped inside the menu command.
 pub fn exe_display(exe: &Path) -> Result<String, String> {
@@ -593,18 +619,14 @@ mod tests {
         );
         assert!(parse(["--ctl"]).is_err());
         assert_eq!(
-            parse(["--telnet", "example.com"]).unwrap(),
-            CliAction::Telnet {
-                host: "example.com".into(),
-                port: 23
-            }
+            launch(&["--telnet", "example.com"]).command.unwrap(),
+            ["bayan.exe", "--telnet", "example.com", "23"]
         );
         assert_eq!(
-            parse(["--telnet", "example.com", "2323"]).unwrap(),
-            CliAction::Telnet {
-                host: "example.com".into(),
-                port: 2323
-            }
+            launch(&["--telnet", "example.com", "2323"])
+                .command
+                .unwrap(),
+            ["bayan.exe", "--telnet", "example.com", "2323"]
         );
         assert!(parse(["--telnet"]).is_err());
         assert!(parse(["--telnet", "h", "0"]).is_err());

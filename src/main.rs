@@ -1040,7 +1040,7 @@ pub enum UserEvent {
     /// A port forward's `ssh -N` child exited on its own (a refused bind
     /// exits too: ExitOnForwardFailure). A manual stop removes the run
     /// first, so this only fires for an unexpected end.
-    ForwardExit(forwards::Spec),
+    ForwardExit(forwards::Spec, String),
     /// `config.json` changed on disk (or failed to parse). Never a panel save.
     ConfigReloaded(config_watch::ReloadMsg),
     /// AccessKit: a reader connected, asked for an action, or disconnected.
@@ -1208,15 +1208,28 @@ struct Pane {
     /// wears a lock badge and broadcast is suspended while this pane is
     /// focused, so a secret typed here never reaches another pane.
     pass_lock: bool,
-    /// SSH printed a connection-drop farewell in this pane's output. On
-    /// exit it decides reconnect vs. ordinary close (`ssh::ssh_exit_choice`).
-    ssh_dropped: bool,
+    /// The program ended and the pane stayed, for the reason inside.
+    ended: Option<Ended>,
     /// When the pane spawned: a minute of life resets the reconnect budget.
     born: Instant,
     /// Set when the ConPTY lives in the mux server. `armed` is cleared to
     /// detach: the session's kill hook then leaves the remote process running.
     mux: Option<MuxBind>,
 }
+
+/// Why a pane outlives its program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ended {
+    /// The SSH connection failed: the reconnect card comes up when the pane
+    /// has the focus.
+    Reconnect,
+    /// What it printed is still to be read: Enter or Esc closes it.
+    Keep,
+}
+
+/// A program that fails this soon never got going. Closing its pane at once
+/// would take the reason with it.
+const FAILED_AT_ONCE: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// What a status change is worth telling the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2272,8 +2285,10 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 10] = [
+const LIST_ROWS: [PaletteRow; 12] = [
     PaletteRow::OpenSsh,
+    PaletteRow::OpenSftp,
+    PaletteRow::OpenForwards,
     PaletteRow::OpenSnippets,
     PaletteRow::OpenPasteHistory,
     PaletteRow::OpenPasteTransform,
@@ -2289,6 +2304,8 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
     use lang::pick;
     Some(match row {
         PaletteRow::OpenSsh => pick(lang, "فتح SSH", "Open SSH"),
+        PaletteRow::OpenSftp => pick(lang, "تصفح الملفات (SFTP)", "Browse files (SFTP)"),
+        PaletteRow::OpenForwards => pick(lang, "تحويلات المنافذ", "Port forwards"),
         PaletteRow::OpenSnippets => pick(lang, "قصاصات", "Snippets"),
         PaletteRow::OpenPasteHistory => pick(lang, "سجل اللصق", "Paste history"),
         PaletteRow::OpenPasteTransform => pick(lang, "تحويل اللصق", "Paste transform"),
@@ -2539,11 +2556,7 @@ fn identity_menu_rows(
 /// palette. `None` when ssh would refuse it, so an invalid query never offers
 /// a connect row that can only fail.
 fn typed_ssh_host(query: &str) -> Option<String> {
-    let target = ssh::target_from_token(query.trim()).ok()?;
-    Some(match target.user {
-        Some(user) => format!("{user}@{}", target.host),
-        None => target.host,
-    })
+    Some(ssh::target_from_token(query).ok()?.token())
 }
 
 /// The routes that still work when no host is saved: both files a host can
@@ -2597,10 +2610,9 @@ fn ssh_host_rows(hosts: Vec<ssh::HostItem>) -> Vec<(PaletteRow, String)> {
     let mut rows: Vec<(PaletteRow, String)> = hosts
         .into_iter()
         .map(|h| {
-            (
-                PaletteRow::SshHost(h.token),
-                format!("{} — {}", ssh::label_open(), h.title),
-            )
+            // the whole destination: two users of one machine are two rows
+            let label = format!("{} — {}", ssh::label_open(), h.token);
+            (PaletteRow::SshHost(h.token), label)
         })
         .collect();
     rows.push(add_ssh_host_row());
@@ -5493,14 +5505,16 @@ impl App {
         extras.extend(self.frecency_rows());
         extras.extend(self.history_rows());
         extras.extend(self.issue_rows());
-        extras.push((
-            PaletteRow::OpenSshIdentity,
-            ssh_identity_label(&self.ssh_identity),
-        ));
         for row in LIST_ROWS {
             let label = list_row_label(&row, lang::get()).unwrap_or_default();
             extras.push((row, label.to_string()));
         }
+        // after "Open SSH": typing "ssh" and Enter connects, it does not
+        // open the key list
+        extras.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
         if self.config.mux_enabled() {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
@@ -5834,8 +5848,9 @@ impl App {
                 }
             }
             Key::Character(c) => {
-                p.query.push_str(c);
-                (p.sel, p.first) = (0, 0); // a new filter invalidates the old position
+                let c = c.clone();
+                self.palette_type(&c);
+                return;
             }
             // winit names the space bar; without this a label with a space
             // in it (most Arabic labels, every tab name of two words) could
@@ -6101,27 +6116,9 @@ impl App {
             }
             PaletteRow::OpenSftp => self.open_sftp_hosts(),
             PaletteRow::SftpHost(token) => self.start_sftp_browser(&token),
-            PaletteRow::SftpDir(name) => {
-                if let Some(batch) = sftp::list_batch(Some(&name)) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
-            }
-            PaletteRow::SftpUp => {
-                if let Some(batch) = sftp::list_batch(Some("..")) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
-            }
-            PaletteRow::SftpRefresh => {
-                let cwd = self
-                    .sftp
-                    .as_ref()
-                    .map(|b| b.cwd.clone())
-                    .unwrap_or_default();
-                let dir = (!cwd.is_empty()).then_some(cwd);
-                if let Some(batch) = sftp::list_batch(dir.as_deref()) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
-            }
+            PaletteRow::SftpDir(name) => self.sftp_list(Some(&name)),
+            PaletteRow::SftpUp => self.sftp_list(Some("..")),
+            PaletteRow::SftpRefresh => self.sftp_list(None),
             PaletteRow::SftpFile(name) => self.sftp_download(&name),
             PaletteRow::SftpUpload => {
                 self.open_palette_rows(PaletteMode::SftpUpload, String::new(), Vec::new());
@@ -6638,6 +6635,7 @@ impl App {
         self.tabs
             .iter()
             .flat_map(|t| &t.panes)
+            .filter(|p| p.ended.is_none())
             .filter_map(|p| {
                 let ends = p.session.closing_ends();
                 if !ends.is_empty() {
@@ -7056,6 +7054,25 @@ impl App {
         }
     }
 
+    /// Text for the settings panel's filter, or for the open menu's.
+    pub(crate) fn settings_type(&mut self, text: &str) {
+        let typed = |query: &str| {
+            let all = query.chars().chain(text.chars());
+            all.filter(|c| !c.is_control()).take(64).collect()
+        };
+        if let Some((_, query, sel, scroll)) = self.settings_menu.as_mut() {
+            *query = typed(query);
+            (*sel, *scroll) = (0, 0);
+        } else {
+            self.settings_query = typed(&self.settings_query);
+            self.settings_focus = None;
+            if let Some(r) = self.renderer.as_mut() {
+                r.settings_scroll = 0; // a new query starts at the top
+            }
+        }
+        self.request_redraw();
+    }
+
     fn settings_menu_input(&mut self, event: &KeyEvent, fw: usize, fh: usize) {
         let Some((kind, query, sel, scroll)) = self.settings_menu.clone() else {
             return;
@@ -7104,15 +7121,7 @@ impl App {
                 }
                 self.request_redraw();
             }
-            Key::Character(c) => {
-                if let Some(m) = self.settings_menu.as_mut() {
-                    m.1.push_str(c);
-                    m.1 = m.1.chars().filter(|c| !c.is_control()).take(64).collect();
-                    m.2 = 0;
-                    m.3 = 0;
-                }
-                self.request_redraw();
-            }
+            Key::Character(c) => self.settings_type(c),
             _ => {}
         }
         let _ = fw;
@@ -7462,20 +7471,7 @@ impl App {
                 }
                 self.request_redraw();
             }
-            Key::Character(c) => {
-                self.settings_query.push_str(c);
-                self.settings_query = self
-                    .settings_query
-                    .chars()
-                    .filter(|c| !c.is_control())
-                    .take(64)
-                    .collect();
-                self.settings_focus = None;
-                if let Some(r) = self.renderer.as_mut() {
-                    r.settings_scroll = 0; // a new query starts at the top
-                }
-                self.request_redraw();
-            }
+            Key::Character(c) => self.settings_type(c),
             _ => {}
         }
     }
@@ -7941,21 +7937,28 @@ impl App {
         let id = self.next_id;
         self.next_id += 1;
         let env = profile.map(|p| p.env.as_slice()).unwrap_or(&[]);
-        match Session::spawn(
-            self.size,
-            self.proxy.clone(),
-            id,
-            cwd,
-            self.config.scrollback_lines(),
-            command,
-            self.config.kitty_protocol_on(),
-            raw,
-            self.elevated,
-            Arc::clone(&self.image_budget),
-            self.config.shell_integration_on(),
-            &self.config.aliases,
-            env,
-        ) {
+        let started = match telnet::pane_target(command) {
+            Some((host, port)) => {
+                let size = (self.size.cols as u16, self.size.rows as u16);
+                self.session_from_io(id, command, telnet::connect(host, port, size))
+            }
+            None => Session::spawn(
+                self.size,
+                self.proxy.clone(),
+                id,
+                cwd,
+                self.config.scrollback_lines(),
+                command,
+                self.config.kitty_protocol_on(),
+                raw,
+                self.elevated,
+                Arc::clone(&self.image_budget),
+                self.config.shell_integration_on(),
+                &self.config.aliases,
+                env,
+            ),
+        };
+        match started {
             Ok(session) => {
                 let trigger_cursor = session.trigger_output_pos();
                 Some(Pane {
@@ -7970,7 +7973,7 @@ impl App {
                     status: None,
                     issues: Vec::new(),
                     pass_lock: false,
-                    ssh_dropped: false,
+                    ended: None,
                     born: Instant::now(),
                     mux: None,
                 })
@@ -8304,7 +8307,10 @@ impl App {
         let rows = ssh_host_rows(hosts)
             .into_iter()
             .map(|(row, label)| match row {
-                PaletteRow::SshHost(token) => (PaletteRow::SftpHost(token), label),
+                PaletteRow::SshHost(token) => {
+                    let label = format!("SFTP — {token}");
+                    (PaletteRow::SftpHost(token), label)
+                }
                 other => (other, label),
             })
             .collect();
@@ -8332,11 +8338,7 @@ impl App {
             entries: Vec::new(),
             busy: false,
         });
-        self.sftp_run(sftp::Op::List, sftp::list_batch(None).unwrap_or_default());
-        if self.blocked_link.is_none() {
-            let rows = self.sftp_rows();
-            self.open_palette_rows(PaletteMode::Sftp, String::new(), rows);
-        }
+        self.sftp_list(None);
     }
 
     /// The browser's rows: navigation first, then directories, then files.
@@ -8348,7 +8350,7 @@ impl App {
         if b.busy {
             return vec![(
                 PaletteRow::SftpStatus(tr("…جارٍ التنفيذ", "…working").to_string()),
-                format!("SFTP — {}", b.token),
+                format!("SFTP — {} {}", b.token, tr("…جارٍ التنفيذ", "…working")),
             )];
         }
         let mut rows = vec![
@@ -8375,10 +8377,15 @@ impl App {
         rows
     }
 
-    /// Reopen the listing after a batch, unless the user moved on to
-    /// another palette or ended the browser while it ran.
+    /// Show the browser as it is now: over nothing, or in place of its own
+    /// earlier rows. Not when the user moved on to another palette or ended
+    /// the browser while a batch ran.
     fn reopen_sftp_palette(&mut self) {
-        if self.palette.is_some() || self.sftp.is_none() {
+        let other = self
+            .palette
+            .as_ref()
+            .is_some_and(|p| p.mode != PaletteMode::Sftp);
+        if other || self.sftp.is_none() {
             return;
         }
         let rows = self.sftp_rows();
@@ -8406,14 +8413,40 @@ impl App {
             );
             return;
         };
-        let Some(batch) = sftp::get_batch(name, &dir) else {
+        // A server's name for the file, and never over a file of the user's.
+        let to = sftp::safe_local_name(name).map(|name| {
+            dir.join(sftp::free_name(&name, |n| {
+                let to = dir.join(n);
+                to.exists() || sftp::partial_path(&to).exists()
+            }))
+        });
+        let batch = to
+            .as_ref()
+            .and_then(|to| sftp::get_batch(&self.sftp_cwd(), name, &sftp::partial_path(to)));
+        let (Some(to), Some(batch)) = (to, batch) else {
             self.report_error(
                 tr("اسم الملف مرفوض", "That file name was rejected"),
                 &link::preview(name, 240),
             );
             return;
         };
-        self.sftp_run(sftp::Op::Get(name.to_string()), batch);
+        let name = name.to_string();
+        self.sftp_run(sftp::Op::Get { name, to }, batch);
+    }
+
+    /// The remote folder on screen; empty before the first listing.
+    fn sftp_cwd(&self) -> String {
+        self.sftp
+            .as_ref()
+            .map(|b| b.cwd.clone())
+            .unwrap_or_default()
+    }
+
+    /// List the folder on screen, or the one a `step` away from it.
+    fn sftp_list(&mut self, step: Option<&str>) {
+        if let Some(batch) = sftp::list_batch(&self.sftp_cwd(), step) {
+            self.sftp_run(sftp::Op::List, batch);
+        }
     }
 
     fn sftp_upload(&mut self, raw: &str) {
@@ -8426,7 +8459,17 @@ impl App {
             self.reopen_sftp_palette();
             return;
         }
-        let Some(batch) = sftp::put_batch(&path) else {
+        let name = path.file_name().and_then(|n| n.to_str()).map(|name| {
+            sftp::free_name(name, |n| {
+                self.sftp
+                    .as_ref()
+                    .is_some_and(|b| b.entries.iter().any(|e| e.name == n))
+            })
+        });
+        let batch = name
+            .as_ref()
+            .and_then(|name| sftp::put_batch(&self.sftp_cwd(), &path, name));
+        let (Some(name), Some(batch)) = (name, batch) else {
             self.report_error(
                 tr("اسم الملف مرفوض", "That file name was rejected"),
                 &link::preview(raw, 240),
@@ -8434,10 +8477,6 @@ impl App {
             self.reopen_sftp_palette();
             return;
         };
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
         self.sftp_run(sftp::Op::Put(name), batch);
     }
 
@@ -8483,11 +8522,8 @@ impl App {
             .spawn(move || {
                 let mut cmd = std::process::Command::new(&exe);
                 cmd.args(&args);
-                let reply = match process::run_with_stdin(
-                    cmd,
-                    batch.into_bytes(),
-                    std::time::Duration::from_secs(30),
-                ) {
+                let limit = op.limit();
+                let mut reply = match process::run_with_stdin(cmd, batch.into_bytes(), limit) {
                     Some(out) => SftpReply {
                         gen,
                         op,
@@ -8503,6 +8539,15 @@ impl App {
                         stderr: tr("انتهت المهلة (30 ثانية)", "Timed out (30 s)").to_string(),
                     },
                 };
+                if let sftp::Op::Get { to, .. } = &reply.op {
+                    let partial = sftp::partial_path(to);
+                    if !reply.ok {
+                        let _ = std::fs::remove_file(&partial);
+                    } else if let Err(error) = std::fs::rename(&partial, to) {
+                        reply.ok = false;
+                        reply.stderr = error.to_string();
+                    }
+                }
                 let _ = proxy.send_event(UserEvent::Sftp(reply));
             });
         if spawned.is_err() {
@@ -8514,29 +8559,39 @@ impl App {
                 "",
             );
         }
+        self.reopen_sftp_palette();
     }
 
     /// A batch finished: update the listing, toast a transfer, or raise
     /// the failure. A stale generation (browser ended, newer run began)
-    /// is dropped without touching anything.
+    /// leaves the browser alone, but the end of a transfer is still told:
+    /// Esc puts the browser away, not the copy.
     fn sftp_reply(&mut self, reply: SftpReply) {
+        let title = tr("بيان — SFTP", "Bayan — SFTP");
+        match &reply.op {
+            sftp::Op::Get { name, to } if reply.ok => self.toast_from_pty(
+                title,
+                &format!("{}: {name} → {}", tr("نُزل", "Downloaded"), to.display()),
+            ),
+            sftp::Op::Put(name) if reply.ok => {
+                self.toast_from_pty(title, &format!("{}: {name}", tr("رُفع", "Uploaded")))
+            }
+            _ => {}
+        }
         if reply.gen != self.sftp_gen || self.sftp.is_none() {
+            if !reply.ok && reply.op != sftp::Op::List {
+                let why = sftp::reason(&reply.stderr, &reply.stdout)
+                    .unwrap_or(tr("فشل الاتصال", "The connection failed"));
+                let text = format!("{}: {}", tr("تعذّر SFTP", "SFTP failed"), why);
+                self.toast_from_pty(title, &link::preview(&text, 200));
+            }
             return;
         }
         if let Some(b) = self.sftp.as_mut() {
             b.busy = false;
         }
         if !reply.ok {
-            let shown = reply
-                .stderr
-                .lines()
-                .find(|l| !l.trim().is_empty())
-                .or_else(|| {
-                    reply
-                        .stdout
-                        .lines()
-                        .find(|l| !l.trim().is_empty() && !l.starts_with("sftp>"))
-                })
+            let shown = sftp::reason(&reply.stderr, &reply.stdout)
                 .unwrap_or(tr("فشل الاتصال", "The connection failed"));
             self.report_error(tr("تعذّر SFTP", "SFTP failed"), shown);
             self.reopen_sftp_palette();
@@ -8554,33 +8609,9 @@ impl App {
                 }
                 self.reopen_sftp_palette();
             }
-            sftp::Op::Get(name) => {
-                let dir = self
-                    .sftp_local_dir()
-                    .map(|d| d.display().to_string())
-                    .unwrap_or_default();
-                self.toast_from_pty(
-                    tr("بيان — SFTP", "Bayan — SFTP"),
-                    &format!("{}: {name} → {dir}", tr("نُزل", "Downloaded")),
-                );
-                self.reopen_sftp_palette();
-            }
-            sftp::Op::Put(name) => {
-                self.toast_from_pty(
-                    tr("بيان — SFTP", "Bayan — SFTP"),
-                    &format!("{}: {name}", tr("رُفع", "Uploaded")),
-                );
-                // show the uploaded file in the listing
-                let cwd = self
-                    .sftp
-                    .as_ref()
-                    .map(|b| b.cwd.clone())
-                    .unwrap_or_default();
-                let dir = (!cwd.is_empty()).then_some(cwd);
-                if let Some(batch) = sftp::list_batch(dir.as_deref()) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
-            }
+            sftp::Op::Get { .. } => self.reopen_sftp_palette(),
+            // show the uploaded file in the listing
+            sftp::Op::Put(_) => self.sftp_list(None),
         }
     }
 
@@ -8788,13 +8819,30 @@ impl App {
         };
         let mut cmd = std::process::Command::new(&exe);
         cmd.args(&args);
-        let Some((child, job)) = process::spawn_contained(cmd) else {
+        let Some((mut child, job)) = process::spawn_contained(cmd) else {
             self.report_error(
                 tr("تعذر بدء التحويل", "Could not start the forward"),
                 &forwards::label(spec),
             );
             return;
         };
+        // What ssh says goes to the toast that tells of its end.
+        let said = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        if let Some(mut stderr) = child.stderr.take() {
+            let said = std::sync::Arc::clone(&said);
+            let _ = std::thread::Builder::new()
+                .name("bayan-forward-err".into())
+                .spawn(move || {
+                    use std::io::Read;
+                    let mut buf = [0u8; 1024];
+                    while let Ok(n @ 1..) = stderr.read(&mut buf) {
+                        let Ok(mut said) = said.lock() else { return };
+                        said.extend_from_slice(&buf[..n]);
+                        let old = said.len().saturating_sub(4096);
+                        said.drain(..old);
+                    }
+                });
+        }
         let child = std::sync::Arc::new(std::sync::Mutex::new(child));
         let watcher = std::sync::Arc::clone(&child);
         let proxy = self.proxy.clone();
@@ -8807,7 +8855,13 @@ impl App {
                     .ok()
                     .and_then(|mut c| c.try_wait().ok().flatten());
                 if status.is_some() {
-                    let _ = proxy.send_event(UserEvent::ForwardExit(gone));
+                    // its last words may still be in the pipe
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    let said = said
+                        .lock()
+                        .map(|s| String::from_utf8_lossy(&s).into_owned())
+                        .unwrap_or_default();
+                    let _ = proxy.send_event(UserEvent::ForwardExit(gone, said));
                     return;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(250));
@@ -9111,12 +9165,14 @@ impl App {
         true
     }
 
-    fn pane_from_attached(&mut self, attached: mux::Attached, command: &str) -> Option<Pane> {
-        let id = self.next_id;
-        self.next_id += 1;
-        let remote = attached.id;
-        let armed = std::sync::Arc::clone(&attached.armed);
-        let session = term::Session::from_parts(term::SessionArgs {
+    /// A session over streams that are not a console of ours.
+    fn session_from_io(
+        &self,
+        id: u64,
+        command: &str,
+        io: term::SessionIo,
+    ) -> Result<Session, Box<dyn std::error::Error>> {
+        Session::from_parts(term::SessionArgs {
             size: self.size,
             proxy: self.proxy.clone(),
             id,
@@ -9125,22 +9181,32 @@ impl App {
             kitty_protocol: self.config.kitty_protocol_on(),
             prompt_nonce: term::NONCE_OFF.to_string(),
             images: Arc::clone(&self.image_budget),
-            // the scripts, if any, belong to the server's process
+            // the scripts, if any, belong to a mux server's process
             integration: shellint::IntegrationDir(None),
-            io: term::SessionIo {
-                reader: attached.reader,
-                writer: attached.writer,
-                master: None,
-                child: None,
-                on_resize: Some(attached.on_resize),
-                on_kill: Some(attached.on_kill),
-            },
+            io,
         })
-        .map_err(|error| {
-            eprintln!("bayan: mux pane failed: {error}");
-            error
-        })
-        .ok()?;
+    }
+
+    fn pane_from_attached(&mut self, attached: mux::Attached, command: &str) -> Option<Pane> {
+        let id = self.next_id;
+        self.next_id += 1;
+        let remote = attached.id;
+        let armed = std::sync::Arc::clone(&attached.armed);
+        let io = term::SessionIo {
+            reader: attached.reader,
+            writer: attached.writer,
+            master: None,
+            child: None,
+            on_resize: Some(attached.on_resize),
+            on_kill: Some(attached.on_kill),
+        };
+        let session = self
+            .session_from_io(id, command, io)
+            .map_err(|error| {
+                eprintln!("bayan: mux pane failed: {error}");
+                error
+            })
+            .ok()?;
         let trigger_cursor = session.trigger_output_pos();
         Some(Pane {
             id,
@@ -9154,7 +9220,7 @@ impl App {
             status: None,
             issues: Vec::new(),
             pass_lock: false,
-            ssh_dropped: false,
+            ended: None,
             born: Instant::now(),
             mux: Some(MuxBind { id: remote, armed }),
         })
@@ -12007,7 +12073,7 @@ impl App {
 
     /// Enter on the confirm card (R-02): send it where its kind says, but
     /// only if the pane it was raised for is still the focused one.
-    pub(crate) fn confirm_pending(&mut self, el: &ActiveEventLoop) {
+    pub(crate) fn confirm_pending(&mut self) {
         let Some(p) = self.pending_paste.take() else {
             return;
         };
@@ -12035,7 +12101,7 @@ impl App {
             PendingKind::Drop | PendingKind::Command => self.send_focused(p.kind, &p.text),
             PendingKind::ApproveLua => {}
             PendingKind::ReadClipboard => self.approve_clipboard_read(p.pane),
-            PendingKind::Reconnect => self.confirm_ssh_reconnect(&p, el),
+            PendingKind::Reconnect => self.confirm_ssh_reconnect(&p),
         }
         self.after_confirm_card();
         self.request_redraw();
@@ -12391,45 +12457,135 @@ impl App {
         self.request_redraw();
     }
 
-    /// The telnet bridge as a tab: this same executable with `--telnet`,
-    /// started in a ConPTY like any other command. The argv carries the
-    /// host and port as elements — no shell, no injection surface.
+    /// That pane's program ended: close it; the last pane of the last tab
+    /// closes Bayan. A lost SSH connection is made again or asked about
+    /// (`ssh::ssh_exit_choice`), and output nobody has read yet stays. The
+    /// second call for a pane that stayed is the key that closes it.
+    fn pane_ended(&mut self, id: u64, el: &ActiveEventLoop) {
+        let Some((ti, pi)) = self.find_pane(id) else {
+            return;
+        };
+        let auto = self.config.ssh_auto_reconnect_on();
+        let pane = &mut self.tabs[ti].panes[pi];
+        if pane.ended.is_some() {
+            self.remove_pane(ti, pi, el);
+            return;
+        }
+        let code = pane.session.exit_code();
+        let host = shellintel::ssh_destination(&pane.command).map(|(_, host)| host);
+        let choice = if host.is_some() {
+            let ended = ssh::Ended {
+                code,
+                last: &pane.session.last_lines(6),
+                one_command: ssh::runs_one_command(&pane.command),
+                stable: pane.born.elapsed() >= std::time::Duration::from_secs(60),
+            };
+            let attempt = self.ssh_reconnects.get(&pane.command).copied();
+            ssh::ssh_exit_choice(&ended, auto, attempt.unwrap_or(0))
+        } else if code.is_some_and(|c| c != 0) && pane.born.elapsed() < FAILED_AT_ONCE {
+            ssh::SshExit::Keep
+        } else {
+            ssh::SshExit::Close
+        };
+        match choice {
+            ssh::SshExit::Close => self.remove_pane(ti, pi, el),
+            ssh::SshExit::Retry(attempt) => {
+                self.ssh_reconnects.insert(pane.command.clone(), attempt);
+                if !self.respawn_in_place(ti, pi) {
+                    self.remove_pane(ti, pi, el);
+                    return;
+                }
+                self.toast_from_pty(
+                    tr("بيان — SSH", "Bayan — SSH"),
+                    &format!("{} ({attempt})", tr("إعادة الاتصال", "Reconnecting")),
+                );
+            }
+            ssh::SshExit::Card => {
+                pane.ended = Some(Ended::Reconnect);
+                if self.focused_pane_id() != Some(id) {
+                    if ti != self.active {
+                        self.tabs[ti].attention = true;
+                    }
+                    self.toast_from_pty(
+                        tr("بيان — SSH", "Bayan — SSH"),
+                        &format!(
+                            "{} — {}",
+                            tr("انقطع الاتصال", "The connection dropped"),
+                            host.unwrap_or_default()
+                        ),
+                    );
+                }
+                // `redraw` raises the card once the pane is in front
+                self.request_redraw();
+            }
+            ssh::SshExit::Keep => {
+                pane.ended = Some(Ended::Keep);
+                let close = tr("Enter أو Esc للإغلاق", "Enter or Esc closes");
+                pane.session.note(&match code {
+                    Some(code) => format!("[{code}]  {close}"),
+                    None => close.to_string(),
+                });
+                self.request_redraw();
+            }
+        }
+    }
+
+    /// Put up the reconnect card of the pane in front, if it waits for one
+    /// and nothing else is up. Several connections can drop at once, and the
+    /// card is one: each waits here until its pane is looked at.
+    fn raise_waiting_reconnect(&mut self) {
+        let waiting = self
+            .tabs
+            .get(self.active)
+            .and_then(|t| t.panes.get(t.focused))
+            .filter(|p| p.ended == Some(Ended::Reconnect))
+            .map(|p| (p.id, p.command.clone()));
+        if let Some((id, command)) = waiting {
+            if !self.overlay_blocks_mouse() {
+                self.raise_ssh_reconnect_card(id, command);
+            }
+        }
+    }
+
+    /// Start a pane's command again where the pane is. The argv is re-split
+    /// from the stored line, the same quoting it was built with.
+    fn respawn_in_place(&mut self, ti: usize, pi: usize) -> bool {
+        let old = &self.tabs[ti].panes[pi];
+        let (command, cwd) = (old.command.clone(), old.session.spawn_cwd());
+        let (program, args) = term::split_command(&command);
+        let mut argv = vec![program];
+        argv.extend(args);
+        let Some(new) = self.spawn_pane_command(cwd.as_deref(), &command, Some(&argv)) else {
+            return false;
+        };
+        self.abandon_mouse();
+        let mut old = std::mem::replace(&mut self.tabs[ti].panes[pi], new);
+        old.session.kill();
+        self.relayout_active();
+        self.sync_focus(None);
+        self.request_redraw();
+        true
+    }
+
+    /// Telnet as a tab. The command line kept for it is this executable with
+    /// `--telnet`, which `spawn_pane_launch` answers itself
+    /// (`telnet::pane_target`): no process starts.
     fn spawn_telnet(&mut self, host: &str, port: u16) {
         let Ok(exe) = std::env::current_exe() else {
             return;
         };
         let args = vec!["--telnet".to_string(), host.to_string(), port.to_string()];
         let line = ssh::command_line(&exe, &args);
-        let mut argv = vec![exe.to_string_lossy().into_owned()];
-        argv.extend(args);
         let cwd = self.session().and_then(|s| s.spawn_cwd());
-        self.spawn_tab_named(cwd, &line, Some(&argv), Some(format!("telnet {host}")));
+        self.spawn_tab_named(cwd, &line, None, Some(format!("telnet {host}")));
     }
 
-    /// Respawn a dropped SSH command line in a fresh tab. The argv is
-    /// re-split from the stored line — the same quoting it was built with.
-    fn respawn_ssh(&mut self, command: &str, cwd: Option<String>, name: Option<String>) {
-        let (program, args) = term::split_command(command);
-        let mut argv = vec![program];
-        argv.extend(args);
-        self.spawn_tab_named(cwd, command, Some(&argv), name);
-    }
-
-    /// Enter on the reconnect card: respawn the same command, then close
-    /// the dead pane. A manual retry starts a fresh automatic budget.
-    fn confirm_ssh_reconnect(&mut self, p: &PendingPaste, el: &ActiveEventLoop) {
-        let command = p.text.clone();
-        let cwd = p
-            .pane
-            .and_then(|id| self.find_pane(id))
-            .and_then(|(ti, pi)| self.tabs[ti].panes[pi].session.spawn_cwd());
-        let name = shellintel::ssh_destination(&command).map(|(_, host)| host);
-        self.ssh_reconnects.remove(&command);
-        self.respawn_ssh(&command, cwd, name);
-        if let Some(id) = p.pane {
-            if let Some((ti, pi)) = self.find_pane(id) {
-                self.remove_pane(ti, pi, el);
-            }
+    /// Enter on the reconnect card: the same command again, in the same
+    /// pane. A manual retry starts a fresh automatic budget.
+    fn confirm_ssh_reconnect(&mut self, p: &PendingPaste) {
+        self.ssh_reconnects.remove(&p.text);
+        if let Some((ti, pi)) = p.pane.and_then(|id| self.find_pane(id)) {
+            self.respawn_in_place(ti, pi);
         }
     }
 
@@ -12642,6 +12798,16 @@ impl App {
     }
 
     /// Typed or IME-committed text into the search query, controls dropped.
+    /// Text for the palette's filter, or for the path an upload asks for.
+    pub(crate) fn palette_type(&mut self, text: &str) {
+        if let Some(p) = self.palette.as_mut() {
+            p.query.extend(text.chars().filter(|c| !c.is_control()));
+            (p.sel, p.first) = (0, 0); // a new filter invalidates the old position
+        }
+        self.sync_project_search();
+        self.request_redraw();
+    }
+
     pub(crate) fn search_push(&mut self, t: &str) {
         let Some(st) = self.search.as_mut() else {
             return;
@@ -12971,6 +13137,7 @@ impl App {
     /// front of that count.
     fn redraw(&mut self) {
         self.sync_theme_preview();
+        self.raise_waiting_reconnect();
         crate::prof::note_redraw();
         if let Some(gpu) = self.gpu.as_mut() {
             gpu.forget_wait();
@@ -13929,9 +14096,6 @@ impl App {
                     let drop = pane.issues.len() - issues::CAP;
                     pane.issues.drain(..drop);
                 }
-                if !pane.ssh_dropped && ssh::drop_message(&text) {
-                    pane.ssh_dropped = true;
-                }
                 (text, captured)
             };
             if !captured.is_empty() {
@@ -14215,7 +14379,7 @@ impl ApplicationHandler<UserEvent> for App {
                 let response = self.ctl_handle(&line, el);
                 let _ = tx.send(response);
             }
-            UserEvent::ForwardExit(spec) => {
+            UserEvent::ForwardExit(spec, said) => {
                 // a manual stop removed the run already: this is an
                 // unexpected end (a refused bind exits too)
                 if let Some(pos) = self.forwards.iter().position(|r| r.spec == spec) {
@@ -14224,14 +14388,16 @@ impl ApplicationHandler<UserEvent> for App {
                         let _ = c.kill();
                         let _ = c.wait();
                     }
-                    self.toast_from_pty(
-                        tr("بيان — SSH", "Bayan — SSH"),
-                        &format!(
-                            "{}: {}",
-                            tr("انتهى التحويل", "Forward ended"),
-                            forwards::label(&spec)
-                        ),
+                    let mut text = format!(
+                        "{}: {}",
+                        tr("انتهى التحويل", "Forward ended"),
+                        forwards::label(&spec)
                     );
+                    if let Some(why) = forwards::reason(&said) {
+                        text.push('\n');
+                        text.push_str(&link::preview(why, 160));
+                    }
+                    self.toast_from_pty(tr("بيان — SSH", "Bayan — SSH"), &text);
                     self.request_redraw();
                 }
             }
@@ -14252,7 +14418,10 @@ impl ApplicationHandler<UserEvent> for App {
                 if let Some((ti, pi)) = self.find_pane(id) {
                     // one report per failure burst; re-arm only once shown
                     self.tabs[ti].panes[pi].session.write_error_shown();
-                    self.report_error(tr("تعذر إرسال الإدخال", "Could not send input"), &error);
+                    // a pane that outlived its program has nobody to type to
+                    if self.tabs[ti].panes[pi].ended.is_none() {
+                        self.report_error(tr("تعذر إرسال الإدخال", "Could not send input"), &error);
+                    }
                 }
             }
             UserEvent::ClipboardLoad(id, kind) => self.request_clipboard_read(id, kind),
@@ -14479,44 +14648,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Exit(id) => {
                 self.look_at_floods(Some(id));
-                // that pane's shell ended: close it; the last pane of the
-                // last tab closes Bayan. A dropped SSH session reconnects
-                // instead of vanishing (`ssh::ssh_exit_choice`).
-                if let Some((ti, pi)) = self.find_pane(id) {
-                    let pane = &self.tabs[ti].panes[pi];
-                    let is_ssh = shellintel::ssh_destination(&pane.command).is_some();
-                    let choice = if is_ssh {
-                        ssh::ssh_exit_choice(
-                            pane.ssh_dropped,
-                            self.config.ssh_auto_reconnect_on(),
-                            self.ssh_reconnects.get(&pane.command).copied().unwrap_or(0),
-                            pane.born.elapsed() >= std::time::Duration::from_secs(60),
-                        )
-                    } else {
-                        ssh::SshExit::Close
-                    };
-                    match choice {
-                        ssh::SshExit::Retry(attempt) => {
-                            let command = pane.command.clone();
-                            let cwd = pane.session.spawn_cwd();
-                            let name = shellintel::ssh_destination(&command).map(|(_, host)| host);
-                            self.ssh_reconnects.insert(command.clone(), attempt);
-                            self.respawn_ssh(&command, cwd, name);
-                            self.toast_from_pty(
-                                tr("بيان — SSH", "Bayan — SSH"),
-                                &format!("{} ({attempt})", tr("إعادة الاتصال", "Reconnecting")),
-                            );
-                            self.remove_pane(ti, pi, el);
-                        }
-                        ssh::SshExit::Card => {
-                            // the dead pane stays under the card until
-                            // Enter respawns it or Esc closes it
-                            let command = pane.command.clone();
-                            self.raise_ssh_reconnect_card(id, command);
-                        }
-                        ssh::SshExit::Close => self.remove_pane(ti, pi, el),
-                    }
-                }
+                self.pane_ended(id, el);
             }
             UserEvent::PoshPreview(generation, i, preview) => {
                 if let Some(p) = self.posh.as_mut() {
@@ -14999,11 +15131,14 @@ fn dispatch() -> Result<(), String> {
         }
         cli::CliAction::Handoff => handoff::serve(),
         cli::CliAction::Ctl(line) => {
-            let response = ctl::round_trip(&line)?;
-            present(&response);
-            Ok(())
+            let (reply, ok) = ctl::ask(&line);
+            cli::write_answer(&reply);
+            if ok {
+                Ok(())
+            } else {
+                std::process::exit(1)
+            }
         }
-        cli::CliAction::Telnet { host, port } => telnet::run(&host, port),
         cli::CliAction::Launch(launch) => {
             // A configured always-elevated profile applies only to a plain
             // launch. The ordinary UAC path below still validates the name
@@ -16538,6 +16673,8 @@ mod tests {
             busy: true,
         });
         app.sftp_gen = 1;
+        // the row that says it is working is still on screen
+        app.reopen_sftp_palette();
         app.sftp_reply(SftpReply {
             gen: 1,
             op: sftp::Op::List,
@@ -16681,7 +16818,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
                 status: None,
                 issues: Vec::new(),
                 pass_lock: false,
-                ssh_dropped: false,
+                ended: None,
                 born: Instant::now(),
                 mux: None,
             }],
@@ -19075,7 +19212,7 @@ mod scroll_app_tests {
                 status: None,
                 issues: Vec::new(),
                 pass_lock: false,
-                ssh_dropped: false,
+                ended: None,
                 born: Instant::now(),
                 mux: None,
             }],
@@ -19869,7 +20006,7 @@ mod scroll_app_tests {
             status: None,
             issues: Vec::new(),
             pass_lock: false,
-            ssh_dropped: false,
+            ended: None,
             born: Instant::now(),
             mux: None,
         });
@@ -19920,19 +20057,18 @@ mod scroll_app_tests {
     }
 
     #[test]
-    fn ssh_drop_output_marks_the_pane_for_reconnect() {
+    fn a_dropped_pane_asks_when_it_is_in_front_and_nothing_else_is_up() {
         let (mut app, id, _) = host(false);
-        feed(
-            &app,
-            b"Connection to example.com closed by remote host.\r\n",
-        );
-        app.wakeup(id);
-        assert!(app.tabs[0].panes[0].ssh_dropped);
-        // ordinary output never marks it
-        let (mut app2, id2, _) = host(false);
-        feed(&app2, b"PS C:\\Users\\a> echo hi\r\nhi\r\n");
-        app2.wakeup(id2);
-        assert!(!app2.tabs[0].panes[0].ssh_dropped);
+        app.raise_waiting_reconnect();
+        assert!(app.pending_paste.is_none(), "a live pane asks nothing");
+        app.tabs[0].panes[0].ended = Some(Ended::Reconnect);
+        app.cockpit = true;
+        app.raise_waiting_reconnect();
+        assert!(app.pending_paste.is_none(), "another overlay is up");
+        app.cockpit = false;
+        app.raise_waiting_reconnect();
+        let card = app.pending_paste.as_ref().expect("the card is up");
+        assert_eq!((card.kind, card.pane), (PendingKind::Reconnect, Some(id)));
     }
 
     #[test]
