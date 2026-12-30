@@ -47,6 +47,8 @@ pub enum Row {
     HideMouse,
     OnClose,
     ConfirmClose,
+    CmdTab,
+    CmdBranch,
     Bell,
     Notify,
     Shell,
@@ -80,6 +82,7 @@ const PAGES: [&[&[Row]]; 7] = {
             &[CopySelect, CopyTrim, MiddlePaste, PasteWarn],
             &[WheelSpeed, AltScroll, Scrollback, HideMouse],
             &[OnClose, ConfirmClose],
+            &[CmdTab, CmdBranch],
         ],
         &[&[Bell, Notify]],
         &[
@@ -193,7 +196,7 @@ impl Row {
             Font | ArabicFont | CursorColor | Shell | StartDir => Control::Choice,
             BoldBright | Ligatures | CursorBlink | CursorTrail | HideBar | FocusMouse
             | CopySelect | CopyTrim | MiddlePaste | AltScroll | HideMouse | ConfirmClose
-            | Notify | Topmost | Fast => Control::Toggle,
+            | CmdTab | CmdBranch | Notify | Topmost | Fast => Control::Toggle,
         }
     }
 
@@ -271,6 +274,8 @@ impl Row {
                 "تأكيد الإغلاق أثناء أمر جارٍ",
                 "Confirm close while a command runs",
             ),
+            CmdTab => pick(lang, "إكمال الأوامر بزر Tab (cmd)", "Tab completion (cmd)"),
+            CmdBranch => pick(lang, "فرع Git (cmd)", "Git branch (cmd)"),
             OnClose => pick(lang, "عند إغلاق النافذة", "When the window closes"),
             WheelSpeed => pick(lang, "سرعة التمرير", "Scroll speed"),
             CopyTrim => pick(

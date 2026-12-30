@@ -60,6 +60,7 @@ Full screen	全画面表示
 Clear scrollback	スクロールバックを消去
 Reset terminal modes	端末モードをリセット
 Duplicate tab	タブを複製
+Reopen closed tab	閉じたタブを開き直す
 Move tab left	タブを左へ移動
 Move tab right	タブを右へ移動
 Hint jump	リンクへジャンプ
@@ -179,6 +180,7 @@ Could not start the connection	接続を開始できませんでした
 No detached sessions	切り離したセッションはありません
 timeout	タイムアウト
 Could not save the session	セッションを保存できませんでした
+Could not paste the picture	画像を貼り付けられませんでした
 Command finished	コマンドが完了しました
 Bayan — test notification (M19)	Bayan — テスト通知 (M19)
 Session	セッション
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	あなたの応答を待っています
 Turn command suggestions on or off	コマンド候補のオン/オフを切り替える
 Turn Tab completion of commands in cmd on or off	cmd での Tab によるコマンド補完のオン/オフを切り替え
+Tab completion (cmd)	Tab 補完 (cmd)
+Git branch (cmd)	Git ブランチ (cmd)
 Show or hide the Git branch in cmd	cmd の Git ブランチを表示/非表示
 Add to dictionary	辞書に追加
 Turn English spell check on or off	英語のスペルチェックのオン/オフを切り替える

@@ -60,6 +60,7 @@ Full screen	پوری سکرین
 Clear scrollback	تاریخ صاف کرو
 Reset terminal modes	ٹرمینل موڈ ری سیٹ کرو
 Duplicate tab	ٹیب دی نقل بناؤ
+Reopen closed tab	بند کیتی ٹیب دوبارہ کھولو
 Move tab left	ٹیب کھبے لے جاؤ
 Move tab right	ٹیب سجے لے جاؤ
 Hint jump	لنک تے جاؤ
@@ -179,6 +180,7 @@ Could not start the connection	کنکشن شروع نہیں ہو سکیا
 No detached sessions	کوئی وکھرا کیتا سیشن نہیں
 timeout	وقت مک گیا
 Could not save the session	سیشن محفوظ نہیں ہو سکیا
+Could not paste the picture	تصویر پیسٹ نہ ہو سکی
 Command finished	کمانڈ پوری ہوئی
 Bayan — test notification (M19)	Bayan — آزمائشی اطلاع (M19)
 Session	سیشن
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	تہاڈی اڈیک وچ
 Turn command suggestions on or off	کمانڈ دیاں تجویزاں چالو یا بند کرو
 Turn Tab completion of commands in cmd on or off	cmd وچ Tab نال کمانڈاں پوریاں کرنا چالو یا بند کرو
+Tab completion (cmd)	Tab نال پورا کرنا (cmd)
+Git branch (cmd)	Git شاخ (cmd)
 Show or hide the Git branch in cmd	cmd وچ Git شاخ وکھاؤ یا لکاؤ
 Add to dictionary	لغت وچ شامل کرو
 Turn English spell check on or off	انگریزی املا دی پڑتال چالو یا بند کرو

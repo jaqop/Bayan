@@ -60,6 +60,7 @@ Full screen	Vollbild
 Clear scrollback	Verlauf löschen
 Reset terminal modes	Terminalmodi zurücksetzen
 Duplicate tab	Tab duplizieren
+Reopen closed tab	Geschlossenen Tab wieder öffnen
 Move tab left	Tab nach links
 Move tab right	Tab nach rechts
 Hint jump	Zu Link springen
@@ -179,6 +180,7 @@ Could not start the connection	Verbindung konnte nicht gestartet werden
 No detached sessions	Keine getrennten Sitzungen
 timeout	Zeitüberschreitung
 Could not save the session	Sitzung konnte nicht gespeichert werden
+Could not paste the picture	Bild konnte nicht eingefügt werden
 Command finished	Befehl beendet
 Bayan — test notification (M19)	Bayan — Testbenachrichtigung (M19)
 Session	Sitzung
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Wartet auf Sie
 Turn command suggestions on or off	Befehlsvorschläge ein- oder ausschalten
 Turn Tab completion of commands in cmd on or off	Befehlsvervollständigung mit Tab in cmd ein- oder ausschalten
+Tab completion (cmd)	Vervollständigen mit Tab (cmd)
+Git branch (cmd)	Git-Branch (cmd)
 Show or hide the Git branch in cmd	Git-Branch in cmd ein- oder ausblenden
 Add to dictionary	Zum Wörterbuch hinzufügen
 Turn English spell check on or off	Englische Rechtschreibprüfung ein- oder ausschalten

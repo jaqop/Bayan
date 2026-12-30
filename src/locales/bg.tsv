@@ -60,6 +60,7 @@ Full screen	Цял екран
 Clear scrollback	Изчистване на историята
 Reset terminal modes	Нулиране на режимите на терминала
 Duplicate tab	Дублиране на раздела
+Reopen closed tab	Отваряне отново на затворения раздел
 Move tab left	Преместване на раздела наляво
 Move tab right	Преместване на раздела надясно
 Hint jump	Към връзка
@@ -179,6 +180,7 @@ Could not start the connection	Връзката не може да започн�
 No detached sessions	Няма откачени сесии
 timeout	времето изтече
 Could not save the session	Сесията не може да се запише
+Could not paste the picture	Изображението не можа да се постави
 Command finished	Командата завърши
 Bayan — test notification (M19)	Bayan — пробно известие (M19)
 Session	Сесия
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Чака ви
 Turn command suggestions on or off	Включване или изключване на предложенията за команди
 Turn Tab completion of commands in cmd on or off	Включване или изключване на довършването на команди с Tab в cmd
+Tab completion (cmd)	Довършване с Tab (cmd)
+Git branch (cmd)	Клон на Git (cmd)
 Show or hide the Git branch in cmd	Показване или скриване на клона на Git в cmd
 Add to dictionary	Добавяне в речника
 Turn English spell check on or off	Включване или изключване на проверката на английския правопис

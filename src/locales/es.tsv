@@ -60,6 +60,7 @@ Full screen	Pantalla completa
 Clear scrollback	Borrar historial
 Reset terminal modes	Restablecer modos del terminal
 Duplicate tab	Duplicar pestaña
+Reopen closed tab	Volver a abrir la pestaña cerrada
 Move tab left	Mover pestaña a la izquierda
 Move tab right	Mover pestaña a la derecha
 Hint jump	Saltar a un enlace
@@ -179,6 +180,7 @@ Could not start the connection	No se pudo iniciar la conexión
 No detached sessions	No hay sesiones separadas
 timeout	tiempo agotado
 Could not save the session	No se pudo guardar la sesión
+Could not paste the picture	No se pudo pegar la imagen
 Command finished	Comando terminado
 Bayan — test notification (M19)	Bayan — notificación de prueba (M19)
 Session	Sesión
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Te está esperando
 Turn command suggestions on or off	Activar o desactivar las sugerencias de comandos
 Turn Tab completion of commands in cmd on or off	Activar o desactivar el completado de comandos con Tab en cmd
+Tab completion (cmd)	Completar con Tab (cmd)
+Git branch (cmd)	Rama de Git (cmd)
 Show or hide the Git branch in cmd	Mostrar u ocultar la rama de Git en cmd
 Add to dictionary	Añadir al diccionario
 Turn English spell check on or off	Activar o desactivar la revisión ortográfica del inglés

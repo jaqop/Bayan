@@ -60,6 +60,7 @@ Full screen	Tam ekran
 Clear scrollback	Tarixçəni təmizlə
 Reset terminal modes	Terminal rejimlərini sıfırla
 Duplicate tab	Vərəqin surətini yarat
+Reopen closed tab	Bağlanmış vərəqi yenidən aç
 Move tab left	Vərəqi sola köçür
 Move tab right	Vərəqi sağa köçür
 Hint jump	Keçidə get
@@ -179,6 +180,7 @@ Could not start the connection	Bağlantıya başlamaq olmadı
 No detached sessions	Ayrılmış sessiya yoxdur
 timeout	vaxt bitdi
 Could not save the session	Sessiyanı saxlamaq olmadı
+Could not paste the picture	Şəkli yapışdırmaq alınmadı
 Command finished	Əmr bitdi
 Bayan — test notification (M19)	Bayan — sınaq bildirişi (M19)
 Session	Sessiya
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Sizi gözləyir
 Turn command suggestions on or off	Əmr təkliflərini aç və ya söndür
 Turn Tab completion of commands in cmd on or off	cmd-də əmrlərin Tab ilə tamamlanmasını yandır və ya söndür
+Tab completion (cmd)	Tab ilə tamamlama (cmd)
+Git branch (cmd)	Git budağı (cmd)
 Show or hide the Git branch in cmd	cmd-də Git budağını göstər və ya gizlət
 Add to dictionary	Lüğətə əlavə et
 Turn English spell check on or off	İngilis dili orfoqrafiya yoxlamasını aç və ya söndür

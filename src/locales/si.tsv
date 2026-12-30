@@ -60,6 +60,7 @@ Full screen	පූර්ණ තිරය
 Clear scrollback	ඉතිහාසය මකන්න
 Reset terminal modes	ටර්මිනල් ප්‍රකාර යළි සකසන්න
 Duplicate tab	පටිත්ත අනුපිටපත් කරන්න
+Reopen closed tab	වැසූ පටිත්ත නැවත අරින්න
 Move tab left	පටිත්ත වමට ගෙනයන්න
 Move tab right	පටිත්ත දකුණට ගෙනයන්න
 Hint jump	සබැඳියට යන්න
@@ -179,6 +180,7 @@ Could not start the connection	සම්බන්ධතාව ඇරඹිය �
 No detached sessions	වෙන් කළ සැසි නැත
 timeout	කාලය ඉකුත් විය
 Could not save the session	සැසිය සුරැකිය නොහැකි විය
+Could not paste the picture	පින්තූරය ඇලවිය නොහැකි විය
 Command finished	විධානය සම්පූර්ණයි
 Bayan — test notification (M19)	Bayan — පරීක්ෂණ දැනුම්දීම (M19)
 Session	සැසිය
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	ඔබ එනතුරු රැඳී සිටී
 Turn command suggestions on or off	විධාන යෝජනා සක්‍රිය හෝ අක්‍රිය කරන්න
 Turn Tab completion of commands in cmd on or off	cmd හි Tab මගින් විධාන සම්පූර්ණ කිරීම සක්‍රිය හෝ අක්‍රිය කරන්න
+Tab completion (cmd)	Tab මගින් සම්පූර්ණ කිරීම (cmd)
+Git branch (cmd)	Git ශාඛාව (cmd)
 Show or hide the Git branch in cmd	cmd හි Git ශාඛාව පෙන්වන්න හෝ සඟවන්න
 Add to dictionary	ශබ්දකෝෂයට එක් කරන්න
 Turn English spell check on or off	ඉංග්‍රීසි අක්ෂර වින්‍යාස පරීක්ෂාව සක්‍රිය හෝ අක්‍රිය කරන්න

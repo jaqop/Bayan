@@ -60,6 +60,7 @@ Full screen	Toàn màn hình
 Clear scrollback	Xóa lịch sử
 Reset terminal modes	Đặt lại chế độ terminal
 Duplicate tab	Nhân đôi thẻ
+Reopen closed tab	Mở lại thẻ đã đóng
 Move tab left	Chuyển thẻ sang trái
 Move tab right	Chuyển thẻ sang phải
 Hint jump	Nhảy đến liên kết
@@ -179,6 +180,7 @@ Could not start the connection	Không bắt đầu kết nối được
 No detached sessions	Không có phiên đã tách
 timeout	hết thời gian
 Could not save the session	Không lưu được phiên
+Could not paste the picture	Không thể dán hình ảnh
 Command finished	Lệnh đã hoàn tất
 Bayan — test notification (M19)	Bayan — thông báo thử (M19)
 Session	Phiên
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Đang chờ bạn
 Turn command suggestions on or off	Bật hoặc tắt gợi ý lệnh
 Turn Tab completion of commands in cmd on or off	Bật hoặc tắt hoàn thành lệnh bằng Tab trong cmd
+Tab completion (cmd)	Hoàn tất bằng Tab (cmd)
+Git branch (cmd)	Nhánh Git (cmd)
 Show or hide the Git branch in cmd	Hiện hoặc ẩn nhánh Git trong cmd
 Add to dictionary	Thêm vào từ điển
 Turn English spell check on or off	Bật hoặc tắt kiểm tra chính tả tiếng Anh

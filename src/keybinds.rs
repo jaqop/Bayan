@@ -50,6 +50,7 @@ pub enum Action {
     ResetTerminal,
     NewWindow,
     DuplicateTab,
+    ReopenTab,
     MoveTabBack,
     MoveTabForward,
     HintJump,
@@ -59,7 +60,7 @@ pub enum Action {
 }
 
 impl Action {
-    pub const ALL: [Action; 43] = [
+    pub const ALL: [Action; 44] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
@@ -103,6 +104,8 @@ impl Action {
         Action::SidePanel,
         Action::FocusSidePanel,
         Action::PromptStyle,
+        // last, so that a user's own binding of Ctrl+Shift+T is found first
+        Action::ReopenTab,
     ];
 
     /// The config.json key.
@@ -145,6 +148,7 @@ impl Action {
             Action::ResetTerminal => "reset-terminal",
             Action::NewWindow => "new-window",
             Action::DuplicateTab => "duplicate-tab",
+            Action::ReopenTab => "reopen-tab",
             Action::MoveTabBack => "move-tab-back",
             Action::MoveTabForward => "move-tab-forward",
             Action::HintJump => "hint-jump",
@@ -221,6 +225,9 @@ impl Action {
             }
             Action::NewWindow => crate::lang::pick(lang, "نافذة جديدة", "New window"),
             Action::DuplicateTab => crate::lang::pick(lang, "تكرار التبويب", "Duplicate tab"),
+            Action::ReopenTab => {
+                crate::lang::pick(lang, "إعادة فتح التبويب المغلق", "Reopen closed tab")
+            }
             Action::MoveTabBack => crate::lang::pick(lang, "نقل التبويب لليسار", "Move tab left"),
             Action::MoveTabForward => {
                 crate::lang::pick(lang, "نقل التبويب لليمين", "Move tab right")
@@ -318,8 +325,8 @@ impl Action {
             Action::ClearScrollback => c(true, true, Letter('h')),
             Action::ResetTerminal => c(true, true, Letter('j')),
             Action::NewWindow => c(true, true, Letter('n')),
-            // UI/UX 4e: Ctrl+Shift+T means new tab (reopen-closed does not
-            // exist yet); duplicate moves to D.
+            // The browsers' chord. With nothing to reopen it opens a new tab.
+            Action::ReopenTab => c(true, true, Letter('t')),
             Action::DuplicateTab => c(true, true, Letter('d')),
             // Ctrl+Alt+arrows: reorder the active tab within its group.
             // Ctrl+Shift+arrows are the shell's word selection and
@@ -562,11 +569,6 @@ pub fn resolve(
     has_selection: bool,
 ) -> Option<Action> {
     let action = lookup(map, chord).or_else(|| {
-        // UI/UX 4e: Ctrl+Shift+T is new tab until reopen-closed-tab exists;
-        // an explicit rebinding of the chord still wins (lookup above).
-        if chord.ctrl && chord.shift && !chord.alt && chord.key == ChordKey::Letter('t') {
-            return Some(Action::NewTab);
-        }
         if !chord.is_plain_ctrl_letter() {
             return None;
         }
@@ -591,7 +593,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_chords_are_unique_and_the_shift_t_alias_means_new_tab() {
+    fn default_chords_are_unique_and_shift_t_reopens_the_closed_tab() {
         let mut seen: Vec<Chord> = Vec::new();
         for a in Action::ALL {
             let c = a.default_chord();
@@ -608,9 +610,16 @@ mod tests {
             alt: false,
             key: ChordKey::Letter('t'),
         };
-        assert_eq!(resolve(&map, shift_t, false, false), Some(Action::NewTab));
-        // a rebinding of the chord wins over the alias
-        let rebound: Vec<(Action, Chord)> = vec![(Action::ZoomPane, shift_t)];
+        assert_eq!(
+            resolve(&map, shift_t, false, false),
+            Some(Action::ReopenTab)
+        );
+        // a user's binding of the chord to another action wins
+        let cfg = crate::config::UserConfig {
+            keybinds: Some([("zoom-pane".to_string(), "ctrl+shift+t".to_string())].into()),
+            ..Default::default()
+        };
+        let rebound = effective_map(&cfg);
         assert_eq!(
             resolve(&rebound, shift_t, false, false),
             Some(Action::ZoomPane)

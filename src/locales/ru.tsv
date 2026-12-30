@@ -61,6 +61,7 @@ Full screen	Во весь экран
 Clear scrollback	Очистить историю
 Reset terminal modes	Сбросить режимы терминала
 Duplicate tab	Дублировать вкладку
+Reopen closed tab	Открыть закрытую вкладку снова
 Move tab left	Сдвинуть вкладку влево
 Move tab right	Сдвинуть вкладку вправо
 Hint jump	Переход к ссылке
@@ -180,6 +181,7 @@ Could not start the connection	Не удалось начать подключе
 No detached sessions	Нет отсоединённых сеансов
 timeout	время ожидания истекло
 Could not save the session	Не удалось сохранить сеанс
+Could not paste the picture	Не удалось вставить изображение
 Command finished	Команда завершена
 Bayan — test notification (M19)	Bayan — проверка уведомлений (M19)
 Session	Сеанс
@@ -353,6 +355,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Ждёт вас
 Turn command suggestions on or off	Включить или выключить подсказки команд
 Turn Tab completion of commands in cmd on or off	Включить или выключить дополнение команд клавишей Tab в cmd
+Tab completion (cmd)	Дополнение по Tab (cmd)
+Git branch (cmd)	Ветка Git (cmd)
 Show or hide the Git branch in cmd	Показать или скрыть ветку Git в cmd
 Add to dictionary	Добавить в словарь
 Turn English spell check on or off	Включить или выключить проверку английской орфографии

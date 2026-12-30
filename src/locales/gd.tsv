@@ -60,6 +60,7 @@ Full screen	Làn-sgrìn
 Clear scrollback	Falamhaich an eachdraidh
 Reset terminal modes	Ath-shuidhich modhan an tèirmineil
 Duplicate tab	Dùblaich an taba
+Reopen closed tab	Fosgail an taba dùinte a-rithist
 Move tab left	Gluais an taba dhan taobh chlì
 Move tab right	Gluais an taba dhan taobh deas
 Hint jump	Leum gu ceangal
@@ -179,6 +180,7 @@ Could not start the connection	Cha b' urrainn dhuinn an ceangal a thòiseachadh
 No detached sessions	Chan eil seisean dealaichte ann
 timeout	dh'fhalbh an ùine
 Could not save the session	Cha b' urrainn dhuinn an seisean a shàbhaladh
+Could not paste the picture	Cha b' urrainnear an dealbh a chur ann
 Command finished	Òrdugh crìochnaichte
 Bayan — test notification (M19)	Bayan — brath deuchainn (M19)
 Session	Seisean
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	A' feitheamh riut
 Turn command suggestions on or off	Cuir molaidhean àithne air no dheth
 Turn Tab completion of commands in cmd on or off	Cuir coileanadh àitheantan le Tab ann an cmd air no dheth
+Tab completion (cmd)	Coileanadh le Tab (cmd)
+Git branch (cmd)	Meur Git (cmd)
 Show or hide the Git branch in cmd	Seall no falaich am meur Git ann an cmd
 Add to dictionary	Cuir ris an fhaclair
 Turn English spell check on or off	Cuir dearbhadh-litreachaidh na Beurla air no dheth

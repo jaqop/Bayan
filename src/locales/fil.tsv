@@ -60,6 +60,7 @@ Full screen	Buong screen
 Clear scrollback	Burahin ang history
 Reset terminal modes	I-reset ang mga terminal mode
 Duplicate tab	Doblehin ang tab
+Reopen closed tab	Buksan muli ang isinarang tab
 Move tab left	Ilipat ang tab pakaliwa
 Move tab right	Ilipat ang tab pakanan
 Hint jump	Tumalon sa link
@@ -179,6 +180,7 @@ Could not start the connection	Hindi masimulan ang koneksyon
 No detached sessions	Walang nakahiwalay na session
 timeout	naubusan ng oras
 Could not save the session	Hindi ma-save ang session
+Could not paste the picture	Hindi mai-paste ang larawan
 Command finished	Tapos na ang command
 Bayan — test notification (M19)	Bayan — pagsubok na notification (M19)
 Session	Session
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Naghihintay sa iyo
 Turn command suggestions on or off	I-on o i-off ang mga mungkahing command
 Turn Tab completion of commands in cmd on or off	I-on o i-off ang pagkumpleto ng mga command gamit ang Tab sa cmd
+Tab completion (cmd)	Pagkumpleto gamit ang Tab (cmd)
+Git branch (cmd)	Git branch (cmd)
 Show or hide the Git branch in cmd	Ipakita o itago ang Git branch sa cmd
 Add to dictionary	Idagdag sa diksiyonaryo
 Turn English spell check on or off	I-on o i-off ang pagsusuri ng ispeling sa Ingles

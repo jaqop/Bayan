@@ -60,6 +60,7 @@ Full screen	Pantalla completa
 Clear scrollback	Esborra l'historial
 Reset terminal modes	Restableix els modes del terminal
 Duplicate tab	Duplica la pestanya
+Reopen closed tab	Torna a obrir la pestanya tancada
 Move tab left	Mou la pestanya a l'esquerra
 Move tab right	Mou la pestanya a la dreta
 Hint jump	Salta a un enllaç
@@ -179,6 +180,7 @@ Could not start the connection	No s'ha pogut iniciar la connexió
 No detached sessions	No hi ha sessions separades
 timeout	temps esgotat
 Could not save the session	No s'ha pogut desar la sessió
+Could not paste the picture	No s'ha pogut enganxar la imatge
 Command finished	Ordre acabada
 Bayan — test notification (M19)	Bayan — notificació de prova (M19)
 Session	Sessió
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	T'està esperant
 Turn command suggestions on or off	Activa o desactiva els suggeriments d'ordres
 Turn Tab completion of commands in cmd on or off	Activa o desactiva la compleció d'ordres amb Tab al cmd
+Tab completion (cmd)	Compleció amb Tab (cmd)
+Git branch (cmd)	Branca de Git (cmd)
 Show or hide the Git branch in cmd	Mostra o amaga la branca de Git al cmd
 Add to dictionary	Afegeix al diccionari
 Turn English spell check on or off	Activa o desactiva la correcció ortogràfica de l'anglès

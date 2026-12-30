@@ -276,6 +276,26 @@ fn assert_ink_region(x0: f64, y0: f64, x1: f64, y1: f64) -> impl Fn(&Bmp, u32) -
     }
 }
 
+/// The line between two panes side by side, low in the middle of the window.
+/// It is a hairline, and `ink_count` steps over every other pixel, so each
+/// column is read here. An administrator notice dims it: any step counts, as
+/// long as the same column has it on three rows.
+fn seam(b: &Bmp) -> Result<(), String> {
+    let columns = (b.w * 48 / 100)..(b.w * 52 / 100);
+    let row = |part: usize| -> Vec<(u8, u8, u8)> {
+        columns.clone().map(|x| b.pixel(x, b.h * part / 100)).collect()
+    };
+    let rows = [row(82), row(87), row(92)];
+    let differs = |r: &[(u8, u8, u8)], i: usize| {
+        let (a, g) = (r[i], r[0]);
+        a.0.abs_diff(g.0) > 6 || a.1.abs_diff(g.1) > 6 || a.2.abs_diff(g.2) > 6
+    };
+    if (0..rows[0].len()).any(|i| rows.iter().all(|r| differs(r, i))) {
+        return Ok(());
+    }
+    Err(format!("no line between the panes in columns {columns:?}: {:?}", rows[1]))
+}
+
 /// Report `state`, then run `then`.
 fn agent_command(state: &str, then: &str) -> String {
     format!("Write-Host -NoNewline \"$([char]27)]7501;state={state}:app=probe$([char]7)\"; {then}\r")
@@ -525,6 +545,24 @@ fn scenarios() -> Vec<Scenario> {
             assert: Box::new(assert_ink_region(0.35, 0.10, 0.65, 0.40)),
         },
         Scenario {
+            // A split tab is closed and reopened: a prompt in each half again.
+            name: "reopen-tab",
+            env: vec![("BAYAN_SPLIT", "1".into()), ("BAYAN_REOPEN", "1".into())],
+            settle: 8,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                // the prompts are on the first rows, right under the tab bar
+                assert_ink_region(0.04, 0.08, 0.40, 0.18)(b, dpi)?;
+                assert_ink_region(0.55, 0.08, 0.90, 0.18)(b, dpi)?;
+                // and nothing but the seam between two panes is down here,
+                // below the card of an administrator window
+                seam(b)
+            }),
+        },
+        Scenario {
             name: "cyrillic-ltr",
             env: vec![("BAYAN_TYPE", "echo Привет мир это длинная строка текста\r".into())],
             settle: 10,
@@ -597,6 +635,28 @@ fn scenarios() -> Vec<Scenario> {
                     Ok(())
                 } else {
                     Err("something is drawn under the pointer: a menu?".into())
+                }
+            }),
+        },
+        Scenario {
+            // A picture on the clipboard: a right-click types the path of the
+            // file it was saved in. A standard token: an administrator window
+            // writes nothing into the folder.
+            name: "paste-picture",
+            env: vec![("PROMPT", "$G$S".into()), ("BAYAN_PASTE", "@picture".into())],
+            settle: 8,
+            ci_safe: false,
+            click: None,
+            plant: vec![(".bayan/config.json", CMD_CONFIG)],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                let top = (60.0 * dpi as f64 / 96.0) as usize;
+                let (from, to) = ((b.w as f64 * 0.15) as usize, (b.w as f64 * 0.40) as usize);
+                let mut px = (top..b.h / 2).flat_map(|y| (from..to).map(move |x| (x, y)));
+                if px.any(|(x, y)| b.pixel(x, y).1 > 200) {
+                    Ok(())
+                } else {
+                    Err("no path after the prompt".into())
                 }
             }),
         },

@@ -60,6 +60,7 @@ Full screen	Sgrin lawn
 Clear scrollback	Clirio'r hanes
 Reset terminal modes	Ailosod moddau'r derfynell
 Duplicate tab	Dyblygu'r tab
+Reopen closed tab	Ailagor y tab a gaewyd
 Move tab left	Symud y tab i'r chwith
 Move tab right	Symud y tab i'r dde
 Hint jump	Neidio i ddolen
@@ -179,6 +180,7 @@ Could not start the connection	Methwyd dechrau'r cysylltiad
 No detached sessions	Dim sesiynau wedi'u datgysylltu
 timeout	daeth yr amser i ben
 Could not save the session	Methwyd cadw'r sesiwn
+Could not paste the picture	Methwyd gludo'r llun
 Command finished	Gorchymyn wedi gorffen
 Bayan — test notification (M19)	Bayan — hysbysiad prawf (M19)
 Session	Sesiwn
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Yn aros amdanoch chi
 Turn command suggestions on or off	Troi awgrymiadau gorchmynion ymlaen neu i ffwrdd
 Turn Tab completion of commands in cmd on or off	Troi cwblhau gorchmynion â Tab yn cmd ymlaen neu i ffwrdd
+Tab completion (cmd)	Cwblhau â Tab (cmd)
+Git branch (cmd)	Cangen Git (cmd)
 Show or hide the Git branch in cmd	Dangos neu guddio'r gangen Git yn cmd
 Add to dictionary	Ychwanegu at y geiriadur
 Turn English spell check on or off	Troi gwirio sillafu Saesneg ymlaen neu i ffwrdd

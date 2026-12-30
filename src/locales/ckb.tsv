@@ -60,6 +60,7 @@ Full screen	پڕ بە شاشە
 Clear scrollback	پاککردنەوەی مێژوو
 Reset terminal modes	ڕێکخستنەوەی دۆخەکانی تێرمیناڵ
 Duplicate tab	دووبارەکردنەوەی تاب
+Reopen closed tab	کردنەوەی تابی داخراو
 Move tab left	بردنی تاب بۆ چەپ
 Move tab right	بردنی تاب بۆ ڕاست
 Hint jump	چوون بۆ بەستەر
@@ -179,6 +180,7 @@ Could not start the connection	پەیوەندی دەستی پێ نەکرد
 No detached sessions	هیچ دانیشتنێکی جیاکراوە نییە
 timeout	کات تەواو بوو
 Could not save the session	دانیشتن پاشەکەوت نەکرا
+Could not paste the picture	نەتوانرا وێنەکە بلکێنرێت
 Command finished	فەرمان تەواو بوو
 Bayan — test notification (M19)	Bayan — ئاگادارکردنەوەی تاقیکاری (M19)
 Session	دانیشتن
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	چاوەڕوانی تۆیە
 Turn command suggestions on or off	پێشنیاری فەرمانەکان بکەرەوە یان بیکوژێنەوە
 Turn Tab completion of commands in cmd on or off	تەواوکردنی فەرمانەکان بە Tab لە cmd هەڵبکە یان بکوژێنەوە
+Tab completion (cmd)	تەواوکردن بە Tab (cmd)
+Git branch (cmd)	لقی Git (cmd)
 Show or hide the Git branch in cmd	لقی Git لە cmd پیشان بدە یان بیشارەوە
 Add to dictionary	زیادکردن بۆ فەرهەنگ
 Turn English spell check on or off	پشکنینی ڕێنووسی ئینگلیزی بکەرەوە یان بیکوژێنەوە

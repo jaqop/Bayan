@@ -60,6 +60,7 @@ Full screen	முழுத்திரை
 Clear scrollback	வரலாற்றை அழி
 Reset terminal modes	முனையப் பயன்முறைகளை மீட்டமை
 Duplicate tab	தாவலின் நகலை உருவாக்கு
+Reopen closed tab	மூடிய தாவலை மீண்டும் திற
 Move tab left	தாவலை இடப்புறம் நகர்த்து
 Move tab right	தாவலை வலப்புறம் நகர்த்து
 Hint jump	இணைப்பிற்குச் செல்
@@ -179,6 +180,7 @@ Could not start the connection	இணைப்பைத் தொடங்க �
 No detached sessions	பிரிக்கப்பட்ட அமர்வுகள் இல்லை
 timeout	நேரம் முடிந்தது
 Could not save the session	அமர்வைச் சேமிக்க முடியவில்லை
+Could not paste the picture	படத்தை ஒட்ட முடியவில்லை
 Command finished	கட்டளை முடிந்தது
 Bayan — test notification (M19)	Bayan — சோதனை அறிவிப்பு (M19)
 Session	அமர்வு
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	உங்களுக்காகக் காத்திருக்கிறது
 Turn command suggestions on or off	கட்டளைப் பரிந்துரைகளை இயக்கு அல்லது முடக்கு
 Turn Tab completion of commands in cmd on or off	cmd இல் Tab மூலம் கட்டளை நிறைவை இயக்கவும் அல்லது அணைக்கவும்
+Tab completion (cmd)	Tab நிறைவு (cmd)
+Git branch (cmd)	Git கிளை (cmd)
 Show or hide the Git branch in cmd	cmd இல் Git கிளையைக் காட்டவும் அல்லது மறைக்கவும்
 Add to dictionary	அகராதியில் சேர்
 Turn English spell check on or off	ஆங்கில எழுத்துப்பிழை சரிபார்ப்பை இயக்கு அல்லது முடக்கு

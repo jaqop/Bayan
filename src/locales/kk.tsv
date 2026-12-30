@@ -60,6 +60,7 @@ Full screen	Толық экран
 Clear scrollback	Тарихты тазалау
 Reset terminal modes	Терминал режимдерін қалпына келтіру
 Duplicate tab	Қойындының көшірмесін жасау
+Reopen closed tab	Жабылған қойындыны қайта ашу
 Move tab left	Қойындыны солға жылжыту
 Move tab right	Қойындыны оңға жылжыту
 Hint jump	Сілтемеге өту
@@ -179,6 +180,7 @@ Could not start the connection	Қосылуды бастау мүмкін бол
 No detached sessions	Ажыратылған сеанс жоқ
 timeout	уақыт бітті
 Could not save the session	Сеансты сақтау мүмкін болмады
+Could not paste the picture	Суретті қою мүмкін болмады
 Command finished	Команда аяқталды
 Bayan — test notification (M19)	Bayan — сынақ хабарландыруы (M19)
 Session	Сеанс
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Сізді күтіп тұр
 Turn command suggestions on or off	Пәрмен ұсыныстарын қосу немесе өшіру
 Turn Tab completion of commands in cmd on or off	cmd ішінде пәрмендерді Tab арқылы толықтыруды қосу не өшіру
+Tab completion (cmd)	Tab арқылы толықтыру (cmd)
+Git branch (cmd)	Git тармағы (cmd)
 Show or hide the Git branch in cmd	cmd ішінде Git тармағын көрсету не жасыру
 Add to dictionary	Сөздікке қосу
 Turn English spell check on or off	Ағылшын емлесін тексеруді қосу немесе өшіру

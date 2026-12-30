@@ -60,6 +60,7 @@ Full screen	เต็มหน้าจอ
 Clear scrollback	ล้างประวัติ
 Reset terminal modes	รีเซ็ตโหมดเทอร์มินัล
 Duplicate tab	ทำสำเนาแท็บ
+Reopen closed tab	เปิดแท็บที่ปิดไปอีกครั้ง
 Move tab left	ย้ายแท็บไปทางซ้าย
 Move tab right	ย้ายแท็บไปทางขวา
 Hint jump	ข้ามไปที่ลิงก์
@@ -179,6 +180,7 @@ Could not start the connection	เริ่มการเชื่อมต่�
 No detached sessions	ไม่มีเซสชันที่แยกไว้
 timeout	หมดเวลา
 Could not save the session	บันทึกเซสชันไม่ได้
+Could not paste the picture	วางรูปภาพไม่ได้
 Command finished	คำสั่งเสร็จแล้ว
 Bayan — test notification (M19)	Bayan — การแจ้งเตือนทดสอบ (M19)
 Session	เซสชัน
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	กำลังรอคุณ
 Turn command suggestions on or off	เปิดหรือปิดคำแนะนำคำสั่ง
 Turn Tab completion of commands in cmd on or off	เปิดหรือปิดการเติมคำสั่งด้วย Tab ใน cmd
+Tab completion (cmd)	เติมคำด้วย Tab (cmd)
+Git branch (cmd)	สาขา Git (cmd)
 Show or hide the Git branch in cmd	แสดงหรือซ่อนสาขา Git ใน cmd
 Add to dictionary	เพิ่มลงในพจนานุกรม
 Turn English spell check on or off	เปิดหรือปิดการตรวจตัวสะกดภาษาอังกฤษ

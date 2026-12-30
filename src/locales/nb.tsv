@@ -60,6 +60,7 @@ Full screen	Fullskjerm
 Clear scrollback	Tøm historikk
 Reset terminal modes	Tilbakestill terminalmoduser
 Duplicate tab	Dupliser fane
+Reopen closed tab	Åpne lukket fane på nytt
 Move tab left	Flytt fane til venstre
 Move tab right	Flytt fane til høyre
 Hint jump	Hopp til kobling
@@ -179,6 +180,7 @@ Could not start the connection	Kunne ikke starte tilkoblingen
 No detached sessions	Ingen frakoblede økter
 timeout	tidsavbrudd
 Could not save the session	Kunne ikke lagre økten
+Could not paste the picture	Kunne ikke lime inn bildet
 Command finished	Kommandoen er ferdig
 Bayan — test notification (M19)	Bayan — testvarsel (M19)
 Session	Økt
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Venter på deg
 Turn command suggestions on or off	Slå kommandoforslag på eller av
 Turn Tab completion of commands in cmd on or off	Slå Tab-fullføring av kommandoer i cmd av eller på
+Tab completion (cmd)	Fullføring med Tab (cmd)
+Git branch (cmd)	Git-gren (cmd)
 Show or hide the Git branch in cmd	Vis eller skjul Git-grenen i cmd
 Add to dictionary	Legg til i ordlisten
 Turn English spell check on or off	Slå engelsk stavekontroll på eller av

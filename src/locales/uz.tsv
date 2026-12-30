@@ -60,6 +60,7 @@ Full screen	Toʻliq ekran
 Clear scrollback	Tarixni tozalash
 Reset terminal modes	Terminal rejimlarini tiklash
 Duplicate tab	Varaq nusxasini yaratish
+Reopen closed tab	Yopilgan varaqni qayta ochish
 Move tab left	Varaqni chapga surish
 Move tab right	Varaqni oʻngga surish
 Hint jump	Havolaga oʻtish
@@ -179,6 +180,7 @@ Could not start the connection	Ulanishni boshlab boʻlmadi
 No detached sessions	Uzilgan seans yoʻq
 timeout	vaqt tugadi
 Could not save the session	Seansni saqlab boʻlmadi
+Could not paste the picture	Rasmni joylashtirib bo‘lmadi
 Command finished	Buyruq tugadi
 Bayan — test notification (M19)	Bayan — sinov bildirishnomasi (M19)
 Session	Seans
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Sizni kutmoqda
 Turn command suggestions on or off	Buyruq takliflarini yoqish yoki oʻchirish
 Turn Tab completion of commands in cmd on or off	cmd da buyruqlarni Tab bilan toʻldirishni yoqish yoki oʻchirish
+Tab completion (cmd)	Tab bilan to‘ldirish (cmd)
+Git branch (cmd)	Git tarmog‘i (cmd)
 Show or hide the Git branch in cmd	cmd da Git shoxini koʻrsatish yoki yashirish
 Add to dictionary	Lugʻatga qoʻshish
 Turn English spell check on or off	Ingliz tili imlosini tekshirishni yoqish yoki oʻchirish

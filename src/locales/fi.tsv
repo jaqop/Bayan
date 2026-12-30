@@ -60,6 +60,7 @@ Full screen	Koko näyttö
 Clear scrollback	Tyhjennä historia
 Reset terminal modes	Palauta päätteen tilat
 Duplicate tab	Monista välilehti
+Reopen closed tab	Avaa suljettu välilehti uudelleen
 Move tab left	Siirrä välilehti vasemmalle
 Move tab right	Siirrä välilehti oikealle
 Hint jump	Siirry linkkiin
@@ -179,6 +180,7 @@ Could not start the connection	Yhteyttä ei voitu aloittaa
 No detached sessions	Ei irrotettuja istuntoja
 timeout	aikakatkaisu
 Could not save the session	Istuntoa ei voitu tallentaa
+Could not paste the picture	Kuvaa ei voitu liittää
 Command finished	Komento valmis
 Bayan — test notification (M19)	Bayan — testi-ilmoitus (M19)
 Session	Istunto
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Odottaa sinua
 Turn command suggestions on or off	Ota komentoehdotukset käyttöön tai poista ne käytöstä
 Turn Tab completion of commands in cmd on or off	Ota komentojen Tab-täydennys käyttöön tai pois käytöstä cmd:ssä
+Tab completion (cmd)	Täydennys Tabilla (cmd)
+Git branch (cmd)	Git-haara (cmd)
 Show or hide the Git branch in cmd	Näytä tai piilota Git-haara cmd:ssä
 Add to dictionary	Lisää sanastoon
 Turn English spell check on or off	Ota englannin oikeinkirjoituksen tarkistus käyttöön tai poista se käytöstä

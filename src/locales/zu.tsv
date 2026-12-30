@@ -60,6 +60,7 @@ Full screen	Isikrini esigcwele
 Clear scrollback	Sula umlando
 Reset terminal modes	Setha kabusha izimodi zetheminali
 Duplicate tab	Phinda ithebhu
+Reopen closed tab	Vula futhi ithebhu evaliwe
 Move tab left	Hambisa ithebhu kwesobunxele
 Move tab right	Hambisa ithebhu kwesokudla
 Hint jump	Iya kusixhumanisi
@@ -179,6 +180,7 @@ Could not start the connection	Uxhumo aluqalanga
 No detached sessions	Awekho amaseshini ahlukanisiwe
 timeout	isikhathi siphelile
 Could not save the session	Iseshini ayilondolozwanga
+Could not paste the picture	Ayikwazanga ukunamathisela isithombe
 Command finished	Umyalo uqediwe
 Bayan — test notification (M19)	Bayan — isaziso sokuhlola (M19)
 Session	Iseshini
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Ikulindele
 Turn command suggestions on or off	Vula noma uvale iziphakamiso zemiyalo
 Turn Tab completion of commands in cmd on or off	Vula noma uvale ukuqedela imiyalo nge-Tab ku-cmd
+Tab completion (cmd)	Ukuqedela ngo-Tab (cmd)
+Git branch (cmd)	Igatsha le-Git (cmd)
 Show or hide the Git branch in cmd	Bonisa noma ufihle igatsha le-Git ku-cmd
 Add to dictionary	Engeza kusichazamazwi
 Turn English spell check on or off	Vula noma uvale ukuhlola isipelingi sesiNgisi

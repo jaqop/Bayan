@@ -60,6 +60,7 @@ Full screen	Ojú ìwòye kíkún
 Clear scrollback	Pa ìtàn rẹ́
 Reset terminal modes	Tún àwọn ipò tẹ́mínà tò
 Duplicate tab	Ṣe ẹ̀dà táàbù
+Reopen closed tab	Tún táàbù tí a tì ṣí
 Move tab left	Gbé táàbù sí òsì
 Move tab right	Gbé táàbù sí ọ̀tún
 Hint jump	Lọ sí ìjápọ̀
@@ -179,6 +180,7 @@ Could not start the connection	A kò lè bẹ̀rẹ̀ ìsopọ̀
 No detached sessions	Kò sí ìjókòó tí a yọ
 timeout	àkókò ti parí
 Could not save the session	A kò lè fi ìjókòó pamọ́
+Could not paste the picture	A kò lè lẹ àwòrán náà mọ́
 Command finished	Àṣẹ ti parí
 Bayan — test notification (M19)	Bayan — ìfitónilétí ìdánwò (M19)
 Session	Ìjókòó
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Ó ń dúró dè ọ́
 Turn command suggestions on or off	Tan tàbí pa àwọn àbá àṣẹ
 Turn Tab completion of commands in cmd on or off	Tan tàbí pa ìparí àṣẹ pẹ̀lú Tab nínú cmd
+Tab completion (cmd)	Ìparí pẹ̀lú Tab (cmd)
+Git branch (cmd)	Ẹ̀ka Git (cmd)
 Show or hide the Git branch in cmd	Fi ẹ̀ka Git hàn tàbí pamọ́ nínú cmd
 Add to dictionary	Fi kún ìwé atúmọ̀ èdè
 Turn English spell check on or off	Tan tàbí pa àyẹ̀wò àkọtọ́ Gẹ̀ẹ́sì

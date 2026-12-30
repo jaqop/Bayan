@@ -60,6 +60,7 @@ Full screen	پۈتۈن ئېكران
 Clear scrollback	تارىخنى تازىلاش
 Reset terminal modes	تېرمىنال ھالەتلىرىنى ئەسلىگە قايتۇرۇش
 Duplicate tab	بەتكۈچنى كۆپەيتىش
+Reopen closed tab	تاقالغان بەتكۈچنى قايتا ئېچىش
 Move tab left	بەتكۈچنى سولغا يۆتكەش
 Move tab right	بەتكۈچنى ئوڭغا يۆتكەش
 Hint jump	ئۇلانمىغا ئاتلاش
@@ -179,6 +180,7 @@ Could not start the connection	ئۇلىنىشنى باشلىغىلى بولمى�
 No detached sessions	ئايرىلغان ئەڭگىمە يوق
 timeout	ۋاقىت توشتى
 Could not save the session	ئەڭگىمىنى ساقلىغىلى بولمىدى
+Could not paste the picture	رەسىمنى چاپلىغىلى بولمىدى
 Command finished	بۇيرۇق تاماملاندى
 Bayan — test notification (M19)	Bayan — سىناق ئۇقتۇرۇشى (M19)
 Session	ئەڭگىمە
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	سىزنى كۈتۈۋاتىدۇ
 Turn command suggestions on or off	بۇيرۇق تەۋسىيەلىرىنى ئېچىش ياكى تاقاش
 Turn Tab completion of commands in cmd on or off	cmd دا بۇيرۇقلارنى Tab بىلەن تولۇقلاشنى ئېچىش ياكى تاقاش
+Tab completion (cmd)	Tab بىلەن تولۇقلاش (cmd)
+Git branch (cmd)	Git تارمىقى (cmd)
 Show or hide the Git branch in cmd	cmd دا Git تارمىقىنى كۆرسىتىش ياكى يوشۇرۇش
 Add to dictionary	لۇغەتكە قوشۇش
 Turn English spell check on or off	ئىنگلىزچە ئىملا تەكشۈرۈشنى ئېچىش ياكى تاقاش
