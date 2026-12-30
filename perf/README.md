@@ -70,6 +70,10 @@ Not caught: new work before `gpu ready` that is smaller than the backstop,
 and anything after the first frame short of 400 ms. `renderer ready` minus
 `first frame` read 21, 32 and 60 ms on the three jobs, too loose to gate.
 
+Since M53 the window does not open the GPU at startup, and the mark is
+`screen ready`: the software swapchain exists. The table above is the older
+`gpu ready`.
+
 The first start of each job is cold and is not what the gate reads: up to
 617 ms to the first frame and 3.9 s to a ready renderer. A hosted runner
 has no GPU; the window opens on WARP.

@@ -7,7 +7,6 @@
 //! With no GPU behind the adapter, [`crate::paint`] draws the same quads and
 //! wgpu only puts the picture on screen.
 
-use crate::paint::Texels;
 use crate::render::{Atlas, ATLAS_SIZE};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -84,6 +83,7 @@ pub struct Gpu {
     /// How long the last `render` waited for a buffer to draw into.
     pub waited: std::time::Duration,
     painter: Painter,
+    window: Arc<Window>,
 }
 
 /// Who turns the quads into pixels.
@@ -120,11 +120,38 @@ struct Shader {
 /// in a texture of our own. The rows that changed are painted and sent to it,
 /// and the whole of it is copied to the window.
 struct Picture {
-    canvas: crate::paint::Canvas,
+    drawing: crate::screen::Drawing,
     texture: wgpu::Texture,
-    bands: crate::damage::Bands,
-    /// What else a pixel depends on. A change redraws the window.
-    backdrop: Option<((u8, u8, u8), u8)>,
+}
+
+/// DX12 found and opened before there is a window to show it in.
+///
+/// Opening the device is the longest wait of a start (160 ms inside the NVIDIA
+/// driver on the PC this was measured on, whatever wgpu does around it) and it
+/// needs no window, so it runs on its own thread from the first moment.
+pub struct Warm {
+    instance: wgpu::Instance,
+    adapter: wgpu::Adapter,
+    /// Only for a real GPU: WARP may still lose to OpenGL.
+    device: Option<(wgpu::Device, wgpu::Queue)>,
+}
+
+/// Runs on a background thread. `None`: no DX12 adapter, or it did not open;
+/// [`Gpu::new`] then looks for itself.
+pub fn warm() -> Option<Warm> {
+    let instance = Gpu::instance(wgpu::Backends::DX12);
+    let adapter = Gpu::adapter(&instance, None).ok()?;
+    let device = if opengl_worth_trying(Some(adapter.get_info().device_type)) {
+        None
+    } else {
+        Some(Gpu::device(&adapter).ok()?)
+    };
+    crate::prof::mark("graphics warm");
+    Some(Warm {
+        instance,
+        adapter,
+        device,
+    })
 }
 
 /// Room for the quads of an ordinary window, so most never grow the buffer.
@@ -163,8 +190,12 @@ impl Gpu {
     /// enable wgpu's vulkan feature, so vulkan-1.dll is not opened.
     fn open_adapter(
         window: &Arc<Window>,
+        warm: Option<(wgpu::Surface<'static>, wgpu::Adapter)>,
     ) -> Result<(wgpu::Surface<'static>, wgpu::Adapter), String> {
-        let dx12 = Self::open_backend(window, wgpu::Backends::DX12);
+        let dx12 = match warm {
+            Some(warm) => Ok(warm),
+            None => Self::open_backend(window, wgpu::Backends::DX12),
+        };
         let dx12_type = dx12
             .as_ref()
             .ok()
@@ -185,10 +216,7 @@ impl Gpu {
         }
     }
 
-    fn open_backend(
-        window: &Arc<Window>,
-        backends: wgpu::Backends,
-    ) -> Result<(wgpu::Surface<'static>, wgpu::Adapter), String> {
+    fn instance(backends: wgpu::Backends) -> wgpu::Instance {
         // wgpu 30 dropped Default for InstanceDescriptor (a display handle is
         // now an explicit choice); DX12/GL ignore it, so "without" is ours.
         //
@@ -198,7 +226,7 @@ impl Gpu {
         // has already mapped from System32. A missing dxcompiler.dll is the
         // normal case and still renders. `WGPU_DX12_COMPILER` is not applied:
         // `dxc` would put the bare name back.
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends,
             backend_options: wgpu::BackendOptions {
                 dx12: wgpu::Dx12BackendOptions {
@@ -210,32 +238,46 @@ impl Gpu {
                 ..Default::default()
             },
             ..wgpu::InstanceDescriptor::new_without_display_handle()
-        });
-        let surface = instance
-            .create_surface(window.clone())
-            .map_err(|e| format!("create_surface: {e}"))?;
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        })
+    }
+
+    fn adapter(
+        instance: &wgpu::Instance,
+        surface: Option<&wgpu::Surface<'static>>,
+    ) -> Result<wgpu::Adapter, String> {
+        pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::LowPower,
-            compatible_surface: Some(&surface),
+            compatible_surface: surface,
             force_fallback_adapter: false,
             // browser-style fingerprinting defence; a native terminal wants
             // the adapter's real limits, not a bucketed approximation
             apply_limit_buckets: false,
         }))
-        .map_err(|e| format!("no graphics adapter: {e}"))?;
+        .map_err(|e| format!("no graphics adapter: {e}"))
+    }
+
+    fn open_surface(
+        window: &Arc<Window>,
+        instance: &wgpu::Instance,
+    ) -> Result<wgpu::Surface<'static>, String> {
+        instance
+            .create_surface(window.clone())
+            .map_err(|e| format!("create_surface: {e}"))
+    }
+
+    fn open_backend(
+        window: &Arc<Window>,
+        backends: wgpu::Backends,
+    ) -> Result<(wgpu::Surface<'static>, wgpu::Adapter), String> {
+        let instance = Self::instance(backends);
+        let surface = Self::open_surface(window, &instance)?;
+        let adapter = Self::adapter(&instance, Some(&surface))?;
         Ok((surface, adapter))
     }
 
-    pub fn new(
-        window: Arc<Window>,
-        width: u32,
-        height: u32,
-        transparent: bool,
-    ) -> Result<Self, String> {
-        let (surface, adapter) = Self::open_adapter(&window)?;
-        crate::prof::mark("graphics adapter ready");
+    fn device(adapter: &wgpu::Adapter) -> Result<(wgpu::Device, wgpu::Queue), String> {
         // wgpu 30 dropped the trace-path argument
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("bayan"),
             // The default reserves 128 MB blocks for games that stream
             // textures. A glyph page and one vertex buffer do not need them,
@@ -243,7 +285,35 @@ impl Gpu {
             memory_hints: wgpu::MemoryHints::MemoryUsage,
             ..Default::default()
         }))
-        .map_err(|e| format!("request_device: {e}"))?;
+        .map_err(|e| format!("request_device: {e}"))
+    }
+
+    pub fn new(
+        window: Arc<Window>,
+        width: u32,
+        height: u32,
+        transparent: bool,
+        warm: Option<Warm>,
+    ) -> Result<Self, String> {
+        // A warm adapter was chosen without a window; one that cannot show
+        // this window counts as not found.
+        let (warm, device) = warm
+            .and_then(|warm| {
+                let surface = Self::open_surface(&window, &warm.instance).ok()?;
+                let shows = warm.adapter.is_surface_supported(&surface);
+                shows.then_some((Some((surface, warm.adapter)), warm.device))
+            })
+            .unwrap_or_default();
+        let (surface, adapter, device) = match (warm, device) {
+            (Some((surface, adapter)), Some(device)) => (surface, adapter, device),
+            (warm, _) => {
+                let (surface, adapter) = Self::open_adapter(&window, warm)?;
+                crate::prof::mark("graphics adapter ready");
+                let device = Self::device(&adapter)?;
+                (surface, adapter, device)
+            }
+        };
+        let (device, queue) = device;
         crate::prof::mark("graphics device ready");
 
         let caps = surface.get_capabilities(&adapter);
@@ -277,7 +347,7 @@ impl Gpu {
             // pixel-identical to the CPU renderer. Anything else changes the look.
             color_space: wgpu::SurfaceColorSpace::default(),
             width: width.max(1),
-            height: height.max(1),
+            height: crate::screen::shown_rows(&window, height).max(1),
             present_mode: wgpu::PresentMode::AutoVsync,
             // UI/UX 2a/2b: premultiplied per-pixel alpha only when the HWND
             // was created without a redirection bitmap; otherwise the
@@ -309,18 +379,25 @@ impl Gpu {
             transparent,
             waited: Default::default(),
             painter,
+            window,
         })
+    }
+
+    /// The adapter is the processor in disguise.
+    pub fn by_processor(&self) -> bool {
+        matches!(self.painter, Painter::Processor(_))
     }
 
     /// The next frame is drawn whole. For a frame whose quads pointed at
     /// atlas slots that have been given away since.
     pub fn redraw_whole(&mut self) {
         if let Painter::Processor(picture) = &mut self.painter {
-            picture.bands.invalidate();
+            picture.drawing.invalidate();
         }
     }
 
     pub fn resize(&mut self, width: u32, height: u32) -> bool {
+        let height = crate::screen::shown_rows(&self.window, height);
         if width == 0 || height == 0 || (width, height) == (self.config.width, self.config.height) {
             return false;
         }
@@ -407,7 +484,7 @@ impl Gpu {
 }
 
 /// The window's background, premultiplied.
-fn background(((r, g, b), alpha): ((u8, u8, u8), u8)) -> [f64; 4] {
+pub fn background(((r, g, b), alpha): ((u8, u8, u8), u8)) -> [f64; 4] {
     let a = f64::from(alpha) / 255.0;
     let c = |c: u8| f64::from(c) / 255.0 * a;
     [c(r), c(g), c(b), a]
@@ -424,14 +501,12 @@ impl Picture {
 
     fn new(device: &wgpu::Device, config: &wgpu::SurfaceConfiguration) -> Self {
         Self {
-            canvas: crate::paint::Canvas::new(
+            drawing: crate::screen::Drawing::new(
                 config.width,
                 config.height,
                 config.format == wgpu::TextureFormat::Bgra8Unorm,
             ),
             texture: Self::make_texture(device, config),
-            bands: Default::default(),
-            backdrop: None,
         }
     }
 
@@ -463,32 +538,8 @@ impl Picture {
         pages: &[Vec<u8>],
         bg: ((u8, u8, u8), u8),
     ) -> wgpu::CommandBuffer {
-        // Inline images are not in `verts`, so a frame with one is drawn whole,
-        // and so is the frame after the last of them.
-        let backdrop = images.is_empty().then_some(bg);
-        if backdrop.is_none() || self.backdrop != backdrop {
-            self.bands.invalidate();
-        }
-        self.backdrop = backdrop;
         let size = self.texture.size();
-        for run in self.bands.changed(verts, size.width, size.height) {
-            self.canvas.clear(run, background(bg).map(|c| c as f32));
-            for img in images {
-                self.canvas.paint(img.verts, run, |_| {
-                    Some(Texels {
-                        width: img.width,
-                        height: img.height,
-                        rgba: img.rgba,
-                    })
-                });
-            }
-            self.canvas.paint(verts, run, |page| {
-                Some(Texels {
-                    width: ATLAS_SIZE,
-                    height: ATLAS_SIZE,
-                    rgba: pages.get(page as usize)?,
-                })
-            });
+        for run in self.drawing.draw(verts, images, pages, bg) {
             let (top, rows) = run;
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
@@ -497,7 +548,7 @@ impl Picture {
                     origin: wgpu::Origin3d { x: 0, y: top, z: 0 },
                     aspect: wgpu::TextureAspect::All,
                 },
-                self.canvas.rows(top, rows),
+                self.drawing.rows(top, rows),
                 wgpu::TexelCopyBufferLayout {
                     offset: 0,
                     bytes_per_row: Some(size.width * 4),
@@ -1103,20 +1154,22 @@ mod backend_tests {
 
         let mut canvas = crate::paint::Canvas::new(width, height, true);
         let whole = (0, height);
-        canvas.clear(whole, background(backdrop).map(|c| c as f32));
-        canvas.paint(&image_verts, whole, |_| {
-            Some(Texels {
-                width: 8,
-                height: 8,
-                rgba: &picture,
-            })
-        });
-        canvas.paint(&verts, whole, |_| {
-            Some(Texels {
-                width: ATLAS_SIZE,
-                height: ATLAS_SIZE,
-                rgba: &page,
-            })
+        canvas.draw(whole, |strip| {
+            strip.clear(background(backdrop).map(|c| c as f32));
+            strip.paint(&image_verts, |_| {
+                Some(crate::paint::Texels {
+                    width: 8,
+                    height: 8,
+                    rgba: &picture,
+                })
+            });
+            strip.paint(&verts, |_| {
+                Some(crate::paint::Texels {
+                    width: ATLAS_SIZE,
+                    height: ATLAS_SIZE,
+                    rgba: &page,
+                })
+            });
         });
         Some((by_shader, canvas.rows(0, height).to_vec()))
     }

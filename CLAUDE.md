@@ -16,8 +16,10 @@ selection and BiDi paths must do.
 | `scroll.rs` | smooth scrollback: sub-line pixel offset, wheel easing, and when that offset is cleared |
 | `keyroute.rs` | keyboard routing: which overlay owns a press, then the window chords before `keys.rs` encodes it |
 | `render.rs` | the dual text engine + shaped-run cache (see below) |
+| `screen.rs` | what puts frames on screen: the processor through a flip-model swapchain on WARP (GDI if that fails), then the GPU once frames get expensive (`Demand`) |
 | `gpu.rs` | wgpu: one pipeline, one 2048² atlas, one draw call per frame. On a CPU adapter (WARP) it only shows what `paint.rs` drew |
-| `paint.rs` | the same quads painted on the processor, for a PC with no usable GPU |
+| `paint.rs` | the same quads painted on the processor, large areas by several threads: how every opaque window starts |
+| `boxdraw.rs` | box lines, blocks, shades, braille, sextants and powerline shapes computed for the cell's pixels, never from a font |
 | `damage.rs` | which rows of the window changed: a hash per 16 px band, for `paint.rs` |
 | `pace.rs` | how often output may read, wake and draw: rests as long as an expensive frame took, never for a key's echo |
 | `pack.rs` | packs scrollback lines (blank rest dropped, then text and styles as bytes) once a pane is quiet: one thread for all panes, 256 lines per lock, asleep with no timer when there is nothing to pack. The packing itself is in `vendor/alacritty_terminal` |
@@ -279,6 +281,19 @@ and the kept command line work in cmd without trusting its bytes.
 **An OpenGL texture array needs two layers.** `gpu::array_layers` is why text
 draws on the GL fallback; DX12 keeps the exact count for the memory gate.
 
+**The GPU is not opened at startup.** A DX12 device costs 160 ms and 150 MB in
+the driver, so an opaque window starts on `screen::Software` and asks for the
+GPU after `DEAR_FRAMES` dear frames. Do not open a device, or anything else
+that loads the vendor's driver, on the way to the first frame. A window holds
+one flip swapchain at a time: `Software::release` must run before `Gpu::new`.
+
+**A swapchain has the rows the window shows, not the client area's.** winit
+sets an undecorated window's client area one pixel lower than the window, so
+its last row is never seen, and a buffer that tall is resampled into a blur.
+`screen::shown_rows` cuts it for wgpu, and the processor's swapchain is
+`DXGI_SCALING_NONE`. Compare a screenshot with a maximized window's before
+changing either.
+
 **With no GPU, the shader does not run.** WARP needs 110 to 210 ms for one
 1100x700 screen of text, and 70 ms even when the shader samples nothing, so
 `paint.rs` draws instead. Two painters, one picture: a change to `SHADER`, the
@@ -454,7 +469,7 @@ key identity or typed text:
 | `BAYAN_IDLE_BUSY=1` | open a second tab, leave it in the background, and keep pumping output so the minimized redraw probe has a busy tab |
 | `BAYAN_TABS=<n>` | open tabs until there are `n` (capped at 32), each running this start's `-- argv` when there is one, then switch back to the first. The many-tabs memory probe |
 | `BAYAN_FRAME_COUNTERS=1` | with `BAYAN_PROFILE`, atomically replace `%TEMP%\bayan_frame_counters.txt` (`redraws=N presents=M`) on each redraw entry and successful present. The latency probe leaves this unset |
-| `BAYAN_SHADER=1` | draw through the shader even where there is no GPU, which otherwise uses `paint.rs` |
+| `BAYAN_SHADER=1` | open the GPU at once and draw through the shader, even where the adapter is the processor |
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |

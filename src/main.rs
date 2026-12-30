@@ -14,6 +14,7 @@ mod a11y;
 mod bidi;
 mod bidi_ctl;
 mod bidi_table;
+mod boxdraw;
 mod chrome;
 mod claude_box;
 mod claude_rows;
@@ -85,6 +86,7 @@ mod profiles;
 mod project_search;
 mod pty_writer;
 mod render;
+mod screen;
 mod screen_reader;
 mod scroll;
 mod scrollbar;
@@ -975,6 +977,8 @@ pub enum UserEvent {
     PtyWriteFailed(u64, String),
     /// The font system finished loading on its background thread.
     RendererReady(Box<render::Renderer>),
+    /// `App::warm_gpu` has its answer: the GPU can take over the window.
+    GpuWarm,
     /// Pane `id` asked to set the clipboard via OSC 52. Applied only when
     /// `allow_osc52_write` says so — the default is to drop it, and a write
     /// from any pane but the focused one of the active tab is dropped too.
@@ -3500,7 +3504,9 @@ struct App {
     last_strip_click: Option<std::time::Instant>,
     proxy: EventLoopProxy<UserEvent>,
     window: Option<Arc<Window>>,
-    gpu: Option<gpu::Gpu>,
+    gpu: Option<screen::Screen>,
+    /// The device being opened on its own thread (`gpu::warm`).
+    warm_gpu: Option<std::sync::mpsc::Receiver<Option<gpu::Warm>>>,
     renderer: Option<render::Renderer>,
     tabs: Vec<Tab>,
     active: usize,
@@ -3894,6 +3900,7 @@ impl App {
             proxy,
             window: None,
             gpu: None,
+            warm_gpu: None,
             renderer: None,
             tabs: Vec::new(),
             active: 0,
@@ -4135,6 +4142,48 @@ impl App {
         self.a11y = next;
         self.rebuild_renderer();
         self.request_redraw();
+    }
+
+    /// The GPU takes the window over from the processor (`screen`). If it does
+    /// not open, or would only be the processor again, nothing changes.
+    fn raise_gpu(&mut self) {
+        use std::sync::mpsc::TryRecvError;
+        if !self.gpu.as_ref().is_some_and(screen::Screen::is_software) {
+            return;
+        }
+        let Some(window) = self.window.clone() else {
+            return;
+        };
+        let warm = match self.warm_gpu.as_ref().map(|rx| rx.try_recv()) {
+            Some(Ok(warm)) => warm,
+            Some(Err(TryRecvError::Disconnected)) => None,
+            Some(Err(TryRecvError::Empty)) | None => return,
+        };
+        self.warm_gpu = None;
+        let px = window.inner_size();
+        #[cfg(windows)]
+        if let Some(screen::Screen::Software(software)) = self.gpu.as_mut() {
+            software.release();
+        }
+        match gpu::Gpu::new(window, px.width, px.height, false, warm) {
+            Ok(gpu) if !gpu.by_processor() => {
+                crate::prof::mark("gpu took over");
+                self.gpu = Some(screen::Screen::Gpu(Box::new(gpu)));
+            }
+            refused => {
+                if let Err(error) = refused {
+                    eprintln!("bayan: no graphics adapter, drawing without one: {error}");
+                }
+                #[cfg(windows)]
+                if let Some(screen::Screen::Software(software)) = self.gpu.as_mut() {
+                    software.resume();
+                }
+            }
+        }
+        self.last_frame_size = None;
+        if self.shown() {
+            self.redraw();
+        }
     }
 
     /// (Re)build the renderer off-thread for the current scale, config and
@@ -12176,7 +12225,7 @@ impl App {
     fn redraw(&mut self) {
         crate::prof::note_redraw();
         if let Some(gpu) = self.gpu.as_mut() {
-            gpu.waited = Default::default();
+            gpu.forget_wait();
         }
         let _span = crate::prof::span(0);
         // One photograph per pane per frame: the active tab's panes get the
@@ -12905,7 +12954,11 @@ impl App {
             self.frame_sprites = sprites;
             return;
         }
-        let bg = self.renderer.as_ref().map_or(render::BG, |r| r.bg);
+        // before the renderer the window is already the theme's colour
+        let bg = self
+            .renderer
+            .as_ref()
+            .map_or_else(|| render::resolved_colors(&self.config).bg, |r| r.bg);
         let quads: Vec<gpu::ImageQuad<'_>> = sprites
             .iter()
             .map(|sprite| gpu::ImageQuad {
@@ -12916,6 +12969,23 @@ impl App {
                 verts: &sprite.verts,
             })
             .collect();
+        // GDI has nowhere to draw while a window is hidden, so the first
+        // picture needs the window shown first: cloaked, until it is there.
+        #[cfg(windows)]
+        let cloaked = if !self.first_frame && gpu.is_software() {
+            use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            match window.window_handle().map(|h| h.as_raw()) {
+                Ok(RawWindowHandle::Win32(h)) => {
+                    let hwnd = h.hwnd.get() as _;
+                    screen::cloak(hwnd, true);
+                    window.set_visible(true);
+                    Some(hwnd)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
         let rendered = {
             let _span = crate::prof::span(1);
             gpu.render(
@@ -12929,6 +12999,10 @@ impl App {
         // `quads` holds references into `sprites`; end that borrow before the
         // scratch buffers move back into `self`.
         drop(quads);
+        #[cfg(windows)]
+        if let Some(hwnd) = cloaked {
+            screen::cloak(hwnd, false);
+        }
         if !rendered {
             // Retry once after reconfiguring, without spinning on occlusion.
             // `request_redraw` no-ops while the window is not showing, so a
@@ -12943,6 +13017,9 @@ impl App {
         }
         crate::prof::frame_presented();
         crate::prof::note_present();
+        if self.gpu.as_mut().is_some_and(|g| g.take_gpu_request()) {
+            self.warm_gpu = Some(warm_gpu(self.proxy.clone()));
+        }
         self.last_frame.clear();
         self.last_frame.extend_from_slice(frame_key);
         self.last_frame_size = Some(px);
@@ -13224,22 +13301,34 @@ impl ApplicationHandler<UserEvent> for App {
         // emoji panel (Win+.) and dictation (Win+H) need it on
         window.set_ime_allowed(true);
         let px = window.inner_size();
-        let gpu = match gpu::Gpu::new(window.clone(), px.width, px.height, transparent) {
-            Ok(gpu) => gpu,
-            Err(error) => {
-                self.startup_error = Some(format!("Could not initialize graphics: {error}"));
-                el.exit();
-                return;
-            }
-        };
-        // the composition surface is configured: only now may a transparent
-        // window show, or DWM binds no visual and the window stays invisible
-        if show_now && transparent {
-            window.set_visible(true);
-        }
-        crate::prof::mark("gpu ready");
-        self.gpu = Some(gpu);
         self.window = Some(window.clone());
+        // An opaque window is drawn by the processor until that is too slow
+        // (`screen`). One made for transparency waits for the GPU here, and so
+        // does one told to use it.
+        #[cfg(windows)]
+        if self.warm_gpu.is_none() {
+            self.gpu = self
+                .hwnd()
+                .map(|h| screen::Screen::Software(screen::Software::new(h, px.width, px.height)));
+        }
+        if self.gpu.is_none() {
+            let warm = self.warm_gpu.take().and_then(|rx| rx.recv().ok().flatten());
+            let gpu = match gpu::Gpu::new(window.clone(), px.width, px.height, transparent, warm) {
+                Ok(gpu) => gpu,
+                Err(error) => {
+                    self.startup_error = Some(format!("Could not initialize graphics: {error}"));
+                    el.exit();
+                    return;
+                }
+            };
+            // the composition surface is configured: only now may a transparent
+            // window show, or DWM binds no visual and the window stays invisible
+            if show_now && transparent {
+                window.set_visible(true);
+            }
+            self.gpu = Some(screen::Screen::Gpu(Box::new(gpu)));
+        }
+        crate::prof::mark("screen ready");
         self.report_config_load_error();
         self.apply_admin_notice();
         self.report_lua_errors();
@@ -13268,15 +13357,18 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
         }
-        // first frame NOW: a dark window on screen beats a frozen launcher.
-        // The shell and the font system warm up behind it, in parallel.
-        self.redraw();
-        self.start_sessions();
+        // The renderer build runs on its own thread and is what the first
+        // text waits for, so it starts before the frame below.
+        //
         // The installed-font scan is the documented cosmic-text startup cost
         // (pop-os/cosmic-text#247). `fonts::prewarm` started it before the
         // event loop; the renderer collects it off the UI thread and is
         // swapped in when it's ready
         self.rebuild_renderer();
+        // first frame NOW: a dark window on screen beats a frozen launcher.
+        // The shell and the font system warm up behind it, in parallel.
+        self.redraw();
+        self.start_sessions();
         // the quake hotkey (Ctrl+Alt+`): a null-hwnd registration posts
         // WM_HOTKEY to this thread's queue, where the msg hook catches it
         // SAFETY: a null hwnd is the documented way to have WM_HOTKEY posted
@@ -13298,6 +13390,7 @@ impl ApplicationHandler<UserEvent> for App {
 
     fn user_event(&mut self, el: &ActiveEventLoop, event: UserEvent) {
         match event {
+            UserEvent::GpuWarm => self.raise_gpu(),
             UserEvent::ShellProfiles(profiles) => {
                 self.set_detected_shells(profiles);
             }
@@ -13904,7 +13997,7 @@ impl ApplicationHandler<UserEvent> for App {
                     let waited = self
                         .gpu
                         .as_ref()
-                        .map_or_else(Default::default, |g| g.waited);
+                        .map_or_else(Default::default, |g| g.waited());
                     self.pace.drew(started, Instant::now(), waited);
                 }
             }
@@ -14381,6 +14474,16 @@ fn try_set_window_subclass(hwnd: windows_sys::Win32::Foundation::HWND) -> bool {
     unsafe { (api.set)(hwnd, Some(a11y_subclass_proc), A11Y_SUBCLASS_ID, 0) != 0 }
 }
 
+/// Open the GPU on its own thread. [`UserEvent::GpuWarm`] says it is done.
+fn warm_gpu(proxy: EventLoopProxy<UserEvent>) -> std::sync::mpsc::Receiver<Option<gpu::Warm>> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(gpu::warm());
+        let _ = proxy.send_event(UserEvent::GpuWarm);
+    });
+    rx
+}
+
 fn run(startup: Startup) -> Result<(), String> {
     if let Ok(exe) = std::env::current_exe() {
         if let Ok(path) = cli::exe_display(&exe) {
@@ -14456,6 +14559,13 @@ fn run(startup: Startup) -> Result<(), String> {
     if let Some(v) = dev_hook("BAYAN_ARABIC_FONT") {
         cfg.arabic_font = v.to_str().map(str::to_string);
     }
+    // a window that starts on the GPU has the longest wait of the start ahead
+    // of it, so that runs beside the rest from here
+    let gpu_first = cfg!(not(windows))
+        || cfg.opacity_level() < 1.0
+        || cfg.renderer.as_deref() == Some("gpu")
+        || dev_hook("BAYAN_SHADER").is_some();
+    let warming = gpu_first.then(|| warm_gpu(proxy.clone()));
     // `-p` is resolved here, not in `dispatch`: only now are the custom
     // profiles known. A name that matches nothing is still a startup error,
     // exactly as it was when only detected shells existed.
@@ -14554,6 +14664,7 @@ fn run(startup: Startup) -> Result<(), String> {
         },
     );
     let mut app = App::new(proxy, cfg, config_load_error, startup.directory);
+    app.warm_gpu = warming;
     app.config_watch = config_watch;
     app.detected_shells = detected_shells;
     app.shell_profiles = shell_profiles;

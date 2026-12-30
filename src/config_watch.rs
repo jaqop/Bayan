@@ -327,6 +327,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.system_apps_light,
             &mut overrode,
         ),
+        renderer: merge_field(
+            &base.renderer,
+            &live.renderer,
+            &file.renderer,
+            &mut overrode,
+        ),
         follow_system_text_size: merge_field(
             &base.follow_system_text_size,
             &live.follow_system_text_size,

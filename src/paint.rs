@@ -1,11 +1,14 @@
-//! Painting the frame's quads on the processor, for a PC with no usable GPU.
+//! Painting the frame's quads on the processor.
 //!
-//! Windows then runs our shader on the processor itself (WARP), and WARP pays
-//! for every triangle: measured on three four-core machines, one 1100x700
-//! screen of text took it 110 to 210 ms, and still 70 ms with a shader that
-//! read no texture at all. Everything Bayan draws is an upright rectangle that
-//! is one flat colour or a copy of atlas pixels, so painting it here is a few
-//! nested loops over memory.
+//! Every window starts this way (`screen`), and one on a PC with no usable GPU
+//! stays with it. Windows would run our shader on the processor there (WARP),
+//! and WARP pays for every triangle: measured on three four-core machines, one
+//! 1100x700 screen of text took it 110 to 210 ms, and still 70 ms with a
+//! shader that read no texture at all. Everything Bayan draws is an upright
+//! rectangle that is one flat colour or a copy of atlas pixels, so painting it
+//! here is a few nested loops over memory.
+//!
+//! A large area is cut into strips painted side by side, one thread each.
 //!
 //! The result matches the shader: a pixel belongs to a quad that covers its
 //! centre, texels are picked by nearest neighbour, and colours blend as
@@ -41,6 +44,22 @@ pub struct Canvas {
     pixels: Vec<u32>,
     /// Blue first, as most Windows swapchains want it.
     bgr: bool,
+}
+
+/// Pixels one thread paints before a second is worth starting: about half a
+/// millisecond of text, against a tenth to start one.
+const STRIP: usize = 700_000;
+/// Memory, not the processor, is the limit past this many.
+const MOST_STRIPS: usize = 4;
+
+/// Whole rows of a [`Canvas`], painted by one thread.
+pub struct Strip<'a> {
+    width: u32,
+    /// The window rows it holds, `top..end`.
+    top: u32,
+    end: u32,
+    pixels: &'a mut [u32],
+    bgr: bool,
     /// Scratch: the texel column under each pixel of a quad.
     columns: Vec<usize>,
 }
@@ -52,7 +71,6 @@ impl Canvas {
             height,
             pixels: vec![0; width as usize * height as usize],
             bgr,
-            columns: Vec::new(),
         }
     }
 
@@ -62,49 +80,78 @@ impl Canvas {
         bytemuck::cast_slice(&self.pixels[top as usize * width..(top + rows) as usize * width])
     }
 
-    /// Replace `rows` rows from `top` with one premultiplied colour.
-    pub fn clear(&mut self, (top, rows): (u32, u32), color: [f32; 4]) {
-        let width = self.width as usize;
+    /// Run `work` over `rows` rows from `top`, in strips when they are many.
+    pub fn draw(&mut self, (top, rows): (u32, u32), work: impl Fn(&mut Strip<'_>) + Sync) {
+        static THREADS: std::sync::LazyLock<usize> = std::sync::LazyLock::new(|| {
+            // half the machine at most: the program printing needs the rest
+            let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
+            (cores / 2).clamp(1, MOST_STRIPS)
+        });
+        let (width, bgr) = (self.width, self.bgr);
+        let end = (top + rows).min(self.height);
+        if width == 0 || top >= end {
+            return;
+        }
+        let across = width as usize;
+        let area = &mut self.pixels[top as usize * across..end as usize * across];
+        let strips = (area.len() / STRIP + 1).min(*THREADS) as u32;
+        let each = (end - top).div_ceil(strips);
+        let mut jobs = area
+            .chunks_mut(each as usize * across)
+            .zip(0u32..)
+            .map(|(pixels, i)| Strip {
+                width,
+                top: top + i * each,
+                end: (top + (i + 1) * each).min(end),
+                pixels,
+                bgr,
+                columns: Vec::new(),
+            });
+        let Some(mut first) = jobs.next() else {
+            return;
+        };
+        std::thread::scope(|scope| {
+            for mut strip in jobs {
+                let work = &work;
+                scope.spawn(move || work(&mut strip));
+            }
+            work(&mut first);
+        });
+    }
+}
+
+impl Strip<'_> {
+    /// Replace everything with one premultiplied colour.
+    pub fn clear(&mut self, color: [f32; 4]) {
         let color = u32::from_le_bytes(self.order(color));
-        self.pixels[top as usize * width..(top + rows) as usize * width].fill(color);
+        self.pixels.fill(color);
     }
 
-    /// Paint `verts` in order, touching only `rows` rows from `top`.
+    /// Paint `verts` in order.
     /// `texels` is asked for a quad's layer; a quad without one is skipped.
-    pub fn paint<'a>(
-        &mut self,
-        verts: &[Vertex],
-        area: (u32, u32),
-        texels: impl Fn(u32) -> Option<Texels<'a>>,
-    ) {
+    pub fn paint<'a>(&mut self, verts: &[Vertex], texels: impl Fn(u32) -> Option<Texels<'a>>) {
         for quad in verts.as_chunks::<VERTS_PER_QUAD>().0 {
             // `push_quad` order: first vertex top left, fifth bottom right
             let (a, b) = (&quad[0], &quad[4]);
             if a.uv == b.uv {
                 // a solid quad samples the white texel
-                self.solid(a, b, area);
+                self.solid(a, b);
             } else if let Some(t) = texels((a.layer + 0.5) as u32).filter(Texels::complete) {
-                self.textured(a, b, area, t);
+                self.textured(a, b, t);
             }
         }
     }
 
-    /// The pixels whose centres are inside the quad, clipped to `area`:
-    /// `(x0, x1, y0, y1)`.
-    fn covered(
-        &self,
-        a: &Vertex,
-        b: &Vertex,
-        (top, rows): (u32, u32),
-    ) -> (usize, usize, usize, usize) {
+    /// The pixels whose centres are inside the quad, clipped to the strip:
+    /// `(x0, x1, y0, y1)` in the window.
+    fn covered(&self, a: &Vertex, b: &Vertex) -> (usize, usize, usize, usize) {
         // `as` clamps below zero to zero
         let edge = |v: f32| (v - 0.5).ceil() as u32;
-        let end = (top + rows).min(self.height);
         (
             edge(a.pos[0]) as usize,
             edge(b.pos[0]).min(self.width) as usize,
-            edge(a.pos[1]).max(top) as usize,
-            edge(b.pos[1]).min(end) as usize,
+            edge(a.pos[1]).max(self.top) as usize,
+            edge(b.pos[1]).min(self.end) as usize,
         )
     }
 
@@ -118,17 +165,22 @@ impl Canvas {
         }
     }
 
-    fn solid(&mut self, a: &Vertex, b: &Vertex, area: (u32, u32)) {
-        let (x0, x1, y0, y1) = self.covered(a, b, area);
+    /// Where a window pixel is in `pixels`.
+    fn at(&self, x: usize, y: usize) -> usize {
+        (y - self.top as usize) * self.width as usize + x
+    }
+
+    fn solid(&mut self, a: &Vertex, b: &Vertex) {
+        let (x0, x1, y0, y1) = self.covered(a, b);
         if x0 >= x1 {
             return;
         }
-        let width = self.width as usize;
         let color = self.order(a.color);
         let alpha = u32::from(color[3]);
         let source = u32::from_le_bytes(color) | 0xff00_0000;
         for y in y0..y1 {
-            let row = &mut self.pixels[y * width + x0..y * width + x1];
+            let row = self.at(x0, y)..self.at(x1, y);
+            let row = &mut self.pixels[row];
             if alpha == 255 {
                 row.fill(source);
             } else {
@@ -139,8 +191,8 @@ impl Canvas {
         }
     }
 
-    fn textured(&mut self, a: &Vertex, b: &Vertex, area: (u32, u32), t: Texels<'_>) {
-        let (x0, x1, y0, y1) = self.covered(a, b, area);
+    fn textured(&mut self, a: &Vertex, b: &Vertex, t: Texels<'_>) {
+        let (x0, x1, y0, y1) = self.covered(a, b);
         if x0 >= x1 {
             return;
         }
@@ -156,11 +208,12 @@ impl Canvas {
         let color = self.order(a.color);
         let flat = u32::from_le_bytes(color) | 0xff00_0000;
         let (red, blue) = if self.bgr { (2, 0) } else { (0, 2) };
-        let (width, across) = (self.width as usize, t.width as usize * 4);
+        let across = t.width as usize * 4;
         for y in y0..y1 {
             let from = texel(1, t.height, y) * across;
             let (source, _) = t.rgba[from..from + across].as_chunks::<4>();
-            let row = &mut self.pixels[y * width + x0..y * width + x1];
+            let row = self.at(x0, y)..self.at(x1, y);
+            let row = &mut self.pixels[row];
             for (at, &column) in row.iter_mut().zip(&columns) {
                 let texel = source[column];
                 let shade = |c: u8, t: u8| (u32::from(c) * u32::from(t) + 127) / 255;
@@ -207,6 +260,47 @@ mod tests {
             color,
         };
         [v(0, 1), v(2, 1), v(0, 3), v(2, 1), v(2, 3), v(0, 3)]
+    }
+
+    impl Canvas {
+        fn clear(&mut self, area: (u32, u32), color: [f32; 4]) {
+            self.draw(area, |strip| strip.clear(color));
+        }
+
+        fn paint<'a>(
+            &mut self,
+            verts: &[Vertex],
+            area: (u32, u32),
+            texels: impl Fn(u32) -> Option<Texels<'a>> + Sync,
+        ) {
+            self.draw(area, |strip| strip.paint(verts, &texels));
+        }
+    }
+
+    #[test]
+    fn strips_meet_without_a_seam() {
+        // large enough for several threads where the machine has them
+        let (width, height) = (1900, 1501);
+        let page: Vec<u8> = (0..64 * 64 * 4u32).map(|i| (i * 37) as u8).collect();
+        let texels = |_| {
+            Some(Texels {
+                width: 64,
+                height: 64,
+                rgba: &page,
+            })
+        };
+        let verts = [
+            quad([10.0, 3.0, 1890.0, 1499.0], [0.0, 0.0, 1.0, 1.0], WHITE),
+            quad([0.0, 700.0, 1900.0, 800.0], SOLID, [0.3, 0.5, 0.9, 0.4]),
+        ]
+        .concat();
+        let mut whole = Canvas::new(width, height, true);
+        whole.paint(&verts, (0, height), texels);
+        let mut rows = Canvas::new(width, height, true);
+        for y in 0..height {
+            rows.paint(&verts, (y, 1), texels);
+        }
+        assert!(whole.pixels == rows.pixels);
     }
 
     const SOLID: [f32; 4] = [0.5; 4];

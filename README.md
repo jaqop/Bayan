@@ -1523,6 +1523,29 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `~/.bayan`, and removes "Open Bayan here" only if it points at that copy.
       The release workflow installs, checks and uninstalls what it built.
       Not signed, and it does not update itself.
+- [x] **M53** — Bayan opens without the GPU, and draws lines and blocks itself.
+      **The GPU opens when it is needed.** Opening a DX12 device is 160 ms
+      inside the driver and about 150 MB, for a page that mostly stands still.
+      Windows now start drawn by the processor (`screen.rs`), and the GPU is
+      opened in the background after twelve frames dearer than a 144 Hz refresh
+      within two seconds. A window of ordinary size never got there in these
+      tests; one of 3840x2100 did under a flood. `"renderer": "gpu"`
+      opens it at once, and a transparent window still has to. A large area is
+      painted by up to four threads.
+      **Lines and blocks are drawn, not looked up.** `boxdraw.rs` computes box
+      lines, blocks, shades, braille, sextants and the powerline shapes for the
+      cell's exact pixels. Before, joints bulged, full blocks had hairlines
+      between them, and a font without U+E0B0 showed some other font's glyph.
+      **Text is sharp again.** Every window that was not maximized had been
+      showing its picture one row squeezed, on the GPU as well: winit keeps
+      the last row of an undecorated window's client area below the window's
+      edge, and the swapchain was resampled to bring it in. A letter came out
+      in a different shape on every line. The buffer now has only the rows the
+      window shows. Checked pixel by pixel against a plain GDI copy of the same
+      picture, which nothing resamples: normal, resized, maximized, restored
+      and full screen, by the processor and by the GPU, at 150 % scale.
+      **What did not work.** Painting through GDI, which reads slower on most
+      runs, so it is only the fallback.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
@@ -1680,6 +1703,10 @@ key falls back to a sane default:
   "scrollbar": { "position": "right", "width": 8, "autohide": true }
 }
 ```
+
+`"renderer": "gpu"` opens the GPU with the window. Without it, or with
+`"auto"`, the window starts drawn by the processor and the GPU is opened when
+frames get expensive (M53). It is read when Bayan starts.
 
 `"theme"` is `"system"`, `"dark"`, `"light"`, or a named scheme such as
 `"Dracula"`. `"system"` (and leaving the key out) follows the Windows app

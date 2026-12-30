@@ -18,6 +18,7 @@ fn main() {
         for dll in [
             "opengl32.dll",
             "dxgi.dll",
+            "d3d11.dll",
             "d3d12.dll",
             "dcomp.dll",
             "d3dcompiler_47.dll",

@@ -55,6 +55,7 @@ use std::sync::Once;
 /// `dxcompiler.dll`, `dxil.dll`, `vulkan-1.dll`, and `libEGL.dll` are
 /// absent on purpose: this process does not load them.
 pub const SYSTEM_GRAPHICS_DLLS: &[&str] = &[
+    "d3d11.dll",
     "d3d12.dll",
     "dxgi.dll",
     "dcomp.dll",
@@ -926,6 +927,7 @@ mod tests {
         for name in [
             "opengl32.dll",
             "dxgi.dll",
+            "d3d11.dll",
             "d3d12.dll",
             "d3dcompiler_47.dll",
             "dcomp.dll",

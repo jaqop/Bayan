@@ -128,6 +128,11 @@ pub struct UserConfig {
     /// window, text included). Default 1.0.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
+    /// What draws the window: "auto" (default) starts on the processor and
+    /// opens the GPU when frames get expensive, "gpu" opens it at once.
+    /// Read when Bayan starts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub renderer: Option<String>,
     /// Default shell program for NEW tabs: "powershell.exe" (default),
     /// "pwsh.exe", "cmd.exe". Live sessions keep their shell.
     #[serde(skip_serializing_if = "Option::is_none")]
