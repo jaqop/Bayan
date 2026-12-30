@@ -5,6 +5,7 @@
 
 use super::*;
 use alacritty_terminal::index::Line;
+use alacritty_terminal::term::cell::Flags;
 
 #[derive(Clone, Default)]
 struct Replies(Arc<Mutex<String>>);
@@ -228,6 +229,9 @@ fn half_a_wide_character_is_never_left_behind() {
         ("\x1b[1;3H\x1b[1J", vec!["....ab"]),
         ("\x1b[1;2H\x1b[X", vec!["..好.ab"]),
         ("\x1b[1;1H\x1b[X", vec!["..好.ab"]),
+        // the far edge lands inside 好
+        ("\x1b[1;1H\x1b[3X", vec!["....ab"]),
+        ("\x1b[1;1H\x1b[3P", vec![".ab"]),
         ("\x1b[1;2H\x1b[P", vec![".好.ab"]),
         ("\x1b[1;2H\x1b[2P", vec!["..ab"]),
         ("\x1b[1;2H\x1b[@", vec!["...好.ab"]),
@@ -235,6 +239,15 @@ fn half_a_wide_character_is_never_left_behind() {
         ("\x1b[1;19H界\x1b[1;5H\x1b[2X\x1b[@", vec!["你.好"]),
     ] {
         assert_eq!(rows(&format!("你好ab{bytes}")), left, "{bytes:?}");
+        // a second column on its own looks blank, but is no cell of its own
+        let (t, _) = run(&format!("你好ab{bytes}"));
+        let line = &t.grid()[Line(0)];
+        for x in 0..20 {
+            let has = |x: usize, flag| line[Column(x)].flags.contains(flag);
+            if has(x, Flags::WIDE_CHAR_SPACER) {
+                assert!(x > 0 && has(x - 1, Flags::WIDE_CHAR), "{bytes:?}, {x}");
+            }
+        }
     }
 }
 
@@ -318,4 +331,116 @@ fn an_osc_without_an_end_is_not_kept_whole() {
     }
     parser.advance(&mut t, b"\x07\x1b[1;1Hok");
     assert!(row(&t, 1).starts_with("ok"), "the pane goes on after it");
+}
+
+// The tests below were asked for by mutation testing: each line of the engine
+// they cover could be taken out with every other test still passing.
+
+#[test]
+fn a_reset_forgets_the_saved_cursor_and_the_charsets() {
+    // soft reset: the saved cursor and what is saved with it
+    assert_eq!(cursor("\x1b[5;5H\x1b7\x1b[!p\x1b8"), (1, 1));
+    let (t, _) = run("\x1b[?6h\x1b7\x1b[!p\x1b8");
+    assert!(!t.mode().contains(TermMode::ORIGIN));
+    // the charset in use, and what the first one was set to
+    assert_eq!(rows("\x1b)0\x0e\x1b[!p\x1b)0q"), ["q"]);
+    assert_eq!(rows("\x1b(0\x1b[!pq"), ["q"]);
+    // and the wait to wrap
+    let full = "a".repeat(20);
+    assert_eq!(
+        rows(&format!("{full}\x1b[!pX")),
+        [format!("{}X", &full[1..])]
+    );
+    // a full reset forgets the same
+    let (t, _) = run("\x1b[?6h\x1b7\x1bc\x1b8");
+    assert!(!t.mode().contains(TermMode::ORIGIN));
+    // as does the alignment pattern
+    let (t, _) = run("\x1b[?6h\x1b#8");
+    assert!(!t.mode().contains(TermMode::ORIGIN));
+}
+
+#[test]
+fn a_full_screen_programs_saved_cursor_is_its_own() {
+    // saved there with origin mode on: leaving must not bring that back
+    let left = "\x1b[?1049h\x1b[3;8r\x1b[?6h\x1b7\x1b[?1049l\x1b[1;1H";
+    assert_eq!(cursor(left), (1, 1));
+}
+
+#[test]
+fn a_move_after_the_last_column_ends_the_wait_to_wrap() {
+    let full = "a".repeat(20);
+    for go in ["\x1b[20G", "\x1b[1d", "\x1b[1;20H", "\x1b[A"] {
+        let shown = rows(&format!("{full}{go}X"));
+        assert_eq!(shown, [format!("{}X", &full[1..])], "{go:?}");
+    }
+}
+
+/// A run of letters is written into its row at once. Letter by letter is the
+/// plain way, and the two must agree wherever the run starts and ends.
+#[test]
+fn a_run_of_letters_is_what_its_letters_are_one_by_one() {
+    let runs = [
+        "你好世界你好世界你好世界",
+        "ab你好cd世界",
+        "你é好e\u{301}界",
+        "abcdefghijklmnopqrstuvwxyz",
+        "سلام你好",
+        "한국어 text 한국어",
+    ];
+    for before in ["", "\x1b[?7l", "\x1b[4h", "\x1b[1;31;44m", "\x1b)0\x0e"] {
+        // on blank cells, and over wide ones that a run may cut in half
+        for under in ["", "界界界界界界界界界界", " 界界界界界界界界界"] {
+            for start in [1, 2, 11, 16, 17, 18, 19, 20] {
+                for text in runs {
+                    let setup = format!("\x1b[1;1H{under}{before}\x1b[1;{start}H");
+                    let (mut whole, _) = run(&setup);
+                    let (mut single, _) = run(&setup);
+                    let mut parser: Processor = Processor::new();
+                    parser.advance(&mut whole, text.as_bytes());
+                    for c in text.chars() {
+                        parser.advance(&mut single, c.to_string().as_bytes());
+                    }
+                    let (a, b) = (whole.grid(), single.grid());
+                    let at = format!("{setup:?} {text}");
+                    assert_eq!(a.cursor.point, b.cursor.point, "{at}");
+                    for y in 0..12 {
+                        assert!(a[Line(y)] == b[Line(y)], "{at}, row {y}");
+                    }
+                    parser.advance(&mut whole, b"!");
+                    parser.advance(&mut single, b"!");
+                    let (a, b) = (whole.grid(), single.grid());
+                    assert_eq!(a.cursor.point, b.cursor.point, "{at}, one more");
+                }
+            }
+        }
+    }
+}
+
+/// The user reads old lines while the window changes size: the first line in
+/// view stays there, whatever the lines above and below it are cut into.
+#[test]
+fn a_resize_keeps_the_old_line_that_is_being_read() {
+    use alacritty_terminal::grid::Scroll;
+    let first = |t: &Term<Replies>| {
+        let top = -(t.grid().display_offset() as i32);
+        row(t, top + 1).chars().take(4).collect::<String>()
+    };
+    let text: String = (0..60)
+        .map(|n| format!("n{n:02} {}\r\n", "x".repeat(n % 5 * 9)))
+        .collect();
+    for (cols, lines) in [(10, 12), (40, 12), (20, 6), (20, 24), (9, 5), (50, 20)] {
+        for back in [10, 25, 40] {
+            let (mut t, _) = run("");
+            let mut parser: Processor = Processor::new();
+            parser.advance(&mut t, text.as_bytes());
+            t.scroll_display(Scroll::Delta(back));
+            // to the start of a line, not the middle of one cut in two
+            while !first(&t).starts_with('n') {
+                t.scroll_display(Scroll::Delta(1));
+            }
+            let before = first(&t);
+            t.resize(TermSize { cols, rows: lines });
+            assert_eq!(first(&t), before, "{cols}x{lines}, {back} back");
+        }
+    }
 }

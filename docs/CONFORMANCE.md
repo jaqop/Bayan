@@ -9,6 +9,8 @@ supposed to do.
 |---|---|
 | `src/vt_rules.rs`, every platform | One line per rule for what this project changed or relies on: margins, origin mode, saved cursor, soft reset, reported settings |
 | `src/reader_fuzz.rs`, every platform | Made-up output. Where a read ends never changes the screen or the answers, and nothing panics |
+| `cargo test --lib -p alacritty_terminal -p vte`, CI | The vendored engine's own tests, which `cargo test` in this folder does not run |
+| `fuzz/`, by hand | The same bytes to the engine in long reads and one at a time, with resizes and the history packed: the two must agree |
 | `scripts/conformance.sh`, the `conformance` CI job, Linux | [esctest2](https://github.com/ThomasDickey/esctest2), about 600 tests, at a fixed commit |
 
 esctest2 is under the GPL. It is fetched and run, and no part of it is in this
@@ -32,9 +34,17 @@ BAYAN_VT_HOST=vttest cargo test --bin bayan -- --ignored --exact \
 Lines on its input drive it: `k <hex>` presses keys, `r <cols> <rows>` resizes,
 `d` prints the screen as JSON.
 
+The fuzzer needs a nightly toolchain and `cargo install cargo-fuzz`:
+
+```
+cargo +nightly fuzz run engine -- -dict=fuzz/engine.dict -max_len=2048 -max_total_time=600
+```
+
 ## What this does not cover
 
 - Drawing. The host has no window.
+- One known difference by where a read ends: a folder reported between `?2026h`
+  and `?1049h` is taken when they come in separate reads, and refused in one.
 - Windows' console host. With the bundled one a program's sequences reach the
   engine as they were written, so what is tested here is what a pane does. That
   host keeps a screen of its own beside it: on 2026-12-30 the two were compared

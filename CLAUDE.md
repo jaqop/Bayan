@@ -29,6 +29,7 @@ selection and BiDi paths must do.
 | `term.rs` | ConPTY via `portable-pty`, VT via `alacritty_terminal` |
 | `reader_fuzz.rs` | test-only: made-up output through `process_chunk`. Where a read ends must not change the screen or the replies, and nothing panics. A new scanner on that path gets its sequence in `SEQUENCES`; `BAYAN_FUZZ_SEEDS=<n>` runs longer |
 | `vt_rules.rs` | test-only: what control sequences do to the engine's screen and what it answers, one line per rule. A fix in the vendored engine gets its rule here, because Windows runs it |
+| `fuzz/` | libFuzzer on the vendored engine: long reads against one byte at a time with the history packed. Not in CI; `docs/CONFORMANCE.md` |
 | `vt_host.rs` | test-only, Unix: runs a program on a pty against `process_chunk`, with no window. `scripts/conformance.sh` runs esctest through it (`docs/CONFORMANCE.md`), so the crate has to keep building on Linux |
 | `bidi.rs` | Claude mode: visual → logical BiDi restoration |
 | `claude_box.rs` | Claude's input box: its rows, and the direction of the row at the caret, read from where Claude put the caret's blank |
@@ -621,8 +622,11 @@ hotkey. Prefer that over pulling in WinRT/COM.
 
 `skills-lock.json` pins `rust-best-practices`, `rust-testing`,
 `m15-anti-pattern`, `windows-desktop-e2e`, `unsafe-checker` (for a change to an
-`unsafe` block or a Win32 call), and `webgpu-specs` (first-party from
-the wgpu repo — WebGPU/WGSL spec text for work on `gpu.rs`). Add one with
+`unsafe` block or a Win32 call), `webgpu-specs` (first-party from
+the wgpu repo — WebGPU/WGSL spec text for work on `gpu.rs`),
+`mutation-testing` (are the tests of a changed file worth anything),
+`cargo-fuzz` (for `fuzz/`), `benchmark-optimization-loop` (one speed idea at a
+time against a baseline) and `design-critique` (on `look.rs`'s pictures). Add one with
 `npx skills@1.7.6 add`: newer versions rewrite the lock and blank the hashes of
 the other skills. The skill trees
 themselves are not in the repo (`.gitignore`); `.claude/skills/` exists only

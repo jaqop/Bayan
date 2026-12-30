@@ -2346,6 +2346,69 @@ fn process_filtered<T: EventListener>(
     part
 }
 
+/// The longest piece of a read that is taken for a sequence cut by its end.
+const CUT_SEQUENCE: usize = 64;
+
+/// No sequence is open in the filters from the bytes before.
+fn at_ground(meta: &SessionMeta) -> bool {
+    meta.alt_track.at_ground() && meta.esc_filter.at_ground()
+}
+
+/// `bytes` through the BiDi filter, and what it lets pass to the parser.
+fn filter_bytes<T: EventListener>(
+    parser: &mut Processor,
+    t: &mut Term<T>,
+    meta: &mut SessionMeta,
+    carry: &mut Vec<u8>,
+    bytes: &[u8],
+    ev: &mut ChunkEvents,
+) {
+    // `?47` / `?1047` / `?1049` for alt_off. Raw bytes, so a
+    // CSI split across reads stays open here. An image payload
+    // was lifted out above and is not a mode switch.
+    meta.alt_track.observe(bytes);
+    let items = meta.esc_filter.pull(bytes);
+    for item in items {
+        match item {
+            crate::bidi_ctl::StreamItem::Bytes(bytes) => {
+                if bytes.is_empty() {
+                    continue;
+                }
+                let part = process_filtered(parser, t, meta, carry, &bytes, true);
+                merge_chunk(ev, part);
+            }
+            crate::bidi_ctl::StreamItem::Bdsm(mode) => {
+                if bidi_controls_live(t, meta) {
+                    meta.bidi_mut().mode = mode;
+                }
+            }
+            crate::bidi_ctl::StreamItem::Scp(dir) => {
+                if bidi_controls_live(t, meta) {
+                    // The cursor motion in front of this SCP is
+                    // still in vte's sync buffer. Stamp it when
+                    // that buffer is applied, at the offset it
+                    // occupies in the mirror.
+                    if parser.sync_timeout().sync_timeout().is_some() {
+                        meta.sync_bidi.push((meta.sync_mirror.len(), dir));
+                    } else {
+                        let (abs, col) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
+                        meta.bidi_mut().note_scp(dir, abs, col);
+                    }
+                }
+            }
+            crate::bidi_ctl::StreamItem::Version => {
+                let version = env!("CARGO_PKG_VERSION");
+                let name = format!("\x1bP>|Bayan {version}\x1b\\");
+                answer(t, &mut ev.pty_replies, name);
+            }
+            crate::bidi_ctl::StreamItem::Ris => {
+                meta.saw_ris = true;
+                meta.bidi_mut().reset();
+            }
+        }
+    }
+}
+
 fn apply_image_pieces<T: EventListener>(
     parser: &mut Processor,
     t: &mut Term<T>,
@@ -2367,59 +2430,29 @@ fn apply_image_pieces<T: EventListener>(
                 if bytes.is_empty() {
                     continue;
                 }
-                // Text, colours and cursor moves, with no sequence open from
-                // the read before: the filters below would pass them through.
-                if crate::esc::next_live(&bytes, 0) == bytes.len()
-                    && meta.alt_track.at_ground()
-                    && meta.esc_filter.at_ground()
-                {
-                    let part = process_filtered(parser, t, meta, carry, &bytes, false);
-                    merge_chunk(&mut ev, part);
-                    continue;
-                }
-                // `?47` / `?1047` / `?1049` for alt_off. Raw bytes, so a
-                // CSI split across reads stays open here. An image payload
-                // was lifted out above and is not a mode switch.
-                meta.alt_track.observe(&bytes);
-                let items = meta.esc_filter.pull(&bytes);
-                for item in items {
-                    match item {
-                        crate::bidi_ctl::StreamItem::Bytes(bytes) => {
-                            if bytes.is_empty() {
-                                continue;
-                            }
-                            let part = process_filtered(parser, t, meta, carry, &bytes, true);
-                            merge_chunk(&mut ev, part);
-                        }
-                        crate::bidi_ctl::StreamItem::Bdsm(mode) => {
-                            if bidi_controls_live(t, meta) {
-                                meta.bidi_mut().mode = mode;
-                            }
-                        }
-                        crate::bidi_ctl::StreamItem::Scp(dir) => {
-                            if bidi_controls_live(t, meta) {
-                                // The cursor motion in front of this SCP is
-                                // still in vte's sync buffer. Stamp it when
-                                // that buffer is applied, at the offset it
-                                // occupies in the mirror.
-                                if parser.sync_timeout().sync_timeout().is_some() {
-                                    meta.sync_bidi.push((meta.sync_mirror.len(), dir));
-                                } else {
-                                    let (abs, col) = crate::bidi_ctl::cursor_abs(t, meta.evicted);
-                                    meta.bidi_mut().note_scp(dir, abs, col);
-                                }
-                            }
-                        }
-                        crate::bidi_ctl::StreamItem::Version => {
-                            let version = env!("CARGO_PKG_VERSION");
-                            let name = format!("\x1bP>|Bayan {version}\x1b\\");
-                            answer(t, &mut ev.pty_replies, name);
-                        }
-                        crate::bidi_ctl::StreamItem::Ris => {
-                            meta.saw_ris = true;
-                            meta.bidi_mut().reset();
-                        }
+                // A read is full when much is printed, and then it most often
+                // ends inside a colour change. Only that sequence goes through
+                // the filters, not all of the text before and after it.
+                let mut rest = bytes.as_slice();
+                if !at_ground(meta) {
+                    let end = crate::esc::find_esc(rest, 0).unwrap_or(rest.len());
+                    if end <= CUT_SEQUENCE {
+                        filter_bytes(parser, t, meta, carry, &rest[..end], &mut ev);
+                        rest = &rest[end..];
                     }
+                }
+                // Text, colours and cursor moves, with no sequence open from
+                // the read before: the filters would pass them through.
+                if at_ground(meta) {
+                    let live = crate::esc::next_live(rest, 0);
+                    if live > 0 && rest.len() - live <= CUT_SEQUENCE {
+                        let part = process_filtered(parser, t, meta, carry, &rest[..live], false);
+                        merge_chunk(&mut ev, part);
+                        rest = &rest[live..];
+                    }
+                }
+                if !rest.is_empty() {
+                    filter_bytes(parser, t, meta, carry, rest, &mut ev);
                 }
             }
             crate::images::Inbound::Down(rows) => {
