@@ -6151,59 +6151,6 @@ impl Renderer {
         ]
     }
 
-    /// UI/UX 2a: the exact complement of the pane rectangles inside the
-    /// window — chrome, margins, divider gaps — as an edge-grid sweep. Pure
-    /// so the coverage is unit-tested; a handful of panes means a tiny grid.
-    pub fn opaque_complement(w: i32, h: i32, panes: &[Rect]) -> Vec<Rect> {
-        let mut xs = vec![0, w];
-        let mut ys = vec![0, h];
-        for &(x, y, pw, ph) in panes {
-            xs.push(x);
-            xs.push(x + pw);
-            ys.push(y);
-            ys.push(y + ph);
-        }
-        xs.sort_unstable();
-        xs.dedup();
-        ys.sort_unstable();
-        ys.dedup();
-        let mut out = Vec::new();
-        for j in 0..ys.len() - 1 {
-            for i in 0..xs.len() - 1 {
-                let (x0, x1, y0, y1) = (xs[i], xs[i + 1], ys[j], ys[j + 1]);
-                if x1 <= x0 || y1 <= y0 {
-                    continue;
-                }
-                let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
-                let covered = panes
-                    .iter()
-                    .any(|&(px, py, pw, ph)| cx >= px && cx < px + pw && cy >= py && cy < py + ph);
-                if !covered {
-                    out.push((x0, y0, x1 - x0, y1 - y0));
-                }
-            }
-        }
-        out
-    }
-
-    /// UI/UX 2a: paint everything that is not terminal content opaque, so
-    /// only pane interiors show the opacity setting / DWM backdrop.
-    pub fn draw_opaque_backdrop(
-        &mut self,
-        out: &mut Vec<Vertex>,
-        whole: Rect,
-        w: i32,
-        h: i32,
-        panes: &[Rect],
-    ) {
-        if self.content_alpha == 255 {
-            return;
-        }
-        for r in Self::opaque_complement(w, h, panes) {
-            push_rect(out, whole, r.0, r.1, r.2, r.3, c4(self.bg, 255));
-        }
-    }
-
     #[cfg(test)]
     pub fn draw_pane<T: alacritty_terminal::event::EventListener>(
         &mut self,
@@ -8029,7 +7976,15 @@ impl Renderer {
     /// The box on a card that quotes a program or a path, in the terminal's
     /// own type and on its own ground. Commands and paths read left to right
     /// whatever the interface's language is; a line of Arabic does not.
-    fn quote(&mut self, out: &mut Vec<Vertex>, rect: Rect, lines: &[(String, (u8, u8, u8))]) {
+    /// `whole` draws a line with no room for it small instead of cutting it:
+    /// what a card asks about, down to its last letter.
+    fn quote(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        rect: Rect,
+        lines: &[(String, (u8, u8, u8))],
+        whole: bool,
+    ) {
         let (x, y, w, _) = rect;
         let r = self.px(pt::SMALL_R);
         self.rounded(out, rect, rect, r, true, c4(self.skin.line, 255));
@@ -8046,10 +8001,10 @@ impl Renderer {
             // A fingerprint cut short cannot be compared: one word is small,
             // but whole. Any other line that goes on says so.
             let chars: Vec<char> = text.chars().collect();
-            let word = chars.len() <= 80 && !text.contains(char::is_whitespace);
+            let whole = whole || (chars.len() <= 80 && !text.contains(char::is_whitespace));
             let mut keep = chars.len();
             let mut tw = self.measure(&seg, true).ceil() as i32;
-            while !word && tw > clip.2 && keep > 0 {
+            while !whole && tw > clip.2 && keep > 0 {
                 keep = (keep * clip.2 as usize / tw as usize).min(keep - 1);
                 while keep > 0 && is_combining_mark(chars[keep]) {
                     keep -= 1;
@@ -8068,6 +8023,15 @@ impl Renderer {
             let top = y + pad + i as i32 * line;
             self.draw_run(&seg, true, out, clip, at as f32, top, fit);
         }
+    }
+
+    fn quoted_w(&mut self, text: &str, ink: (u8, u8, u8)) -> i32 {
+        let seg = [Seg {
+            text: text.into(),
+            fg: ink,
+            style: ST_MONO,
+        }];
+        self.measure(&seg, true).ceil() as i32
     }
 
     fn quote_h(&self, lines: usize) -> i32 {
@@ -8874,7 +8838,7 @@ impl Renderer {
         let ink = self.skin.text;
         self.card_line(out, whole, (left, top, inner), reason, ink);
         top += line + wide;
-        self.quote(out, (left, top, inner, quote_h), &quoted);
+        self.quote(out, (left, top, inner, quote_h), &quoted, false);
         let keys_y = y + h - pad - button_h;
         self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
@@ -9030,12 +8994,15 @@ impl Renderer {
             self.measure(&[Seg::plain(card.reason, warn)], true).ceil() as i32,
             self.card_buttons_w(keys),
         ];
-        let widest = widest.into_iter().fold(self.em(480.0), i32::max);
-        let w = (widest + pad * 2).min(fw as i32 - self.px(40.0));
-        let inner = w - pad * 2;
+        let mut widest = widest.into_iter().fold(self.em(480.0), i32::max);
         let quoted: Vec<_> = (card.preview.iter())
             .map(|line| (line.clone(), self.skin.text))
             .collect();
+        for (line, ink) in &quoted {
+            widest = widest.max(self.quoted_w(line, *ink) + self.px(QUOTE_PAD) * 2);
+        }
+        let w = (widest + pad * 2).min(fw as i32 - self.px(40.0));
+        let inner = w - pad * 2;
         let (title_h, quote_h) = (self.dialog_title_h(), self.quote_h(quoted.len().max(1)));
         let (line, button_h) = (self.cell_h.ceil() as i32, self.card_button_h());
         let (gap, wide, foot) = (self.px(6.0), self.px(12.0), self.px(18.0));
@@ -9049,7 +9016,7 @@ impl Renderer {
         top += title_h + gap;
         self.card_line(out, whole, (left, top, inner), card.reason, warn);
         top += line + wide;
-        self.quote(out, (left, top, inner, quote_h), &quoted);
+        self.quote(out, (left, top, inner, quote_h), &quoted, true);
         let keys_y = y + h - pad - button_h;
         self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
@@ -9535,7 +9502,8 @@ impl Renderer {
 
     /// The window's frame around the terminal: everything outside `sheet`,
     /// and the sheet's corners. Drawn over the panes' ground, which is the
-    /// colour the frame was cleared to.
+    /// colour the frame was cleared to. With transparency on that ground is
+    /// what shows the desktop, so this is also what keeps the rest solid.
     pub fn draw_frame(&mut self, out: &mut Vec<Vertex>, fw: i32, fh: i32, sheet: Rect) {
         if self.bar_hidden {
             return;
@@ -13048,6 +13016,34 @@ pub(crate) mod cache_tests {
         assert_eq!(cluster_ends(&['ب', '\u{064E}', 'x']), vec![2, 3]);
     }
 
+    /// The rows of a Lua script or of a plugin's command come wrapped. A row
+    /// cut at the card's edge would hide what the question is about.
+    #[test]
+    fn what_a_card_asks_to_run_is_never_cut() {
+        for width in [500, 900, 1400] {
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            let row = "bayan.bind(\"ctrl+alt+g\", function() os.execute(\"x\") end)␊";
+            r.draw_paste_guard(
+                &mut Vec::new(),
+                width,
+                900,
+                &PasteCard {
+                    lines: 1,
+                    chars: 56,
+                    reason: "config.lua",
+                    preview: &[row.into()],
+                    heading: Some("Run this Lua script?"),
+                    hint: None,
+                },
+            );
+            let drawn: Vec<String> = (r.cache_hot.keys())
+                .map(|k| k.0.iter().map(|s| s.text.as_str()).collect())
+                .collect();
+            assert!(drawn.iter().any(|t| t == row), "{width}: {drawn:?}");
+            assert!(!drawn.iter().any(|t| t.contains('…')), "{width}");
+        }
+    }
+
     /// Trusting a folder is a choice: its sentence is read whole in every
     /// language, at the narrowest panel there is, and a click anywhere on it
     /// is a click on it.
@@ -14927,27 +14923,38 @@ pub(crate) mod cache_tests {
         assert_eq!(clamp_font_points(DEFAULT_FONT_SIZE + 56.0), 72.0);
     }
 
-    /// UI/UX 2a: the opaque complement tiles exactly the window minus the
-    /// panes — no hole, no overlap — so chrome never shows the backdrop.
+    /// A see-through terminal is see-through to the edge of its sheet, its
+    /// margin included, and nothing around the sheet is.
     #[test]
-    fn opaque_complement_covers_everything_but_the_panes() {
-        let panes = [(10, 40, 100, 200), (114, 40, 100, 200)];
-        let comp = Renderer::opaque_complement(224, 260, &panes);
-        let area: i32 = comp.iter().map(|r| r.2 * r.3).sum();
-        let pane_area: i32 = panes.iter().map(|r| r.2 * r.3).sum();
-        assert_eq!(area + pane_area, 224 * 260);
-        for c in &comp {
-            for p in &panes {
+    fn the_frame_is_solid_around_the_sheet_and_leaves_all_of_it() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.content_alpha = 128;
+        let (fw, fh) = (1000, 600);
+        for side in [0, 200] {
+            let sheet = r.sheet_rect(fw, fh, side);
+            let mut out = Vec::new();
+            r.draw_frame(&mut out, fw, fh, sheet);
+            let solid = c4(r.skin.frame, 255);
+            let mut around = 0.0;
+            for quad in out.chunks(6).take(4) {
+                let edge = |i: usize, f: fn(f32, f32) -> f32, from: f32| {
+                    quad.iter().map(|v| v.pos[i]).fold(from, f)
+                };
+                let (x0, x1) = (edge(0, f32::min, 9e9), edge(0, f32::max, 0.0));
+                let (y0, y1) = (edge(1, f32::min, 9e9), edge(1, f32::max, 0.0));
+                assert!(quad.iter().all(|v| v.color == solid));
+                let (x, y, w, h) = sheet;
                 assert!(
-                    c.0 + c.2 <= p.0 || p.0 + p.2 <= c.0 || c.1 + c.3 <= p.1 || p.1 + p.3 <= c.1,
-                    "complement overlaps a pane"
+                    x1 <= x as f32
+                        || x0 >= (x + w) as f32
+                        || y1 <= y as f32
+                        || y0 >= (y + h) as f32,
+                    "the frame covers part of the sheet"
                 );
+                around += (x1 - x0) * (y1 - y0);
             }
+            assert_eq!(around as i32 + sheet.2 * sheet.3, fw * fh);
         }
-        assert_eq!(
-            Renderer::opaque_complement(100, 50, &[]),
-            vec![(0, 0, 100, 50)]
-        );
     }
 
     /// UI/UX 2a: content alpha is premultiplied for the composition surface
