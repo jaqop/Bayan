@@ -59,6 +59,10 @@ selection and BiDi paths must do.
 | `shellint.rs` | OSC 133 injection for Git Bash, WSL bash/zsh, and cmd (PowerShell's wrapper stays in `term.rs`) |
 | `spell.rs` | English spell check of the line being typed (Claude's box, quoted prose in a command): which words are prose, a verdict per word from Windows' `ISpellChecker` on its own thread, and the correction, which looks at the screen before it deletes |
 | `ssh.rs` | OpenSSH tab: System32 `ssh.exe`, `~/.ssh/config` hosts, injection-safe argv |
+| `sftp.rs` | the SFTP browser: `sftp.exe` batches, each a new login that starts with `cd` to the folder on screen |
+| `forwards.rs` | port forwards: contained `ssh -N` children, the reason of one that ends |
+| `telnet.rs` | telnet as a pane fed by a socket in this process. Never a child: a program without a console of its own gets none from ConPTY |
+| `ctl.rs` | the control pipe behind `--ctl`: one JSON line in, one out |
 | `mux.rs` | opt-in per-user mux: named-pipe server, detach / reattach / kill |
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
@@ -264,6 +268,12 @@ RevealOnly, so `HTTPS://` still opens in the browser. `pwsh.exe` is only
 elevated. No environment block, registry value,
 pipe, or file carries the request. The jump list's admin task is
 `--elevated` with no profile.
+
+**A pane ends when its output pipe does.** That needs
+`ReleasePseudoConsole` right after the spawn (`vendor/portable-pty`), or the
+console keeps its own pipe open and `UserEvent::Exit` never comes. SSH tabs
+reconnect from that event: exit code 255 is a failed connection, anything else
+is a logout. Do not go back to searching the output for words.
 
 **The PowerShell profile loads from our script, not from PowerShell.** The
 command line keeps `-NoProfile`; `powershell_setup` takes the nonce out of the
