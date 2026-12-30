@@ -1612,6 +1612,18 @@ impl PaletteLayout {
             .iter()
             .find_map(|&(index, r)| rect_hit(r, x, y).then_some(index))
     }
+
+    /// The palette's tabs share the title's place, first at the reading edge.
+    pub fn tab(&self, index: usize) -> Rect {
+        let (x, y, w, h) = self.title;
+        let each = w / crate::PALETTE_TABS.len() as i32;
+        let at = crate::lang::lead_x(x, w, index as i32 * each, each);
+        (at, y, each, h)
+    }
+
+    pub fn tab_hit(&self, index: usize, x: f64, y: f64) -> bool {
+        rect_hit(self.tab(index), x, y)
+    }
 }
 
 /// One underline/strikethrough span on a grid row:
@@ -2422,6 +2434,8 @@ pub struct PaneView<'a> {
     pub cursor_on: bool,
     /// draw a border (only when the tab actually has multiple panes)
     pub bordered: bool,
+    /// how far outside the grid that border stands (0: on its edge cells)
+    pub frame_room: i32,
     /// Claude mode for THIS pane's content.
     pub claude: bool,
     /// First visible Claude row; older shell scrollback stays logical.
@@ -3616,12 +3630,36 @@ fn face_covers_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool 
         .any(|f| db.with_face_data(f.id, data_covers_arabic).unwrap_or(false))
 }
 
+/// Does every upright face of `family` draw Arabic? Windows may keep an old
+/// version for all users beside a newer one of the user's own, and the name
+/// finds either.
+fn upright_covers_arabic(db: &cosmic_text::fontdb::Database, family: &str) -> bool {
+    face_covers_arabic(db, family)
+        && db
+            .faces()
+            .filter(|f| f.style == Style::Normal && f.families.iter().any(|(n, _)| n == family))
+            .all(|f| db.with_face_data(f.id, data_covers_arabic).unwrap_or(false))
+}
+
+/// Can the terminal font draw its own Arabic? Two versions of it that disagree
+/// give way to the bundled copy, when there is one.
+fn settle_own_arabic(db: &mut cosmic_text::fontdb::Database, family: &str) -> bool {
+    use crate::bundled_fonts::{replace, FAMILIES};
+    if face_covers_arabic(db, family)
+        && !upright_covers_arabic(db, family)
+        && FAMILIES.iter().any(|f| f.name == family)
+    {
+        replace(db, family);
+    }
+    upright_covers_arabic(db, family)
+}
+
 /// The bundled Arabic for a terminal font without any, made usable: an
 /// installed copy of the same name may be a version from before it had Arabic.
 fn load_auto_arabic(db: &mut cosmic_text::fontdb::Database) -> &'static str {
     use crate::bundled_fonts::{load, replace, ARABIC};
     load(db, ARABIC);
-    if !face_covers_arabic(db, ARABIC) {
+    if !upright_covers_arabic(db, ARABIC) {
         replace(db, ARABIC);
     }
     ARABIC
@@ -4119,7 +4157,7 @@ impl Renderer {
         // Auto: the terminal font's own Arabic, or the bundled monospaced
         // one. Left to the fallback search it would be Segoe UI, whose
         // letters are not made for a grid
-        let own_arabic = face_covers_arabic(font_system.db(), &family);
+        let own_arabic = settle_own_arabic(font_system.db_mut(), &family);
         let auto_arabic = (!own_arabic).then(|| load_auto_arabic(font_system.db_mut()));
         let arabic_upright = italic_lacks_arabic(
             font_system.db(),
@@ -7182,10 +7220,13 @@ impl Renderer {
             };
             // `pane_border` is the line thickness (1 = the historical hairline).
             let t = self.pane_border as i32;
-            push_rect(out, clip, px, py, pw, t, c);
-            push_rect(out, clip, px, py + ph - t, pw, t, c);
-            push_rect(out, clip, px, py, t, ph, c);
-            push_rect(out, clip, px + pw - t, py, t, ph, c);
+            let e = view.frame_room;
+            let (fx, fy, fw, fh) = (px - e, py - e, pw + 2 * e, ph + 2 * e);
+            let around = (fx, fy, fw, fh);
+            push_rect(out, around, fx, fy, fw, t, c);
+            push_rect(out, around, fx, fy + fh - t, fw, t, c);
+            push_rect(out, around, fx, fy, t, fh, c);
+            push_rect(out, around, fx + fw - t, fy, t, fh, c);
 
             // Dim inactive panes a little so focus is obvious in dense splits.
             // The overlay is subtle and keeps text readable. `inactive_dim`
@@ -7589,6 +7630,17 @@ impl Renderer {
             if lit {
                 let fill = if active { picked_fill } else { hover_fill };
                 self.rounded(out, clip, (x + 4, y + 1, w - 8, h - 2), r, true, fill);
+            }
+            if side.sel == Some(i) {
+                // where the keyboard is: a frame, so it is told from the
+                // filled row of the tab on screen
+                let line = c4(self.focus_color((0x58, 0xa6, 0xff)), 255);
+                let t = (1.5 * self.dpi_scale).round().max(1.0) as i32;
+                let (fx, fy, fw, fh) = (x + 4, y + 1, w - 8, h - 2);
+                push_rect(out, clip, fx, fy, fw, t, line);
+                push_rect(out, clip, fx, fy + fh - t, fw, t, line);
+                push_rect(out, clip, fx, fy, t, fh, line);
+                push_rect(out, clip, fx + fw - t, fy, t, fh, line);
             }
             // High Contrast fills a row with the selection colour, and only
             // the text colour that goes with it may be on that
@@ -10456,6 +10508,7 @@ impl Renderer {
     /// The command palette (Ctrl+Shift+P). Query line, filtered rows, hint.
     /// `rows` is already filtered by the caller — the renderer never decides
     /// what matches, so the list drawn and the list Enter runs cannot differ.
+    #[allow(clippy::too_many_arguments)]
     pub fn draw_palette(
         &mut self,
         out: &mut Vec<Vertex>,
@@ -10464,6 +10517,7 @@ impl Renderer {
         query: &str,
         rows: &[MenuRow],
         sel: usize,
+        tab: Option<usize>,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 120));
@@ -10483,23 +10537,47 @@ impl Renderer {
         let accent = self.focus_color((0x58, 0xa6, 0xff));
         let fill = c4(self.palette_fill((0x16, 0x1b, 0x22)), 255);
         self.card(out, whole, (x, y, w, h), fill, None);
-        let title = [Seg {
-            text: crate::lang::tr("لوحة الأوامر", "Command palette").into(),
-            fg: self.chrome_fg_or((0xe6, 0xed, 0xf3)),
-            style: ST_BOLD,
-        }];
-        let tw = self.measure(&title, true);
         let (tx, ty, twidth, th) = layout.title;
-        self.draw_run(
-            &title,
-            true,
-            out,
-            layout.title,
-            crate::lang::lead_x(tx, twidth, 0, tw.ceil() as i32) as f32,
-            ty + (th - self.cell_h as i32) / 2,
-            1.0,
-        );
-        if w > (600.0 * self.dpi_scale) as i32 {
+        for i in (0..crate::PALETTE_TABS.len()).filter(|_| tab.is_some()) {
+            let rect @ (x, y, w, h) = layout.tab(i);
+            let on = tab == Some(i);
+            let fg = if on {
+                let fill = c4(self.palette_sel_fill((0x21, 0x36, 0x50)), 255);
+                let pill = (x + 2, y + 2, w - 4, h - 4);
+                self.rounded(out, layout.card, pill, self.card_r() / 2, true, fill);
+                self.palette_sel_text((0xf0, 0xf6, 0xfc))
+            } else {
+                self.muted_color((0x9a, 0xa6, 0xb5))
+            };
+            let label = crate::palette_tab_label(crate::PALETTE_TABS[i]);
+            let seg = [Seg {
+                text: self.guard_label(label, (w - inset) as f32),
+                fg,
+                style: if on { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let lx = x as f32 + (w as f32 - lw) / 2.0;
+            let ly = y + (h - self.cell_h as i32) / 2;
+            self.draw_run(&seg, true, out, rect, lx, ly, 1.0);
+        }
+        if tab.is_none() {
+            let title = [Seg {
+                text: crate::lang::tr("لوحة الأوامر", "Command palette").into(),
+                fg: self.chrome_fg_or((0xe6, 0xed, 0xf3)),
+                style: ST_BOLD,
+            }];
+            let tw = self.measure(&title, true);
+            self.draw_run(
+                &title,
+                true,
+                out,
+                layout.title,
+                crate::lang::lead_x(tx, twidth, 0, tw.ceil() as i32) as f32,
+                ty + (th - self.cell_h as i32) / 2,
+                1.0,
+            );
+        }
+        if tab.is_none() && w > (600.0 * self.dpi_scale) as i32 {
             let keys = [Seg::plain(
                 "Ctrl + Shift + P",
                 self.muted_color((0x8b, 0x94, 0x9e)),
@@ -10527,7 +10605,13 @@ impl Renderer {
         );
         push_rect(out, layout.card, qx, qy + qh - 2, qw, 2, c4(accent, 255));
         let query_text = if query.is_empty() {
-            crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…").to_string()
+            match tab {
+                None | Some(0) => {
+                    crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…")
+                }
+                _ => crate::lang::tr("بحث…", "Search…"),
+            }
+            .to_string()
         } else {
             format!("{query}│")
         };
@@ -11646,7 +11730,7 @@ impl Renderer {
                 let cx = tx + tabw - close_w - 4;
                 let cy = TAB_TOP + ((oy - TAB_TOP - 4) - ch).max(0) / 2;
                 let xseg = [Seg::plain(
-                    "✕",
+                    "\u{ea76}",
                     if self.high_contrast {
                         self.chrome.title_text
                     } else {
@@ -11816,7 +11900,7 @@ impl Renderer {
         }
 
         // the tab strip runs left to right in every language
-        let nav_glyphs = ["‹", "›", "+", ""];
+        let nav_glyphs = ["\u{eab5}", "\u{eab6}", "\u{ea60}", "\u{eab4}"];
         for (i, (rect, glyph)) in self.tab_controls(width).iter().zip(nav_glyphs).enumerate() {
             let (bx, by, bw, bh) = *rect;
             // Phase 4f: the hidden nav pair draws nothing; its space is
@@ -11825,24 +11909,6 @@ impl Renderer {
                 continue;
             }
             push_rect(out, whole, bx, by, bw, bh, c4(bar_bg, 255));
-            if i == 3 {
-                // A compact chevron independent of the terminal font's glyph metrics.
-                let scale = self.dpi_scale.max(1.0).round() as i32;
-                let cx = bx + bw / 2;
-                let cy = by + bh / 2;
-                for dx in -4i32..=4 {
-                    push_rect(
-                        out,
-                        whole,
-                        cx + dx * scale,
-                        cy + (2 - dx.abs()) * scale,
-                        scale,
-                        2 * scale,
-                        c4(self.chrome_fg(), 255),
-                    );
-                }
-                continue;
-            }
             // Phase 4f: dim (not hide) at the first/last tab — the pair
             // still reads as navigation, and chrome::tab_control no-ops.
             let at_end = (i == 0 && active == 0) || (i == 1 && active + 1 >= tabs.len());
@@ -11870,7 +11936,7 @@ impl Renderer {
         for (i, (rect, glyph)) in self
             .window_buttons(width)
             .iter()
-            .zip(["\u{2500}", "\u{25a1}", "\u{2715}"])
+            .zip(["\u{eaba}", "\u{eab9}", "\u{eab8}"])
             .enumerate()
         {
             let (bx, by, bw, bh) = *rect;
@@ -11933,7 +11999,7 @@ impl Renderer {
             );
         }
         let seg = [if hidden == 0 {
-            Seg::plain("▤", self.chrome_fg_or(caption_glyph(self.fg, false)))
+            Seg::plain("\u{eb17}", self.chrome_fg_or(caption_glyph(self.fg, false)))
         } else {
             Seg {
                 text: hidden_tabs_badge(hidden),
@@ -12005,7 +12071,7 @@ impl Renderer {
             );
         }
         let seg = [Seg::plain(
-            "⚙",
+            "\u{eaf8}",
             self.chrome_fg_or(caption_glyph(self.fg, false)),
         )];
         let gw = self.measure(&seg, false);
@@ -12353,6 +12419,20 @@ mod tests {
                     assert!(layout.row_at((x + 2) as f64, (y + 2) as f64).is_none());
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_palette_tabs_fill_the_title_and_leave_the_rows_alone() {
+        let r = Renderer::new(1.5, &crate::config::UserConfig::default(), 0.0);
+        let layout = r.palette_layout(1650, 1100, 40, 0);
+        let count = crate::PALETTE_TABS.len();
+        for i in 0..count {
+            let (x, y, w, h) = layout.tab(i);
+            let (cx, cy) = (f64::from(x + w / 2), f64::from(y + h / 2));
+            let hit: Vec<_> = (0..count).filter(|&t| layout.tab_hit(t, cx, cy)).collect();
+            assert_eq!(hit, [i]);
+            assert!(layout.contains(cx, cy) && layout.row_at(cx, cy).is_none());
         }
     }
 
@@ -12839,6 +12919,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -12926,6 +13007,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -12978,6 +13060,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -13023,6 +13106,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -13091,6 +13175,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -13227,6 +13312,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             search_match: None,
@@ -13369,6 +13455,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: true,
                 claude_from: None,
                 reorder: true,
@@ -13433,6 +13520,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -13475,6 +13563,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -13556,6 +13645,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: true,
                 claude_from: None,
                 reorder: true,
@@ -13675,6 +13765,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude,
                 claude_from: None,
                 search_match: None,
@@ -13757,6 +13848,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -13812,6 +13904,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -14222,6 +14315,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -15017,6 +15111,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -15715,6 +15810,7 @@ mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -16726,6 +16822,7 @@ mod cache_tests {
                     swatch: None,
                 }],
                 0,
+                Some(0),
             );
             frames.push(("palette", std::mem::take(&mut out)));
             r.draw_posh(
@@ -16856,6 +16953,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -16970,6 +17068,15 @@ mod cache_tests {
         let faces = db.faces().count();
         load_auto_arabic(&mut db);
         assert_eq!(db.faces().count(), faces, "a copy with Arabic is kept");
+        // both versions at once: an upright one without Arabic, by that name
+        let mut old = db.faces().next().unwrap().clone();
+        old.source = cosmic_text::fontdb::Source::Binary(std::sync::Arc::new(include_bytes!(
+            "../fonts/terminal/CascadiaMono-Italic.ttf"
+        )));
+        old.style = Style::Normal;
+        db.push_face_info(old);
+        load_auto_arabic(&mut db);
+        assert_eq!(db.faces().count(), faces, "the mixed copies are replaced");
     }
 
     /// In every bundled font, in every style: Latin comes from the font
@@ -18457,6 +18564,7 @@ mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             search_match: None,
@@ -18511,6 +18619,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -18563,6 +18672,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -18638,6 +18748,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -18740,6 +18851,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -18801,6 +18913,7 @@ mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -18843,6 +18956,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -19467,6 +19581,7 @@ mod cache_tests {
                     marks: &[],
                     link_hover: None,
                     link_tip: None,
+                    frame_room: 0,
                     scroll_px: 0,
                     peek_dir: ParagraphDir::Default,
                 };
@@ -19548,6 +19663,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -19936,6 +20052,7 @@ mod paragraph_align {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder,
@@ -20017,6 +20134,7 @@ mod paragraph_align {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -20051,6 +20169,7 @@ mod paragraph_align {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder,
@@ -20271,6 +20390,7 @@ mod paragraph_align {
                     cursor: crate::config::CursorStyle::Block,
                     cursor_on: false,
                     bordered: true,
+                    frame_room: 0,
                     claude: false,
                     claude_from: None,
                     reorder: true,

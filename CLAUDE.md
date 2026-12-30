@@ -72,7 +72,7 @@ selection and BiDi paths must do.
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
 | `lua_host.rs` | sandboxed `config.lua` and allowlisted executable plugins |
-| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. Its folders pass the same gate as a new tab's cwd |
+| `side.rs` | the optional side panel, closed until its button or Ctrl+F8: tabs, the pane's folder as a tree, and `git status`. Geometry, hits and the worker thread that reads; nothing is read while it is closed or shows tabs. `Side::sel` is the keyboard's row (Ctrl+Shift+F8), `None` while the keys are the terminal's. Its folders pass the same gate as a new tab's cwd |
 | `scrollbar.rs` | per-pane scrollbar in the padding or the split seam: thumb from viewport/total and `display_offset`, hit-tested only outside the grid |
 | `config.rs` | `~/.bayan/config.json`, optional and BOM-tolerant. `scrollbar.position` (`right`/`left`/`hidden`), `scrollbar.width`, `scrollbar.autohide` |
 | `config_watch.rs` | reload that file on change: debounce, rename-replace saves, keep the last good config on a parse error |
@@ -500,7 +500,7 @@ key identity or typed text:
 | `BAYAN_ARABIC_FONT=<family>` | draw terminal Arabic in that font for this run (config.json untouched) — with `BAYAN_TYPE`, compare Arabic fonts side by side |
 | `BAYAN_LANG=<id>` | start in that language (`en`, `ja`, `de`…, an id from `LOCALES`) without touching `config.json` |
 | `BAYAN_SHELLS=1` | open the tab bar's shell menu at startup, as a right-click on the bar would (it fills in when shell detection reports) |
-| `BAYAN_MENU=<menu\|shells\|history\|themes>` | open the right-click menu once the renderer is ready, with that menu open beside it |
+| `BAYAN_MENU=<menu\|shells\|history\|themes\|tab\|tab-colors>` | open the right-click menu once the renderer is ready, with that menu open beside it; `tab` is the active tab's own menu, `tab-colors` that with the colours open |
 | `BAYAN_GROUPS=1` | add a second tab to the first group, then open a second group of one tab: the group chip and the per-group tab bar |
 | `BAYAN_COCKPIT=1` | open the agent cockpit |
 | `BAYAN_SIDE=<tabs\|files\|changes>` | start with the side panel open on that list, `config.json` untouched |

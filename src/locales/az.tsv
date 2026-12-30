@@ -364,6 +364,17 @@ Changes	Dəyişikliklər
 Not a Git repository	Git repozitoriyası deyil
 Git was not found	Git tapılmadı
 No changes	Dəyişiklik yoxdur
+Blue	Mavi
+Tab color	Vərəq rəngi
+Move to group	Qrupa köçür
+Copy folder path	Qovluq yolunu kopyala
+Close other tabs	Digər vərəqləri bağla
+Close tabs after this one	Bundan sonrakı vərəqləri bağla
+Close tab	Vərəqi bağla
+{n} command(s) still running — close these tabs?	{n} əmr hələ işləyir — bu vərəqlər bağlansın?
+Commands	Əmrlər
+Output	Çıxış
+Go to side panel	Yan panelə keç
 No room for another pane here	Burada başqa panel üçün yer yoxdur
 Keep running	İşləsin
 Stop	Dayandır

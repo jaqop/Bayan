@@ -364,6 +364,17 @@ Changes	更改
 Not a Git repository	不是 Git 仓库
 Git was not found	未找到 Git
 No changes	没有更改
+Blue	蓝色
+Tab color	标签页颜色
+Move to group	移至分组
+Copy folder path	复制文件夹路径
+Close other tabs	关闭其他标签页
+Close tabs after this one	关闭此后的标签页
+Close tab	关闭标签页
+{n} command(s) still running — close these tabs?	{n} 个命令仍在运行 — 关闭这些标签页吗?
+Commands	命令
+Output	输出
+Go to side panel	转到侧边面板
 No room for another pane here	此处没有空间再放一个窗格
 Keep running	保持运行
 Stop	停止

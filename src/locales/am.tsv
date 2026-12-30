@@ -364,6 +364,17 @@ Changes	ለውጦች
 Not a Git repository	የGit ማከማቻ አይደለም
 Git was not found	Git አልተገኘም
 No changes	ምንም ለውጦች የሉም
+Blue	ሰማያዊ
+Tab color	የትር ቀለም
+Move to group	ወደ ቡድን አንቀሳቅስ
+Copy folder path	የአቃፊ ዱካ ቅዳ
+Close other tabs	ሌሎች ትሮችን ዝጋ
+Close tabs after this one	ከዚህ በኋላ ያሉ ትሮችን ዝጋ
+Close tab	ትር ዝጋ
+{n} command(s) still running — close these tabs?	{n} ትዕዛዞች አሁንም እየሠሩ ናቸው — እነዚህ ትሮች ይዘጉ?
+Commands	ትዕዛዞች
+Output	ውጤት
+Go to side panel	ወደ የጎን ፓነል ሂድ
 No room for another pane here	እዚህ ለሌላ ክፍል ቦታ የለም
 Keep running	ማስኬዱን ቀጥል
 Stop	አቁም

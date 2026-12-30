@@ -364,6 +364,17 @@ Changes	Зміни
 Not a Git repository	Це не репозиторій Git
 Git was not found	Git не знайдено
 No changes	Немає змін
+Blue	Синій
+Tab color	Колір вкладки
+Move to group	Перемістити до групи
+Copy folder path	Копіювати шлях до папки
+Close other tabs	Закрити інші вкладки
+Close tabs after this one	Закрити вкладки після цієї
+Close tab	Закрити вкладку
+{n} command(s) still running — close these tabs?	Команд виконується: {n} — закрити ці вкладки?
+Commands	Команди
+Output	Вивід
+Go to side panel	Перейти до бічної панелі
 No room for another pane here	Тут немає місця для ще однієї панелі
 Keep running	Залишити працювати
 Stop	Зупинити

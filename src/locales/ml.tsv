@@ -364,6 +364,17 @@ Changes	മാറ്റങ്ങൾ
 Not a Git repository	ഇത് Git റിപ്പോസിറ്ററിയല്ല
 Git was not found	Git കണ്ടെത്തിയില്ല
 No changes	മാറ്റങ്ങളൊന്നുമില്ല
+Blue	നീല
+Tab color	ടാബിന്റെ നിറം
+Move to group	ഗ്രൂപ്പിലേക്ക് നീക്കുക
+Copy folder path	ഫോൾഡർ പാത പകർത്തുക
+Close other tabs	മറ്റു ടാബുകൾ അടയ്ക്കുക
+Close tabs after this one	ഇതിനു ശേഷമുള്ള ടാബുകൾ അടയ്ക്കുക
+Close tab	ടാബ് അടയ്ക്കുക
+{n} command(s) still running — close these tabs?	{n} കമാൻഡുകൾ ഇപ്പോഴും നടക്കുന്നു — ഈ ടാബുകൾ അടയ്ക്കണോ?
+Commands	കമാൻഡുകൾ
+Output	ഔട്ട്പുട്ട്
+Go to side panel	വശത്തെ പാനലിലേക്ക് പോകുക
 No room for another pane here	ഇവിടെ മറ്റൊരു പാളിക്ക് ഇടമില്ല
 Keep running	തുടരട്ടെ
 Stop	നിർത്തുക

@@ -364,6 +364,17 @@ Changes	Breytingar
 Not a Git repository	Ekki Git-hirsla
 Git was not found	Git fannst ekki
 No changes	Engar breytingar
+Blue	Blár
+Tab color	Litur flipa
+Move to group	Færa í hóp
+Copy folder path	Afrita slóð möppu
+Close other tabs	Loka öðrum flipum
+Close tabs after this one	Loka flipum á eftir þessum
+Close tab	Loka flipa
+{n} command(s) still running — close these tabs?	{n} skipanir í gangi — loka þessum flipum?
+Commands	Skipanir
+Output	Úttak
+Go to side panel	Fara í hliðarspjald
 No room for another pane here	Ekki er pláss fyrir annan hluta hér
 Keep running	Halda í gangi
 Stop	Stöðva

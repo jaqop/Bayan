@@ -364,6 +364,17 @@ Changes	Промени
 Not a Git repository	Не е складиште на Git
 Git was not found	Git не е пронајден
 No changes	Нема промени
+Blue	Сина
+Tab color	Боја на јазичето
+Move to group	Премести во група
+Copy folder path	Копирај патека на папката
+Close other tabs	Затвори ги другите јазичиња
+Close tabs after this one	Затвори ги јазичињата по ова
+Close tab	Затвори го јазичето
+{n} command(s) still running — close these tabs?	Команди во тек: {n} — да се затворат овие јазичиња?
+Commands	Наредби
+Output	Излез
+Go to side panel	Оди на страничниот панел
 No room for another pane here	Тука нема место за уште еден панел
 Keep running	Нека работат
 Stop	Запри

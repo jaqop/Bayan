@@ -1637,8 +1637,26 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Ctrl+Shift+O splits again.** The prompt picker had taken the stacked
       split's shortcut. The picker is an action now, on Ctrl+F10 and in the
       command palette, and both can be rebound.
-      **Not done.** The panel has no keyboard navigation and is not in the
-      accessibility tree yet.
+      M60 gave it the keyboard and a place in the accessibility tree.
+- [x] **M58** — A menu for each tab. A right-click on a tab, in the bar or in the
+      side panel, shows that tab and opens its menu: rename it, give it one of
+      seven colours, move it to a group, duplicate it, open a tab with another
+      shell, copy its folder's path, close it, close the others in its group, or
+      close those after it. The colour is a line under the tab's name and comes
+      back with the session. The rest of the bar still opens the list of shells.
+      Closing several tabs asks once when a command runs in any of them.
+      **Split panes have room.** The frame of a pane stood on its first column
+      and row, so the text touched it. It stands in the middle of the seam now,
+      and stacked panes have the same seam as those side by side. With no
+      padding, or with the scrollbar hidden, nothing moves.
+      **The bar's signs are drawn from the bundled symbol font**, sharp at every
+      scale, where some were letters of the terminal's font and one was built
+      from squares.
+      **Proven** with posted clicks on a real window of three tabs: the menu, a
+      colour, and closing the others; the colour was in `session.json`. The
+      split and the menus were looked at in English, the tab menu in Arabic too.
+      **Not done.** The confirm card for several tabs has not been seen on
+      screen. The new strings were not reviewed by native speakers.
 - [x] **Seventeen free fonts inside Bayan, and a new default.** JetBrains Mono,
       Fira Code, Cascadia Code and Mono, Hack, Source Code Pro, Maple Mono,
       Iosevka Term, IBM Plex Mono, 0xProto, Geist Mono, Roboto Mono, Ubuntu
@@ -1687,6 +1705,40 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       `scripts/test-keep.ps1` runs the cycle on Windows in CI: close, return,
       each button, a sign-out message, and an update and an uninstall over a
       hidden window.
+- [x] **M60** — The side panel by keyboard, and tabs in the command palette.
+      Ctrl+Shift+F8 takes the keyboard to the panel, opening it if it is closed,
+      and Esc takes it back; the row it is on has a frame. Arrows, Page Up and
+      Page Down, Home and End move. Enter opens. Left and Right close and open a
+      folder, the other way round in a right-to-left language. Tab shows the
+      next list, Space writes the file's path at the prompt, Delete closes a
+      tab. A shortcut or a click goes back to the terminal by itself. For a
+      screen reader the panel is a tree: the rows on screen, their depth,
+      whether a folder is open, and the length of the whole list.
+      **The palette has five tabs** where its title was: commands, tabs, files,
+      output and history. They are the searches Bayan had, each behind its own
+      shortcut. Tab, Shift+Tab or a click changes between them, and what was
+      typed stays. History is new as a list: every pane's finished commands,
+      where the palette had room for twenty.
+      **Proven** by tests of the movement, the tree and the tabs' places, and by
+      looking at both drawn by the processor's painter, dark in Arabic and light
+      in English.
+      Tried with real key presses in a window: moving, opening a folder, End
+      and Home, all three lists, Enter, Delete and Esc, and Tab through the
+      palette's five tabs.
+- [x] **The view follows the output again after a full-screen program.** With
+      lines in the scrollback, leaving `less` or `vim` left the view one line up.
+      It stood still while output went on below it, until a key was pressed, and
+      every mark (jump between commands, images, timestamps) moved by the length
+      of the scrollback. Counting the lines that leave the scrollback moves the
+      view for a moment, and it was moved back on the wrong screen when the same
+      read switched screens. The count is kept on the main screen now. Found by a
+      measuring script whose last picture never came.
+      **Two versions of Cascadia Mono on one PC** sent Arabic beside a font
+      without it to Segoe UI: Windows had an old one for all users and the user a
+      newer one. When upright copies of a bundled font disagree about Arabic,
+      the bundled one is used.
+
+      **Not done.** No screen reader has read the tree.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
