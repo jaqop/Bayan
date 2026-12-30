@@ -210,6 +210,15 @@ Bayan — alert	Bayan — අනතුරු ඇඟවීම
 Reconnecting	යළි සම්බන්ධ වෙමින්
 No editor under Program Files	Program Files හි සංස්කාරකයක් නැත
 Bayan could not run	Bayan ඇරඹිය නොහැකි විය
+Open a tab in this folder	මෙම බහාලුමේ පටිත්තක් විවෘත කරන්න
+Open a tab with this shell	මෙම කවචය සමඟ පටිත්තක් විවෘත කරන්න
+Run this program in a tab	මෙම වැඩසටහන පටිත්තක ධාවනය කරන්න
+Open the window maximized	කවුළුව විශාල කර විවෘත කරන්න
+All options	සියලු විකල්ප
+Unknown option: {option}	නොදන්නා විකල්පය: {option}
+{option} needs a value after it	{option} ට පසු අගයක් අවශ්‍යයි
+Invalid value for {option}: {value}	{option} සඳහා වලංගු නොවන අගය: {value}
+These options cannot be used together	මෙම විකල්ප එකට භාවිත කළ නොහැක
 Control API	පාලන අතුරුමුහුණත (Control API)
 Detach session	සැසිය වෙන් කරන්න
 Reconnect	යළි සම්බන්ධ කරන්න

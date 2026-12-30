@@ -210,6 +210,15 @@ Bayan — alert	Bayan — uyarı
 Reconnecting	Yeniden bağlanıyor
 No editor under Program Files	Program Files içinde düzenleyici yok
 Bayan could not run	Bayan çalıştırılamadı
+Open a tab in this folder	Bu klasörde sekme aç
+Open a tab with this shell	Bu kabukla sekme aç
+Run this program in a tab	Bu programı bir sekmede çalıştır
+Open the window maximized	Pencereyi ekranı kaplamış aç
+All options	Tüm seçenekler
+Unknown option: {option}	Bilinmeyen seçenek: {option}
+{option} needs a value after it	{option} seçeneğinden sonra bir değer gerekir
+Invalid value for {option}: {value}	{option} için geçersiz değer: {value}
+These options cannot be used together	Bu seçenekler birlikte kullanılamaz
 Control API	Denetim API'si (Control API)
 Detach session	Oturumu ayır
 Reconnect	Yeniden bağlan

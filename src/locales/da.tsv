@@ -210,6 +210,15 @@ Bayan — alert	Bayan — advarsel
 Reconnecting	Genopretter forbindelsen
 No editor under Program Files	Ingen editor i Program Files
 Bayan could not run	Bayan kunne ikke køres
+Open a tab in this folder	Åbn en fane i denne mappe
+Open a tab with this shell	Åbn en fane med denne skal
+Run this program in a tab	Kør dette program i en fane
+Open the window maximized	Åbn vinduet maksimeret
+All options	Alle indstillinger
+Unknown option: {option}	Ukendt indstilling: {option}
+{option} needs a value after it	{option} skal efterfølges af en værdi
+Invalid value for {option}: {value}	Ugyldig værdi for {option}: {value}
+These options cannot be used together	Disse indstillinger kan ikke bruges sammen
 Control API	Kontrol-API (Control API)
 Detach session	Frakobl session
 Reconnect	Genopret forbindelse

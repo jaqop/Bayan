@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ಎಚ್ಚರಿಕೆ
 Reconnecting	ಮತ್ತೆ ಸಂಪರ್ಕಿಸುತ್ತಿದೆ
 No editor under Program Files	Program Files ನಲ್ಲಿ ಸಂಪಾದಕ ಇಲ್ಲ
 Bayan could not run	Bayan ಚಲಾಯಿಸಲಾಗಲಿಲ್ಲ
+Open a tab in this folder	ಈ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಟ್ಯಾಬ್ ತೆರೆಯಿರಿ
+Open a tab with this shell	ಈ ಶೆಲ್‌ನೊಂದಿಗೆ ಟ್ಯಾಬ್ ತೆರೆಯಿರಿ
+Run this program in a tab	ಈ ಪ್ರೋಗ್ರಾಂ ಅನ್ನು ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಚಲಾಯಿಸಿ
+Open the window maximized	ವಿಂಡೋವನ್ನು ದೊಡ್ಡದಾಗಿ ತೆರೆಯಿರಿ
+All options	ಎಲ್ಲಾ ಆಯ್ಕೆಗಳು
+Unknown option: {option}	ಅಪರಿಚಿತ ಆಯ್ಕೆ: {option}
+{option} needs a value after it	{option} ನಂತರ ಒಂದು ಮೌಲ್ಯ ಬೇಕು
+Invalid value for {option}: {value}	{option} ಗೆ ಅಮಾನ್ಯ ಮೌಲ್ಯ: {value}
+These options cannot be used together	ಈ ಆಯ್ಕೆಗಳನ್ನು ಒಟ್ಟಿಗೆ ಬಳಸಲಾಗದು
 Control API	ನಿಯಂತ್ರಣ API (Control API)
 Detach session	ಸೆಷನ್ ಬೇರ್ಪಡಿಸಿ
 Reconnect	ಮತ್ತೆ ಸಂಪರ್ಕಿಸಿ

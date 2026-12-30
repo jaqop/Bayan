@@ -210,6 +210,15 @@ Bayan — alert	Bayan — எச்சரிக்கை
 Reconnecting	மீண்டும் இணைக்கிறது
 No editor under Program Files	Program Files இல் திருத்தி இல்லை
 Bayan could not run	Bayan ஐ இயக்க முடியவில்லை
+Open a tab in this folder	இந்தக் கோப்புறையில் தாவலைத் திற
+Open a tab with this shell	இந்த ஷெல்லுடன் தாவலைத் திற
+Run this program in a tab	இந்த நிரலை ஒரு தாவலில் இயக்கு
+Open the window maximized	சாளரத்தைப் பெரிதாக்கித் திற
+All options	எல்லா விருப்பங்களும்
+Unknown option: {option}	தெரியாத விருப்பம்: {option}
+{option} needs a value after it	{option}-க்குப் பின் ஒரு மதிப்பு தேவை
+Invalid value for {option}: {value}	{option}-க்கு தவறான மதிப்பு: {value}
+These options cannot be used together	இந்த விருப்பங்களை ஒன்றாகப் பயன்படுத்த முடியாது
 Control API	கட்டுப்பாட்டு API (Control API)
 Detach session	அமர்வைப் பிரி
 Reconnect	மீண்டும் இணை

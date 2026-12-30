@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ескерту
 Reconnecting	Қайта қосылуда
 No editor under Program Files	Program Files ішінде редактор жоқ
 Bayan could not run	Bayan іске қосылмады
+Open a tab in this folder	Осы қалтада қойынды ашу
+Open a tab with this shell	Осы қабықшамен қойынды ашу
+Run this program in a tab	Осы бағдарламаны қойындыда іске қосу
+Open the window maximized	Терезені үлкейтіп ашу
+All options	Барлық параметрлер
+Unknown option: {option}	Белгісіз параметр: {option}
+{option} needs a value after it	{option} параметрінен кейін мән керек
+Invalid value for {option}: {value}	{option} үшін жарамсыз мән: {value}
+These options cannot be used together	Бұл параметрлерді бірге қолдануға болмайды
 Control API	Басқару интерфейсі (Control API)
 Detach session	Сеансты ажырату
 Reconnect	Қайта қосылу

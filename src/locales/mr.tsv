@@ -210,6 +210,15 @@ Bayan — alert	Bayan — इशारा
 Reconnecting	पुन्हा जोडत आहे
 No editor under Program Files	Program Files मध्ये एडिटर नाही
 Bayan could not run	Bayan चालवता आले नाही
+Open a tab in this folder	या फोल्डरमध्ये टॅब उघडा
+Open a tab with this shell	या शेलसह टॅब उघडा
+Run this program in a tab	हा प्रोग्राम टॅबमध्ये चालवा
+Open the window maximized	विंडो मोठी करून उघडा
+All options	सर्व पर्याय
+Unknown option: {option}	अज्ञात पर्याय: {option}
+{option} needs a value after it	{option} नंतर एक मूल्य हवे
+Invalid value for {option}: {value}	{option} साठी अवैध मूल्य: {value}
+These options cannot be used together	हे पर्याय एकत्र वापरता येत नाहीत
 Control API	नियंत्रण API (Control API)
 Detach session	सत्र वेगळे करा
 Reconnect	पुन्हा जोडा

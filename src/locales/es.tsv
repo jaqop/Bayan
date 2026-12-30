@@ -210,6 +210,15 @@ Bayan — alert	Bayan — alerta
 Reconnecting	Reconectando
 No editor under Program Files	No hay ningún editor en Program Files
 Bayan could not run	No se pudo iniciar Bayan
+Open a tab in this folder	Abrir una pestaña en esta carpeta
+Open a tab with this shell	Abrir una pestaña con este shell
+Run this program in a tab	Ejecutar este programa en una pestaña
+Open the window maximized	Abrir la ventana maximizada
+All options	Todas las opciones
+Unknown option: {option}	Opción desconocida: {option}
+{option} needs a value after it	Falta un valor después de {option}
+Invalid value for {option}: {value}	Valor no válido para {option}: {value}
+These options cannot be used together	Estas opciones no se pueden usar juntas
 Control API	API de control (Control API)
 Detach session	Separar sesión
 Reconnect	Reconectar

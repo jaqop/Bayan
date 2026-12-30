@@ -210,6 +210,15 @@ Bayan — alert	Bayan — įspėjimas
 Reconnecting	Jungiamasi iš naujo
 No editor under Program Files	Aplanke Program Files nėra rengyklės
 Bayan could not run	Nepavyko paleisti Bayan
+Open a tab in this folder	Atverti skirtuką šiame aplanke
+Open a tab with this shell	Atverti skirtuką su šiuo apvalkalu
+Run this program in a tab	Paleisti šią programą skirtuke
+Open the window maximized	Atverti langą išdidintą
+All options	Visos parinktys
+Unknown option: {option}	Nežinoma parinktis: {option}
+{option} needs a value after it	Po {option} turi būti reikšmė
+Invalid value for {option}: {value}	Netinkama {option} reikšmė: {value}
+These options cannot be used together	Šių parinkčių negalima naudoti kartu
 Control API	Valdymo sąsaja (Control API)
 Detach session	Atjungti seansą
 Reconnect	Prisijungti iš naujo

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — መጠንቀቕታ
 Reconnecting	ዳግማይ ይራኸብ ኣሎ
 No editor under Program Files	ኣብ Program Files ኣርታዒ የለን
 Bayan could not run	Bayan ክጅመር ኣይተኻእለን
+Open a tab in this folder	ኣብዚ ፎልደር ታብ ክፈት
+Open a tab with this shell	በዚ ሸል ታብ ክፈት
+Run this program in a tab	ነዚ ፕሮግራም ኣብ ታብ ኣሰርሕ
+Open the window maximized	ነቲ መስኮት ኣዕቢኻ ክፈት
+All options	ኩሎም ኣማራጺታት
+Unknown option: {option}	ዘይፍለጥ ኣማራጺ: {option}
+{option} needs a value after it	ድሕሪ {option} ዋጋ የድሊ
+Invalid value for {option}: {value}	ን{option} ዘይቅኑዕ ዋጋ: {value}
+These options cannot be used together	እዞም ኣማራጺታት ብሓባር ክትጥቀመሎም ኣይከኣልን
 Control API	መቆጻጸሪ መራኸቢ (Control API)
 Detach session	ክፍለ-ግዜ ፍለ
 Reconnect	ዳግማይ ኣራኽብ
