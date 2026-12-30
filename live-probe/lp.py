@@ -49,7 +49,10 @@ def keypair():
     sh = r'C:\Users\srv\.ssh'; os.makedirs(sh, exist_ok=True)
     open(sh + r'\authorized_keys', 'w').write(pub)
     subprocess.run(['icacls', sh, '/reset', '/t'], capture_output=True)
-    subprocess.run(['icacls', sh, '/setowner', 'srv', '/t'], capture_output=True)
+    f = sh + r'\authorized_keys'
+    subprocess.run(['icacls', f, '/inheritance:r', '/grant', 'srv:F', 'SYSTEM:F', 'Administrators:F'], capture_output=True)
+    subprocess.run(['icacls', f, '/setowner', 'srv'], capture_output=True)
+    say(subprocess.run(['icacls', r'C:\Users\srv', sh, f], capture_output=True, text=True).stdout[:300], subprocess.run(['icacls', f], capture_output=True, text=True).stdout)
     return k
 def ssh_config(key=True, extra=''):
     k = os.path.join(HOME, '.ssh', 'id_test').replace('\\', '/')

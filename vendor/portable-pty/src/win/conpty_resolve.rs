@@ -39,6 +39,8 @@ pub(crate) struct ResolvedConpty<M, S> {
     pub create_pseudo_console: S,
     pub resize_pseudo_console: S,
     pub close_pseudo_console: S,
+    /// Optional: Windows 11 24H2 and later.
+    pub release_pseudo_console: Option<S>,
 }
 
 /// One `LoadLibraryExW`-shaped open plus `GetProcAddress`. There is no
@@ -63,11 +65,13 @@ pub(crate) fn resolve_conpty<L: ConptyLoader>(
     let create_pseudo_console = loader.get_proc_address(module, "CreatePseudoConsole")?;
     let resize_pseudo_console = loader.get_proc_address(module, "ResizePseudoConsole")?;
     let close_pseudo_console = loader.get_proc_address(module, "ClosePseudoConsole")?;
+    let release_pseudo_console = loader.get_proc_address(module, "ReleasePseudoConsole").ok();
     Ok(ResolvedConpty {
         module,
         create_pseudo_console,
         resize_pseudo_console,
         close_pseudo_console,
+        release_pseudo_console,
     })
 }
 

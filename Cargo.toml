@@ -41,6 +41,9 @@ regex = "1"
 # Vectorized byte search for the PTY read path (esc.rs). Already in the tree
 # through regex, so nothing new is compiled.
 memchr = "2"
+# How many cells a letter takes, for Backspace in a telnet line. Already in
+# the tree via alacritty_terminal, which measures the grid with it.
+unicode-width = "0.2"
 # Workspace project search: the gitignore-respecting walker ripgrep uses,
 # paired with the regex crate above (no external rg binary — pure Rust).
 # 0.4.35 declares rust-version 1.88, under this crate's 1.89 floor; the CI

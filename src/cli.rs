@@ -130,11 +130,6 @@ pub enum CliAction {
     /// One control-API request: the JSON line is sent to the running
     /// window's pipe and its response printed. Needs `control_api` on.
     Ctl(String),
-    /// The telnet bridge: a stdio↔TCP child a tab starts in a ConPTY.
-    Telnet {
-        host: String,
-        port: u16,
-    },
 }
 
 /// A normal startup. `directory` is still the raw text; [`gate_start_dir`]
@@ -222,7 +217,17 @@ where
                     }
                     None => 23,
                 };
-                return Ok(CliAction::Telnet { host, port });
+                // The window opens this command line itself, without a
+                // process (`telnet::pane_target`).
+                return Ok(CliAction::Launch(Launch {
+                    command: Some(vec![
+                        "bayan.exe".into(),
+                        "--telnet".into(),
+                        host,
+                        port.to_string(),
+                    ]),
+                    ..Launch::default()
+                }));
             }
             "--register-context-menu" => {
                 if menu.is_some() {
@@ -614,18 +619,14 @@ mod tests {
         );
         assert!(parse(["--ctl"]).is_err());
         assert_eq!(
-            parse(["--telnet", "example.com"]).unwrap(),
-            CliAction::Telnet {
-                host: "example.com".into(),
-                port: 23
-            }
+            launch(&["--telnet", "example.com"]).command.unwrap(),
+            ["bayan.exe", "--telnet", "example.com", "23"]
         );
         assert_eq!(
-            parse(["--telnet", "example.com", "2323"]).unwrap(),
-            CliAction::Telnet {
-                host: "example.com".into(),
-                port: 2323
-            }
+            launch(&["--telnet", "example.com", "2323"])
+                .command
+                .unwrap(),
+            ["bayan.exe", "--telnet", "example.com", "2323"]
         );
         assert!(parse(["--telnet"]).is_err());
         assert!(parse(["--telnet", "h", "0"]).is_err());

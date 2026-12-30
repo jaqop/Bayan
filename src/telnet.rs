@@ -1,16 +1,24 @@
-//! Telnet as a tab: `bayan --telnet <host> [port]` is a stdio↔TCP bridge
-//! started in a ConPTY like any other command. No external telnet client
-//! (Windows' is an optional feature), no new dependency — `std::net` and
-//! a small option negotiator.
+//! Telnet as a tab, inside this process: a socket feeds the pane where a
+//! console would. No external telnet client (Windows' is an optional
+//! feature), no new dependency, just `std::net` and a small option
+//! negotiator.
 //!
-//! The server may echo (ECHO, SGA): then the console hands over every key
-//! raw and prints nothing itself, which is what hides a password and lets
-//! full-screen programs work. Until a server asks for that, the console
-//! edits and echoes whole lines, as a plain NVT wants. The window size
-//! (NAWS) and the terminal type (TTYPE) are offered when asked for; every
-//! other option is refused.
+//! The server may echo (ECHO, SGA): then every key goes to it raw and
+//! nothing is printed here, which is what hides a password and lets
+//! full-screen programs work. Until a server asks for that, whole lines are
+//! edited and echoed here, as a plain NVT wants. The window size (NAWS) and
+//! the terminal type (TTYPE) are offered when asked for; every other option
+//! is refused.
 
-use std::io::Write;
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, sync_channel, Receiver, Sender, SyncSender};
+use std::sync::{Arc, Mutex};
+
+use unicode_width::UnicodeWidthChar;
+
+use crate::term::LockExt;
 
 /// The IAC byte and the option verbs the filter answers.
 const IAC: u8 = 255;
@@ -184,260 +192,280 @@ pub fn target(query: &str) -> Option<(String, u16)> {
     (port != 0 && crate::ssh::is_host_name(host)).then(|| (host.to_string(), port))
 }
 
-/// The bridge. Returns when the server closes or stdin ends; the pane's
-/// ordinary exit path then closes the tab.
-pub fn run(host: &str, port: u16) -> Result<(), String> {
-    use std::io::Read;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::{Arc, Mutex};
+/// The host and port of a stored tab command that is this program's own
+/// `--telnet`. Such a tab is not a child process: see [`connect`].
+pub fn pane_target(command: &str) -> Option<(String, u16)> {
+    let (program, args) = crate::term::split_command(command);
+    let ours = std::path::Path::new(&program.replace('\\', "/"))
+        .file_stem()
+        .is_some_and(|s| s.eq_ignore_ascii_case("bayan"));
+    match args.as_slice() {
+        [flag, host] if ours && flag == "--telnet" => target(host),
+        [flag, host, port] if ours && flag == "--telnet" => target(&format!("{host}:{port}")),
+        _ => None,
+    }
+}
 
-    let console = console::Console::open();
-    let stream = match std::net::TcpStream::connect((host, port)) {
-        Ok(stream) => stream,
-        Err(e) => {
-            // This process is a tab: the reason goes in the tab, which stays
-            // until a key is pressed. An error box would have no window to
-            // belong to.
-            console.set_raw(true);
-            let line = format!("telnet {host}:{port}: {e}\r\n");
-            console::output()
-                .write_all(line.as_bytes())
-                .map_err(|e| e.to_string())?;
-            console::read_keys();
-            return Ok(());
+/// What the typing side and the socket side both look at. Held for a few
+/// instructions, never across a write.
+struct Shared {
+    /// The server echoes: keys go out as they are pressed.
+    raw: bool,
+    /// The line being typed while it does not.
+    line: String,
+    /// The connection is over and its last words wait for a key.
+    over: bool,
+    typed: bool,
+    wants_size: bool,
+    size: (u16, u16),
+}
+
+type Bytes = Vec<u8>;
+
+/// Chunks on their way to the pane; `None` ends it. Bounded, so a server
+/// that floods waits for the reader like a program in a console does.
+struct Screen {
+    rx: Receiver<Option<Bytes>>,
+    rest: Bytes,
+    at: usize,
+}
+
+impl Read for Screen {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        while self.at == self.rest.len() {
+            match self.rx.recv() {
+                Ok(Some(bytes)) => (self.rest, self.at) = (bytes, 0),
+                Ok(None) | Err(_) => return Ok(0),
+            }
+        }
+        let n = buf.len().min(self.rest.len() - self.at);
+        buf[..n].copy_from_slice(&self.rest[self.at..self.at + n]);
+        self.at += n;
+        Ok(n)
+    }
+}
+
+/// The pane's keyboard.
+struct Keys {
+    shared: Arc<Mutex<Shared>>,
+    screen: SyncSender<Option<Bytes>>,
+    server: Sender<Bytes>,
+    done: Sender<()>,
+}
+
+impl Write for Keys {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let mut echo = Vec::new();
+        let mut send = Vec::new();
+        {
+            let mut s = self.shared.lock_or_recover();
+            if s.over {
+                // a terminal reply is not a key
+                if bytes.len() == 1 || bytes[0] != 0x1b {
+                    let _ = self.done.send(());
+                }
+                return Ok(bytes.len());
+            }
+            if s.raw {
+                s.typed = true;
+                send = escape_client(bytes);
+            } else {
+                edit_line(&mut s, bytes, &mut echo, &mut send);
+            }
+        }
+        if !echo.is_empty() {
+            let _ = self.screen.send(Some(echo));
+        }
+        if !send.is_empty() {
+            let _ = self.server.send(send);
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Line editing for a server that does not echo: what is typed shows here,
+/// Backspace takes a letter back, and Enter sends the whole line.
+fn edit_line(s: &mut Shared, bytes: &[u8], echo: &mut Bytes, send: &mut Bytes) {
+    // Arrows, function keys and the terminal's own replies are not text.
+    if bytes.first() == Some(&0x1b) {
+        return;
+    }
+    s.typed = true;
+    let text = String::from_utf8_lossy(bytes);
+    let mut last = '\0';
+    for c in text.chars() {
+        match c {
+            '\n' if last == '\r' => {}
+            '\r' | '\n' => {
+                echo.extend_from_slice(b"\r\n");
+                send.extend_from_slice(&escape_client(s.line.as_bytes()));
+                send.extend_from_slice(b"\r\n");
+                s.line.clear();
+            }
+            '\x08' | '\x7f' => {
+                if let Some(gone) = s.line.pop() {
+                    for _ in 0..gone.width().unwrap_or(0) {
+                        echo.extend_from_slice(b"\x08 \x08");
+                    }
+                }
+            }
+            // Ctrl+C and the like mean something to the server, not here.
+            c if c.is_control() => send.push(c as u8),
+            c => {
+                s.line.push(c);
+                echo.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+            }
+        }
+        last = c;
+    }
+}
+
+/// Open a pane onto `host:port`. Returns at once: the name lookup and the
+/// connection run on a thread, and a refusal is text in the pane, which then
+/// stays until a key is pressed.
+///
+/// It runs inside the window because a program without a console of its own,
+/// which this one is, gets none from ConPTY either: as a child it could not
+/// show a thing.
+pub fn connect(host: String, port: u16, size: (u16, u16)) -> crate::term::SessionIo {
+    let (screen, rx) = sync_channel(16);
+    let (server, outgoing) = channel::<Bytes>();
+    let (done, key) = channel();
+    let shared = Arc::new(Mutex::new(Shared {
+        raw: false,
+        line: String::new(),
+        over: false,
+        typed: false,
+        wants_size: false,
+        size,
+    }));
+    let socket: Arc<Mutex<Option<TcpStream>>> = Arc::default();
+    let killed = Arc::new(AtomicBool::new(false));
+
+    let keys = Keys {
+        shared: Arc::clone(&shared),
+        screen: screen.clone(),
+        server: server.clone(),
+        done: done.clone(),
+    };
+    let on_resize = {
+        let (shared, server) = (Arc::clone(&shared), Mutex::new(server.clone()));
+        move |cols, rows| {
+            let mut s = shared.lock_or_recover();
+            s.size = (cols, rows);
+            if s.wants_size && !s.over {
+                let _ = server.lock_or_recover().send(naws(s.size));
+            }
         }
     };
-    stream.set_nodelay(true).map_err(|e| e.to_string())?;
-    // Keys, option answers and size reports come from three threads. One
-    // lock keeps a report from landing inside another one's bytes.
-    let to_server = Arc::new(Mutex::new(stream.try_clone().map_err(|e| e.to_string())?));
-    let send = |to: &Mutex<std::net::TcpStream>, bytes: &[u8]| -> std::io::Result<()> {
-        to.lock()
-            .map_err(|_| std::io::Error::other("the writer stopped"))?
-            .write_all(bytes)
+    let on_kill = {
+        let (socket, killed) = (Arc::clone(&socket), Arc::clone(&killed));
+        move || {
+            killed.store(true, Ordering::Release);
+            if let Some(stream) = socket.lock_or_recover().as_ref() {
+                let _ = stream.shutdown(Shutdown::Both);
+            }
+            let _ = done.send(());
+        }
     };
-    let keys = Arc::clone(&to_server);
-    std::thread::Builder::new()
-        .name("bayan-telnet-in".into())
+    let failed = screen.clone();
+    let started = std::thread::Builder::new()
+        .name("bayan-telnet".into())
         .spawn(move || {
-            while let Some(typed) = console::read_keys() {
-                if send(&keys, &escape_client(&typed)).is_err() {
-                    return;
+            let result = TcpStream::connect((host.as_str(), port)).and_then(|stream| {
+                stream.set_nodelay(true)?;
+                *socket.lock_or_recover() = Some(stream.try_clone()?);
+                if killed.load(Ordering::Acquire) {
+                    return Ok(());
+                }
+                let to_server = stream.try_clone()?;
+                std::thread::Builder::new()
+                    .name("bayan-telnet-out".into())
+                    .spawn(move || pump_out(to_server, outgoing))?;
+                pump_in(stream, &shared, &screen, &server)
+            });
+            // What the server said last, or why there was no connection, is
+            // still to be read unless the user was in a conversation.
+            let why = match result {
+                Ok(()) if shared.lock_or_recover().typed => None,
+                Ok(()) => Some(String::new()),
+                Err(e) => Some(format!("telnet {host}:{port}: {e}\r\n")),
+            };
+            if let Some(why) = why.filter(|_| !killed.load(Ordering::Acquire)) {
+                shared.lock_or_recover().over = true;
+                let close = crate::lang::tr("Enter أو Esc للإغلاق", "Enter or Esc closes");
+                let note = format!("\r\n{why}\x1b[2m{close}\x1b[0m");
+                if screen.send(Some(note.into_bytes())).is_ok() {
+                    let _ = key.recv();
                 }
             }
-            if let Ok(to) = keys.lock() {
-                let _ = to.shutdown(std::net::Shutdown::Write);
-            }
-        })
-        .map_err(|e| e.to_string())?;
-    let wants_size = Arc::new(AtomicBool::new(false));
-    let (sizes, sized) = (Arc::clone(&to_server), Arc::clone(&wants_size));
-    std::thread::Builder::new()
-        .name("bayan-telnet-size".into())
-        .spawn(move || {
-            let mut last = console::size();
-            loop {
-                std::thread::sleep(std::time::Duration::from_millis(250));
-                let now = console::size();
-                if now != last && sized.load(Ordering::Relaxed) {
-                    if send(&sizes, &naws(now)).is_err() {
-                        return;
-                    }
-                    last = now;
-                }
-            }
-        })
-        .map_err(|e| e.to_string())?;
+            let _ = screen.send(None);
+        });
+    if started.is_err() {
+        let _ = failed.try_send(None);
+    }
+    crate::term::SessionIo {
+        reader: Box::new(Screen {
+            rx,
+            rest: Vec::new(),
+            at: 0,
+        }),
+        writer: Box::new(keys),
+        master: None,
+        child: None,
+        on_resize: Some(Box::new(on_resize)),
+        on_kill: Some(Box::new(on_kill)),
+    }
+}
 
-    let mut reader = stream;
+/// Keys, option answers and size reports come from three threads. They meet
+/// in one queue, so none lands inside another one's bytes.
+fn pump_out(mut stream: TcpStream, outgoing: Receiver<Bytes>) {
+    for bytes in outgoing {
+        if stream.write_all(&bytes).is_err() {
+            return; // the reading side reports it
+        }
+    }
+}
+
+fn pump_in(
+    mut stream: TcpStream,
+    shared: &Mutex<Shared>,
+    screen: &SyncSender<Option<Bytes>>,
+    server: &Sender<Bytes>,
+) -> std::io::Result<()> {
     let mut options = Negotiator::default();
-    let mut raw = false;
     let mut buf = [0u8; 4096];
-    let mut out = Vec::new();
-    let mut reply = Vec::new();
-    let mut stdout = console::output();
-    // The thread reading keys may be parked in the console for good, so it is
-    // not joined: returning ends the process, and the tab with it.
     loop {
-        let n = match reader.read(&mut buf) {
+        let n = match stream.read(&mut buf) {
             Ok(0) => return Ok(()),
             Ok(n) => n,
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
-            // reset by the server: the same end as a close
-            Err(_) => return Ok(()),
+            Err(e) => return Err(e),
         };
-        out.clear();
-        reply.clear();
-        options.push(&buf[..n], console::size(), &mut out, &mut reply);
-        if options.server_echo != raw {
+        let (mut out, mut reply) = (Vec::new(), Vec::new());
+        {
+            let mut s = shared.lock_or_recover();
+            options.push(&buf[..n], s.size, &mut out, &mut reply);
+            s.wants_size = options.our_naws;
             // Before the answer goes out: what the server prints next may
             // already be a password prompt.
-            raw = options.server_echo;
-            console.set_raw(raw);
+            s.raw = options.server_echo;
+            if s.raw && !s.line.is_empty() {
+                reply.extend_from_slice(&escape_client(s.line.as_bytes()));
+                s.line.clear();
+            }
         }
         if !reply.is_empty() {
-            send(&to_server, &reply).map_err(|e| e.to_string())?;
+            let _ = server.send(reply);
         }
-        wants_size.store(options.our_naws, Ordering::Relaxed);
-        if !out.is_empty() {
-            stdout.write_all(&out).map_err(|e| e.to_string())?;
-            stdout.flush().map_err(|e| e.to_string())?;
+        if !out.is_empty() && screen.send(Some(out)).is_err() {
+            return Ok(()); // the pane is gone
         }
-    }
-}
-
-/// The console side: its modes, its size, and reads and writes that carry
-/// whatever bytes a server sends. `std`'s console handles stop the bridge on
-/// output that is not UTF-8 and take Ctrl+Z for the end of input.
-#[cfg(windows)]
-mod console {
-    use windows_sys::Win32::Foundation::{HANDLE, INVALID_HANDLE_VALUE};
-    use windows_sys::Win32::System::Console::{
-        GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, ReadConsoleW, SetConsoleMode,
-        SetConsoleOutputCP, CONSOLE_SCREEN_BUFFER_INFO, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT,
-        ENABLE_PROCESSED_INPUT, ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_INPUT,
-        ENABLE_VIRTUAL_TERMINAL_PROCESSING, STD_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
-    };
-
-    const UTF8: u32 = 65001;
-
-    fn handle(which: STD_HANDLE) -> Option<HANDLE> {
-        // SAFETY: takes a constant and returns a handle this process does not own.
-        let h = unsafe { GetStdHandle(which) };
-        (!h.is_null() && h != INVALID_HANDLE_VALUE).then_some(h)
-    }
-
-    fn mode(h: HANDLE) -> Option<u32> {
-        let mut mode = 0;
-        // SAFETY: `h` is a standard handle; `mode` is a live local.
-        (unsafe { GetConsoleMode(h, &mut mode) } != 0).then_some(mode)
-    }
-
-    /// The input handle and the mode it started with; `None` for a pipe.
-    pub struct Console(Option<(usize, u32)>);
-
-    impl Console {
-        pub fn open() -> Self {
-            if let Some((h, was)) = handle(STD_OUTPUT_HANDLE).and_then(|h| Some((h, mode(h)?))) {
-                let vt = was | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-                // SAFETY: a console output handle and plain flags. The code
-                // page belongs to this pane's own console.
-                unsafe {
-                    SetConsoleMode(h, vt);
-                    SetConsoleOutputCP(UTF8);
-                }
-            }
-            Self(handle(STD_INPUT_HANDLE).and_then(|h| Some((h as usize, mode(h)?))))
-        }
-
-        /// Raw hands over each key as it is pressed, Ctrl+C included, and
-        /// prints nothing. A read already waiting picks the new mode up at
-        /// its next call, so the line being typed is finished as a line.
-        pub fn set_raw(&self, raw: bool) {
-            let Some((h, was)) = self.0 else { return };
-            let mode = if raw {
-                (was & !(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT))
-                    | ENABLE_VIRTUAL_TERMINAL_INPUT
-            } else {
-                was
-            };
-            // SAFETY: the console input handle found by `open`, plain flags.
-            unsafe { SetConsoleMode(h as HANDLE, mode) };
-        }
-    }
-
-    pub fn size() -> (u16, u16) {
-        let info = handle(STD_OUTPUT_HANDLE).and_then(|h| {
-            let mut info = CONSOLE_SCREEN_BUFFER_INFO::default();
-            // SAFETY: a standard handle and a live local the call fills.
-            (unsafe { GetConsoleScreenBufferInfo(h, &mut info) } != 0).then_some(info)
-        });
-        info.map_or((80, 24), |i| {
-            let w = i.srWindow;
-            (
-                (w.Right - w.Left + 1).max(1) as u16,
-                (w.Bottom - w.Top + 1).max(1) as u16,
-            )
-        })
-    }
-
-    /// The next keys as UTF-8, or `None` at the end of the input.
-    pub fn read_keys() -> Option<Vec<u8>> {
-        use std::io::Read;
-        let h = handle(STD_INPUT_HANDLE)?;
-        if mode(h).is_none() {
-            let mut buf = vec![0u8; 4096];
-            let n = std::io::stdin().read(&mut buf).ok()?;
-            buf.truncate(n);
-            return (n > 0).then_some(buf);
-        }
-        let mut units: Vec<u16> = Vec::new();
-        loop {
-            let mut buf = [0u16; 1024];
-            let mut got = 0u32;
-            // SAFETY: `buf` holds the number of units passed; `got` is a live
-            // local; a null control asks for the default read.
-            let ok = unsafe {
-                ReadConsoleW(
-                    h,
-                    buf.as_mut_ptr().cast(),
-                    buf.len() as u32,
-                    &mut got,
-                    std::ptr::null(),
-                )
-            };
-            if ok == 0 {
-                return None;
-            }
-            units.extend_from_slice(&buf[..got as usize]);
-            // half of a surrogate pair: its other half is the next unit
-            let half = units.last().is_some_and(|u| (0xD800..0xDC00).contains(u));
-            if !units.is_empty() && !half {
-                return Some(String::from_utf16_lossy(&units).into_bytes());
-            }
-        }
-    }
-
-    /// Standard output as a plain byte sink. The console decodes UTF-8 itself
-    /// and shows a byte that is not as a replacement character.
-    pub fn output() -> impl std::io::Write {
-        use std::os::windows::io::AsHandle;
-        std::io::stdout()
-            .as_handle()
-            .try_clone_to_owned()
-            .map(std::fs::File::from)
-            .map_or_else(
-                |_| Box::new(std::io::stdout()) as Box<dyn std::io::Write>,
-                |file| Box::new(file),
-            )
-    }
-}
-
-#[cfg(not(windows))]
-mod console {
-    pub struct Console;
-
-    impl Console {
-        pub fn open() -> Self {
-            Self
-        }
-        pub fn set_raw(&self, _raw: bool) {}
-    }
-
-    pub fn size() -> (u16, u16) {
-        (80, 24)
-    }
-
-    pub fn read_keys() -> Option<Vec<u8>> {
-        use std::io::Read;
-        let mut buf = vec![0u8; 4096];
-        let n = std::io::stdin().read(&mut buf).ok()?;
-        buf.truncate(n);
-        (n > 0).then_some(buf)
-    }
-
-    pub fn output() -> impl std::io::Write {
-        std::io::stdout()
     }
 }
 
@@ -538,6 +566,82 @@ mod tests {
         assert_eq!(escape_client(&[1, IAC, 2]), vec![1, IAC, IAC, 2]);
         assert_eq!(escape_client(b"\r"), b"\r\0");
         assert_eq!(escape_client(b"ls\r\n"), b"ls\r\n");
+    }
+
+    #[test]
+    fn only_our_own_telnet_command_opens_inside_the_window() {
+        let ours = r#""C:\Program Files\Bayan\bayan.exe" --telnet h.example 2323"#;
+        assert_eq!(pane_target(ours), Some(("h.example".into(), 2323)));
+        assert_eq!(pane_target("bayan --telnet h"), Some(("h".into(), 23)));
+        assert!(pane_target("other.exe --telnet h 23").is_none());
+        assert!(pane_target("bayan.exe -d C:\\").is_none());
+        assert!(pane_target("cmd.exe").is_none());
+    }
+
+    /// Read the pane's side until `want` shows up in it.
+    fn read_until(reader: &mut Box<dyn Read + Send>, want: &str) -> String {
+        let mut seen = Vec::new();
+        let mut buf = [0u8; 256];
+        loop {
+            let text = String::from_utf8_lossy(&seen).into_owned();
+            if text.contains(want) {
+                return text;
+            }
+            let n = reader.read(&mut buf).unwrap();
+            assert!(n > 0, "the pane ended after {text:?}");
+            seen.extend_from_slice(&buf[..n]);
+        }
+    }
+
+    #[test]
+    fn a_line_is_edited_here_until_the_server_echoes() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut io = connect("127.0.0.1".into(), port, (80, 24));
+        let (mut server, _) = listener.accept().unwrap();
+        server.write_all(b"login: ").unwrap();
+        read_until(&mut io.reader, "login: ");
+        io.writer.write_all("سلx\x7fام".as_bytes()).unwrap();
+        io.writer.write_all(b"\x1b[A").unwrap(); // no line history here
+        io.writer.write_all(b"\r").unwrap();
+        assert!(read_until(&mut io.reader, "\r\n").contains("سلx\x08 \x08ام"));
+        let mut line = vec![0u8; "سلام\r\n".len()];
+        server.read_exact(&mut line).unwrap();
+        assert_eq!(line, "سلام\r\n".as_bytes());
+        // the server takes the echo over: keys go out one by one, unseen here
+        server.write_all(&[IAC, WILL, ECHO, b'?']).unwrap();
+        read_until(&mut io.reader, "?");
+        let mut answer = [0u8; 3];
+        server.read_exact(&mut answer).unwrap();
+        assert_eq!(answer, [IAC, DO, ECHO]);
+        io.writer.write_all(b"s").unwrap();
+        let mut key = [0u8; 1];
+        server.read_exact(&mut key).unwrap();
+        assert_eq!(&key, b"s");
+        // it hangs up after a conversation: the pane ends
+        drop(server);
+        let mut rest = Vec::new();
+        io.reader.read_to_end(&mut rest).unwrap();
+        assert_eq!(rest, b"");
+    }
+
+    #[test]
+    fn a_refused_connection_says_so_and_waits_for_a_key() {
+        let port = {
+            let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            free.local_addr().unwrap().port()
+        };
+        let mut io = connect("127.0.0.1".into(), port, (80, 24));
+        read_until(&mut io.reader, &format!("telnet 127.0.0.1:{port}: "));
+        io.writer.write_all(b"\x1b[?62c").unwrap(); // a reply, not a key
+        io.writer.write_all(b"\r").unwrap();
+        let mut rest = Vec::new();
+        io.reader.read_to_end(&mut rest).unwrap();
+        // closing the pane instead of pressing a key ends it as well
+        let mut io = connect("127.0.0.1".into(), port, (80, 24));
+        read_until(&mut io.reader, "telnet 127.0.0.1");
+        io.on_kill.take().unwrap()();
+        io.reader.read_to_end(&mut rest).unwrap();
     }
 
     #[test]

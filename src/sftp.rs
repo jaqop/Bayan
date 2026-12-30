@@ -218,6 +218,16 @@ fn quote_local(path: &Path) -> Option<String> {
     quote_path(&path.to_str()?.replace('\\', "/"))
 }
 
+/// Why a batch failed: the first line sftp wrote to stderr, else the first
+/// of its output that is not an echoed command.
+pub fn reason<'a>(stderr: &'a str, stdout: &'a str) -> Option<&'a str> {
+    let said = |l: &&str| !l.trim().is_empty() && !l.starts_with("Warning: Permanently added");
+    stderr
+        .lines()
+        .find(said)
+        .or_else(|| stdout.lines().find(|l| said(l) && !l.starts_with("sftp>")))
+}
+
 /// The remote cwd from `pwd` batch output.
 pub fn parse_pwd(text: &str) -> Option<String> {
     for line in text.lines() {

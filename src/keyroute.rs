@@ -16,7 +16,7 @@ use winit::keyboard::{Key, KeyCode, KeyLocation, NamedKey, PhysicalKey};
 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
 
 use crate::input::zoomed;
-use crate::{copymode, key_letter, keybinds, keyboard_zoom, link, App};
+use crate::{copymode, key_letter, keybinds, keyboard_zoom, link, App, UserEvent};
 
 /// Which open overlay a key press belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -509,10 +509,9 @@ impl App {
                 self.request_redraw();
             }
             KeyOwner::PasteGuard => {
-                if !self.paste_edit_key(event, el) && !self.scroll_lua_card_key(&event.logical_key)
-                {
+                if !self.paste_edit_key(event) && !self.scroll_lua_card_key(&event.logical_key) {
                     match enter_or_escape(&event.logical_key) {
-                        Some(true) => self.confirm_pending(el),
+                        Some(true) => self.confirm_pending(),
                         Some(false) => self.dismiss_paste_card(el),
                         None => {}
                     }
@@ -533,7 +532,7 @@ impl App {
 
     /// Ctrl+E enters pre-send editing on an editable card; while editing,
     /// the card owns every key. Returns whether the press was consumed.
-    fn paste_edit_key(&mut self, event: &KeyEvent, el: &ActiveEventLoop) -> bool {
+    fn paste_edit_key(&mut self, event: &KeyEvent) -> bool {
         let ctrl = self.modifiers.control_key();
         let alt = self.modifiers.alt_key();
         let shift = self.modifiers.shift_key();
@@ -576,7 +575,7 @@ impl App {
                     p.edit_push("\n");
                 }
             }
-            PasteEdit::Send => self.confirm_pending(el),
+            PasteEdit::Send => self.confirm_pending(),
             PasteEdit::Exit => {
                 if let Some(p) = self.pending_paste.as_mut() {
                     p.editing = false;
@@ -861,6 +860,9 @@ impl App {
     /// `BAYAN_TAP` calls this with the same `arrived` a winit press uses
     /// (`Instant::now()` at the call), not a PTY write that skips `key_sent`.
     pub(crate) fn type_key(&mut self, event: RoutedKey<'_>, arrived: Instant) {
+        if self.close_ended_pane(event.logical) {
+            return;
+        }
         let Some(bytes) = self.encode_routed(&event, false, self.term_mode()) else {
             return;
         };
@@ -895,6 +897,22 @@ impl App {
             crate::prof::key_sent(arrived);
         }
         self.invalidate_focused_links();
+    }
+
+    /// A pane that stays after its program takes no typing: Enter or Esc
+    /// closes it, through the event that would have closed it at the end.
+    fn close_ended_pane(&mut self, key: &Key) -> bool {
+        let pane = self.tabs.get(self.active);
+        let Some(pane) = pane.and_then(|t| t.panes.get(t.focused)) else {
+            return false;
+        };
+        if pane.ended.is_none() {
+            return false;
+        }
+        if matches!(key, Key::Named(NamedKey::Enter | NamedKey::Escape)) {
+            let _ = self.proxy.send_event(UserEvent::Exit(pane.id));
+        }
+        true
     }
 
     /// `BAYAN_TAP` entry. `a` then Backspace, through [`Self::type_key`],

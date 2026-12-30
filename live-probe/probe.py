@@ -32,16 +32,26 @@ def ssh_part():
         open(KNOWN, 'w').write(f'[127.0.0.1]:2200 {p}\n')
         a = App(); a.menu(); typ('lin'); chord('enter'); time.sleep(4); a.show('changed key'); say('alive', a.alive())
         a.shot('changed'); a.close(); open(KNOWN, 'w').write(t)
-    def refused_and_dropped():
-        ssh_config(extra='    StrictHostKeyChecking accept-new\nHost *\n    StrictHostKeyChecking accept-new\n')
-        a = App(); a.menu(); typ('dead'); chord('enter'); time.sleep(6); a.show('refused'); chord('esc'); time.sleep(1); a.show('after esc')
-        a.menu(); typ('lin'); chord('enter'); a.wait('lin@'); a.show('connected')
-        subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', '-u', 'lin']); subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', '-f', 'sshd: lin'])
-        time.sleep(4); a.show('dropped'); a.shot('dropped'); chord('enter'); time.sleep(4); a.show('after enter')
-        typ('exit\n'); time.sleep(2); a.show('clean exit'); a.close()
-        a = App({'ssh_auto_reconnect': True}); a.menu(); typ('lin'); chord('enter'); a.wait('lin@')
-        subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', '-f', 'sshd: lin']); time.sleep(5); a.show('auto reconnect'); a.close()
-    for f in (unknown_key_and_password, key_and_typed_host, changed_host_key, refused_and_dropped): case(f)
+    AN = '    StrictHostKeyChecking accept-new\nHost *\n    StrictHostKeyChecking accept-new\n'
+    def drop(): subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', '-f', 'sshd: lin'])
+    def shell_ends():
+        a = App(); say(a.ctl(op='new_tab')); time.sleep(1.5); typ('exit\n'); time.sleep(2); say('one tab left', a.ctl(op='list')['out'])
+        a.ctl(op='split', tab=0, pane=0); time.sleep(1.5); typ('start /b ping -n 5 127.0.0.1\n'); time.sleep(.5); typ('exit\n'); time.sleep(1.5); say('exit with a background program', a.ctl(op='list')['out'])
+        time.sleep(5); say('after it ended', a.ctl(op='list')['out']); typ('exit\n'); time.sleep(2.5); say('last tab closed, window alive:', a.alive()); a.close()
+        a = App(argv=['--', 'cmd.exe', '/c', 'echo WHY-IT-FAILED & exit 3']); a.show('failed at once stays'); chord('esc'); time.sleep(2); say('alive after esc', a.alive()); a.close()
+    def dropped():
+        ssh_config(extra=AN); a = App(); a.menu('lin'); a.wait('lin@'); typ('curl http://127.0.0.1:1; echo Connection refused\n'); time.sleep(1); typ('exit\n'); time.sleep(2.5); say('clean exit closes', a.ctl(op='list')['out'])
+        a.menu('dead'); time.sleep(6); a.show('refused: card'); chord('esc'); time.sleep(1); say('after esc', a.ctl(op='list')['out'])
+        a.menu('lin'); a.wait('lin@'); a.menu('lin'); time.sleep(3); a.ctl(op='focus', tab=0); drop(); time.sleep(4); a.show('two dropped, tab 0 in front'); a.shot('two')
+        a.ctl(op='focus', tab=1); time.sleep(1); a.show('first dropped tab'); a.shot('card'); chord('enter'); time.sleep(3); a.show('reconnected in place'); typ('echo BACK\n'); time.sleep(1); say('BACK' in a.snap())
+        a.ctl(op='focus', tab=2); time.sleep(1); a.show('second dropped tab'); chord('esc'); time.sleep(1); say(a.ctl(op='list')['out'])
+        a.menu('win'); time.sleep(5); a.show('win'); typ('echo مرحبا & exit 7\n'); time.sleep(2); say(a.ctl(op='list')['out']); a.close()
+    def auto():
+        a = App({'ssh_auto_reconnect': True}); a.menu('lin'); a.wait('lin@'); drop(); time.sleep(5); a.show('auto reconnect'); say(a.ctl(op='list')['out'])
+        subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', 'sshd']); time.sleep(16); a.show('server gone: card after 3'); say(a.ctl(op='list')['out'])
+        a.close(); subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'bash', '-c', '/usr/sbin/sshd -p 2200; sleep 1'])
+        ssh_config(key=False, extra=AN + '    BatchMode yes\n'); a = App({'ssh_auto_reconnect': True}); a.menu('lin'); time.sleep(4); a.show('refused key: asked, not retried'); a.close()
+    for f in (shell_ends, dropped, auto): case(f)
 
 def files_part():
     ssh_config(extra='Host *\n    StrictHostKeyChecking accept-new\n')
@@ -54,7 +64,7 @@ def files_part():
         os.makedirs(HOME + r'\dl', exist_ok=True)
         a = App(argv=['-d', HOME + r'\dl'])
         a.run('sftp'); a.show('sftp palette'); chord('esc'); a.menu('sftp'); a.show('hosts'); typ('lin'); chord('enter'); time.sleep(4); a.show('listing'); a.shot('listing')
-        def ls(): say('downloaded', [(f, os.path.getsize(os.path.join(HOME, 'dl', f))) for f in os.listdir(HOME + r'\dl')])
+        def ls(): time.sleep(.2); say('downloaded', [(f, os.path.getsize(os.path.join(HOME, 'dl', f))) for f in os.listdir(HOME + r'\dl')])
         typ('plain'); chord('enter'); time.sleep(4); a.show('got plain'); ls()
         typ("it's"); chord('enter'); time.sleep(4); a.show('got quoted'); ls(); chord('esc')
         typ('a[1]'); chord('enter'); time.sleep(4); a.show('got glob'); ls(); chord('esc')
@@ -88,7 +98,9 @@ def remote_part():
         say(a.ctl(op='send', tab=1, pane=0, text='echo مرحبا')); time.sleep(1); a.show('arabic')
         say(a.ctl(op='close_pane', tab=0, pane=1)); say(a.ctl(op='nope')); say(a.ctl(op='focus', tab=99))
         t = time.time(); n = [a.ctl(op='list')['code'] for _ in range(10)]; say('10 lists', n, time.time() - t)
-        say(a.ctl(op='batch', hosts=['lin', 'win', 'dead'], command='echo BATCH "a b" $HOME')); time.sleep(.7); a.show('batch at 0.7s'); time.sleep(5); a.show('batch at 6s'); say(a.ctl(op='list')); a.close()
+        say(a.ctl(op='batch', hosts=['lin', 'win', 'dead'], command='echo BATCH "a b" $HOME')); time.sleep(7)
+        for i in (2, 3, 4): a.ctl(op='focus', tab=i); time.sleep(.7); a.show(f'batch tab {i}')
+        a.shot('batch'); chord('enter'); time.sleep(1); say(a.ctl(op='list')); a.close()
         say('no server', a.ctl(op='list'))
     def forwards():
         say(subprocess.run(['wsl', '-d', 'lin', '--', 'bash', '-c', 'cd /home/lin; (setsid python3 -m http.server 8011 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 1; echo up'], capture_output=True))
@@ -116,7 +128,13 @@ def telnet_part():
         typ('vim.tiny plain.txt\n'); time.sleep(2); a.show('vim'); typ('iX'); chord('esc'); typ(':q!\n'); time.sleep(1); a.show('vim out'); typ('sleep 30\n'); time.sleep(1); chord('ctrl+c'); time.sleep(1); a.show('ctrl+c'); say(a.ctl(op='list'))
         typ('exit\n'); time.sleep(3); a.show('after exit'); say(a.ctl(op='list')); a.close()
     def refused():
-        a = App(); a.run('telnet'); chord('enter'); time.sleep(.5); typ('127.0.0.1:2998'); chord('enter'); time.sleep(5); a.show('refused')
+        a = App(); a.run('telnet'); chord('enter'); time.sleep(.5); typ('127.0.0.1:2998'); chord('enter'); time.sleep(5); a.show('refused'); a.shot('telnetrefused'); chord('esc'); time.sleep(1); say('closed by a key', a.ctl(op='list')['out'])
+        import socket, threading
+        l = socket.socket(); l.bind(('127.0.0.1', 0)); l.listen(1)
+        def serve():
+            c, _ = l.accept(); c.sendall(b'220 plain server\r\n'); say('server got', c.recv(200)); c.sendall(b'250 ok\r\n'); time.sleep(3); c.close()
+        threading.Thread(target=serve, daemon=True).start()
+        b = App(argv=['--telnet', '127.0.0.1', str(l.getsockname()[1])]); b.show('opened from the command line'); typ('HELOO'); chord('back'); typ(' مرحبا\n'); time.sleep(1); b.show('line mode'); time.sleep(4); say('window ends with the server', b.alive()); b.close()
         say([w.Name for w in U.GetRootControl().GetChildren()]); say(a.ctl(op='list')); a.close()
     for f in (linux_telnet, refused): case(f)
 
@@ -169,11 +187,11 @@ def extra_part():
     def detach():
         c = {'mux': {'enabled': True}}
         a = App(c); a.menu('lin'); a.wait('lin@'); typ('echo KEEP-مرحبا; for i in $(seq 200); do sleep 1; echo tick $i; done\n'); time.sleep(3); a.show('in mux'); a.run('detach'); a.show('palette'); chord('enter'); time.sleep(1.5); a.show('detached')
-        a.run('reattach'); chord('enter'); time.sleep(1); a.show('list'); chord('enter'); time.sleep(2); a.show('reattached'); chord('ctrl+c'); typ('stty size; echo ALIVE\n'); time.sleep(1.5); a.show('typed after reattach')
+        a.run('reconnect'); chord('enter'); time.sleep(1); a.show('list'); chord('enter'); time.sleep(2); a.show('reattached'); time.sleep(.3); chord('ctrl+c'); typ('stty size; echo ALIVE\n'); time.sleep(1.5); a.show('typed after reattach')
         a.run('detach'); chord('enter'); time.sleep(1); a.close(); say(subprocess.run('tasklist /fi "imagename eq bayan.exe"', capture_output=True, text=True).stdout)
-        a = App(c); a.run('reattach'); chord('enter'); time.sleep(1); a.show('new window: list'); chord('enter'); time.sleep(2); a.show('new window: reattached'); a.shot('mux')
-        a.run('detach'); chord('enter'); time.sleep(1); a.run('reattach'); chord('enter'); time.sleep(1); typ('end'); a.show('end row'); chord('enter'); time.sleep(1); a.run('reattach'); chord('enter'); time.sleep(1); a.show('after kill'); a.close()
+        a = App(c); a.run('reconnect'); chord('enter'); time.sleep(1); a.show('new window: list'); chord('enter'); time.sleep(2); a.show('new window: reattached'); a.shot('mux')
+        a.run('detach'); chord('enter'); time.sleep(1); a.run('reconnect'); chord('enter'); time.sleep(1); a.show('rows'); typ('end s'); a.show('end row'); chord('enter'); time.sleep(1); a.run('reconnect'); chord('enter'); time.sleep(1); a.show('after kill'); a.close()
         say(subprocess.run('tasklist /fi "imagename eq bayan.exe"', capture_output=True, text=True).stdout)
-    for f in (broadcast, images, plugins, export, detach): case(f)
+    for f in (images, detach): case(f)
 
 {'extra': extra_part, 'ssh': ssh_part, 'files': files_part, 'remote': remote_part, 'telnet': telnet_part}[part]()

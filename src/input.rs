@@ -321,7 +321,7 @@ impl App {
             self.answer_link_card(button == 0, button == 1);
         } else if let Some(p) = self.pending_paste.as_mut() {
             match card_button(button, p.editing) {
-                CardButton::Send => self.confirm_pending(el),
+                CardButton::Send => self.confirm_pending(),
                 CardButton::Dismiss => self.dismiss_paste_card(el),
                 CardButton::Edit(on) => p.editing = on,
                 CardButton::Newline => p.edit_push("\n"),
