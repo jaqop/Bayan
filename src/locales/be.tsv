@@ -134,7 +134,7 @@ Insert a snippet from the palette	Уставіць фрагмент з палі�
 Insert from paste history	Уставіць з гісторыі ўстаўкі
 Insert a command from the palette	Уставіць каманду з палітры
 Could not open a new window	Не ўдалося адкрыць новае акно
-A shortcut needs Ctrl, Alt or an F key	Спалучэнню патрэбны Ctrl, Alt або клавіша F
+A shortcut needs Ctrl, Alt or an F key	Спалучэнню патрэбны Ctrl, Alt або F1–F12
 Settings are not saved from an administrator window.	З акна адміністратара налады не захоўваюцца.
 Could not save settings	Не ўдалося захаваць налады
 Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Выпраўце config.json. Bayan захоўвае апошнія правільныя налады і перачытае файл, калі ён стане правільным.

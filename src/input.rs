@@ -612,7 +612,16 @@ impl App {
     }
 
     /// The drag stays in the pane where it started.
-    fn extend_selection(&mut self, position: PhysicalPosition<f64>) {
+    pub(crate) fn extend_selection(&mut self, position: PhysicalPosition<f64>) {
+        let start = self
+            .tabs
+            .get(self.active)
+            .and_then(|t| t.panes.iter().position(|p| Some(p.id) == self.sel_pane));
+        let Some(rect) = start.and_then(|pi| self.pane_rects().get(pi).copied()) else {
+            return;
+        };
+        let (x, y) = mouse::clamp_into(rect, position.x, position.y);
+        let position = PhysicalPosition::new(x, y);
         let Some((pi, row, col, side)) = self.pane_cell_at(position) else {
             return;
         };
@@ -887,7 +896,7 @@ impl App {
                     .position(|&t| render::rect_hit(t, px, py))
                 {
                     if let Some(t) = render::gallery().get(i) {
-                        target = Some((lay.theme_tiles[i], t.name.to_string()));
+                        target = Some((lay.theme_tiles[i], t.label().to_string()));
                     }
                 } else if render::rect_hit(lay.font_prev, px, py) {
                     target = Some((lay.font_prev, r.family().to_string()));

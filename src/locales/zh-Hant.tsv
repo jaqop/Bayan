@@ -7,12 +7,12 @@ shell for new tabs	新分頁的 Shell
 restore tabs on next launch	下次啟動時還原分頁
 plugins after restart	外掛程式(重新啟動後)
 kitty keyboard protocol for new panes	新窗格的 kitty 鍵盤協定
-Takes effect later:	稍後生效:
-Could not read settings; keeping the last good ones	無法讀取設定,繼續使用上次有效的設定
-Copy mode: v select · y copy · Esc exit	複製模式: v 選取 · y 複製 · Esc 離開
+Takes effect later:	稍後生效：
+Could not read settings; keeping the last good ones	無法讀取設定，繼續使用上次有效的設定
+Copy mode: v select · y copy · Esc exit	複製模式：v 選取 · y 複製 · Esc 離開
 Administrator	系統管理員
 Administrator window	系統管理員視窗
-Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	不會使用外掛程式、已儲存的工作階段、提示字元佈景主題,以及設定的 Shell 和編輯器。提示字元選擇器無法使用。
+Plugins, the saved session, the prompt theme, and the configured shell and editor are not used. The prompt picker is not available.	不會使用外掛程式、已儲存的工作階段、提示字元佈景主題，以及設定的 Shell 和編輯器。提示字元選擇器無法使用。
 The prompt picker is not available in an administrator window.	系統管理員視窗中無法使用提示字元選擇器。
 Group	群組
 Minimize	最小化
@@ -32,7 +32,7 @@ Search	搜尋
 Copy selection	複製選取內容
 Select All	全選
 Paste	貼上
-Split: side by side	分割: 左右並排
+Split: side by side	分割：左右並排
 Pane below	在下方新增窗格
 Agent cockpit	代理程式面板
 Previous command	上一個命令
@@ -81,7 +81,7 @@ Run a Lua script	執行 Lua 指令碼
 bytes	位元組
 invalid pattern	無效的模式
 no matches	沒有相符項目
-Session file was corrupt; backed up and started fresh	工作階段檔案已損毀;已備份並重新開始
+Session file was corrupt; backed up and started fresh	工作階段檔案已損毀；已備份並重新開始
 Unzoom pane	還原窗格大小
 Stop typing to all panes	停止輸入到所有窗格
 New tab with shell…	使用指定 Shell 新增分頁…
@@ -109,7 +109,7 @@ Pinned command	釘選的命令
 Insert Claude command — claude	插入 Claude 命令 — claude
 Continue Claude conversation — claude --continue	繼續 Claude 對話 — claude --continue
 Copy	複製
-The settings file changed a value the panel had edited, so the file's value is now in effect.	設定檔變更了面板中編輯過的值,現在以檔案中的值為準。
+The settings file changed a value the panel had edited, so the file's value is now in effect.	設定檔變更了面板中編輯過的值，現在以檔案中的值為準。
 Home	主資料夾
 Transparency	透明度
 Transparency applies after restart	透明度將在重新啟動後生效
@@ -134,10 +134,10 @@ Insert a snippet from the palette	從命令選擇區插入程式碼片段
 Insert from paste history	從貼上歷程記錄插入
 Insert a command from the palette	從命令選擇區插入命令
 Could not open a new window	無法開啟新視窗
-A shortcut needs Ctrl, Alt or an F key	快速鍵需要包含 Ctrl、Alt 或 F 鍵
+A shortcut needs Ctrl, Alt or an F key	快速鍵需要包含 Ctrl、Alt 或 F1–F12
 Settings are not saved from an administrator window.	系統管理員視窗中不會儲存設定。
 Could not save settings	無法儲存設定
-Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	請修正 config.json。Bayan 會繼續使用上次有效的設定,並在檔案有效後重新載入。
+Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	請修正 config.json。Bayan 會繼續使用上次有效的設定，並在檔案有效後重新載入。
 Could not load settings	無法載入設定
 idle	閒置
 panes	窗格
@@ -182,10 +182,10 @@ Could not save the session	無法儲存工作階段
 Command finished	命令已完成
 Bayan — test notification (M19)	Bayan — 測試通知 (M19)
 Session	工作階段
-Allow clipboard read?	允許讀取剪貼簿嗎?
+Allow clipboard read?	允許讀取剪貼簿嗎？
 History saved	歷程記錄已儲存
 Could not export history	無法匯出歷程記錄
-Send clipboard text to this pane once; it may reach a remote host.	將剪貼簿文字傳送到此窗格一次;它可能會送達遠端主機。
+Send clipboard text to this pane once; it may reach a remote host.	將剪貼簿文字傳送到此窗格一次；它可能會送達遠端主機。
 Clipboard too large	剪貼簿內容過大
 Limit is 64 KiB; nothing was sent.	上限為 64 KiB;未傳送任何內容。
  — scroll to the end	 — 捲動到結尾
@@ -196,8 +196,8 @@ Delete	刪除
 Save current layout…	儲存目前版面配置…
 Edit before sending	傳送前編輯
 Enter send · Esc back · Shift+Enter new line	Enter 傳送 · Esc 返回 · Shift+Enter 換行
-Run this Lua script?	要執行此 Lua 指令碼嗎?
-Reconnect SSH?	要重新連線 SSH 嗎?
+Run this Lua script?	要執行此 Lua 指令碼嗎？
+Reconnect SSH?	要重新連線 SSH 嗎？
 Enter confirm · Esc cancel · Ctrl+E edit	Enter 確認 · Esc 取消 · Ctrl+E 編輯
 Bayan — trigger	Bayan — 觸發程序
 Forward ended	轉送已結束
@@ -302,7 +302,7 @@ New output	新輸出
 Confirm paste	確認貼上
 Command failed	命令失敗
 Command ended	命令已結束
-Long output; review the document to read it	輸出較長,請在文件中檢視
+Long output; review the document to read it	輸出較長，請在文件中檢視
 PowerShell (fast)	PowerShell (快速)
 Open SSH	開啟 SSH
 Contains Enter	包含 Enter
@@ -320,7 +320,7 @@ Yellow	黃色
 Magenta	洋紅
 Orange	橙色
 White	白色
-BiDi mode: {which}	BiDi 模式: {which}
+BiDi mode: {which}	BiDi 模式：{which}
 Add “{token}” and connect	新增「{token}」並連線
 Telnet to {token}	Telnet 到 {token}
 Upload “{path}”	上傳「{path}」
@@ -330,16 +330,16 @@ Move tab to “{label}”	將分頁移到「{label}」
  — goes to {n} panes	 — 傳送到 {n} 個窗格
 “{name}” already uses this shortcut	「{name}」已使用此快速鍵
 {n} results · Enter run · ↑↓ move · Esc close	{n} 個結果 · Enter 執行 · ↑↓ 移動 · Esc 關閉
-Paste {lines} ({chars})?	貼上 {lines} 行 ({chars} 個字元)?
+Paste {lines} ({chars})?	貼上 {lines} 行 ({chars} 個字元)？
 Pane {n}	窗格 {n}
-“{cmd}” is still running — close the pane?	「{cmd}」仍在執行 — 要關閉窗格嗎?
-{n} command(s) still running — close the tab?	{n} 個命令仍在執行 — 要關閉分頁嗎?
-{n} command(s) still running — close Bayan?	{n} 個命令仍在執行 — 要關閉 Bayan 嗎?
+“{cmd}” is still running — close the pane?	「{cmd}」仍在執行 — 要關閉窗格嗎？
+{n} command(s) still running — close the tab?	{n} 個命令仍在執行 — 要關閉分頁嗎？
+{n} command(s) still running — close Bayan?	{n} 個命令仍在執行 — 要關閉 Bayan 嗎？
 exit code {n}	結束代碼 {n}
 no exit code	沒有結束代碼
 … {n} earlier lines	… 前面還有 {n} 行
-The file changed and needs approval again.	檔案已變更,需要重新核准。
-Lua scripts and plugins are off because this window runs as administrator.	此視窗以系統管理員身分執行,Lua 指令碼和外掛程式已關閉。
+The file changed and needs approval again.	檔案已變更，需要重新核准。
+Lua scripts and plugins are off because this window runs as administrator.	此視窗以系統管理員身分執行，Lua 指令碼和外掛程式已關閉。
 The script went over its time or instruction limit.	指令碼超出時間或指令數上限。
 The script went over its memory limit.	指令碼超出記憶體上限。
 The script has a syntax error.	指令碼有語法錯誤。

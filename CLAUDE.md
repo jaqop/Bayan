@@ -19,6 +19,7 @@ selection and BiDi paths must do.
 | `screen.rs` | what puts frames on screen: the processor through a flip-model swapchain on WARP (GDI if that fails), then the GPU once frames get expensive (`Demand`) |
 | `gpu.rs` | wgpu: one pipeline, one 2048² atlas, one draw call per frame. On a CPU adapter (WARP) it only shows what `paint.rs` drew |
 | `paint.rs` | the same quads painted on the processor, large areas by several threads: how every opaque window starts |
+| `render_technical.rs` | keeps paths and numbers left to right inside right-to-left text: where a path with spaces ends, and the mark between two folders |
 | `boxdraw.rs` | box lines, blocks, shades, braille, sextants and powerline shapes computed for the cell's pixels, never from a font |
 | `damage.rs` | which rows of the window changed: a hash per 16 px band, for `paint.rs` |
 | `pace.rs` | how often output may read, wake and draw: rests as long as an expensive frame took, never for a key's echo |
@@ -215,6 +216,12 @@ less, htop — emits LOGICAL Arabic and must never be reversed. PowerShell emits
 logical too. Detection matches the *invoked program* (`cmd_is_claude`):
 `claude`, `npx claude`, `C:\...\claude.exe` match; `vim claude.py` and
 `git log claude` do not.
+
+**Right to left is not only Arabic.** `bidi::is_rtl_script` is the test for a
+letter that runs right to left (Hebrew, Syriac, Thaana and NKo too), and
+`is_ltr_letter` takes any script that runs the other way. `is_arabic_letter` is
+only for what is Arabic alone: joining, fonts, and digits, which UAX#9 treats
+differently after Arabic (AN) than after Hebrew (EN).
 
 **A Claude row's direction is not its first letter's.** In visual order the
 left edge is where an RTL sentence ends, so `مرحبا test` starts with `test`.

@@ -426,6 +426,28 @@ enum SearchStatus {
     BadPattern,
 }
 
+/// The pattern that finds `query` as it stands. A cell keeps the marks of its
+/// letter apart and the search reads only the letter, so tashkeel and niqqud
+/// come out of the query: with them it would find nothing.
+fn literal_pattern(query: &str) -> String {
+    let bare: String = query.chars().filter(|c| !bidi::is_combining(*c)).collect();
+    term::regex_escape(if bare.is_empty() { query } else { &bare })
+}
+
+/// What to look for in a pane where Claude runs, whose rows may hold
+/// right-to-left text in either order: the words as typed, and as Claude lays
+/// them out. `None` when the two are the same.
+fn claude_search_pattern(query: &str) -> Option<String> {
+    let sent = bidi::visual_orders(query);
+    (!sent.is_empty()).then(|| {
+        std::iter::once(query)
+            .chain(sent.iter().map(String::as_str))
+            .map(literal_pattern)
+            .collect::<Vec<_>>()
+            .join("|")
+    })
+}
+
 /// Count the hits of `query` over the whole scrollback, literal or regex
 /// as [`find_match_mode`] reads it. `None` is a pattern that does not compile.
 pub(crate) fn count_matches<T>(
@@ -438,7 +460,7 @@ pub(crate) fn count_matches<T>(
     let pattern = if regex {
         query.to_string()
     } else {
-        term::regex_escape(query)
+        literal_pattern(query)
     };
     let mut rs = RegexSearch::new(&pattern).ok()?;
     let start = Point::new(Line(-(t.grid().history_size() as i32)), Column(0));
@@ -532,7 +554,7 @@ pub(crate) fn find_match_from<T: alacritty_terminal::event::EventListener>(
     let pattern = if regex {
         query.to_string()
     } else {
-        term::regex_escape(query)
+        literal_pattern(query)
     };
     let Ok(mut rs) = RegexSearch::new(&pattern) else {
         return None;
@@ -2293,7 +2315,7 @@ enum ThemePick {
 /// Every scheme's row, the current one marked.
 fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)> {
     let plugins = plugins::registry().themes.iter().map(|t| t.name.as_str());
-    let names = render::THEMES.iter().map(|t| t.name).chain(plugins);
+    let names = render::THEMES.iter().map(|t| t.label()).chain(plugins);
     names
         .enumerate()
         .map(|(i, name)| {
@@ -13335,18 +13357,28 @@ impl App {
 
     /// Find the next search hit. Enter walks UP from the bottom (the match
     /// you can see is the one you want), Shift+Enter walks back down.
-    fn search_step(&mut self, dir: Direction) {
-        let query = match &self.search {
-            Some(st) if !st.query.is_empty() => {
-                st.selected_needle.as_ref().unwrap_or(&st.query).clone()
+    /// The query of the open search bar and whether it is a regex.
+    fn search_needle(&self) -> Option<(String, bool)> {
+        let st = self.search.as_ref()?;
+        if let Some(cells) = &st.selected_needle {
+            return Some((cells.clone(), st.regex));
+        }
+        if !st.regex && self.claude_active() {
+            if let Some(either) = claude_search_pattern(&st.query) {
+                return Some((either, true));
             }
-            _ => return,
+        }
+        Some((st.query.clone(), st.regex))
+    }
+
+    fn search_step(&mut self, dir: Direction) {
+        let Some((query, regex)) = self.search_needle().filter(|n| !n.0.is_empty()) else {
+            return;
         };
         let Some(session) = self.session() else {
             return;
         };
         let hl = self.search.as_ref().and_then(|s| s.hl.clone());
-        let regex = self.search.as_ref().is_some_and(|s| s.regex);
         let (found, count) = session.search_step(&query, &hl, dir, regex);
         let status = match count {
             Some(c) => SearchStatus::Counted(c),
@@ -13428,14 +13460,9 @@ impl App {
     /// or above the current view, without moving it. Enter then steps from
     /// that highlight, so typing and stepping share one current hit.
     fn search_refresh(&mut self) {
-        let Some(st) = self.search.as_ref() else {
+        let Some((query, regex)) = self.search_needle() else {
             return;
         };
-        let query = st
-            .selected_needle
-            .clone()
-            .unwrap_or_else(|| st.query.clone());
-        let regex = st.regex;
         if query.trim().is_empty() {
             if let Some(st) = self.search.as_mut() {
                 st.hl = None;
@@ -18344,6 +18371,37 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
 
     /// Exercise the search core against a REAL emulator with real content —
     /// the GUI-free equivalent of Ctrl+F, Enter, Enter, Shift+Enter.
+    /// Rows as Claude Code sent them, beside the same words typed at a shell.
+    #[test]
+    fn a_right_to_left_word_is_found_in_the_order_claude_sent_it() {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+        let size = term::TermSize { cols: 40, rows: 6 };
+        let mut t = Term::new(Config::default(), &size, VoidListener);
+        let text = "test 123 םלוע םולש\r\nםלוע test םולש\r\nשָׁלוֹם עולם\r\nملاعلاب ابحرم\r\nпривет мир";
+        Processor::<StdSyncHandler>::new().advance(&mut t, text.as_bytes());
+        let hits = |query: &str| {
+            let pattern = claude_search_pattern(query);
+            count_matches(
+                &t,
+                pattern.as_deref().unwrap_or(query),
+                &None,
+                pattern.is_some(),
+            )
+            .unwrap()
+            .total
+        };
+        assert_eq!(hits("שלום עולם"), 2);
+        assert_eq!(hits("שָׁלוֹם"), 3, "the points are no cells of their own");
+        assert_eq!(hits("test עולם"), 1);
+        assert_eq!(hits("مرحبا"), 1);
+        assert_eq!(hits("привет"), 1);
+        // outside Claude a word is not looked for backwards
+        assert_eq!(count_matches(&t, "مرحبا", &None, false).unwrap().total, 0);
+        assert_eq!(count_matches(&t, "שָׁלוֹם", &None, false).unwrap().total, 1);
+    }
+
     #[test]
     fn search_finds_steps_and_wraps_on_a_real_term() {
         use alacritty_terminal::event::VoidListener;
@@ -20003,6 +20061,34 @@ mod scroll_app_tests {
             "the endpoint reached into history"
         );
         assert_eq!(range.end.line, Line(5), "the anchor stayed fixed");
+    }
+
+    #[test]
+    fn a_drag_into_the_padding_takes_the_whole_right_to_left_line() {
+        use alacritty_terminal::selection::SelectionType;
+        for text in ["שלום עולם", "مرحبا بالعالم"] {
+            let (mut app, id, _) = host(true);
+            feed(&app, text.as_bytes());
+            selection_quads(&mut app); // lays the row out
+            let rect = app.pane_rects()[0];
+            let y = f64::from(rect.1) + 3.0;
+            let left = PhysicalPosition::new(f64::from(rect.0) + 1.0, y);
+            let (_, row, col, side) = app.pane_cell_at(left).unwrap();
+            let anchor =
+                app.tabs[0].panes[0]
+                    .session
+                    .start_selection(SelectionType::Simple, row, col, side);
+            app.mouse.selecting = true;
+            app.sel_pane = Some(id);
+            app.drag_anchor = Some((anchor, side));
+            app.extend_selection(PhysicalPosition::new(f64::from(rect.0 + rect.2) + 5.0, y));
+            let pane = &app.tabs[0].panes[0];
+            let native = pane.session.selection().expect(text);
+            let t = pane.session.test_term();
+            let range = native.to_range(&t).expect(text);
+            assert_eq!(range.start.column.0, 0, "{text}");
+            assert!(range.end.column.0 + 1 >= text.chars().count(), "{text}");
+        }
     }
 
     /// Draw one frame the way `redraw` does (fill_frame -> begin_frame ->
