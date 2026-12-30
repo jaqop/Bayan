@@ -8257,9 +8257,7 @@ impl Renderer {
             );
         }
         let hint = match tab {
-            None | Some(0) => {
-                crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…")
-            }
+            Some(0) => crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…"),
             _ => crate::lang::tr("بحث…", "Search…"),
         };
         self.search_field(out, layout.query, query, hint, true);
