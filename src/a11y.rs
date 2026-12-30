@@ -410,6 +410,7 @@ fn read_system_colors() -> SystemColors {
 /// which is the Win32 signal for `TextScaleFactorChanged`.
 #[cfg(windows)]
 fn read_text_scale_dword() -> Option<u32> {
+    use crate::win32::wide;
     use windows_sys::Win32::System::Registry::{
         RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY_CURRENT_USER, KEY_READ, REG_DWORD,
     };
@@ -448,11 +449,6 @@ fn read_text_scale_dword() -> Option<u32> {
     } else {
         Some(data)
     }
-}
-
-#[cfg(windows)]
-fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 #[cfg(test)]
