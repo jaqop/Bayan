@@ -60,6 +60,7 @@ Full screen	പൂർണ്ണ സ്ക്രീൻ
 Clear scrollback	ചരിത്രം മായ്ക്കുക
 Reset terminal modes	ടെർമിനൽ മോഡുകൾ പുനഃക്രമീകരിക്കുക
 Duplicate tab	ടാബിന്റെ പകർപ്പെടുക്കുക
+Reopen closed tab	അടച്ച ടാബ് വീണ്ടും തുറക്കുക
 Move tab left	ടാബ് ഇടത്തേക്ക് നീക്കുക
 Move tab right	ടാബ് വലത്തേക്ക് നീക്കുക
 Hint jump	ലിങ്കിലേക്ക് പോകുക
@@ -179,6 +180,7 @@ Could not start the connection	കണക്ഷൻ തുടങ്ങാനായ
 No detached sessions	വേർപെടുത്തിയ സെഷനുകളില്ല
 timeout	സമയം കഴിഞ്ഞു
 Could not save the session	സെഷൻ സംരക്ഷിക്കാനായില്ല
+Could not paste the picture	ചിത്രം ഒട്ടിക്കാനായില്ല
 Command finished	കമാൻഡ് പൂർത്തിയായി
 Bayan — test notification (M19)	Bayan — പരീക്ഷണ അറിയിപ്പ് (M19)
 Session	സെഷൻ
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	നിങ്ങൾക്കായി കാത്തിരിക്കുന്നു
 Turn command suggestions on or off	കമാൻഡ് നിർദ്ദേശങ്ങൾ ഓണാക്കുക അല്ലെങ്കിൽ ഓഫാക്കുക
 Turn Tab completion of commands in cmd on or off	cmd-ൽ Tab ഉപയോഗിച്ച് കമാൻഡ് പൂർത്തിയാക്കൽ ഓണോ ഓഫോ ആക്കുക
+Tab completion (cmd)	Tab പൂർത്തീകരണം (cmd)
+Git branch (cmd)	Git ശാഖ (cmd)
 Show or hide the Git branch in cmd	cmd-ൽ Git ശാഖ കാണിക്കുക അല്ലെങ്കിൽ മറയ്ക്കുക
 Add to dictionary	നിഘണ്ടുവിൽ ചേർക്കുക
 Turn English spell check on or off	ഇംഗ്ലീഷ് അക്ഷരത്തെറ്റ് പരിശോധന ഓണാക്കുക അല്ലെങ്കിൽ ഓഫാക്കുക

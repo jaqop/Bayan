@@ -77,6 +77,14 @@ impl Groups {
         id
     }
 
+    /// Bring back group `id`, pruned with its last tab. Ids are never given
+    /// twice, so it cannot meet another group. Nothing if it is still there.
+    pub fn revive(&mut self, id: u32, name: Option<String>) {
+        if !self.contains(id) {
+            self.list.push(Group { id, name });
+        }
+    }
+
     pub fn position(&self, id: u32) -> Option<usize> {
         self.list.iter().position(|g| g.id == id)
     }
@@ -307,5 +315,19 @@ mod tests {
         assert_eq!(after_close(true, 1, 0, &[1, 1], &mru), 0);
         // no history at all: the shifted neighbour
         assert_eq!(after_close(true, 1, 0, &[1, 1], &Mru::new()), 1);
+    }
+
+    #[test]
+    fn a_group_comes_back_under_its_own_id() {
+        let mut g = Groups::new();
+        let work = g.add();
+        g.set_name(work, Some("work".into()));
+        g.prune(&[0]);
+        let other = g.add();
+        g.revive(work, Some("work".into()));
+        g.revive(work, None);
+        assert_ne!(other, work);
+        assert_eq!(g.name(work), Some("work"));
+        assert_eq!(g.len(), 3);
     }
 }

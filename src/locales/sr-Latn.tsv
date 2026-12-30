@@ -60,6 +60,7 @@ Full screen	Ceo ekran
 Clear scrollback	Obriši istoriju
 Reset terminal modes	Vrati režime terminala
 Duplicate tab	Dupliraj karticu
+Reopen closed tab	Ponovo otvori zatvorenu karticu
 Move tab left	Pomeri karticu levo
 Move tab right	Pomeri karticu desno
 Hint jump	Skoči na vezu
@@ -179,6 +180,7 @@ Could not start the connection	Povezivanje ne može da se pokrene
 No detached sessions	Nema odvojenih sesija
 timeout	vreme je isteklo
 Could not save the session	Sesija ne može da se sačuva
+Could not paste the picture	Slika nije mogla da se nalepi
 Command finished	Komanda je završena
 Bayan — test notification (M19)	Bayan — probno obaveštenje (M19)
 Session	Sesija
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Čeka vas
 Turn command suggestions on or off	Uključi ili isključi predloge komandi
 Turn Tab completion of commands in cmd on or off	Uključi ili isključi dovršavanje naredbi tasterom Tab u cmd-u
+Tab completion (cmd)	Dopunjavanje sa Tab (cmd)
+Git branch (cmd)	Git grana (cmd)
 Show or hide the Git branch in cmd	Prikaži ili sakrij Git granu u cmd-u
 Add to dictionary	Dodaj u rečnik
 Turn English spell check on or off	Uključi ili isključi proveru engleskog pravopisa

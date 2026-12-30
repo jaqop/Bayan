@@ -60,6 +60,7 @@ Full screen	Lánscáileán
 Clear scrollback	Glan an stair
 Reset terminal modes	Athshocraigh móid an teirminéil
 Duplicate tab	Dúblaigh an cluaisín
+Reopen closed tab	Athoscail an cluaisín dúnta
 Move tab left	Bog an cluaisín ar chlé
 Move tab right	Bog an cluaisín ar dheis
 Hint jump	Léim chuig nasc
@@ -179,6 +180,7 @@ Could not start the connection	Níorbh fhéidir an ceangal a thosú
 No detached sessions	Níl aon seisiún dícheangailte
 timeout	am istigh
 Could not save the session	Níorbh fhéidir an seisiún a shábháil
+Could not paste the picture	Níorbh fhéidir an pictiúr a ghreamú
 Command finished	Ordú críochnaithe
 Bayan — test notification (M19)	Bayan — fógra tástála (M19)
 Session	Seisiún
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Ag fanacht leat
 Turn command suggestions on or off	Cuir moltaí orduithe ar siúl nó as
 Turn Tab completion of commands in cmd on or off	Cuir comhlánú orduithe le Tab in cmd ar siúl nó as
+Tab completion (cmd)	Críochnú le Tab (cmd)
+Git branch (cmd)	Brainse Git (cmd)
 Show or hide the Git branch in cmd	Taispeáin nó folaigh an brainse Git in cmd
 Add to dictionary	Cuir leis an bhfoclóir
 Turn English spell check on or off	Cuir seiceáil litrithe an Bhéarla ar siúl nó as

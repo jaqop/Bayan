@@ -60,6 +60,7 @@ Full screen	Pantaila osoa
 Clear scrollback	Garbitu historia
 Reset terminal modes	Berrezarri terminalaren moduak
 Duplicate tab	Bikoiztu fitxa
+Reopen closed tab	Ireki berriro itxitako fitxa
 Move tab left	Eraman fitxa ezkerrera
 Move tab right	Eraman fitxa eskuinera
 Hint jump	Joan esteka batera
@@ -179,6 +180,7 @@ Could not start the connection	Ezin izan da konexioa hasi
 No detached sessions	Ez dago askatutako saiorik
 timeout	denbora agortu da
 Could not save the session	Ezin izan da saioa gorde
+Could not paste the picture	Ezin izan da irudia itsatsi
 Command finished	Komandoa amaitu da
 Bayan — test notification (M19)	Bayan — proba-jakinarazpena (M19)
 Session	Saioa
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Zure zain
 Turn command suggestions on or off	Aktibatu edo desaktibatu komandoen iradokizunak
 Turn Tab completion of commands in cmd on or off	Aktibatu edo desaktibatu komandoak Tab bidez osatzea cmd-n
+Tab completion (cmd)	Tab bidez osatzea (cmd)
+Git branch (cmd)	Git adarra (cmd)
 Show or hide the Git branch in cmd	Erakutsi edo ezkutatu Git adarra cmd-n
 Add to dictionary	Gehitu hiztegira
 Turn English spell check on or off	Aktibatu edo desaktibatu ingelesezko ortografia-zuzentzailea

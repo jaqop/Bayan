@@ -60,6 +60,7 @@ Full screen	Volskerm
 Clear scrollback	Vee geskiedenis uit
 Reset terminal modes	Stel terminaalmodusse terug
 Duplicate tab	Dupliseer oortjie
+Reopen closed tab	Heropen geslote oortjie
 Move tab left	Skuif oortjie links
 Move tab right	Skuif oortjie regs
 Hint jump	Spring na skakel
@@ -179,6 +180,7 @@ Could not start the connection	Kon nie die verbinding begin nie
 No detached sessions	Geen ontkoppelde sessies nie
 timeout	tyd verstreke
 Could not save the session	Kon nie die sessie stoor nie
+Could not paste the picture	Kon nie die prent plak nie
 Command finished	Opdrag voltooi
 Bayan — test notification (M19)	Bayan — toetskennisgewing (M19)
 Session	Sessie
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Wag vir jou
 Turn command suggestions on or off	Skakel opdragvoorstelle aan of af
 Turn Tab completion of commands in cmd on or off	Skakel Tab-voltooiing van opdragte in cmd aan of af
+Tab completion (cmd)	Tab-voltooiing (cmd)
+Git branch (cmd)	Git-tak (cmd)
 Show or hide the Git branch in cmd	Wys of versteek die Git-tak in cmd
 Add to dictionary	Voeg by woordeboek
 Turn English spell check on or off	Skakel Engelse speltoets aan of af

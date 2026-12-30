@@ -60,6 +60,7 @@ Full screen	Cikakken allo
 Clear scrollback	Share tarihi
 Reset terminal modes	Sake saita yanayin tasha
 Duplicate tab	Kwafin shafi
+Reopen closed tab	Sake buɗe rufaffen shafi
 Move tab left	Matsar da shafi hagu
 Move tab right	Matsar da shafi dama
 Hint jump	Je zuwa mahaɗi
@@ -179,6 +180,7 @@ Could not start the connection	Ba a iya fara haɗi ba
 No detached sessions	Babu zaman da aka raba
 timeout	lokaci ya ƙare
 Could not save the session	Ba a iya ajiye zama ba
+Could not paste the picture	An kasa liƙa hoton
 Command finished	Umarni ya kammala
 Bayan — test notification (M19)	Bayan — sanarwar gwaji (M19)
 Session	Zama
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Yana jiran ka
 Turn command suggestions on or off	Kunna ko kashe shawarwarin umarni
 Turn Tab completion of commands in cmd on or off	Kunna ko kashe cika umarni da Tab a cmd
+Tab completion (cmd)	Cikawa da Tab (cmd)
+Git branch (cmd)	Reshen Git (cmd)
 Show or hide the Git branch in cmd	Nuna ko ɓoye reshen Git a cmd
 Add to dictionary	Ƙara cikin ƙamus
 Turn English spell check on or off	Kunna ko kashe binciken rubutun Turanci

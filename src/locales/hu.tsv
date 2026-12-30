@@ -60,6 +60,7 @@ Full screen	Teljes képernyő
 Clear scrollback	Előzmények törlése
 Reset terminal modes	Terminálmódok alaphelyzetbe
 Duplicate tab	Lap kettőzése
+Reopen closed tab	Bezárt lap újranyitása
 Move tab left	Lap mozgatása balra
 Move tab right	Lap mozgatása jobbra
 Hint jump	Ugrás hivatkozásra
@@ -179,6 +180,7 @@ Could not start the connection	A kapcsolat nem indítható el
 No detached sessions	Nincs leválasztott munkamenet
 timeout	időtúllépés
 Could not save the session	A munkamenet nem menthető
+Could not paste the picture	A kép beillesztése nem sikerült
 Command finished	A parancs befejeződött
 Bayan — test notification (M19)	Bayan — tesztértesítés (M19)
 Session	Munkamenet
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Önre vár
 Turn command suggestions on or off	Parancsjavaslatok be- vagy kikapcsolása
 Turn Tab completion of commands in cmd on or off	Parancsok Tab-kiegészítésének be- vagy kikapcsolása a cmd-ben
+Tab completion (cmd)	Kiegészítés Tabbal (cmd)
+Git branch (cmd)	Git-ág (cmd)
 Show or hide the Git branch in cmd	A Git-ág megjelenítése vagy elrejtése a cmd-ben
 Add to dictionary	Hozzáadás a szótárhoz
 Turn English spell check on or off	Angol helyesírás-ellenőrzés be- vagy kikapcsolása

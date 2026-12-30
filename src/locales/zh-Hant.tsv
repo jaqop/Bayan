@@ -60,6 +60,7 @@ Full screen	全螢幕
 Clear scrollback	清除捲動緩衝
 Reset terminal modes	重設終端機模式
 Duplicate tab	複製分頁
+Reopen closed tab	重新開啟關閉的分頁
 Move tab left	左移分頁
 Move tab right	右移分頁
 Hint jump	跳到連結
@@ -179,6 +180,7 @@ Could not start the connection	無法啟動連線
 No detached sessions	沒有已中斷連結的工作階段
 timeout	逾時
 Could not save the session	無法儲存工作階段
+Could not paste the picture	無法貼上圖片
 Command finished	命令已完成
 Bayan — test notification (M19)	Bayan — 測試通知 (M19)
 Session	工作階段
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	正在等你
 Turn command suggestions on or off	開啟或關閉指令建議
 Turn Tab completion of commands in cmd on or off	開啟或關閉 cmd 中的 Tab 命令補全
+Tab completion (cmd)	Tab 補全 (cmd)
+Git branch (cmd)	Git 分支 (cmd)
 Show or hide the Git branch in cmd	顯示或隱藏 cmd 中的 Git 分支
 Add to dictionary	新增至字典
 Turn English spell check on or off	開啟或關閉英文拼字檢查

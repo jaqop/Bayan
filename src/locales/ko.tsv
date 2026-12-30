@@ -60,6 +60,7 @@ Full screen	전체 화면
 Clear scrollback	스크롤 기록 지우기
 Reset terminal modes	터미널 모드 초기화
 Duplicate tab	탭 복제
+Reopen closed tab	닫은 탭 다시 열기
 Move tab left	탭을 왼쪽으로 이동
 Move tab right	탭을 오른쪽으로 이동
 Hint jump	링크로 이동
@@ -179,6 +180,7 @@ Could not start the connection	연결을 시작할 수 없음
 No detached sessions	분리된 세션 없음
 timeout	시간 초과
 Could not save the session	세션을 저장할 수 없음
+Could not paste the picture	그림을 붙여넣을 수 없습니다
 Command finished	명령 완료
 Bayan — test notification (M19)	Bayan — 테스트 알림 (M19)
 Session	세션
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	응답을 기다리는 중
 Turn command suggestions on or off	명령 제안 켜기/끄기
 Turn Tab completion of commands in cmd on or off	cmd에서 Tab 명령 자동 완성 켜기/끄기
+Tab completion (cmd)	Tab 자동 완성 (cmd)
+Git branch (cmd)	Git 브랜치 (cmd)
 Show or hide the Git branch in cmd	cmd에서 Git 브랜치 표시/숨기기
 Add to dictionary	사전에 추가
 Turn English spell check on or off	영어 맞춤법 검사 켜기/끄기

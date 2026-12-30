@@ -60,6 +60,7 @@ Full screen	מסך מלא
 Clear scrollback	ניקוי היסטוריה
 Reset terminal modes	איפוס מצבי מסוף
 Duplicate tab	שכפול לשונית
+Reopen closed tab	פתיחה מחדש של הלשונית שנסגרה
 Move tab left	הזזת לשונית שמאלה
 Move tab right	הזזת לשונית ימינה
 Hint jump	קפיצה לקישור
@@ -179,6 +180,7 @@ Could not start the connection	לא ניתן להתחיל בחיבור
 No detached sessions	אין הפעלות מנותקות
 timeout	הזמן תם
 Could not save the session	לא ניתן לשמור את ההפעלה
+Could not paste the picture	לא ניתן להדביק את התמונה
 Command finished	הפקודה הסתיימה
 Bayan — test notification (M19)	Bayan — התראת ניסיון (M19)
 Session	הפעלה
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	ממתין לך
 Turn command suggestions on or off	הפעלה או כיבוי של הצעות לפקודות
 Turn Tab completion of commands in cmd on or off	הפעלה או כיבוי של השלמת פקודות עם Tab ב-cmd
+Tab completion (cmd)	השלמה עם Tab (cmd)
+Git branch (cmd)	ענף Git (cmd)
 Show or hide the Git branch in cmd	הצגה או הסתרה של ענף ה-Git ב-cmd
 Add to dictionary	הוספה למילון
 Turn English spell check on or off	הפעלה או כיבוי של בדיקת האיות באנגלית

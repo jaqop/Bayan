@@ -60,6 +60,7 @@ Full screen	Тулы экран
 Clear scrollback	Тарихны чистарту
 Reset terminal modes	Терминал режимнарын ташлату
 Duplicate tab	Кыстыргыч күчермәсен ясау
+Reopen closed tab	Ябылган кыстыргычны яңадан ачу
 Move tab left	Кыстыргычны сулга күчерү
 Move tab right	Кыстыргычны уңга күчерү
 Hint jump	Сылтамага күчү
@@ -179,6 +180,7 @@ Could not start the connection	Тоташуны башлап булмады
 No detached sessions	Аерылган сеанс юк
 timeout	вакыт бетте
 Could not save the session	Сеансны саклап булмады
+Could not paste the picture	Рәсемне куеп булмады
 Command finished	Боерык тәмамланды
 Bayan — test notification (M19)	Bayan — сынау белдерүе (M19)
 Session	Сеанс
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Сезне көтә
 Turn command suggestions on or off	Боерык тәкъдимнәрен кабызу яки сүндерү
 Turn Tab completion of commands in cmd on or off	cmd эчендә командаларны Tab белән тулыландыруны кабызу яки сүндерү
+Tab completion (cmd)	Tab белән тулыландыру (cmd)
+Git branch (cmd)	Git тармагы (cmd)
 Show or hide the Git branch in cmd	cmd эчендә Git тармагын күрсәтү яки яшерү
 Add to dictionary	Сүзлеккә өстәү
 Turn English spell check on or off	Инглиз орфографиясен тикшерүне кабызу яки сүндерү

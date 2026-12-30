@@ -60,6 +60,7 @@ Full screen	Бүтэн дэлгэц
 Clear scrollback	Түүхийг цэвэрлэх
 Reset terminal modes	Терминалын горимыг дахин тохируулах
 Duplicate tab	Табыг хувилах
+Reopen closed tab	Хаасан табыг дахин нээх
 Move tab left	Табыг зүүн тийш зөөх
 Move tab right	Табыг баруун тийш зөөх
 Hint jump	Холбоос руу очих
@@ -179,6 +180,7 @@ Could not start the connection	Холболтыг эхлүүлж чадсанг�
 No detached sessions	Салгасан сесс алга
 timeout	хугацаа дууслаа
 Could not save the session	Сессийг хадгалж чадсангүй
+Could not paste the picture	Зургийг буулгаж чадсангүй
 Command finished	Команд дууслаа
 Bayan — test notification (M19)	Bayan — туршилтын мэдэгдэл (M19)
 Session	Сесс
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Таныг хүлээж байна
 Turn command suggestions on or off	Тушаалын саналыг асаах эсвэл унтраах
 Turn Tab completion of commands in cmd on or off	cmd дотор командыг Tab-аар гүйцээхийг асаах эсвэл унтраах
+Tab completion (cmd)	Tab-аар гүйцээх (cmd)
+Git branch (cmd)	Git салбар (cmd)
 Show or hide the Git branch in cmd	cmd дотор Git салбарыг харуулах эсвэл нуух
 Add to dictionary	Толь бичигт нэмэх
 Turn English spell check on or off	Англи хэлний зөв бичгийн шалгалтыг асаах эсвэл унтраах

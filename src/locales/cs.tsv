@@ -60,6 +60,7 @@ Full screen	Celá obrazovka
 Clear scrollback	Vymazat historii
 Reset terminal modes	Obnovit režimy terminálu
 Duplicate tab	Duplikovat kartu
+Reopen closed tab	Znovu otevřít zavřenou kartu
 Move tab left	Posunout kartu doleva
 Move tab right	Posunout kartu doprava
 Hint jump	Přejít na odkaz
@@ -179,6 +180,7 @@ Could not start the connection	Připojení nelze zahájit
 No detached sessions	Žádné odpojené relace
 timeout	vypršel čas
 Could not save the session	Relaci nelze uložit
+Could not paste the picture	Obrázek se nepodařilo vložit
 Command finished	Příkaz dokončen
 Bayan — test notification (M19)	Bayan — zkušební oznámení (M19)
 Session	Relace
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Čeká na vás
 Turn command suggestions on or off	Zapnout nebo vypnout návrhy příkazů
 Turn Tab completion of commands in cmd on or off	Zapnout nebo vypnout doplňování příkazů klávesou Tab v cmd
+Tab completion (cmd)	Doplňování klávesou Tab (cmd)
+Git branch (cmd)	Větev Gitu (cmd)
 Show or hide the Git branch in cmd	Zobrazit nebo skrýt větev Gitu v cmd
 Add to dictionary	Přidat do slovníku
 Turn English spell check on or off	Zapnout nebo vypnout kontrolu anglického pravopisu

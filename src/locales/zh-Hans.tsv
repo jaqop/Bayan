@@ -60,6 +60,7 @@ Full screen	全屏
 Clear scrollback	清除回滚内容
 Reset terminal modes	重置终端模式
 Duplicate tab	复制标签页
+Reopen closed tab	重新打开关闭的标签页
 Move tab left	左移标签页
 Move tab right	右移标签页
 Hint jump	跳转到链接
@@ -179,6 +180,7 @@ Could not start the connection	无法启动连接
 No detached sessions	没有已分离的会话
 timeout	超时
 Could not save the session	无法保存会话
+Could not paste the picture	无法粘贴图片
 Command finished	命令已完成
 Bayan — test notification (M19)	Bayan — 测试通知 (M19)
 Session	会话
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	正在等你
 Turn command suggestions on or off	开启或关闭命令建议
 Turn Tab completion of commands in cmd on or off	开启或关闭 cmd 中的 Tab 命令补全
+Tab completion (cmd)	Tab 补全 (cmd)
+Git branch (cmd)	Git 分支 (cmd)
 Show or hide the Git branch in cmd	显示或隐藏 cmd 中的 Git 分支
 Add to dictionary	添加到词典
 Turn English spell check on or off	开启或关闭英语拼写检查

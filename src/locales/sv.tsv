@@ -60,6 +60,7 @@ Full screen	Helskärm
 Clear scrollback	Rensa historik
 Reset terminal modes	Återställ terminallägen
 Duplicate tab	Duplicera flik
+Reopen closed tab	Öppna stängd flik igen
 Move tab left	Flytta flik åt vänster
 Move tab right	Flytta flik åt höger
 Hint jump	Hoppa till länk
@@ -179,6 +180,7 @@ Could not start the connection	Anslutningen kunde inte startas
 No detached sessions	Inga frånkopplade sessioner
 timeout	tidsgränsen nåddes
 Could not save the session	Sessionen kunde inte sparas
+Could not paste the picture	Det gick inte att klistra in bilden
 Command finished	Kommandot är klart
 Bayan — test notification (M19)	Bayan — testavisering (M19)
 Session	Session
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Väntar på dig
 Turn command suggestions on or off	Slå på eller av kommandoförslag
 Turn Tab completion of commands in cmd on or off	Slå på eller av Tab-komplettering av kommandon i cmd
+Tab completion (cmd)	Komplettering med Tab (cmd)
+Git branch (cmd)	Git-gren (cmd)
 Show or hide the Git branch in cmd	Visa eller dölj Git-grenen i cmd
 Add to dictionary	Lägg till i ordlistan
 Turn English spell check on or off	Slå på eller av engelsk stavningskontroll

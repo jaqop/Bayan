@@ -84,6 +84,7 @@ pub(crate) fn tab_rows(folder: bool, others: bool, after: bool) -> Vec<(PaletteR
         ),
         line(),
         action(Action::DuplicateTab),
+        action(Action::ReopenTab),
         (
             PaletteRow::Sub(Sub::Shells),
             tr("تبويب جديد بطرفية…", "New tab with shell…")
@@ -392,6 +393,7 @@ fn action_icon(a: Action) -> char {
         Action::ClearScrollback => icons::CLEAR,
         Action::NewWindow => icons::WINDOW,
         Action::DuplicateTab => icons::DUPLICATE,
+        Action::ReopenTab => icons::HISTORY,
         Action::MoveTabBack => icons::LEFT,
         Action::MoveTabForward => icons::RIGHT,
         Action::HintJump => icons::LINK,

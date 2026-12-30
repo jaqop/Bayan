@@ -60,6 +60,7 @@ Full screen	Πλήρης οθόνη
 Clear scrollback	Εκκαθάριση ιστορικού
 Reset terminal modes	Επαναφορά λειτουργιών τερματικού
 Duplicate tab	Διπλασιασμός καρτέλας
+Reopen closed tab	Άνοιγμα ξανά της κλειστής καρτέλας
 Move tab left	Μετακίνηση καρτέλας αριστερά
 Move tab right	Μετακίνηση καρτέλας δεξιά
 Hint jump	Μετάβαση σε σύνδεσμο
@@ -179,6 +180,7 @@ Could not start the connection	Δεν ξεκίνησε η σύνδεση
 No detached sessions	Καμία αποσυνδεδεμένη συνεδρία
 timeout	λήξη χρόνου
 Could not save the session	Δεν αποθηκεύτηκε η συνεδρία
+Could not paste the picture	Δεν ήταν δυνατή η επικόλληση της εικόνας
 Command finished	Η εντολή ολοκληρώθηκε
 Bayan — test notification (M19)	Bayan — δοκιμαστική ειδοποίηση (M19)
 Session	Συνεδρία
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Σας περιμένει
 Turn command suggestions on or off	Ενεργοποίηση ή απενεργοποίηση προτάσεων εντολών
 Turn Tab completion of commands in cmd on or off	Ενεργοποίηση ή απενεργοποίηση της συμπλήρωσης εντολών με Tab στο cmd
+Tab completion (cmd)	Συμπλήρωση με Tab (cmd)
+Git branch (cmd)	Κλάδος Git (cmd)
 Show or hide the Git branch in cmd	Εμφάνιση ή απόκρυψη του κλάδου Git στο cmd
 Add to dictionary	Προσθήκη στο λεξικό
 Turn English spell check on or off	Ενεργοποίηση ή απενεργοποίηση αγγλικού ορθογραφικού ελέγχου

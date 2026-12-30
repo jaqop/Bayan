@@ -60,6 +60,7 @@ Full screen	სრული ეკრანი
 Clear scrollback	ისტორიის გასუფთავება
 Reset terminal modes	ტერმინალის რეჟიმების ჩამოყრა
 Duplicate tab	ჩანართის დუბლირება
+Reopen closed tab	დახურული ჩანართის ხელახლა გახსნა
 Move tab left	ჩანართის მარცხნივ გადატანა
 Move tab right	ჩანართის მარჯვნივ გადატანა
 Hint jump	ბმულზე გადასვლა
@@ -179,6 +180,7 @@ Could not start the connection	კავშირის დაწყება �
 No detached sessions	გამოყოფილი სესიები არ არის
 timeout	დრო ამოიწურა
 Could not save the session	სესიის შენახვა ვერ მოხერხდა
+Could not paste the picture	სურათის ჩასმა ვერ მოხერხდა
 Command finished	ბრძანება დასრულდა
 Bayan — test notification (M19)	Bayan — სატესტო შეტყობინება (M19)
 Session	სესია
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	გელოდებათ
 Turn command suggestions on or off	ბრძანებების შემოთავაზებების ჩართვა ან გამორთვა
 Turn Tab completion of commands in cmd on or off	cmd-ში ბრძანებების Tab-ით დასრულების ჩართვა ან გამორთვა
+Tab completion (cmd)	შევსება Tab-ით (cmd)
+Git branch (cmd)	Git-ის შტო (cmd)
 Show or hide the Git branch in cmd	cmd-ში Git-ის განშტოების ჩვენება ან დამალვა
 Add to dictionary	ლექსიკონში დამატება
 Turn English spell check on or off	ინგლისური მართლწერის შემოწმების ჩართვა ან გამორთვა

@@ -60,6 +60,7 @@ Full screen	Doly ekran
 Clear scrollback	Taryhy arassala
 Reset terminal modes	Terminal tertiplerini täzeden düz
 Duplicate tab	Goýmany köpelt
+Reopen closed tab	Ýapylan goýmany täzeden aç
 Move tab left	Goýmany çepe süýşür
 Move tab right	Goýmany saga süýşür
 Hint jump	Baglanyşyga geç
@@ -179,6 +180,7 @@ Could not start the connection	Baglanyşygy başlap bolmady
 No detached sessions	Aýrylan sessiýa ýok
 timeout	wagt gutardy
 Could not save the session	Sessiýany saklap bolmady
+Could not paste the picture	Surat ýelmenip bilinmedi
 Command finished	Buýruk tamamlandy
 Bayan — test notification (M19)	Bayan — synag habarnamasy (M19)
 Session	Sessiýa
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Size garaşýar
 Turn command suggestions on or off	Buýruk tekliplerini aç ýa-da öçür
 Turn Tab completion of commands in cmd on or off	cmd-de buýruklary Tab bilen doldurmagy aç ýa-da öçür
+Tab completion (cmd)	Tab bilen doldurmak (cmd)
+Git branch (cmd)	Git şahasy (cmd)
 Show or hide the Git branch in cmd	cmd-de Git şahasyny görkez ýa-da gizle
 Add to dictionary	Sözlüge goş
 Turn English spell check on or off	Iňlis dilinde ýazuw barlagyny aç ýa-da öçür

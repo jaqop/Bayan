@@ -60,6 +60,7 @@ Full screen	Ihuenyo zuru ezu
 Clear scrollback	Hichapụ akụkọ ihe mere
 Reset terminal modes	Tọgharịa ọnọdụ tẹmịnal
 Duplicate tab	Mepụta oyiri taabụ
+Reopen closed tab	Mepeghachi taabụ emechiri emechi
 Move tab left	Bugaa taabụ n'aka ekpe
 Move tab right	Bugaa taabụ n'aka nri
 Hint jump	Gaa na njikọ
@@ -179,6 +180,7 @@ Could not start the connection	Enweghị ike ịmalite njikọ
 No detached sessions	Enweghị oge ekewapụrụ
 timeout	oge agwụla
 Could not save the session	Enweghị ike ichekwa oge
+Could not paste the picture	Enweghị ike ịmado foto a
 Command finished	Iwu emechaala
 Bayan — test notification (M19)	Bayan — ọkwa nnwale (M19)
 Session	Oge
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Na-eche gị
 Turn command suggestions on or off	Gbanwuo ma ọ bụ gbanyụọ aro iwu
 Turn Tab completion of commands in cmd on or off	Gbanye ma ọ bụ gbanyụọ iji Tab mezue iwu na cmd
+Tab completion (cmd)	Mmecha site na Tab (cmd)
+Git branch (cmd)	Alaka Git (cmd)
 Show or hide the Git branch in cmd	Gosi ma ọ bụ zoo alaka Git na cmd
 Add to dictionary	Tinye n'akwụkwọ ọkọwa okwu
 Turn English spell check on or off	Gbanwuo ma ọ bụ gbanyụọ nnyocha mkpoputa Bekee

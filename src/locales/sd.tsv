@@ -60,6 +60,7 @@ Full screen	پوري اسڪرين
 Clear scrollback	تاريخ صاف ڪريو
 Reset terminal modes	ٽرمينل موڊ ري سيٽ ڪريو
 Duplicate tab	ٽئب جو نقل ٺاهيو
+Reopen closed tab	بند ڪيل ٽئب ٻيهر کوليو
 Move tab left	ٽئب کاٻي کڻو
 Move tab right	ٽئب ساڄي کڻو
 Hint jump	لنڪ ڏانهن وڃو
@@ -179,6 +180,7 @@ Could not start the connection	ڪنيڪشن شروع نه ٿي سگهيو
 No detached sessions	ڪو الڳ ٿيل سيشن ناهي
 timeout	وقت ختم ٿيو
 Could not save the session	سيشن محفوظ نه ٿي سگهيو
+Could not paste the picture	تصوير پيسٽ نه ٿي سگهي
 Command finished	ڪمانڊ مڪمل ٿي
 Bayan — test notification (M19)	Bayan — آزمائشي اطلاع (M19)
 Session	سيشن
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	توهان جو انتظار ڪري رهيو آهي
 Turn command suggestions on or off	ڪمانڊ جون تجويزون کوليو يا بند ڪريو
 Turn Tab completion of commands in cmd on or off	cmd ۾ Tab سان حڪم مڪمل ڪرڻ چالو يا بند ڪريو
+Tab completion (cmd)	Tab سان مڪمل ڪرڻ (cmd)
+Git branch (cmd)	Git شاخ (cmd)
 Show or hide the Git branch in cmd	cmd ۾ Git شاخ ڏيکاريو يا لڪايو
 Add to dictionary	لغت ۾ شامل ڪريو
 Turn English spell check on or off	انگريزي املا جي چڪاس کوليو يا بند ڪريو

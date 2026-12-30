@@ -60,6 +60,7 @@ Full screen	Skrin sħiħ
 Clear scrollback	Ħassar l-istorja
 Reset terminal modes	Irrisettja l-modalitajiet tat-terminal
 Duplicate tab	Idduplika t-tab
+Reopen closed tab	Erġa' iftaħ it-tab magħluqa
 Move tab left	Mexxi t-tab lejn ix-xellug
 Move tab right	Mexxi t-tab lejn il-lemin
 Hint jump	Aqbeż għal link
@@ -179,6 +180,7 @@ Could not start the connection	Il-konnessjoni ma setgħetx tinbeda
 No detached sessions	L-ebda sessjoni maqtugħa
 timeout	skada l-ħin
 Could not save the session	Is-sessjoni ma setgħetx tiġi salvata
+Could not paste the picture	Ma setgħetx titwaħħal l-istampa
 Command finished	Kmand lest
 Bayan — test notification (M19)	Bayan — notifika ta' prova (M19)
 Session	Sessjoni
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Qed jistenniek
 Turn command suggestions on or off	Ixgħel jew itfi s-suġġerimenti tal-kmandi
 Turn Tab completion of commands in cmd on or off	Ixgħel jew itfi t-tlestija tal-kmandi b'Tab f'cmd
+Tab completion (cmd)	Tlestija b'Tab (cmd)
+Git branch (cmd)	Fergħa ta' Git (cmd)
 Show or hide the Git branch in cmd	Uri jew aħbi l-fergħa Git f'cmd
 Add to dictionary	Żid mad-dizzjunarju
 Turn English spell check on or off	Ixgħel jew itfi l-iċċekkjar tal-ortografija Ingliża

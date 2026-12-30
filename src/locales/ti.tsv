@@ -60,6 +60,7 @@ Full screen	ምሉእ ስክሪን
 Clear scrollback	ታሪኽ ደምስስ
 Reset terminal modes	ኩነታት ተርሚናል ዳግማይ ኣዳሉ
 Duplicate tab	ታብ ኣባዝሕ
+Reopen closed tab	ዝተዓጸወ ታብ እንደገና ክፈት
 Move tab left	ታብ ናብ ጸጋም ውሰድ
 Move tab right	ታብ ናብ የማን ውሰድ
 Hint jump	ናብ መላግቦ ኪድ
@@ -179,6 +180,7 @@ Could not start the connection	ርክብ ክጅመር ኣይተኻእለን
 No detached sessions	ዝተፈልዩ ክፍለ-ግዜታት የለዉን
 timeout	ግዜ ተወዲኡ
 Could not save the session	ክፍለ-ግዜ ክዕቀብ ኣይተኻእለን
+Could not paste the picture	ነቲ ስእሊ ምልጣፍ ኣይተኻእለን
 Command finished	ትእዛዝ ተዛዚሙ
 Bayan — test notification (M19)	Bayan — መፈተኒ መፍለጢ (M19)
 Session	ክፍለ-ግዜ
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	ይጽበየኩም ኣሎ
 Turn command suggestions on or off	ናይ ትእዛዝ ሓበሬታታት ኣብርህ ወይ ኣጥፍእ
 Turn Tab completion of commands in cmd on or off	ኣብ cmd ብTab ትእዛዛት ምምላእ ኣብርህ ወይ ኣጥፍእ
+Tab completion (cmd)	ብTab ምምላእ (cmd)
+Git branch (cmd)	ጨንፈር Git (cmd)
 Show or hide the Git branch in cmd	ኣብ cmd ጨንፈር Git ኣርኢ ወይ ሕባእ
 Add to dictionary	ናብ መዝገበ ቃላት ወስኽ
 Turn English spell check on or off	ምርመራ ፊደላት እንግሊዝኛ ኣብርህ ወይ ኣጥፍእ

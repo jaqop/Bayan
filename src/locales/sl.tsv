@@ -60,6 +60,7 @@ Full screen	Celozaslonsko
 Clear scrollback	Počisti zgodovino
 Reset terminal modes	Ponastavi načine terminala
 Duplicate tab	Podvoji zavihek
+Reopen closed tab	Znova odpri zaprti zavihek
 Move tab left	Premakni zavihek levo
 Move tab right	Premakni zavihek desno
 Hint jump	Skoči na povezavo
@@ -179,6 +180,7 @@ Could not start the connection	Povezave ni mogoče začeti
 No detached sessions	Ni odklopljenih sej
 timeout	čas je potekel
 Could not save the session	Seje ni mogoče shraniti
+Could not paste the picture	Slike ni bilo mogoče prilepiti
 Command finished	Ukaz je končan
 Bayan — test notification (M19)	Bayan — preskusno obvestilo (M19)
 Session	Seja
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Čaka na vas
 Turn command suggestions on or off	Vklopi ali izklopi predloge ukazov
 Turn Tab completion of commands in cmd on or off	Vklopi ali izklopi dopolnjevanje ukazov s tipko Tab v cmd
+Tab completion (cmd)	Dopolnjevanje s Tab (cmd)
+Git branch (cmd)	Veja Git (cmd)
 Show or hide the Git branch in cmd	Pokaži ali skrij vejo Git v cmd
 Add to dictionary	Dodaj v slovar
 Turn English spell check on or off	Vklopi ali izklopi preverjanje angleškega črkovanja

@@ -60,6 +60,7 @@ Full screen	Mugaragaza yose
 Clear scrollback	Siba amateka
 Reset terminal modes	Subizaho uburyo bwa terminali
 Duplicate tab	Subiramo agakirizo
+Reopen closed tab	Ongera ufungure agakirizo kafunzwe
 Move tab left	Imurira agakirizo ibumoso
 Move tab right	Imurira agakirizo iburyo
 Hint jump	Jya ku ihuza
@@ -179,6 +180,7 @@ Could not start the connection	Guhuza ntibyatangiye
 No detached sessions	Nta masomo yatandukanyijwe
 timeout	igihe cyarangiye
 Could not save the session	Isomo ntiryabitswe
+Could not paste the picture	Ntibyashobotse komeka ishusho
 Command finished	Itegeko ryarangiye
 Bayan — test notification (M19)	Bayan — imenyesha ry'igerageza (M19)
 Session	Isomo
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Iragutegereje
 Turn command suggestions on or off	Fungura cyangwa ufunge ibyifuzo by'amabwiriza
 Turn Tab completion of commands in cmd on or off	Fungura cyangwa ufunge kuzuza amabwiriza ukoresheje Tab muri cmd
+Tab completion (cmd)	Kuzuza na Tab (cmd)
+Git branch (cmd)	Ishami rya Git (cmd)
 Show or hide the Git branch in cmd	Erekana cyangwa uhishe ishami rya Git muri cmd
 Add to dictionary	Ongeraho mu nkoranyamagambo
 Turn English spell check on or off	Fungura cyangwa ufunge isuzuma ry'imyandikire y'Icyongereza

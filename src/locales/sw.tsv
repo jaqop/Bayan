@@ -60,6 +60,7 @@ Full screen	Skrini nzima
 Clear scrollback	Futa historia
 Reset terminal modes	Weka upya hali za terminali
 Duplicate tab	Rudufu kichupo
+Reopen closed tab	Fungua tena kichupo kilichofungwa
 Move tab left	Sogeza kichupo kushoto
 Move tab right	Sogeza kichupo kulia
 Hint jump	Nenda kwenye kiungo
@@ -179,6 +180,7 @@ Could not start the connection	Muunganisho haukuanza
 No detached sessions	Hakuna vipindi vilivyotenganishwa
 timeout	muda umeisha
 Could not save the session	Kipindi hakikuhifadhiwa
+Could not paste the picture	Imeshindwa kubandika picha
 Command finished	Amri imekamilika
 Bayan — test notification (M19)	Bayan — arifa ya majaribio (M19)
 Session	Kipindi
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Inakusubiri
 Turn command suggestions on or off	Washa au zima mapendekezo ya amri
 Turn Tab completion of commands in cmd on or off	Washa au zima ukamilishaji wa amri kwa Tab katika cmd
+Tab completion (cmd)	Ukamilishaji kwa Tab (cmd)
+Git branch (cmd)	Tawi la Git (cmd)
 Show or hide the Git branch in cmd	Onyesha au ficha tawi la Git katika cmd
 Add to dictionary	Ongeza kwenye kamusi
 Turn English spell check on or off	Washa au zima ukaguzi wa tahajia ya Kiingereza

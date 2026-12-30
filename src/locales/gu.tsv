@@ -60,6 +60,7 @@ Full screen	પૂર્ણ સ્ક્રીન
 Clear scrollback	ઇતિહાસ સાફ કરો
 Reset terminal modes	ટર્મિનલ મોડ રીસેટ કરો
 Duplicate tab	ટૅબની નકલ બનાવો
+Reopen closed tab	બંધ કરેલી ટૅબ ફરી ખોલો
 Move tab left	ટૅબ ડાબે ખસેડો
 Move tab right	ટૅબ જમણે ખસેડો
 Hint jump	લિંક પર જાઓ
@@ -179,6 +180,7 @@ Could not start the connection	જોડાણ શરૂ થઈ શક્યુ�
 No detached sessions	કોઈ અલગ કરેલું સત્ર નથી
 timeout	સમય પૂરો
 Could not save the session	સત્ર સાચવી શકાયું નહીં
+Could not paste the picture	ચિત્ર પેસ્ટ કરી શકાયું નહીં
 Command finished	આદેશ પૂરો થયો
 Bayan — test notification (M19)	Bayan — પરીક્ષણ સૂચના (M19)
 Session	સત્ર
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	તમારી રાહ જોઈ રહ્યું છે
 Turn command suggestions on or off	આદેશ સૂચનો ચાલુ અથવા બંધ કરો
 Turn Tab completion of commands in cmd on or off	cmd માં Tab વડે આદેશ પૂર્ણ કરવાનું ચાલુ કે બંધ કરો
+Tab completion (cmd)	Tab થી પૂર્ણતા (cmd)
+Git branch (cmd)	Git શાખા (cmd)
 Show or hide the Git branch in cmd	cmd માં Git શાખા બતાવો કે છુપાવો
 Add to dictionary	શબ્દકોશમાં ઉમેરો
 Turn English spell check on or off	અંગ્રેજી જોડણી તપાસ ચાલુ અથવા બંધ કરો

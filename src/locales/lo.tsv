@@ -60,6 +60,7 @@ Full screen	ເຕັມໜ້າຈໍ
 Clear scrollback	ລ້າງປະຫວັດ
 Reset terminal modes	ຣີເຊັດໂໝດເທີມິນອນ
 Duplicate tab	ສຳເນົາແທັບ
+Reopen closed tab	ເປີດແທັບທີ່ປິດໄປຄືນໃໝ່
 Move tab left	ຍ້າຍແທັບໄປຊ້າຍ
 Move tab right	ຍ້າຍແທັບໄປຂວາ
 Hint jump	ໄປຫາລິ້ງ
@@ -179,6 +180,7 @@ Could not start the connection	ເລີ່ມການເຊື່ອມຕໍ�
 No detached sessions	ບໍ່ມີເຊສຊັນທີ່ແຍກໄວ້
 timeout	ໝົດເວລາ
 Could not save the session	ບັນທຶກເຊສຊັນບໍ່ໄດ້
+Could not paste the picture	ບໍ່ສາມາດວາງຮູບພາບໄດ້
 Command finished	ຄຳສັ່ງສຳເລັດແລ້ວ
 Bayan — test notification (M19)	Bayan — ການແຈ້ງເຕືອນທົດສອບ (M19)
 Session	ເຊສຊັນ
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	ກຳລັງລໍຖ້າທ່ານ
 Turn command suggestions on or off	ເປີດ ຫຼື ປິດການແນະນຳຄຳສັ່ງ
 Turn Tab completion of commands in cmd on or off	ເປີດ ຫຼືປິດການຕື່ມຄຳສັ່ງດ້ວຍ Tab ໃນ cmd
+Tab completion (cmd)	ຕື່ມດ້ວຍ Tab (cmd)
+Git branch (cmd)	ສາຂາ Git (cmd)
 Show or hide the Git branch in cmd	ສະແດງ ຫຼືເຊື່ອງສາຂາ Git ໃນ cmd
 Add to dictionary	ເພີ່ມໃສ່ວັດຈະນານຸກົມ
 Turn English spell check on or off	ເປີດ ຫຼື ປິດການກວດຕົວສະກົດພາສາອັງກິດ

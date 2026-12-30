@@ -1453,7 +1453,7 @@ impl App {
                     || first.is_some()
                     || self.modifiers.shift_key()
                     || self.misspelled_at(self.cursor_pos).is_some()
-                    || !self.clipboard_has_text()
+                    || !self.clipboard_has_paste()
             });
             (pane, decision)
         });
@@ -1492,7 +1492,7 @@ impl App {
         }
     }
 
-    /// BAYAN_PASTE: put `text` on the clipboard and right-click the centre
+    /// BAYAN_PASTE: put `text` (or, for `@picture`, a picture) on the clipboard and right-click the centre
     /// of the focused pane, through the same `right_press` a real click
     /// takes. A pane whose program tracks the mouse hears the click instead.
     pub(crate) fn debug_right_click_paste(&mut self, text: String) {
@@ -1502,7 +1502,17 @@ impl App {
         let Some(&(x, y, w, h)) = self.pane_rects().get(focused) else {
             return;
         };
-        self.set_clipboard(text);
+        if text == "@picture" {
+            let picture = arboard::ImageData {
+                width: 64,
+                height: 32,
+                bytes: [200, 80, 20, 255].repeat(64 * 32).into(),
+            };
+            let put = self.clipboard().map(|c| c.set_image(picture));
+            eprintln!("bayan: BAYAN_PASTE picture {put:?}");
+        } else {
+            self.set_clipboard(text);
+        }
         self.cursor_pos =
             PhysicalPosition::new(x as f64 + w as f64 / 2.0, y as f64 + h as f64 / 2.0);
         self.right_press(false);

@@ -60,6 +60,7 @@ Full screen	Vollbild
 Clear scrollback	Verlaf läschen
 Reset terminal modes	Terminalmodi zrécksetzen
 Duplicate tab	Tab duplizéieren
+Reopen closed tab	Zougemaachten Tab nees opmaachen
 Move tab left	Tab no lénks réckelen
 Move tab right	Tab no riets réckelen
 Hint jump	Op e Link sprangen
@@ -179,6 +180,7 @@ Could not start the connection	D'Verbindung konnt net gestart ginn
 No detached sessions	Keng ofgetrennte Sëtzungen
 timeout	Zäit ofgelaf
 Could not save the session	D'Sëtzung konnt net gespäichert ginn
+Could not paste the picture	D'Bild konnt net agefüügt ginn
 Command finished	Befeel fäerdeg
 Bayan — test notification (M19)	Bayan — Testnotifikatioun (M19)
 Session	Sëtzung
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Waart op Iech
 Turn command suggestions on or off	Kommandovirschléi un- oder ausschalten
 Turn Tab completion of commands in cmd on or off	Vervollstännege vu Befeeler mat Tab an cmd an- oder ausschalten
+Tab completion (cmd)	Vervollstännegen mat Tab (cmd)
+Git branch (cmd)	Git-Branch (cmd)
 Show or hide the Git branch in cmd	Git-Branch an cmd weisen oder verstoppen
 Add to dictionary	An den Dictionnaire setzen
 Turn English spell check on or off	Englesch Orthographie-Kontroll un- oder ausschalten

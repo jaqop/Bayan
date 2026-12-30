@@ -60,6 +60,7 @@ Full screen	تمام‌صفحه
 Clear scrollback	پاک کردن تاریخچه
 Reset terminal modes	بازنشانی حالت‌های پایانه
 Duplicate tab	تکثیر زبانه
+Reopen closed tab	باز کردن دوبارهٔ زبانهٔ بسته‌شده
 Move tab left	بردن زبانه به چپ
 Move tab right	بردن زبانه به راست
 Hint jump	پرش به پیوند
@@ -179,6 +180,7 @@ Could not start the connection	اتصال شروع نشد
 No detached sessions	نشست جداشده‌ای نیست
 timeout	زمان تمام شد
 Could not save the session	نشست ذخیره نشد
+Could not paste the picture	چسباندن تصویر ممکن نشد
 Command finished	فرمان پایان یافت
 Bayan — test notification (M19)	Bayan — اعلان آزمایشی (M19)
 Session	نشست
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	در انتظار شما
 Turn command suggestions on or off	روشن یا خاموش کردن پیشنهاد فرمان‌ها
 Turn Tab completion of commands in cmd on or off	روشن یا خاموش کردن تکمیل فرمان‌ها با Tab در cmd
+Tab completion (cmd)	تکمیل با Tab (cmd)
+Git branch (cmd)	شاخهٔ Git (cmd)
 Show or hide the Git branch in cmd	نمایش یا پنهان کردن شاخهٔ Git در cmd
 Add to dictionary	افزودن به واژه‌نامه
 Turn English spell check on or off	روشن یا خاموش کردن غلط‌یاب املایی انگلیسی

@@ -60,6 +60,7 @@ Full screen	Layar penuh
 Clear scrollback	Hapus riwayat
 Reset terminal modes	Atur ulang mode terminal
 Duplicate tab	Duplikat tab
+Reopen closed tab	Buka kembali tab yang ditutup
 Move tab left	Pindahkan tab ke kiri
 Move tab right	Pindahkan tab ke kanan
 Hint jump	Lompat ke tautan
@@ -179,6 +180,7 @@ Could not start the connection	Koneksi tidak dapat dimulai
 No detached sessions	Tidak ada sesi yang dilepas
 timeout	waktu habis
 Could not save the session	Sesi tidak dapat disimpan
+Could not paste the picture	Tidak dapat menempelkan gambar
 Command finished	Perintah selesai
 Bayan — test notification (M19)	Bayan — notifikasi uji (M19)
 Session	Sesi
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Menunggu Anda
 Turn command suggestions on or off	Aktifkan atau nonaktifkan saran perintah
 Turn Tab completion of commands in cmd on or off	Aktifkan atau nonaktifkan pelengkapan perintah dengan Tab di cmd
+Tab completion (cmd)	Pelengkapan Tab (cmd)
+Git branch (cmd)	Cabang Git (cmd)
 Show or hide the Git branch in cmd	Tampilkan atau sembunyikan cabang Git di cmd
 Add to dictionary	Tambahkan ke kamus
 Turn English spell check on or off	Aktifkan atau nonaktifkan pemeriksaan ejaan bahasa Inggris

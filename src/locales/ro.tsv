@@ -60,6 +60,7 @@ Full screen	Ecran complet
 Clear scrollback	Șterge istoricul
 Reset terminal modes	Resetează modurile terminalului
 Duplicate tab	Dublează fila
+Reopen closed tab	Redeschide fila închisă
 Move tab left	Mută fila la stânga
 Move tab right	Mută fila la dreapta
 Hint jump	Salt la un link
@@ -179,6 +180,7 @@ Could not start the connection	Conexiunea nu a putut porni
 No detached sessions	Nicio sesiune detașată
 timeout	timp expirat
 Could not save the session	Sesiunea nu a putut fi salvată
+Could not paste the picture	Imaginea nu a putut fi lipită
 Command finished	Comandă încheiată
 Bayan — test notification (M19)	Bayan — notificare de test (M19)
 Session	Sesiune
@@ -352,6 +354,8 @@ Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · 
 Waiting for you	Vă așteaptă
 Turn command suggestions on or off	Activează sau dezactivează sugestiile de comenzi
 Turn Tab completion of commands in cmd on or off	Activează sau dezactivează completarea comenzilor cu Tab în cmd
+Tab completion (cmd)	Completare cu Tab (cmd)
+Git branch (cmd)	Ramură Git (cmd)
 Show or hide the Git branch in cmd	Afișează sau ascunde ramura Git în cmd
 Add to dictionary	Adăugare la dicționar
 Turn English spell check on or off	Activează sau dezactivează verificarea ortografică pentru engleză

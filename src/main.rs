@@ -90,6 +90,7 @@ mod pane_frame;
 mod pane_log;
 mod passlock;
 mod paste;
+mod pasted;
 mod persist;
 mod pick;
 mod plugins;
@@ -1066,6 +1067,8 @@ pub enum UserEvent {
     Side(side::Reply),
     /// A branch or ref names, read from a repository's files.
     Git(git_refs::Reply),
+    /// A pasted picture is on the disk, for this pane.
+    Picture(u64, Result<std::path::PathBuf, String>),
     /// The spell checker's answer about one word.
     Spelled(String, spell::Verdict),
     /// Pane `id`'s shell exited.
@@ -1680,6 +1683,38 @@ struct SavedTab {
     /// Only `shells::is_restorable` commands are started again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     shells: Vec<Option<String>>,
+}
+
+/// A closed tab, for [`App::reopen_tab`].
+struct ClosedTab {
+    saved: SavedTab,
+    /// its group, which closing its last tab took away: ids are not given
+    /// twice while the window lives
+    group: u32,
+    group_name: Option<String>,
+    /// the custom profile it was launched with, for its environment
+    profile: Option<shells::Shell>,
+}
+
+impl ClosedTab {
+    /// Does every pane get back the shell it had, not the default instead?
+    fn comes_back_whole(&self, default: &str, installed: &[shells::Shell]) -> bool {
+        self.saved
+            .shells
+            .iter()
+            .flatten()
+            .all(|c| c == default || shells::is_restorable(c, installed))
+    }
+}
+
+/// How many closed tabs are kept.
+const MAX_CLOSED_TABS: usize = 10;
+
+fn remember_closed_tab(kept: &mut Vec<ClosedTab>, closed: ClosedTab) {
+    if kept.len() == MAX_CLOSED_TABS {
+        kept.remove(0);
+    }
+    kept.push(closed);
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -2530,7 +2565,7 @@ fn context_menu_rows(
     panes: usize,
     zoomed: bool,
     broadcast: bool,
-    clipboard_has_text: bool,
+    can_paste: bool,
 ) -> Vec<(PaletteRow, String)> {
     use keybinds::Action::*;
     let mut rows = Vec::new();
@@ -2543,12 +2578,12 @@ fn context_menu_rows(
         }
     };
     // The first line, side by side: copy only with a selection, paste only
-    // when the clipboard holds text.
+    // when the clipboard holds something it can paste.
     if has_selection {
         // short: it has a quarter of the menu's width
         add(&mut rows, Copy, tr("نسخ", "Copy"));
     }
-    if clipboard_has_text {
+    if can_paste {
         add(&mut rows, Paste, Paste.label());
     }
     add(&mut rows, Search, Search.label());
@@ -3821,6 +3856,10 @@ struct App {
     /// the group the next spawned tab joins instead of the active one —
     /// set only for the one spawn that creates or restores a group
     spawn_group: Option<u32>,
+    /// the tabs closed in this window, the last one at the end; in memory only
+    closed_tabs: Vec<ClosedTab>,
+    /// a pasted picture is on its way to the disk
+    saving_picture: bool,
     /// the command palette, when open
     palette: Option<Palette>,
     /// spelling verdicts, and the thread that gives them (`spell.rs`)
@@ -3936,7 +3975,7 @@ struct App {
     opacity_restart_noticed: bool,
     /// Phase 4c: does the clipboard hold text? Sampled when the context
     /// menu opens, so Paste hides when there is nothing to paste.
-    menu_clipboard_text: bool,
+    menu_can_paste: bool,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -4253,6 +4292,8 @@ impl App {
             mru: mru::Mru::new(),
             groups: groups::Groups::new(),
             spawn_group: None,
+            closed_tabs: Vec::new(),
+            saving_picture: false,
             palette: None,
             speller: spell::Speller::default(),
             side: side::Side::default(),
@@ -4316,7 +4357,7 @@ impl App {
             settings_menu: None,
             composition_transparent: false,
             opacity_restart_noticed: false,
-            menu_clipboard_text: false,
+            menu_can_paste: false,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -6402,16 +6443,8 @@ impl App {
                 self.remember(on, |c, v| c.command_suggestions = Some(v));
                 self.save_config();
             }
-            PaletteRow::CompleteToggle => {
-                let on = !self.config.tab_completion_on();
-                self.remember(on, |c, v| c.tab_completion = Some(v));
-                self.save_config();
-            }
-            PaletteRow::BranchToggle => {
-                let on = !self.config.git_branch_on();
-                self.remember(on, |c, v| c.git_branch = Some(v));
-                self.save_config();
-            }
+            PaletteRow::CompleteToggle => self.toggle_tab_completion(),
+            PaletteRow::BranchToggle => self.toggle_git_branch(),
             PaletteRow::Recall(command) => self.recall_command(&command),
             PaletteRow::SetAlias(name, value) => {
                 self.remember((name, value), |c, (name, value)| {
@@ -6808,6 +6841,7 @@ impl App {
                 self.request_redraw();
             }
             NewWindow => self.open_new_window(),
+            ReopenTab => self.reopen_tab(),
             DuplicateTab => {
                 let Some((cwd, command)) = self.tabs.get(self.active).and_then(|tab| {
                     let pane = tab.panes.get(tab.focused)?;
@@ -7653,6 +7687,8 @@ impl App {
             Row::HideMouse => Value::On(c.hide_mouse_on_typing_on()),
             Row::OnClose => place(&keep::OnClose::ALL, c.on_close()),
             Row::ConfirmClose => Value::On(c.confirm_close_on()),
+            Row::CmdTab => Value::On(c.tab_completion_on()),
+            Row::CmdBranch => Value::On(c.git_branch_on()),
             Row::Bell => place(&render::BELL_SEGMENTS, c.bell_mode()),
             Row::Notify => Value::On(c.notifications_on()),
             Row::Shell => {
@@ -7665,6 +7701,18 @@ impl App {
             Row::Topmost => Value::On(c.always_on_top_on()),
             Row::Fast => Value::On(c.fast_screen()),
         }
+    }
+
+    fn toggle_tab_completion(&mut self) {
+        let on = !self.config.tab_completion_on();
+        self.remember(on, |c, v| c.tab_completion = Some(v));
+        self.save_config();
+    }
+
+    fn toggle_git_branch(&mut self) {
+        let on = !self.config.git_branch_on();
+        self.remember(on, |c, v| c.git_branch = Some(v));
+        self.save_config();
     }
 
     /// Press part `part` of a row: a segment or a tile picks it, a stepper
@@ -7713,6 +7761,8 @@ impl App {
             Row::HideMouse => self.toggle_hide_mouse_on_typing(),
             Row::OnClose => self.set_on_close(keep::OnClose::ALL[part]),
             Row::ConfirmClose => self.toggle_confirm_close(),
+            Row::CmdTab => self.toggle_tab_completion(),
+            Row::CmdBranch => self.toggle_git_branch(),
             Row::Bell => self.set_bell(render::BELL_SEGMENTS[part]),
             Row::Notify => self.toggle_notifications(),
             Row::Shell => self.open_settings_menu(2),
@@ -10392,7 +10442,16 @@ impl App {
 
     /// Kill every pane in a tab and drop the tab; the last tab closes Bayan.
     fn remove_tab(&mut self, ti: usize, el: &ActiveEventLoop) {
+        self.drop_tab(ti);
+        if self.tabs.is_empty() {
+            self.quit(el);
+        }
+    }
+
+    /// [`Self::remove_tab`] without the end of the program.
+    fn drop_tab(&mut self, ti: usize) {
         self.abandon_mouse();
+        self.remember_closed(ti);
         let Some(mut t) = (ti < self.tabs.len()).then(|| self.tabs.remove(ti)) else {
             return;
         };
@@ -10408,7 +10467,6 @@ impl App {
             pane.session.kill();
         }
         if self.tabs.is_empty() {
-            self.quit(el);
             return;
         }
         self.after_tab_removed(ti, t.group);
@@ -10444,7 +10502,13 @@ impl App {
             self.pending_close = None;
         }
         let removed = t.panes[pi].id;
+        if t.panes.len() == 1 {
+            self.remember_closed(ti); // its last pane: the tab goes with it
+        }
         dismiss_paste_for(&mut self.pending_paste, &[removed]);
+        let Some(t) = self.tabs.get_mut(ti) else {
+            return;
+        };
         let mut pane = t.panes.remove(pi);
         t.layout.remove(pi);
         drop_log_notice(&mut self.config_notice, &pane.session);
@@ -10830,6 +10894,72 @@ impl App {
         self.request_redraw();
     }
 
+    /// A tab as a restart, or [`Self::reopen_tab`], brings it back.
+    fn saved_tab(&self, t: &Tab) -> SavedTab {
+        let (orientation, weights) = saved_split(&t.layout);
+        SavedTab {
+            // The folder the pane actually lives in: the shell's report, else
+            // the folder it started in. Saving only the report wrote `null`
+            // for every shell that never sends OSC 7/9;9. spawn_cwd already
+            // refuses paths we would refuse to start in (BAYAN-015).
+            cwds: t.panes.iter().map(|p| p.session.spawn_cwd()).collect(),
+            weights,
+            orientation,
+            focused: t.focused,
+            layout: Some(t.layout.clone()),
+            name: t.name.clone(),
+            group: self.groups.position(t.group).unwrap_or(0),
+            color: t.color,
+            shells: saved_shells(
+                t.panes.iter().map(|p| p.command.as_str()),
+                &self.config.shell_program(),
+            ),
+        }
+    }
+
+    /// Keep what [`Self::reopen_tab`] needs of a tab that is about to close.
+    fn remember_closed(&mut self, ti: usize) {
+        let Some(t) = self.tabs.get(ti) else { return };
+        let mut saved = self.saved_tab(t);
+        // the shell each pane had, by name: the default may be another by then
+        saved.shells = t.panes.iter().map(|p| Some(p.command.clone())).collect();
+        let closed = ClosedTab {
+            saved,
+            group: t.group,
+            group_name: self.groups.name(t.group).map(str::to_string),
+            profile: t.profile.clone(),
+        };
+        remember_closed_tab(&mut self.closed_tabs, closed);
+    }
+
+    /// Ctrl+Shift+T: the tab closed last comes back with its splits, folders,
+    /// shells and name. Shells only: what ran in them is not started again.
+    /// With nothing to bring back the keys open a new tab, as they did before
+    /// there was anything to reopen.
+    fn reopen_tab(&mut self) {
+        let Some(mut closed) = self.closed_tabs.pop() else {
+            let cwd = self.session().and_then(|s| s.spawn_cwd());
+            self.spawn_tab(cwd);
+            self.request_redraw();
+            return;
+        };
+        let default = self.spawn_shell();
+        let installed = self.shell_profiles.clone();
+        if !closed.comes_back_whole(&default, &installed) {
+            // an SSH tab comes back as a local shell: it must not wear the
+            // name of the server
+            closed.saved.name = None;
+        }
+        self.groups.revive(closed.group, closed.group_name);
+        let group = closed.group;
+        if self.open_saved_tab(closed.saved, group, closed.profile, &default, &installed) {
+            self.relayout_active();
+            self.sync_focus(None);
+        }
+        self.groups.prune(&self.tab_groups()); // no shell started: no group either
+        self.request_redraw();
+    }
+
     fn save_state(&mut self) -> bool {
         // Every caller (close, rename, group assign) comes through here.
         // An elevated process must not create or replace session.json.
@@ -10845,39 +10975,7 @@ impl App {
             return true;
         };
         let state = SavedState {
-            tabs: self
-                .tabs
-                .iter()
-                .map(|t| {
-                    let (orientation, weights) = saved_split(&t.layout);
-                    SavedTab {
-                        cwds: t
-                            .panes
-                            .iter()
-                            .map(|p| {
-                                // The folder the pane actually lives in: the
-                                // shell's report, else the folder it started
-                                // in. Saving only the report wrote `null` for
-                                // every shell that never sends OSC 7/9;9.
-                                // spawn_cwd already refuses paths we would
-                                // refuse to start in (BAYAN-015).
-                                p.session.spawn_cwd()
-                            })
-                            .collect(),
-                        weights,
-                        orientation,
-                        focused: t.focused,
-                        layout: Some(t.layout.clone()),
-                        name: t.name.clone(),
-                        group: self.groups.position(t.group).unwrap_or(0),
-                        color: t.color,
-                        shells: saved_shells(
-                            t.panes.iter().map(|p| p.command.as_str()),
-                            &self.config.shell_program(),
-                        ),
-                    }
-                })
-                .collect(),
+            tabs: self.tabs.iter().map(|t| self.saved_tab(t)).collect(),
             active: self.active,
             groups: if self.groups.len() > 1 {
                 self.groups.iter().map(|g| g.name.clone()).collect()
@@ -11161,6 +11259,19 @@ impl App {
                 _ => eprintln!("bayan: BAYAN_TABS ignored (want a positive count)"),
             }
         }
+        // Pictures pasted days ago, from windows that are long closed.
+        if elevate::may_write_bayan(self.elevated) && pasted::folder().is_dir() {
+            std::thread::spawn(|| {
+                pasted::sweep(&pasted::folder(), std::time::SystemTime::now());
+            });
+        }
+        // BAYAN_REOPEN=1: close the first tab beside a new one, then bring it
+        // back, as × and Ctrl+Shift+T would.
+        if dev_hook("BAYAN_REOPEN").is_some() {
+            self.spawn_tab(None);
+            self.drop_tab(0);
+            self.reopen_tab();
+        }
         crate::prof::mark("session spawned");
         // the window exists now; if it is already focused and a pane has
         // 1004, say so. has_focus is the same check a later rebase uses.
@@ -11172,6 +11283,64 @@ impl App {
             self.debug_open_menu();
         }
         self.request_redraw();
+    }
+
+    /// Open a tab with a saved one's shells, folders, layout, focus, name and
+    /// colour. `false` when no shell started.
+    fn open_saved_tab(
+        &mut self,
+        mut st: SavedTab,
+        group: u32,
+        profile: Option<shells::Shell>,
+        default: &str,
+        installed: &[shells::Shell],
+    ) -> bool {
+        let before = self.tabs.len();
+        let mut cwds = std::mem::take(&mut st.cwds).into_iter();
+        let mut shells = std::mem::take(&mut st.shells).into_iter();
+        let mut shell = || restored_shell(shells.next().flatten(), default, installed);
+        self.spawn_group = Some(group);
+        let cwd = cwds.next().flatten();
+        let first = shell();
+        // its environment and badge, only with the command they belong to
+        let profile = profile.filter(|p| p.command == first);
+        self.spawn_tab_profile(cwd.clone(), &first, None, None, profile.clone());
+        if self.tabs.len() == before && first != default {
+            // the saved shell is gone (PowerShell 7 uninstalled, a WSL distro
+            // removed): the tab still comes back
+            self.spawn_group = Some(group);
+            self.spawn_tab(cwd);
+        }
+        self.spawn_group = None;
+        // N-05: the first shell of this saved tab is what creates it. If that
+        // spawn fails, its extra panes, layout, focus and name must not land
+        // on another tab. A tab that did open is the active one, and with
+        // `new_tab_position` not always the last.
+        let started = self.tabs.len() == before + 1;
+        let panes_now = self.tabs.get(self.active).map_or(0, |t| t.panes.len());
+        let plan = plan_restored_tab(started, panes_now, cwds.len());
+        if !plan.apply {
+            return false; // its shell failed: no tab to fill in
+        }
+        for cwd in cwds.take(plan.extra) {
+            // re-split with the saved axis; weights come after
+            let cmd = shell();
+            // a split inherits the tab's profile, as in `spawn_pane`
+            let profile = profile.as_ref().filter(|p| p.command == cmd);
+            let pane = self
+                .spawn_pane_launch(cwd.as_deref(), &cmd, None, profile)
+                .or_else(|| self.spawn_pane(cwd.as_deref()));
+            if let (Some(pane), Some(t)) = (pane, self.tabs.get_mut(self.active)) {
+                t.panes.push(pane);
+            }
+        }
+        if let Some(t) = self.tabs.get_mut(self.active) {
+            t.layout = restored_layout(&st, t.panes.len());
+            t.focused = st.focused.min(t.panes.len().saturating_sub(1));
+            t.name = st.name.as_deref().and_then(clean_tab_name);
+            t.color = st.color.filter(|&c| menu::tab_color(c).is_some());
+        }
+        true
     }
 
     /// Move a session file that cannot be read out of the way of the next
@@ -11214,53 +11383,11 @@ impl App {
                         let _ = std::fs::copy(&path, path.with_extension("json.bak"));
                     }
                 }
-                for mut st in state.tabs.into_iter().take(MAX_RESTORED_TABS) {
-                    let before = self.tabs.len();
-                    let mut cwds = std::mem::take(&mut st.cwds).into_iter();
-                    let mut shells = std::mem::take(&mut st.shells).into_iter();
-                    let mut shell =
-                        || restored_shell(shells.next().flatten(), &default, &installed);
+                for st in state.tabs.into_iter().take(MAX_RESTORED_TABS) {
                     // an index past the saved groups (a hand edit) joins
                     // the first group rather than inventing one
                     let group = if st.group < group_count { st.group } else { 0 };
-                    self.spawn_group = Some(group as u32);
-                    let cwd = cwds.next().flatten();
-                    let first = shell();
-                    self.spawn_tab_command(cwd.clone(), &first, None);
-                    if self.tabs.len() == before && first != default {
-                        // the saved shell is gone (PowerShell 7 uninstalled,
-                        // a WSL distro removed): the tab still comes back
-                        self.spawn_group = Some(group as u32);
-                        self.spawn_tab(cwd);
-                    }
-                    self.spawn_group = None;
-                    // N-05: the first shell of this saved tab is what creates
-                    // it. If that spawn fails, its extra panes, layout, focus
-                    // and name must not land on the previous tab.
-                    let started = self.tabs.len() == before + 1;
-                    let panes_now = self.tabs.last().map_or(0, |t| t.panes.len());
-                    let plan = plan_restored_tab(started, panes_now, cwds.len());
-                    if !plan.apply {
-                        continue; // its shell failed: no tab to fill in
-                    }
-                    for cwd in cwds.take(plan.extra) {
-                        // re-split with the saved axis; weights come after
-                        let cmd = shell();
-                        let pane = self
-                            .spawn_pane_command(cwd.as_deref(), &cmd, None)
-                            .or_else(|| self.spawn_pane(cwd.as_deref()));
-                        if let Some(pane) = pane {
-                            if let Some(t) = self.tabs.last_mut() {
-                                t.panes.push(pane);
-                            }
-                        }
-                    }
-                    if let Some(t) = self.tabs.last_mut() {
-                        t.layout = restored_layout(&st, t.panes.len());
-                        t.focused = st.focused.min(t.panes.len().saturating_sub(1));
-                        t.name = st.name.as_deref().and_then(clean_tab_name);
-                        t.color = st.color.filter(|&c| menu::tab_color(c).is_some());
-                    }
+                    self.open_saved_tab(st, group as u32, None, &default, &installed);
                 }
                 if self.tabs.is_empty() {
                     self.groups = groups::Groups::new();
@@ -12639,16 +12766,80 @@ impl App {
         self.clipboard.as_mut()
     }
 
-    /// Which text is on the clipboard, for [`mouse::RightPaste`].
+    /// Which text or picture is on the clipboard, for [`mouse::RightPaste`].
     fn clipboard_key(&mut self) -> Option<u64> {
-        let text = self.clipboard()?.get_text().ok()?;
-        Some(mouse::text_key(&text))
+        match self.clipboard()?.get_text() {
+            Ok(text) => Some(mouse::text_key(&text)),
+            Err(_) => Some(pasted::clipboard_key()),
+        }
     }
 
     fn clipboard_has_text(&mut self) -> bool {
         self.clipboard()
             .and_then(|c| c.get_text().ok())
             .is_some_and(|t| !t.is_empty())
+    }
+
+    /// Would a paste do something: text, or a picture this pane can be given?
+    fn clipboard_has_paste(&mut self) -> bool {
+        self.clipboard_has_text() || self.takes_picture()
+    }
+
+    /// Is there a picture to paste, and is the focused pane one that can open
+    /// a file of this PC? A server cannot. An elevated window writes nothing
+    /// into `~/.bayan`.
+    fn takes_picture(&self) -> bool {
+        let Some(session) = self.session() else {
+            return false;
+        };
+        elevate::may_write_bayan(self.elevated) && !session.is_remote() && pasted::on_clipboard()
+    }
+
+    /// Save the clipboard's picture on a thread of its own; the answer types
+    /// its path into the pane it was pasted in.
+    fn paste_picture(&mut self) {
+        // One at a time: a held key would save the same picture again and
+        // again, and each save keeps the clipboard from the next.
+        if self.saving_picture || !self.takes_picture() {
+            return;
+        }
+        let Some(pane) = self.focused_pane_id() else {
+            return;
+        };
+        let proxy = self.proxy.clone();
+        let work = move || {
+            let saved = pasted::save(&pasted::folder());
+            let _ = proxy.send_event(UserEvent::Picture(pane, saved));
+        };
+        let named = std::thread::Builder::new().name("bayan-picture".into());
+        self.saving_picture = named.spawn(work).is_ok();
+    }
+
+    fn picture_saved(&mut self, pane: u64, saved: Result<std::path::PathBuf, String>) {
+        self.saving_picture = false;
+        let path = match saved {
+            Ok(path) => path,
+            Err(error) => {
+                let failed = tr("تعذر لصق الصورة", "Could not paste the picture");
+                self.report_error(failed, &error);
+                return;
+            }
+        };
+        self.finish_spell_fix(); // its keys go before the path, not into it
+        let Some((ti, pi)) = self.find_pane(pane) else {
+            return;
+        };
+        let session = &mut self.tabs[ti].panes[pi].session;
+        let mode = session.mode_flags();
+        let full_screen = mode.contains(TermMode::ALT_SCREEN);
+        let running = session.closing_ends();
+        let Some(text) = pasted::argument(&path, session.shell(), &running, full_screen) else {
+            return;
+        };
+        let body = term::normalize_paste(&text, mode.contains(TermMode::BRACKETED_PASTE));
+        session.write(body.as_bytes());
+        self.last_input = Instant::now();
+        self.request_redraw();
     }
 
     fn set_clipboard(&mut self, s: String) {
@@ -12740,7 +12931,7 @@ impl App {
             panes,
             zoomed,
             broadcast,
-            self.menu_clipboard_text,
+            self.menu_can_paste,
         );
         if let Some((_, found)) = &self.menu_word {
             let offered = self.speller.suggestions(&found.word).iter();
@@ -12846,7 +13037,7 @@ impl App {
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
         // Phase 4c: sample the clipboard once, at open time.
-        self.menu_clipboard_text = self.clipboard_has_text();
+        self.menu_can_paste = self.clipboard_has_paste();
         self.menu_word = self.misspelled_at(self.cursor_pos);
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
         // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
@@ -13078,12 +13269,11 @@ impl App {
     }
 
     fn paste(&mut self) {
-        let Some(txt) = self.clipboard().and_then(|c| c.get_text().ok()) else {
+        let txt = self.clipboard().and_then(|c| c.get_text().ok());
+        let Some(txt) = txt.filter(|t| !t.is_empty()) else {
+            self.paste_picture();
             return;
         };
-        if txt.is_empty() {
-            return;
-        }
         self.paste_history.remember(&txt);
         // EasyTer's paste guard: confirm before a multi-line/huge paste.
         // `None` means the text is safe to type.
@@ -15994,6 +16184,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Side(reply) => self.side_answered(reply),
             UserEvent::Git(reply) => self.git_answered(reply),
+            UserEvent::Picture(pane, saved) => self.picture_saved(pane, saved),
             UserEvent::Spelled(word, verdict) => {
                 if self.speller.answered(word, verdict) {
                     self.request_redraw();
@@ -18455,6 +18646,43 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         // BAYAN-014: a sane bound, not "every tab in the file"
         const { assert!(MAX_RESTORED_TABS >= 4 && MAX_RESTORED_TABS <= 32) };
         const { assert!(MAX_PANES_PER_TAB >= 4 && MAX_PANES_PER_TAB <= 32) };
+    }
+
+    #[test]
+    fn closed_tabs_are_capped_and_come_back_as_shells_only() {
+        let closed = |shell: &str| ClosedTab {
+            saved: SavedTab {
+                cwds: vec![None],
+                weights: vec![1.0],
+                orientation: 0,
+                focused: 0,
+                layout: None,
+                name: Some("server".into()),
+                group: 0,
+                color: None,
+                shells: vec![Some(shell.into())],
+            },
+            group: 0,
+            group_name: None,
+            profile: None,
+        };
+        let mut kept = Vec::new();
+        for n in 0..MAX_CLOSED_TABS + 3 {
+            remember_closed_tab(&mut kept, closed(&n.to_string()));
+        }
+        assert_eq!(kept.len(), MAX_CLOSED_TABS);
+        let last = MAX_CLOSED_TABS + 2;
+        assert_eq!(kept.last().unwrap().saved.shells[0], Some(last.to_string()));
+        // a command, or a server, gives way to the default shell
+        assert!(closed("cmd.exe").comes_back_whole("powershell.exe", &[]));
+        assert!(closed("nu.exe").comes_back_whole("nu.exe", &[]));
+        for other in ["npm run deploy", "ssh.exe me@server"] {
+            assert!(!closed(other).comes_back_whole("cmd.exe", &[]));
+            assert_eq!(
+                restored_shell(Some(other.into()), "cmd.exe", &[]),
+                "cmd.exe"
+            );
+        }
     }
 
     #[test]
