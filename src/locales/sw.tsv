@@ -210,6 +210,15 @@ Bayan — alert	Bayan — onyo
 Reconnecting	Inaunganisha tena
 No editor under Program Files	Hakuna kihariri katika Program Files
 Bayan could not run	Bayan haikuanza
+Open a tab in this folder	Fungua kichupo katika folda hii
+Open a tab with this shell	Fungua kichupo kwa sheli hii
+Run this program in a tab	Endesha programu hii katika kichupo
+Open the window maximized	Fungua dirisha likiwa kubwa
+All options	Chaguo zote
+Unknown option: {option}	Chaguo lisilojulikana: {option}
+{option} needs a value after it	Thamani inahitajika baada ya {option}
+Invalid value for {option}: {value}	Thamani batili ya {option}: {value}
+These options cannot be used together	Chaguo hizi haziwezi kutumiwa pamoja
 Control API	Kiolesura cha udhibiti (Control API)
 Detach session	Tenganisha kipindi
 Reconnect	Unganisha tena

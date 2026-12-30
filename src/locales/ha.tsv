@@ -210,6 +210,15 @@ Bayan — alert	Bayan — gargaɗi
 Reconnecting	Ana sake haɗawa
 No editor under Program Files	Babu edita a Program Files
 Bayan could not run	Ba a iya fara Bayan ba
+Open a tab in this folder	Buɗe shafi a wannan babban fayil
+Open a tab with this shell	Buɗe shafi da wannan harsashi
+Run this program in a tab	Gudanar da wannan shiri a shafi
+Open the window maximized	Buɗe taga da faɗi
+All options	Duk zaɓuɓɓuka
+Unknown option: {option}	Zaɓin da ba a sani ba: {option}
+{option} needs a value after it	Ana buƙatar ƙima bayan {option}
+Invalid value for {option}: {value}	Ƙima mara inganci ga {option}: {value}
+These options cannot be used together	Ba za a iya amfani da waɗannan zaɓuɓɓuka tare ba
 Control API	Hanyar sarrafawa (Control API)
 Detach session	Raba zama
 Reconnect	Sake haɗawa

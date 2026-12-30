@@ -210,6 +210,15 @@ Bayan — alert	Bayan — hoiatus
 Reconnecting	Uuesti ühendamine
 No editor under Program Files	Kaustas Program Files pole redaktorit
 Bayan could not run	Bayanit ei saanud käivitada
+Open a tab in this folder	Ava kaart selles kaustas
+Open a tab with this shell	Ava kaart selle kestaga
+Run this program in a tab	Käivita see programm kaardil
+Open the window maximized	Ava aken maksimeerituna
+All options	Kõik valikud
+Unknown option: {option}	Tundmatu valik: {option}
+{option} needs a value after it	{option} järel peab olema väärtus
+Invalid value for {option}: {value}	Vigane väärtus valikule {option}: {value}
+These options cannot be used together	Neid valikuid ei saa koos kasutada
 Control API	Juhtliides (Control API)
 Detach session	Ühenda seanss lahti
 Reconnect	Ühenda uuesti

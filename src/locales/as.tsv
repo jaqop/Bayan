@@ -210,6 +210,15 @@ Bayan — alert	Bayan — সতৰ্কবাণী
 Reconnecting	পুনৰ সংযোগ হৈ আছে
 No editor under Program Files	Program Files ত কোনো সম্পাদক নাই
 Bayan could not run	Bayan আৰম্ভ কৰিব পৰা নগ'ল
+Open a tab in this folder	এই ফোল্ডাৰত এটা টেব খোলক
+Open a tab with this shell	এই শ্বেলৰ সৈতে এটা টেব খোলক
+Run this program in a tab	এই প্ৰগ্ৰেমটো এটা টেবত চলাওক
+Open the window maximized	উইণ্ডোখন ডাঙৰকৈ খোলক
+All options	সকলো বিকল্প
+Unknown option: {option}	অজ্ঞাত বিকল্প: {option}
+{option} needs a value after it	{option} ৰ পিছত এটা মান লাগে
+Invalid value for {option}: {value}	{option} ৰ বাবে অবৈধ মান: {value}
+These options cannot be used together	এই বিকল্পসমূহ একেলগে ব্যৱহাৰ কৰিব নোৱাৰি
 Control API	নিয়ন্ত্ৰণ ইণ্টাৰফেচ (Control API)
 Detach session	অধিবেশন বিচ্ছিন্ন কৰক
 Reconnect	পুনৰ সংযোগ কৰক

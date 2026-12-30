@@ -5,6 +5,7 @@
 fn main() {
     println!("cargo:rerun-if-changed=assets/bayan.ico");
     println!("cargo:rerun-if-changed=assets/bayan-latin.ico");
+    println!("cargo:rerun-if-changed=assets/dialog.manifest");
     println!("cargo:rerun-if-changed=build.rs");
 
     // wgpu-hal imports opengl32.dll and may import dxgi.dll as raw-dylibs,
@@ -34,6 +35,9 @@ fn main() {
         // Index 0 is what the file shows; `icon::Letter` names both.
         res.set_icon_with_id("assets/bayan.ico", "1");
         res.set_icon_with_id("assets/bayan-latin.ico", "2");
+        // Type 24 is a manifest. Number 1 would be the program's own; 3 is
+        // only read by `dialog.rs`, while its window is open.
+        res.append_rc_content("3 24 \"assets/dialog.manifest\"\n");
         // Shown in the file's Properties → Details pane.
         res.set("ProductName", "Bayan");
         res.set("FileDescription", "Bayan (بيان) — an Arabic-first terminal");

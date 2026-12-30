@@ -114,6 +114,9 @@ windows-sys = { version = "0.61", features = [
     "Win32_Networking_WinSock", # setsockopt SO_OOBINLINE: telnet's urgent mark (telnet.rs)
     "Win32_Graphics_Gdi", # GetSysColor: High Contrast system colors
     "Win32_Graphics_Dwm", # UI/UX 2b: DWMWA_SYSTEMBACKDROP_TYPE (Mica/Acrylic)
+    "Win32_UI_Controls", # TaskDialogIndirect: the help and start errors (dialog.rs)
+    "Win32_UI_HiDpi", # sharp text in that dialog, before winit is up
+    "Win32_System_ApplicationInstallationAndServicing", # the common controls it needs
     "Win32_Globalization", # GetUserDefaultUILanguage: the interface follows Windows
     "Win32_UI_Accessibility", # HIGHCONTRASTW / HCF_HIGHCONTRASTON
 ] }

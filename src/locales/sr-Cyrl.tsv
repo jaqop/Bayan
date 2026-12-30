@@ -210,6 +210,15 @@ Bayan — alert	Bayan — упозорење
 Reconnecting	Поновно повезивање
 No editor under Program Files	Нема уређивача у Program Files
 Bayan could not run	Bayan не може да се покрене
+Open a tab in this folder	Отвори картицу у овој фасцикли
+Open a tab with this shell	Отвори картицу са овом љуском
+Run this program in a tab	Покрени овај програм у картици
+Open the window maximized	Отвори прозор увећан
+All options	Све опције
+Unknown option: {option}	Непозната опција: {option}
+{option} needs a value after it	Иза {option} мора да стоји вредност
+Invalid value for {option}: {value}	Неисправна вредност за {option}: {value}
+These options cannot be used together	Ове опције не могу да се користе заједно
 Control API	Интерфејс за управљање (Control API)
 Detach session	Одвоји сесију
 Reconnect	Повежи поново

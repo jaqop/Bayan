@@ -210,6 +210,15 @@ Bayan — alert	Bayan — анхааруулга
 Reconnecting	Дахин холбогдож байна
 No editor under Program Files	Program Files дотор засварлагч алга
 Bayan could not run	Bayan ажиллуулж чадсангүй
+Open a tab in this folder	Энэ хавтаст таб нээх
+Open a tab with this shell	Энэ бүрхүүлээр таб нээх
+Run this program in a tab	Энэ програмыг табд ажиллуулах
+Open the window maximized	Цонхыг томруулж нээх
+All options	Бүх сонголт
+Unknown option: {option}	Үл мэдэгдэх сонголт: {option}
+{option} needs a value after it	{option}-ийн дараа утга хэрэгтэй
+Invalid value for {option}: {value}	{option}-д буруу утга: {value}
+These options cannot be used together	Эдгээр сонголтыг хамт хэрэглэх боломжгүй
 Control API	Удирдлагын интерфейс (Control API)
 Detach session	Сессийг салгах
 Reconnect	Дахин холбогдох

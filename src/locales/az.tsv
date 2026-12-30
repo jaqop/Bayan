@@ -210,6 +210,15 @@ Bayan — alert	Bayan — xəbərdarlıq
 Reconnecting	Yenidən qoşulur
 No editor under Program Files	Program Files içində redaktor yoxdur
 Bayan could not run	Bayanı işlətmək olmadı
+Open a tab in this folder	Bu qovluqda vərəq aç
+Open a tab with this shell	Bu qabıqla vərəq aç
+Run this program in a tab	Bu proqramı vərəqdə işə sal
+Open the window maximized	Pəncərəni böyüdülmüş aç
+All options	Bütün seçimlər
+Unknown option: {option}	Naməlum seçim: {option}
+{option} needs a value after it	{option} seçimindən sonra qiymət yazılmalıdır
+Invalid value for {option}: {value}	{option} üçün yanlış qiymət: {value}
+These options cannot be used together	Bu seçimlər birlikdə işlədilə bilməz
 Control API	İdarəetmə interfeysi (Control API)
 Detach session	Sessiyanı ayır
 Reconnect	Yenidən qoşul

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ማስጠንቀቂያ
 Reconnecting	እንደገና በመገናኘት ላይ
 No editor under Program Files	በProgram Files ውስጥ አርታዒ የለም
 Bayan could not run	Bayan ማስጀመር አልተቻለም
+Open a tab in this folder	በዚህ አቃፊ ውስጥ ትር ክፈት
+Open a tab with this shell	በዚህ ሼል ትር ክፈት
+Run this program in a tab	ይህን ፕሮግራም በትር ውስጥ አሂድ
+Open the window maximized	መስኮቱን በሙሉ ስፋት ክፈት
+All options	ሁሉም አማራጮች
+Unknown option: {option}	ያልታወቀ አማራጭ: {option}
+{option} needs a value after it	ከ{option} በኋላ እሴት ያስፈልጋል
+Invalid value for {option}: {value}	ለ{option} ልክ ያልሆነ እሴት: {value}
+These options cannot be used together	እነዚህን አማራጮች አንድ ላይ መጠቀም አይቻልም
 Control API	የመቆጣጠሪያ በይነገጽ (Control API)
 Detach session	ክፍለ ጊዜን ንቀል
 Reconnect	እንደገና አገናኝ

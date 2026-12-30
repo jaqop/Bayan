@@ -210,6 +210,15 @@ Bayan — alert	Bayan — waarskuwing
 Reconnecting	Koppel weer
 No editor under Program Files	Geen redigeerder in Program Files nie
 Bayan could not run	Kon nie Bayan laat loop nie
+Open a tab in this folder	Maak 'n oortjie in hierdie vouer oop
+Open a tab with this shell	Maak 'n oortjie met hierdie dop oop
+Run this program in a tab	Laat loop hierdie program in 'n oortjie
+Open the window maximized	Maak die venster gemaksimeer oop
+All options	Alle opsies
+Unknown option: {option}	Onbekende opsie: {option}
+{option} needs a value after it	{option} moet deur 'n waarde gevolg word
+Invalid value for {option}: {value}	Ongeldige waarde vir {option}: {value}
+These options cannot be used together	Hierdie opsies kan nie saam gebruik word nie
 Control API	Beheer-API (Control API)
 Detach session	Ontkoppel sessie
 Reconnect	Koppel weer

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — शिटकावणी
 Reconnecting	परत जोडटा
 No editor under Program Files	Program Files त संपादक ना
 Bayan could not run	Bayan सुरू जालें ना
+Open a tab in this folder	ह्या फोल्डरांत टॅब उगडात
+Open a tab with this shell	ह्या शेला वांगडा टॅब उगडात
+Run this program in a tab	हो प्रोग्राम टॅबांत चलयात
+Open the window maximized	विंडो व्हड करून उगडात
+All options	सगळे पर्याय
+Unknown option: {option}	अनवळखी पर्याय: {option}
+{option} needs a value after it	{option} उपरांत एक मोल जाय
+Invalid value for {option}: {value}	{option} खातीर अवैध मोल: {value}
+These options cannot be used together	हे पर्याय एकठांय वापरूंक मेळना
 Control API	नियंत्रण इंटरफेस (Control API)
 Detach session	सत्र वेगळें करात
 Reconnect	परत जोडात

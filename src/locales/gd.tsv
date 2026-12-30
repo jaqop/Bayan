@@ -210,6 +210,15 @@ Bayan — alert	Bayan — rabhadh
 Reconnecting	Ga ath-cheangal
 No editor under Program Files	Chan eil deasaiche ann am Program Files
 Bayan could not run	Cha b' urrainn dhuinn Bayan a ruith
+Open a tab in this folder	Fosgail taba sa phasgan seo
+Open a tab with this shell	Fosgail taba leis an t-slige seo
+Run this program in a tab	Ruith am prògram seo ann an taba
+Open the window maximized	Fosgail an uinneag làn-mheudaichte
+All options	A h-uile roghainn
+Unknown option: {option}	Roghainn nach aithne dhuinn: {option}
+{option} needs a value after it	Tha feum air luach an dèidh {option}
+Invalid value for {option}: {value}	Luach mì-dhligheach airson {option}: {value}
+These options cannot be used together	Chan urrainn dhut na roghainnean seo a chleachdadh còmhla
 Control API	API smachd (Control API)
 Detach session	Dealaich an seisean
 Reconnect	Ath-cheangail
