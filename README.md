@@ -1546,7 +1546,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and full screen, by the processor and by the GPU, at 150 % scale.
       **What did not work.** Painting through GDI, which reads slower on most
       runs, so it is only the fallback.
-- [x] **M54** — cmd types like a modern shell, and Bayan fits on a USB stick.
+- [x] **M57** — cmd types like a modern shell, and Bayan fits on a USB stick.
       **Suggestions** (`suggest.rs`). While a command is typed, the rest of the
       newest one that began the same way stands after the cursor in faded
       letters. Right or End takes it, Ctrl+Right takes a word, and nothing is

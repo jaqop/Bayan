@@ -3507,8 +3507,6 @@ struct App {
     palette: Option<Palette>,
     /// spelling verdicts, and the thread that gives them (`spell.rs`)
     speller: spell::Speller,
-    /// Earlier commands, and the one suggested while typing.
-    history: suggest::History,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
     /// the card on screen and since when: its buttons wait (`card_pointer`)
@@ -3736,6 +3734,8 @@ struct App {
     /// Directory visits for the palette's frecency rows. Loaded at startup
     /// and written at quit; tests never touch the user's home directory.
     frecency: frecency::Frecency,
+    /// Earlier commands, and the one suggested while typing.
+    history: suggest::History,
     /// This window's clipboard paste history. Persisted only when the
     /// config says so; an elevated window neither loads nor saves it.
     paste_history: paste::History,
@@ -3916,7 +3916,6 @@ impl App {
             spawn_group: None,
             palette: None,
             speller: spell::Speller::default(),
-            history: suggest::History::default(),
             menu_word: None,
             card_shown: None,
             right_paste: None,
@@ -4045,6 +4044,7 @@ impl App {
             copy_count: 0,
             triggers: trigger::TriggerSet::compile(&[]),
             frecency,
+            history: suggest::History::default(),
             paste_history,
             sftp: None,
             sftp_gen: 0,
