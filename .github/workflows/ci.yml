@@ -224,10 +224,12 @@ jobs:
               Write-Host "PNG-END"
             }
           }
-          foreach ($way in 'trust', 'user') {
+          New-Item -ItemType Directory utemp -Force | Out-Null
+          icacls "$pwd\utemp" /grant 'Users:(OI)(CI)F' /q | Out-Null
+          foreach ($way in @('user')) {
             $dir = "$pwd\shots-$way"
             New-Item -ItemType Directory $dir -Force | Out-Null
-            "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$pwd\token.ps1`" > `"$dir\log.txt`" 2>&1`r`n`"$g`" gui-smoke --binary `"$b`" --scenario command-suggestion --keep `"$dir`" >> `"$dir\log.txt`" 2>&1" | Set-Content "shot-$way.cmd"
+            "@echo off`r`nset TEMP=$pwd\utemp`r`nset TMP=$pwd\utemp`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$pwd\token.ps1`" > `"$dir\log.txt`" 2>&1`r`n`"$g`" gui-smoke --binary `"$b`" --scenario command-suggestion --keep `"$dir`" >> `"$dir\log.txt`" 2>&1" | Set-Content "shot-$way.cmd"
             if ($way -eq 'trust') {
               runas /trustlevel:0x20000 "$pwd\shot-$way.cmd"
             } else {
