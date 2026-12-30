@@ -245,6 +245,9 @@ struct ProcessorState<T: Timeout> {
     /// Last processed character for repetition.
     preceding_char: Option<char>,
 
+    /// Name of the setting a DECRQSS asks about, while it arrives: its length and first bytes.
+    requested_setting: Option<(usize, [u8; 2])>,
+
     /// State for synchronized terminal updates.
     sync_state: SyncState<T>,
 }
@@ -530,6 +533,11 @@ pub trait Handler {
     /// Move cursor down `rows`.
     fn move_down(&mut self, _: usize) {}
 
+    /// VPR: move the cursor down `rows`, whatever the scroll margins are.
+    fn move_down_through_margins(&mut self, rows: usize) {
+        self.move_down(rows)
+    }
+
     /// Identify the terminal (should write back to the pty stream).
     fn identify_terminal(&mut self, _intermediate: Option<char>) {}
 
@@ -625,6 +633,9 @@ pub trait Handler {
     /// Reset terminal state.
     fn reset_state(&mut self) {}
 
+    /// DECSTR, soft terminal reset.
+    fn soft_reset(&mut self) {}
+
     /// Reverse Index.
     ///
     /// Move the active position to the same horizontal position on the
@@ -643,6 +654,10 @@ pub trait Handler {
 
     /// DECRPM - report mode.
     fn report_mode(&mut self, _mode: Mode) {}
+
+    /// DECRQSS: report the setting that the control function ending in `name` would set. An
+    /// unknown name is reported as invalid.
+    fn report_setting(&mut self, _name: &[u8]) {}
 
     /// Set private mode.
     fn set_private_mode(&mut self, _mode: PrivateMode) {}
@@ -1307,11 +1322,12 @@ where
 
     #[inline]
     fn execute(&mut self, byte: u8) {
+        self.state.preceding_char = None;
         match byte {
             C0::HT => self.handler.put_tab(1),
             C0::BS => self.handler.backspace(),
             C0::CR => self.handler.carriage_return(),
-            C0::LF | C0::VT | C0::FF => self.handler.linefeed(),
+            C0::LF | C0::VT | C0::FF => self.handler.newline(),
             C0::BEL => self.handler.bell(),
             C0::SUB => self.handler.substitute(),
             C0::SI => self.handler.set_active_charset(CharsetIndex::G0),
@@ -1322,6 +1338,11 @@ where
 
     #[inline]
     fn hook(&mut self, params: &Params, intermediates: &[u8], ignore: bool, action: char) {
+        if intermediates == b"$" && action == 'q' && !ignore {
+            self.state.requested_setting = Some((0, [0; 2]));
+            return;
+        }
+
         debug!(
             "[unhandled hook] params={:?}, ints: {:?}, ignore: {:?}, action: {:?}",
             params, intermediates, ignore, action
@@ -1330,12 +1351,24 @@ where
 
     #[inline]
     fn put(&mut self, byte: u8) {
-        debug!("[unhandled put] byte={:?}", byte);
+        match &mut self.state.requested_setting {
+            Some((len, name)) => {
+                if let Some(slot) = name.get_mut(*len) {
+                    *slot = byte;
+                }
+                *len = len.saturating_add(1);
+            },
+            None => debug!("[unhandled put] byte={:?}", byte),
+        }
     }
 
     #[inline]
     fn unhook(&mut self) {
-        debug!("[unhandled unhook]");
+        match self.state.requested_setting.take() {
+            // Every setting's name is one or two bytes; a longer one is unknown.
+            Some((len, name)) => self.handler.report_setting(name.get(..len).unwrap_or_default()),
+            None => debug!("[unhandled unhook]"),
+        }
     }
 
     #[inline]
@@ -1546,6 +1579,11 @@ where
         has_ignored_intermediates: bool,
         action: char,
     ) {
+        // REP repeats a character only when it comes right after it.
+        if action != 'b' {
+            self.state.preceding_char = None;
+        }
+
         macro_rules! unhandled {
             () => {{
                 debug!(
@@ -1571,7 +1609,8 @@ where
         match (action, intermediates) {
             ('@', []) => handler.insert_blank(next_param_or(1) as usize),
             ('A', []) => handler.move_up(next_param_or(1) as usize),
-            ('B', []) | ('e', []) => handler.move_down(next_param_or(1) as usize),
+            ('B', []) => handler.move_down(next_param_or(1) as usize),
+            ('e', []) => handler.move_down_through_margins(next_param_or(1) as usize),
             ('b', []) => {
                 if let Some(c) = self.state.preceding_char {
                     for _ in 0..next_param_or(1) {
@@ -1625,7 +1664,8 @@ where
                 }
             },
             ('I', []) => handler.move_forward_tabs(next_param_or(1)),
-            ('J', []) => {
+            // DECSED and DECSEL spare protected cells, and there is no way to protect one.
+            ('J', [] | [b'?']) => {
                 let mode = match next_param_or(0) {
                     0 => ClearMode::Below,
                     1 => ClearMode::Above,
@@ -1639,7 +1679,7 @@ where
 
                 handler.clear_screen(mode);
             },
-            ('K', []) => {
+            ('K', [] | [b'?']) => {
                 let mode = match next_param_or(0) {
                     0 => LineClearMode::Right,
                     1 => LineClearMode::Left,
@@ -1713,6 +1753,7 @@ where
             },
             ('n', []) => handler.device_status(next_param_or(0) as usize),
             ('P', []) => handler.delete_chars(next_param_or(1) as usize),
+            ('p', [b'!']) => handler.soft_reset(),
             ('p', [b'$']) => {
                 let mode = next_param_or(0);
                 handler.report_mode(Mode::new(mode));
@@ -1784,6 +1825,8 @@ where
 
     #[inline]
     fn esc_dispatch(&mut self, intermediates: &[u8], _ignore: bool, byte: u8) {
+        self.state.preceding_char = None;
+
         macro_rules! unhandled {
             () => {{
                 debug!(
