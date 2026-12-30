@@ -1618,6 +1618,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       was opened to run one command, comes back as the default shell, without
       its old name, so that a local prompt never wears a server's name.
       The list is in memory and ends with the window.
+- [x] **M65** — A picture is pasted as the path of a PNG.
+      Ctrl+V, a right-click or the menu, with a picture on the clipboard and no
+      text, saves it in `.bayan\pasted` and types its path: quoted for the
+      shell at a prompt, bare for a program such as Claude Code, and as
+      `/mnt/c/...` in WSL. It used to do nothing. Text on the clipboard always
+      wins, and Claude Code's own key for pictures (Alt+V) still reaches it.
+      The files go after seven days. Nothing is saved from an SSH or telnet
+      tab, whose server could not open the file, nor in an administrator
+      window.
 - [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
       **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
       character two cells wide, where Bayan drew its parts side by side. The

@@ -4127,6 +4127,15 @@ impl Session {
         crate::shellintel::Identity::from_ssh_command(&self.shell)
     }
 
+    /// Is another machine at the other end: an SSH or telnet pane, or an
+    /// `ssh` typed in a shell here?
+    pub fn is_remote(&self) -> bool {
+        let ssh = |line: &str| crate::shellintel::Identity::from_ssh_command(line);
+        ssh(&self.shell).host.is_some()
+            || ssh(&self.closing_ends()).host.is_some()
+            || crate::telnet::pane_target(&self.shell).is_some()
+    }
+
     /// The remote identity when this is an SSH pane, otherwise this machine's
     /// user and host. Environment values are labels only; they are never sent
     /// back to the shell.

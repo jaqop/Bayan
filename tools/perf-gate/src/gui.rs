@@ -602,6 +602,28 @@ fn scenarios() -> Vec<Scenario> {
             }),
         },
         Scenario {
+            // A picture on the clipboard: a right-click types the path of the
+            // file it was saved in. A standard token: an administrator window
+            // writes nothing into the folder.
+            name: "paste-picture",
+            env: vec![("PROMPT", "$G$S".into()), ("BAYAN_PASTE", "@picture".into())],
+            settle: 8,
+            ci_safe: false,
+            click: None,
+            plant: vec![(".bayan/config.json", CMD_CONFIG)],
+            cwd: None,
+            assert: Box::new(|b, dpi| {
+                let top = (60.0 * dpi as f64 / 96.0) as usize;
+                let (from, to) = ((b.w as f64 * 0.15) as usize, (b.w as f64 * 0.40) as usize);
+                let mut px = (top..b.h / 2).flat_map(|y| (from..to).map(move |x| (x, y)));
+                if px.any(|(x, y)| b.pixel(x, y).1 > 200) {
+                    Ok(())
+                } else {
+                    Err("no path after the prompt".into())
+                }
+            }),
+        },
+        Scenario {
             name: "palette",
             env: vec![("BAYAN_PALETTE", "1".into())],
             settle: 3,

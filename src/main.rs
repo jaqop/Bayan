@@ -84,6 +84,7 @@ mod pane_frame;
 mod pane_log;
 mod passlock;
 mod paste;
+mod pasted;
 mod persist;
 mod pick;
 mod plugins;
@@ -1039,6 +1040,8 @@ pub enum UserEvent {
     Side(side::Reply),
     /// A branch or ref names, read from a repository's files.
     Git(git_refs::Reply),
+    /// A pasted picture is on the disk, for this pane.
+    Picture(u64, Result<std::path::PathBuf, String>),
     /// The spell checker's answer about one word.
     Spelled(String, spell::Verdict),
     /// Pane `id`'s shell exited.
@@ -2511,7 +2514,7 @@ fn context_menu_rows(
     panes: usize,
     zoomed: bool,
     broadcast: bool,
-    clipboard_has_text: bool,
+    can_paste: bool,
 ) -> Vec<(PaletteRow, String)> {
     use keybinds::Action::*;
     let mut rows = Vec::new();
@@ -2524,13 +2527,13 @@ fn context_menu_rows(
         }
     };
     // Clipboard: copy only with a selection (then it leads), select-all
-    // always, paste only when the clipboard actually holds text.
+    // always, paste only when the clipboard holds something it can paste.
     if has_selection {
         add(&mut rows, Copy, Copy.label());
         add(&mut rows, CopyClean, CopyClean.label());
     }
     add(&mut rows, SelectAll, SelectAll.label());
-    if clipboard_has_text {
+    if can_paste {
         add(&mut rows, Paste, Paste.label());
     }
     // No divider before it: each one is a whole row tall.
@@ -3847,7 +3850,7 @@ struct App {
     opacity_restart_noticed: bool,
     /// Phase 4c: does the clipboard hold text? Sampled when the context
     /// menu opens, so Paste hides when there is nothing to paste.
-    menu_clipboard_text: bool,
+    menu_can_paste: bool,
     /// window focus (finish notifications only fire when nobody's looking)
     focused: bool,
     clicks: ClickTracker,
@@ -4219,7 +4222,7 @@ impl App {
             settings_menu: None,
             composition_transparent: false,
             opacity_restart_noticed: false,
-            menu_clipboard_text: false,
+            menu_can_paste: false,
             focused: false,
             clicks: ClickTracker::new(),
             wheel_accum: 0.0,
@@ -10774,6 +10777,12 @@ impl App {
                 _ => eprintln!("bayan: BAYAN_TABS ignored (want a positive count)"),
             }
         }
+        // Pictures pasted days ago, from windows that are long closed.
+        if elevate::may_write_bayan(self.elevated) && pasted::folder().is_dir() {
+            std::thread::spawn(|| {
+                pasted::sweep(&pasted::folder(), std::time::SystemTime::now());
+            });
+        }
         // BAYAN_REOPEN=1: close the first tab beside a new one, then bring it
         // back, as × and Ctrl+Shift+T would.
         if dev_hook("BAYAN_REOPEN").is_some() {
@@ -12201,6 +12210,60 @@ impl App {
             .is_some_and(|t| !t.is_empty())
     }
 
+    /// Would a paste do something: text, or a picture this pane can be given?
+    fn clipboard_has_paste(&mut self) -> bool {
+        self.clipboard_has_text() || self.takes_picture()
+    }
+
+    /// Is there a picture to paste, and is the focused pane one that can open
+    /// a file of this PC? A server cannot. An elevated window writes nothing
+    /// into `~/.bayan`.
+    fn takes_picture(&self) -> bool {
+        let Some(session) = self.session() else {
+            return false;
+        };
+        elevate::may_write_bayan(self.elevated) && !session.is_remote() && pasted::on_clipboard()
+    }
+
+    /// Save the clipboard's picture on a thread of its own; the answer types
+    /// its path into the pane it was pasted in.
+    fn paste_picture(&mut self) {
+        let Some(pane) = self.focused_pane_id().filter(|_| self.takes_picture()) else {
+            return;
+        };
+        let proxy = self.proxy.clone();
+        let work = move || {
+            let saved = pasted::save(&pasted::folder());
+            let _ = proxy.send_event(UserEvent::Picture(pane, saved));
+        };
+        let named = std::thread::Builder::new().name("bayan-picture".into());
+        let _ = named.spawn(work);
+    }
+
+    fn picture_saved(&mut self, pane: u64, saved: Result<std::path::PathBuf, String>) {
+        let path = match saved {
+            Ok(path) => path,
+            Err(error) => {
+                let failed = tr("تعذر لصق الصورة", "Could not paste the picture");
+                self.report_error(failed, &error);
+                return;
+            }
+        };
+        let Some((ti, pi)) = self.find_pane(pane) else {
+            return;
+        };
+        let session = &mut self.tabs[ti].panes[pi].session;
+        let mode = session.mode_flags();
+        let program = mode.contains(TermMode::ALT_SCREEN) || !session.closing_ends().is_empty();
+        let Some(text) = pasted::argument(&path, session.shell(), program) else {
+            return;
+        };
+        let body = term::normalize_paste(&text, mode.contains(TermMode::BRACKETED_PASTE));
+        session.write(body.as_bytes());
+        self.last_input = Instant::now();
+        self.request_redraw();
+    }
+
     fn set_clipboard(&mut self, s: String) {
         if let Some(c) = self.clipboard() {
             let _ = c.set_text(s);
@@ -12290,7 +12353,7 @@ impl App {
             panes,
             zoomed,
             broadcast,
-            self.menu_clipboard_text,
+            self.menu_can_paste,
         );
         if let Some((_, found)) = &self.menu_word {
             let offered = self.speller.suggestions(&found.word).iter();
@@ -12396,7 +12459,7 @@ impl App {
     /// and Esc already work on it.
     fn open_context_menu(&mut self) {
         // Phase 4c: sample the clipboard once, at open time.
-        self.menu_clipboard_text = self.clipboard_has_text();
+        self.menu_can_paste = self.clipboard_has_paste();
         self.menu_word = self.misspelled_at(self.cursor_pos);
         let mut at = (self.cursor_pos.x, self.cursor_pos.y);
         // UI/UX 4g + Phase 4d: the menu never opens past the window edge,
@@ -12610,12 +12673,11 @@ impl App {
     }
 
     fn paste(&mut self) {
-        let Some(txt) = self.clipboard().and_then(|c| c.get_text().ok()) else {
+        let txt = self.clipboard().and_then(|c| c.get_text().ok());
+        let Some(txt) = txt.filter(|t| !t.is_empty()) else {
+            self.paste_picture();
             return;
         };
-        if txt.is_empty() {
-            return;
-        }
         self.paste_history.remember(&txt);
         // EasyTer's paste guard: confirm before a multi-line/huge paste.
         // `None` means the text is safe to type.
@@ -15501,6 +15563,7 @@ impl ApplicationHandler<UserEvent> for App {
             }
             UserEvent::Side(reply) => self.side_answered(reply),
             UserEvent::Git(reply) => self.git_answered(reply),
+            UserEvent::Picture(pane, saved) => self.picture_saved(pane, saved),
             UserEvent::Spelled(word, verdict) => {
                 if self.speller.answered(word, verdict) {
                     self.request_redraw();
