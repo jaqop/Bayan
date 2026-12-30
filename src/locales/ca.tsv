@@ -281,7 +281,6 @@ Search settings…	Cerca a la configuració…
 Silent	Silenci
 Sound	So
 Alert	Alerta
-Click to change · Esc closes	Feu clic per canviar · Esc tanca
 Search…	Cerca…
 Press the new shortcut…	Premeu la drecera nova…
 Enter change · Delete default · Esc close	Enter canvia · Delete per defecte · Esc tanca
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	No s'ha pogut executar l'scrip
 Open Bayan here	Obre Bayan aquí
 More commands…	Més ordres…
 Open the session file	Obre el fitxer de sessió
-More settings	Més opcions
-Fewer settings	Menys opcions
 All tabs	Totes les pestanyes
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Us donem la benvinguda a Bayan. Clic dret per al menú · Ctrl+Shift+P per a totes les ordres · ⚙ per a la configuració
 Waiting for you	T'està esperant

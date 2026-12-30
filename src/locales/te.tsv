@@ -281,7 +281,6 @@ Search settings…	సెట్టింగ్‌లు వెతుకు…
 Silent	నిశ్శబ్దం
 Sound	ధ్వని
 Alert	హెచ్చరిక
-Click to change · Esc closes	మార్చడానికి క్లిక్ చేయండి · Esc మూసివేస్తుంది
 Search…	వెతుకు…
 Press the new shortcut…	కొత్త సత్వరమార్గం నొక్కండి…
 Enter change · Delete default · Esc close	Enter మార్చు · Delete డిఫాల్ట్ · Esc మూసివేయి
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	స్క్రిప్ట్
 Open Bayan here	Bayan ఇక్కడ తెరువు
 More commands…	మరిన్ని కమాండ్‌లు…
 Open the session file	సెషన్ ఫైల్ తెరువు
-More settings	మరిన్ని సెట్టింగ్‌లు
-Fewer settings	తక్కువ సెట్టింగ్‌లు
 All tabs	అన్ని ట్యాబ్‌లు
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan కు స్వాగతం. మెనూ కోసం కుడి క్లిక్ · అన్ని కమాండ్‌ల కోసం Ctrl+Shift+P · సెట్టింగ్‌ల కోసం ⚙
 Waiting for you	మీ కోసం వేచి ఉంది

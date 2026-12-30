@@ -281,7 +281,6 @@ Search settings…	Otsi sätteid…
 Silent	Vaikne
 Sound	Heli
 Alert	Hoiatus
-Click to change · Esc closes	Muutmiseks klõpsa · Esc sulgeb
 Search…	Otsi…
 Press the new shortcut…	Vajuta uut otseteed…
 Enter change · Delete default · Esc close	Enter muuda · Delete vaikimisi · Esc sulge
@@ -348,8 +347,6 @@ The script could not run. Details are in lua.log.	Skripti ei saanud käivitada. 
 Open Bayan here	Ava Bayan siin
 More commands…	Rohkem käske…
 Open the session file	Ava seansifail
-More settings	Rohkem sätteid
-Fewer settings	Vähem sätteid
 All tabs	Kõik kaardid
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Tere tulemast Bayanisse. Menüü avab paremklõps · Ctrl+Shift+P kõik käsud · ⚙ sätted
 Waiting for you	Ootab sind
