@@ -36,7 +36,11 @@ Lines on its input drive it: `k <hex>` presses keys, `r <cols> <rows>` resizes,
 
 - Drawing. The host has no window.
 - Windows' console host. With the bundled one a program's sequences reach the
-  engine as they were written, so what is tested here is what a pane does. With
+  engine as they were written, so what is tested here is what a pane does. That
+  host keeps a screen of its own beside it: on 2026-12-30 the two were compared
+  on GitHub's Windows machine over 507 short outputs, and the rules in
+  `src/vt_rules.rs` about edits at the edge and wide characters come from that.
+  With
   the one inside Windows (an administrator window, or when the bundled one is
   refused) that host interprets them first and sends Bayan the result.
 
@@ -45,7 +49,7 @@ Lines on its input drive it: `k <hex>` presses keys, `r <cols> <rows>` resizes,
 - Left and right margins (`?69`, DECSLRM), and every test that sets them.
 - Rectangles: DECCRA, DECFRA, DECERA, DECCARA, DECRARA, DECSERA.
 - Columns inserted or deleted, and DECBI and DECFI.
-- Protected cells: DECSCA, DECSED, DECSEL.
+- Protected cells: DECSCA. DECSED and DECSEL erase every cell.
 - Going back over a wrapped line with backspace (`?45`).
 - `?47`, `?1047` and `?1048`. Bayan follows them for the direction of text and
   the engine switches screens for `?1049` alone.

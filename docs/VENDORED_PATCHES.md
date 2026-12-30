@@ -48,6 +48,12 @@ of a scrollback is blank cells. What differs from upstream:
   margin twice when a relative move met origin mode, reported the cursor from
   the top of the screen in that mode, and kept the margins after DECALN.
   DECRST 6 homes the cursor.
+- `term/mod.rs`: edits agree with the bundled console host, whose copy of the
+  screen must not drift from this one. DCH with a count past the end of the row
+  no longer blanks what is before the cursor. IL and DL leave the cursor in the
+  first column. ICH, DCH, ECH, ED and EL 1 and 2 end the wait to wrap; EL 0 does
+  not, as upstream, because grep sends it after a match that may end at the
+  edge. Erasing, deleting or pushing half of a wide character blanks both.
 - `term/mod.rs`: DECSC also saves origin mode and the charset in use, for each
   screen, and leaving the alternate screen restores them.
 - `term/mod.rs`: `soft_reset` (DECSTR, `CSI ! p`), which upstream ignores, and
@@ -90,6 +96,9 @@ differs from upstream:
   default calls `print` for each character, so other users see no difference.
 - `ansi.rs`: `Handler::input_str`, whose default calls `input` for each
   character. `REP` repeats the last character of the run.
+- `ansi.rs`: REP works only right after the character. VPR ignores the margins
+  (`Handler::move_down_through_margins`). `CSI ? J` and `CSI ? K` erase as `J`
+  and `K` do, because no cell can be protected.
 - `ansi.rs`: `Handler::soft_reset` and `Handler::report_setting`, and LF, VT and
   FF call `Handler::newline`, so new-line mode (`CSI 20 h`) has an effect.
 - `lib.rs`: the digits of a CSI sequence are read in one loop.

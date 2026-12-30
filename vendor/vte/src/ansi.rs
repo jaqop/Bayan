@@ -533,6 +533,11 @@ pub trait Handler {
     /// Move cursor down `rows`.
     fn move_down(&mut self, _: usize) {}
 
+    /// VPR: move the cursor down `rows`, whatever the scroll margins are.
+    fn move_down_through_margins(&mut self, rows: usize) {
+        self.move_down(rows)
+    }
+
     /// Identify the terminal (should write back to the pty stream).
     fn identify_terminal(&mut self, _intermediate: Option<char>) {}
 
@@ -1317,6 +1322,7 @@ where
 
     #[inline]
     fn execute(&mut self, byte: u8) {
+        self.state.preceding_char = None;
         match byte {
             C0::HT => self.handler.put_tab(1),
             C0::BS => self.handler.backspace(),
@@ -1573,6 +1579,11 @@ where
         has_ignored_intermediates: bool,
         action: char,
     ) {
+        // REP repeats a character only when it comes right after it.
+        if action != 'b' {
+            self.state.preceding_char = None;
+        }
+
         macro_rules! unhandled {
             () => {{
                 debug!(
@@ -1598,7 +1609,8 @@ where
         match (action, intermediates) {
             ('@', []) => handler.insert_blank(next_param_or(1) as usize),
             ('A', []) => handler.move_up(next_param_or(1) as usize),
-            ('B', []) | ('e', []) => handler.move_down(next_param_or(1) as usize),
+            ('B', []) => handler.move_down(next_param_or(1) as usize),
+            ('e', []) => handler.move_down_through_margins(next_param_or(1) as usize),
             ('b', []) => {
                 if let Some(c) = self.state.preceding_char {
                     for _ in 0..next_param_or(1) {
@@ -1652,7 +1664,8 @@ where
                 }
             },
             ('I', []) => handler.move_forward_tabs(next_param_or(1)),
-            ('J', []) => {
+            // DECSED and DECSEL spare protected cells, and there is no way to protect one.
+            ('J', [] | [b'?']) => {
                 let mode = match next_param_or(0) {
                     0 => ClearMode::Below,
                     1 => ClearMode::Above,
@@ -1666,7 +1679,7 @@ where
 
                 handler.clear_screen(mode);
             },
-            ('K', []) => {
+            ('K', [] | [b'?']) => {
                 let mode = match next_param_or(0) {
                     0 => LineClearMode::Right,
                     1 => LineClearMode::Left,
@@ -1812,6 +1825,8 @@ where
 
     #[inline]
     fn esc_dispatch(&mut self, intermediates: &[u8], _ignore: bool, byte: u8) {
+        self.state.preceding_char = None;
+
         macro_rules! unhandled {
             () => {{
                 debug!(

@@ -1097,6 +1097,24 @@ impl<T> Term<T> {
         (line, column)
     }
 
+    /// Blank both halves of a wide character that would lose one of them if the row were cut
+    /// before `column`.
+    fn split_wide(&mut self, line: Line, column: Column) {
+        if column.0 == 0
+            || column >= self.columns()
+            || !self.grid[line][column].flags.contains(Flags::WIDE_CHAR_SPACER)
+        {
+            return;
+        }
+
+        self.damage.damage_line(line.0 as usize, column.0 - 1, column.0);
+        for column in [column - 1, column] {
+            let cell = &mut self.grid[line][column];
+            cell.clear_wide();
+            cell.flags.remove(Flags::WIDE_CHAR_SPACER);
+        }
+    }
+
     /// Give a narrow cell right before the cursor its second column. In the
     /// last column there is none to give, and it stays narrow.
     fn widen_before_cursor(&mut self, line: Line, column: Column) {
@@ -1414,6 +1432,15 @@ impl<T: EventListener> Handler for Term<T> {
 
     #[inline]
     fn insert_blank(&mut self, count: usize) {
+        self.grid.cursor.input_needs_wrap = false;
+        let point = self.grid.cursor.point;
+        self.split_wide(point.line, point.column);
+        // The first character that is pushed past the end of the row.
+        let pushed = self.columns().saturating_sub(count);
+        if pushed > point.column.0 {
+            self.split_wide(point.line, Column(pushed));
+        }
+
         let cursor = &self.grid.cursor;
         let bg = cursor.template.bg;
 
@@ -1585,6 +1612,14 @@ impl<T: EventListener> Handler for Term<T> {
     }
 
     #[inline]
+    fn move_down_through_margins(&mut self, lines: usize) {
+        trace!("Moving down through the margins: {lines}");
+
+        let line = self.grid.cursor.point.line + lines;
+        self.move_to_line(cmp::min(line, self.bottommost_line()));
+    }
+
+    #[inline]
     fn move_down_and_cr(&mut self, lines: usize) {
         trace!("Moving down and cr: {lines}");
 
@@ -1739,6 +1774,7 @@ impl<T: EventListener> Handler for Term<T> {
         let origin = self.grid.cursor.point.line;
         if self.scroll_region.contains(&origin) {
             self.scroll_down_relative(origin, lines);
+            self.goto_col(0);
         }
     }
 
@@ -1751,11 +1787,17 @@ impl<T: EventListener> Handler for Term<T> {
 
         if lines > 0 && self.scroll_region.contains(&origin) {
             self.scroll_up_relative(origin, lines);
+            self.goto_col(0);
         }
     }
 
     #[inline]
     fn erase_chars(&mut self, count: usize) {
+        self.grid.cursor.input_needs_wrap = false;
+        let point = self.grid.cursor.point;
+        self.split_wide(point.line, point.column);
+        self.split_wide(point.line, point.column + count);
+
         let cursor = &self.grid.cursor;
 
         trace!("Erasing chars: count={}, col={}", count, cursor.point.column);
@@ -1775,15 +1817,19 @@ impl<T: EventListener> Handler for Term<T> {
 
     #[inline]
     fn delete_chars(&mut self, count: usize) {
+        self.grid.cursor.input_needs_wrap = false;
+        let point = self.grid.cursor.point;
+        self.split_wide(point.line, point.column);
+        self.split_wide(point.line, point.column + count);
+
         let columns = self.columns();
         let cursor = &self.grid.cursor;
         let bg = cursor.template.bg;
 
         // Ensure deleting within terminal bounds.
-        let count = cmp::min(count, columns);
-
         let start = cursor.point.column.0;
-        let end = cmp::min(start + count, columns - 1);
+        let count = cmp::min(count, columns - start);
+        let end = start + count;
         let num_cells = columns - end;
 
         let line = cursor.point.line;
@@ -1887,6 +1933,9 @@ impl<T: EventListener> Handler for Term<T> {
             ansi::LineClearMode::All => (Column(0), Column(self.columns())),
         };
 
+        self.grid.cursor.input_needs_wrap = false;
+        self.split_wide(point.line, left);
+        self.split_wide(point.line, right);
         self.damage.damage_line(point.line.0 as usize, left.0, right.0 - 1);
 
         let row = &mut self.grid[point.line];
@@ -2005,7 +2054,9 @@ impl<T: EventListener> Handler for Term<T> {
                 }
 
                 // Clear up to the current column in the current line.
+                self.grid.cursor.input_needs_wrap = false;
                 let end = cmp::min(cursor.column + 1, Column(self.columns()));
+                self.split_wide(cursor.line, end);
                 for cell in self.grid[cursor.line].range_mut(Column(0), end) {
                     *cell = bg.into();
                 }
@@ -2015,6 +2066,8 @@ impl<T: EventListener> Handler for Term<T> {
             },
             ansi::ClearMode::Below => {
                 let cursor = self.grid.cursor.point;
+                self.grid.cursor.input_needs_wrap = false;
+                self.split_wide(cursor.line, cursor.column);
                 let end = Column(self.columns());
                 for cell in self.grid[cursor.line].range_mut(cursor.column, end) {
                     *cell = bg.into();
@@ -2028,6 +2081,7 @@ impl<T: EventListener> Handler for Term<T> {
                 self.selection = self.selection.take().filter(|s| !s.intersects_range(range));
             },
             ansi::ClearMode::All => {
+                self.grid.cursor.input_needs_wrap = false;
                 if self.mode.contains(TermMode::ALT_SCREEN) {
                     self.grid.reset_region(..);
                 } else {

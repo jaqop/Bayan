@@ -1792,6 +1792,10 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         there, and a restored cursor forgot origin mode and its charset.
       - `CSI ! p`, the soft reset programs send to leave a clean terminal, did
         nothing.
+      - Compared with the bundled console host's own screen over 507 outputs:
+        deleting more characters than the row had left wiped what was before the
+        cursor, erasing half of a Chinese character left the other half behind,
+        and a letter typed after an edit at the right edge went to the next row.
       - Neovim over ssh ran with 256 colours: it asks the terminal which colour
         is set, and Bayan did not answer.
       **Not done.** Left and right margins, rectangles and protected cells.

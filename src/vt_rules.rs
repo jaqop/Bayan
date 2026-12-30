@@ -52,7 +52,8 @@ fn cursor_moves_stop_at_the_margins() {
         ("\x1b[3;8r\x1b[5;5H\x1b[99B", (8, 5)),
         ("\x1b[3;8r\x1b[5;5H\x1b[99F", (3, 1)),
         ("\x1b[3;8r\x1b[5;5H\x1b[99E", (8, 1)),
-        ("\x1b[3;8r\x1b[5;5H\x1b[99e", (8, 5)),
+        // but VPR does not
+        ("\x1b[3;8r\x1b[5;5H\x1b[99e", (12, 5)),
         // from outside, a margin that is ahead stops them, one behind does not
         ("\x1b[3;8r\x1b[2;5H\x1b[99A", (1, 5)),
         ("\x1b[3;8r\x1b[10;5H\x1b[99B", (12, 5)),
@@ -158,4 +159,90 @@ fn settings_and_the_cursor_are_reported_as_they_are() {
     ] {
         assert_eq!(run(bytes).1, answer, "{bytes:?}");
     }
+}
+
+/// Twelve rows of 20 columns with `bytes` on an empty screen: the rows, with
+/// `.` for a blank.
+fn rows(bytes: &str) -> Vec<String> {
+    let (t, _) = run(&format!("\x1b[2J\x1b[H{bytes}"));
+    let rows: Vec<_> = (1..=12).map(|n| row(&t, n).replace(' ', ".")).collect();
+    let last = rows
+        .iter()
+        .rposition(|r| !r.is_empty())
+        .map_or(0, |n| n + 1);
+    rows[..last].to_vec()
+}
+
+#[test]
+fn an_edit_after_the_last_column_keeps_the_next_letter_in_the_row() {
+    let full = format!("{}Z", "a".repeat(19));
+    for (edit, first) in [
+        ("\x1b[@", format!("{}X", "a".repeat(19))),
+        ("\x1b[P", format!("{}X", "a".repeat(19))),
+        ("\x1b[X", format!("{}X", "a".repeat(19))),
+        ("\x1b[J", format!("{}X", "a".repeat(19))),
+        ("\x1b[1K", format!("{}X", ".".repeat(19))),
+        ("\x1b[2K", format!("{}X", ".".repeat(19))),
+        ("\x1b[1J", format!("{}X", ".".repeat(19))),
+        ("\x1b[2J", format!("{}X", ".".repeat(19))),
+    ] {
+        assert_eq!(rows(&format!("{full}{edit}X")), [first], "{edit:?}");
+    }
+    // `CSI K` is the exception. grep sends it after a match, and the last
+    // letter of a match that ends at the edge must stay.
+    assert_eq!(rows(&format!("{full}\x1b[KX")), [full, "X".into()]);
+}
+
+#[test]
+fn deleting_more_than_the_rest_of_a_row_keeps_what_is_before_the_cursor() {
+    assert_eq!(rows("abcdefghijklmnopqrst\x1b[1;5H\x1b[99P"), ["abcd"]);
+    assert_eq!(
+        rows("abcdefghijklmnopqrst\x1b[1;15H\x1b[10P"),
+        ["abcdefghijklmn"]
+    );
+    assert_eq!(
+        rows("abcdefghijklmnopqrst\x1b[1;5H\x1b[2P"),
+        ["abcdghijklmnopqrst"]
+    );
+}
+
+#[test]
+fn inserted_and_deleted_lines_leave_the_cursor_in_the_first_column() {
+    assert_eq!(cursor("\x1b[5;3H\x1b[2L"), (5, 1));
+    assert_eq!(cursor("\x1b[5;3H\x1b[2M"), (5, 1));
+    // outside the margins nothing happens
+    assert_eq!(cursor("\x1b[6;8r\x1b[5;3H\x1b[2L"), (5, 3));
+}
+
+#[test]
+fn half_a_wide_character_is_never_left_behind() {
+    // 你 is in columns 1 and 2, 好 in 3 and 4; its second column prints blank
+    for (bytes, left) in [
+        ("\x1b[1;2H\x1b[K", vec![]),
+        ("\x1b[1;2H\x1b[J", vec![]),
+        ("\x1b[1;3H\x1b[1K", vec!["....ab"]),
+        ("\x1b[1;3H\x1b[1J", vec!["....ab"]),
+        ("\x1b[1;2H\x1b[X", vec!["..好.ab"]),
+        ("\x1b[1;1H\x1b[X", vec!["..好.ab"]),
+        ("\x1b[1;2H\x1b[P", vec![".好.ab"]),
+        ("\x1b[1;2H\x1b[2P", vec!["..ab"]),
+        ("\x1b[1;2H\x1b[@", vec!["...好.ab"]),
+        // pushed over the right edge by one column
+        ("\x1b[1;19H界\x1b[1;5H\x1b[2X\x1b[@", vec!["你.好"]),
+    ] {
+        assert_eq!(rows(&format!("你好ab{bytes}")), left, "{bytes:?}");
+    }
+}
+
+#[test]
+fn a_repeat_needs_the_character_right_before_it() {
+    assert_eq!(rows("ab\x1b[3b"), ["abbbb"]);
+    assert_eq!(rows("ab\x1b[2;1H\x1b[3bx"), ["ab", "x"]);
+    assert_eq!(rows("ab\r\n\x1b[3bx"), ["ab", "x"]);
+}
+
+#[test]
+fn selective_erase_erases_what_is_not_protected() {
+    assert_eq!(rows("abcdef\x1b[1;3H\x1b[?K"), ["ab"]);
+    assert_eq!(rows("ab\r\ncd\r\nef\x1b[2;2H\x1b[?J"), ["ab", "c"]);
 }
