@@ -210,6 +210,15 @@ Bayan — alert	Bayan — tlhagiso
 Reconnecting	E golagana gape
 No editor under Program Files	Ga go na setseleganyi mo Program Files
 Bayan could not run	Bayan ga e a simolola
+Open a tab in this folder	Bula thebe mo foldareng e
+Open a tab with this shell	Bula thebe ka shele e
+Run this program in a tab	Tsamaisa lenaneo le mo thebeng
+Open the window maximized	Bula letlhabaphefo le godisitswe
+All options	Ditlhopho tsotlhe
+Unknown option: {option}	Tlhopho e e sa itsegeng: {option}
+{option} needs a value after it	Go tlhokega boleng morago ga {option}
+Invalid value for {option}: {value}	Boleng jo bo sa siamang jwa {option}: {value}
+These options cannot be used together	Ditlhopho tse di ka se dirisiwe mmogo
 Control API	Segokaganyi sa taolo (Control API)
 Detach session	Kgaoganya seshene
 Reconnect	Golaganya gape

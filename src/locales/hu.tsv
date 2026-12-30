@@ -210,6 +210,15 @@ Bayan — alert	Bayan — figyelmeztetés
 Reconnecting	Újracsatlakozás
 No editor under Program Files	Nincs szerkesztő itt: Program Files
 Bayan could not run	A Bayan nem futtatható
+Open a tab in this folder	Lap megnyitása ebben a mappában
+Open a tab with this shell	Lap megnyitása ezzel a parancsértelmezővel
+Run this program in a tab	A program futtatása egy lapon
+Open the window maximized	Az ablak megnyitása teljes méretben
+All options	Minden kapcsoló
+Unknown option: {option}	Ismeretlen kapcsoló: {option}
+{option} needs a value after it	A(z) {option} után meg kell adni egy értéket
+Invalid value for {option}: {value}	Érvénytelen érték ehhez: {option}: {value}
+These options cannot be used together	Ezek a kapcsolók nem használhatók együtt
 Control API	Vezérlő API (Control API)
 Detach session	Munkamenet leválasztása
 Reconnect	Újracsatlakozás

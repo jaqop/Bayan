@@ -210,6 +210,15 @@ Bayan — alert	Bayan — 警报
 Reconnecting	正在重新连接
 No editor under Program Files	Program Files 中没有编辑器
 Bayan could not run	无法运行 Bayan
+Open a tab in this folder	在此文件夹中打开标签页
+Open a tab with this shell	使用此 Shell 打开标签页
+Run this program in a tab	在标签页中运行此程序
+Open the window maximized	以最大化方式打开窗口
+All options	所有选项
+Unknown option: {option}	未知选项：{option}
+{option} needs a value after it	{option} 后面需要一个值
+Invalid value for {option}: {value}	{option} 的值无效：{value}
+These options cannot be used together	这些选项不能同时使用
 Control API	控制 API (Control API)
 Detach session	分离会话
 Reconnect	重新连接

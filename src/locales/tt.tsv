@@ -210,6 +210,15 @@ Bayan — alert	Bayan — кисәтү
 Reconnecting	Яңадан тоташа
 No editor under Program Files	Program Files эчендә редактор юк
 Bayan could not run	Bayan эшләтеп булмады
+Open a tab in this folder	Бу папкада кыстыргыч ачу
+Open a tab with this shell	Бу кабык белән кыстыргыч ачу
+Run this program in a tab	Бу программаны кыстыргычта җибәрү
+Open the window maximized	Тәрәзәне зурайтып ачу
+All options	Барлык параметрлар
+Unknown option: {option}	Билгесез параметр: {option}
+{option} needs a value after it	{option} параметрыннан соң кыйммәт кирәк
+Invalid value for {option}: {value}	{option} өчен ялгыш кыйммәт: {value}
+These options cannot be used together	Бу параметрларны бергә кулланып булмый
 Control API	Идарә интерфейсы (Control API)
 Detach session	Сеансны аеру
 Reconnect	Яңадан тоташу

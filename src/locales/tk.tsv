@@ -210,6 +210,15 @@ Bayan — alert	Bayan — duýduryş
 Reconnecting	Täzeden baglanýar
 No editor under Program Files	Program Files içinde redaktor ýok
 Bayan could not run	Bayany işledip bolmady
+Open a tab in this folder	Şu bukjada goýma aç
+Open a tab with this shell	Şu gabykly goýma aç
+Run this program in a tab	Bu programmany goýmada işlet
+Open the window maximized	Penjiräni ulaldylan aç
+All options	Ähli opsiýalar
+Unknown option: {option}	Näbelli opsiýa: {option}
+{option} needs a value after it	{option} opsiýasyndan soň baha gerek
+Invalid value for {option}: {value}	{option} üçin nädogry baha: {value}
+These options cannot be used together	Bu opsiýalary bilelikde ulanyp bolmaýar
 Control API	Dolandyryş interfeýsi (Control API)
 Detach session	Sessiýany aýyr
 Reconnect	Täzeden baglan

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — Warnung
 Reconnecting	Verbënnt nei
 No editor under Program Files	Keen Editor an Program Files
 Bayan could not run	Bayan konnt net ausgefouert ginn
+Open a tab in this folder	En Tab an dësem Dossier opmaachen
+Open a tab with this shell	En Tab mat dëser Shell opmaachen
+Run this program in a tab	Dëse Programm an engem Tab ausféieren
+Open the window maximized	D'Fënster maximiséiert opmaachen
+All options	All Optiounen
+Unknown option: {option}	Onbekannt Optioun: {option}
+{option} needs a value after it	No {option} feelt e Wäert
+Invalid value for {option}: {value}	Ongültege Wäert fir {option}: {value}
+These options cannot be used together	Dës Optioune kënnen net zesumme benotzt ginn
 Control API	Steierungs-API (Control API)
 Detach session	Sëtzung oftrennen
 Reconnect	Nei verbannen

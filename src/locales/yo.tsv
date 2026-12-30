@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ìkìlọ̀
 Reconnecting	Ó ń tún so pọ̀
 No editor under Program Files	Kò sí olóòtú nínú Program Files
 Bayan could not run	A kò lè bẹ̀rẹ̀ Bayan
+Open a tab in this folder	Ṣí táàbù nínú àpò yìí
+Open a tab with this shell	Ṣí táàbù pẹ̀lú ṣẹ́ẹ̀lì yìí
+Run this program in a tab	Ṣiṣẹ́ ètò yìí nínú táàbù
+Open the window maximized	Ṣí fèrèsé ní títóbi
+All options	Gbogbo àṣàyàn
+Unknown option: {option}	Àṣàyàn tí a kò mọ̀: {option}
+{option} needs a value after it	A nílò iye lẹ́yìn {option}
+Invalid value for {option}: {value}	Iye tí kò tọ́ fún {option}: {value}
+These options cannot be used together	A kò lè lo àwọn àṣàyàn yìí papọ̀
 Control API	Ojú ìdarí (Control API)
 Detach session	Yọ ìjókòó
 Reconnect	Tún so pọ̀

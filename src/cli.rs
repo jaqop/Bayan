@@ -10,110 +10,114 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-/// Shown by `--help`. Arabic first, then the same switches in English.
-/// The directory spellings are `#45`'s; the rest is new.
-pub const HELP: &str = concat!(
-    "بيان ",
-    env!("CARGO_PKG_VERSION"),
-    "\n\n",
-    "\
-الاستخدام:
-  bayan [-d | --cwd <مجلد>] [-p | --profile <اسم>] [-M | --maximized] [-- <أمر>...]
-  bayan --new-window
-  bayan --elevated [-p <اسم>]
-  bayan --register-context-menu
-  bayan --unregister-context-menu
-  bayan --register-terminal-handoff
-  bayan --unregister-terminal-handoff
+use crate::lang::{tr, trf};
 
-  -d, --cwd <مجلد>       مجلد التبويب الذي يفتحه هذا الأمر
-  -p, --profile <اسم>    صدفة ذلك التبويب (اسمها أو أمرها)
-  -M, --maximized        فتح النافذة مكبَّرة، أيًّا كان حجمها المحفوظ
-  -- <أمر>...            تشغيل هذا البرنامج بدل الصدفة
-  --new-window           نافذة جديدة (قائمة شريط المهام)
-  --elevated             إعادة التشغيل كمسؤول. يُبقى -p <اسم> فقط
-  --register-context-menu
-                         إضافة «افتح بيان هنا» للمستخدم الحالي
-  --unregister-context-menu
-                         إزالة ذلك البند من المستكشف
-  --register-terminal-handoff
-                         تسجيل تسليم الطرفية للمستخدم الحالي
-  --unregister-terminal-handoff
-                         إزالة ذلك التسجيل
-  -h, --help             هذه المساعدة
-  -V, --version          رقم الإصدار
+/// What `--help` shows: the few things a person starts Bayan for, each as a
+/// line that can be typed. `docs/GUIDE.md` has every option.
+pub fn help() -> String {
+    format!("Bayan {}\n\n{}", env!("CARGO_PKG_VERSION"), examples())
+}
 
-Bayan ",
-    env!("CARGO_PKG_VERSION"),
-    "\n\n",
-    "\
-usage:
-  bayan [-d | --cwd <folder>] [-p | --profile <name>] [-M | --maximized] [-- <command>...]
-  bayan --new-window
-  bayan --elevated [-p | --profile <name>]
-  bayan --register-context-menu
-  bayan --unregister-context-menu
-  bayan --register-terminal-handoff
-  bayan --unregister-terminal-handoff
+/// The command is Latin in every language, so it takes the first column: that
+/// is the one whose width is known, and it starts the line left to right.
+fn examples() -> String {
+    let rows = [
+        (
+            r"bayan -d C:\Projects",
+            tr("فتح تبويب في هذا المجلد", "Open a tab in this folder"),
+        ),
+        (
+            "bayan -p PowerShell",
+            tr("فتح تبويب بهذه الصدفة", "Open a tab with this shell"),
+        ),
+        (
+            "bayan -- python app.py",
+            tr("تشغيل هذا البرنامج في تبويب", "Run this program in a tab"),
+        ),
+        (
+            "bayan -M",
+            tr("فتح النافذة مكبَّرة", "Open the window maximized"),
+        ),
+        ("bayan --new-window", tr("نافذة جديدة", "New window")),
+        (
+            "bayan --elevated",
+            tr("تشغيل كمسؤول", "Run as administrator"),
+        ),
+    ];
+    let mut out = String::new();
+    for (command, what) in rows {
+        out += &format!("  {command:<24}{what}\n");
+    }
+    let all = tr("كل الخيارات", "All options");
+    out + &format!("\n{all}: {}", crate::dialog::GUIDE_URL)
+}
 
-  -d, --cwd <folder>       Folder for the tab this command opens
-      --cwd=<folder>       The same, as one argument
-  -p, --profile <name>     Shell profile for that tab (its name or its command)
-      --profile=<name>     The same, as one argument
-  -M, --maximized          Open the window maximized, whatever size was saved
-      -- <command>...      Run this program in that tab instead of the shell
-      --new-window         Open a window (the taskbar jump list's \"New window\")
-      --elevated           Relaunch through UAC as administrator. Only an
-                           optional -p <profile name> is kept; a folder and
-                           a command after -- are refused
-      --register-context-menu
-                           Add «افتح بيان هنا» for the current user
-      --unregister-context-menu
-                           Remove that Explorer entry
-      --register-terminal-handoff
-                           Register the per-user ITerminalHandoff class
-      --unregister-terminal-handoff
-                           Remove that class
-      --handoff            COM local server. Windows appends -Embedding
-  -h, --help               Show this help
-  -V, --version            Show the version
+/// A mistake on the command line, with the examples under it.
+pub fn mistake(error: &str) -> String {
+    format!("{error}\n\n{}", examples())
+}
 
--d and --cwd are the folder switch from the working-directory change: a
-relative folder is taken from the current one, and a UNC path, a device
-path, a remote drive or a missing folder stops startup. A profile or a
-command applies to that same tab. With saved tabs restored, those tabs
-come back first and this tab is the active one.
+/// Something takes this process's errors: a script's pipe or a file. A window
+/// would then keep the script waiting for a click nobody makes.
+pub fn errors_are_read() -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Storage::FileSystem::{
+            GetFileType, FILE_TYPE_DISK, FILE_TYPE_PIPE,
+        };
+        use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE};
+        // SAFETY: both take plain values. A missing or closed handle is
+        // answered with "unknown".
+        let kind = unsafe { GetFileType(GetStdHandle(STD_ERROR_HANDLE)) };
+        kind == FILE_TYPE_DISK || kind == FILE_TYPE_PIPE
+    }
+    #[cfg(not(windows))]
+    {
+        true
+    }
+}
 
---elevated never elevates by itself on a normal launch. It asks Windows
-for a standard UAC prompt (ShellExecuteW verb \"runas\") and the elevated
-process receives only --elevated and, if it was named, -p <profile name>.
-The profile is resolved again from installed shells. Nothing is handed
-over through the environment, the registry, a pipe, or a config file.
+fn unknown(option: &str) -> String {
+    trf(
+        "خيار غير معروف: {option}",
+        "Unknown option: {option}",
+        &[("option", &ltr(option))],
+    )
+}
 
-Explorer registration writes only
-HKCU\\Software\\Classes\\Directory\\shell\\Bayan and
-Directory\\Background\\shell\\Bayan. The command is
-\"<exe>\" -d \"%V\\.\" so a drive root does not end in a backslash before
-the closing quote. It does not write HKLM and does not ask for an
-administrator. Windows 11's top-level menu needs package identity
-(MSIX, a later installer); this entry shows under \"Show more options\".
+fn needs_value(option: &str) -> String {
+    trf(
+        "يلزم أن يتبع {option} قيمة",
+        "{option} needs a value after it",
+        &[("option", &ltr(option))],
+    )
+}
 
-Terminal handoff registration writes only the per-user COM class under
-HKCU\\Software\\Classes\\CLSID. It does not write HKLM and it does not set
-HKCU\\Console\\%%Startup, so it does not become the Windows default
-terminal. See the handoff module for what an MSIX package would still
-have to provide.
-"
-);
+/// `value` is not one `option` can take.
+pub fn invalid(option: &str, value: &str) -> String {
+    trf(
+        "قيمة غير صالحة للخيار {option}: {value}",
+        "Invalid value for {option}: {value}",
+        &[("option", &ltr(option)), ("value", &ltr(value))],
+    )
+}
 
-const USAGE: &str = "\
-usage: bayan [-d | --cwd <folder>] [-p | --profile <name>] [-M | --maximized] [-- <command>...]
-       bayan --new-window | --elevated [-p <name>]
-       bayan --register-context-menu | --unregister-context-menu
-       bayan --register-terminal-handoff | --unregister-terminal-handoff
-       bayan --ctl <json>
-       bayan --telnet <host> [port]
-       bayan --help | --version";
+pub fn together() -> String {
+    tr(
+        "لا يمكن استخدام هذه الخيارات معًا",
+        "These options cannot be used together",
+    )
+    .into()
+}
+
+/// An option or a path keeps its own order inside a right-to-left sentence.
+fn ltr(text: &str) -> String {
+    if crate::lang::rtl() {
+        format!("\u{202A}{text}\u{202C}")
+    } else {
+        text.into()
+    }
+}
 
 /// What `argv` asked for, before the folder is checked on disk.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,8 +169,7 @@ where
     S: Into<OsString>,
 {
     let text = |a: OsString| -> Result<String, String> {
-        a.into_string()
-            .map_err(|_| format!("an argument is not valid Unicode\n{USAGE}"))
+        a.into_string().map_err(|a| unknown(&a.to_string_lossy()))
     };
     let mut args = args.into_iter().map(Into::into);
     let mut directory = None;
@@ -188,7 +191,7 @@ where
                 cmd.push(text(rest)?);
             }
             if cmd.is_empty() || cmd[0].is_empty() {
-                return Err(format!("missing command after --\n{USAGE}"));
+                return Err(needs_value("--"));
             }
             command = Some(cmd);
             break;
@@ -197,23 +200,17 @@ where
             "-h" | "--help" => return Ok(CliAction::Help),
             "-V" | "--version" => return Ok(CliAction::Version),
             "--ctl" => {
-                let json = text(
-                    args.next()
-                        .ok_or_else(|| format!("--ctl needs a JSON request\n{USAGE}"))?,
-                )?;
+                let json = text(args.next().ok_or_else(|| needs_value("--ctl"))?)?;
                 return Ok(CliAction::Ctl(json));
             }
             "--telnet" => {
-                let host = text(
-                    args.next()
-                        .ok_or_else(|| format!("--telnet needs a host\n{USAGE}"))?,
-                )?;
+                let host = text(args.next().ok_or_else(|| needs_value("--telnet"))?)?;
                 // an optional port follows; anything else is not consumed
                 let target = match args.next() {
                     Some(p) => {
                         let p = text(p)?;
                         if !p.parse::<u16>().is_ok_and(|port| port != 0) {
-                            return Err(format!("--telnet port must be 1-65535\n{USAGE}"));
+                            return Err(invalid("--telnet", &p));
                         }
                         format!("{host}:{p}")
                     }
@@ -222,8 +219,8 @@ where
                 // A host the window would not connect to ends here. Its tab
                 // would start this line as a process: a window that opens
                 // another, without end.
-                let (host, port) = crate::telnet::target(&target)
-                    .ok_or_else(|| format!("--telnet: not a host name: {host}\n{USAGE}"))?;
+                let (host, port) =
+                    crate::telnet::target(&target).ok_or_else(|| invalid("--telnet", &host))?;
                 // The window opens this command line itself, without a
                 // process (`telnet::pane_target`).
                 return Ok(CliAction::Launch(Launch {
@@ -238,33 +235,25 @@ where
             }
             "--register-context-menu" => {
                 if menu.is_some() {
-                    return Err(format!(
-                        "--register-context-menu and --unregister-context-menu cannot be combined\n{USAGE}"
-                    ));
+                    return Err(together());
                 }
                 menu = Some(true);
             }
             "--unregister-context-menu" => {
                 if menu.is_some() {
-                    return Err(format!(
-                        "--register-context-menu and --unregister-context-menu cannot be combined\n{USAGE}"
-                    ));
+                    return Err(together());
                 }
                 menu = Some(false);
             }
             "--register-terminal-handoff" => {
                 if handoff_reg.is_some() {
-                    return Err(format!(
-                        "--register-terminal-handoff and --unregister-terminal-handoff cannot be combined\n{USAGE}"
-                    ));
+                    return Err(together());
                 }
                 handoff_reg = Some(true);
             }
             "--unregister-terminal-handoff" => {
                 if handoff_reg.is_some() {
-                    return Err(format!(
-                        "--register-terminal-handoff and --unregister-terminal-handoff cannot be combined\n{USAGE}"
-                    ));
+                    return Err(together());
                 }
                 handoff_reg = Some(false);
             }
@@ -277,19 +266,13 @@ where
             // `#45`: `-d <folder>` and `--cwd <folder>`. The next token is
             // the folder even when it looks like a flag; a missing one errors.
             "-d" | "--cwd" => {
-                let v = text(
-                    args.next()
-                        .ok_or_else(|| format!("{a} needs a folder\n{USAGE}"))?,
-                )?;
+                let v = text(args.next().ok_or_else(|| needs_value(&a))?)?;
                 directory = Some(normalize_start_dir(&v));
             }
             "-p" | "--profile" => {
-                let v = text(
-                    args.next()
-                        .ok_or_else(|| format!("{a} needs a profile name\n{USAGE}"))?,
-                )?;
+                let v = text(args.next().ok_or_else(|| needs_value(&a))?)?;
                 if v.trim().is_empty() {
-                    return Err(format!("{a} needs a profile name\n{USAGE}"));
+                    return Err(needs_value(&a));
                 }
                 profile = Some(v);
             }
@@ -298,9 +281,9 @@ where
                 None => match a.strip_prefix("--profile=") {
                     Some(v) if !v.trim().is_empty() => profile = Some(v.to_string()),
                     Some(_) => {
-                        return Err(format!("--profile needs a profile name\n{USAGE}"));
+                        return Err(needs_value("--profile"));
                     }
-                    None => return Err(format!("unknown argument {a:?}\n{USAGE}")),
+                    None => return Err(unknown(&a)),
                 },
             },
         }
@@ -308,20 +291,16 @@ where
 
     let exclusive = menu.is_some() as u8 + handoff_reg.is_some() as u8 + u8::from(handoff);
     if exclusive > 1 {
-        return Err(format!("those commands cannot be combined\n{USAGE}"));
+        return Err(together());
     }
     let launch_bits =
         directory.is_some() || profile.is_some() || command.is_some() || elevated || maximized;
     if exclusive > 0 && (launch_bits || (new_window && (menu.is_some() || handoff_reg.is_some()))) {
-        return Err(format!(
-            "that command cannot be combined with other arguments\n{USAGE}"
-        ));
+        return Err(together());
     }
     // `--new-window --handoff` is not a COM launch.
     if handoff && new_window {
-        return Err(format!(
-            "that command cannot be combined with other arguments\n{USAGE}"
-        ));
+        return Err(together());
     }
 
     if let Some(enable) = menu {
@@ -426,7 +405,7 @@ pub fn gate_start_dir(raw: &str) -> Result<String, String> {
         .ok()
         .and_then(|p| p.to_str().and_then(crate::term::accept_local_cwd))
         .filter(|d| crate::term::usable_spawn_dir(d))
-        .ok_or_else(|| format!("--cwd {raw:?} is not a local folder Bayan can open"))
+        .ok_or_else(|| invalid("--cwd", raw))
 }
 
 /// The directory half of [`parse`], gated. What the `#45` test calls.
@@ -441,7 +420,7 @@ where
             Some(raw) => gate_start_dir(&raw).map(Some),
             None => Ok(None),
         },
-        _ => Err(format!("that command does not open a folder\n{USAGE}")),
+        _ => Err(together()),
     }
 }
 
@@ -474,6 +453,25 @@ fn join_command(argv: &[String]) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// Was this started from a console? Joins it if so, as [`write_console`]
+/// would.
+pub fn from_console() -> bool {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::{GetLastError, ERROR_ACCESS_DENIED};
+        use windows_sys::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
+        // SAFETY: takes a constant. It fails harmlessly when the parent has
+        // no console, and with "access denied" when this process has one.
+        unsafe {
+            AttachConsole(ATTACH_PARENT_PROCESS) != 0 || GetLastError() == ERROR_ACCESS_DENIED
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        true
+    }
 }
 
 /// Write `text` to the parent console when there is one (a `cmd` launch of
@@ -571,6 +569,32 @@ mod tests {
             CliAction::Launch(launch) => launch,
             other => panic!("expected a launch, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn the_help_is_short_and_its_columns_line_up_in_every_language() {
+        for lang in crate::lang::Lang::ALL {
+            crate::lang::set(lang);
+            let help = help();
+            let rows: Vec<_> = help.lines().filter(|l| l.starts_with("  ")).collect();
+            assert_eq!(rows.len(), 6);
+            assert!(help.lines().count() <= 10, "{help}");
+            for row in rows {
+                // the first column is Latin, so bytes are cells
+                let (command, what) = row.split_at(26);
+                assert!(command.ends_with("  "), "{row}");
+                assert!(!what.starts_with(' ') && !what.is_empty(), "{row}");
+                let args = command.split_whitespace().skip(1);
+                assert!(matches!(parse(args), Ok(CliAction::Launch(_))), "{row}");
+            }
+        }
+        crate::lang::set(crate::lang::Lang::En);
+        assert_eq!(parse(["--foo"]).unwrap_err(), "Unknown option: --foo");
+        assert_eq!(
+            parse(["--telnet", "h", "0"]).unwrap_err(),
+            "Invalid value for --telnet: 0"
+        );
+        crate::lang::set(crate::lang::Lang::Ar);
     }
 
     #[test]

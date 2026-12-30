@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ειδοποίηση
 Reconnecting	Επανασύνδεση
 No editor under Program Files	Κανένα πρόγραμμα επεξεργασίας στο Program Files
 Bayan could not run	Δεν εκτελέστηκε το Bayan
+Open a tab in this folder	Άνοιγμα καρτέλας σε αυτόν τον φάκελο
+Open a tab with this shell	Άνοιγμα καρτέλας με αυτό το κέλυφος
+Run this program in a tab	Εκτέλεση αυτού του προγράμματος σε καρτέλα
+Open the window maximized	Άνοιγμα του παραθύρου μεγιστοποιημένου
+All options	Όλες οι επιλογές
+Unknown option: {option}	Άγνωστη επιλογή: {option}
+{option} needs a value after it	Χρειάζεται μια τιμή μετά το {option}
+Invalid value for {option}: {value}	Μη έγκυρη τιμή για το {option}: {value}
+These options cannot be used together	Αυτές οι επιλογές δεν χρησιμοποιούνται μαζί
 Control API	API ελέγχου (Control API)
 Detach session	Αποσύνδεση συνεδρίας
 Reconnect	Επανασύνδεση

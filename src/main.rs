@@ -31,6 +31,7 @@ mod copyclean;
 mod copymode;
 mod ctl;
 mod damage;
+mod dialog;
 #[cfg(windows)]
 mod dll_search;
 #[cfg(not(windows))]
@@ -17104,35 +17105,37 @@ fn show_error_dialog(
     title: &str,
     detail: &str,
 ) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
-
-    let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
-    let detail: Vec<u16> = detail.encode_utf16().chain(Some(0)).collect();
-    // SAFETY: both buffers are NUL-terminated and live for the call.
-    unsafe {
-        MessageBoxW(
-            owner.unwrap_or(std::ptr::null_mut()),
-            detail.as_ptr(),
-            title.as_ptr(),
-            MB_OK | MB_ICONERROR,
-        );
-    }
+    dialog::show(owner, &format!("{title}\n{detail}"), true);
 }
 
 #[cfg(windows)]
 fn show_info_dialog(text: &str) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
+    dialog::show(None, text, false);
+}
 
-    let title: Vec<u16> = "Bayan".encode_utf16().chain(Some(0)).collect();
-    let text: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
-    // SAFETY: both buffers are NUL-terminated and live for the call.
-    unsafe {
-        MessageBoxW(
-            std::ptr::null_mut(),
-            text.as_ptr(),
-            title.as_ptr(),
-            MB_OK | MB_ICONINFORMATION,
-        );
+/// A command line Bayan does not understand: said in the console it was typed
+/// in, to the script that ran it, or in a window when there is neither.
+fn show_mistake(error: &str) {
+    let text = cli::mistake(error);
+    // the direction marks are for the window
+    let plain = text.replace(['\u{202A}', '\u{202C}'], "");
+    if cli::errors_are_read() {
+        eprintln!("bayan: {plain}");
+    } else if !cli::write_console(&plain) {
+        #[cfg(windows)]
+        dialog::show(None, &text, true);
+    }
+}
+
+/// The language chosen in the settings, for a run that opens no window.
+/// Other consoles draw Arabic and Hebrew letters in the wrong order, so in
+/// one of those a right-to-left reader gets English.
+fn use_configured_language() {
+    let chosen = config::load().ok().and_then(|cfg| cfg.language);
+    lang::set(lang::Lang::from_config(chosen.as_deref()));
+    let ours = std::env::var_os("TERM_PROGRAM").is_some_and(|name| name == "Bayan");
+    if lang::rtl() && !ours && cli::from_console() {
+        lang::set(lang::Lang::En);
     }
 }
 
@@ -17203,9 +17206,23 @@ fn dispatch() -> Result<(), String> {
         keep::end_kept();
         return Ok(());
     }
-    match cli::parse(std::env::args_os().skip(1))? {
+    let args = || std::env::args_os().skip(1);
+    let action = cli::parse(args()).or_else(|_| {
+        // Once more, to say what is wrong in the chosen language.
+        use_configured_language();
+        cli::parse(args())
+    });
+    let action = match action {
+        Ok(action) => action,
+        Err(error) => {
+            show_mistake(&error);
+            std::process::exit(1)
+        }
+    };
+    match action {
         cli::CliAction::Help => {
-            present(cli::HELP);
+            use_configured_language();
+            present(&cli::help());
             Ok(())
         }
         cli::CliAction::Version => {
@@ -17246,13 +17263,10 @@ fn dispatch() -> Result<(), String> {
             // A configured always-elevated profile applies only to a plain
             // launch. The ordinary UAC path below still validates the name
             // against detected shells before any prompt is shown.
-            let automatic = elevate::automatic_elevation(
-                &launch,
-                config::load()
-                    .ok()
-                    .and_then(|cfg| cfg.elevated_profile)
-                    .as_deref(),
-            );
+            let cfg = config::load().unwrap_or_default();
+            // for an error before the window, which `run` would say it in
+            lang::set(lang::Lang::from_config(cfg.language.as_deref()));
+            let automatic = elevate::automatic_elevation(&launch, cfg.elevated_profile.as_deref());
             let launch = match automatic {
                 Some(profile) => cli::Launch {
                     elevated: true,

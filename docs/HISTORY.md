@@ -2303,3 +2303,24 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the parts in an Arabic and an English interface, and seen in a window on
       Windows at 100% with English, Arabic and Hebrew: tabs and a folder named
       in Arabic, clear of the icon and in order.
+
+- [x] **The command line help is short, and in the reader's language.** It was
+      one text for a console, shown in a message box: Arabic and then English,
+      with options and brackets out of order in the Arabic half, columns that a
+      proportional font does not keep, and pages about registry keys. Now it is
+      six commands that can be typed as they stand, each with what it does, in
+      the language of the settings or else of Windows. The full table is in
+      `docs/GUIDE.md`, which the help links to. A wrong option is named in the
+      same window, or in the console it was typed in; a script that reads the
+      errors gets text and no window.
+
+      Placeholders such as `<folder>` are gone on purpose: a translated word
+      between angle brackets is what turned the lines around.
+
+      Consoles other than Bayan draw Arabic and Hebrew with the letters in the
+      wrong order, seen in Windows' own, so there a right-to-left reader gets
+      the English text.
+
+      **Proven** by pictures from Windows: the window in Arabic, Hebrew,
+      Persian, Urdu, English, German, Russian, Japanese and Tamil, a wrong
+      option in the window and in cmd, and a script that got its error at once.

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — umuburo
 Reconnecting	Birongera guhuza
 No editor under Program Files	Nta kosoramwandiko riri muri Program Files
 Bayan could not run	Bayan ntiyatangiye
+Open a tab in this folder	Fungura agakirizo muri ubu bubiko
+Open a tab with this shell	Fungura agakirizo n'iki gikonoshwa
+Run this program in a tab	Koresha iyi porogaramu mu gakirizo
+Open the window maximized	Fungura idirishya ari rinini
+All options	Amahitamo yose
+Unknown option: {option}	Ihitamo ritazwi: {option}
+{option} needs a value after it	Hakenewe agaciro nyuma ya {option}
+Invalid value for {option}: {value}	Agaciro katemewe kuri {option}: {value}
+These options cannot be used together	Aya mahitamo ntashobora gukoreshwa hamwe
 Control API	Uburyo bwo kugenzura (Control API)
 Detach session	Tandukanya isomo
 Reconnect	Ongera uhuze
