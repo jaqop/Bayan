@@ -22,7 +22,7 @@ use crate::ssh::{self, SshError};
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct Spec {
-    /// SSH destination token: a config alias or `user@host`.
+    /// SSH destination token: a config alias or `user@host`, `:port` allowed.
     pub host: String,
     pub listen_port: u16,
     pub target_host: String,
@@ -47,14 +47,13 @@ impl Default for Spec {
 }
 
 /// The host rules are the SSH tab's rules — one validator, not a second
-/// copy. Ports must be nonzero; `target_host` is a destination piece, so
-/// `user@` is not part of it.
+/// copy. Ports must be nonzero; `target_host` is a name alone, since its
+/// port has a field and it has no user.
 pub fn validate(spec: &Spec) -> Result<(), SshError> {
     ssh::target_from_token(&spec.host)?;
-    if spec.target_host.contains('@') {
+    if !ssh::is_host_name(&spec.target_host) {
         return Err(SshError::BadHost);
     }
-    ssh::target_from_token(&spec.target_host)?;
     if spec.listen_port == 0 || spec.target_port == 0 {
         return Err(SshError::BadHost);
     }

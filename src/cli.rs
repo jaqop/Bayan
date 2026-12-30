@@ -514,6 +514,27 @@ fn write_console_win(text: &str) -> bool {
     }
 }
 
+/// Write a machine's answer to standard output: the pipe or file a script
+/// gave this process, else the console it was typed in. There is no dialog
+/// to fall back to, because a script waiting on one would wait for ever.
+pub fn write_answer(text: &str) {
+    use std::io::Write;
+    let line = format!("{text}\n");
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+        use windows_sys::Win32::System::Console::{GetStdHandle, STD_OUTPUT_HANDLE};
+        // SAFETY: takes a constant and returns a handle that is only compared.
+        let out = unsafe { GetStdHandle(STD_OUTPUT_HANDLE) };
+        if out.is_null() || out == INVALID_HANDLE_VALUE {
+            write_console(&line);
+            return;
+        }
+    }
+    let mut out = std::io::stdout().lock();
+    let _ = out.write_all(line.as_bytes()).and_then(|()| out.flush());
+}
+
 /// The executable path, without the `\\?\` prefix `current_exe` sometimes
 /// returns. A quote cannot be escaped inside the menu command.
 pub fn exe_display(exe: &Path) -> Result<String, String> {

@@ -35,7 +35,7 @@ pub enum SshError {
 /// One palette row: what we pass to ssh, and the tab's title.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostItem {
-    /// Token after `--`: a config alias, or `user@host`.
+    /// A config alias, or `user@host`, either with `:port`.
     pub token: String,
     /// Tab title. The host, without `user@`.
     pub title: String,
@@ -110,6 +110,18 @@ impl SshTarget {
             identity: None,
         }
     }
+
+    /// The text this target is saved and listed as: `user@host:port`.
+    pub fn token(&self) -> String {
+        let user = self.user.as_ref().map(|u| format!("{u}@"));
+        let port = self.port.map(|p| format!(":{p}"));
+        format!(
+            "{}{}{}",
+            user.unwrap_or_default(),
+            self.host,
+            port.unwrap_or_default()
+        )
+    }
 }
 
 /// Argv for `ssh.exe`, not including the program. `-p <port>` when we have
@@ -145,25 +157,45 @@ pub fn build_ssh_args(target: &SshTarget) -> Result<Vec<String>, SshError> {
     Ok(args)
 }
 
-/// A `Host` token or a typed `user@host`. Wildcards never parse.
+/// A `Host` token or a typed `user@host`, either with `:port`. Wildcards
+/// never parse.
 pub fn target_from_token(token: &str) -> Result<SshTarget, SshError> {
     let token = token.trim();
-    if let Some((user, host)) = token.split_once('@') {
-        if host.contains('@') || user.is_empty() {
-            return Err(SshError::BadHost);
-        }
+    let (user, rest) = match token.split_once('@') {
+        Some((user, rest)) => (Some(user), rest),
+        None => (None, token),
+    };
+    let (host, port) = match rest.split_once(':') {
+        Some((host, port)) => (host, Some(parse_port(port)?)),
+        None => (rest, None),
+    };
+    if let Some(user) = user {
         validate_piece(user)?;
-        validate_piece(host)?;
-        Ok(SshTarget {
-            host: host.to_string(),
-            user: Some(user.to_string()),
-            port: None,
-            identity: None,
-        })
-    } else {
-        validate_piece(token)?;
-        Ok(SshTarget::host(token))
     }
+    validate_piece(host)?;
+    Ok(SshTarget {
+        host: host.to_string(),
+        user: user.map(str::to_string),
+        port,
+        identity: None,
+    })
+}
+
+/// Digits only: `u16::from_str` would take `+22` as well.
+fn parse_port(text: &str) -> Result<u16, SshError> {
+    if !text.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(SshError::BadHost);
+    }
+    match text.parse() {
+        Ok(port) if port != 0 => Ok(port),
+        _ => Err(SshError::BadHost),
+    }
+}
+
+/// A plain host name, for the places where a user or a port has a field of
+/// its own.
+pub fn is_host_name(host: &str) -> bool {
+    validate_piece(host).is_ok()
 }
 
 fn validate_piece(s: &str) -> Result<(), SshError> {
@@ -377,10 +409,7 @@ fn push_host(items: &mut Vec<HostItem>, token: &str) {
     let Ok(target) = target_from_token(token) else {
         return;
     };
-    let token = match &target.user {
-        Some(user) => format!("{user}@{}", target.host),
-        None => target.host.clone(),
-    };
+    let token = target.token();
     if items.iter().any(|h| h.token == token) {
         return;
     }
@@ -557,6 +586,13 @@ mod tests {
             "user@",
             "@host",
             "a@b@c",
+            "host:",
+            "host:0",
+            "host:99999",
+            "host:+22",
+            "host:-oProxyCommand=calc",
+            "host:22:22",
+            ":22",
         ] {
             assert!(
                 target_from_token(bad).is_err(),
@@ -567,6 +603,23 @@ mod tests {
                 "built argv for {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_port_after_the_host_becomes_p_and_survives_the_host_list() {
+        let target = target_from_token("me@example.com:2222").unwrap();
+        assert_eq!(target.port, Some(2222));
+        assert_eq!(target.token(), "me@example.com:2222");
+        assert_eq!(
+            build_ssh_args(&target).unwrap(),
+            ["-p", "2222", "--", "me@example.com"]
+        );
+        let hosts = host_list(&["box:2200".into(), "box".into()], "Host box\n");
+        let tokens: Vec<_> = hosts.iter().map(|h| h.token.as_str()).collect();
+        assert_eq!(tokens, ["box:2200", "box"], "two ports are two servers");
+        assert!(is_host_name("example.com"));
+        assert!(!is_host_name("example.com:22"));
+        assert!(!is_host_name("me@example.com"));
     }
 
     #[test]

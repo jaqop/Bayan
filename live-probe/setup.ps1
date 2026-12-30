@@ -26,6 +26,7 @@ try {
   $url = 'https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/'
   $name = ([regex]'ubuntu-base-24\.04[0-9.]*-base-amd64\.tar\.gz').Matches((Invoke-WebRequest $url -UseBasicParsing).Content).Value | Sort-Object -Unique | Select-Object -Last 1
   Invoke-WebRequest "$url$name" -OutFile C:\bt\u.tgz
+  $env:WSL_UTF8 = '1'
   say (wsl --import lin C:\bt\lin C:\bt\u.tgz --version 1 2>&1)
   $p = rnd; Write-Host "::add-mask::$p"
   $p | Set-Content -NoNewline C:\bt\linpass.txt

@@ -7,7 +7,7 @@ KNOWN = os.path.join(HOME, '.ssh', 'known_hosts')
 def ssh_part():
     def unknown_key_and_password():
         ssh_config(key=False); a = App()
-        a.show('start'); a.run('ssh'); a.show('palette: ssh'); chord('enter'); time.sleep(.6); a.show('ssh menu')
+        a.show('start'); a.run('ssh'); a.show('palette: ssh'); chord('esc'); a.menu(); a.show('ssh menu')
         typ('lin'); a.show('filter lin'); chord('enter'); a.wait('authenticity|assword'); a.show('first connect')
         typ('yes\n'); a.wait('assword'); a.show('password prompt'); a.shot('password')
         typ(LINPASS + '\n'); a.wait(r'lin@'); a.show('logged in')
@@ -17,29 +17,29 @@ def ssh_part():
         chord('ctrl+c'); typ('exit\n'); time.sleep(3); a.show('after exit'); say('alive', a.alive()); a.close()
     def key_and_typed_host():
         ssh_config(); a = App()
-        a.run('ssh'); chord('enter'); time.sleep(.5); typ('add'); a.show('add row'); chord('enter'); time.sleep(.4)
-        typ('srv@127.0.0.1:22'); a.show('typed host:port'); chord('ctrl+a'); 
+        a.menu(); typ('add'); a.show('add row'); chord('enter'); time.sleep(.4)
+        typ('srv@127.0.0.1:22'); a.show('typed host:port')
         for _ in range(20): chord('back')
         typ('srv@127.0.0.1'); a.show('typed host'); chord('enter'); a.wait('authenticity|assword'); a.show('win connect')
         typ('yes\n'); a.wait('assword|srv@|>'); time.sleep(2); a.show('win after yes'); a.close()
-        a = App(); a.run('ssh'); chord('enter'); time.sleep(.5); typ('identity'); a.show('identity row'); chord('enter'); time.sleep(.5); a.show('identities')
-        typ('id_test'); chord('enter'); time.sleep(.5); a.run('ssh'); chord('enter'); time.sleep(.5); typ('win'); chord('enter'); time.sleep(4); a.show('win with key')
+        a = App(); a.menu(); typ('identity'); a.show('identity row'); chord('enter'); time.sleep(.5); a.show('identities')
+        typ('id_test'); chord('enter'); time.sleep(.5); a.menu(); typ('win'); chord('enter'); time.sleep(4); a.show('win with key')
         typ('echo مرحبا\ndir\n'); time.sleep(2); a.show('win dir'); a.close()
     def changed_host_key():
         ssh_config(); t = open(KNOWN).read() if os.path.exists(KNOWN) else ''
         k2 = r'C:\bt\k2'; subprocess.run([r'C:\Windows\System32\OpenSSH\ssh-keygen.exe', '-q', '-t', 'ed25519', '-N', '', '-f', k2])
         p = ' '.join(open(k2 + '.pub').read().split()[:2])
         open(KNOWN, 'w').write(f'[127.0.0.1]:2200 {p}\n')
-        a = App(); a.run('ssh'); chord('enter'); time.sleep(.5); typ('lin'); chord('enter'); time.sleep(4); a.show('changed key'); say('alive', a.alive())
+        a = App(); a.menu(); typ('lin'); chord('enter'); time.sleep(4); a.show('changed key'); say('alive', a.alive())
         a.shot('changed'); a.close(); open(KNOWN, 'w').write(t)
     def refused_and_dropped():
         ssh_config(extra='    StrictHostKeyChecking accept-new\nHost *\n    StrictHostKeyChecking accept-new\n')
-        a = App(); a.run('ssh'); chord('enter'); time.sleep(.5); typ('dead'); chord('enter'); time.sleep(6); a.show('refused'); chord('esc'); time.sleep(1); a.show('after esc')
-        a.run('ssh'); chord('enter'); time.sleep(.5); typ('lin'); chord('enter'); a.wait('lin@'); a.show('connected')
+        a = App(); a.menu(); typ('dead'); chord('enter'); time.sleep(6); a.show('refused'); chord('esc'); time.sleep(1); a.show('after esc')
+        a.menu(); typ('lin'); chord('enter'); a.wait('lin@'); a.show('connected')
         subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', '-u', 'lin']); subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', '-f', 'sshd: lin'])
         time.sleep(4); a.show('dropped'); a.shot('dropped'); chord('enter'); time.sleep(4); a.show('after enter')
         typ('exit\n'); time.sleep(2); a.show('clean exit'); a.close()
-        a = App({'ssh_auto_reconnect': True}); a.run('ssh'); chord('enter'); time.sleep(.5); typ('lin'); chord('enter'); a.wait('lin@')
+        a = App({'ssh_auto_reconnect': True}); a.menu(); typ('lin'); chord('enter'); a.wait('lin@')
         subprocess.run(['wsl', '-d', 'lin', '-u', 'root', '--', 'pkill', '-KILL', '-f', 'sshd: lin']); time.sleep(5); a.show('auto reconnect'); a.close()
     for f in (unknown_key_and_password, key_and_typed_host, changed_host_key, refused_and_dropped): case(f)
 
@@ -53,7 +53,7 @@ def files_part():
     def browse():
         os.makedirs(HOME + r'\dl', exist_ok=True)
         a = App(argv=['-d', HOME + r'\dl'])
-        a.run('sftp'); a.show('sftp palette'); chord('enter'); time.sleep(.6); a.show('hosts'); typ('lin'); chord('enter'); time.sleep(4); a.show('listing'); a.shot('listing')
+        a.run('sftp'); a.show('sftp palette'); chord('esc'); a.menu('sftp'); a.show('hosts'); typ('lin'); chord('enter'); time.sleep(4); a.show('listing'); a.shot('listing')
         def ls(): say('downloaded', [(f, os.path.getsize(os.path.join(HOME, 'dl', f))) for f in os.listdir(HOME + r'\dl')])
         typ('plain'); chord('enter'); time.sleep(4); a.show('got plain'); ls()
         typ("it's"); chord('enter'); time.sleep(4); a.show('got quoted'); ls(); chord('esc')
@@ -64,16 +64,16 @@ def files_part():
     def nested_and_upload():
         a = App(argv=['-d', HOME + r'\dl'])
         up = HOME + r'\رفع ملف.txt'; open(up, 'w', encoding='utf-8').write('رفع')
-        a.run('sftp'); chord('enter'); time.sleep(.6); typ('lin'); chord('enter'); time.sleep(4)
+        a.menu('sftp'); typ('lin'); chord('enter'); time.sleep(4)
         typ('two'); chord('enter'); time.sleep(4); a.show('two words'); typ('my file'); chord('enter'); time.sleep(4); a.show('nested file'); say(os.listdir(HOME + r'\dl')); chord('esc'); chord('esc')
-        a.run('sftp'); chord('enter'); time.sleep(.6); typ('lin'); chord('enter'); time.sleep(4)
+        a.menu('sftp'); typ('lin'); chord('enter'); time.sleep(4)
         typ('two'); chord('enter'); time.sleep(4)
         typ('upload'); chord('enter'); time.sleep(.5); typ(up); a.show('upload row'); chord('enter'); time.sleep(5); a.show('uploaded')
         say(subprocess.run(['wsl', '-d', 'lin', '--', 'bash', '-c', 'ls -R /home/lin | head -40'], capture_output=True).stdout.decode('utf-8', 'replace'))
         a.close()
     def big():
         a = App(argv=['-d', HOME + r'\dl'])
-        a.run('sftp'); chord('enter'); time.sleep(.6); typ('lin'); chord('enter'); time.sleep(4); typ('big'); chord('enter')
+        a.menu('sftp'); typ('lin'); chord('enter'); time.sleep(4); typ('big'); chord('enter')
         for i in range(8): time.sleep(5); say(i, a.snap()[-300:], [(f, os.path.getsize(os.path.join(HOME, 'dl', f))) for f in os.listdir(HOME + r'\dl')])
         a.close()
     for f in (raw_sftp, browse, nested_and_upload, big): case(f)
@@ -98,12 +98,12 @@ def remote_part():
             except Exception as e: return repr(e)
         f = lambda **k: {'host': 'lin', 'target_host': '127.0.0.1', 'target_port': 8011, **k}
         a = App({'ssh_forwards': [f(listen_port=9001, auto_start=True), f(listen_port=9002), f(listen_port=9003, remote=True), f(listen_port=9004, host='dead'), f(listen_port=22)]})
-        time.sleep(3); say('auto', get(9001)); a.run('forward'); a.show('forward palette'); chord('enter'); time.sleep(.5); a.show('forwards menu')
+        time.sleep(3); say('auto', get(9001)); a.run('forward'); a.show('forward palette'); chord('esc'); a.menu('forward'); a.show('forwards menu')
         typ('9002'); chord('enter'); time.sleep(3); a.show('9002 on'); say('manual', get(9002)); chord('esc')
         for p in ('9003', '9004', ':22 '):
-            a.run('forward'); chord('enter'); time.sleep(.5); typ(p.strip()); chord('enter'); time.sleep(4); a.show(f'toggled {p}'); chord('esc')
+            a.menu('forward'); typ(p.strip()); chord('enter'); time.sleep(4); a.show(f'toggled {p}'); chord('esc')
         say('remote', get(9003)); a.shot('forward')
-        a.run('forward'); chord('enter'); time.sleep(.5); a.show('menu again'); typ('9002'); chord('enter'); time.sleep(1); say('after stop', get(9002)); a.close(); time.sleep(1); say('after kill', get(9001))
+        a.menu('forward'); a.show('menu again'); typ('9002'); chord('enter'); time.sleep(1); say('after stop', get(9002)); a.close(); time.sleep(1); say('after kill', get(9001))
         say(subprocess.run('tasklist /fi "imagename eq ssh.exe"', capture_output=True, text=True).stdout)
     for f in (control, forwards): case(f)
 

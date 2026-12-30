@@ -1,5 +1,5 @@
 export DEBIAN_FRONTEND=noninteractive
-apt-get -q update && apt-get -qy install openssh-server vim-tiny less htop tmux inetutils-telnetd xinetd python3 locales >/tmp/apt.log 2>&1 || tail -20 /tmp/apt.log
+apt-get -q update && apt-get -qy install --no-install-recommends openssh-server vim-tiny less htop tmux inetutils-telnetd xinetd python3 locales >/tmp/apt.log 2>&1 || tail -20 /tmp/apt.log
 locale-gen en_US.UTF-8
 echo 'LANG=en_US.UTF-8' > /etc/default/locale
 useradd -m -s /bin/bash lin; echo "lin:$1" | chpasswd

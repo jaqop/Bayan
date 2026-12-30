@@ -32,6 +32,9 @@ def start_agent():
     import shutil
     shutil.copy(os.path.join(os.path.dirname(__file__), 'agent.py'), r'C:\bt\agent.py')
     as_user('srv', 'cmd /c exit')
+    for _ in range(40):
+        if os.path.exists(r'C:\Users\srv\NTUSER.DAT') and os.path.exists(r'C:\Users\srv\Desktop'): break
+        time.sleep(.5)
     as_user('bt', f'"{sys.executable}" -X utf8 C:\\bt\\agent.py')
     for _ in range(40):
         try: HOME = agent(op='home')['home']; break
@@ -162,6 +165,9 @@ class App:
     def alive(s): return agent(op='poll', pid=s.pid).get('code') is None
     def run(s, q):
         chord('ctrl+shift+p'); time.sleep(.4); typ(q); time.sleep(.3)
+    def menu(s, sub=None):
+        s.run('open ssh'); chord('enter'); time.sleep(.6)
+        if sub: typ(sub); chord('enter'); time.sleep(.6)
     def ctl(s, **q):
         r = agent(op='run', argv=[r'C:\bt\app\bayan.exe', '--ctl', json.dumps(q, ensure_ascii=False)], t=15)
         return r

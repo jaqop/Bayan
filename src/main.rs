@@ -2258,8 +2258,10 @@ enum PaletteRow {
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 9] = [
+const LIST_ROWS: [PaletteRow; 11] = [
     PaletteRow::OpenSsh,
+    PaletteRow::OpenSftp,
+    PaletteRow::OpenForwards,
     PaletteRow::OpenSnippets,
     PaletteRow::OpenPasteHistory,
     PaletteRow::OpenPasteTransform,
@@ -2274,6 +2276,8 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
     use lang::pick;
     Some(match row {
         PaletteRow::OpenSsh => pick(lang, "فتح SSH", "Open SSH"),
+        PaletteRow::OpenSftp => pick(lang, "تصفح الملفات (SFTP)", "Browse files (SFTP)"),
+        PaletteRow::OpenForwards => pick(lang, "تحويلات المنافذ", "Port forwards"),
         PaletteRow::OpenSnippets => pick(lang, "قصاصات", "Snippets"),
         PaletteRow::OpenPasteHistory => pick(lang, "سجل اللصق", "Paste history"),
         PaletteRow::OpenPasteTransform => pick(lang, "تحويل اللصق", "Paste transform"),
@@ -2485,11 +2489,7 @@ fn identity_menu_rows(
 /// palette. `None` when ssh would refuse it, so an invalid query never offers
 /// a connect row that can only fail.
 fn typed_ssh_host(query: &str) -> Option<String> {
-    let target = ssh::target_from_token(query.trim()).ok()?;
-    Some(match target.user {
-        Some(user) => format!("{user}@{}", target.host),
-        None => target.host,
-    })
+    Some(ssh::target_from_token(query).ok()?.token())
 }
 
 /// The routes that still work when no host is saved: both files a host can
@@ -2543,10 +2543,9 @@ fn ssh_host_rows(hosts: Vec<ssh::HostItem>) -> Vec<(PaletteRow, String)> {
     let mut rows: Vec<(PaletteRow, String)> = hosts
         .into_iter()
         .map(|h| {
-            (
-                PaletteRow::SshHost(h.token),
-                format!("{} — {}", ssh::label_open(), h.title),
-            )
+            // the whole destination: two users of one machine are two rows
+            let label = format!("{} — {}", ssh::label_open(), h.token);
+            (PaletteRow::SshHost(h.token), label)
         })
         .collect();
     rows.push(add_ssh_host_row());
@@ -5306,14 +5305,16 @@ impl App {
         extras.extend(self.frecency_rows());
         extras.extend(self.history_rows());
         extras.extend(self.issue_rows());
-        extras.push((
-            PaletteRow::OpenSshIdentity,
-            ssh_identity_label(&self.ssh_identity),
-        ));
         for row in LIST_ROWS {
             let label = list_row_label(&row, lang::get()).unwrap_or_default();
             extras.push((row, label.to_string()));
         }
+        // after "Open SSH": typing "ssh" and Enter connects, it does not
+        // open the key list
+        extras.push((
+            PaletteRow::OpenSshIdentity,
+            ssh_identity_label(&self.ssh_identity),
+        ));
         if self.config.mux_enabled() {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
@@ -5738,27 +5739,9 @@ impl App {
             }
             PaletteRow::OpenSftp => self.open_sftp_hosts(),
             PaletteRow::SftpHost(token) => self.start_sftp_browser(&token),
-            PaletteRow::SftpDir(name) => {
-                if let Some(batch) = sftp::list_batch(Some(&name)) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
-            }
-            PaletteRow::SftpUp => {
-                if let Some(batch) = sftp::list_batch(Some("..")) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
-            }
-            PaletteRow::SftpRefresh => {
-                let cwd = self
-                    .sftp
-                    .as_ref()
-                    .map(|b| b.cwd.clone())
-                    .unwrap_or_default();
-                let dir = (!cwd.is_empty()).then_some(cwd);
-                if let Some(batch) = sftp::list_batch(dir.as_deref()) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
-            }
+            PaletteRow::SftpDir(name) => self.sftp_list(Some(&name)),
+            PaletteRow::SftpUp => self.sftp_list(Some("..")),
+            PaletteRow::SftpRefresh => self.sftp_list(None),
             PaletteRow::SftpFile(name) => self.sftp_download(&name),
             PaletteRow::SftpUpload => {
                 self.open_palette_rows(PaletteMode::SftpUpload, String::new(), Vec::new());
@@ -7732,7 +7715,10 @@ impl App {
         let rows = ssh_host_rows(hosts)
             .into_iter()
             .map(|(row, label)| match row {
-                PaletteRow::SshHost(token) => (PaletteRow::SftpHost(token), label),
+                PaletteRow::SshHost(token) => {
+                    let label = format!("SFTP — {token}");
+                    (PaletteRow::SftpHost(token), label)
+                }
                 other => (other, label),
             })
             .collect();
@@ -7760,7 +7746,7 @@ impl App {
             entries: Vec::new(),
             busy: false,
         });
-        self.sftp_run(sftp::Op::List, sftp::list_batch(None).unwrap_or_default());
+        self.sftp_list(None);
         if self.blocked_link.is_none() {
             let rows = self.sftp_rows();
             self.open_palette_rows(PaletteMode::Sftp, String::new(), rows);
@@ -7834,14 +7820,40 @@ impl App {
             );
             return;
         };
-        let Some(batch) = sftp::get_batch(name, &dir) else {
+        // A server's name for the file, and never over a file of the user's.
+        let to = sftp::safe_local_name(name).map(|name| {
+            dir.join(sftp::free_name(name, |n| {
+                let to = dir.join(n);
+                to.exists() || sftp::partial_path(&to).exists()
+            }))
+        });
+        let batch = to
+            .as_ref()
+            .and_then(|to| sftp::get_batch(&self.sftp_cwd(), name, &sftp::partial_path(to)));
+        let (Some(to), Some(batch)) = (to, batch) else {
             self.report_error(
                 tr("اسم الملف مرفوض", "That file name was rejected"),
                 &link::preview(name, 240),
             );
             return;
         };
-        self.sftp_run(sftp::Op::Get(name.to_string()), batch);
+        let name = name.to_string();
+        self.sftp_run(sftp::Op::Get { name, to }, batch);
+    }
+
+    /// The remote folder on screen; empty before the first listing.
+    fn sftp_cwd(&self) -> String {
+        self.sftp
+            .as_ref()
+            .map(|b| b.cwd.clone())
+            .unwrap_or_default()
+    }
+
+    /// List the folder on screen, or the one a `step` away from it.
+    fn sftp_list(&mut self, step: Option<&str>) {
+        if let Some(batch) = sftp::list_batch(&self.sftp_cwd(), step) {
+            self.sftp_run(sftp::Op::List, batch);
+        }
     }
 
     fn sftp_upload(&mut self, raw: &str) {
@@ -7854,7 +7866,17 @@ impl App {
             self.reopen_sftp_palette();
             return;
         }
-        let Some(batch) = sftp::put_batch(&path) else {
+        let name = path.file_name().and_then(|n| n.to_str()).map(|name| {
+            sftp::free_name(name, |n| {
+                self.sftp
+                    .as_ref()
+                    .is_some_and(|b| b.entries.iter().any(|e| e.name == n))
+            })
+        });
+        let batch = name
+            .as_ref()
+            .and_then(|name| sftp::put_batch(&self.sftp_cwd(), &path, name));
+        let (Some(name), Some(batch)) = (name, batch) else {
             self.report_error(
                 tr("اسم الملف مرفوض", "That file name was rejected"),
                 &link::preview(raw, 240),
@@ -7862,10 +7884,6 @@ impl App {
             self.reopen_sftp_palette();
             return;
         };
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
         self.sftp_run(sftp::Op::Put(name), batch);
     }
 
@@ -7911,11 +7929,8 @@ impl App {
             .spawn(move || {
                 let mut cmd = std::process::Command::new(&exe);
                 cmd.args(&args);
-                let reply = match process::run_with_stdin(
-                    cmd,
-                    batch.into_bytes(),
-                    std::time::Duration::from_secs(30),
-                ) {
+                let limit = op.limit();
+                let mut reply = match process::run_with_stdin(cmd, batch.into_bytes(), limit) {
                     Some(out) => SftpReply {
                         gen,
                         op,
@@ -7931,6 +7946,15 @@ impl App {
                         stderr: tr("انتهت المهلة (30 ثانية)", "Timed out (30 s)").to_string(),
                     },
                 };
+                if let sftp::Op::Get { to, .. } = &reply.op {
+                    let partial = sftp::partial_path(to);
+                    if !reply.ok {
+                        let _ = std::fs::remove_file(&partial);
+                    } else if let Err(error) = std::fs::rename(&partial, to) {
+                        reply.ok = false;
+                        reply.stderr = error.to_string();
+                    }
+                }
                 let _ = proxy.send_event(UserEvent::Sftp(reply));
             });
         if spawned.is_err() {
@@ -7982,14 +8006,10 @@ impl App {
                 }
                 self.reopen_sftp_palette();
             }
-            sftp::Op::Get(name) => {
-                let dir = self
-                    .sftp_local_dir()
-                    .map(|d| d.display().to_string())
-                    .unwrap_or_default();
+            sftp::Op::Get { name, to } => {
                 self.toast_from_pty(
                     tr("بيان — SFTP", "Bayan — SFTP"),
-                    &format!("{}: {name} → {dir}", tr("نُزل", "Downloaded")),
+                    &format!("{}: {name} → {}", tr("نُزل", "Downloaded"), to.display()),
                 );
                 self.reopen_sftp_palette();
             }
@@ -7999,15 +8019,7 @@ impl App {
                     &format!("{}: {name}", tr("رُفع", "Uploaded")),
                 );
                 // show the uploaded file in the listing
-                let cwd = self
-                    .sftp
-                    .as_ref()
-                    .map(|b| b.cwd.clone())
-                    .unwrap_or_default();
-                let dir = (!cwd.is_empty()).then_some(cwd);
-                if let Some(batch) = sftp::list_batch(dir.as_deref()) {
-                    self.sftp_run(sftp::Op::List, batch);
-                }
+                self.sftp_list(None);
             }
         }
     }
@@ -14198,9 +14210,13 @@ fn dispatch() -> Result<(), String> {
         }
         cli::CliAction::Handoff => handoff::serve(),
         cli::CliAction::Ctl(line) => {
-            let response = ctl::round_trip(&line)?;
-            present(&response);
-            Ok(())
+            let (reply, ok) = ctl::ask(&line);
+            cli::write_answer(&reply);
+            if ok {
+                Ok(())
+            } else {
+                std::process::exit(1)
+            }
         }
         cli::CliAction::Telnet { host, port } => telnet::run(&host, port),
         cli::CliAction::Launch(launch) => {

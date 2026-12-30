@@ -26,10 +26,49 @@ pub struct Entry {
 pub enum Op {
     /// `pwd` + `ls -la`: the listing and the remote cwd.
     List,
-    /// Download one remote name into a local directory.
-    Get(String),
-    /// Upload one local path under its basename.
+    /// Download one remote name to this local path.
+    Get { name: String, to: PathBuf },
+    /// Upload one local file under this name.
     Put(String),
+}
+
+impl Op {
+    /// A listing that takes this long is a dead server. A transfer takes as
+    /// long as the file is large: the keep-alive options end one whose server
+    /// went away, and closing the window ends any.
+    pub fn limit(&self) -> std::time::Duration {
+        std::time::Duration::from_secs(match self {
+            Self::List => 30,
+            Self::Get { .. } | Self::Put(_) => 7 * 24 * 60 * 60,
+        })
+    }
+}
+
+/// Added to a download until it is complete, so half a file never carries
+/// the name of a whole one.
+const PARTIAL: &str = ".part";
+
+/// Where a download is written while it runs.
+pub fn partial_path(to: &Path) -> PathBuf {
+    let mut name = to.as_os_str().to_owned();
+    name.push(PARTIAL);
+    PathBuf::from(name)
+}
+
+/// `name`, or `name (1).ext`, `name (2).ext`… — the first one `taken` does
+/// not know, so a transfer never replaces a file that is already there.
+pub fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
+    if !taken(name) {
+        return name.to_string();
+    }
+    let (stem, ext) = match name.rfind('.') {
+        Some(dot) if dot > 0 => name.split_at(dot),
+        _ => (name, ""),
+    };
+    (1u32..)
+        .map(|n| format!("{stem} ({n}){ext}"))
+        .find(|candidate| !taken(candidate))
+        .unwrap_or_else(|| name.to_string())
 }
 
 /// `system_dir\OpenSSH\sftp.exe`, by the `resolve_openssh` rule: an
@@ -52,6 +91,12 @@ pub fn build_sftp_args(token: &str, identity: Option<&Path>) -> Result<Vec<Strin
         "-".to_string(),
         "-o".to_string(),
         "BatchMode=yes".to_string(),
+        "-o".to_string(),
+        "ConnectTimeout=15".to_string(),
+        "-o".to_string(),
+        "ServerAliveInterval=15".to_string(),
+        "-o".to_string(),
+        "ServerAliveCountMax=4".to_string(),
     ];
     args.extend(ssh::build_ssh_args(&target)?);
     Ok(args)
@@ -123,38 +168,54 @@ pub fn safe_local_name(name: &str) -> Option<&str> {
     Some(name)
 }
 
-/// The batch that lists a directory: optional `cd`, then `pwd` + `ls -la`.
-/// `None` lists the login directory.
-pub fn list_batch(dir: Option<&str>) -> Option<String> {
-    let mut batch = String::new();
-    if let Some(dir) = dir {
-        batch.push_str(&format!("cd {}\n", quote_path(dir)?));
+/// Every batch is a new login, which starts in the login directory: go back
+/// to the one on screen first. `cwd` is empty before the first listing.
+fn enter(cwd: &str) -> Option<String> {
+    if cwd.is_empty() {
+        return Some(String::new());
+    }
+    Some(format!("cd {}\n", quote_path(cwd)?))
+}
+
+/// The batch that lists a directory: `cwd`, then optionally a step from it
+/// (a folder name or `..`), then `pwd` + `ls -la`.
+pub fn list_batch(cwd: &str, step: Option<&str>) -> Option<String> {
+    let mut batch = enter(cwd)?;
+    if let Some(step) = step {
+        batch.push_str(&format!("cd {}\n", quote_path(step)?));
     }
     batch.push_str("pwd\nls -la\n");
     Some(batch)
 }
 
-/// The batch that downloads `remote` to `local_dir\name`. The local name
-/// is the sanitized basename, never the server's path.
-pub fn get_batch(remote: &str, local_dir: &Path) -> Option<String> {
-    let name = safe_local_name(remote)?;
-    let local = local_dir.join(name);
+/// The batch that downloads `remote`, a name in `cwd`, to the local path
+/// `to`. The caller builds `to` from `safe_local_name`, never from a path
+/// the server chose.
+pub fn get_batch(cwd: &str, remote: &str, to: &Path) -> Option<String> {
+    safe_local_name(remote)?;
     Some(format!(
-        "get {} {}\n",
+        "{}get {} {}\n",
+        enter(cwd)?,
         quote_path(remote)?,
-        quote_path(&local.to_string_lossy())?
+        quote_local(to)?
     ))
 }
 
-/// The batch that uploads `local` under its own basename.
-pub fn put_batch(local: &Path) -> Option<String> {
-    let name = local.file_name()?.to_str()?;
-    let name = safe_local_name(name)?;
+/// The batch that uploads `local` into `cwd` as `name`.
+pub fn put_batch(cwd: &str, local: &Path, name: &str) -> Option<String> {
+    safe_local_name(name)?;
     Some(format!(
-        "put {} {}\n",
-        quote_path(&local.to_string_lossy())?,
+        "{}put {} {}\n",
+        enter(cwd)?,
+        quote_local(local)?,
         quote_path(name)?
     ))
+}
+
+/// A local path for the batch. sftp takes `/` on Windows, and a `\` there
+/// is its escape character.
+fn quote_local(path: &Path) -> Option<String> {
+    quote_path(&path.to_str()?.replace('\\', "/"))
 }
 
 /// The remote cwd from `pwd` batch output.
@@ -236,10 +297,9 @@ mod tests {
     #[test]
     fn argv_is_batch_and_key_only_with_the_host_after_a_double_dash() {
         let args = build_sftp_args("example.com", None).unwrap();
-        assert_eq!(
-            args,
-            vec!["-b", "-", "-o", "BatchMode=yes", "--", "example.com"]
-        );
+        assert_eq!(args[..4], ["-b", "-", "-o", "BatchMode=yes"]);
+        assert_eq!(args[args.len() - 2..], ["--", "example.com"]);
+        assert!(args.iter().any(|a| a.starts_with("ServerAliveInterval=")));
         let key = Path::new(r"C:\Users\a\.ssh\id_ed25519");
         let args = build_sftp_args("user@example.com", Some(key)).unwrap();
         assert!(args
@@ -295,22 +355,49 @@ mod tests {
 
     #[test]
     fn batches_quote_every_path_they_carry() {
-        assert_eq!(list_batch(None).unwrap(), "pwd\nls -la\n");
+        assert_eq!(list_batch("", None).unwrap(), "pwd\nls -la\n");
         assert_eq!(
-            list_batch(Some("my dir")).unwrap(),
-            "cd \"my dir\"\npwd\nls -la\n"
+            list_batch("/home/u", Some("my dir")).unwrap(),
+            "cd \"/home/u\"\ncd \"my dir\"\npwd\nls -la\n"
         );
-        assert!(list_batch(Some("bad\nname")).is_none());
-        // sftp's batch parser unescapes backslashes, so a Windows local
-        // path is written with each one doubled
-        let get = get_batch("report.pdf", Path::new(r"C:\Users\a")).unwrap();
+        assert!(list_batch("", Some("bad\nname")).is_none());
+        let to = Path::new(r"C:\Users\a\report.pdf");
         assert_eq!(
-            get,
-            "get \"report.pdf\" \"C:\\\\Users\\\\a\\\\report.pdf\"\n"
+            get_batch("/srv/docs", "report.pdf", to).unwrap(),
+            "cd \"/srv/docs\"\nget \"report.pdf\" \"C:/Users/a/report.pdf\"\n"
         );
-        assert!(get_batch("../evil", Path::new(r"C:\Users\a")).is_none());
-        let put = put_batch(Path::new(r"C:\Users\a\notes.txt")).unwrap();
-        assert_eq!(put, "put \"C:\\\\Users\\\\a\\\\notes.txt\" \"notes.txt\"\n");
+        assert!(get_batch("", "../evil", to).is_none());
+        let put = put_batch("/srv", Path::new(r"C:\Users\a\notes.txt"), "notes (1).txt").unwrap();
+        assert_eq!(
+            put,
+            "cd \"/srv\"\nput \"C:/Users/a/notes.txt\" \"notes (1).txt\"\n"
+        );
+    }
+
+    #[test]
+    fn a_transfer_never_takes_the_name_of_a_file_that_is_there() {
+        let there = ["a.txt", "a (1).txt", "archive.tar.gz", ".env", "README"];
+        let free = |name: &str| free_name(name, |n| there.contains(&n));
+        assert_eq!(free("new.txt"), "new.txt");
+        assert_eq!(free("a.txt"), "a (2).txt");
+        assert_eq!(free("archive.tar.gz"), "archive.tar (1).gz");
+        assert_eq!(free(".env"), ".env (1)");
+        assert_eq!(free("README"), "README (1)");
+        assert_eq!(
+            partial_path(Path::new("dir/a.txt")),
+            Path::new("dir/a.txt.part")
+        );
+    }
+
+    #[test]
+    fn only_a_listing_has_a_short_limit() {
+        let get = Op::Get {
+            name: "a".into(),
+            to: "a".into(),
+        };
+        assert!(Op::List.limit().as_secs() <= 60);
+        assert!(get.limit().as_secs() > 86_400);
+        assert!(Op::Put("a".into()).limit().as_secs() > 86_400);
     }
 
     #[test]
