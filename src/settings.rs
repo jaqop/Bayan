@@ -745,9 +745,34 @@ impl Renderer {
     /// Scroll so that `row` is in view.
     pub fn settings_reveal(&mut self, fw: usize, fh: usize, query: &str, row: Row) {
         let lay = self.settings_layout(fw, fh, query);
-        let Some(line) = lay.line(row) else { return };
-        let above = lay.view.1 - line.area.1;
-        let below = line.area.1 + line.area.3 - (lay.view.1 + lay.view.3);
+        if let Some(line) = lay.line(row) {
+            self.settings_scroll_to(lay.view, line.area);
+        }
+    }
+
+    /// The same for one part of a row: the themes are taller than the view.
+    pub fn settings_reveal_part(
+        &mut self,
+        (fw, fh): (usize, usize),
+        query: &str,
+        row: Row,
+        part: usize,
+    ) {
+        let lay = self.settings_layout(fw, fh, query);
+        let part = lay.line(row).and_then(|l| l.parts.get(part));
+        if let Some(&(x, y, w, h)) = part {
+            // its name is under the picture
+            let name = match row.control() {
+                Control::Tiles => self.ui_cell_h().ceil() as i32 + self.px(8.0),
+                _ => 0,
+            };
+            self.settings_scroll_to(lay.view, (x, y, w, h + name));
+        }
+    }
+
+    fn settings_scroll_to(&mut self, view: Rect, area: Rect) {
+        let above = view.1 - area.1;
+        let below = area.1 + area.3 - (view.1 + view.3);
         if above > 0 {
             self.settings_scroll -= above;
         } else if below > 0 {
@@ -1509,6 +1534,22 @@ mod tests {
             out.clear();
             r.draw_settings(&mut out, 1400, 900, &view);
             assert!(out.len() > plain, "no ring on {row:?}");
+        }
+    }
+
+    /// Walking the themes with the arrows keeps the chosen one in view.
+    #[test]
+    fn a_theme_chosen_by_key_is_scrolled_to() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        r.settings_page = 0;
+        let lay = r.settings_layout(900, 500, "");
+        let n = lay.line(Row::Theme).unwrap().parts.len();
+        for part in (0..n).chain((0..n).rev()) {
+            r.settings_reveal_part((900, 500), "", Row::Theme, part);
+            let lay = r.settings_layout(900, 500, "");
+            let (_, y, _, h) = lay.line(Row::Theme).unwrap().parts[part];
+            let (_, top, _, high) = lay.view;
+            assert!(y >= top && y + h <= top + high, "{part}: {y} {h}");
         }
     }
 }

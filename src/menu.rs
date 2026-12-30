@@ -231,14 +231,90 @@ pub(crate) fn heading_in(from: (f64, f64), to: (f64, f64), parent: Rect, child: 
     along > 0.0 && (to.1 - from.1).abs() <= along * 2.0
 }
 
-/// The first row a menu of `count` shows, `shown` at a time, so that `sel` is
-/// among them. It moves only as far as it has to.
-pub(crate) fn first_in_view(first: usize, sel: usize, shown: usize, count: usize) -> usize {
-    let last = count.saturating_sub(shown);
-    if sel >= count {
-        return first.min(last);
+/// Which rows of a long menu the window has room for. The quick actions share
+/// one line, so a list starts at the first of them or after the last.
+pub(crate) struct Fit<'a> {
+    pub shapes: &'a [Shape],
+    pub quick: usize,
+    pub quick_h: i32,
+    pub row_h: i32,
+    pub rule_h: i32,
+    pub room: i32,
+}
+
+impl Fit<'_> {
+    /// The height a row adds. The first quick action counts for its line.
+    pub fn height(&self, i: usize) -> i32 {
+        match self.shapes[i] {
+            Shape::Quick if i == 0 => self.quick_h,
+            Shape::Quick => 0,
+            Shape::Rule => self.rule_h,
+            Shape::Row => self.row_h,
+        }
     }
-    first.clamp((sel + 1).saturating_sub(shown), sel).min(last)
+
+    /// The line a list that starts at row `first` starts at.
+    pub fn line(&self, first: usize) -> usize {
+        match first {
+            0 => 0,
+            _ => (first + 1).saturating_sub(self.quick.max(1)),
+        }
+    }
+
+    /// The row a line starts with.
+    pub fn at(&self, line: usize) -> usize {
+        match line {
+            0 => 0,
+            _ => line + self.quick.max(1) - 1,
+        }
+    }
+
+    /// The last row the list may start at and still fill the menu.
+    pub fn last(&self) -> usize {
+        let mut last = self.shapes.len();
+        let mut used = 0;
+        while last > 0 && used + self.height(last - 1) <= self.room {
+            last -= 1;
+            used += self.height(last);
+        }
+        self.whole(last)
+    }
+
+    /// `first`, moved off the middle of the quick actions.
+    fn whole(&self, first: usize) -> usize {
+        match first {
+            0 => 0,
+            _ => first.max(self.quick),
+        }
+    }
+
+    pub fn first(&self, first: usize) -> usize {
+        self.whole(first).min(self.last())
+    }
+
+    /// How many rows are shown from `first` on, and how high they are.
+    pub fn shown(&self, first: usize) -> (usize, i32) {
+        let (mut rows, mut used) = (0, 0);
+        while first + rows < self.shapes.len() && used + self.height(first + rows) <= self.room {
+            used += self.height(first + rows);
+            rows += 1;
+        }
+        (rows, used)
+    }
+
+    /// Where the list starts so that `sel` is in it. It moves only as far as
+    /// it has to.
+    pub fn reveal(&self, first: usize, sel: usize) -> usize {
+        let mut first = self.first(first);
+        if sel >= self.shapes.len() {
+            return first;
+        }
+        first = first.min(if sel < self.quick { 0 } else { sel });
+        while first < self.last() && sel >= first + self.shown(first).0 {
+            first = self.at(self.line(first) + 1);
+        }
+        first
+    }
 }
 
 /// The icon of a row, from the bundled symbol font; `None` for a row whose
@@ -390,12 +466,30 @@ mod tests {
 
     #[test]
     fn a_long_menu_moves_only_as_far_as_the_selection_needs() {
-        assert_eq!(first_in_view(0, 4, 5, 20), 0);
-        assert_eq!(first_in_view(0, 5, 5, 20), 1);
-        assert_eq!(first_in_view(8, 9, 5, 20), 8, "in view: nothing moves");
-        assert_eq!(first_in_view(8, 3, 5, 20), 3);
-        assert_eq!(first_in_view(3, usize::MAX, 5, 20), 3, "nothing chosen");
-        assert_eq!(first_in_view(18, 19, 5, 20), 15);
-        assert_eq!(first_in_view(4, 2, 9, 3), 0, "everything fits");
+        let shapes = [Shape::Row; 20];
+        let mut fit = Fit {
+            shapes: &shapes,
+            quick: 0,
+            quick_h: 0,
+            row_h: 10,
+            rule_h: 4,
+            room: 50,
+        };
+        assert_eq!(fit.reveal(0, 4), 0);
+        assert_eq!(fit.reveal(0, 5), 1);
+        assert_eq!(fit.reveal(8, 9), 8, "in view: nothing moves");
+        assert_eq!(fit.reveal(8, 3), 3);
+        assert_eq!(fit.reveal(3, usize::MAX), 3, "nothing chosen");
+        assert_eq!(fit.reveal(18, 19), 15);
+        fit.shapes = &shapes[..3];
+        assert_eq!(fit.reveal(4, 2), 0, "everything fits");
+        // the quick actions are one line: no list starts between them
+        let mut mixed = vec![Shape::Quick; 4];
+        mixed.extend([Shape::Row; 6]);
+        (fit.shapes, fit.quick, fit.quick_h) = (&mixed, 4, 30);
+        assert_eq!((fit.first(1), fit.first(0)), (4, 0));
+        assert_eq!((fit.line(4), fit.line(5), fit.at(2)), (1, 2, 5));
+        assert_eq!(fit.reveal(0, 9), 5);
+        assert_eq!(fit.reveal(5, 2), 0);
     }
 }

@@ -149,34 +149,6 @@ pub fn apps_use_light_theme(value: Option<u32>) -> bool {
     value == Some(1)
 }
 
-/// Tab-bar status ink. `dark` is `title_bar_dark_for` of the page.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BarAccent {
-    Green,
-    Amber,
-}
-
-/// Colour of a mark drawn on the tab bar.
-///
-/// A dark page keeps today's colours: green `#7ee787`, amber `#f2cc60`.
-/// A light page uses `#1a7c37` and `#9a5f00`. Those are the light palette's
-/// green `#1a7f37` and amber `#9a6700` stepped down so each clears 3:1 on
-/// the light bar (`background × 0.8`, `#c4c6c8`); the palette slots
-/// themselves sit at 2.96:1 and 2.84:1 there.
-///
-/// Pull request 56 drew the elevated «مسؤول» badge with a hard-coded
-/// `#f2cc60`. The badge and the paused progress fill start here, then
-/// `ensure_contrast` lifts the result against the painted bar: `#9a5f00`
-/// is 3.06:1 on the light bar, under the 4.5 text floor.
-pub fn bar_accent(kind: BarAccent, dark: bool) -> (u8, u8, u8) {
-    match (kind, dark) {
-        (BarAccent::Green, true) => (0x7e, 0xe7, 0x87),
-        (BarAccent::Amber, true) => (0xf2, 0xcc, 0x60),
-        (BarAccent::Green, false) => (0x1a, 0x7c, 0x37),
-        (BarAccent::Amber, false) => (0x9a, 0x5f, 0x00),
-    }
-}
-
 /// WCAG contrast ratio of two opaque colours. Tests use it; the painter does not.
 #[cfg(test)]
 pub fn contrast_ratio(a: (u8, u8, u8), b: (u8, u8, u8)) -> f32 {
@@ -402,36 +374,6 @@ mod tests {
             forced
         );
         assert!(!forced.colors.title_bar_dark);
-    }
-
-    #[test]
-    fn bar_accents_clear_three_to_one_on_the_bar() {
-        // The light bar is the page darkened by the same 0.80 the chrome uses.
-        let light_bar = (
-            (LIGHT.bg.0 as f32 * 0.80) as u8,
-            (LIGHT.bg.1 as f32 * 0.80) as u8,
-            (LIGHT.bg.2 as f32 * 0.80) as u8,
-        );
-        let dark_bar = (
-            (DARK.bg.0 as f32 * 0.80) as u8,
-            (DARK.bg.1 as f32 * 0.80) as u8,
-            (DARK.bg.2 as f32 * 0.80) as u8,
-        );
-        for kind in [BarAccent::Green, BarAccent::Amber] {
-            let light = contrast_ratio(bar_accent(kind, false), light_bar);
-            let dark = contrast_ratio(bar_accent(kind, true), dark_bar);
-            assert!(
-                light >= 3.0,
-                "{kind:?} on the light bar is {light}:1, want >= 3"
-            );
-            assert!(
-                dark >= 3.0,
-                "{kind:?} on the dark bar is {dark}:1, want >= 3"
-            );
-        }
-        // Dark pages keep the colours the bar has always used.
-        assert_eq!(bar_accent(BarAccent::Green, true), (0x7e, 0xe7, 0x87));
-        assert_eq!(bar_accent(BarAccent::Amber, true), (0xf2, 0xcc, 0x60));
     }
 
     #[test]

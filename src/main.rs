@@ -5896,22 +5896,21 @@ impl App {
         self.request_redraw();
     }
 
+    pub(crate) fn menu_fit<'a>(&self, shapes: &'a [menu::Shape]) -> Option<menu::Fit<'a>> {
+        let (r, w) = self.renderer.as_ref().zip(self.window.as_ref())?;
+        Some(r.menu_fit(w.inner_size().height as usize, shapes))
+    }
+
     /// Scroll a long menu so the selected row is on screen.
     fn keep_menu_row_in_view(&mut self) {
         let Some(p) = self.palette.as_ref() else {
             return;
         };
         let rows = self.palette_rows(&p.query);
-        // the rows are not all of one height, so how many fit depends on
-        // where the list starts
-        for _ in 0..3 {
-            let Some(p) = self.palette.as_ref() else {
-                return;
-            };
-            let shown = self.geometry_of(p, &rows).map_or(0, |l| l.rows.len());
-            if let Some(p) = self.palette.as_mut() {
-                p.first = menu::first_in_view(p.first, p.sel, shown, rows.len());
-            }
+        let shapes = menu::shapes(&rows, p.quick());
+        let first = self.menu_fit(&shapes).map(|f| f.reveal(p.first, p.sel));
+        if let Some((p, first)) = self.palette.as_mut().zip(first) {
+            p.first = first;
         }
     }
 
@@ -6633,8 +6632,9 @@ impl App {
             GlobalSearch => self.open_global_search(),
             NewGroup => self.new_group(),
             NextGroup => self.step_group(false),
-            MoveTabBack => self.move_active_tab(true),
-            MoveTabForward => self.move_active_tab(false),
+            // the bar is mirrored, and the names say left and right
+            MoveTabBack => self.move_active_tab(!lang::rtl()),
+            MoveTabForward => self.move_active_tab(lang::rtl()),
             PrevGroup => self.step_group(true),
             CopyMode => self.toggle_copy_mode(),
             CopyClean => {
@@ -7650,6 +7650,10 @@ impl App {
                             render::settings::arrow_part(row, &value, parts, right, onward)
                         {
                             self.change_setting(row, part);
+                            if let Some(r) = self.renderer.as_mut() {
+                                let query = &self.settings_query;
+                                r.settings_reveal_part((fw, fh), query, row, part);
+                            }
                         }
                     }
                     Some(Spot::Page(_)) if onward => {
@@ -14747,6 +14751,28 @@ impl ApplicationHandler<UserEvent> for App {
             }
         };
         crate::prof::mark("window created");
+        // Windows places a new window without asking whether it fits: at 150%
+        // on a full HD screen its last rows were behind the taskbar.
+        if self.normal_geom.is_none() && !window.is_maximized() {
+            let size = window.inner_size();
+            let at = window.outer_position().unwrap_or_default();
+            let scale = window.scale_factor() as f32;
+            let placed = WindowGeom {
+                x: at.x,
+                y: at.y,
+                w: size.width,
+                h: size.height,
+                maximized: false,
+                scale,
+            };
+            let g = clamp_geometry(placed, &work, scale);
+            if (g.w, g.h) != (placed.w, placed.h) {
+                let _ = window.request_inner_size(winit::dpi::PhysicalSize::new(g.w, g.h));
+            }
+            if (g.x, g.y) != (placed.x, placed.y) {
+                window.set_outer_position(winit::dpi::PhysicalPosition::new(g.x, g.y));
+            }
+        }
         // Before the first show: a reader that connects later is answered
         // from the UI thread, and nothing is built until then.
         self.reader = Some(accesskit_winit::Adapter::with_event_loop_proxy(

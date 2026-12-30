@@ -418,14 +418,17 @@ impl App {
                 };
                 let rows = self.palette_rows(&p.query);
                 let count = rows.len();
-                let shown = self.geometry_of(p, &rows).map_or(0, |l| l.rows.len());
-                let long_menu = p.mode.menu_anchor().is_some() && shown < count;
+                let shapes = menu::shapes(&rows, p.quick());
+                let fit = (self.menu_fit(&shapes))
+                    .filter(|f| p.mode.menu_anchor().is_some() && f.last() > 0);
+                let long_menu = fit.is_some();
                 if let Some(p) = self.palette.as_mut() {
                     p.pressed = None;
-                    if long_menu {
+                    if let Some(fit) = fit {
                         // the rows move, and the pointer chooses among them
-                        let last = count - shown;
-                        (p.first, p.wheel) = palette_scroll(p.first, p.wheel, step, last + 1);
+                        let (line, last) = (fit.line(p.first), fit.line(fit.last()));
+                        let (line, wheel) = palette_scroll(line, p.wheel, step, last + 1);
+                        (p.first, p.wheel) = (fit.at(line), wheel);
                     } else {
                         (p.sel, p.wheel) = palette_scroll(p.sel, p.wheel, step, count);
                     }

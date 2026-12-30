@@ -1801,9 +1801,19 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the menus in any language, one that checks the lines meet and stay off
       the panes, and pictures of every card in Arabic and English, dark and
       light. **A screen reader** is told where the keyboard is in the settings,
-      the shortcuts and the cockpit, which were silent to it. High Contrast was
-      looked at in the same pictures. The seam costs 17 pixels where it cost 8, one column at most of
-      most fonts. With no padding it is still one pixel.
+      the shortcuts and the cockpit, which were silent to it. The seam costs 17
+      pixels where it cost 8, one column at most of most fonts. With no padding
+      it is still one pixel.
+      **Tried in real windows** on a hosted Windows machine: Narrator reads the
+      settings aloud ("Window opacity: 100%"), High Contrast, 125% and 150%,
+      twelve tabs, the wheel over the bar, in Arabic and English. It showed that
+      the first window at 150% on a full HD screen reached behind the taskbar.
+      It is kept inside the desktop now. A review of the whole change found
+      seven more faults, fixed with it: the end of a menu out of reach in a
+      window a little too short, Ctrl+Alt+Left moving a tab right in the
+      mirrored bar, link addresses, a scrollbar and the cockpit's progress too
+      faint on a light theme, prompt previews in the wrong font, and a theme
+      chosen by the arrows out of view.
 
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at

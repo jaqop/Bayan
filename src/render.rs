@@ -1451,20 +1451,6 @@ impl Trail {
     }
 }
 
-/// Bar colour for a progress state. On a light tab bar the paused amber
-/// `#f2cc60` is 1.11:1, so that state takes [`crate::theme::bar_accent`].
-fn progress_color(p: crate::term::Progress, on_light_bar: bool) -> (u8, u8, u8) {
-    use crate::term::ProgressState::*;
-    match p.state {
-        Normal | Indeterminate if on_light_bar => {
-            crate::theme::bar_accent(crate::theme::BarAccent::Green, false)
-        }
-        Normal | Indeterminate => (0x2e, 0xa0, 0x43),
-        Error => (0xcf, 0x22, 0x2e),
-        Paused => crate::theme::bar_accent(crate::theme::BarAccent::Amber, !on_light_bar),
-    }
-}
-
 /// Short label for the cockpit: "42%", "!" for an error, "…" while
 /// indeterminate, "⏸" paused.
 pub fn progress_label(p: crate::term::Progress) -> String {
@@ -3854,7 +3840,7 @@ impl Renderer {
         if self.high_contrast {
             self.chrome.accent
         } else {
-            LINK_UNDER
+            crate::a11y::ensure_contrast(link_underline(self.bg), self.skin.sheet, 4.5)
         }
     }
 
@@ -6760,8 +6746,12 @@ impl Renderer {
             self.draw_label(out, whole, line, lead, &name, ink, style);
             let mut inset = lead + column + gap + self.px(6.0);
             if let Some(p) = e.progress {
-                let fg = progress_color(p, false);
-                let fg = if self.high_contrast { ink } else { fg };
+                let fg = match p.state {
+                    _ if self.high_contrast => ink,
+                    crate::term::ProgressState::Paused => self.skin.warn,
+                    crate::term::ProgressState::Error => self.skin.danger,
+                    _ => self.skin.accent,
+                };
                 let label = progress_label(p);
                 let used = self.draw_label(out, whole, line, inset, &label, fg, ST_BOLD);
                 inset += used + gap;
@@ -7032,7 +7022,14 @@ impl Renderer {
             let long = long.max(bar * 6).min(h);
             let at = i64::from(h - long) * i64::from(side.scroll.min(hidden)) / i64::from(hidden);
             let thumb = (trail(x, w, 2, bar), y + at as i32, bar, long);
-            self.rounded(out, clip, thumb, bar / 2, true, c4(self.skin.raise, 255));
+            self.rounded(
+                out,
+                clip,
+                thumb,
+                bar / 2,
+                true,
+                c4(self.toggle_off_track(), 255),
+            );
         }
     }
 
@@ -7356,6 +7353,29 @@ impl Renderer {
             .max(least)
     }
 
+    /// How tall a menu's rows are here, and the room the window has for them.
+    pub(crate) fn menu_fit<'a>(
+        &self,
+        fh: usize,
+        shapes: &'a [crate::menu::Shape],
+    ) -> crate::menu::Fit<'a> {
+        let line = self.ui_cell_h();
+        crate::menu::Fit {
+            shapes,
+            quick: (shapes.iter())
+                .take_while(|s| **s == crate::menu::Shape::Quick)
+                .count(),
+            quick_h: self
+                .px(pt::MENU_QUICK)
+                .max((line * 1.6 + self.px(pt::ICON) as f32) as i32),
+            row_h: self
+                .px(pt::MENU_ROW)
+                .max((line + 14.0 * self.dpi_scale) as i32),
+            rule_h: self.px(pt::MENU_RULE),
+            room: (fh as i32 - self.px(pt::MENU_PAD) * 2 - 8).max(0),
+        }
+    }
+
     /// The right-click menu: a narrow card at the pointer. Only `card` and
     /// `rows` mean anything; the title, query and footer are empty, so the
     /// palette's hit-testing works on it unchanged. Every row is shown (the
@@ -7370,41 +7390,16 @@ impl Renderer {
         anchor: (f64, f64),
         width: i32,
     ) -> PaletteLayout {
-        use crate::menu::Shape;
         let pad = self.px(pt::MENU_PAD);
-        let line = self.ui_cell_h();
-        let row_h = self
-            .px(pt::MENU_ROW)
-            .max((line + 14.0 * self.dpi_scale) as i32);
-        let quick_h = self
-            .px(pt::MENU_QUICK)
-            .max((line * 1.6 + self.px(pt::ICON) as f32) as i32);
-        let quick = shapes.iter().take_while(|s| **s == Shape::Quick).count();
-        // the quick actions share one line, which the first of them counts for
-        let height = |i: usize| match shapes[i] {
-            Shape::Quick if i == 0 => quick_h,
-            Shape::Quick => 0,
-            Shape::Rule => self.px(pt::MENU_RULE),
-            Shape::Row => row_h,
-        };
         let width = width.min((fw as i32 - 8).max(0));
-        let room = (fh as i32 - pad * 2 - 8).max(0);
-        // from the end: the last place the list may start and still fill it
-        let mut last = shapes.len();
-        let mut used = 0;
-        while last > 0 && used + height(last - 1) <= room {
-            last -= 1;
-            used += height(last);
-        }
-        let first = first.min(last);
-        let first = if first < quick { 0 } else { first };
-        let mut shown = 0;
-        let mut used = 0;
-        while first + shown < shapes.len() && used + height(first + shown) <= room {
-            used += height(first + shown);
-            shown += 1;
-        }
+        let fit = self.menu_fit(fh, shapes);
+        let (quick, quick_h) = (fit.quick, fit.quick_h);
+        let first = fit.first(first);
+        let (shown, used) = fit.shown(first);
         let (x, y) = menu_origin(anchor, (width, pad * 2 + used), (fw as i32, fh as i32));
+        // clear of the window's edges, which a card would seem to be cut by
+        let off = |at: i32, size: i32, all: usize| at.min(all as i32 - size - 4).max(4);
+        let (x, y) = (off(x, width, fw), off(y, pad * 2 + used, fh));
         let inner = width - pad * 2;
         let mut top = y + pad;
         let rows = (first..first + shown)
@@ -7417,7 +7412,7 @@ impl Renderer {
                     }
                     return (i, (at, y + pad, each, quick_h));
                 }
-                let rect = (x + pad, top, inner, height(i));
+                let rect = (x + pad, top, inner, fit.height(i));
                 top += rect.3;
                 (i, rect)
             })
@@ -8064,7 +8059,7 @@ impl Renderer {
                             segs.push(Seg {
                                 text: std::mem::take(&mut buf),
                                 fg,
-                                style: 0,
+                                style: ST_MONO,
                             });
                         }
                         let n: Vec<u32> = code.split(';').filter_map(|p| p.parse().ok()).collect();
@@ -8083,7 +8078,7 @@ impl Renderer {
             segs.push(Seg {
                 text: buf,
                 fg,
-                style: 0,
+                style: ST_MONO,
             });
         }
         segs
@@ -14309,6 +14304,7 @@ pub(crate) mod cache_tests {
                 ratio(r.toggle_off_track(), skin.frame) >= 3.0,
                 "OFF track {theme:?}"
             );
+            assert!(ratio(r.link_ink(), skin.sheet) >= 4.5, "link {theme:?}");
         }
     }
 
@@ -14402,6 +14398,22 @@ pub(crate) mod cache_tests {
         let end = r.menu_layout(1400, 160, &[Shape::Row; 12], 99, (700.0, 10.0), 288);
         assert_eq!(end.rows.last().map(|r| r.0), Some(11));
         assert_eq!(end.card, short.card);
+        // a menu whose last rows are just out of reach still scrolls to them
+        let mut shapes = vec![Shape::Quick; 4];
+        shapes.extend([Shape::Rule, Shape::Row, Shape::Row, Shape::Row, Shape::Row]);
+        let tall = r
+            .menu_layout(1400, 900, &shapes, 0, (700.0, 10.0), 288)
+            .card
+            .3 as usize;
+        for less in [0, 10, 40, 70, 100] {
+            let fh = tall + 8 - less;
+            let fit = r.menu_fit(fh, &shapes);
+            let first = fit.reveal(0, shapes.len() - 1);
+            let lay = r.menu_layout(1400, fh, &shapes, first, (700.0, 10.0), 288);
+            assert_eq!(lay.rows.last().map(|r| r.0), Some(8), "{less} px short");
+            assert_eq!(fit.reveal(first, 0), 0, "and back to the quick actions");
+            assert_eq!(fit.at(fit.line(fit.last())), fit.last());
+        }
     }
 
     /// The shortcuts editor layout: one clickable strip per action, all
