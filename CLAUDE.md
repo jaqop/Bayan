@@ -75,6 +75,8 @@ selection and BiDi paths must do.
 | `look.rs` | test-only: paints each scene of the interface through `paint.rs` into a picture, no window needed: `BAYAN_LOOK=<folder> cargo test -- --ignored pictures_of_the_interface` |
 | `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
+| `hkcu.rs` | the one place that writes the registry: values and keys under HKCU. `Live` refuses every key its owner (`context_menu.rs`, `handoff.rs`) did not name |
+| `win32.rs` | the small Win32 helpers several modules need: NUL-terminated UTF-16, System32's path |
 | `elevate.rs` | `--elevated` → `ShellExecuteW` verb `runas` only; argv is `--elevated` and optional `-p <name>` |
 | `jumplist.rs` | taskbar Jump List (`ICustomDestinationList`) and the explicit AppUserModelID |
 | `handoff.rs` | per-user `ITerminalHandoff` COM class, default off; not the Windows default terminal |

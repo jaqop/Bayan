@@ -56,6 +56,7 @@ mod git_refs;
 mod gpu;
 mod groups;
 mod handoff;
+mod hkcu;
 #[cfg(test)]
 mod host_resize;
 mod icon;
@@ -125,6 +126,7 @@ mod theme;
 mod toast;
 mod tooltip;
 mod trigger;
+mod win32;
 
 #[cfg(all(test, windows))]
 #[path = "../vendor/portable-pty/src/win/conpty_bundle.rs"]
@@ -9475,7 +9477,8 @@ impl App {
         }
         let token = browser.token.clone();
         let identity = browser.identity.clone();
-        let Some(exe) = sftp::resolve_sftp(ssh::system32_dir().as_deref(), |p| p.is_file()) else {
+        let Some(exe) = sftp::resolve_sftp(win32::system32_dir().as_deref(), |p| p.is_file())
+        else {
             self.report_error(
                 tr(
                     "تعذر العثور على عميل SFTP",
@@ -9728,7 +9731,7 @@ impl App {
                 Ok(json!({"pending": self.pending_paste.is_some()}))
             }
             ctl::Request::Batch { hosts, command } => {
-                let dir = ssh::system32_dir();
+                let dir = win32::system32_dir();
                 let mut opened = 0usize;
                 let mut failed: Vec<String> = Vec::new();
                 for token in &hosts {
@@ -9842,7 +9845,7 @@ impl App {
             );
             return;
         }
-        let Some(exe) = ssh::resolve_openssh(ssh::system32_dir().as_deref(), |p| p.is_file())
+        let Some(exe) = ssh::resolve_openssh(win32::system32_dir().as_deref(), |p| p.is_file())
         else {
             self.report_error(
                 tr(
@@ -10214,7 +10217,7 @@ impl App {
             self.report_error(title, &path.display().to_string());
             return;
         }
-        let dir = ssh::system32_dir();
+        let dir = win32::system32_dir();
         let launch = match ssh::prepare_launch(
             dir.as_deref(),
             |p| p.is_file(),

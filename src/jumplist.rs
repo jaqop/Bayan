@@ -17,6 +17,8 @@ use serde::{Deserialize, Serialize};
 use crate::cli::{self, quote_windows_arg};
 use crate::elevate;
 use crate::shells::Shell;
+#[cfg(windows)]
+use crate::win32::wide;
 
 /// Explicit AppUserModelID prefix. The exe path is hashed onto it so two
 /// copies of Bayan do not share one taskbar button or one jump list.
@@ -343,11 +345,6 @@ fn lpwstr_variant(
         inner.Anonymous.pwszVal = windows::core::PWSTR(mem);
         Ok(prop)
     }
-}
-
-#[cfg(windows)]
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
 #[cfg(test)]

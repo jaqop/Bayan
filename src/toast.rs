@@ -125,8 +125,10 @@ fn windows_version() -> Option<(u32, u32)> {
     use windows_sys::Win32::System::Registry::{
         RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
     };
+
+    use crate::win32::wide;
+
     let read = |name: &str, kind: u32, data: &mut [u16]| {
-        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
         let key = wide("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion");
         let name = wide(name);
         let mut size = size_of_val(data) as u32;

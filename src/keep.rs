@@ -260,6 +260,7 @@ pub use win::*;
 #[cfg(windows)]
 mod win {
     use super::TrayPick;
+    use crate::win32::wide;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::OnceLock;
@@ -287,10 +288,6 @@ mod win {
     pub static SESSION_END_HIT: AtomicBool = AtomicBool::new(false);
     /// Explorer started again, and its new taskbar has none of the old icons.
     pub static TASKBAR_MADE_HIT: AtomicBool = AtomicBool::new(false);
-
-    fn wide(s: &str) -> Vec<u16> {
-        s.encode_utf16().chain(Some(0)).collect()
-    }
 
     /// "Show yourself", the same number in every process of this session.
     /// Zero (registration failed) matches no message.
