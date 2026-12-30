@@ -3,7 +3,7 @@
 import sys; sys.path.insert(0,r"C:\Users\Admin\Bayan\target\rivals\h"); from bench import *
 os.environ["BAYAN_EXE"]=sys.argv[1]; R={}; M={}
 for rnd in range(3):
-    for lab,n,p in (("ala","alacritty",None),("warp-flip","bayan",""),("hw-flip","bayan","hw"),("hw-blt","bayan","hw-blt"),("hw-flip-tear","bayan","hw-tear"),("warp-flip-tear","bayan","tear")):
+    for lab,n,p in (("ala","alacritty",None),)+tuple((x or "warp-flip","bayan",x) for x in ("","gdi","gdi-flush","hw-blt","hw-blt-crop","hw-blt-crop-lean","hw-blt-crop-lean-trim","hw-blt-crop-fl9")):
         a,e=terms(n)
         if p is not None: e["BAYAN_PRESENT"]=p
         t=T(lab,a,e); t.place(); time.sleep(.5); x=t.latency(); M[lab]=mem(t.p.pid)["TOTAL"]; t.close()

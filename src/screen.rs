@@ -154,6 +154,12 @@ struct Trial {
     hw: bool,
     blt: bool,
     tear: bool,
+    lean: bool,
+    fl9: bool,
+    crop: bool,
+    trim: bool,
+    gdi: bool,
+    flush: bool,
 }
 
 #[cfg(windows)]
@@ -167,6 +173,12 @@ fn trial() -> Trial {
             hw: v.contains("hw"),
             blt: v.contains("blt"),
             tear: v.contains("tear"),
+            lean: v.contains("lean"),
+            fl9: v.contains("fl9"),
+            crop: v.contains("crop"),
+            trim: v.contains("trim"),
+            gdi: v.contains("gdi"),
+            flush: v.contains("flush"),
         }
     })
 }
@@ -181,6 +193,7 @@ struct Flip {
     /// Rows of the frame before, which the other of the two buffers lacks.
     /// `None`: that buffer has never been filled.
     before: Option<Vec<(u32, u32)>>,
+    shown: u32,
 }
 
 #[cfg(windows)]
@@ -208,9 +221,12 @@ impl Flip {
         };
         let (mut device, mut context) = (None, None);
         let trial = trial();
+        if trial.gdi {
+            return Err(E_FAIL.into());
+        }
         let desc = DXGI_SWAP_CHAIN_DESC1 {
             Width: size.0,
-            Height: size.1,
+            Height: size.1 - u32::from(trial.crop),
             Format: DXGI_FORMAT_B8G8R8A8_UNORM,
             SampleDesc: DXGI_SAMPLE_DESC {
                 Count: 1,
@@ -240,8 +256,14 @@ impl Flip {
                     D3D_DRIVER_TYPE_WARP
                 },
                 HMODULE::default(),
-                D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_SINGLETHREADED,
-                None,
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT
+                    | D3D11_CREATE_DEVICE_SINGLETHREADED
+                    | windows::Win32::Graphics::Direct3D11::D3D11_CREATE_DEVICE_FLAG(
+                        if trial.lean { 8 } else { 0 },
+                    ),
+                trial
+                    .fl9
+                    .then_some(&[windows::Win32::Graphics::Direct3D::D3D_FEATURE_LEVEL_9_3][..]),
                 D3D11_SDK_VERSION,
                 Some(&mut device),
                 None,
@@ -261,6 +283,7 @@ impl Flip {
                 chain,
                 size,
                 before: None,
+                shown: 0,
             })
         }
     }
@@ -275,7 +298,7 @@ impl Flip {
             self.chain.ResizeBuffers(
                 0,
                 size.0,
-                size.1,
+                size.1 - u32::from(trial().crop),
                 DXGI_FORMAT_UNKNOWN,
                 DXGI_SWAP_CHAIN_FLAG(if trial().tear { 2048 } else { 0 }),
             )?;
@@ -302,6 +325,10 @@ impl Flip {
         unsafe {
             let buffer: ID3D11Texture2D = self.chain.GetBuffer(0)?;
             for (top, rows) in runs {
+                let rows = rows.min(height - u32::from(trial().crop) - top);
+                if rows == 0 {
+                    continue;
+                }
                 let area = D3D11_BOX {
                     left: 0,
                     top,
@@ -321,7 +348,18 @@ impl Flip {
             }
             self.chain
                 .Present(0, DXGI_PRESENT(if trial().tear { 512 } else { 0 }))
-                .ok()
+                .ok()?;
+            self.shown += 1;
+            if trial().trim && self.shown == 8 {
+                use windows::core::Interface;
+                self.context.ClearState();
+                self.context.Flush();
+                self.context
+                    .GetDevice()?
+                    .cast::<windows::Win32::Graphics::Dxgi::IDXGIDevice3>()?
+                    .Trim();
+            }
+            Ok(())
         }
     }
 }
@@ -470,6 +508,10 @@ impl Software {
         }
         // SAFETY: `dc` came from GetDC on the same window just above.
         unsafe { ReleaseDC(self.hwnd, dc) };
+        if trial().flush {
+            // SAFETY: takes nothing and only drains this thread's batch.
+            unsafe { windows_sys::Win32::Graphics::Gdi::GdiFlush() };
+        }
         shown
     }
 }
