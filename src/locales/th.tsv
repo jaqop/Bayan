@@ -364,3 +364,12 @@ Not a Git repository	ไม่ใช่ที่เก็บ Git
 Git was not found	ไม่พบ Git
 No changes	ไม่มีการเปลี่ยนแปลง
 No room for another pane here	ไม่มีที่ว่างสำหรับบานหน้าต่างอื่นที่นี่
+Keep running	ให้ทำงานต่อ
+Stop	หยุด
+Cancel	ยกเลิก
+Ask	ถาม
+If kept, they run until you sign out of Windows.	หากเก็บไว้ โปรแกรมจะทำงานจนกว่าคุณจะออกจากระบบ Windows
+When the window closes	เมื่อปิดหน้าต่าง
+Open Bayan	เปิด Bayan
+Stop programs and quit	หยุดโปรแกรมแล้วออก
+Your programs are still running. Open Bayan to return to them.	โปรแกรมของคุณยังทำงานอยู่ เปิด Bayan เพื่อกลับไปหาโปรแกรมเหล่านั้น

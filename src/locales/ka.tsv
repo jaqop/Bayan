@@ -364,3 +364,12 @@ Not a Git repository	ეს Git-ის საცავი არ არის
 Git was not found	Git ვერ მოიძებნა
 No changes	ცვლილებები არ არის
 No room for another pane here	აქ კიდევ ერთი პანელისთვის ადგილი არ არის
+Keep running	გაგრძელდეს
+Stop	შეჩერება
+Cancel	გაუქმება
+Ask	მკითხე
+If kept, they run until you sign out of Windows.	თუ დატოვებთ, იმუშავებენ Windows-იდან გასვლამდე.
+When the window closes	ფანჯრის დახურვისას
+Open Bayan	Bayan-ის გახსნა
+Stop programs and quit	პროგრამების შეჩერება და გასვლა
+Your programs are still running. Open Bayan to return to them.	თქვენი პროგრამები ჯერ კიდევ მუშაობს. მათთან დასაბრუნებლად გახსენით Bayan.

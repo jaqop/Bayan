@@ -364,3 +364,12 @@ Not a Git repository	Git repozitoriysi emas
 Git was not found	Git topilmadi
 No changes	O‘zgarish yo‘q
 No room for another pane here	Bu yerda yana bir panel uchun joy yoʻq
+Keep running	Ishlayversin
+Stop	To‘xtatish
+Cancel	Bekor qilish
+Ask	So‘rash
+If kept, they run until you sign out of Windows.	Qoldirsangiz, Windows’dan chiqquningizcha ishlaydi.
+When the window closes	Oyna yopilganda
+Open Bayan	Bayan’ni ochish
+Stop programs and quit	Dasturlarni to‘xtatib chiqish
+Your programs are still running. Open Bayan to return to them.	Dasturlaringiz hali ishlayapti. Ularga qaytish uchun Bayan’ni oching.

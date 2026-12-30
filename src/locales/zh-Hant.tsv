@@ -364,3 +364,12 @@ Not a Git repository	不是 Git 儲存庫
 Git was not found	找不到 Git
 No changes	沒有變更
 No room for another pane here	此處沒有空間再放一個窗格
+Keep running	繼續執行
+Stop	停止
+Cancel	取消
+Ask	詢問
+If kept, they run until you sign out of Windows.	保留後，它們會執行到你登出 Windows 為止。
+When the window closes	關閉視窗時
+Open Bayan	開啟 Bayan
+Stop programs and quit	停止程式並結束
+Your programs are still running. Open Bayan to return to them.	你的程式仍在執行。開啟 Bayan 即可返回。

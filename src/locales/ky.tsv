@@ -364,3 +364,12 @@ Not a Git repository	Git репозиторийи эмес
 Git was not found	Git табылган жок
 No changes	Өзгөрүү жок
 No room for another pane here	Бул жерде дагы бир панелге орун жок
+Keep running	Иштей берсин
+Stop	Токтотуу
+Cancel	Жокко чыгаруу
+Ask	Суроо
+If kept, they run until you sign out of Windows.	Калтырсаңыз, Windows'тон чыкканга чейин иштейт.
+When the window closes	Терезе жабылганда
+Open Bayan	Bayan ачуу
+Stop programs and quit	Программаларды токтотуп чыгуу
+Your programs are still running. Open Bayan to return to them.	Программаларыңыз дагы эле иштеп жатат. Аларга кайтуу үчүн Bayan ачыңыз.

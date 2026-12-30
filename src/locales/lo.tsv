@@ -364,3 +364,12 @@ Not a Git repository	ບໍ່ແມ່ນບ່ອນເກັບ Git
 Git was not found	ບໍ່ພົບ Git
 No changes	ບໍ່ມີການປ່ຽນແປງ
 No room for another pane here	ບໍ່ມີບ່ອນສຳລັບແຜງອື່ນຢູ່ບ່ອນນີ້
+Keep running	ໃຫ້ເຮັດວຽກຕໍ່
+Stop	ຢຸດ
+Cancel	ຍົກເລີກ
+Ask	ຖາມ
+If kept, they run until you sign out of Windows.	ຖ້າຮັກສາໄວ້ ພວກມັນຈະເຮັດວຽກຈົນກວ່າທ່ານອອກຈາກ Windows.
+When the window closes	ເມື່ອປິດໜ້າຕ່າງ
+Open Bayan	ເປີດ Bayan
+Stop programs and quit	ຢຸດໂປຣແກຣມແລ້ວອອກ
+Your programs are still running. Open Bayan to return to them.	ໂປຣແກຣມຂອງທ່ານຍັງເຮັດວຽກຢູ່. ເປີດ Bayan ເພື່ອກັບໄປຫາພວກມັນ.
