@@ -836,14 +836,6 @@ fn brightened(color: AnsiColor) -> AnsiColor {
     }
 }
 
-/// A preferred width between `min_w` and `max_w`. `i32::clamp` panics when
-/// the floor is above the ceiling, which a 150% text size does to a 700px
-/// window (`430 * 1.5` against `fw - 60`). The ceiling wins.
-fn span_in(preferred: i32, min_w: i32, max_w: i32) -> i32 {
-    let max_w = max_w.max(0);
-    preferred.max(min_w).min(max_w)
-}
-
 /// Straight-alpha color for the quad batch.
 fn c4((r, g, b): (u8, u8, u8), a: u8) -> [f32; 4] {
     [
