@@ -98,7 +98,7 @@ impl Hold {
         use windows_sys::Win32::System::Threading::{
             POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
         };
-        let mut reason: Vec<u16> = "Bayan: a command is running\0".encode_utf16().collect();
+        let mut reason = crate::win32::wide("Bayan: a command is running");
         let context = REASON_CONTEXT {
             Version: 0, // POWER_REQUEST_CONTEXT_VERSION
             Flags: POWER_REQUEST_CONTEXT_SIMPLE_STRING,
