@@ -346,12 +346,9 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.side_panel,
             &mut overrode,
         ),
-        system_apps_light: merge_field(
-            &base.system_apps_light,
-            &live.system_apps_light,
-            &file.system_apps_light,
-            &mut overrode,
-        ),
+        // what Windows said, which no file holds
+        system_apps_light: live.system_apps_light,
+        other: merge_field(&base.other, &live.other, &file.other, &mut overrode),
         renderer: merge_field(
             &base.renderer,
             &live.renderer,

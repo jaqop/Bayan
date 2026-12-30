@@ -48,33 +48,66 @@ fn orders_words(build: u32, update: u32) -> bool {
 /// that orders words gets the text as written.
 #[cfg(any(windows, test))]
 fn word_by_word(s: &str) -> String {
-    let rtl = |w: &&str| w.chars().any(crate::render::is_rtl);
-    let ltr = |w: &&str| !rtl(w) && w.chars().any(char::is_alphanumeric);
     let words: Vec<&str> = s.split(' ').collect();
-    let Some(first) = words.iter().find(|w| rtl(w) || ltr(w)) else {
-        return s.to_string();
+    // each word's direction: right to left, left to right, or neither
+    let own = |w: &str| match w {
+        w if w.chars().any(crate::render::is_rtl) => Some(true),
+        w if w.chars().any(char::is_alphanumeric) => Some(false),
+        _ => None,
     };
-    if !words.iter().any(&rtl) {
+    let own: Vec<Option<bool>> = words.iter().map(|w| own(w)).collect();
+    if !own.contains(&Some(true)) {
         return s.to_string();
     }
-    // words that keep their order among themselves: the ones of the other
-    // direction than the text's
-    let mut out: Vec<&str> = Vec::new();
-    if rtl(first) {
-        let runs = words.chunk_by(|a, b| ltr(a) && ltr(b));
-        runs.rev().for_each(|run| out.extend(run));
+    let base = own.iter().flatten().next().copied().unwrap_or(false);
+    // a dash or `&&` between two words of one direction goes with them
+    let side = |i: usize| {
+        let before = own[..i].iter().rev().flatten().next().copied();
+        let after = own[i..].iter().flatten().next().copied();
+        own[i].unwrap_or(if before == after {
+            before.unwrap_or(base)
+        } else {
+            base
+        })
+    };
+    let words: Vec<(bool, &str)> = (0..words.len()).map(|i| (side(i), words[i])).collect();
+    let runs = words.chunk_by(|a, b| a.0 == b.0);
+    let runs: Box<dyn Iterator<Item = &[(bool, &str)]>> = if base {
+        Box::new(runs.rev())
     } else {
-        for run in words.chunk_by(|a, b| rtl(a) && rtl(b)) {
-            out.extend(run.iter().rev());
+        Box::new(runs)
+    };
+    let mut out = Vec::new();
+    for run in runs {
+        let marked = run.iter().map(|(_, w)| format!("\u{200E}{w}"));
+        if run[0].0 {
+            out.extend(marked.rev());
+        } else {
+            out.extend(marked);
         }
     }
-    let out: Vec<String> = out.iter().map(|w| format!("\u{200E}{w}")).collect();
     out.join(" ")
 }
 
-/// `text` as this Windows has to be given it.
+/// As much of `s` as fits `room` UTF-16 units once every word has its mark,
+/// cut at the end of a word: after the reorder a cut would take the beginning.
+#[cfg(any(windows, test))]
+fn fitting(s: &str, room: usize) -> &str {
+    let (mut used, mut end) = (0, 0);
+    for word in s.split_inclusive(' ') {
+        used += word.trim_end_matches(' ').encode_utf16().count() + 1;
+        if used > room {
+            return if end == 0 { s } else { s[..end].trim_end() };
+        }
+        used += 1; // the space after it
+        end += word.len();
+    }
+    s
+}
+
+/// `text` as this Windows has to be given it, for a buffer of `size`.
 #[cfg(windows)]
-fn for_windows(text: &str) -> std::borrow::Cow<'_, str> {
+fn for_windows(text: &str, size: usize) -> std::borrow::Cow<'_, str> {
     static ORDERS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let orders = *ORDERS.get_or_init(|| {
         windows_version().is_some_and(|(build, update)| orders_words(build, update))
@@ -82,7 +115,7 @@ fn for_windows(text: &str) -> std::borrow::Cow<'_, str> {
     if orders {
         text.into()
     } else {
-        word_by_word(text).into()
+        word_by_word(fitting(text, size - 1)).into()
     }
 }
 
@@ -240,8 +273,8 @@ pub fn show(hwnd: HWND, title: &str, body: &str) -> bool {
     d.uFlags = NIF_INFO;
     d.dwInfoFlags = NIIF_INFO | NIIF_RESPECT_QUIET_TIME;
     let (title, body) = with_body(title, body);
-    d.szInfoTitle = wstr(&for_windows(title));
-    d.szInfo = wstr(&for_windows(body));
+    d.szInfoTitle = wstr(&for_windows(title, d.szInfoTitle.len()));
+    d.szInfo = wstr(&for_windows(body, d.szInfo.len()));
     // SAFETY: `d` comes from `base` with `cbSize` set, and its strings are
     // NUL-terminated by `wstr`.
     unsafe { Shell_NotifyIconW(NIM_MODIFY, &d) != 0 }
@@ -271,6 +304,23 @@ mod tests {
         assert_eq!(word_by_word("cargo build"), "cargo build");
         assert_eq!(word_by_word("ا ب"), "\u{200E}ب \u{200E}ا");
         assert_eq!(word_by_word(""), "");
+        // what is neither goes with the words around it
+        let cmd = "انتهى: git add x && git push";
+        assert_eq!(plain(cmd), "git add x && git push انتهى:");
+        assert_eq!(plain("Bayan: اكتمل — الأمر"), "Bayan: الأمر — اكتمل");
+        assert_eq!(plain("بيان · a — b"), "a — b · بيان");
+    }
+
+    /// Cut after the reorder, a long alert lost its first words.
+    #[test]
+    fn a_long_alert_keeps_its_beginning() {
+        let long = format!("بداية {}", "كلمة ".repeat(60));
+        let sent = word_by_word(fitting(&long, 255));
+        assert!(sent.ends_with("بداية"), "{sent}");
+        assert!((245..=255).contains(&sent.encode_utf16().count()));
+        assert_eq!(fitting("ا ب", 255), "ا ب");
+        assert_eq!(fitting("كلمة طويلة", 6), "كلمة");
+        assert_eq!(fitting("طويلة", 3), "طويلة");
     }
 
     #[test]

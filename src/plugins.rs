@@ -285,7 +285,7 @@ pub fn load_from(dir: &Path, disabled: &[String]) -> Registry {
                 continue;
             }
         };
-        match parse_plugin(&text) {
+        match parse_plugin(text.trim_start_matches('\u{feff}')) {
             Ok(st) => {
                 // commit: only now does anything reach the shared registry
                 reg.themes.extend(st.themes);

@@ -373,6 +373,8 @@ pub(crate) fn visual_selection_text<T: EventListener>(
 ) -> String {
     let mut rows: Vec<CopyRow> = Vec::new();
     let mut previous: Option<Line> = None;
+    // a tab's cell is followed by blanks up to its stop; the tab stands for all
+    let mut tab_to = 0;
     for point in &selection.logical {
         if previous != Some(point.line) {
             if let (Some(line), Some(row)) = (previous, rows.last_mut()) {
@@ -390,9 +392,17 @@ pub(crate) fn visual_selection_text<T: EventListener>(
                 has_padding: false,
             });
             previous = Some(point.line);
+            tab_to = 0;
         }
         let text = &mut rows.last_mut().unwrap().text;
         let cell = &term.grid()[point.line][point.column];
+        if point.column.0 < tab_to && cell.c == ' ' {
+            continue;
+        }
+        tab_to = match cell.c {
+            '\t' => (point.column.0 / 8 + 1) * 8,
+            _ => 0,
+        };
         if cell.flags.contains(Flags::HIDDEN) {
             text.push(' ');
         } else {

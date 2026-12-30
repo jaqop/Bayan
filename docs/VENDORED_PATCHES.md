@@ -50,7 +50,9 @@ of a scrollback is blank cells. What differs from upstream:
   visible line stays in place; upstream keeps the last one.
 - `term/mod.rs`: deleting characters takes the wrap mark off the row instead of
   carrying it along with the text.
-- `grid/mod.rs`: `Grid::history_limit`.
+- `grid/mod.rs`: `Grid::history_limit`, and `Grid::lines_scrolled`, which counts
+  the lines that ever went into the history, also while it is full or the view
+  is scrolled back. Bayan numbers rows by it.
 - `term/cluster.rs`, `term/mod.rs`: `input` puts a character that continues a
   grapheme cluster (joined emoji, skin tones, the second half of a flag) into
   the cell before the cursor, and U+FE0F widens that cell to two. The bundled
@@ -150,6 +152,8 @@ differs from upstream:
 The vendored `portable-pty` stays at upstream 0.9.0. Preserve these changes when
 refreshing it; do not overwrite the tree with a clean upstream archive.
 
+- `cmdbuilder.rs`: for `cmd.exe`, an argument with quotes goes out as it is
+  inside one outer pair. cmd does not know `\"`.
 - `conpty_resolve.rs`: System32-only kernel32 fallback; no PATH/CWD DLL lookup.
 - `conpty_bundle.rs`: Bayan-owned module. Reads the compile-time
   `resources/conpty.json` manifest. Both Microsoft package files require
