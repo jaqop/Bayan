@@ -458,6 +458,14 @@ pub fn pick(lang: Lang, ar: &'static str, en: &'static str) -> &'static str {
     }
 }
 
+/// A line of keys and what they do. It starts with a key's Latin name, which
+/// would make the whole line run left to right in Arabic too, each key after
+/// what it does.
+pub fn keys_line(text: &str) -> String {
+    let mark = if rtl() { "\u{200F}" } else { "" };
+    format!("{mark}{text}")
+}
+
 /// Where a run of width `w` starts inside `(x, width)` with `pad` at the
 /// reading edge: flush right in an RTL language, flush left otherwise.
 pub fn lead_x(x: i32, width: i32, pad: i32, w: i32) -> i32 {

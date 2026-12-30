@@ -3346,6 +3346,8 @@ pub struct Renderer {
     /// The focused cursor's box from the last frame (x, y, w, h): where
     /// the IME candidate window should sit.
     pub ime_spot: Option<(i32, i32, i32, i32)>,
+    /// How wide the administrator mark in the bar is, 0 without one.
+    badge_w: i32,
     font_system: FontSystem,
     cache: SwashCache,
     metrics: Metrics,
@@ -3805,6 +3807,7 @@ impl Renderer {
             tabs_end: 0,
             preedit: None,
             ime_spot: None,
+            badge_w: 0,
             font_system,
             cache: SwashCache::new(),
             metrics,
@@ -7546,13 +7549,13 @@ impl Renderer {
             "Enter change · Delete default · Esc close",
         );
         let (text, color) = match flash {
-            Some(f) => (f, skin.warn),
-            None => (keys, skin.dim),
+            Some(f) => (f.to_string(), skin.warn),
+            None => (crate::lang::keys_line(keys), skin.dim),
         };
         let top = clip.1 + clip.3;
         push_rect(out, whole, x + 1, top, w - 2, 1, c4(skin.line, 255));
         let ty = top + (y + h - top - self.cell_h.ceil() as i32) / 2;
-        self.card_line(out, whole, (x + pad, ty, w - pad * 2), text, color);
+        self.card_line(out, whole, (x + pad, ty, w - pad * 2), &text, color);
     }
 
     /// Shared geometry for painting and pointer input, independent of terminal zoom.
@@ -8505,7 +8508,7 @@ impl Renderer {
         );
         let dim = self.skin.dim;
         let foot = (left, y + h - pad - line, inner);
-        self.card_line(out, whole, foot, hint, dim);
+        self.card_line(out, whole, foot, &crate::lang::keys_line(hint), dim);
     }
 
     /// The close guard (same family as the paste guard): a pane or the
@@ -8974,6 +8977,7 @@ impl Renderer {
         let start = crate::lang::trail_x(x, room, 0, row);
         let mut along = 0;
         for (i, label) in hint.split('·').map(str::trim).enumerate() {
+            let label = &crate::lang::keys_line(label);
             let seg = [Seg::plain(label, self.skin.text)];
             let w = px(self.measure(&seg, true).ceil() as i32 + pad * 2);
             let left = crate::lang::lead_x(start, row, along, w);
@@ -9215,6 +9219,11 @@ impl Renderer {
         let titles: Vec<_> = tabs.iter().map(|t| t.title.as_str()).collect();
         let active = tabs.iter().position(|t| t.active).unwrap_or(0);
         let mut tip: Option<(Rect, String)> = None;
+        // the administrator mark has its place before the tabs share the bar
+        self.badge_w = elevated_label.map_or(0, |label| {
+            let seg = [Seg::plain(label, self.skin.warn)];
+            self.measure(&seg, false).ceil() as i32
+        });
         let shown = self.tab_rects(width, &titles, active);
         self.tabs_hidden = tabs.len() - shown.len();
         self.tabs_end = self.end_of_tabs(width, &shown);
@@ -9343,12 +9352,17 @@ impl Renderer {
 
         if let Some(label) = elevated_label {
             let ink = self.skin.warn;
-            let tw = self.measure(&[Seg::plain(label, ink)], false).ceil() as i32;
-            let (x, _, w, _) = self.flip(self.tabs_button_rect(width), width);
+            let tw = self.badge_w;
+            let (x, _, _, _) = self.flip(self.tabs_button_rect(width), width);
             let gap = self.px(12.0);
-            let left = x.min(x + w) - tw - gap;
-            let [plus, more] = self.tab_controls(width).map(|r| self.flip(r, width));
-            if left >= (plus.0 + plus.2).max(more.0 + more.2) + gap {
+            let left = x - tw - gap;
+            // the count of hidden tabs is an empty rect while none is hidden,
+            // and an empty rect seen from the other edge is not at zero
+            let end = (self.tab_controls(width).into_iter())
+                .filter(|r| r.2 > 0)
+                .map(|r| self.flip(r, width))
+                .map(|(x, _, w, _)| x + w);
+            if left >= end.max().unwrap_or(0) + gap {
                 let (_, y, _, h) = self.tabs_button_rect(width);
                 let spot = self.flip((left, y, tw, h), width);
                 self.draw_label(out, whole, spot, 0, label, ink, 0);
@@ -9840,9 +9854,9 @@ impl Renderer {
         }
         let active = active.min(titles.len() - 1);
         let x0 = self.tabs_x0(width);
-        // room for the new-tab button and the count of tabs out of sight,
-        // then a strip to drag the window by
-        let controls = self.bar_button_w() * 2 + self.px(24.0);
+        // room for the new-tab button and the count of tabs out of sight, the
+        // administrator mark, then a strip to drag the window by
+        let controls = self.bar_button_w() * 2 + self.px(24.0) + self.badge_w;
         let (search, _, _, _) = self.flip(self.tabs_button_rect(width), width);
         let floor = |i: usize| self.tab_floor(i == active);
         // a narrow window gives up the strip before the tab it is about
@@ -16010,6 +16024,84 @@ pub(crate) mod cache_tests {
         );
         r.drag_tab_x = None;
         assert!(carets(&mut r).is_empty(), "caret cleared on release");
+    }
+
+    /// The mark of an administrator window is a warning, so it is in the bar
+    /// with one tab and with more than fit, whichever way the bar runs.
+    #[test]
+    fn the_administrator_mark_has_its_place_in_both_directions() {
+        use crate::lang::Lang;
+        for lang in [Lang::Ar, Lang::En] {
+            crate::lang::set(lang);
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            for (count, width) in [(1, 620), (4, 620), (12, 620), (12, 1280)] {
+                let tabs: Vec<_> = (0..count)
+                    .map(|i| TabInfo {
+                        title: "project folder".into(),
+                        color: None,
+                        busy: false,
+                        attention: false,
+                        active: i == 0,
+                        progress: None,
+                        icon: crate::icons::TERMINAL,
+                    })
+                    .collect();
+                let warn = c4(r.skin.warn, 255);
+                let mut out = Vec::new();
+                let label = crate::elevate::title_badge(true);
+                r.draw_chrome(&mut out, width, 400, &tabs, None, label);
+                let mark: Vec<_> = (out.iter().filter(|v| v.color == warn))
+                    .map(|v| v.pos[0])
+                    .collect();
+                assert!(!mark.is_empty(), "{lang:?}: {count} tabs in {width}");
+                let search = r.tabs_button_rect(width);
+                for b in (r.tab_controls(width).into_iter().chain([search])).filter(|b| b.2 > 0) {
+                    let (from, to) = (b.0 as f32, (b.0 + b.2) as f32);
+                    assert!(mark.iter().all(|x| *x <= from || *x >= to), "{lang:?}");
+                }
+            }
+        }
+        crate::lang::set(Lang::Ar);
+    }
+
+    /// In a search field the caret is where the next letter goes: at the end
+    /// of what is typed, on the side that text runs to, and a long text shows
+    /// its last letter.
+    #[test]
+    fn the_search_caret_follows_the_text_that_is_typed() {
+        use crate::lang::Lang;
+        let rect = (0, 0, 400, 36);
+        for lang in [Lang::Ar, Lang::En] {
+            crate::lang::set(lang);
+            let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+            let accent = c4(r.skin.accent, 255);
+            for (query, end_is_right) in [("cargo run", true), ("تبويب جديد", false)] {
+                for times in [1, 12] {
+                    let query = vec![query; times].join(" ");
+                    let mut out = Vec::new();
+                    r.search_field(&mut out, rect, &query, "", true);
+                    let ink = c4(r.skin.text, 255);
+                    let xs = |c: [f32; 4]| -> Vec<f32> {
+                        (out.iter().filter(|v| v.color == c))
+                            .map(|v| v.pos[0])
+                            .collect()
+                    };
+                    let (caret, text) = (xs(accent)[0], xs(ink));
+                    let left = text.iter().copied().fold(f32::MAX, f32::min);
+                    let right = text.iter().copied().fold(f32::MIN, f32::max);
+                    let (near, far) = if end_is_right {
+                        (right, left)
+                    } else {
+                        (left, right)
+                    };
+                    assert!(
+                        (caret - near).abs() < 6.0 && (caret - far).abs() > 20.0,
+                        "{lang:?} {query}: caret {caret}, text {left} to {right}"
+                    );
+                }
+            }
+        }
+        crate::lang::set(Lang::Ar);
     }
 
     /// Phase C3a: a pane swap drag outlines the target pane with a 2px
