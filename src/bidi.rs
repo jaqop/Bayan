@@ -230,6 +230,14 @@ fn is_ltr_letter(c: char) -> bool {
     c.is_alphabetic() && !crate::render::is_rtl(c) && !is_combining(c)
 }
 
+/// The direction UAX#9 gives a line of the interface: its first letter's.
+pub(crate) fn starts_rtl(text: &str) -> Option<bool> {
+    (text.chars()).find_map(|c| match is_rtl_script(c) {
+        true => Some(true),
+        false => is_ltr_letter(c).then_some(false),
+    })
+}
+
 fn is_digit(c: char) -> bool {
     matches!(c, '0'..='9' | '٠'..='٩' | '۰'..='۹')
 }
