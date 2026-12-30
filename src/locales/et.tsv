@@ -363,3 +363,12 @@ Changes	Muudatused
 Not a Git repository	See pole Giti hoidla
 Git was not found	Giti ei leitud
 No changes	Muudatusi pole
+Keep running	Jäta tööle
+Stop	Peata
+Cancel	Loobu
+Ask	Küsi
+If kept, they run until you sign out of Windows.	Kui jätad, töötavad need kuni Windowsist väljalogimiseni.
+When the window closes	Akna sulgemisel
+Open Bayan	Ava Bayan
+Stop programs and quit	Peata programmid ja välju
+Your programs are still running. Open Bayan to return to them.	Sinu programmid töötavad veel. Nende juurde naasmiseks ava Bayan.

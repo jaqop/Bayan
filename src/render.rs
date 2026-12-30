@@ -1725,20 +1725,43 @@ impl ShortcutsLayout {
 pub struct CloseGuardLayout {
     pub card: Rect,
     pub text: Rect,
+    /// Hide the window and keep the programs; empty on a two-button card.
+    pub run: Rect,
+    /// Do not close.
     pub keep: Rect,
+    /// Close, and end what runs.
     pub close: Rect,
 }
 
 impl CloseGuardLayout {
-    pub fn hit(&self, x: f64, y: f64) -> Option<bool> {
-        if rect_hit(self.close, x, y) {
-            Some(true)
-        } else if rect_hit(self.keep, x, y) {
-            Some(false)
-        } else {
-            None
-        }
+    pub fn hit(&self, x: f64, y: f64) -> Option<crate::keep::Answer> {
+        use crate::keep::Answer;
+        [
+            (self.run, Answer::Keep),
+            (self.close, Answer::Stop),
+            (self.keep, Answer::Cancel),
+        ]
+        .into_iter()
+        .find_map(|(rect, answer)| rect_hit(rect, x, y).then_some(answer))
     }
+}
+
+/// The close card's second line when the programs can be kept.
+fn keep_note() -> &'static str {
+    crate::lang::tr(
+        "إن أبقيتها فستعمل حتى تسجّل الخروج من ويندوز.",
+        "If kept, they run until you sign out of Windows.",
+    )
+}
+
+/// Its three buttons, with the keys `keep::card_key` reads.
+fn keep_card_labels() -> [String; 3] {
+    use crate::lang::tr;
+    [
+        format!("{} · Enter", tr("إبقاؤها تعمل", "Keep running")),
+        format!("{} · Del", tr("إيقافها", "Stop")),
+        format!("{} · Esc", tr("إلغاء", "Cancel")),
+    ]
 }
 
 /// Every clickable region of the settings panel (draw + hit-test agree).
@@ -1800,6 +1823,9 @@ pub struct SettingsLayout {
     pub bar_toggle: Rect,
     pub close_label_y: i32,
     pub close_toggle: Rect,
+    /// closing with programs running, left→right: [ask, keep, stop] (Behavior)
+    pub on_close_label_y: i32,
+    pub on_close_btns: [Rect; 3],
     pub appearance_label_y: i32,
     /// segmented control, left→right: النظام، داكن، فاتح
     pub appearance_btns: [Rect; 3],
@@ -1905,7 +1931,7 @@ pub(crate) fn settings_group_label(g: usize) -> &'static str {
 /// The rows most people come for: how it looks, which shell, copying, and what
 /// happens at start and at close. Everything else is one button or one search
 /// away. -1 is the theme tile row.
-const BASIC_SETTINGS: [i32; 13] = [-1, 0, 1, 2, 3, 7, 8, 14, 11, 12, 15, 20, 27];
+const BASIC_SETTINGS: [i32; 14] = [-1, 0, 1, 2, 3, 7, 8, 14, 42, 11, 12, 15, 20, 27];
 
 fn settings_more_label(all: bool) -> &'static str {
     if all {
@@ -1949,6 +1975,15 @@ fn startup_labels() -> [&'static str; 3] {
         crate::lang::tr("عادي", "Normal"),
         crate::lang::tr("مكبّر", "Maximized"),
         crate::lang::tr("ملء الشاشة", "Fullscreen"),
+    ]
+}
+
+/// Segments for closing with programs running, in `OnClose::ALL` order.
+fn on_close_labels() -> [&'static str; 3] {
+    [
+        crate::lang::tr("اسألني", "Ask"),
+        crate::lang::tr("إبقاؤها تعمل", "Keep running"),
+        crate::lang::tr("إيقافها", "Stop"),
     ]
 }
 
@@ -2063,6 +2098,7 @@ fn settings_row_label_in(row: i32, lang: crate::lang::Lang) -> &'static str {
         39 => pick(lang, "تشكيل الأرقام", "Digit shaping"),
         40 => pick(lang, "كتابة أسرع، ذاكرة أكثر", "Faster typing, more memory"),
         41 => pick(lang, "أثر المؤشّر", "Cursor trail"),
+        42 => pick(lang, "عند إغلاق النافذة", "When the window closes"),
         _ => pick(lang, "سمة النظام", "System theme"),
     }
 }
@@ -2154,6 +2190,8 @@ impl SettingsLayout {
         self.bar_toggle = sr(self.bar_toggle);
         self.close_label_y = sy(self.close_label_y);
         self.close_toggle = sr(self.close_toggle);
+        self.on_close_label_y = sy(self.on_close_label_y);
+        self.on_close_btns = self.on_close_btns.map(sr);
         self.appearance_label_y = sy(self.appearance_label_y);
         self.appearance_btns = self.appearance_btns.map(sr);
         self.wheel_speed_label_y = sy(self.wheel_speed_label_y);
@@ -2221,6 +2259,7 @@ impl SettingsLayout {
             self.card.3 = (limit - self.card.1).max(1);
         }
         self.close_toggle = clamp_rect_bottom(self.close_toggle, limit);
+        self.on_close_btns = self.on_close_btns.map(|r| clamp_rect_bottom(r, limit));
         self.appearance_btns = self.appearance_btns.map(|r| clamp_rect_bottom(r, limit));
         self.startup_btns = self.startup_btns.map(|r| clamp_rect_bottom(r, limit));
         self.newtab_btns = self.newtab_btns.map(|r| clamp_rect_bottom(r, limit));
@@ -2285,6 +2324,7 @@ pub struct SettingsView<'a> {
     pub shell: &'a str,
     pub hide_single_tab: bool,
     pub confirm_close: bool,
+    pub on_close: crate::keep::OnClose,
     /// wheel speed, percent (100 = three lines a notch)
     pub wheel_speed_pct: i32,
     pub copy_trim_trailing: bool,
@@ -7787,9 +7827,9 @@ impl Renderer {
             }
         };
         // display order, grouped (UI/UX 3b). -1 is the theme tile row.
-        const ORDER: [i32; 43] = [
+        const ORDER: [i32; 44] = [
             -1, 0, 1, 2, 3, 4, 41, 7, 6, 22, 23, 24, 25, 26, 30, 31, 37, 38, 39, // Appearance
-            8, 9, 5, 13, 14, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
+            8, 9, 5, 13, 14, 42, 16, 17, 18, 19, 28, 29, 32, 33, 36, // Behavior
             10, 11, // Notifications
             12, 15, 20, 21, 27, 34, 35, 40, // System
         ];
@@ -7798,10 +7838,10 @@ impl Renderer {
         // 16-19 Behavior, 20,21 System, 22-26 Appearance, 27 System,
         // 28,29 Behavior, 30,31 Appearance, 32,33 Behavior, 34,35 System,
         // 36 Behavior, 37,38,39 Appearance, 40 System,
-        // 41 Appearance
-        const GROUP_OF: [usize; 42] = [
+        // 41 Appearance, 42 Behavior
+        const GROUP_OF: [usize; 43] = [
             0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 2, 2, 3, 1, 1, 3, 1, 1, 1, 1, 3, 3, 0, 0, 0, 0, 0, 3, 1,
-            1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0, 3, 0,
+            1, 0, 0, 1, 1, 3, 3, 1, 0, 0, 0, 3, 0, 1,
         ];
         let visible: Vec<i32> = ORDER.iter().copied().filter(|&r| matches(r)).collect();
         let show_headings = q.is_empty();
@@ -7830,6 +7870,7 @@ impl Renderer {
         let appear_w = self.segment_width(&appearance_labels());
         let newtab_w = self.segment_width(&newtab_labels());
         let startup_w = self.segment_width(&startup_labels());
+        let on_close_w = self.segment_width(&on_close_labels());
         let unfocused_w = self.segment_width(&unfocused_labels());
         let title_mode_w = self.segment_width(&title_mode_labels());
         let digit_shaping_w = self.segment_width(&digit_shaping_labels());
@@ -7863,10 +7904,11 @@ impl Renderer {
             25 => segs(unfocused_w, 2),
             36 => segs(title_mode_w, 3),
             39 => segs(digit_shaping_w, 3),
+            42 => segs(on_close_w, 3),
             _ => pill_w,
         };
         let mut need = 0;
-        for r in 0..42 {
+        for r in 0..43 {
             let label = self.segment_width(&[settings_row_label_in(r, crate::lang::get())]);
             need = need.max(label + group_w(r));
         }
@@ -7947,7 +7989,7 @@ impl Renderer {
         let mut headings: Vec<(i32, &'static str)> = Vec::new();
         let mut slot = 0i32;
         let mut last_group = usize::MAX;
-        let mut row_y = [-1i32; 42];
+        let mut row_y = [-1i32; 43];
         let mut theme_y = -1i32;
         for &r in &visible {
             let g = group_of(r);
@@ -8024,6 +8066,7 @@ impl Renderer {
         let shell_next = (0, 0, 0, 0);
         let bar_toggle = self.settings_pill(row_y[13], card, pill_w, pill_h, pcy);
         let close_toggle = self.settings_pill(row_y[14], card, pill_w, pill_h, pcy);
+        let on_close_btns = self.settings_segs(row_y[42], on_close_w, card, ctl, cy);
         let appearance_btns = self.settings_segs(row_y[15], appear_w, card, ctl, cy);
         // Tier-1 rows: steppers reuse the size/scroll slots, the new-tab and
         // startup rows reuse the segment grammar (2 and 3 wide).
@@ -8111,6 +8154,8 @@ impl Renderer {
             bar_toggle,
             close_label_y: row_y[14],
             close_toggle,
+            on_close_label_y: row_y[42],
+            on_close_btns,
             appearance_label_y: row_y[15],
             appearance_btns,
             wheel_speed_label_y: row_y[16],
@@ -8212,6 +8257,7 @@ impl Renderer {
             vec![lay.shell_prev, lay.shell_next],
             vec![lay.bar_toggle],
             vec![lay.close_toggle],
+            lay.on_close_btns.to_vec(),
             vec![lay.wheel_speed_minus, lay.wheel_speed_plus],
             vec![lay.trim_toggle],
             vec![lay.mid_paste_toggle],
@@ -8879,6 +8925,37 @@ impl Renderer {
         );
         leader(out, &[lay.close_toggle], ll, lay.close_label_y);
         draw_toggle(out, lay.close_toggle, v.confirm_close);
+
+        // ---- closing with programs running: ask / keep / stop ----
+        let ll = label(
+            self,
+            out,
+            settings_row_label_in(42, crate::lang::get()),
+            lay.on_close_label_y,
+        );
+        leader(out, &lay.on_close_btns, ll, lay.on_close_label_y);
+        let names = on_close_labels();
+        for (i, &(bx, by, bw, bh)) in lay.on_close_btns.iter().enumerate() {
+            if bw == 0 {
+                continue; // a row the panel is not showing
+            }
+            let active = crate::keep::OnClose::ALL[i] == v.on_close;
+            bordered(
+                out,
+                (bx, by, bw, bh),
+                if active { focus_dim } else { ctl_c },
+                if active { focus_c } else { edge_c },
+            );
+            let seg = [Seg {
+                text: names[i].into(),
+                fg: if active { on_text } else { muted_c },
+                style: if active { ST_BOLD } else { 0 },
+            }];
+            let lw = self.measure(&seg, true);
+            let gy = by + ((bh as f32 - self.cell_h) / 2.0) as i32;
+            let gx = bx as f32 + (bw as f32 - lw) / 2.0;
+            self.draw_run(&seg, true, out, whole, gx, gy, 1.0);
+        }
 
         // ---- Windows light/dark: النظام / داكن / فاتح ----
         let ll = label(
@@ -10652,9 +10729,16 @@ impl Renderer {
 
     /// The close guard (same family as the paste guard): a pane or the
     /// window is about to close while a command still runs — confirm.
-    pub fn draw_close_guard(&mut self, out: &mut Vec<Vertex>, fw: usize, fh: usize, msg: &str) {
+    pub fn draw_close_guard(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        fw: usize,
+        fh: usize,
+        msg: &str,
+        can_keep: bool,
+    ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
-        let layout = self.close_guard_layout(fw, fh);
+        let layout = self.close_guard_layout(fw, fh, can_keep);
         let (x, y, w, h) = layout.card;
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 165));
         let (fill, cap) = (
@@ -10663,10 +10747,14 @@ impl Renderer {
         );
         self.card(out, whole, (x, y, w, h), fill, Some((3, cap)));
         let inner = layout.text;
-        let note = crate::lang::tr(
-            "الإغلاق سيوقف الأوامر الجارية.",
-            "Closing stops the running commands.",
-        );
+        let note = if can_keep {
+            keep_note()
+        } else {
+            crate::lang::tr(
+                "الإغلاق سيوقف الأوامر الجارية.",
+                "Closing stops the running commands.",
+            )
+        };
         for (text, row, bold) in [(msg, 0, true), (note, 1, false)] {
             if row == 1 && inner.3 < (self.cell_h * 2.0).ceil() as i32 + 8 {
                 continue;
@@ -10688,18 +10776,21 @@ impl Renderer {
                 1.0,
             );
         }
+        let [run, close, keep] = keep_card_labels();
+        let two = [
+            crate::lang::tr("إغلاق · Enter", "Close · Enter").to_string(),
+            crate::lang::tr("إبقاء · Esc", "Keep · Esc").to_string(),
+        ];
+        let [close, keep] = if can_keep { [close, keep] } else { two };
         for (rect, label, color) in [
-            (
-                layout.close,
-                crate::lang::tr("إغلاق · Enter", "Close · Enter"),
-                (0x9e, 0x32, 0x32),
-            ),
-            (
-                layout.keep,
-                crate::lang::tr("إبقاء · Esc", "Keep · Esc"),
-                (0x30, 0x40, 0x50),
-            ),
+            (layout.run, run, (0x1f, 0x6b, 0x3a)),
+            (layout.close, close, (0x9e, 0x32, 0x32)),
+            (layout.keep, keep, (0x30, 0x40, 0x50)),
         ] {
+            if rect.2 == 0 {
+                continue;
+            }
+            let label = label.as_str();
             let (bx, by, bw, bh) = rect;
             push_rect(out, whole, bx, by, bw, bh, c4(color, 255));
             let label = self.guard_label(label, (bw - 12).max(1) as f32);
@@ -10752,15 +10843,60 @@ impl Renderer {
     }
 
     /// Drawing and pointer input share these exact rectangles.
-    pub fn close_guard_layout(&self, fw: usize, fh: usize) -> CloseGuardLayout {
+    ///
+    /// `can_keep` adds the button that keeps the programs. The card is then
+    /// as wide as its labels need in this language, and stacks the buttons
+    /// where the window has no room for a row of three.
+    pub fn close_guard_layout(&mut self, fw: usize, fh: usize, can_keep: bool) -> CloseGuardLayout {
+        let room = (fw as i32 - 32).max(1);
         let w = (self.ui_cell_w() * 58.0).round() as i32;
-        let w = w.max(320).min((fw as i32 - 32).max(1));
+        let w = w.max(320).min(room);
+        let bh = (self.ui_cell_h().ceil() as i32 + 20).max(44);
         let h = (self.ui_cell_h() * 4.0 + 80.0).round() as i32;
+        if can_keep {
+            let labels = keep_card_labels();
+            // measured bold, as `guard_label` measures before it cuts
+            let widest = labels.iter().map(|l| {
+                self.ui_width(&[Seg {
+                    text: l.clone(),
+                    fg: (0, 0, 0),
+                    style: ST_BOLD,
+                }])
+            });
+            let widest = widest.max().unwrap_or(0) + 24;
+            let note = self.segment_width(&[keep_note()]) + 32;
+            let w = w.max(widest * 3 + 56).max(note).min(room);
+            let row = widest * 3 + 56 <= w;
+            let extra = if row { 0 } else { 2 * (bh + 8) };
+            let h = (h + extra).min((fh as i32 - 32).max(1));
+            let (x, y) = ((fw as i32 - w) / 2, (fh as i32 - h) / 2);
+            let bottom = y + h - bh - 16;
+            let button = |i: i32| {
+                if row {
+                    let bw = (w - 56) / 3;
+                    (x + 16 + i * (bw + 12), bottom, bw, bh)
+                } else {
+                    (x + 16, bottom - (2 - i) * (bh + 8), w - 32, bh)
+                }
+            };
+            return CloseGuardLayout {
+                card: (x, y, w, h),
+                text: (
+                    x + 16,
+                    y + 16,
+                    (w - 32).max(1),
+                    (h - extra - bh - 48).max(0),
+                ),
+                run: button(0),
+                close: button(1),
+                keep: button(2),
+            };
+        }
         let h = h.min((fh as i32 - 32).max(1));
         let (x, y) = ((fw as i32 - w) / 2, (fh as i32 - h) / 2);
         let bw = (w - 44) / 2;
-        let bh = (self.ui_cell_h().ceil() as i32 + 20).max(44);
         CloseGuardLayout {
+            run: (0, 0, 0, 0),
             card: (x, y, w, h),
             text: (x + 16, y + 16, (w - 32).max(1), (h - bh - 48).max(0)),
             close: (x + 16, y + h - bh - 16, bw, bh),
@@ -13360,13 +13496,14 @@ mod tests {
 
     #[test]
     fn close_guard_buttons_stay_inside_and_hit_the_drawn_regions() {
+        use crate::keep::Answer;
         for scale in [1.0, 1.5, 2.0] {
-            let r = Renderer::new(scale, &crate::config::UserConfig::default(), 0.0);
+            let mut r = Renderer::new(scale, &crate::config::UserConfig::default(), 0.0);
             for (fw, fh) in [(300, 400), (800, 600), (1600, 900)] {
-                let lay = r.close_guard_layout(fw, fh);
+                let lay = r.close_guard_layout(fw, fh, false);
                 let (x, y, w, h) = lay.card;
                 assert!(x >= 0 && y >= 0 && x + w <= fw as i32 && y + h <= fh as i32);
-                for (rect, confirm) in [(lay.keep, false), (lay.close, true)] {
+                for (rect, confirm) in [(lay.keep, Answer::Cancel), (lay.close, Answer::Stop)] {
                     let (bx, by, bw, bh) = rect;
                     assert!(bx >= x && by >= y && bw > 0 && bh >= 44);
                     assert!(bx + bw <= x + w && by + bh <= y + h);
@@ -13380,6 +13517,48 @@ mod tests {
                 assert_eq!(lay.hit(0.0, 0.0), None);
             }
         }
+    }
+
+    /// The card that can keep the programs: three buttons that never touch,
+    /// and labels whole in every language, in a row or stacked.
+    #[test]
+    fn the_keep_card_shows_every_label_whole_in_every_language() {
+        use crate::keep::Answer;
+        use crate::lang::{set, Lang};
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for lang in Lang::ALL {
+            set(lang);
+            r.language_changed();
+            for (fw, fh) in [(420, 420), (1100, 700)] {
+                let lay = r.close_guard_layout(fw, fh, true);
+                let (x, y, w, h) = lay.card;
+                assert!(x >= 0 && y >= 0 && x + w <= fw as i32 && y + h <= fh as i32);
+                let buttons = [
+                    (lay.run, Answer::Keep),
+                    (lay.close, Answer::Stop),
+                    (lay.keep, Answer::Cancel),
+                ];
+                for (i, (rect, answer)) in buttons.into_iter().enumerate() {
+                    let (bx, by, bw, bh) = rect;
+                    assert!(bx >= x + 16 && bx + bw <= x + w - 16, "{lang:?}");
+                    assert!(by >= lay.text.1 + lay.text.3 && by + bh <= y + h);
+                    let middle = ((bx + bw / 2) as f64, (by + bh / 2) as f64);
+                    assert_eq!(lay.hit(middle.0, middle.1), Some(answer));
+                    for (other, _) in &buttons[i + 1..] {
+                        assert!(
+                            bx + bw < other.0 || by + bh < other.1,
+                            "{lang:?} {fw}: buttons touch"
+                        );
+                    }
+                    let label = &keep_card_labels()[i];
+                    r.use_ui_metrics(true); // as the card is drawn
+                    let shown = r.guard_label(label, (bw - 12) as f32);
+                    r.use_ui_metrics(false);
+                    assert_eq!(&shown, label, "{lang:?} {fw}");
+                }
+            }
+        }
+        set(Lang::Ar);
     }
 
     #[test]
@@ -16270,6 +16449,7 @@ mod cache_tests {
             shell: "PowerShell",
             hide_single_tab: false,
             confirm_close: true,
+            on_close: crate::keep::OnClose::Ask,
             wheel_speed_pct: 100,
             copy_trim_trailing: false,
             paste_warn_chars: 2000,
@@ -16476,7 +16656,7 @@ mod cache_tests {
                 0,
             );
             frames.push(("posh", std::mem::take(&mut out)));
-            r.draw_close_guard(&mut out, 1400, 900, "ثلاثة تبويبات ما زالت تعمل");
+            r.draw_close_guard(&mut out, 1400, 900, "ثلاثة تبويبات ما زالت تعمل", true);
             frames.push(("close", std::mem::take(&mut out)));
             let preview = vec!["سطر أول".into(), "سطر ثانٍ".into()];
             r.draw_paste_guard(
@@ -17820,6 +18000,7 @@ mod cache_tests {
                 (40, lay.fast_label_y, &[lay.fast_toggle]),
                 (10, lay.bell_label_y, &lay.bell_btns),
                 (14, lay.close_label_y, &[lay.close_toggle]),
+                (42, lay.on_close_label_y, &lay.on_close_btns),
                 (15, lay.appearance_label_y, &lay.appearance_btns),
                 (17, lay.trim_label_y, &[lay.trim_toggle]),
                 (20, lay.startup_label_y, &lay.startup_btns),

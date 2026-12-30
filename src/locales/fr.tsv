@@ -363,3 +363,12 @@ Changes	Modifications
 Not a Git repository	Pas un dépôt Git
 Git was not found	Git est introuvable
 No changes	Aucune modification
+Keep running	Laisser tourner
+Stop	Arrêter
+Cancel	Annuler
+Ask	Demander
+If kept, they run until you sign out of Windows.	Si vous les gardez, ils tournent jusqu'à la fermeture de session Windows.
+When the window closes	À la fermeture de la fenêtre
+Open Bayan	Ouvrir Bayan
+Stop programs and quit	Arrêter les programmes et quitter
+Your programs are still running. Open Bayan to return to them.	Vos programmes tournent toujours. Ouvrez Bayan pour y revenir.

@@ -363,3 +363,12 @@ Changes	Spremembe
 Not a Git repository	Ni skladišče Git
 Git was not found	Gita ni bilo mogoče najti
 No changes	Ni sprememb
+Keep running	Naj tečejo
+Stop	Ustavi
+Cancel	Prekliči
+Ask	Vprašaj
+If kept, they run until you sign out of Windows.	Če jih obdržite, tečejo, dokler se ne odjavite iz sistema Windows.
+When the window closes	Ob zapiranju okna
+Open Bayan	Odpri Bayan
+Stop programs and quit	Ustavi programe in končaj
+Your programs are still running. Open Bayan to return to them.	Vaši programi še tečejo. Odprite Bayan, da se vrnete k njim.

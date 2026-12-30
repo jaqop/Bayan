@@ -443,6 +443,12 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.startup_mode,
             &mut overrode,
         ),
+        on_close: merge_field(
+            &base.on_close,
+            &live.on_close,
+            &file.on_close,
+            &mut overrode,
+        ),
         copy_trim_trailing: merge_field(
             &base.copy_trim_trailing,
             &live.copy_trim_trailing,

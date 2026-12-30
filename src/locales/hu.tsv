@@ -363,3 +363,12 @@ Changes	Változások
 Not a Git repository	Nem Git-tároló
 Git was not found	A Git nem található
 No changes	Nincs változás
+Keep running	Fusson tovább
+Stop	Leállítás
+Cancel	Mégse
+Ask	Kérdezzen
+If kept, they run until you sign out of Windows.	Ha megtartja őket, a Windowsból való kijelentkezésig futnak.
+When the window closes	Az ablak bezárásakor
+Open Bayan	Bayan megnyitása
+Stop programs and quit	Programok leállítása és kilépés
+Your programs are still running. Open Bayan to return to them.	A programjai még futnak. Nyissa meg a Bayant, hogy visszatérjen hozzájuk.
