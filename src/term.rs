@@ -2825,6 +2825,32 @@ fn line_start_abs<T: EventListener>(t: &Term<T>, evicted: u64, abs: u64) -> u64 
     (top + row) as u64
 }
 
+/// [`capture_command_core`] as Enter is delivered. The suggestions keep what a
+/// shell was given at its own prompt: one that proves itself, or cmd's while
+/// cmd runs nothing. `cmd_is_busy` asks Windows, so it is called without a
+/// lock, and only for a prompt that looks like cmd's.
+fn capture_command<T: EventListener>(
+    term: &FairMutex<Term<T>>,
+    meta: &Mutex<SessionMeta>,
+    cmd_is_busy: impl FnOnce() -> bool,
+    several: bool,
+) {
+    let at_cmd = {
+        let m = meta.lock_or_recover();
+        !m.at_prompt && m.cmd_prompt && m.unproven_prompt.is_some()
+    };
+    let cmd_reads = at_cmd && !cmd_is_busy();
+    let t = term.lock();
+    let mut m = meta.lock_or_recover();
+    let (proven, kept) = (m.at_prompt, m.submitted.len());
+    capture_command_core(&t, &mut m);
+    if !proven && !cmd_reads {
+        m.submitted.truncate(kept);
+    }
+    // several lines at once: the shell reads the rest later
+    m.queued |= several && !t.mode().contains(TermMode::ALT_SCREEN);
+}
+
 /// On Enter at a prompt, read the typed command straight off the screen
 /// (prompt echo included, so history-recalled/edited lines are captured
 /// correctly too — EasyTer's technique). Feeds cmd_is_claude.
@@ -3851,6 +3877,7 @@ impl Session {
         let reader_logging = Arc::clone(&logging);
         let capture_term = Arc::clone(&term);
         let capture_meta = Arc::clone(&meta);
+        let pid = child.as_ref().and_then(|c| c.process_id());
         let error_proxy = proxy.clone();
         let write_error = Arc::new(AtomicBool::new(false));
         let writer_error = Arc::clone(&write_error);
@@ -3859,11 +3886,8 @@ impl Session {
             move |bytes| {
                 // Capture at delivery, immediately before the shell can react.
                 if submits_a_command(bytes) {
-                    let t = capture_term.lock();
-                    let mut m = capture_meta.lock_or_recover();
-                    capture_command_core(&t, &mut m);
-                    // several lines at once: the shell reads the rest later
-                    m.queued |= several_lines(bytes) && !t.mode().contains(TermMode::ALT_SCREEN);
+                    let busy = || pid.is_none_or(crate::process::cmd_is_busy);
+                    capture_command(&capture_term, &capture_meta, busy, several_lines(bytes));
                 }
             },
             move |error| {
@@ -7430,6 +7454,35 @@ mod tests {
         assert_eq!(history.len(), 1);
         assert_eq!(history[0].command, "claude --continue");
         assert_eq!(history[0].exit, Some(0));
+    }
+
+    /// The suggestions keep what cmd or a proven prompt was given, and not
+    /// what is entered while a program runs in cmd, whatever marks it prints.
+    #[test]
+    fn suggestions_keep_only_what_the_shell_was_given() {
+        const CMD: &str = "\x1b]133;A\x1b\\C:\\>\x1b]133;B;cwd=C:\\\x1b\\";
+        const BARE: &str = "\x1b]133;A\x07$ \x1b]133;B\x07";
+        const PROVEN: &str = "\x1b]133;A;n0nce\x07PS> \x1b]133;B;n0nce\x07";
+        for (prompt, busy, kept) in [
+            (CMD, false, true),
+            (CMD, true, false),
+            (BARE, false, false),
+            (BARE, true, false),
+            (PROVEN, false, true),
+            (PROVEN, true, true),
+        ] {
+            let (mut t, mut p, mut meta, mut carry) = test_term();
+            let bytes = format!("{prompt}git status");
+            process_chunk(&mut p, &mut t, &mut meta, &mut carry, bytes.as_bytes());
+            let (term, meta) = (FairMutex::new(t), Mutex::new(meta));
+            capture_command(&term, &meta, || busy, false);
+            let meta = meta.lock_or_recover();
+            let typed: Vec<_> = meta.submitted.iter().map(|e| e.typed.as_str()).collect();
+            let expected: &[&str] = if kept { &["git status"] } else { &[] };
+            assert_eq!(typed, expected, "{prompt:?} busy: {busy}");
+            // the rest of what Enter does is as before
+            assert_eq!(meta.closing_ends(), "git status");
+        }
     }
 
     #[test]

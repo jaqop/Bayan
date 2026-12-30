@@ -2325,3 +2325,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       "Bayan", and the row was gone from a plain tab and detached an SSH one.
       High Contrast, never tried live before, was switched on and off on the
       hosted Windows with Bayan open, and Bayan started in it.
+
+- [x] **What cmd's suggestions keep, and a time limit for sorting in Lua.**
+      The faded suggestions in cmd keep a line only when cmd itself reads it.
+      What is entered in a program or a login that runs in cmd is no longer
+      among them. While something started with `start /b` still runs, nothing
+      is kept either, because Windows cannot tell the two apart.
+      `table.sort`, `concat`, `insert` and `remove` keep to the time limit of
+      a script, as `string.rep` and `table.move` already did.
+      **Proven** by tests for cmd's prompt, a proven one and a foreign one,
+      idle and busy, and for sorting and joining in Lua.
