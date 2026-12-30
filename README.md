@@ -1629,7 +1629,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       The files go after seven days. Nothing is saved from an SSH or telnet
       tab, whose server could not open the file, nor in an administrator
       window.
-- [x] **M66** — A tab dragged onto a pane's edge splits it.
+- [x] **M67** — A tab dragged onto a pane's edge splits it.
       Press a tab on the bar and pull it down over the panes: the tab that was
       on screen before shows, the half the dragged one would take is outlined,
       and letting go there puts both side by side or one above the other. A tab
