@@ -102,6 +102,7 @@ mod profiles;
 mod project_search;
 mod pty_writer;
 mod render;
+mod row_places;
 mod screen;
 mod screen_reader;
 mod scroll;

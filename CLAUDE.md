@@ -39,6 +39,7 @@ selection and BiDi paths must do.
 | `esc.rs` | the search every PTY scanner starts from: next ESC, stepping over CSI sequences no scanner acts on. A scanner for a new final byte must add it there |
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
 | `pane_log.rs` | one pane's output to a file while it runs (Ctrl+Shift+F6, off until asked for): lines are taken as they leave the screen, never from the byte stream, and written outside the terminal lock |
+| `row_places.rs` | row numbers a pane remembers (prompts, command marks, Claude's first row) followed through a resize, as whole lines above the cursor and cells into the line. A new remembered row is added to `each_point` |
 | `output_list.rs` | the last command's output as a palette list: the query keeps the lines that hold it, never letters in order as in the other lists |
 | `pasted.rs` | a picture on the clipboard pasted as the path of a PNG in `.bayan/pasted`: saved on its own thread, swept after a week, never from an elevated window or for a remote pane |
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
