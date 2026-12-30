@@ -405,3 +405,4 @@ Asks before pasting more characters than this	이보다 많은 글자를 붙여�
 The keyboard goes to the pane under the pointer	포인터 아래의 분할 창이 키 입력을 받습니다
 What happens to the programs running in it	창에서 실행 중인 프로그램을 어떻게 할지 정합니다
 Lines of old output that each tab keeps	탭마다 남겨 두는 지난 출력의 줄 수
+oh-my-posh was not found	oh-my-posh를 찾을 수 없습니다

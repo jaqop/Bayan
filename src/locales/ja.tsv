@@ -405,3 +405,4 @@ Asks before pasting more characters than this	この文字数を超える貼り�
 The keyboard goes to the pane under the pointer	ポインターの下にあるペインがキー入力を受け取ります
 What happens to the programs running in it	実行中のプログラムをどうするか
 Lines of old output that each tab keeps	各タブが残しておく過去の出力の行数
+oh-my-posh was not found	oh-my-posh が見つかりません

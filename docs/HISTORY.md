@@ -2169,6 +2169,35 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       join. Parser and grid alone, MB/s: emoji 68 to 118, Chinese 173 to 239,
       table lines 234 to 317, Korean 121 to 148. Each character of the first
       two Unicode planes leaves the same cells in a run as it does alone.
+
+- [x] **Every feature used by hand before 0.2.0, and what broke.** Real windows
+      on one Windows 11 PC, driven by keyboard and mouse, with settings and
+      servers made for the trial. Faults found and fixed:
+      a card that asks to run a Lua script or a plugin cut its lines at the
+      edge, so part of what would run was not shown (`ctrl+alt+g` read
+      `ctrl+…`). The card is as wide as its text now, up to the window, and
+      the text is squeezed before it is cut.
+      After a new width "Copy last output" copied nothing, and in a narrow
+      pane it took part of the wrapped prompt with it. Where an output began,
+      and when each line arrived, now follow a resize like the prompt does.
+      SFTP lost the first word of names on servers that write no link count,
+      drew the size inside an Arabic name, and gave the server's greeting as
+      the reason of a failure.
+      In PowerShell a cmdlet that failed was marked as done, and one that
+      worked kept the red of the program before it.
+      Ctrl+Backspace deleted one letter in bash. It deletes a word now, unless
+      the user's own files give that key something else.
+      With transparency on, a solid band ran around the text inside the
+      terminal's sheet. The whole sheet is see-through now.
+      "No saved snippets", a host that was refused and eight other messages
+      had the title "Link refused". The prompt picker listed styles it could
+      not draw when oh-my-posh was gone; it says so now. A screen reader heard
+      "Confirm paste" for the question about a Lua script.
+      **Proven:** each one seen again in a window after its fix. Also 80,000
+      lines at once, 80 sizes while 20,000 lines came in, 16 panes printing
+      together, and shells and a console host killed under them: no line was
+      missing from the exported history, and the window went on answering.
+      **Not tried:** WSL, High Contrast and a real screen reader.
 - [x] **M69** — The PC stays awake until a long command ends.
       "Keep the PC awake until the command ends" in the command palette holds
       off sleep for the command that runs in this pane, or for the next one if

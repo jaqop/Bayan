@@ -405,3 +405,4 @@ Asks before pasting more characters than this	粘贴超过此字符数前先询�
 The keyboard goes to the pane under the pointer	键盘输入交给指针下的窗格
 What happens to the programs running in it	如何处理其中仍在运行的程序
 Lines of old output that each tab keeps	每个标签页保留的旧输出行数
+oh-my-posh was not found	未找到 oh-my-posh

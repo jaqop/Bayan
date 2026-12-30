@@ -405,3 +405,4 @@ Asks before pasting more characters than this	貼上超過此字元數前先詢�
 The keyboard goes to the pane under the pointer	鍵盤輸入交給指標下的窗格
 What happens to the programs running in it	如何處理其中仍在執行的程式
 Lines of old output that each tab keeps	每個分頁保留的舊輸出行數
+oh-my-posh was not found	找不到 oh-my-posh

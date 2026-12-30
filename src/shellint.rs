@@ -297,13 +297,15 @@ pub(crate) fn shell_family(shell: &str) -> ShellFamily {
 
 /// OSC 133 prompt wrapper injected into PowerShell (EasyTer's __et_wrap,
 /// ported): D=command end (exit code), A=prompt start, 9;9=cwd report,
-/// B=input begins. `__by_osc7` adds the standard OSC 7 `file://` report.
+/// B=input begins. `$?` is read first, because the next statement sets it:
+/// a cmdlet that failed leaves the code of the last program as it was, and so
+/// does one that worked. `__by_osc7` adds the standard OSC 7 `file://` report.
 const PS_HEAD: &str = "function global:__by_osc7{if($PWD.Provider.Name -ne 'FileSystem'){return ''};\
 $p=$PWD.ProviderPath.Replace('\\','/');if($p -match '^[A-Za-z]:'){$p='/'+$p};$e='';\
 foreach($x in [Text.Encoding]::UTF8.GetBytes($p)){if($x -eq 47 -or ($x -ge 48 -and $x -le 57) -or ($x -ge 65 -and $x -le 90) -or ($x -ge 97 -and $x -le 122) -or $x -eq 45 -or $x -eq 46 -or $x -eq 95 -or $x -eq 126 -or $x -eq 58){$e+=[char]$x}else{$e+=('%{0:X2}' -f $x)}};[char]27+']7;file://'+$e+[char]7};\
 function global:__by_wrap{if(-not $global:__BY_SI){$global:__BY_SI=$true;\
 $global:__BY_OP=$function:prompt;function global:prompt{\
-$c=$global:LASTEXITCODE;if($null -eq $c){if($?){$c=0}else{$c=1}};\
+$k=$?;$c=$global:LASTEXITCODE;if($k){$c=0}elseif(-not $c){$c=1};\
 \"$([char]27)]133;D;$c;";
 
 const PS_MID: &str = "$([char]7)$([char]27)]133;A;";
@@ -1205,6 +1207,12 @@ fi
 /// The user's `PROMPT_COMMAND` is saved first and `eval`'d after D and A,
 /// which is when bash itself would have run it (before `PS1` is drawn).
 const BASH_HOOKS: &str = r#"
+# Ctrl+Backspace sends ^H, and Backspace ^?. bash deletes one character for
+# both, so ^H deletes a word here unless the user gave it something else.
+case "$(bind -q backward-delete-char 2>/dev/null)" in
+  *'"\C-h"'*) bind '"\C-h": backward-kill-word' ;;
+esac
+
 # UTF-8 percent-encoding of one path. od is byte-wise, so an Arabic
 # directory becomes %D8%A8… rather than being dropped. Unreserved bytes
 # and the path separators stay literal.
@@ -2598,6 +2606,9 @@ mod tests {
         let eval_at = rc.find("eval \"$__bayan_cmd\"").unwrap();
         assert!(ret < eval_at, "restore $? before the user's PROMPT_COMMAND");
         assert!(rc.contains("PIPESTATUS"), "capture the pipeline status");
+        let key = rc.find("bind -q backward-delete-char").unwrap();
+        let profile = rc.find(r#". "$HOME/.bash_profile""#).unwrap();
+        assert!(profile < key, "a key the user's files bound is left alone");
         assert!(
             rc.contains("PS0=\"$(printf"),
             "PS0 is a raw OSC, not a PS1 \\[ \\] wrapper"

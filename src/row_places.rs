@@ -1,5 +1,5 @@
-//! Rows remembered by number (prompts, command marks, where Claude started)
-//! across a resize. A row's number counts every row above it, so lines that
+//! Rows remembered by number (prompts, command marks and their output, where
+//! Claude started, when lines arrived) across a resize. A row's number counts every row above it, so lines that
 //! wrap anew move it, and so do rows a full scrollback drops on the way.
 //!
 //! A place is kept as whole lines above the cursor's line and cells into that
@@ -59,9 +59,6 @@ impl Places {
             if by != 0 {
                 let moved = |abs: u64| u64::try_from(abs as i64 + by).ok();
                 each_point(meta, |(abs, col)| Some((moved(abs)?, col)));
-                for mark in &mut meta.marks {
-                    mark.out = mark.out.and_then(moved);
-                }
             }
             return;
         }
@@ -76,12 +73,11 @@ impl Places {
 
 /// Every remembered place, always in the same order. `None` forgets it.
 fn each_point(meta: &mut SessionMeta, mut f: impl FnMut(Point) -> Option<Point>) {
-    meta.marks.retain_mut(|mark| match f((mark.abs, 0)) {
-        Some((abs, _)) => {
-            mark.abs = abs;
-            true
-        }
-        None => false,
+    meta.marks.retain_mut(|mark| {
+        let row = f((mark.abs, 0));
+        mark.out = mark.out.and_then(|out| f((out, 0))).map(|(abs, _)| abs);
+        mark.abs = row.map_or(mark.abs, |(abs, _)| abs);
+        row.is_some()
     });
     if let Some(at) = meta.prompt_abs.zip(meta.prompt_col) {
         (meta.prompt_abs, meta.prompt_col) = f(at).unzip();
@@ -96,6 +92,7 @@ fn each_point(meta: &mut SessionMeta, mut f: impl FnMut(Point) -> Option<Point>)
         // rows dropped from under it: Claude's are all that is left
         meta.claude_from_abs = Some(f((abs, 0)).map_or(meta.evicted, |(abs, _)| abs));
     }
+    (meta.line_times).follow(meta.evicted, |abs| f((abs, 0)).map(|(abs, _)| abs));
 }
 
 /// The number of the screen's first row.
