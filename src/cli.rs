@@ -527,6 +527,37 @@ fn write_console_win(text: &str) -> bool {
     }
 }
 
+/// Where standard output goes, for text that a person or a script may read.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[cfg(windows)]
+pub enum Stdout {
+    /// Started from Explorer: there is none.
+    None,
+    /// A pipe or a file someone reads.
+    Captured,
+    /// A console, or NUL.
+    Device,
+}
+
+#[cfg(windows)]
+pub fn stdout_kind() -> Stdout {
+    use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+    use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_DISK, FILE_TYPE_PIPE};
+    use windows_sys::Win32::System::Console::{GetStdHandle, STD_OUTPUT_HANDLE};
+    // SAFETY: GetStdHandle takes a constant, and GetFileType only asks about
+    // the handle it returned.
+    unsafe {
+        let out = GetStdHandle(STD_OUTPUT_HANDLE);
+        if out.is_null() || out == INVALID_HANDLE_VALUE {
+            return Stdout::None;
+        }
+        match GetFileType(out) {
+            FILE_TYPE_DISK | FILE_TYPE_PIPE => Stdout::Captured,
+            _ => Stdout::Device,
+        }
+    }
+}
+
 /// Write a machine's answer to standard output: the pipe or file a script
 /// gave this process, else the console it was typed in. There is no dialog
 /// to fall back to, because a script waiting on one would wait for ever.

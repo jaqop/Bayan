@@ -62,6 +62,38 @@ pub fn app_user_model_id(exe: &str) -> String {
     format!("{APP_USER_MODEL_PREFIX}.{hash:016x}")
 }
 
+/// Under HKCU, where Windows looks for the name of an AppUserModelID. With no
+/// `DisplayName` there it heads every alert with the id itself.
+#[cfg(any(windows, test))]
+const NAMES: &str = r"Software\Classes\AppUserModelId\";
+
+/// Give the id a name for people. `Exe` is for the uninstaller, which removes
+/// the key of its own copy and leaves another copy's alone.
+#[cfg(any(windows, test))]
+fn register_name(
+    store: &mut impl crate::hkcu::RegistryStore,
+    app_id: &str,
+    exe: &str,
+) -> Result<(), String> {
+    let key = format!("{NAMES}{app_id}");
+    let shown = crate::lang::tr("بيان", "Bayan");
+    for (name, value) in [("DisplayName", shown), ("Exe", exe)] {
+        if store.get_value(&key, name)?.as_deref() != Some(value) {
+            store.set_value(&key, name, value)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+const LIVE: crate::hkcu::Live = crate::hkcu::Live {
+    may_use_value: |key| {
+        key.strip_prefix(NAMES)
+            .is_some_and(|id| id.starts_with(APP_USER_MODEL_PREFIX) && !id.contains('\\'))
+    },
+    may_delete: |_| false,
+};
+
 /// Tasks in order: each safe profile, then "نافذة جديدة", then "تشغيل كمسؤول".
 /// A name [`elevate::elevation_profile_name`] refuses is left out. The admin
 /// task is `--elevated` alone, so it cannot carry a folder or a command.
@@ -162,17 +194,26 @@ pub fn refresh(profiles: &[Shell], persist_stamp: bool) -> Result<(), String> {
     let app_id = app_user_model_id(&exe);
     #[cfg(windows)]
     {
+        // A portable copy writes nothing to the PC it is on, so its alerts
+        // keep the id. The task list does not wait on the name.
+        let named = if persist_stamp && crate::portable::data_dir().is_none() {
+            let mut names = LIVE;
+            register_name(&mut names, &app_id, &exe)
+        } else {
+            Ok(())
+        };
         let mut live = LiveDestinations { exe };
         if apply(&mut live, &previous, &next, &app_id)? && persist_stamp {
             let bytes = serde_json::to_vec(&next).map_err(|error| error.to_string())?;
             crate::persist::write(&path, &bytes).map_err(|error| error.to_string())?;
         }
+        named
     }
     #[cfg(not(windows))]
     {
         let _ = (exe, app_id, previous, next, path, persist_stamp);
+        Ok(())
     }
-    Ok(())
 }
 
 fn read_stamp(path: &Path) -> Vec<JumpTask> {
@@ -382,6 +423,33 @@ mod tests {
                 title: "not a profile".into(),
             },
         ]
+    }
+
+    #[test]
+    fn an_alert_is_headed_by_a_name_and_the_key_says_whose_it_is() {
+        let exe = r"D:\مجلد بيان\bayan.exe";
+        let id = app_user_model_id(exe);
+        let mut store = crate::hkcu::MemoryRegistry::default();
+        register_name(&mut store, &id, exe).unwrap();
+        let key = format!(r"Software\Classes\AppUserModelId\{id}");
+        let value = |name: &str| store.values[&(key.clone(), name.to_string())].clone();
+        assert!(["بيان", "Bayan"].contains(&value("DisplayName").as_str()));
+        assert_eq!(value("Exe"), exe);
+        assert_eq!(store.writes, 2);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_a_name_of_bayans_own_may_be_written() {
+        let may = LIVE.may_use_value;
+        assert!(may(r"Software\Classes\AppUserModelId\Bayan.Terminal.0123"));
+        for key in [
+            r"Software\Classes\AppUserModelId\Other.App",
+            r"Software\Classes\AppUserModelId\Bayan.Terminal.1\x",
+            r"Software\Classes\Bayan.Terminal.1",
+        ] {
+            assert!(!may(key), "{key}");
+        }
     }
 
     #[test]

@@ -2303,3 +2303,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       the parts in an Arabic and an English interface, and seen in a window on
       Windows at 100% with English, Arabic and Hebrew: tabs and a folder named
       in Arabic, clear of the icon and in order.
+
+- [x] **Small faults left from the trial of 0.2.0.**
+      A port forward on a port another program holds was shown as running, and
+      what connected to it reached that program. ssh listens on 127.0.0.1 and
+      on ::1 and goes on when it gets one of them, `ExitOnForwardFailure` or
+      not. Bayan reads the refusal from its messages, ends the forward and
+      says why.
+      Windows headed alerts with Bayan's internal id. Bayan now gives the id a
+      name under `HKCU\Software\Classes\AppUserModelId`, and uninstalling
+      removes it. A portable copy writes nothing to the PC it is on, so its
+      alerts keep the id.
+      "Detach session" is offered only in a pane that can be detached; in any
+      other it did nothing. Lists other than the command palette no longer
+      ask to search for a command or shell.
+      `bayan --version` and `--help` write to the pipe or file a script gives
+      them. With no console they opened a dialog, and the script waited for
+      ever.
+      **Proven** in a window: the forward on a held port ended with ssh's
+      reason and one on a free port carried a page, an alert was headed
+      "Bayan", and the row was gone from a plain tab and detached an SSH one.
+      High Contrast, never tried live before, was switched on and off on the
+      hosted Windows with Bayan open, and Bayan started in it.
