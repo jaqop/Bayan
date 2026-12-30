@@ -184,12 +184,14 @@ fn resolver_never_calls_a_bare_name_load() {
             "CreatePseudoConsole",
             "ResizePseudoConsole",
             "ClosePseudoConsole",
+            "ReleasePseudoConsole",
         ]
     );
     assert_eq!(resolved.module, 1);
     assert_eq!(resolved.create_pseudo_console, 1);
     assert_eq!(resolved.resize_pseudo_console, 2);
     assert_eq!(resolved.close_pseudo_console, 3);
+    assert_eq!(resolved.release_pseudo_console, Some(4));
 }
 
 #[test]
