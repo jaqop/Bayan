@@ -115,7 +115,7 @@ fn spans(text: &str) -> Vec<Span> {
     let mut out: Vec<Span> = Vec::new();
     let mut offset = 0;
     for token in text.split_inclusive(char::is_whitespace) {
-        let leading = token.trim_start_matches(['"', '\'', '(', '{']);
+        let leading = token.trim_start_matches(['"', '\'', '(', '{', '<', '|']);
         let start = offset + token.len() - leading.len();
         offset += token.len();
         if out.last().is_some_and(|s| start < s.end) {
@@ -124,11 +124,14 @@ fn spans(text: &str) -> Vec<Span> {
         let value = trim_end(leading);
         if is_path(value) {
             let end = start + path_len(text, start, value);
-            out.push(Span {
-                start,
-                end,
-                path: true,
-            });
+            // An empty isolate would close before it opens.
+            if end > start {
+                out.push(Span {
+                    start,
+                    end,
+                    path: true,
+                });
+            }
             continue;
         }
         let number = value.bytes().any(|b| b.is_ascii_digit())
@@ -171,12 +174,17 @@ fn path_len(text: &str, start: usize, first: &str) -> usize {
     let reach = rest[drive..]
         .find(illegal)
         .map_or(rest.len(), |at| drive + at);
-    if matches!(before.trim(), "" | "PS") && rest[reach..].starts_with('>') {
+    // Only cmd and PowerShell prompts end in `>`, right after the folder.
+    if (drive > 0 || first.starts_with("\\\\"))
+        && matches!(before.trim(), "" | "PS")
+        && rest[reach..].starts_with('>')
+        && !rest[..reach].ends_with(char::is_whitespace)
+    {
         return reach;
     }
     // In a left-to-right row (`Directory of C:\\...`) the words of a name in a
     // right-to-left script read as one piece, and cutting between them would
-    // swap them. In a right-to-left row the next word is more likely prose.
+    // swap them. In a right-to-left row the next word is prose.
     let ltr = super::auto_paragraph_dir(text.chars()) != super::ParagraphDir::Rtl;
     let rtl = |c: Option<char>| c.is_some_and(crate::bidi::is_rtl_script);
     let mut end = first.len();
@@ -193,7 +201,7 @@ fn path_len(text: &str, start: usize, first: &str) -> usize {
                 && rtl(value.chars().next())
                 && rest[..end].trim_end().len() == rest[..at].trim_end().len()
                 && rtl(rest[..end].chars().last());
-            if drive > 0 && value.contains('\\') || same_name {
+            if ltr && drive > 0 && value.contains('\\') || same_name {
                 (end, gap) = (next, 0);
             }
         }
@@ -454,10 +462,28 @@ mod tests {
             (r"C:\שלום", r"C:\שלום"),
             (r"C:\שלום is here", r"C:\שלום"),
             ("السعر https://a.b/ج د", "https://a.b/ج"),
+            ("راجع <https://a.b> للمزيد", "https://a.b"),
+            ("راجع |https://a.b| للمزيد", "https://a.b"),
+            (r"انقل C:\أحمد إلى مجلد\جديد", r"C:\أحمد"),
+            ("/home/أحمد then اختر > الخطوط", "/home/أحمد"),
+            (r"\\srv\مجلد جديد>dir", r"\\srv\مجلد جديد"),
         ] {
             let found = super::spans(text);
             let first = found.first().expect(text);
             assert_eq!(&text[first.start..first.end], path, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_span_is_never_empty() {
+        for text in [
+            "مرحبا >https://a.b ثم",
+            "<<|/ ثم",
+            "| < >",
+            "/>ملف",
+            "مرحبا /| ثم",
+        ] {
+            assert!(super::spans(text).iter().all(|s| s.start < s.end), "{text}");
         }
     }
 
