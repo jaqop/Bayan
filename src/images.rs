@@ -1239,6 +1239,8 @@ fn cell_span(
     cell_h: u32,
 ) -> Span {
     let own = (cells(px_w, cell_w), cells(px_h, cell_h));
+    // 0 is Kitty's default: the picture's own size
+    let (cols, rows) = (cols.filter(|&n| n > 0), rows.filter(|&n| n > 0));
     match (cols.map(|n| n as f32), rows.map(|n| n as f32)) {
         (Some(c), Some(r)) => Span::new(c, r),
         (Some(c), None) => Span::new(c, own.1 * c / own.0),
@@ -3522,6 +3524,8 @@ mod tests {
     #[test]
     fn a_picture_keeps_its_shape_unless_both_sides_are_given() {
         let span = |c, r| cell_span(120, 60, c, r, 10, 25);
+        assert_eq!(span(Some(0), Some(0)), span(None, None));
+        assert_eq!(span(Some(0), Some(2)), span(None, Some(2)));
         let own = span(None, None);
         assert_eq!((own.cols, own.rows, own.shown), (12, 3, (12.0, 2.4)));
         assert_eq!(span(Some(24), None).shown, (24.0, 4.8));

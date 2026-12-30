@@ -138,6 +138,25 @@ pub struct Software {
     asked: bool,
     /// The request itself, until [`Screen::take_gpu_request`] collects it.
     wants: bool,
+    /// [`Atlas::changes`] as of the last frame.
+    atlas_seen: Option<u64>,
+    lost: Lost,
+}
+
+/// A frame that was lost with the surface has to be drawn again, or a quiet
+/// window stays without it. Once: a surface that fails again right away would
+/// keep the processor busy for nothing.
+#[derive(Debug, Default)]
+struct Lost {
+    again: bool,
+    last_failed: bool,
+}
+
+impl Lost {
+    fn frame(&mut self, failed: bool) {
+        self.again = failed && !self.last_failed;
+        self.last_failed = failed;
+    }
 }
 
 /// Two frames' rows as one list, no row in it twice.
@@ -180,6 +199,14 @@ impl Route {
             (Self::Flip, Some(before)) => together(before, new),
             (Self::Copy, Some(_)) => new.to_vec(),
         }
+    }
+}
+
+/// What [`Route::rows`] is told next time: the rows that really went out.
+fn sent(before: Option<&[(u32, u32)]>, new: Vec<(u32, u32)>, height: u32) -> Vec<(u32, u32)> {
+    match before {
+        None => vec![(0, height)],
+        Some(_) => new,
     }
 }
 
@@ -346,7 +373,7 @@ impl Flip {
         use windows::Win32::Graphics::Dxgi::DXGI_PRESENT;
         let (width, height) = self.size;
         let send = self.route.rows(self.before.as_deref(), &runs, height);
-        self.before = Some(runs);
+        self.before = Some(sent(self.before.as_deref(), runs, height));
         // SAFETY: `rows` is `rows` rows of `width` 32-bit pixels, the box is
         // inside the buffer, which has `drawing`'s size, and the copy is made
         // before the call returns.
@@ -413,6 +440,8 @@ impl Software {
             demand: Demand::default(),
             asked: false,
             wants: false,
+            atlas_seen: None,
+            lost: Lost::default(),
         }
     }
 
@@ -516,11 +545,15 @@ impl Software {
         let shown = match &mut self.flip {
             Some(flip) if runs.is_empty() && flip.before.is_some() => true,
             Some(flip) => match flip.show(&self.drawing, runs) {
-                Ok(()) => true,
+                Ok(()) => {
+                    self.lost.frame(false);
+                    true
+                }
                 Err(error) => {
                     // the desktop's graphics were restarted: a new device,
-                    // and the caller asks for the frame again
+                    // and the caller asks for the frame again (`take_lost`)
                     eprintln!("bayan: the window's surface was lost: {error}");
+                    self.lost.frame(true);
                     self.reopen();
                     false
                 }
@@ -632,6 +665,15 @@ impl Screen {
         }
     }
 
+    /// `true` once, when the last frame was lost and can be drawn again.
+    pub fn take_lost(&mut self) -> bool {
+        match self {
+            #[cfg(windows)]
+            Self::Software(software) => std::mem::take(&mut software.lost.again),
+            Self::Gpu(_) => false,
+        }
+    }
+
     /// How long the last `render` waited for a buffer to draw into.
     pub fn waited(&self) -> Duration {
         match self {
@@ -652,7 +694,10 @@ impl Screen {
     pub fn redraw_whole(&mut self) {
         match self {
             #[cfg(windows)]
-            Self::Software(software) => software.drawing.invalidate(),
+            Self::Software(software) => {
+                software.atlas_seen = None;
+                software.drawing.invalidate();
+            }
             Self::Gpu(gpu) => gpu.redraw_whole(),
         }
     }
@@ -670,7 +715,9 @@ impl Screen {
             // Painted straight from the pages. They stay marked, because the
             // GPU that takes over has seen none of them.
             #[cfg(windows)]
-            Self::Software(_) => atlas.uploads(false).next().is_some(),
+            Self::Software(software) => {
+                software.atlas_seen.replace(atlas.changes) != Some(atlas.changes)
+            }
             Self::Gpu(gpu) => gpu.upload_atlas(atlas),
         }
     }
@@ -775,6 +822,31 @@ mod tests {
         for route in [Route::Copy, Route::Flip] {
             assert_eq!(route.rows(None, &new, 100), [(0, 100)], "{route:?}");
         }
+    }
+
+    /// A new chain has two empty buffers. The second is filled by the second
+    /// frame, whatever little that one changed.
+    #[test]
+    fn the_frame_after_the_first_fills_the_other_buffer() {
+        let height = 100;
+        assert_eq!(Route::Flip.rows(None, &[], height), [(0, height)]);
+        let before = sent(None, Vec::new(), height);
+        let second = Route::Flip.rows(Some(&before), &[(64, 16)], height);
+        assert_eq!(second, [(0, height)]);
+        let before = sent(Some(&before), vec![(64, 16)], height);
+        assert_eq!(before, [(64, 16)]);
+    }
+
+    #[test]
+    fn a_lost_frame_is_drawn_again_once() {
+        let mut lost = Lost::default();
+        lost.frame(true);
+        assert!(std::mem::take(&mut lost.again));
+        lost.frame(true);
+        assert!(!lost.again, "the new surface failed too");
+        lost.frame(false);
+        lost.frame(true);
+        assert!(lost.again);
     }
 
     #[test]

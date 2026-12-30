@@ -19,9 +19,12 @@ pub fn covers(c: char) -> bool {
         | '\u{1fb00}'..='\u{1fb3b}')
 }
 
+/// The largest cell drawn here: a mask has to fit a page of the atlas.
+const LARGEST: u32 = 1024;
+
 /// Coverage of `c` in a cell of `w` by `h` pixels, row by row.
 pub fn mask(c: char, w: u32, h: u32) -> Option<Vec<u8>> {
-    if !covers(c) || w == 0 || h == 0 || w > 512 || h > 512 {
+    if !covers(c) || w == 0 || h == 0 || w > LARGEST || h > LARGEST {
         return None;
     }
     let mut cell = Cell {
@@ -539,5 +542,6 @@ mod tests {
             }
         }
         assert_eq!(mask('a', 8, 16), None);
+        assert!(mask('│', 260, 605).is_some(), "72 points, tall lines, 200%");
     }
 }

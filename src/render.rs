@@ -1120,6 +1120,8 @@ pub struct Atlas {
     /// GPU sync. A page is 16 MB and a glyph is a few hundred bytes, so a new
     /// letter must not send the page.
     dirty: Vec<Option<AtlasRect>>,
+    /// Counts every change to a page, for a reader that leaves `dirty` alone.
+    pub changes: u64,
     /// bumps on the wholesale reset at MAX_PAGES — one healing redraw
     pub generation: u32,
     map: std::collections::HashMap<cosmic_text::CacheKey, Option<GlyphEntry>>,
@@ -1157,6 +1159,7 @@ impl Atlas {
         let mut a = Atlas {
             pages: vec![vec![0; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize]],
             dirty: vec![None],
+            changes: 0,
             generation: 0,
             map: std::collections::HashMap::new(),
             drawn: std::collections::HashMap::new(),
@@ -1187,6 +1190,7 @@ impl Atlas {
             x1: x + w,
             y1: y + h,
         };
+        self.changes += 1;
         let dirty = &mut self.dirty[page as usize];
         *dirty = Some(dirty.map_or(rect, |before| before.union(rect)));
     }
@@ -1411,6 +1415,8 @@ struct Trail {
     at: Instant,
     /// When the next frame of the flight is due.
     next: Instant,
+    /// In the frame being built.
+    drawn: bool,
 }
 
 impl Trail {
@@ -2031,12 +2037,10 @@ impl ParagraphWalk {
         } else {
             auto
         };
-        if !continued || explicit != ParagraphDir::Default {
-            self.open = if explicit != ParagraphDir::Default {
-                explicit
-            } else {
-                auto
-            };
+        // Also when the paragraph began above the viewport: the first row on
+        // screen that shows a direction gives it to the rows under it.
+        if !continued || explicit != ParagraphDir::Default || self.open == ParagraphDir::Default {
+            self.open = dir;
         }
         (dir, continued && dir == ParagraphDir::Rtl)
     }
@@ -2260,6 +2264,47 @@ impl CellInfo {
         if let Some(z) = &self.zw {
             s.extend(z.iter());
         }
+    }
+
+    /// `push_text` for a strict grid row, where every cell has its column and
+    /// nothing is reordered. A direction mark there (.NET writes one after
+    /// each part of an Arabic date) would turn the run right to left and lay
+    /// it out far past the pane.
+    fn push_grid_text(&self, s: &mut String) {
+        s.push(self.c);
+        if let Some(z) = &self.zw {
+            s.extend(z.iter().filter(|&&c| !is_direction_mark(c)));
+        }
+    }
+
+    fn with_arabic_digit(&self) -> CellInfo {
+        CellInfo {
+            c: arabic_digit(self.c),
+            zw: self.zw.clone(),
+            ..*self
+        }
+    }
+}
+
+fn is_direction_mark(c: char) -> bool {
+    matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// An ASCII digit as its Arabic-Indic one, for show; the grid keeps its own.
+fn arabic_digit(c: char) -> char {
+    match c.to_digit(10) {
+        Some(d) => char::from_u32(0x0660 + d).unwrap_or(c),
+        None => c,
+    }
+}
+
+/// `digit_shaping` for one row: always, or beside Arabic letters.
+fn shapes_digits(mode: crate::config::DigitShaping, cells: &[CellInfo]) -> bool {
+    use crate::config::DigitShaping::*;
+    match mode {
+        None => false,
+        Arabic => true,
+        Context => cells.iter().any(|ci| crate::bidi::is_arabic_letter(ci.c)),
     }
 }
 
@@ -2722,13 +2767,7 @@ fn bidi_plan(
     // #31 display digit shaping: "arabic" always, "context" only on rows that
     // carry Arabic letters. Display-only — the grid keeps logical ASCII digits,
     // and the conversion is 1:1 per char so the column map still holds.
-    let shape_digits = match digits {
-        crate::config::DigitShaping::Arabic => true,
-        crate::config::DigitShaping::Context => cells[..end]
-            .iter()
-            .any(|ci| crate::bidi::is_arabic_letter(ci.c)),
-        crate::config::DigitShaping::None => false,
-    };
+    let shape_digits = shapes_digits(digits, &cells[..end]);
 
     let mut segs: Vec<Seg> = Vec::new();
     let mut cur_bytes: Option<(usize, usize)> = None;
@@ -2739,16 +2778,7 @@ fn bidi_plan(
         let mut piece = String::new();
         ci.push_text(&mut piece);
         if shape_digits {
-            piece = piece
-                .chars()
-                .map(|c| {
-                    if c.is_ascii_digit() {
-                        char::from_u32(0x0660 + (c as u32 - '0' as u32)).unwrap_or(c)
-                    } else {
-                        c
-                    }
-                })
-                .collect();
+            piece = piece.chars().map(arabic_digit).collect();
         }
         // the cursor covers the base char only; combining marks sit on it
         // but aren't part of the highlight range. Measured after shaping so
@@ -2989,6 +3019,19 @@ fn settle_own_arabic(db: &mut cosmic_text::fontdb::Database, family: &str) -> bo
     upright_covers_arabic(db, family)
 }
 
+/// The Arabic font named in the settings. An installed copy from before the
+/// family had Arabic gives way to the bundled one, which has it.
+fn load_chosen_arabic(db: &mut cosmic_text::fontdb::Database, family: &str) {
+    use crate::bundled_fonts::{load, replace, FAMILIES};
+    load(db, family);
+    let ours = FAMILIES.iter().find(|f| f.name == family);
+    if ours.is_some_and(|f| data_covers_arabic(f.regular(), 0))
+        && !upright_covers_arabic(db, family)
+    {
+        replace(db, family);
+    }
+}
+
 /// The bundled Arabic for a terminal font without any, made usable: an
 /// installed copy of the same name may be a version from before it had Arabic.
 fn load_auto_arabic(db: &mut cosmic_text::fontdb::Database) -> &'static str {
@@ -2998,6 +3041,15 @@ fn load_auto_arabic(db: &mut cosmic_text::fontdb::Database) -> &'static str {
         replace(db, ARABIC);
     }
     ARABIC
+}
+
+/// The nearest a face gets to `want`: anywhere along its weight axis, or its
+/// own weight without one.
+fn reach(own: u16, axis: Option<(u16, u16)>, want: u16) -> u16 {
+    match axis {
+        Some((min, max)) if min <= max && own != want => want.clamp(min, max),
+        _ => own,
+    }
 }
 
 /// The weight nearest to `want` that `family` can draw. cosmic-text passes
@@ -3013,14 +3065,14 @@ fn drawable_weight(db: &cosmic_text::fontdb::Database, family: &str, want: u16) 
         let variable = db.with_face_data(face.id, |data, index| {
             let font = FontRef::from_index(data, index).ok()?;
             let axis = font.axes().get_by_tag(Tag::new(b"wght"))?;
-            Some((axis.min_value()..=axis.max_value()).contains(&f32::from(want)))
+            Some((axis.min_value() as u16, axis.max_value() as u16))
         });
-        if face.weight.0 == want || variable.flatten() == Some(true) {
+        let has = reach(face.weight.0, variable.flatten(), want);
+        if has == want {
             return want;
         }
-        let closer = |w: u16| face.weight.0.abs_diff(want) < w.abs_diff(want);
-        if nearest.is_none_or(closer) {
-            nearest = Some(face.weight.0);
+        if nearest.is_none_or(|w: u16| has.abs_diff(want) < w.abs_diff(want)) {
+            nearest = Some(has);
         }
     }
     nearest.unwrap_or(want)
@@ -3558,7 +3610,7 @@ impl Renderer {
         // only a family that is installed and draws Arabic; a stale name in
         // config.json falls back to Auto instead of to a font without it
         let arabic_family = cfg.arabic_font.clone().filter(|f| {
-            crate::bundled_fonts::load(font_system.db_mut(), f);
+            load_chosen_arabic(font_system.db_mut(), f);
             face_covers_arabic(font_system.db(), f)
         });
         // Auto: the terminal font's own Arabic, or the bundled monospaced
@@ -4836,6 +4888,13 @@ impl Renderer {
         hover: Option<(usize, usize)>,
         align_edge: bool,
     ) -> Option<(i32, i32)> {
+        let shown: Vec<CellInfo>;
+        let cells = if shapes_digits(self.digit_shaping, cells) {
+            shown = cells.iter().map(CellInfo::with_arabic_digit).collect();
+            &shown[..]
+        } else {
+            cells
+        };
         let mut end = cells.len();
         // Spaces consumed by a soft wrap are part of the paragraph. Give
         // them painted spans so a drag crossing the break can select them.
@@ -5396,6 +5455,13 @@ impl Renderer {
         cells: &[CellInfo],
         hover: Option<(usize, usize)>,
     ) {
+        let shown: Vec<CellInfo>;
+        let cells = if shapes_digits(self.digit_shaping, cells) {
+            shown = cells.iter().map(CellInfo::with_arabic_digit).collect();
+            &shown[..]
+        } else {
+            cells
+        };
         for ci in cells.iter().filter(|c| c.bg != self.bg) {
             let left = x0 + (ci.col as f32 * self.cell_w).round() as i32;
             let right = x0 + ((ci.col + ci.w) as f32 * self.cell_w).round() as i32;
@@ -5444,11 +5510,11 @@ impl Renderer {
                     note_deco(cj);
                     match segs.last_mut() {
                         Some(s) if s.fg == cj.fg && s.style == cj.style => {
-                            cj.push_text(&mut s.text)
+                            cj.push_grid_text(&mut s.text)
                         }
                         _ => {
                             let mut s = String::new();
-                            cj.push_text(&mut s);
+                            cj.push_grid_text(&mut s);
                             segs.push(Seg {
                                 text: s,
                                 fg: cj.fg,
@@ -5487,30 +5553,32 @@ impl Renderer {
                 // to ligate (ligatures off), and exotic glyphs (icons, box
                 // drawing, CJK) get pinned to their box, compressed if wider
                 note_deco(ci);
-                if crate::boxdraw::covers(ci.c) && ci.zw.is_none() {
-                    // to the same pixels as the cell's background
-                    let left = x0 + (ci.col as f32 * self.cell_w).round() as i32;
-                    let right = x0 + ((ci.col + ci.w) as f32 * self.cell_w).round() as i32;
-                    let (w, h) = ((right - left).max(0) as u32, self.row_px);
-                    if let Some(e) = self.atlas.drawn(ci.c, w, h) {
-                        push_quad(
-                            out,
-                            clip,
-                            left as f32,
-                            y as f32,
-                            w as f32,
-                            h as f32,
-                            e.layer,
-                            e.u0,
-                            e.v0,
-                            e.u1,
-                            e.v1,
-                            c4(ci.fg, 255),
-                        );
-                    }
+                // to the same pixels as the cell's background
+                let left = x0 + (ci.col as f32 * self.cell_w).round() as i32;
+                let right = x0 + ((ci.col + ci.w) as f32 * self.cell_w).round() as i32;
+                let (w, h) = ((right - left).max(0) as u32, self.row_px);
+                let drawn = (crate::boxdraw::covers(ci.c) && ci.zw.is_none())
+                    .then(|| self.atlas.drawn(ci.c, w, h))
+                    .flatten();
+                // a cell too large for a drawn shape takes the font's
+                if let Some(e) = drawn {
+                    push_quad(
+                        out,
+                        clip,
+                        left as f32,
+                        y as f32,
+                        w as f32,
+                        h as f32,
+                        e.layer,
+                        e.u0,
+                        e.v0,
+                        e.u1,
+                        e.v1,
+                        c4(ci.fg, 255),
+                    );
                 } else if ci.c != ' ' {
                     let mut s = String::new();
-                    ci.push_text(&mut s);
+                    ci.push_grid_text(&mut s);
                     // A lone Arabic letter is an RTL paragraph. Shaped with
                     // no alignment it sits at the far end of the 1_000_000 px
                     // buffer and the clip throws it away, so `bidi.mode = off`
@@ -5527,7 +5595,10 @@ impl Renderer {
                     let natw = self.measure(&seg, align_left);
                     // An icon is as wide as it is high. Prompts leave a space
                     // after one, so it may use that instead of being squeezed.
+                    // Past the last column there is none: the pane ends.
+                    let end = x0 as f32 + (ci.col + ci.w + 1) as f32 * self.cell_w;
                     let roomy = symbol_family(ci.c) == Some(SYMBOLS_FAMILY)
+                        && end <= (clip.0 + clip.2) as f32 + 0.5
                         && cells
                             .get(i + 1)
                             .is_none_or(|next| next.c == ' ' || next.col > ci.col + ci.w);
@@ -5553,8 +5624,11 @@ impl Renderer {
             let (cw, ch) = (self.cell_w, self.cell_h);
             push_deco(out, clip, dx0, dx1, y, cw, ch, (style, fg, ul));
         }
-        // Grid rows are column-exact, so the hover underline is too.
-        if let Some((h0, h1)) = hover {
+        // Grid rows are column-exact, so the hover underline is too. These
+        // cells can be one piece of a row, and the link stand in another.
+        let ends = cells.first().zip(cells.last());
+        if let Some(((h0, h1), (first, last))) = hover.zip(ends) {
+            let (h0, h1) = (h0.max(first.col), h1.min(last.col + last.w));
             if h1 > h0 {
                 let dx0 = x0 + (h0 as f32 * self.cell_w).round() as i32;
                 let dx1 = x0 + (h1 as f32 * self.cell_w).round() as i32;
@@ -6298,7 +6372,18 @@ impl Renderer {
         // here, so the frame matches the unshifted viewport.
         if shift > 0 && off >= 0 && (off as usize) < history {
             let line = alacritty_terminal::index::Line(-(off + 1));
-            let extra = self.cells_of_frame(&frame.peek);
+            let mut extra = self.cells_of_frame(&frame.peek);
+            if self.grid_follows_hc {
+                // the colours the rows under it get
+                for c in &mut extra {
+                    let column = alacritty_terminal::index::Column(c.col);
+                    if selected(alacritty_terminal::index::Point::new(line, column)) {
+                        c.fg = self.chrome.selection_text;
+                        c.bg = self.chrome.selection;
+                    }
+                    c.fg = self.cached_cell_contrast(c.fg, c.bg);
+                }
+            }
             for c in &extra {
                 let point = alacritty_terminal::index::Point::new(
                     line,
@@ -6427,6 +6512,8 @@ impl Renderer {
             if let Some(text) = self.preedit.clone().filter(|t| !t.is_empty()) {
                 let segs = [Seg::plain(text, self.fg)];
                 let w = self.measure(&segs, true).ceil() as i32;
+                // Near the edge it moves back, so what was typed last shows.
+                let x0 = x0.min(px + pw - w);
                 push_rect(out, clip, x0, y0, w, hpx, self.content_bg(self.bg));
                 self.draw_run(&segs, true, out, clip, x0 as f32, y0, 1.0);
                 let uh = ((self.cell_h * 0.08).round() as i32).max(1);
@@ -6515,9 +6602,11 @@ impl Renderer {
         }
 
         // command-block lights in the pane's left gutter (EasyTer's bars),
-        // beside the first letter and not over it
+        // beside the first letter and not over it. The marks are the shell's;
+        // a full-screen program has other rows.
         let light = light_rect((px, py, pw, ph), self.light_room);
-        for &(abs, exit) in view.marks {
+        let marks = if alt { &[] } else { view.marks };
+        for &(abs, exit) in marks {
             let vrow = abs as i64 - history as i64 + off as i64;
             let min_row = if shift > 0 { -1 } else { 0 };
             if vrow < min_row || vrow >= rows as i64 {
@@ -6869,7 +6958,12 @@ impl Renderer {
         let ink = self.skin.text;
         let muted = self.skin.dim;
         let picked_fill = c4(self.skin.sel, 255);
-        let hover_fill = c4(self.skin.hover, 255);
+        // the system's hover colour is its card's, and the ink on it is not
+        let hover_fill = if self.high_contrast {
+            picked_fill
+        } else {
+            c4(self.skin.hover, 255)
+        };
         let on_fill = self.skin.sel_text;
         let line = self.cell_h.ceil() as i32;
         let icon_w = (self.cell_h * 1.2).round() as i32;
@@ -7603,6 +7697,13 @@ impl Renderer {
         (now < trail.at + Trail::LIFE * 2).then_some(trail.next)
     }
 
+    /// A frame is built. A trail it did not draw is over: the cursor was hidden
+    /// or scrolled away, and the next frame's time would never move on.
+    pub fn trail_frame_done(&mut self) {
+        self.trail
+            .take_if(|trail| !std::mem::take(&mut trail.drawn));
+    }
+
     /// The cursor is at `to` in the pane `clip`. A step of two cells or less,
     /// which is typing, starts no trail.
     fn draw_trail(&mut self, out: &mut Vec<Vertex>, clip: Rect, to: Rect) {
@@ -7612,7 +7713,12 @@ impl Renderer {
             let far = |a: i32, b: i32, cell: f32| (a - b).abs() as f32 > cell * 2.5;
             if far(from.0, to.0, self.cell_w) || far(from.1, to.1, self.cell_h) {
                 let (at, next) = (now, now);
-                self.trail = Some(Trail { from, at, next });
+                self.trail = Some(Trail {
+                    from,
+                    at,
+                    next,
+                    drawn: false,
+                });
             }
         } else {
             self.trail = None;
@@ -7626,6 +7732,7 @@ impl Renderer {
             return;
         }
         trail.next = now + Trail::FRAME;
+        trail.drawn = true;
         let corners = Trail::corners(trail.from, to, age.as_secs_f32());
         let color = c4(self.cursor_color(), 120);
         let ys = corners.map(|c| c[1]);
@@ -9336,6 +9443,13 @@ impl Renderer {
         self.use_ui_metrics(false);
         let chips = self.hint_chips.clone();
         for (pane, row, col, label, copies) in chips {
+            // a reflowed paragraph can have put the cell in another place
+            let (row, col) = self
+                .flow_cells
+                .get(&(pane, row, col))
+                .copied()
+                .filter(|&(row, _)| row != crate::scroll::PEEK_ROW)
+                .unwrap_or((row, col));
             let x = self
                 .cell_geometry
                 .get(&(pane, row, col))
@@ -13899,6 +14013,64 @@ pub(crate) mod cache_tests {
         assert_eq!(db.faces().count(), faces, "the mixed copies are replaced");
     }
 
+    #[test]
+    fn a_chosen_arabic_font_that_is_too_old_gives_way_and_others_stay() {
+        let mut db = cosmic_text::fontdb::Database::new();
+        let old = include_bytes!("../fonts/terminal/CascadiaCode-Italic.ttf");
+        db.load_font_data(old.to_vec());
+        assert!(!face_covers_arabic(&db, "Cascadia Code"));
+        load_chosen_arabic(&mut db, "Cascadia Code");
+        assert!(face_covers_arabic(&db, "Cascadia Code"));
+        // the bundled Hack has no Arabic either: the user's copy stays
+        let mut db = cosmic_text::fontdb::Database::new();
+        db.load_font_data(include_bytes!("../fonts/terminal/Hack-Bold.ttf").to_vec());
+        load_chosen_arabic(&mut db, "Hack");
+        assert_eq!(db.faces().count(), 1);
+    }
+
+    #[test]
+    fn a_bold_past_the_end_of_the_axis_is_the_end_of_the_axis() {
+        assert_eq!(reach(400, Some((200, 700)), 900), 700);
+        assert_eq!(reach(400, Some((200, 700)), 600), 600);
+        assert_eq!(reach(700, None, 900), 700);
+        assert_eq!(reach(900, Some((200, 700)), 900), 900);
+    }
+
+    #[test]
+    fn an_icon_in_the_last_column_is_squeezed_and_not_cut() {
+        let mut r = test_renderer();
+        let icon = |next: Option<char>| -> Vec<CellInfo> {
+            [Some('\u{f09b}'), next]
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(|(col, c)| CellInfo {
+                    col,
+                    w: 1,
+                    c,
+                    zw: None,
+                    fg: (255, 255, 255),
+                    bg: r.bg,
+                    style: 0,
+                    ul: (0, 0, 0),
+                })
+                .collect()
+        };
+        let (alone, beside) = (icon(None), icon(Some('x')));
+        let draw = |r: &mut Renderer, columns: f32, cells: &[CellInfo]| {
+            let mut out = Vec::new();
+            let clip = (0, 0, (r.cell_w * columns).round() as i32, 400);
+            r.draw_line_grid(&mut out, clip, 0, 0, cells, None);
+            out.iter().map(|v| v.pos[0]).fold(0.0, f32::max)
+        };
+        let squeezed = draw(&mut r, 1.0, &alone);
+        let mut out = Vec::new();
+        r.draw_line_grid(&mut out, (0, 0, 900, 400), 0, 0, &beside, None);
+        let icon_end = out[..6].iter().map(|v| v.pos[0]).fold(0.0, f32::max);
+        assert_eq!(squeezed, icon_end);
+        assert!(draw(&mut r, 3.0, &alone) > squeezed, "room for it: larger");
+    }
+
     /// In every bundled font, in every style: Latin comes from the font
     /// itself on the grid, and Arabic from a font that has it, joined, its
     /// marks on their letters and nothing missing.
@@ -14324,6 +14496,12 @@ pub(crate) mod cache_tests {
         assert!(out.is_empty() && r.trail_deadline(Instant::now()).is_none());
         r.draw_trail(&mut out, pane, (40 * w, 0, w, 20));
         assert!(!out.is_empty() && r.trail_deadline(Instant::now()).is_some());
+        r.trail_frame_done();
+        assert!(r.trail.is_some(), "a frame that drew it goes on");
+        r.trail_frame_done();
+        assert!(r.trail.is_none(), "the cursor was hidden in the last one");
+        r.draw_trail(&mut out, pane, (0, 0, w, 20));
+        r.draw_trail(&mut out, pane, (40 * w, 0, w, 20));
         r.trail.as_mut().unwrap().at -= Trail::LIFE;
         out.clear();
         r.draw_trail(&mut out, pane, (40 * w, 0, w, 20));
@@ -16454,6 +16632,131 @@ mod paragraph_align {
             link_tip: None,
             scroll_px: 0,
             peek_dir: ParagraphDir::Default,
+        }
+    }
+
+    /// What a pane of 24 columns draws after `text`, minus the cursor.
+    fn drawn_after(r: &mut Renderer, text: &str, view: &PaneView) -> Vec<Vertex> {
+        use alacritty_terminal::event::VoidListener;
+        use alacritty_terminal::term::{Config, Term};
+        use alacritty_terminal::vte::ansi::Processor;
+        let size = crate::term::TermSize { cols: 24, rows: 6 };
+        let mut term = Term::new(Config::default(), &size, VoidListener);
+        let mut parser: Processor = Processor::new();
+        parser.advance(&mut term, text.as_bytes());
+        let mut out = Vec::new();
+        r.begin_frame();
+        r.draw_pane(&mut out, view, &term);
+        out
+    }
+
+    fn places(out: &[Vertex]) -> Vec<[f32; 2]> {
+        out.iter().map(|v| v.pos).collect()
+    }
+
+    #[test]
+    fn a_direction_mark_in_a_row_without_arabic_hides_nothing() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let view = pane_view((0, 0, 600, 160), true);
+        let plain = drawn_after(&mut r, "30/12/2026", &view);
+        for mark in ['\u{200f}', '\u{61c}', '\u{200e}'] {
+            let text = format!("30{mark}/12{mark}/2026");
+            assert_eq!(places(&drawn_after(&mut r, &text, &view)), places(&plain));
+        }
+    }
+
+    #[test]
+    fn digits_are_drawn_in_the_shape_the_setting_names() {
+        let draw = |mode: Option<&str>, text: &str| {
+            let cfg = crate::config::UserConfig {
+                digit_shaping: mode.map(str::to_string),
+                ..Default::default()
+            };
+            let mut r = Renderer::new(1.0, &cfg, 0.0);
+            let out = drawn_after(&mut r, text, &pane_view((0, 0, 600, 160), true));
+            places(&out)
+        };
+        let (row, arabic_row) = ("n 175", "عدد 175");
+        // no Arabic letter: the row stays on the grid, digits and all
+        let shaped = draw(Some("arabic"), row);
+        assert_ne!(shaped, draw(None, row));
+        assert_eq!(shaped.len(), draw(None, "n ١٧٥").len());
+        assert_eq!(draw(Some("context"), row), draw(None, row));
+        for mode in ["arabic", "context"] {
+            assert_eq!(draw(Some(mode), arabic_row), draw(None, "عدد ١٧٥"));
+        }
+        assert_ne!(draw(None, arabic_row), draw(None, "عدد ١٧٥"));
+    }
+
+    #[test]
+    fn command_lights_stay_off_a_full_screen_program() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let marks = [(0, Some(0)), (1, Some(1))];
+        let mut view = pane_view((0, 0, 600, 160), true);
+        view.marks = &marks;
+        let light = c4(exit_light(Some(0)), 255);
+        let lit = |out: Vec<Vertex>| out.iter().any(|v| v.color == light);
+        assert!(lit(drawn_after(&mut r, "a", &view)));
+        assert!(!lit(drawn_after(&mut r, "a\u{1b}[?1049hb", &view)));
+    }
+
+    #[test]
+    fn a_composition_at_the_edge_shows_its_end() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let pane = (0, 0, (r.cell_w * 24.0) as i32, 160);
+        let mut view = pane_view(pane, true);
+        view.focused = true;
+        let bare = drawn_after(&mut r, &"x".repeat(22), &view).len();
+        r.preedit = Some("日本語入力".into());
+        let out = drawn_after(&mut r, &"x".repeat(22), &view);
+        // the composition's own quads are the last ones
+        let left = out[bare.min(out.len() - 1)..]
+            .iter()
+            .map(|v| v.pos[0])
+            .fold(f32::MAX, f32::min);
+        let text = [Seg::plain("日本語入力".to_string(), r.fg)];
+        let w = r.measure(&text, true).ceil();
+        assert!(w > 2.0 * r.cell_w, "wider than the room at the cursor");
+        assert_eq!(left, pane.2 as f32 - w);
+    }
+
+    #[test]
+    fn a_wrapped_paragraph_keeps_its_direction_when_its_start_is_off_screen() {
+        use ParagraphDir::{Default as Unset, Ltr, Rtl};
+        let mut walk = ParagraphWalk::default();
+        // the rows on screen all continue the one above
+        assert_eq!(walk.row(Unset, true, Unset).0, Unset);
+        assert_eq!(walk.row(Unset, true, Rtl), (Rtl, true));
+        assert_eq!(walk.row(Unset, true, Ltr), (Rtl, true));
+        assert_eq!(walk.row(Unset, false, Ltr), (Ltr, false));
+    }
+
+    #[test]
+    fn a_link_is_underlined_only_in_the_piece_of_the_row_that_holds_it() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        let cell = |col: usize, c: char, r: &Renderer| CellInfo {
+            col,
+            w: 1,
+            c,
+            zw: None,
+            fg: r.fg,
+            bg: r.bg,
+            style: 0,
+            ul: r.fg,
+        };
+        let line = c4(link_underline(r.bg), 255);
+        let clip = (0, 0, 600, 160);
+        for (col, drawn) in [(0, false), (5, true)] {
+            let mut out = Vec::new();
+            let cells = [cell(col, '│', &r)];
+            r.draw_line_grid(&mut out, clip, 0, 0, &cells, Some((4, 9)));
+            let xs: Vec<f32> = out
+                .iter()
+                .filter(|v| v.color == line)
+                .map(|v| v.pos[0])
+                .collect();
+            assert_eq!(!xs.is_empty(), drawn);
+            assert!(xs.iter().all(|x| *x <= (col + 1) as f32 * r.cell_w + 1.0));
         }
     }
 

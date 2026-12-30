@@ -4594,8 +4594,12 @@ impl App {
                 self.gpu = Some(screen::Screen::Gpu(Box::new(gpu)));
             }
             refused => {
-                if let Err(error) = refused {
-                    eprintln!("bayan: no graphics adapter, drawing without one: {error}");
+                match refused {
+                    // its surface goes first: a window has room for one
+                    Ok(gpu) => drop(gpu),
+                    Err(error) => {
+                        eprintln!("bayan: no graphics adapter, drawing without one: {error}")
+                    }
                 }
                 #[cfg(windows)]
                 if let Some(screen::Screen::Software(software)) = self.gpu.as_mut() {
@@ -15325,6 +15329,9 @@ impl App {
             self.ime_spot = Some((x, y, w, h));
             self.ime_area_reset = false;
         }
+        if let Some(renderer) = self.renderer.as_mut() {
+            renderer.trail_frame_done();
+        }
         let Some(gpu) = self.gpu.as_mut() else {
             self.frame_verts = verts;
             self.frame_sprites = sprites;
@@ -15442,7 +15449,8 @@ impl App {
             self.last_frame_size = None;
             self.frame_verts = verts;
             self.frame_sprites = sprites;
-            if surface_resized || heal {
+            let lost = self.gpu.as_mut().is_some_and(|g| g.take_lost());
+            if surface_resized || heal || lost {
                 self.request_redraw();
             }
             return;

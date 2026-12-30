@@ -1949,6 +1949,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         and is refused while a confirmation is open.
       - More ways to write a password on a command line stay out of
         `history.txt`, and aliases respect single quotes.
+      - A number with a right-to-left mark in it, as an Arabic date has, was
+        not drawn at all. Digit shaping changed nothing on screen; now it does.
+      - A wrapped Arabic paragraph changed its direction when its first row
+        scrolled away.
+      - The lights beside commands showed over full-screen programs, the label
+        of Ctrl+Shift+Q could stand away from its link, and text being composed
+        ran out of the pane at the right edge.
+      - A frame the screen lost is drawn again, and a frame like the last one
+        is skipped on the processor too.
       **Proven** by tests for the rules above that are plain functions. What
       needs a live window (the first pane ending, a shell that is gone) was
       read, not played.
