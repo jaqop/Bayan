@@ -2577,7 +2577,11 @@ impl<T: EventListener> Handler for Term<T> {
         trace!("Setting title to '{title:?}'");
 
         let title = title.map(|mut title| {
-            title.truncate(title.floor_char_boundary(TITLE_MAX_BYTES));
+            let mut end = cmp::min(title.len(), TITLE_MAX_BYTES);
+            while !title.is_char_boundary(end) {
+                end -= 1;
+            }
+            title.truncate(end);
             title
         });
         self.title.clone_from(&title);
