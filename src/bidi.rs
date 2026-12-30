@@ -21,20 +21,26 @@ pub fn is_arabic_letter(c: char) -> bool {
         0x0600..=0x06FF | 0x0750..=0x077F | 0xFB50..=0xFDFF | 0xFE70..=0xFEFF)
 }
 
-fn is_ltr_char(c: char) -> bool {
-    let o = c as u32;
-    matches!(o,
-        0x41..=0x5A | 0x61..=0x7A | 0x30..=0x39 | 0xC0..=0x2AF
-        | 0x0660..=0x0669 | 0x06F0..=0x06F9)
+/// Letters of the scripts UAX#9 lays out right to left: Arabic, Hebrew,
+/// Syriac, Thaana, NKo. Claude reorders all of them, not only Arabic.
+pub(crate) fn is_rtl_script(c: char) -> bool {
+    let nko_digit = matches!(c, '\u{07C0}'..='\u{07C9}');
+    is_arabic_letter(c) || (crate::render::is_rtl(c) && !c.is_numeric() && !nko_digit)
 }
 
-/// Combining marks (Arabic tashkeel + generic): must travel WITH their base
-/// character when reversing, or shadda/tanwin land on the wrong letter.
+/// Combining marks (Arabic tashkeel, Hebrew points, generic): must travel
+/// WITH their base character when reversing, or shadda, tanwin and niqqud
+/// land on the wrong letter.
 pub(crate) fn is_combining(c: char) -> bool {
     matches!(c as u32,
         0x0300..=0x036F | 0x0610..=0x061A | 0x064B..=0x065F | 0x0670
         | 0x06D6..=0x06DC | 0x06DF..=0x06E4 | 0x06E7..=0x06E8 | 0x06EA..=0x06ED
-        | 0x08D3..=0x08FF)
+        | 0x08D3..=0x08FF
+        // Hebrew points and accents, without the maqaf and the other
+        // punctuation between them
+        | 0x0591..=0x05BD | 0x05BF | 0x05C1..=0x05C2 | 0x05C4..=0x05C5 | 0x05C7
+        // Syriac, Thaana, NKo
+        | 0x0711 | 0x0730..=0x074A | 0x07A6..=0x07B0 | 0x07EB..=0x07F3)
 }
 
 /// Reverse character order keeping each base char glued to its combining
@@ -89,14 +95,14 @@ pub fn line_is_rtl_visual(text: &str) -> bool {
     let mut glued = false;
     let mut prev = ' ';
     for ch in text.chars() {
-        if is_arabic_letter(ch) {
+        if is_rtl_script(ch) {
             if ar == 0 && first_arabic == Some(false) && matches!(prev, '\\' | '/') {
                 glued = true;
             }
             ar += 1;
             first_arabic.get_or_insert(true);
             last_arabic = Some(true);
-        } else if is_ltr_char(ch) && ch.is_alphabetic() {
+        } else if is_ltr_letter(ch) {
             lt += 1;
             first_arabic.get_or_insert(false);
             last_arabic = Some(false);
@@ -170,6 +176,8 @@ fn unbidi_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
     let mut out = Vec::with_capacity(rev.len());
     let mut out_i = Vec::with_capacity(rev.len());
     let mut i = 0;
+    // digits after an Arabic letter are Arabic numbers to the algorithm;
+    // after a Hebrew one they stay European
     let mut after_arabic = false;
     // brackets of the line itself still open: the next `)` closes one
     let mut open = 0usize;
@@ -180,10 +188,12 @@ fn unbidi_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
             let (island, island_i) = rev_indexed(&rev[i..j], &rev_i[i..j]);
             out.extend(island);
             out_i.extend(island_i);
-            after_arabic &= !rev[i..j].iter().any(|&c| is_latin_letter(c));
+            after_arabic &= !rev[i..j].iter().any(|&c| is_ltr_letter(c));
             i = j;
         } else {
-            after_arabic |= is_rtl_letter(rev[i]);
+            if is_rtl_letter(rev[i]) && !is_combining(rev[i]) {
+                after_arabic = turns_digits_arabic(rev[i]);
+            }
             match rev[i] {
                 '(' | '[' | '{' => open += 1,
                 ')' | ']' | '}' => open = open.saturating_sub(1),
@@ -199,15 +209,29 @@ fn unbidi_indexed(chars: &[char]) -> (Vec<char>, Vec<usize>) {
 
 /// An Arabic comma is a neutral, like any other punctuation.
 fn is_rtl_letter(c: char) -> bool {
-    is_arabic_letter(c) && c != '،'
+    is_rtl_script(c) && c != '،'
 }
 
-fn is_latin_letter(c: char) -> bool {
-    is_ltr_char(c) && c.is_alphabetic()
+/// The numbers after this letter are Arabic ones to the algorithm, whose
+/// dashes and percent signs are punctuation. After Hebrew and NKo they are
+/// not: `2026-12-28` and `50%` stay whole there.
+pub(crate) fn turns_digits_arabic(c: char) -> bool {
+    is_rtl_script(c)
+        && !matches!(c, '\u{0590}'..='\u{05FF}' | '\u{07C0}'..='\u{07FF}' | '\u{FB1D}'..='\u{FB4F}')
+}
+
+/// What the algorithm calls a European number terminator.
+pub(crate) fn is_number_sign(c: char) -> bool {
+    matches!(c, '%' | '٪' | '#' | '$' | '¢'..='¥' | '°' | '±' | '‰' | '₠'..='⃀' | '−')
+}
+
+/// A letter of any left-to-right script: Latin, Cyrillic, Greek, Han, …
+fn is_ltr_letter(c: char) -> bool {
+    c.is_alphabetic() && !crate::render::is_rtl(c) && !is_combining(c)
 }
 
 fn is_digit(c: char) -> bool {
-    is_ltr_char(c) && !c.is_alphabetic()
+    matches!(c, '0'..='9' | '٠'..='٩' | '۰'..='۹')
 }
 
 /// The end of the Latin text that starts at `from` of a reversed line: up to
@@ -218,7 +242,21 @@ fn is_digit(c: char) -> bool {
 /// the Latin reads backwards here, `)…(`, and any other bracket ends it.
 /// `bracketed`: the line has a bracket open in front of `from`.
 fn latin_island_end(rev: &[char], from: usize, bracketed: bool) -> Option<usize> {
-    if !is_ltr_char(rev[from]) && !matches!(rev[from], ')' | ']' | '}') {
+    // `test 50%`: the sign goes with the number, and both with the word
+    let signs = rev[from..]
+        .iter()
+        .take_while(|c| is_number_sign(**c))
+        .count();
+    if signs > 0 {
+        let end = latin_island_end(rev, from + signs, bracketed)
+            .filter(|_| rev[from + signs].is_ascii_digit())?;
+        let word = rev[from..end].iter().any(|c| is_ltr_letter(*c));
+        return word.then_some(end);
+    }
+    if from >= rev.len() {
+        return None;
+    }
+    if !is_ltr_letter(rev[from]) && !is_digit(rev[from]) && !matches!(rev[from], ')' | ']' | '}') {
         return None;
     }
     let mut end = None;
@@ -236,7 +274,7 @@ fn latin_island_end(rev: &[char], from: usize, bracketed: bool) -> Option<usize>
                 let closed = matches!(rev.get(i + 1 + len), Some('(' | '[' | '{'));
                 if (bracketed && depth == 0)
                     || !closed
-                    || !inside.into_iter().any(|&c| is_ltr_char(c))
+                    || !inside.into_iter().any(|&c| is_ltr_letter(c) || is_digit(c))
                 {
                     break;
                 }
@@ -245,7 +283,7 @@ fn latin_island_end(rev: &[char], from: usize, bracketed: bool) -> Option<usize>
             '(' | '[' | '{' if depth == 0 => break,
             '(' | '[' | '{' => depth -= 1,
             _ if depth == 0
-                && (is_latin_letter(c) || ((is_digit(c) || is_combining(c)) && end == Some(i))) =>
+                && (is_ltr_letter(c) || ((is_digit(c) || is_combining(c)) && end == Some(i))) =>
             {
                 end = Some(i + 1);
             }
@@ -256,13 +294,23 @@ fn latin_island_end(rev: &[char], from: usize, bracketed: bool) -> Option<usize>
 }
 
 /// The end of the number that starts at `from` of a reversed line. `12:30`
-/// and `3.5` are one number. `2026-12-28` is one only before any Arabic: after
-/// it the dashes are punctuation, and the date was sent as `28-12-2026`.
+/// and `3.5` are one number. `2026-12-28` and `50%` are one only when no
+/// Arabic letter comes before them: after one the dashes and the signs are
+/// punctuation, and the date was sent as `28-12-2026`.
 fn number_end(rev: &[char], from: usize, after_arabic: bool) -> Option<usize> {
-    if !is_digit(rev[from]) {
+    let signs = |at: usize| match after_arabic {
+        true => 0,
+        false => rev[at..].iter().take_while(|c| is_number_sign(**c)).count(),
+    };
+    let first = from + signs(from);
+    if !rev.get(first).is_some_and(|c| is_digit(*c)) {
         return None;
     }
-    let mut i = from + 1;
+    let european = !matches!(rev[first], '٠'..='٩');
+    if first > from && !european {
+        return None;
+    }
+    let mut i = first + 1;
     while let Some(&c) = rev.get(i) {
         let joins = matches!(c, '.' | ',' | ':' | '/') || (matches!(c, '-' | '+') && !after_arabic);
         if !is_digit(c) && !(joins && rev.get(i + 1).is_some_and(|c| is_digit(*c))) {
@@ -270,7 +318,7 @@ fn number_end(rev: &[char], from: usize, after_arabic: bool) -> Option<usize> {
         }
         i += 1;
     }
-    Some(i)
+    Some(if european { i + signs(i) } else { i })
 }
 
 #[cfg(test)]
@@ -337,7 +385,7 @@ fn rtl_run_end(chars: &[char], from: usize, bracketed: bool) -> Option<usize> {
                 None if chars[i..].iter().any(|&c| moved(c)) => break,
                 None => {}
             }
-        } else if is_latin_letter(c) {
+        } else if is_ltr_letter(c) {
             break;
         }
     }
@@ -419,11 +467,27 @@ fn restore_map(text: &str, markers: bool) -> Option<(String, Vec<usize>)> {
         let (out, idx) = unbidi_indexed(&chars);
         return Some((out.into_iter().collect(), idx));
     }
-    if chars.iter().copied().any(is_arabic_letter) {
+    if chars.iter().copied().any(is_rtl_script) {
         let (out, idx) = reverse_arabic_indexed(&chars);
         return Some((out.into_iter().collect(), idx));
     }
     None
+}
+
+/// `text`, a few words in logical order, as Claude lays them out in a
+/// right-to-left row and in a left-to-right one. Empty when nothing moves.
+pub(crate) fn visual_orders(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    if !chars.iter().any(|c| is_rtl_letter(*c)) {
+        return Vec::new();
+    }
+    // undoing a reversal and doing it are the same steps
+    let mut orders = [unbidi_indexed(&chars).0, reverse_arabic_indexed(&chars).0]
+        .map(|order| order.into_iter().collect::<String>())
+        .to_vec();
+    orders.dedup();
+    orders.retain(|order| order != text);
+    orders
 }
 
 /// Convert Claude's visual line to logical. None = leave unchanged.
@@ -503,25 +567,83 @@ mod tests {
     /// side of them it was typed on.
     #[test]
     fn a_line_undoes_what_the_algorithm_did() {
-        let words = [
-            "test",
-            "Bayan",
-            "ملف",
-            "مرحبا",
-            "كيف حالك",
-            "(نص)",
-            "(abc)",
-            "،",
-            "12",
-            "3.5",
-            "نعم.",
-            "ok.",
-            "«قول»",
-            "a-b",
-            "؟",
-            "سطر:",
-            "2026-12-28",
-        ];
+        undoes(
+            2,
+            &[
+                "test",
+                "Bayan",
+                "ملف",
+                "مرحبا",
+                "كيف حالك",
+                "(نص)",
+                "(abc)",
+                "،",
+                "12",
+                "3.5",
+                "نعم.",
+                "ok.",
+                "«قول»",
+                "a-b",
+                "؟",
+                "سطر:",
+                "2026-12-28",
+            ],
+        );
+    }
+
+    /// The same for Hebrew, whose numbers keep their dashes and signs, and
+    /// for left-to-right text that is not Latin.
+    #[test]
+    fn every_script_undoes_what_the_algorithm_did() {
+        undoes(
+            5,
+            &[
+                "שלום",
+                "מה שלומך",
+                "(קובץ)",
+                "צה״ל",
+                "בית־ספר",
+                "Bayan",
+                "12",
+                "3.5",
+                "2026-12-28",
+                "50%",
+                "$5",
+                "כן.",
+                "?",
+            ],
+        );
+        undoes(
+            3,
+            &[
+                "שלום",
+                "עולם",
+                "привет",
+                "мир.",
+                "файл.txt",
+                "12",
+                "(да)",
+                "50%",
+            ],
+        );
+        undoes(
+            3,
+            &[
+                "مرحبا",
+                "العالم",
+                "привет",
+                "你好",
+                "世界。",
+                "12",
+                "καλά",
+                "(да)",
+            ],
+        );
+        undoes(3, &["שלום", "עולם", "你好", "世界", "한국어", "12", "(好)"]);
+    }
+
+    /// `most` is how many in a hundred may miss.
+    fn undoes(most: usize, words: &[&str]) {
         let mut seed = 7u64;
         let mut pick = |n: usize| {
             seed = seed
@@ -536,7 +658,7 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(" ");
             let (sent, rtl) = as_claude(&text);
-            if !sent.chars().any(is_arabic_letter) {
+            if !sent.chars().any(is_rtl_script) {
                 continue;
             }
             let chars: Vec<char> = sent.chars().collect();
@@ -551,11 +673,39 @@ mod tests {
             let mark = if rtl { '\u{200f}' } else { '\u{200e}' };
             let back: String = std::iter::once(mark).chain(back).collect();
             all[usize::from(rtl)] += 1;
-            missed[usize::from(rtl)] += usize::from(as_claude(&back).0.replace(mark, "") != sent);
+            let again = as_claude(&back).0.replace(mark, "");
+            missed[usize::from(rtl)] += usize::from(again != sent);
         }
         for (missed, all) in missed.into_iter().zip(all) {
-            assert!(all > 1000 && missed * 50 < all, "{missed} of {all}");
+            assert!(
+                all > 200 && missed * 100 < all * most,
+                "{missed} of {all} {words:?}"
+            );
         }
+    }
+
+    /// Rows of the input box as Claude Code 2.1.358 sent them.
+    #[test]
+    fn hebrew_russian_and_chinese_rows_come_back() {
+        for (sent, logical) in [
+            ("םלוע םולש", "שלום עולם"),
+            ("test 123 םולש", "שלום test 123"),
+            ("hello םלוע םולש now", "hello שלום עולם now"),
+            ("םלוע םוֹלשָׁ", "שָׁלוֹם עולם"),
+            ("םלוע привет мир םולש", "שלום привет мир עולם"),
+            ("ملاعلا привет мир ابحرم", "مرحبا привет мир العالم"),
+            ("ملاعلا 你好 世界 ابحرم", "مرحبا 你好 世界 العالم"),
+            ("你好，世界人们！ םולש", "你好，世界人们！ שלום"),
+        ] {
+            assert_eq!(restore_bidi_line(sent).as_deref(), Some(logical));
+        }
+        assert_eq!(restore_bidi_line("привет мир"), None);
+        assert_eq!(restore_bidi_line("你好，世界"), None);
+        // a number with its sign after a word goes with the word
+        assert_eq!(
+            restore_bidi_line("ملاع test 50% ابحرم").as_deref(),
+            Some("مرحبا test 50% عالم")
+        );
     }
 
     /// Rows as Claude Code 2.1.358 sent them.

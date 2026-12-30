@@ -16,46 +16,21 @@ pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
     }
     let mut starts = BTreeSet::new();
     let mut ends = BTreeSet::new();
-    let mut offset = 0;
-    for token in text.split_inclusive(char::is_whitespace) {
-        let leading = token.trim_start_matches(['"', '\'', '(', '{']);
-        let value = leading.trim_end_matches(|c: char| {
-            c.is_whitespace()
-                || matches!(
-                    c,
-                    '"' | '\'' | ')' | '}' | '.' | ',' | '،' | '؛' | '!' | '?'
-                )
-        });
-        let drive = value.as_bytes().get(1) == Some(&b':')
-            && value
-                .as_bytes()
-                .get(2)
-                .is_some_and(|b| matches!(b, b'/' | b'\\'))
-            && value.as_bytes()[0].is_ascii_alphabetic();
-        let path = drive
-            || value.starts_with(['/', '\\'])
-            || value.starts_with("./")
-            || value.starts_with("../")
-            || value.starts_with("~/")
-            || value.contains("://");
-        // `<>|` are never in a path or a bare URL; a path stops there, so cmd's
-        // `D:\folder>` prompt does not pull the typed command into the isolate.
-        let value = if path {
-            &value[..value.find(['<', '>', '|']).unwrap_or(value.len())]
-        } else {
-            value
-        };
-        let number = value.bytes().any(|b| b.is_ascii_digit())
-            && value
-                .bytes()
-                .all(|b| b.is_ascii_digit() || b"+-#$%.,:[]".contains(&b))
-            && value.bytes().any(|b| !b.is_ascii_digit());
-        if !value.is_empty() && (path || number) {
-            let start = offset + token.len() - leading.len();
-            starts.insert(start);
-            ends.insert(start + value.len());
+    let mut marks = BTreeSet::new();
+    for span in spans(&text) {
+        starts.insert(span.start);
+        ends.insert(span.end);
+        if span.path {
+            // Two folders in a right-to-left script would swap places around
+            // the separator between them: a mark after it keeps them apart.
+            let inside = &text[span.start..span.end];
+            marks.extend(
+                inside
+                    .match_indices(['/', '\\'])
+                    .map(|(at, _)| span.start + at + 1)
+                    .filter(|&at| at < span.end && inside.chars().any(crate::bidi::is_rtl_script)),
+            );
         }
-        offset += token.len();
     }
     if starts.is_empty() {
         return None;
@@ -87,6 +62,10 @@ pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
                 push(&mut out, seg, '\u{2066}');
                 new += 3;
             }
+            if marks.contains(&old) {
+                push(&mut out, seg, '\u{200e}');
+                new += 3;
+            }
             push(&mut out, seg, c);
             mapped.push((old, new, new + c.len_utf8()));
             old += c.len_utf8();
@@ -100,6 +79,120 @@ pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
     }
     *segs = out;
     Some(ByteMap(mapped))
+}
+
+/// A path or a number that reads left to right whatever surrounds it.
+struct Span {
+    start: usize,
+    end: usize,
+    path: bool,
+}
+
+fn is_drive(value: &str) -> bool {
+    matches!(value.as_bytes(), [d, b':', b'/' | b'\\', ..] if d.is_ascii_alphabetic())
+}
+
+fn is_path(value: &str) -> bool {
+    is_drive(value)
+        || ["/", "\\", "./", "../", "~/"]
+            .iter()
+            .any(|p| value.starts_with(p))
+        || value.contains("://")
+}
+
+/// Drop the punctuation of the sentence around a token.
+fn trim_end(value: &str) -> &str {
+    value.trim_end_matches(|c: char| {
+        c.is_whitespace()
+            || matches!(
+                c,
+                '"' | '\'' | ')' | '}' | '.' | ',' | '،' | '؛' | '!' | '?'
+            )
+    })
+}
+
+fn spans(text: &str) -> Vec<Span> {
+    let mut out: Vec<Span> = Vec::new();
+    let mut offset = 0;
+    for token in text.split_inclusive(char::is_whitespace) {
+        let leading = token.trim_start_matches(['"', '\'', '(', '{']);
+        let start = offset + token.len() - leading.len();
+        offset += token.len();
+        if out.last().is_some_and(|s| start < s.end) {
+            continue; // a later word of a path with spaces
+        }
+        let value = trim_end(leading);
+        if is_path(value) {
+            let end = start + path_len(text, start, value);
+            out.push(Span {
+                start,
+                end,
+                path: true,
+            });
+            continue;
+        }
+        let number = value.bytes().any(|b| b.is_ascii_digit())
+            && value
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b"+-#$%.,:[]".contains(&b))
+            && value.bytes().any(|b| !b.is_ascii_digit());
+        if number {
+            out.push(Span {
+                start,
+                end: start + value.len(),
+                path: false,
+            });
+        }
+    }
+    out
+}
+
+/// How far the path that begins with `first` runs. A folder name may hold
+/// spaces, so the end is looked for where something on the row settles it: the
+/// closing quote, the `>` of a prompt, or a `\` in one of the next words.
+fn path_len(text: &str, start: usize, first: &str) -> usize {
+    let rest = &text[start..];
+    let before = &text[..start];
+    if let Some(quote) = before.chars().last().filter(|c| matches!(c, '"' | '\'')) {
+        if let Some(end) = rest.find(quote) {
+            return end;
+        }
+    }
+    // `<>|` are never in a path or a bare URL; a path stops there, so cmd's
+    // `D:\folder>` prompt does not pull the typed command into the isolate.
+    if let Some(end) = first.find(['<', '>', '|']) {
+        return end;
+    }
+    if !is_drive(first) {
+        return first.len();
+    }
+    let illegal = |c: char| matches!(c, '<' | '>' | '|' | '"' | '*' | '?' | ':');
+    let reach = 2 + rest[2..].find(illegal).unwrap_or(rest.len() - 2);
+    if matches!(before.trim(), "" | "PS") && rest[reach..].starts_with('>') {
+        return reach;
+    }
+    let mut end = first.len();
+    let (mut at, mut gap) = (0, 0);
+    for word in rest.split_inclusive(char::is_whitespace) {
+        let value = trim_end(word);
+        let next = at + value.len();
+        if at > 0 {
+            if next > reach || is_path(value) || gap == 3 {
+                break;
+            }
+            gap += 1;
+            if value.contains('\\') {
+                (end, gap) = (next, 0);
+            }
+        }
+        // `a.txt` and a word before a comma are where a path ends.
+        let name = value.rsplit('\\').next().unwrap_or(value);
+        if value.len() < word.trim_end().len() || name.contains('.') {
+            break;
+        }
+        at += word.len();
+    }
+    end
 }
 
 /// Original character boundaries -> shaped boundaries, including multi-scalar
@@ -175,10 +268,11 @@ mod tests {
             .find(|(key, _)| key.0 == plan.segs)
             .map(|(_, run)| run)
             .expect("drawing must use the same mapped text as hit-testing");
+        // The last one: a direction mark ahead of the row shares column 0.
         let byte = plan
             .byte_cols
             .iter()
-            .find(|&&(_, _, c)| c == col)
+            .rfind(|&&(_, _, c)| c == col)
             .unwrap()
             .0;
         run.buffer
@@ -208,7 +302,7 @@ mod tests {
                 let view: String = plan.segs.iter().map(|s| s.text.as_str()).collect();
                 assert_eq!(
                     view.chars()
-                        .filter(|c| !matches!(c, '\u{2066}' | '\u{2069}' | '\u{200f}'))
+                        .filter(|c| !matches!(c, '\u{2066}' | '\u{2069}' | '\u{200e}' | '\u{200f}'))
                         .collect::<String>(),
                     line
                 );
@@ -268,7 +362,7 @@ mod tests {
             for c in seg
                 .text
                 .chars()
-                .filter(|c| !matches!(c, '\u{2066}' | '\u{2069}' | '\u{200f}'))
+                .filter(|c| !matches!(c, '\u{2066}' | '\u{2069}' | '\u{200e}' | '\u{200f}'))
             {
                 assert_eq!(c, source[offset].c);
                 assert_eq!(seg.style, source[offset].style);
@@ -320,5 +414,64 @@ mod tests {
             folder < prompt && prompt < typed,
             "{folder} {prompt} {typed}"
         );
+    }
+
+    #[test]
+    fn a_path_ends_where_the_row_says_it_does() {
+        for (text, path) in [
+            (r"C:\مجلدي الجديد\ملف.txt", r"C:\مجلدي الجديد\ملف.txt"),
+            (r"C:\התיקייה שלי\קובץ.txt", r"C:\התיקייה שלי\קובץ.txt"),
+            (
+                r"C:\Users\bt\مجلدي الجديد>dir ملف",
+                r"C:\Users\bt\مجلدي الجديد",
+            ),
+            (r"PS C:\התיקייה שלי> echo שלום", r"C:\התיקייה שלי"),
+            (r#"cd "C:\مجلدي الجديد" ثم اكتب"#, r"C:\مجلدي الجديد"),
+            (r#"cat "/home/أحمد/ملف جديد" الآن"#, "/home/أحمد/ملف جديد"),
+            (
+                r"C:\Program Files (x86)\ملف مهم",
+                r"C:\Program Files (x86)\ملف",
+            ),
+            // Prose after a path stays outside it.
+            (r"افتح C:\أحمد\ملف.txt ثم الجديد\آخر", r"C:\أحمد\ملف.txt"),
+            (r"افتح C:\أحمد الآن > بعدها", r"C:\أحمد"),
+            (r"من C:\أحمد إلى D:\سارة", r"C:\أحمد"),
+            (r"في C:\أحمد، ثم الجديد\آخر", r"C:\أحمد"),
+            (r"C:\שלום", r"C:\שלום"),
+        ] {
+            let found = super::spans(text);
+            let first = found.first().expect(text);
+            assert_eq!(&text[first.start..first.end], path, "{text}");
+        }
+    }
+
+    #[test]
+    fn folders_of_a_path_stay_in_order_in_every_script() {
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for (text, order) in [
+            (
+                r"C:\مجلدي الجديد\ملف.txt",
+                ["C:", "الجديد", "مجلدي", "ملف", "txt"],
+            ),
+            (
+                r"C:\התיקייה שלי\קובץ.txt",
+                ["C:", "שלי", "התיקייה", "קובץ", "txt"],
+            ),
+            (
+                r"C:\צבע ירוק>echo שלום",
+                ["C:", "ירוק", "צבע", "echo", "שלום"],
+            ),
+        ] {
+            for dir in [ParagraphDir::Ltr, ParagraphDir::Rtl] {
+                if dir == ParagraphDir::Rtl && text.contains('>') {
+                    continue; // what follows a prompt goes to its left there
+                }
+                let at: Vec<f32> = order
+                    .iter()
+                    .map(|word| position_in(text, word, &mut r, dir))
+                    .collect();
+                assert!(at.windows(2).all(|w| w[0] < w[1]), "{text}: {at:?}");
+            }
+        }
     }
 }

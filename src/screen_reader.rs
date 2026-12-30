@@ -933,6 +933,8 @@ fn run_spans(chars: &[char]) -> Vec<RunSpan> {
         } else if ch.is_alphabetic() {
             if bidi::is_arabic_letter(ch) {
                 Some("ar-SA")
+            } else if matches!(ch, '\u{0590}'..='\u{05FF}' | '\u{FB1D}'..='\u{FB4F}') {
+                Some("he-IL")
             } else {
                 None
             }
@@ -1008,10 +1010,10 @@ fn word_starts(value: &str) -> Vec<u8> {
 /// stays in logical order.
 fn text_direction(text: &str) -> TextDirection {
     for ch in text.chars() {
-        if bidi::is_arabic_letter(ch) {
+        if bidi::is_rtl_script(ch) {
             return TextDirection::RightToLeft;
         }
-        if ch.is_ascii_alphabetic() {
+        if ch.is_alphabetic() {
             return TextDirection::LeftToRight;
         }
     }
@@ -1471,7 +1473,7 @@ mod tests {
             .all(|run| run.value.chars().count() <= RUN_CHARS + 1));
         let text: String = runs.iter().map(|run| run.value.as_str()).collect();
         assert_eq!(text, format!("{}\n", line.text));
-        let other = build_tree(&one_pane("עברית 中文", (0, 0), None));
+        let other = build_tree(&one_pane("Привет 中文", (0, 0), None));
         for &id in find(&other, pane_node(0, 0)).children() {
             assert_eq!(
                 find(&other, id).language(),
@@ -1479,6 +1481,9 @@ mod tests {
                 "other scripts are not guessed as Arabic or English"
             );
         }
+        let hebrew = build_tree(&one_pane("עברית", (0, 0), None));
+        let run = find(&hebrew, pane_node(0, 0)).children()[0];
+        assert_eq!(find(&hebrew, run).language(), Some("he-IL"));
     }
 
     #[test]

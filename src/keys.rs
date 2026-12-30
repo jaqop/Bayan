@@ -212,6 +212,19 @@ pub fn encode_input(input: &EncodeInput<'_>) -> Option<Vec<u8>> {
             return Some(vec![letter as u8 - b'a' + 1]);
         }
     }
+    // Alt+B is a word back in every shell. On a layout with no Latin letters
+    // the same key gives и or נ, which no program binds.
+    if input.alt && !input.ctrl {
+        let letter = input.physical_letter.filter(|_| has_no_latin(input.unmod));
+        if let Some(letter) = letter {
+            let letter = if input.shift {
+                letter.to_ascii_uppercase()
+            } else {
+                letter
+            };
+            return Some(vec![0x1b, letter as u8]);
+        }
+    }
     // Actual AltGr text returned above. Ctrl+Alt without composed text is
     // a chord, including Ctrl+Alt+digits that have no legacy text encoding.
     if input.ctrl && input.alt && matches!(input.key, Key::Character(_)) {
@@ -232,6 +245,12 @@ pub fn encode_input(input: &EncodeInput<'_>) -> Option<Vec<u8>> {
         }
     }
     encode(input.key, input.text, input.shift, input.alt, input.ctrl)
+}
+
+/// The key's own letter is not a Latin one: Arabic, Hebrew, Cyrillic, Greek.
+fn has_no_latin(unmod: &Key) -> bool {
+    matches!(unmod, Key::Character(s)
+        if one_char(s).is_some_and(|c| c.is_alphabetic() && c > '\u{24F}'))
 }
 
 /// AltGr text. Windows delivers AltGr as Ctrl+Alt, and winit's `text`
@@ -712,6 +731,28 @@ mod tests {
             encode(&b, Some("b"), false, false, false).unwrap(),
             b"b".to_vec()
         );
+    }
+
+    /// Alt with the key marked B, on layouts that have another letter there.
+    #[test]
+    fn alt_letters_reach_the_shell_from_any_layout() {
+        for (letter, physical, shift, sent) in [
+            ("и", 'b', false, "\u{1b}b"),
+            ("נ", 'b', false, "\u{1b}b"),
+            ("ب", 'f', false, "\u{1b}f"),
+            ("β", 'b', true, "\u{1b}B"),
+            // a Latin letter with an accent has a key of its own
+            ("é", 'e', false, "\u{1b}é"),
+            ("b", 'n', false, "\u{1b}b"),
+        ] {
+            let key = Key::Character(letter.into());
+            let mut alt = ev(&key, &key);
+            alt.alt = true;
+            alt.shift = shift;
+            alt.text = Some(letter);
+            alt.physical_letter = Some(physical);
+            assert_eq!(bytes(&alt), sent, "{letter}");
+        }
     }
 
     #[test]

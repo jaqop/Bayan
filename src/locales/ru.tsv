@@ -135,13 +135,13 @@ Insert a snippet from the palette	Вставка фрагмента из пал�
 Insert from paste history	Вставка из истории
 Insert a command from the palette	Вставка команды из палитры
 Could not open a new window	Не удалось открыть новое окно
-A shortcut needs Ctrl, Alt or an F key	Сочетанию нужна клавиша Ctrl, Alt или F
+A shortcut needs Ctrl, Alt or an F key	Сочетанию нужна клавиша Ctrl, Alt или F1–F12
 Settings are not saved from an administrator window.	Настройки не сохраняются из окна администратора.
 Could not save settings	Не удалось сохранить настройки
 Fix config.json. Bayan is keeping the last good settings and will reload when the file is valid.	Исправьте config.json. Bayan сохраняет последние верные настройки и перечитает файл, когда он станет верным.
 Could not load settings	Не удалось загрузить настройки
 idle	ожидание
-panes	панелей
+panes	панели
 No saved snippets	Нет сохранённых фрагментов
 Add a snippet in config.json	Добавьте фрагмент в config.json
 No paste history yet	История вставок пуста
