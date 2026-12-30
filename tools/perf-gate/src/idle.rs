@@ -27,20 +27,6 @@ struct ProcessMemoryCounters {
     peak_pagefile_usage: usize,
 }
 
-#[repr(C)]
-struct ProcessEntry32W {
-    dw_size: u32,
-    cnt_usage: u32,
-    th32_process_id: u32,
-    th32_default_heap_id: usize,
-    th32_module_id: u32,
-    cnt_threads: u32,
-    th32_parent_process_id: u32,
-    pc_pri_class_base: i32,
-    dw_flags: u32,
-    sz_exe_file: [u16; 260],
-}
-
 #[link(name = "user32")]
 extern "system" {
     fn ShowWindow(h: HWND, cmd: i32) -> BOOL;
@@ -54,9 +40,6 @@ extern "system" {
     fn OpenProcess(access: u32, inherit: BOOL, pid: u32) -> HANDLE;
     fn CloseHandle(h: HANDLE) -> BOOL;
     fn K32GetProcessMemoryInfo(h: HANDLE, pmc: *mut ProcessMemoryCounters, cb: u32) -> BOOL;
-    fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> HANDLE;
-    fn Process32FirstW(h: HANDLE, pe: *mut ProcessEntry32W) -> BOOL;
-    fn Process32NextW(h: HANDLE, pe: *mut ProcessEntry32W) -> BOOL;
 }
 
 fn mb(bytes: usize) -> String {
@@ -103,36 +86,6 @@ fn find_window(pid: u32) -> HWND {
         EnumWindows(find_cb, &mut ctx as *mut FindCtx as isize);
     }
     ctx.found
-}
-
-fn has_cmd_child(pid: u32) -> bool {
-    unsafe {
-        let snap = CreateToolhelp32Snapshot(0x2, 0); // TH32CS_SNAPPROCESS
-        if snap == -1 || snap == 0 {
-            return false;
-        }
-        let mut pe: ProcessEntry32W = std::mem::zeroed();
-        pe.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
-        let mut any = false;
-        if Process32FirstW(snap, &mut pe) != 0 {
-            loop {
-                if pe.th32_parent_process_id == pid {
-                    let name: String = String::from_utf16_lossy(
-                        &pe.sz_exe_file[..pe.sz_exe_file.iter().position(|&c| c == 0).unwrap_or(260)],
-                    );
-                    if name.eq_ignore_ascii_case("cmd.exe") {
-                        any = true;
-                        break;
-                    }
-                }
-                if Process32NextW(snap, &mut pe) == 0 {
-                    break;
-                }
-            }
-        }
-        CloseHandle(snap);
-        any
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -387,7 +340,10 @@ fn large_cat(exe: &Path, emit: &mut dyn FnMut(String)) -> i32 {
         }
     }
     let cfg_cat = "{\"cursor_blink\":false,\"scrollbar\":{\"autohide\":false}}";
-    let type_cmd = format!("type \"{}\" & exit\r", file.display());
+    // cmd says when `type` is through by writing a file. Ending cmd would say
+    // it too, but the window ends with its last shell.
+    let printed = catroot.join("printed");
+    let type_cmd = format!("type \"{}\" & echo.>\"{}\"\r", file.display(), printed.display());
     let mut r = match spawn_run(exe, "bayan-idle-catrun-", cfg_cat, &[("BAYAN_TYPE", &type_cmd)], &["BAYAN_IDLE_BUSY", "BAYAN_TAP", "BAYAN_TABS"], &["-p", "Command Prompt"]) {
         Ok(r) => r,
         Err(e) => { eprintln!("::error::{e}"); return 2; }
@@ -405,7 +361,6 @@ fn large_cat(exe: &Path, emit: &mut dyn FnMut(String)) -> i32 {
         loop {
             if Instant::now() >= cat_deadline { return Err("large cat did not settle within 180s".into()); }
             if let Ok(Some(_)) = r.child.try_wait() {
-                if done_at.is_some() { break; }
                 return Err("Bayan exited during the cat".into());
             }
             if let Ok((p, _)) = private_working(r.child.id()) {
@@ -417,7 +372,7 @@ fn large_cat(exe: &Path, emit: &mut dyn FnMut(String)) -> i32 {
                 changed = Instant::now();
             }
             last = Some(now);
-            if done_at.is_none() && !has_cmd_child(r.child.id()) {
+            if done_at.is_none() && printed.exists() {
                 done_at = Some(Instant::now());
             }
             if let Some(d) = done_at {

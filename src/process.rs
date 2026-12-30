@@ -175,14 +175,14 @@ pub(crate) fn spawn_contained(mut cmd: Command) -> Option<(Child, Option<JobGuar
     let mut child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .ok()?;
     #[cfg(not(windows))]
     let child = cmd
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .ok()?;
     #[cfg(windows)]
