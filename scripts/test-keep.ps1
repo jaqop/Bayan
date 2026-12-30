@@ -12,8 +12,12 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 function Run-Quiet([string]$File) {
-    $run = Start-Process -FilePath $File -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
-    if ($run.ExitCode -ne 0) { throw "$File exited with $($run.ExitCode)" }
+    $log = Join-Path $env:TEMP "bayan-setup-$PID.log"
+    $run = Start-Process -FilePath $File -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$log" -Wait -PassThru
+    if ($run.ExitCode -ne 0) {
+        Get-Content -LiteralPath $log -Tail 40 | Out-Host
+        throw "$File exited with $($run.ExitCode)"
+    }
 }
 $app = Join-Path $env:LOCALAPPDATA 'Programs\Bayan'
 if ($Setup) {

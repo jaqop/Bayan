@@ -38,6 +38,10 @@ LicenseFile=..\LICENSE
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; Only bayan.exe can be asked to close. OpenConsole.exe, one per tab, has no
+; window to ask: with it on the list Windows refuses to close any of them. It
+; ends with the Bayan that started it.
+CloseApplicationsFilter=bayan.exe
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
