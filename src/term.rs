@@ -10469,7 +10469,7 @@ mod cluster_tests {
     fn a_run_of_text_leaves_the_grid_as_single_characters_do() {
         use alacritty_terminal::grid::Dimensions;
         use alacritty_terminal::vte::ansi::{CharsetIndex, Processor, StandardCharset};
-        const PIECES: [&str; 19] = [
+        const PIECES: [&str; 24] = [
             "plain text ",
             "a",
             "مرحبا ",
@@ -10488,6 +10488,11 @@ mod cluster_tests {
             "漢字한글中文字符한국어漢字中文",
             "한글\u{301}",
             "─│█▓",
+            "\u{200d}",
+            "💻🚀",
+            "🚀\u{200d}",
+            "⣿⠋",
+            "✅ ❌",
             "🚀🚀👍\u{1f3fd}",
         ];
         const CONTROLS: [&str; 12] = [

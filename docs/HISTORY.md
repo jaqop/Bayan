@@ -2275,3 +2275,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Proven** by tests for all that is a plain function, and by the two live
       scripts named above. The tray icon after a restart of Explorer, a real
       driver update and fish were not tried.
+
+- [x] **Mixed scripts are read about a third faster, Arabic and Korean a tenth.**
+      Emoji and braille go into the grid as runs now, as Chinese does. A run
+      painted over wide characters that lie inside it whole is written straight
+      over them. Whether a character may be in a run is one bit in a table.
+      Parser and grid alone, MB/s, two builds by turns: mixed scripts 82 to
+      108, Arabic 114 to 125, Korean 133 to 144, a Chinese screen painted again
+      178 to 325, joined emoji 51 to 78. Skin tones lost about 5 %.
+      **Tried and dropped:** the same with the characters as a list of ranges.
+      Every other script paid for the longer list, Arabic 7 % and Chinese 9 %.
+      **Proven:** 60,000 rounds of random text, wraps, overwrites and modes
+      leave the same cells as one character at a time.
