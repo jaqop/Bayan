@@ -268,6 +268,13 @@ fn tap_run(exe: &Path, keys: u32, timeout: u64) -> Result<TapRun, String> {
     Ok(TapRun { rows, deltas, saw_done })
 }
 
+/// Keys of the run that only warms the shell up.
+const WARM_UP_KEYS: u32 = 10;
+
+fn listed(rows: &[f64]) -> String {
+    rows.iter().map(|ms| format!("{ms:.1}")).collect::<Vec<_>>().join(" ")
+}
+
 pub fn latency(args: &[String]) -> i32 {
     let binary = arg_value(args, "--binary", "target/release/bayan.exe");
     let output = arg_value(args, "--output", "latency.log");
@@ -284,6 +291,16 @@ pub fn latency(args: &[String]) -> i32 {
     if output.exists() {
         eprintln!("::error::Use a fresh latency log path");
         return 2;
+    }
+    // The first keys ever typed on a machine wait for the shell to load its
+    // line editor (hundreds of ms, before a byte comes back), and p95 of 50
+    // keys forgives only two. Load it in a run that is thrown away.
+    match tap_run(&exe, WARM_UP_KEYS, timeout) {
+        Ok(r) => println!("latency warm-up key->frame ms: {}", listed(&r.rows)),
+        Err(e) => {
+            eprintln!("::error::{e}");
+            return 2;
+        }
     }
     let mut attempts: Vec<TapRun> = Vec::new();
     for attempt in 1..=2 {
@@ -309,6 +326,7 @@ pub fn latency(args: &[String]) -> i32 {
             return 2;
         }
     };
+    println!("latency key->frame ms, in order: {}", listed(&best.rows));
     let n = best.rows.len();
     let p50 = percentile(&best.rows, 50.0);
     let p95 = percentile(&best.rows, 95.0);
