@@ -283,7 +283,6 @@ Search settings…	Chwilio'r gosodiadau…
 Silent	Tawel
 Sound	Sain
 Alert	Rhybudd
-Click to change · Esc closes	Cliciwch i newid · Esc cau
 Search…	Chwilio…
 Press the new shortcut…	Pwyswch y llwybr byr newydd…
 Enter change · Delete default · Esc close	Enter newid · Delete rhagosodiad · Esc cau
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Methwyd rhedeg y sgript. Mae'r
 Open Bayan here	Agor Bayan yma
 More commands…	Rhagor o orchmynion…
 Open the session file	Agor ffeil y sesiwn
-More settings	Rhagor o osodiadau
-Fewer settings	Llai o osodiadau
 All tabs	Pob tab
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Croeso i Bayan. De-gliciwch am y ddewislen · Ctrl+Shift+P am bob gorchymyn · ⚙ am y gosodiadau
 Waiting for you	Yn aros amdanoch chi
@@ -367,6 +364,8 @@ Files	Ffeiliau
 Changes	Newidiadau
 Not a Git repository	Nid yw'n ystorfa Git
 Git was not found	Ni chafwyd hyd i Git
+Trust this folder and show its changes	Ymddiried yn y ffolder hon a dangos ei newidiadau
+Could not read the changes	Methwyd darllen y newidiadau
 No changes	Dim newidiadau
 Blue	Glas
 Tab color	Lliw'r tab

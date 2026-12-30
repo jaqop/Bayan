@@ -283,7 +283,6 @@ Search settings…	Որոնել կարգավորումներում…
 Silent	Լուռ
 Sound	Ձայն
 Alert	Զգուշացում
-Click to change · Esc closes	Սեղմեք՝ փոխելու համար · Esc փակում է
 Search…	Որոնել…
 Press the new shortcut…	Սեղմեք նոր դյուրանցումը…
 Enter change · Delete default · Esc close	Enter փոխել · Delete լռելյայն · Esc փակել
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Հնարավոր չէ գործ
 Open Bayan here	Բացել Bayan-ն այստեղ
 More commands…	Այլ հրամաններ…
 Open the session file	Բացել աշխատաշրջանի ֆայլը
-More settings	Ավելի շատ կարգավորումներ
-Fewer settings	Ավելի քիչ կարգավորումներ
 All tabs	Բոլոր ներդիրները
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Բարի գալուստ Bayan։ Աջ կոճակը՝ ցանկի համար · Ctrl+Shift+P՝ բոլոր հրամանների · ⚙՝ կարգավորումների համար
 Waiting for you	Սպասում է ձեզ
@@ -367,6 +364,8 @@ Files	Ֆայլեր
 Changes	Փոփոխություններ
 Not a Git repository	Git պահոց չէ
 Git was not found	Git-ը չի գտնվել
+Trust this folder and show its changes	Վստահել այս պանակին և ցույց տալ փոփոխությունները
+Could not read the changes	Չհաջողվեց կարդալ փոփոխությունները
 No changes	Փոփոխություններ չկան
 Blue	Կապույտ
 Tab color	Ներդիրի գույնը

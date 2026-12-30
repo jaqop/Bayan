@@ -1,6 +1,7 @@
 //! Menus that open menus: which ones there are, where a child card goes, when
 //! the pointer is on its way into it, and the icon each row wears.
 
+use crate::icons;
 use crate::keybinds::Action;
 use crate::lang::tr;
 use crate::render::Rect;
@@ -110,6 +111,75 @@ pub(crate) fn tab_rows(folder: bool, others: bool, after: bool) -> Vec<(PaletteR
     rows
 }
 
+/// How a row of a menu is laid out.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Shape {
+    Row,
+    /// A thin line between two groups.
+    Rule,
+    /// One of the first few actions, side by side on one line.
+    Quick,
+}
+
+/// The actions that share the first line of the right-click menu.
+pub(crate) fn is_quick(row: &PaletteRow) -> bool {
+    use Action::{Copy, Paste, Search, SelectAll};
+    matches!(row, PaletteRow::Builtin(Copy | Paste | Search | SelectAll))
+}
+
+/// The shapes of `rows`. Quick ones count only at the head of a menu under
+/// the pointer: a filtered list, or the palette, is rows from top to bottom.
+pub(crate) fn shapes(rows: &[(PaletteRow, String)], quick: bool) -> Vec<Shape> {
+    let head = rows
+        .iter()
+        .take_while(|(r, _)| quick && is_quick(r))
+        .count();
+    rows.iter()
+        .enumerate()
+        .map(|(i, (row, _))| match row {
+            PaletteRow::Separator => Shape::Rule,
+            _ if i < head => Shape::Quick,
+            _ => Shape::Row,
+        })
+        .collect()
+}
+
+/// Up and down take the line of quick actions as one row: down leaves it from
+/// any of them, and up enters it at its first. Returns how many there are and
+/// the row to step from.
+pub(crate) fn quick_line(shapes: &[Shape], from: usize, step: i32) -> (usize, usize) {
+    let quick = shapes.iter().take_while(|s| **s == Shape::Quick).count();
+    let start = match from < quick {
+        true if step > 0 => quick - 1,
+        true => 0,
+        false => from,
+    };
+    (quick, start)
+}
+
+/// Left and right along the line of quick actions, `None` off it.
+pub(crate) fn along_quick(shapes: &[Shape], sel: usize, forward: bool) -> Option<usize> {
+    let quick = shapes.iter().take_while(|s| **s == Shape::Quick).count();
+    (sel < quick).then(|| {
+        if forward {
+            (sel + 1).min(quick - 1)
+        } else {
+            sel.saturating_sub(1)
+        }
+    })
+}
+
+/// The icon of a tab: what its focused pane runs.
+pub(crate) fn tab_icon(shell: &str, claude: bool) -> char {
+    if claude {
+        icons::CLAUDE
+    } else if shell.contains("ssh") {
+        icons::SERVER
+    } else {
+        shell_icon(shell)
+    }
+}
+
 /// The rows of [`Sub::History`].
 pub(crate) const HISTORY: [Action; 9] = [
     Action::CopyLastOutput,
@@ -162,14 +232,90 @@ pub(crate) fn heading_in(from: (f64, f64), to: (f64, f64), parent: Rect, child: 
     along > 0.0 && (to.1 - from.1).abs() <= along * 2.0
 }
 
-/// The first row a menu of `count` shows, `shown` at a time, so that `sel` is
-/// among them. It moves only as far as it has to.
-pub(crate) fn first_in_view(first: usize, sel: usize, shown: usize, count: usize) -> usize {
-    let last = count.saturating_sub(shown);
-    if sel >= count {
-        return first.min(last);
+/// Which rows of a long menu the window has room for. The quick actions share
+/// one line, so a list starts at the first of them or after the last.
+pub(crate) struct Fit<'a> {
+    pub shapes: &'a [Shape],
+    pub quick: usize,
+    pub quick_h: i32,
+    pub row_h: i32,
+    pub rule_h: i32,
+    pub room: i32,
+}
+
+impl Fit<'_> {
+    /// The height a row adds. The first quick action counts for its line.
+    pub fn height(&self, i: usize) -> i32 {
+        match self.shapes[i] {
+            Shape::Quick if i == 0 => self.quick_h,
+            Shape::Quick => 0,
+            Shape::Rule => self.rule_h,
+            Shape::Row => self.row_h,
+        }
     }
-    first.clamp((sel + 1).saturating_sub(shown), sel).min(last)
+
+    /// The line a list that starts at row `first` starts at.
+    pub fn line(&self, first: usize) -> usize {
+        match first {
+            0 => 0,
+            _ => (first + 1).saturating_sub(self.quick.max(1)),
+        }
+    }
+
+    /// The row a line starts with.
+    pub fn at(&self, line: usize) -> usize {
+        match line {
+            0 => 0,
+            _ => line + self.quick.max(1) - 1,
+        }
+    }
+
+    /// The last row the list may start at and still fill the menu.
+    pub fn last(&self) -> usize {
+        let mut last = self.shapes.len();
+        let mut used = 0;
+        while last > 0 && used + self.height(last - 1) <= self.room {
+            last -= 1;
+            used += self.height(last);
+        }
+        self.whole(last)
+    }
+
+    /// `first`, moved off the middle of the quick actions.
+    fn whole(&self, first: usize) -> usize {
+        match first {
+            0 => 0,
+            _ => first.max(self.quick),
+        }
+    }
+
+    pub fn first(&self, first: usize) -> usize {
+        self.whole(first).min(self.last())
+    }
+
+    /// How many rows are shown from `first` on, and how high they are.
+    pub fn shown(&self, first: usize) -> (usize, i32) {
+        let (mut rows, mut used) = (0, 0);
+        while first + rows < self.shapes.len() && used + self.height(first + rows) <= self.room {
+            used += self.height(first + rows);
+            rows += 1;
+        }
+        (rows, used)
+    }
+
+    /// Where the list starts so that `sel` is in it. It moves only as far as
+    /// it has to.
+    pub fn reveal(&self, first: usize, sel: usize) -> usize {
+        let mut first = self.first(first);
+        if sel >= self.shapes.len() {
+            return first;
+        }
+        first = first.min(if sel < self.quick { 0 } else { sel });
+        while first < self.last() && sel >= first + self.shown(first).0 {
+            first = self.at(self.line(first) + 1);
+        }
+        first
+    }
 }
 
 /// The icon of a row, from the bundled symbol font; `None` for a row whose
@@ -177,82 +323,82 @@ pub(crate) fn first_in_view(first: usize, sel: usize, shown: usize, count: usize
 pub(crate) fn icon(row: &PaletteRow, worn: Option<u8>) -> Option<char> {
     Some(match row {
         PaletteRow::Builtin(a) => action_icon(*a),
-        PaletteRow::Plugin(_) => '\u{eae6}',
+        PaletteRow::Plugin(_) => icons::PLUGIN,
         PaletteRow::Shell(command) => shell_icon(command),
-        PaletteRow::Sub(Sub::Shells) => '\u{ea85}',
-        PaletteRow::Sub(Sub::Themes) | PaletteRow::Theme(_) => '\u{eac6}',
-        PaletteRow::Sub(Sub::History) => '\u{ea82}',
-        PaletteRow::QuickTab(..) | PaletteRow::PinnedTab(_) => '\u{ea85}',
+        PaletteRow::Sub(Sub::Shells) => icons::TERMINAL,
+        PaletteRow::Sub(Sub::Themes) | PaletteRow::Theme(_) => icons::PALETTE,
+        PaletteRow::Sub(Sub::History) => icons::HISTORY,
+        PaletteRow::QuickTab(..) | PaletteRow::PinnedTab(_) => icons::TERMINAL,
         PaletteRow::GlobalHit(..)
         | PaletteRow::ProjectHit { .. }
-        | PaletteRow::OpenProjectSearch => '\u{ea6d}',
-        PaletteRow::Sub(Sub::TabColors) => '\u{eb5c}',
-        PaletteRow::Sub(Sub::Groups) => '\u{ea83}',
-        PaletteRow::TabColor(color) if *color == worn => '\u{eab2}',
-        PaletteRow::CloseTabs(_) => '\u{ea76}',
-        PaletteRow::CopyText(_) | PaletteRow::CopyFolder => '\u{ebcc}',
-        PaletteRow::InsertCommand(_) => '\u{ec10}',
-        PaletteRow::HistoryCommand(_) => '\u{ea82}',
-        PaletteRow::OpenPath(_) => '\u{ea83}',
-        PaletteRow::OpenSsh | PaletteRow::SshHost(_) => '\u{eb3a}',
-        PaletteRow::OpenSshIdentity | PaletteRow::SshIdentity(_) => '\u{eb11}',
-        PaletteRow::OpenTelnet => '\u{eb01}',
-        PaletteRow::OpenSnippets | PaletteRow::Snippet(_) => '\u{eb66}',
-        PaletteRow::OpenPasteHistory | PaletteRow::PasteHistoryEntry(_) => '\u{eac0}',
-        PaletteRow::OpenPasteTransform | PaletteRow::PasteTransform(_) => '\u{eb64}',
-        PaletteRow::OpenLayouts | PaletteRow::LayoutApply(_) => '\u{ebeb}',
-        PaletteRow::OpenSessionFile => '\u{ea94}',
-        PaletteRow::MoreCommands => '\u{eb17}',
-        PaletteRow::ShowGroup(_) | PaletteRow::MoveToGroup(_) => '\u{ea83}',
-        PaletteRow::OpenRenameGroup | PaletteRow::RenameGroup(_) => '\u{ea73}',
-        PaletteRow::SpellToggle | PaletteRow::SpellLearn(_) => '\u{eaa4}',
+        | PaletteRow::OpenProjectSearch => icons::SEARCH,
+        PaletteRow::Sub(Sub::TabColors) => icons::PALETTE,
+        PaletteRow::Sub(Sub::Groups) => icons::FOLDER,
+        PaletteRow::TabColor(color) if *color == worn => icons::CHECK,
+        PaletteRow::CloseTabs(_) => icons::CLOSE,
+        PaletteRow::CopyText(_) | PaletteRow::CopyFolder => icons::COPY,
+        PaletteRow::InsertCommand(_) => icons::CLAUDE,
+        PaletteRow::HistoryCommand(_) => icons::HISTORY,
+        PaletteRow::OpenPath(_) => icons::FOLDER,
+        PaletteRow::OpenSsh | PaletteRow::SshHost(_) => icons::SERVER,
+        PaletteRow::OpenSshIdentity | PaletteRow::SshIdentity(_) => icons::KEY,
+        PaletteRow::OpenTelnet => icons::TELNET,
+        PaletteRow::OpenSnippets | PaletteRow::Snippet(_) => icons::SNIPPET,
+        PaletteRow::OpenPasteHistory | PaletteRow::PasteHistoryEntry(_) => icons::PASTE,
+        PaletteRow::OpenPasteTransform | PaletteRow::PasteTransform(_) => icons::TRANSFORM,
+        PaletteRow::OpenLayouts | PaletteRow::LayoutApply(_) => icons::LAYOUT,
+        PaletteRow::OpenSessionFile => icons::GO,
+        PaletteRow::MoreCommands => icons::LIST,
+        PaletteRow::ShowGroup(_) | PaletteRow::MoveToGroup(_) => icons::FOLDER,
+        PaletteRow::OpenRenameGroup | PaletteRow::RenameGroup(_) => icons::RENAME,
+        PaletteRow::SpellToggle | PaletteRow::SpellLearn(_) => icons::SPELL,
         _ => return None,
     })
 }
 
 /// The side panel's button in the tab bar, and its row in a menu.
-pub(crate) const SIDEBAR: char = '\u{ebf3}';
+pub(crate) const SIDEBAR: char = icons::SIDEBAR;
 
 fn action_icon(a: Action) -> char {
     match a {
-        Action::NewTab => '\u{ea60}',
-        Action::ClosePane => '\u{ea76}',
-        Action::Search => '\u{ea6d}',
-        Action::SearchRegex => '\u{eb38}',
-        Action::GlobalSearch => '\u{ec0d}',
-        Action::ExportHistory | Action::ExportHistoryTimed => '\u{ebac}',
-        Action::LogOutput => '\u{eba7}',
-        Action::Settings => '\u{eaf8}',
-        Action::Copy | Action::CopyClean => '\u{ebcc}',
-        Action::SelectAll => '\u{eb7e}',
-        Action::Paste => '\u{eac0}',
-        Action::SplitH => '\u{eb56}',
-        Action::SplitV => '\u{eb57}',
-        Action::Cockpit => '\u{eacd}',
-        Action::PromptPrev => '\u{eaa1}',
-        Action::PromptNext => '\u{ea9a}',
-        Action::ClaudeToggle => '\u{ec10}',
-        Action::BidiToggle => '\u{eb69}',
-        Action::ResetKeyboard | Action::ResetTerminal => '\u{eb37}',
-        Action::RenameTab => '\u{ea73}',
-        Action::Broadcast => '\u{eaad}',
-        Action::ZoomPane | Action::Fullscreen => '\u{eb4c}',
-        Action::ArrangePanes => '\u{ebeb}',
-        Action::CopyLastOutput => '\u{eb9d}',
-        Action::PauseOutput => '\u{ead1}',
-        Action::QuickOpen => '\u{ea94}',
-        Action::NewGroup => '\u{ea80}',
-        Action::NextGroup | Action::PrevGroup => '\u{ea83}',
-        Action::CopyMode => '\u{ea70}',
-        Action::ClearScrollback => '\u{eabf}',
-        Action::NewWindow => '\u{eb23}',
-        Action::DuplicateTab => '\u{eaf0}',
-        Action::ReopenTab => '\u{eae2}',
-        Action::MoveTabBack => '\u{ea9b}',
-        Action::MoveTabForward => '\u{ea9c}',
-        Action::HintJump => '\u{eb15}',
+        Action::NewTab => icons::PLUS,
+        Action::ClosePane => icons::CLOSE,
+        Action::Search => icons::SEARCH,
+        Action::SearchRegex => icons::REGEX,
+        Action::GlobalSearch => icons::SEARCH_ALL,
+        Action::ExportHistory | Action::ExportHistoryTimed => icons::EXPORT,
+        Action::LogOutput => icons::FILE,
+        Action::Settings => icons::SETTINGS,
+        Action::Copy | Action::CopyClean => icons::COPY,
+        Action::SelectAll => icons::SELECT,
+        Action::Paste => icons::PASTE,
+        Action::SplitH => icons::SPLIT_BESIDE,
+        Action::SplitV => icons::SPLIT_BELOW,
+        Action::Cockpit => icons::OVERVIEW,
+        Action::PromptPrev => icons::UP,
+        Action::PromptNext => icons::DOWN,
+        Action::ClaudeToggle => icons::CLAUDE,
+        Action::BidiToggle => icons::TEXT_DIR,
+        Action::ResetKeyboard | Action::ResetTerminal => icons::RESET,
+        Action::RenameTab => icons::RENAME,
+        Action::Broadcast => icons::BROADCAST,
+        Action::ZoomPane | Action::Fullscreen => icons::ZOOM,
+        Action::ArrangePanes => icons::LAYOUT,
+        Action::CopyLastOutput => icons::OUTPUT,
+        Action::PauseOutput => icons::PAUSE,
+        Action::QuickOpen => icons::GO,
+        Action::NewGroup => icons::NEW_GROUP,
+        Action::NextGroup | Action::PrevGroup => icons::FOLDER,
+        Action::CopyMode => icons::COPY_MODE,
+        Action::ClearScrollback => icons::CLEAR,
+        Action::NewWindow => icons::WINDOW,
+        Action::DuplicateTab => icons::DUPLICATE,
+        Action::ReopenTab => icons::HISTORY,
+        Action::MoveTabBack => icons::LEFT,
+        Action::MoveTabForward => icons::RIGHT,
+        Action::HintJump => icons::LINK,
         Action::SidePanel | Action::FocusSidePanel => SIDEBAR,
-        Action::PromptStyle => '\u{eb5c}',
+        Action::PromptStyle => icons::PALETTE,
     }
 }
 
@@ -260,21 +406,39 @@ fn action_icon(a: Action) -> char {
 fn shell_icon(command: &str) -> char {
     let c = command.to_lowercase();
     if c.contains("powershell") || c.contains("pwsh") {
-        '\u{ebc7}'
+        icons::POWERSHELL
     } else if c.contains("wsl") {
-        '\u{ebc6}'
+        icons::LINUX
     } else if c.contains("bash") {
-        '\u{ebca}'
+        icons::BASH
     } else if c.contains("cmd") {
-        '\u{ebc4}'
+        icons::CMD
     } else {
-        '\u{ea85}'
+        icons::TERMINAL
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_quick_line_is_one_row_for_up_and_down_and_a_row_of_buttons_across() {
+        use Shape::{Quick, Row, Rule};
+        let shapes = [Quick, Quick, Quick, Rule, Row];
+        assert_eq!(quick_line(&shapes, 1, 1), (3, 2));
+        assert_eq!(quick_line(&shapes, 1, -1), (3, 0));
+        assert_eq!(quick_line(&shapes, 4, -1), (3, 4));
+        assert_eq!(along_quick(&shapes, 0, true), Some(1));
+        assert_eq!(along_quick(&shapes, 2, true), Some(2));
+        assert_eq!(along_quick(&shapes, 0, false), Some(0));
+        assert_eq!(along_quick(&shapes, 4, true), None);
+        // only the head of the list, and only where the menu asks for it
+        let action = |a| (PaletteRow::Builtin(a), String::new());
+        let rows = [Action::Copy, Action::NewTab, Action::Paste].map(action);
+        assert_eq!(super::shapes(&rows, true), [Quick, Row, Row]);
+        assert_eq!(super::shapes(&rows, false), [Row, Row, Row]);
+    }
 
     #[test]
     fn a_child_opens_on_the_reading_side_and_flips_without_room() {
@@ -305,12 +469,30 @@ mod tests {
 
     #[test]
     fn a_long_menu_moves_only_as_far_as_the_selection_needs() {
-        assert_eq!(first_in_view(0, 4, 5, 20), 0);
-        assert_eq!(first_in_view(0, 5, 5, 20), 1);
-        assert_eq!(first_in_view(8, 9, 5, 20), 8, "in view: nothing moves");
-        assert_eq!(first_in_view(8, 3, 5, 20), 3);
-        assert_eq!(first_in_view(3, usize::MAX, 5, 20), 3, "nothing chosen");
-        assert_eq!(first_in_view(18, 19, 5, 20), 15);
-        assert_eq!(first_in_view(4, 2, 9, 3), 0, "everything fits");
+        let shapes = [Shape::Row; 20];
+        let mut fit = Fit {
+            shapes: &shapes,
+            quick: 0,
+            quick_h: 0,
+            row_h: 10,
+            rule_h: 4,
+            room: 50,
+        };
+        assert_eq!(fit.reveal(0, 4), 0);
+        assert_eq!(fit.reveal(0, 5), 1);
+        assert_eq!(fit.reveal(8, 9), 8, "in view: nothing moves");
+        assert_eq!(fit.reveal(8, 3), 3);
+        assert_eq!(fit.reveal(3, usize::MAX), 3, "nothing chosen");
+        assert_eq!(fit.reveal(18, 19), 15);
+        fit.shapes = &shapes[..3];
+        assert_eq!(fit.reveal(4, 2), 0, "everything fits");
+        // the quick actions are one line: no list starts between them
+        let mut mixed = vec![Shape::Quick; 4];
+        mixed.extend([Shape::Row; 6]);
+        (fit.shapes, fit.quick, fit.quick_h) = (&mixed, 4, 30);
+        assert_eq!((fit.first(1), fit.first(0)), (4, 0));
+        assert_eq!((fit.line(4), fit.line(5), fit.at(2)), (1, 2, 5));
+        assert_eq!(fit.reveal(0, 9), 5);
+        assert_eq!(fit.reveal(5, 2), 0);
     }
 }

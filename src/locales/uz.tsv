@@ -283,7 +283,6 @@ Search settings…	Sozlamalardan qidirish…
 Silent	Jim
 Sound	Tovush
 Alert	Ogohlantirish
-Click to change · Esc closes	Oʻzgartirish uchun bosing · Esc yopadi
 Search…	Qidirish…
 Press the new shortcut…	Yangi tezkor tugmani bosing…
 Enter change · Delete default · Esc close	Enter oʻzgartirish · Delete standart · Esc yopish
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Skriptni ishga tushirib boʻlm
 Open Bayan here	Bayanni shu yerda ochish
 More commands…	Yana buyruqlar…
 Open the session file	Seans faylini ochish
-More settings	Koʻproq sozlamalar
-Fewer settings	Kamroq sozlamalar
 All tabs	Barcha varaqlar
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayanga xush kelibsiz. Menyu uchun oʻng tugma · Barcha buyruqlar uchun Ctrl+Shift+P · Sozlamalar uchun ⚙
 Waiting for you	Sizni kutmoqda
@@ -367,6 +364,8 @@ Files	Fayllar
 Changes	O‘zgarishlar
 Not a Git repository	Git repozitoriysi emas
 Git was not found	Git topilmadi
+Trust this folder and show its changes	Bu jildga ishonish va oʻzgarishlarini koʻrsatish
+Could not read the changes	Oʻzgarishlarni oʻqib boʻlmadi
 No changes	O‘zgarish yo‘q
 Blue	Ko‘k
 Tab color	Varaq rangi

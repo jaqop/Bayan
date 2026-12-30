@@ -283,7 +283,6 @@ Search settings…	मांडणी सोदात…
 Silent	ओगी
 Sound	आवाज
 Alert	शिटकावणी
-Click to change · Esc closes	बदलपाक क्लिक करात · Esc बंद करता
 Search…	सोदात…
 Press the new shortcut…	नवो शॉर्टकट दामात…
 Enter change · Delete default · Esc close	Enter बदलात · Delete मूळ · Esc बंद
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	स्क्रिप्ट �
 Open Bayan here	Bayan हांगा उगडात
 More commands…	आनीक आज्ञा…
 Open the session file	सत्र फायल उगडात
-More settings	चड मांडणी
-Fewer settings	उणी मांडणी
 All tabs	सगळे टॅब
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan त येवकार. मेनू खातीर उजवो क्लिक · सगळ्या आज्ञां खातीर Ctrl+Shift+P · मांडणी खातीर ⚙
 Waiting for you	तुमची वाट पळयता
@@ -367,6 +364,8 @@ Files	फायली
 Changes	बदल
 Not a Git repository	हें Git भांडार न्हय
 Git was not found	Git मेळूंक ना
+Trust this folder and show its changes	ह्या फोल्डराचेर विस्वास दवरात आनी ताचे बदल दाखयात
+Could not read the changes	बदल वाचूंक मेळ्ळे नात
 No changes	कसलेच बदल नात
 Blue	निळो
 Tab color	टॅबाचो रंग

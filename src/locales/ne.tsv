@@ -283,7 +283,6 @@ Search settings…	सेटिङ खोज्नुहोस्…
 Silent	मौन
 Sound	ध्वनि
 Alert	चेतावनी
-Click to change · Esc closes	बदल्न क्लिक गर्नुहोस् · Esc ले बन्द गर्छ
 Search…	खोज्नुहोस्…
 Press the new shortcut…	नयाँ सर्टकट थिच्नुहोस्…
 Enter change · Delete default · Esc close	Enter बदल्नुहोस् · Delete पूर्वनिर्धारित · Esc बन्द गर्नुहोस्
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	स्क्रिप्ट �
 Open Bayan here	Bayan यहाँ खोल्नुहोस्
 More commands…	थप आदेश…
 Open the session file	सत्र फाइल खोल्नुहोस्
-More settings	थप सेटिङ
-Fewer settings	कम सेटिङ
 All tabs	सबै ट्याब
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan मा स्वागत छ। मेनुका लागि दायाँ क्लिक · सबै आदेशका लागि Ctrl+Shift+P · सेटिङका लागि ⚙
 Waiting for you	तपाईंको प्रतीक्षा गर्दै
@@ -367,6 +364,8 @@ Files	फाइलहरू
 Changes	परिवर्तनहरू
 Not a Git repository	यो Git रिपोजिटरी होइन
 Git was not found	Git फेला परेन
+Trust this folder and show its changes	यो फोल्डरलाई विश्वास गर्नुहोस् र यसका परिवर्तन देखाउनुहोस्
+Could not read the changes	परिवर्तनहरू पढ्न सकिएन
 No changes	कुनै परिवर्तन छैन
 Blue	निलो
 Tab color	ट्याबको रङ

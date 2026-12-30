@@ -283,7 +283,6 @@ Search settings…	جستجوی تنظیمات…
 Silent	بی‌صدا
 Sound	صدا
 Alert	هشدار
-Click to change · Esc closes	برای تغییر کلیک کنید · Esc می‌بندد
 Search…	جستجو…
 Press the new shortcut…	میان‌بر جدید را فشار دهید…
 Enter change · Delete default · Esc close	Enter تغییر · Delete پیش‌فرض · Esc بستن
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	اسکریپت اجرا نشد
 Open Bayan here	باز کردن Bayan در اینجا
 More commands…	فرمان‌های بیشتر…
 Open the session file	باز کردن پروندهٔ نشست
-More settings	تنظیمات بیشتر
-Fewer settings	تنظیمات کمتر
 All tabs	همهٔ زبانه‌ها
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	به Bayan خوش آمدید. کلیک راست برای منو · Ctrl+Shift+P برای همهٔ فرمان‌ها · ⚙ برای تنظیمات
 Waiting for you	در انتظار شما
@@ -367,6 +364,8 @@ Files	فایل‌ها
 Changes	تغییرات
 Not a Git repository	مخزن Git نیست
 Git was not found	Git پیدا نشد
+Trust this folder and show its changes	به این پوشه اعتماد کن و تغییراتش را نشان بده
+Could not read the changes	خواندن تغییرات ممکن نشد
 No changes	بدون تغییر
 Blue	آبی
 Tab color	رنگ زبانه

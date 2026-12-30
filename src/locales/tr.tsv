@@ -283,7 +283,6 @@ Search settings…	Ayarlarda ara…
 Silent	Sessiz
 Sound	Ses
 Alert	Uyarı
-Click to change · Esc closes	Değiştirmek için tıklayın · Esc kapatır
 Search…	Ara…
 Press the new shortcut…	Yeni kısayola basın…
 Enter change · Delete default · Esc close	Enter değiştir · Delete varsayılan · Esc kapat
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Betik çalıştırılamadı. A
 Open Bayan here	Bayan'ı burada aç
 More commands…	Diğer komutlar…
 Open the session file	Oturum dosyasını aç
-More settings	Daha fazla ayar
-Fewer settings	Daha az ayar
 All tabs	Tüm sekmeler
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayan'a hoş geldiniz. Menü için sağ tıklayın · Tüm komutlar için Ctrl+Shift+P · Ayarlar için ⚙
 Waiting for you	Sizi bekliyor
@@ -367,6 +364,8 @@ Files	Dosyalar
 Changes	Değişiklikler
 Not a Git repository	Git deposu değil
 Git was not found	Git bulunamadı
+Trust this folder and show its changes	Bu klasöre güven ve değişikliklerini göster
+Could not read the changes	Değişiklikler okunamadı
 No changes	Değişiklik yok
 Blue	Mavi
 Tab color	Sekme rengi

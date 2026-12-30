@@ -283,7 +283,6 @@ Search settings…	Sazlamalarda gözle…
 Silent	Sessiz
 Sound	Ses
 Alert	Duýduryş
-Click to change · Esc closes	Üýtgetmek üçin basyň · Esc ýapýar
 Search…	Gözle…
 Press the new shortcut…	Täze gysga ýoly basyň…
 Enter change · Delete default · Esc close	Enter üýtget · Delete adaty · Esc ýap
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Skripti işledip bolmady. Jikm
 Open Bayan here	Bayany şu ýerde aç
 More commands…	Ýene buýruklar…
 Open the session file	Sessiýa faýlyny aç
-More settings	Has köp sazlama
-Fewer settings	Has az sazlama
 All tabs	Ähli goýmalar
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Bayana hoş geldiňiz. Menýu üçin sag düwme · Ähli buýruklar üçin Ctrl+Shift+P · Sazlamalar üçin ⚙
 Waiting for you	Size garaşýar
@@ -367,6 +364,8 @@ Files	Faýllar
 Changes	Üýtgeşmeler
 Not a Git repository	Git ammary däl
 Git was not found	Git tapylmady
+Trust this folder and show its changes	Bu bukja ynanyp, üýtgeşmelerini görkez
+Could not read the changes	Üýtgeşmeleri okap bolmady
 No changes	Üýtgeşme ýok
 Blue	Gök
 Tab color	Goýma reňki

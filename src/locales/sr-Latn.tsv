@@ -283,7 +283,6 @@ Search settings…	Traži podešavanja…
 Silent	Tiho
 Sound	Zvuk
 Alert	Upozorenje
-Click to change · Esc closes	Kliknite za promenu · Esc zatvara
 Search…	Traži…
 Press the new shortcut…	Pritisnite novu prečicu…
 Enter change · Delete default · Esc close	Enter promeni · Delete podrazumevano · Esc zatvori
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Skripta ne može da se pokrene
 Open Bayan here	Otvori Bayan ovde
 More commands…	Još komandi…
 Open the session file	Otvori datoteku sesije
-More settings	Više podešavanja
-Fewer settings	Manje podešavanja
 All tabs	Sve kartice
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Dobro došli u Bayan. Desni klik za meni · Ctrl+Shift+P za sve komande · ⚙ za podešavanja
 Waiting for you	Čeka vas
@@ -367,6 +364,8 @@ Files	Datoteke
 Changes	Promene
 Not a Git repository	Nije Git spremište
 Git was not found	Git nije pronađen
+Trust this folder and show its changes	Veruj ovoj fascikli i prikaži njene promene
+Could not read the changes	Promene nisu mogle da se pročitaju
 No changes	Nema promena
 Blue	Plava
 Tab color	Boja kartice

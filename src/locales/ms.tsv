@@ -283,7 +283,6 @@ Search settings…	Cari tetapan…
 Silent	Senyap
 Sound	Bunyi
 Alert	Amaran
-Click to change · Esc closes	Klik untuk mengubah · Esc menutup
 Search…	Cari…
 Press the new shortcut…	Tekan pintasan baharu…
 Enter change · Delete default · Esc close	Enter ubah · Delete lalai · Esc tutup
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Skrip tidak dapat dijalankan. 
 Open Bayan here	Buka Bayan di sini
 More commands…	Lagi perintah…
 Open the session file	Buka fail sesi
-More settings	Lagi tetapan
-Fewer settings	Kurangkan tetapan
 All tabs	Semua tab
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Selamat datang ke Bayan. Klik kanan untuk menu · Ctrl+Shift+P untuk semua perintah · ⚙ untuk tetapan
 Waiting for you	Menunggu anda
@@ -367,6 +364,8 @@ Files	Fail
 Changes	Perubahan
 Not a Git repository	Bukan repositori Git
 Git was not found	Git tidak ditemui
+Trust this folder and show its changes	Percayai folder ini dan tunjukkan perubahannya
+Could not read the changes	Perubahan tidak dapat dibaca
 No changes	Tiada perubahan
 Blue	Biru
 Tab color	Warna tab

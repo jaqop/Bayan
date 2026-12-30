@@ -283,7 +283,6 @@ Search settings…	Maghanap ng setting…
 Silent	Tahimik
 Sound	Tunog
 Alert	Alerto
-Click to change · Esc closes	I-click para baguhin · Esc magsara
 Search…	Maghanap…
 Press the new shortcut…	Pindutin ang bagong shortcut…
 Enter change · Delete default · Esc close	Enter baguhin · Delete default · Esc isara
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Hindi mapatakbo ang script. Na
 Open Bayan here	Buksan ang Bayan dito
 More commands…	Iba pang command…
 Open the session file	Buksan ang session file
-More settings	Higit pang setting
-Fewer settings	Mas kaunting setting
 All tabs	Lahat ng tab
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Maligayang pagdating sa Bayan. Right-click para sa menu · Ctrl+Shift+P para sa lahat ng command · ⚙ para sa mga setting
 Waiting for you	Naghihintay sa iyo
@@ -367,6 +364,8 @@ Files	Mga file
 Changes	Mga pagbabago
 Not a Git repository	Hindi ito Git repository
 Git was not found	Hindi nahanap ang Git
+Trust this folder and show its changes	Pagkatiwalaan ang folder na ito at ipakita ang mga pagbabago
+Could not read the changes	Hindi mabasa ang mga pagbabago
 No changes	Walang pagbabago
 Blue	Asul
 Tab color	Kulay ng tab

@@ -283,7 +283,6 @@ Search settings…	Tafuta mipangilio…
 Silent	Kimya
 Sound	Sauti
 Alert	Onyo
-Click to change · Esc closes	Bofya ili ubadilishe · Esc hufunga
 Search…	Tafuta…
 Press the new shortcut…	Bonyeza njia mpya ya mkato…
 Enter change · Delete default · Esc close	Enter badilisha · Delete chaguomsingi · Esc funga
@@ -350,8 +349,6 @@ The script could not run. Details are in lua.log.	Hati haikuendeshwa. Maelezo ya
 Open Bayan here	Fungua Bayan hapa
 More commands…	Amri zaidi…
 Open the session file	Fungua faili ya kipindi
-More settings	Mipangilio zaidi
-Fewer settings	Mipangilio michache
 All tabs	Vichupo vyote
 Welcome to Bayan. Right-click for the menu · Ctrl+Shift+P for every command · ⚙ for settings	Karibu Bayan. Bofya kulia kwa menyu · Ctrl+Shift+P kwa amri zote · ⚙ kwa mipangilio
 Waiting for you	Inakusubiri
@@ -367,6 +364,8 @@ Files	Faili
 Changes	Mabadiliko
 Not a Git repository	Si hazina ya Git
 Git was not found	Git haikupatikana
+Trust this folder and show its changes	Amini folda hii na uonyeshe mabadiliko yake
+Could not read the changes	Mabadiliko hayakuweza kusomwa
 No changes	Hakuna mabadiliko
 Blue	Buluu
 Tab color	Rangi ya kichupo
