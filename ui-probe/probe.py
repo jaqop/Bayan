@@ -28,9 +28,9 @@ def project():
     w('src\\search.rs', '// fuzzy\n', 'a'); g('commit', '-am', 'Forgive a typing mistake')
     g('checkout', 'main'); w('docs\\api.md', 'Orders\n', 'a'); g('commit', '-am', 'Describe the orders API')
     g('merge', '--no-ff', 'search', '-m', 'Merge search'); w('tests\\cart.rs', '// empty cart\n', 'a'); g('commit', '-am', 'Test an empty cart')
-    w('src\\cart.rs', cart.replace('.map(|i| i.price)', '.map(|i| i.price * i.count)').replace('}\n}\n', '}\n\n    pub fn is_empty(&self) -> bool {\n        self.items.is_empty()\n    }\n}\n'))
+    w('src\\cart.rs', cart.replace('i.price)', 'i.cost())').replace('}\n}\n', '}\n\n    pub fn is_empty(&self) -> bool {\n        self.items.is_empty()\n    }\n}\n'))
     w('docs\\today.md', 'x\n')
-    w('hello.txt', 'Hello, world\nBonjour le monde\nПривет, мир\n你好，世界\nこんにちは世界\n안녕하세요 세계\nनमस्ते दुनिया\nשלום עולם\nمرحبا بالعالم\n🚀 👩‍💻 🇯🇵 🇧🇷 ✅\n')
+    w('hello.txt', 'Hello, world\nBonjour le monde\nΓειά σου Κόσμε\nПривет, мир\n你好，世界\n안녕하세요 세계\nשלום עולם\nمرحبا بالعالم\n🚀 👩‍💻 🇯🇵 🇧🇷 ✅\n')
     w('.git\\info\\exclude', 'hello.txt\n', 'a')
 CFG = {'language': 'en', 'theme': 'dark', 'side_panel': {'trusted': [D]}}
 def size(a, w, h): u32.MoveWindow(a.h, 40, 20, w, h, True); time.sleep(1.2)
@@ -42,23 +42,21 @@ def raw(a, n):
     t = base64.b64encode(b.getvalue()).decode(); print(f'IMG {n} {r.right-r.left}x{r.bottom-r.top}')
     for i in range(0, len(t), 8000): print('B64', t[i:i+8000])
     print('END', n, flush=True)
-def main_window(theme, w=1680, h=1000):
+def main_window(theme, w=1720, h=1000):
     a = App({**CFG, 'theme': theme}, argv=['-d', D], env={'BAYAN_SIDE': 'files'}); size(a, w, h)
-    a.ctl(op='new_tab', cwd=D + r'\docs'); a.ctl(op='new_tab', cwd=D + r'\tests'); time.sleep(1); a.ctl(op='focus', tab=0, pane=0); time.sleep(.8)
-    typ('chcp 65001>nul\ncls\ngit log --oneline --graph\n'); time.sleep(1)
-    say(a.ctl(op='split', tab=0, pane=0, vertical=True)['out'][:200]); time.sleep(2)
-    typ('chcp 65001>nul\ncls\ngit diff src/cart.rs\n'); time.sleep(1.5)
-    say(a.ctl(op='split', tab=0, pane=1, vertical=False)['out'][:200]); time.sleep(2)
-    typ('chcp 65001>nul\ncls\ntype hello.txt\n'); time.sleep(1.5)
-    say(a.ctl(op='list')['out'][:900]); return a
+    a.ctl(op='new_tab', cwd=D + r'\docs'); a.ctl(op='new_tab', cwd=D + r'\tests'); time.sleep(1); a.ctl(op='focus', tab=0, pane=0); time.sleep(.5)
+    a.ctl(op='split', tab=0, pane=0, vertical=False); time.sleep(1.5); a.ctl(op='split', tab=0, pane=1, vertical=True); time.sleep(2)
+    for n, c in ((0, 'git status -sb & echo. & git log --oneline --graph'), (1, 'git diff -U1 src/cart.rs'), (2, 'type hello.txt')):
+        a.ctl(op='focus', tab=0, pane=n); time.sleep(.6); typ('chcp 65001>nul\ncls\n' + c + '\n'); time.sleep(1.2)
+    a.ctl(op='focus', tab=0, pane=0); time.sleep(.8); return a
 def look():
-    dpi(2); project()
+    dpi(1); project()
     a = main_window('dark'); raw(a, 'window'); chord('ctrl+f8'); raw(a, 'window-plain'); chord('ctrl+f8')
     chord('ctrl+shift+p'); raw(a, 'palette'); chord('esc'); a.close()
     a = main_window('light'); raw(a, 'window-light'); a.close()
     a = App(CFG, argv=['-d', D], env={'BAYAN_SIDE': 'changes'}); size(a, 1300, 860); typ('git status -sb\ngit log --oneline --graph\n'); time.sleep(1.5); raw(a, 'changes'); a.close()
 def cards():
-    dpi(2); project()
+    dpi(1); project()
     a = App(CFG, argv=['-d', D], env={'BAYAN_SETTINGS': '1'}); size(a, 1500, 960); raw(a, 'settings'); a.close()
     for t in ('Dracula', 'Nord'):
         a = App({**CFG, 'theme': t}, argv=['-d', D]); size(a, 1100, 700); typ('chcp 65001>nul\ncls\ngit log --oneline --graph\ngit diff\n'); time.sleep(1.5); raw(a, 'theme-' + t); a.close()
