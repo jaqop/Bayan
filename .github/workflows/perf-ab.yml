@@ -1,0 +1,51 @@
+# Temporary: key latency before and after PR 152, by turns on one runner.
+name: perf-ab
+on:
+  push:
+    branches: [claude/slow-keys-179862679628767]
+permissions:
+  contents: read
+jobs:
+  ab:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - name: Build both
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --manifest-path tools/perf-gate/Cargo.toml
+          cp tools/perf-gate/target/debug/perf-gate.exe gate.exe
+          git checkout -q --force --detach 1e7db38
+          cargo build --locked --release --features dev-hooks
+          mkdir old new
+          cp target/release/bayan.exe old/
+          git checkout -q --force --detach 3f26653
+          cargo build --locked --release --features dev-hooks
+          cp target/release/bayan.exe new/
+      - name: Type by turns
+        shell: pwsh
+        run: |
+          (Get-CimInstance Win32_Processor).Name
+          function Cpu { $h=@{}; Get-Process | ForEach-Object { $h["$($_.ProcessName)/$($_.Id)"]=$_.CPU }; $h }
+          $order = 'old','new','new','old'
+          for ($i = 1; $i -le 16; $i++) {
+            $b = $order[($i - 1) % 4]
+            Write-Output "=== $i $b"
+            $before = Cpu
+            ./gate.exe latency --binary "$b/bayan.exe" --output "lat$i.log"
+            $after = Cpu
+            $top = $after.Keys | ForEach-Object { [pscustomobject]@{ n = $_; d = $after[$_] - [double]$before[$_] } } | Sort-Object d -Descending | Select-Object -First 6
+            Write-Output ("CPU " + (($top | ForEach-Object { "$($_.n)=$([math]::Round($_.d,1))" }) -join ' '))
+          }
+          exit 0

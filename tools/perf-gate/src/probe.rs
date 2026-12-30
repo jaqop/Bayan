@@ -244,6 +244,9 @@ fn tap_run(exe: &Path, keys: u32, timeout: u64) -> Result<TapRun, String> {
     for line in text.lines().filter(|l| l.contains(" graphics: ") || l.contains(" ui redraws=")).take(8) {
         println!("  {}", line.trim());
     }
+    for line in text.lines().filter(|l| l.contains("latency key->pty-output") || l.contains(" ms  first ") || l.contains(" ms  session") || l.contains("renderer ready")) {
+        println!("KEY {}", line.trim());
+    }
     if !ready {
         return Err("Latency run did not reach renderer ready".into());
     }
