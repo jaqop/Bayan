@@ -384,6 +384,10 @@ pub struct SessionMeta {
     /// closing the pane asks first. `running_cmd`, the prompt state and cwd
     /// trust stay as a forged mark leaves them.
     pub unproven_cmd: String,
+    /// The last command entered at cmd's own prompt, until that prompt is
+    /// back. The marks of a shell inside it, as at the other end of an ssh,
+    /// end `unproven_cmd` and not this.
+    pub cmd_runs: String,
     /// Commands entered since the window last looked, for `suggest.rs`.
     pub submitted: Vec<crate::suggest::Submitted>,
     /// One-shot cleanup once a newly launched interactive Claude is ready.
@@ -1631,14 +1635,14 @@ fn feed_counted_with<T: EventListener>(
 /// What "Reset terminal modes" turns off, as the bytes a well-behaved
 /// program would have sent on exit: cursor shown, mouse tracking and focus
 /// reports off, cursor keys and keypad back to normal, bracketed paste off,
-/// an open synchronized update closed.
+/// an open synchronized update closed, a line feed that only goes down.
 ///
 /// It is not RIS, and it does not touch colors, the character set or the
 /// screen. ConPTY keeps its own copy of the screen and its own attribute
 /// state and only sends what changed. A view cleared or recolored behind
 /// its back stays wrong until the program happens to repaint.
 pub(crate) const MODE_RESET: &[u8] = b"\x1b[?25h\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\
-\x1b[?1004l\x1b[?1l\x1b>\x1b[?2004l\x1b[?2026l";
+\x1b[?1004l\x1b[?1l\x1b>\x1b[?2004l\x1b[?2026l\x1b[20l";
 
 /// ED 3: drop the saved lines, keep the screen.
 pub(crate) const CLEAR_SCROLLBACK: &[u8] = b"\x1b[3J";
@@ -1657,8 +1661,7 @@ pub(crate) fn feed_local<T: EventListener>(
 ) {
     // none of the sequences above asks a question
     let mut replies = Vec::new();
-    feed_counted(parser, t, meta, bytes, &mut replies);
-    meta.images.evict(meta.evicted);
+    feed_region(parser, t, meta, bytes, &mut replies);
 }
 
 fn merge_chunk(dst: &mut ChunkEvents, src: ChunkEvents) {
@@ -2178,6 +2181,7 @@ fn process_bytes<T: EventListener>(
         if matches!(kind, b'A' | b'B') {
             meta.prompt_cwd = cmd_prompt_folder(&buf[s..e]).map(|folder| {
                 meta.prompts += 1;
+                meta.cmd_runs.clear();
                 (meta.prompts, folder)
             });
         }
@@ -2439,6 +2443,15 @@ fn feed_region<T: EventListener>(
                 let abs_e = pos + end;
                 feed_counted(parser, t, meta, &bytes[pos..abs_s], replies);
                 meta.images.evict(meta.evicted);
+                let throws_away = matches!(kind, GridOp::Ed(3) | GridOp::Ris);
+                if throws_away && meta.log.is_some() {
+                    // What an open synchronized update still holds would go
+                    // to the scrollback and out of it in one step.
+                    feed_counted_with(t, meta, &bytes[abs_s..abs_e], |t, meta| {
+                        release_sync(parser, t, meta);
+                    });
+                    meta.images.evict(meta.evicted);
+                }
                 apply_grid_op(kind, t, meta);
                 log_before_clear(kind, t, meta);
                 feed_counted(parser, t, meta, &bytes[abs_s..abs_e], replies);
@@ -2588,7 +2601,10 @@ fn classify_grid_csi(data: &[u8], i: usize) -> Option<(usize, Option<GridOp>)> {
         if matches!(final_b, b'h' | b'l') && grid_alt_param(params) {
             return Some((end, Some(GridOp::Alt(final_b == b'h'))));
         }
-        return Some((end, None));
+        // DECSED and DECSEL erase as ED and EL do: nothing is ever protected
+        if !matches!(final_b, b'J' | b'K') {
+            return Some((end, None));
+        }
     }
     if final_b == b'J' {
         return Some((end, Some(GridOp::Ed(grid_first_param(params)))));
@@ -2749,8 +2765,11 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
     }
     if !meta.at_prompt {
         if let Some((abs, col)) = meta.unproven_prompt.take() {
-            meta.prompt_cwd = None;
+            let at_cmd = meta.prompt_cwd.take().is_some();
             let typed = typed_command(t, meta.evicted, Some(abs), col).unwrap_or_default();
+            if at_cmd {
+                meta.cmd_runs = typed.trim().to_string();
+            }
             meta.note_submitted(&typed, after_cursor(t));
             meta.unproven_cmd = typed.trim().to_string();
             // cmd's prompt has no mark of its own: a program can print one.
@@ -2981,6 +3000,15 @@ fn expire_sync_update<T: EventListener>(
     if deadline > now {
         return Some(deadline);
     }
+    release_sync(parser, t, meta);
+    None
+}
+
+/// Put what an open synchronized update holds on the grid and end it.
+fn release_sync<T: EventListener>(parser: &mut Processor, t: &mut Term<T>, meta: &mut SessionMeta) {
+    if parser.sync_timeout().sync_timeout().is_none() {
+        return;
+    }
     if meta.sync_bidi.is_empty() {
         parser.stop_sync(t);
         meta.sync_mirror.clear();
@@ -2989,7 +3017,6 @@ fn expire_sync_update<T: EventListener>(
         // row. Replay so the mark and any saved cursor land together.
         release_sync_for_bidi(parser, t, meta);
     }
-    None
 }
 
 /// The timer for [`expire_sync_update`]. The reader blocks in `read`, so a
@@ -4141,11 +4168,23 @@ impl Session {
         crate::shellintel::Identity::from_ssh_command(&self.shell)
     }
 
+    /// What runs at cmd's prompt ("" = nothing, or the shell is not cmd).
+    pub fn cmd_runs(&self) -> String {
+        self.meta.lock_or_recover().cmd_runs.clone()
+    }
+
+    /// Does something run in this pane's cmd? `true` when nobody can tell.
+    pub fn cmd_is_busy(&self) -> bool {
+        let pid = self.child.as_ref().and_then(|c| c.process_id());
+        pid.is_none_or(crate::process::cmd_is_busy)
+    }
+
     /// Is another machine at the other end: an SSH or telnet pane, or an
     /// `ssh` typed in a shell here?
     pub fn is_remote(&self) -> bool {
         let ssh = |line: &str| crate::shellintel::Identity::from_ssh_command(line);
         ssh(&self.shell).host.is_some()
+            || ssh(&self.cmd_runs()).host.is_some()
             || ssh(&self.closing_ends()).host.is_some()
             || crate::telnet::pane_target(&self.shell).is_some()
     }
@@ -7523,6 +7562,7 @@ mod tests {
         feed(&mut t, &mut meta, b"ssh host");
         capture_command_core(&t, &mut meta);
         assert_eq!(meta.prompt_cwd, None);
+        assert_eq!(meta.cmd_runs, "ssh host");
         // a Windows machine's PowerShell reports a folder too: its own
         feed(
             &mut t,
@@ -7530,9 +7570,12 @@ mod tests {
             b"\r\n\x1b]133;A\x07\x1b]9;9;C:\\repo\x07PS> \x1b]133;B\x07",
         );
         assert!(meta.unproven_prompt.is_some() && meta.prompt_cwd.is_none());
+        assert_eq!(meta.closing_ends(), "", "the other prompt ended it");
         capture_command_core(&t, &mut meta);
+        assert_eq!(meta.cmd_runs, "ssh host", "still in the ssh");
         feed(&mut t, &mut meta, prompt);
         assert_eq!(meta.prompt_cwd.as_ref().map(|(n, _)| *n), Some(2));
+        assert_eq!(meta.cmd_runs, "");
     }
 
     #[test]
@@ -7653,14 +7696,15 @@ mod tests {
             &mut t,
             &mut meta,
             &mut carry,
-            b"\x1b[31mred text\x1b[?25l\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?1h\x1b=\x1b[?2004h",
+            b"\x1b[31mred text\x1b[?25l\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?1h\x1b=\x1b[?2004h\x1b[20h",
         );
         let left_on = TermMode::MOUSE_MOTION
             | TermMode::SGR_MOUSE
             | TermMode::FOCUS_IN_OUT
             | TermMode::APP_CURSOR
             | TermMode::APP_KEYPAD
-            | TermMode::BRACKETED_PASTE;
+            | TermMode::BRACKETED_PASTE
+            | TermMode::LINE_FEED_NEW_LINE;
         assert!(t.mode().contains(left_on));
         assert!(!t.mode().contains(TermMode::SHOW_CURSOR));
         let cursor = t.grid().cursor.point;

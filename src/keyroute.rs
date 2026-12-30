@@ -994,6 +994,7 @@ impl App {
             return;
         };
         self.finish_spell_fix();
+        self.send_held_tab();
         self.drop_suggestion();
         // typing snaps to the bottom and clears any selection; it also
         // restarts the blink window, cursor visible

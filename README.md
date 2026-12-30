@@ -1958,9 +1958,18 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         ran out of the pane at the right edge.
       - A frame the screen lost is drawn again, and a frame like the last one
         is skipped on the processor too.
+      - Tab at cmd's prompt completes only while nothing runs in that cmd, and
+        a key pressed right after Tab no longer loses it. A list of names stops
+        at 2000 and says how many more there are.
+      - A picture is measured before it is decoded, and one above 66 million
+        pixels is refused. In an ssh or a WSL started in cmd, a pasted picture
+        is treated as that shell needs.
+      - A pane's log keeps the lines of a screen that is cleared inside a
+        synchronized update, and `CSI ? J` takes the pictures with the text.
+      - A closed tab whose shell does not start can be reopened later.
       **Proven** by tests for the rules above that are plain functions. What
-      needs a live window (the first pane ending, a shell that is gone) was
-      read, not played.
+      needs a live window (the first pane ending, a shell that is gone, a key
+      right after Tab) was read, not played.
       **Limit.** Two windows still share one `session.json`: the last to close
       wins.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole

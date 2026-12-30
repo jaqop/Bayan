@@ -1603,7 +1603,9 @@ impl<T: EventListener> Handler for Term<T> {
                 let mut pos = self.grid.cursor.point;
                 // The report counts lines the way CUP does.
                 if self.mode.contains(TermMode::ORIGIN) {
-                    pos.line -= self.scroll_region.start.0 as usize;
+                    // A restored cursor can stand above a margin set since: no row is below 1.
+                    let top = self.scroll_region.start;
+                    pos.line = Line(cmp::max(pos.line.0 - top.0, 0));
                 }
                 let text = format!("\x1b[{};{}R", pos.line + 1, pos.column + 1);
                 self.event_proxy.send_event(Event::PtyWrite(text));
