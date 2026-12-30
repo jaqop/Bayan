@@ -363,3 +363,12 @@ Changes	Promene
 Not a Git repository	Nije Git spremište
 Git was not found	Git nije pronađen
 No changes	Nema promena
+Keep running	Neka rade
+Stop	Zaustavi
+Cancel	Otkaži
+Ask	Pitaj
+If kept, they run until you sign out of Windows.	Ako ih zadržite, rade dok se ne odjavite iz Windows-a.
+When the window closes	Pri zatvaranju prozora
+Open Bayan	Otvori Bayan
+Stop programs and quit	Zaustavi programe i izađi
+Your programs are still running. Open Bayan to return to them.	Vaši programi još rade. Otvorite Bayan da im se vratite.

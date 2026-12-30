@@ -45,6 +45,16 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ar"; MessagesFile: "compiler:Languages\Arabic.isl"
 #endif
 
+; Windows cannot replace bayan.exe while it runs, so an update ends every
+; Bayan, one whose window is closed included. Say that before the choice.
+[Messages]
+en.ApplicationsFound=These applications use files that Setup has to update. If one of them is Bayan, closing it also ends the programs running in it, even if its window is hidden. Save your work there first.
+en.ApplicationsFound2=These applications use files that Setup has to update. If one of them is Bayan, closing it also ends the programs running in it, even if its window is hidden. Save your work there first.
+#if FileExists(CompilerPath + "Languages\Arabic.isl")
+ar.ApplicationsFound=تستخدم هذه التطبيقات ملفات يحتاج المثبّت إلى تحديثها. إن كان بيان منها فإغلاقه ينهي البرامج التي تعمل داخله أيضًا، حتى لو كانت نافذته مخفية. احفظ عملك فيها أولًا.
+ar.ApplicationsFound2=تستخدم هذه التطبيقات ملفات يحتاج المثبّت إلى تحديثها. إن كان بيان منها فإغلاقه ينهي البرامج التي تعمل داخله أيضًا، حتى لو كانت نافذته مخفية. احفظ عملك فيها أولًا.
+#endif
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
@@ -59,6 +69,10 @@ Name: "{autodesktop}\Bayan — بيان"; Filename: "{app}\bayan.exe"; WorkingDi
 
 [Run]
 Filename: "{app}\bayan.exe"; WorkingDir: "{%USERPROFILE}"; Description: "{cm:LaunchProgram,Bayan}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+; a hidden Bayan would hold its files open and stay behind
+Filename: "{app}\bayan.exe"; Parameters: "--end-kept"; RunOnceId: "EndKept"; Flags: runhidden
 
 [Code]
 // "Open Bayan here" is written by bayan.exe itself. Remove it only when it

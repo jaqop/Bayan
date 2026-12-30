@@ -363,3 +363,12 @@ Changes	ئۆزگىرىشلەر
 Not a Git repository	Git ئامبىرى ئەمەس
 Git was not found	Git تېپىلمىدى
 No changes	ئۆزگىرىش يوق
+Keep running	داۋاملىق ئىجرا قىلسۇن
+Stop	توختات
+Cancel	بىكار قىل
+Ask	سورا
+If kept, they run until you sign out of Windows.	قالدۇرسىڭىز، Windows تىن چىققۇچە ئىجرا بولىدۇ.
+When the window closes	كۆزنەك تاقالغاندا
+Open Bayan	Bayan نى ئاچ
+Stop programs and quit	پروگراممىلارنى توختىتىپ چېكىن
+Your programs are still running. Open Bayan to return to them.	پروگراممىلىرىڭىز يەنىلا ئىجرا بولۇۋاتىدۇ. ئۇلارغا قايتىش ئۈچۈن Bayan نى ئېچىڭ.
