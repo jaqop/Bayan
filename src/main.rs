@@ -4486,6 +4486,22 @@ impl App {
         self.request_redraw();
     }
 
+    /// The fast route to the desktop. A window keeps the route it opened with
+    /// (`screen::Card`), so the switch says when it applies.
+    fn toggle_fast_screen(&mut self) {
+        let on = !self.config.fast_screen();
+        self.remember(on, |c, v| c.renderer = v.then(|| "fast".to_string()));
+        #[cfg(windows)]
+        if let Some(h) = self.hwnd() {
+            toast::show(
+                h,
+                tr("كتابة أسرع، ذاكرة أكثر", "Faster typing, more memory"),
+                tr("يُطبَّق بعد إعادة التشغيل", "Applies after restart"),
+            );
+        }
+        self.request_redraw();
+    }
+
     /// Bold-as-bright: renderer-stored, so a change rebuilds.
     fn toggle_bold_as_bright(&mut self) {
         let on = !self.config.bold_as_bright_on();
@@ -6863,6 +6879,8 @@ impl App {
             self.toggle_middle_click_paste();
         } else if render::rect_hit(lay.hide_mouse_toggle, px, py) {
             self.toggle_hide_mouse_on_typing();
+        } else if render::rect_hit(lay.fast_toggle, px, py) {
+            self.toggle_fast_screen();
         } else if render::rect_hit(lay.bold_bright_toggle, px, py) {
             self.toggle_bold_as_bright();
         } else if render::rect_hit(lay.contrast_minus, px, py) {
@@ -12703,6 +12721,7 @@ impl App {
                             startup_dir_name: settings_startup_dir.clone(),
                             middle_click_paste: self.config.middle_click_paste_on(),
                             hide_mouse_on_typing: self.config.hide_mouse_on_typing_on(),
+                            fast_screen: self.config.fast_screen(),
                             bold_as_bright: self.config.bold_as_bright_on(),
                             min_contrast: self.config.min_contrast(),
                             alt_screen_scroll: self.config.alt_screen_scroll_on(),
@@ -13307,9 +13326,12 @@ impl ApplicationHandler<UserEvent> for App {
         // does one told to use it.
         #[cfg(windows)]
         if self.warm_gpu.is_none() {
-            self.gpu = self
-                .hwnd()
-                .map(|h| screen::Screen::Software(screen::Software::new(h, px.width, px.height)));
+            let fast = self.config.fast_screen();
+            self.gpu = self.hwnd().map(|h| {
+                screen::Screen::Software(Box::new(screen::Software::new(
+                    h, px.width, px.height, fast,
+                )))
+            });
         }
         if self.gpu.is_none() {
             let warm = self.warm_gpu.take().and_then(|rx| rx.recv().ok().flatten());

@@ -286,6 +286,9 @@ the driver, so an opaque window starts on `screen::Software` and asks for the
 GPU after `DEAR_FRAMES` dear frames. Do not open a device, or anything else
 that loads the vendor's driver, on the way to the first frame. A window holds
 one flip swapchain at a time: `Software::release` must run before `Gpu::new`.
+`"renderer": "fast"` opens a D3D11 device behind the first picture and draws
+through GDI until then, never through a flip chain: once a window has shown
+one, Windows ignores copies to it.
 
 **With no GPU, the shader does not run.** WARP needs 110 to 210 ms for one
 1100x700 screen of text, and 70 ms even when the shader samples nothing, so
