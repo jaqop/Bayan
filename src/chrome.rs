@@ -464,6 +464,11 @@ impl App {
         self.tab_at(pos).is_none() && !self.group_chip_at(pos)
     }
 
+    /// Is the pointer over the bar the tabs are on?
+    pub(crate) fn on_tab_bar(&self, pos: PhysicalPosition<f64>) -> bool {
+        (self.renderer.as_ref()).is_some_and(|r| pos.y >= 0.0 && pos.y < r.tab_bar_h() as f64)
+    }
+
     /// Tab index under a pixel position, if it's in the tab bar.
     pub(crate) fn tab_at(&self, pos: PhysicalPosition<f64>) -> Option<usize> {
         let r = self.renderer.as_ref()?;

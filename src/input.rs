@@ -193,6 +193,13 @@ pub(crate) fn palette_wheel_rows(delta: MouseScrollDelta) -> f32 {
     }
 }
 
+/// The tab `notches` of the wheel away from tab `at` of `len`. Up goes back;
+/// it stops at both ends, so a long spin finds the first or the last tab.
+pub(crate) fn tab_by_wheel(at: usize, notches: i32, len: usize) -> usize {
+    let to = at as i64 - i64::from(notches);
+    to.clamp(0, len.saturating_sub(1) as i64) as usize
+}
+
 /// The palette selection after a wheel step, and the fraction of a row
 /// kept for the next one. Up moves toward row 0, at most 12 rows a step;
 /// any nonzero step also clamps the selection to the last of `count` rows.
@@ -986,6 +993,21 @@ impl App {
             }
             self.font_delta = zoomed(self.font_delta, n as f32);
             self.rebuild_renderer();
+            return;
+        }
+        // Over the tab bar it goes from tab to tab: down is the next one.
+        if self.on_tab_bar(self.cursor_pos) && !self.overlay_blocks_mouse() {
+            let step = match delta {
+                MouseScrollDelta::LineDelta(_, y) => y,
+                MouseScrollDelta::PixelDelta(p) => (p.y / 60.0) as f32,
+            };
+            let (n, rest) = take_whole_lines(self.wheel_accum, step);
+            self.wheel_accum = rest;
+            let (tabs, at) = self.visible_tabs();
+            let to = tab_by_wheel(at, n, tabs.len());
+            if to != at {
+                self.switch_tab(tabs[to]);
+            }
             return;
         }
         // Over the side panel the wheel is its list's.
@@ -1967,6 +1989,16 @@ mod tests {
         assert_eq!(zoomed(24.0, 3.0), 27.0);
         assert_eq!(zoomed(55.0, 3.0), 56.0);
         assert_eq!(zoomed(-6.0, -3.0), -7.0);
+    }
+
+    #[test]
+    fn the_wheel_over_the_bar_goes_from_tab_to_tab_and_stops_at_the_ends() {
+        assert_eq!(tab_by_wheel(1, -1, 4), 2);
+        assert_eq!(tab_by_wheel(1, 1, 4), 0);
+        assert_eq!(tab_by_wheel(1, 0, 4), 1);
+        assert_eq!(tab_by_wheel(3, -1, 4), 3);
+        assert_eq!(tab_by_wheel(0, 9, 4), 0);
+        assert_eq!(tab_by_wheel(0, -1, 0), 0);
     }
 
     #[test]

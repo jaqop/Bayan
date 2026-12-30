@@ -1755,7 +1755,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       on screen is filled. The arrows, the shell chevron, the gear and the
       Claude label are gone from the bar: there is a button for the side panel,
       the tabs, a plus, a search and one menu (…). A right-click on the bar
-      still lists the shells. **In a right-to-left language the whole bar is
+      still lists the shells, and the wheel over it goes from tab to tab, in
+      place of the arrows. **In a right-to-left language the whole bar is
       mirrored**, window buttons included, and the side panel is on the right.
       **The menus.** The pointer's menu starts with copy, paste, search and
       select all side by side, icon over name. Rows are taller, a divider is a
