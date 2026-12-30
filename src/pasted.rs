@@ -84,7 +84,10 @@ fn write(dir: &Path, w: u32, h: u32, mut rgba: Vec<u8>) -> std::io::Result<PathB
     std::fs::create_dir_all(dir)?;
     let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
     let stamp = now.unwrap_or_default().as_millis();
-    let path = dir.join(format!("picture-{stamp}-{}.png", std::process::id()));
+    // two can fall in one millisecond
+    static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let path = dir.join(format!("picture-{stamp}-{}-{n}.png", std::process::id()));
     let mut file = std::fs::File::create_new(&path)?;
     std::io::Write::write_all(&mut file, &png)?;
     Ok(path)
