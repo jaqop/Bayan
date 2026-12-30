@@ -212,7 +212,7 @@ pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Resu
 /// `answer` writes the line out. The first instance is made here, the rest on
 /// a thread. Each connection gets a thread of its own and carries one request,
 /// so a client that connects and says nothing keeps nobody else waiting, and
-/// is sent away after [`CLIENT_WAIT`]: there are only 255 instances.
+/// is sent away after [`CLIENT_WAIT`]: there are only [`INSTANCES`].
 #[cfg(windows)]
 pub fn serve_pipe(
     name: &str,
@@ -292,6 +292,10 @@ pub fn round_trip_name(_name: &str, _line: &str) -> Result<String, String> {
 #[cfg(windows)]
 const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
+/// How many clients at once; a pipe takes no more than 255.
+#[cfg(windows)]
+const INSTANCES: u32 = if cfg!(test) { 8 } else { 255 };
+
 /// How long a client may take to send its line, and to read each part of the
 /// answer.
 #[cfg(windows)]
@@ -300,7 +304,7 @@ const CLIENT_WAIT: std::time::Duration =
 
 #[cfg(windows)]
 mod os {
-    use super::{CLIENT_WAIT, MAX_LINE_BYTES};
+    use super::{CLIENT_WAIT, INSTANCES, MAX_LINE_BYTES};
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
     use std::sync::mpsc::RecvTimeoutError;
     use windows_sys::Win32::Foundation::{
@@ -344,7 +348,7 @@ mod os {
             open |= FILE_FLAG_FIRST_PIPE_INSTANCE;
         }
         let mode = PIPE_REJECT_REMOTE_CLIENTS; // byte type, byte mode, blocking
-        crate::mux::os::create_secured_pipe(name, open, mode)
+        crate::mux::os::create_secured_pipe(name, open, mode, INSTANCES)
     }
 
     /// Wait for a client on this instance.
@@ -636,7 +640,7 @@ mod tests {
         os::write_all(deaf.as_raw_handle() as _, b"x\n").expect("its line is sent");
         // and as many that say nothing as it takes to leave no instance
         let mut silent = Vec::new();
-        while silent.len() < 300 {
+        while silent.len() < 20 {
             match os::connect(&name) {
                 Ok(client) => silent.push(client),
                 Err(_) => break,
