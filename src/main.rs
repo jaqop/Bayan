@@ -4678,8 +4678,7 @@ impl App {
         let first = (self.renderer.is_none()).then(|| w.inner_size().width as usize);
         std::thread::spawn(move || {
             let mut r = render::Renderer::with_a11y(scale, &cfg, delta, snap);
-            if let Some(width) = first.filter(|_| std::env::var_os("BT_COLD").is_none()) {
-                crate::prof::mark("BT warm");
+            if let Some(width) = first {
                 r.warm(width);
             }
             let _ = proxy.send_event(UserEvent::RendererReady(Box::new(r)));
@@ -16413,10 +16412,7 @@ impl ApplicationHandler<UserEvent> for App {
                 // Drop the OS paint while hidden. Restore asks again.
                 if self.shown() {
                     let started = Instant::now();
-                    let had = self.renderer.is_some();
-                    if had { static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| crate::prof::mark("BT frame begins")); }
                     self.redraw();
-                    if had { static ONCE: std::sync::Once = std::sync::Once::new(); ONCE.call_once(|| crate::prof::mark("BT frame done")); }
                     let waited = self
                         .gpu
                         .as_ref()
