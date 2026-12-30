@@ -290,6 +290,16 @@ pub fn drop_message(text: &str) -> bool {
 /// that broke ends it with -1, and Windows keeps all 32 bits of that.
 const FAILED: [u32; 2] = [255, u32::MAX];
 
+/// The line that says a server's key is not the one on record. ssh frames it
+/// in rows of `@` and ends with a plain "Host key verification failed.", so
+/// neither its first nor its last line tells.
+pub fn changed_key(stderr: &str) -> Option<&str> {
+    let line = stderr
+        .lines()
+        .find(|l| l.contains("REMOTE HOST IDENTIFICATION HAS CHANGED"))?;
+    Some(line.trim_matches(|c: char| c == '@' || c.is_whitespace()))
+}
+
 /// Without the card (`askpass.rs`) a question has nobody to answer it.
 pub fn batch_mode(asks: bool) -> &'static str {
     if asks {
@@ -579,6 +589,19 @@ pub fn ssh_dir() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_changed_host_key_is_the_reason_that_is_shown() {
+        let said = "@@@@@@@@@@\r\n\
+            @    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\r\n\
+            @@@@@@@@@@\r\n\
+            IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!\r\n\
+            Host key verification failed.\r\n";
+        let shown = Some("WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!");
+        assert_eq!(crate::sftp::reason(said, ""), shown);
+        assert_eq!(crate::forwards::reason(said), shown);
+        assert_eq!(changed_key("Permission denied (publickey)."), None);
+    }
 
     fn sys() -> &'static Path {
         Path::new(r"C:\Windows\System32")

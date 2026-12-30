@@ -230,9 +230,8 @@ fn quote_local(path: &Path) -> Option<String> {
 /// of its output that is not an echoed command.
 pub fn reason<'a>(stderr: &'a str, stdout: &'a str) -> Option<&'a str> {
     let said = |l: &&str| !l.trim().is_empty() && !l.starts_with("Warning: Permanently added");
-    stderr
-        .lines()
-        .find(said)
+    ssh::changed_key(stderr)
+        .or_else(|| stderr.lines().find(said))
         .or_else(|| stdout.lines().find(|l| said(l) && !l.starts_with("sftp>")))
 }
 

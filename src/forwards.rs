@@ -100,7 +100,7 @@ pub fn forward_args(
 /// Why a forward ended, from what ssh wrote to stderr: its last line, which
 /// is the verdict after any warning or host-key notice above it.
 pub fn reason(stderr: &str) -> Option<&str> {
-    stderr.lines().map(str::trim).rfind(|l| !l.is_empty())
+    ssh::changed_key(stderr).or_else(|| stderr.lines().map(str::trim).rfind(|l| !l.is_empty()))
 }
 
 /// The palette row label: direction, host, and the tunnel shape.

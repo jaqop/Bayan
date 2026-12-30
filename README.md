@@ -1822,7 +1822,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **The live round found** the fingerprint running out of the card, the one
       thing there is to compare: it has its own row now, and a card squeezes a
       row that is too long. It also showed that the reason of a failed SFTP step
-      was drawn under the palette it was about.
+      was drawn under the palette it was about, and that for a
+      changed key it read `@@@@@@`, the frame ssh draws around its warning.
       **Limits.** An ssh client older than 8.5 does not mark a server's own
       questions, so there a jump host can word one like ssh's.
 
