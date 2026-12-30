@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ịdọ aka ná ntị
 Reconnecting	Na-ejikọ ọzọ
 No editor under Program Files	Enweghị nhazi ederede na Program Files
 Bayan could not run	Enweghị ike ịmalite Bayan
+Open a tab in this folder	Mepee taabụ na folda a
+Open a tab with this shell	Mepee taabụ jiri shelụ a
+Run this program in a tab	Gbaa mmemme a na taabụ
+Open the window maximized	Mepee windo n'ụdị buru ibu
+All options	Nhọrọ niile
+Unknown option: {option}	Nhọrọ amaghị: {option}
+{option} needs a value after it	Uru kwesịrị ịdị mgbe {option} gasịrị
+Invalid value for {option}: {value}	Uru na-adịghị mma maka {option}: {value}
+These options cannot be used together	Enweghị ike iji nhọrọ ndị a ọnụ
 Control API	Ihu njikwa (Control API)
 Detach session	Kewapụ oge
 Reconnect	Jikọọ ọzọ

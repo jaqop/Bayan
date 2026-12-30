@@ -210,6 +210,15 @@ Bayan — alert	Bayan — alert
 Reconnecting	Ponowne łączenie
 No editor under Program Files	Brak edytora w Program Files
 Bayan could not run	Nie można uruchomić Bayan
+Open a tab in this folder	Otwórz kartę w tym folderze
+Open a tab with this shell	Otwórz kartę z tą powłoką
+Run this program in a tab	Uruchom ten program na karcie
+Open the window maximized	Otwórz okno zmaksymalizowane
+All options	Wszystkie opcje
+Unknown option: {option}	Nieznana opcja: {option}
+{option} needs a value after it	Po {option} musi wystąpić wartość
+Invalid value for {option}: {value}	Nieprawidłowa wartość dla {option}: {value}
+These options cannot be used together	Tych opcji nie można używać razem
 Control API	Interfejs sterowania (Control API)
 Detach session	Odłącz sesję
 Reconnect	Połącz ponownie

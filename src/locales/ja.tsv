@@ -210,6 +210,15 @@ Bayan — alert	Bayan — 警告
 Reconnecting	再接続中
 No editor under Program Files	Program Files にエディターがありません
 Bayan could not run	Bayan を実行できませんでした
+Open a tab in this folder	このフォルダーでタブを開く
+Open a tab with this shell	このシェルでタブを開く
+Run this program in a tab	このプログラムをタブで実行する
+Open the window maximized	ウィンドウを最大化して開く
+All options	すべてのオプション
+Unknown option: {option}	不明なオプション: {option}
+{option} needs a value after it	{option} の後に値が必要です
+Invalid value for {option}: {value}	{option} の値が無効です: {value}
+These options cannot be used together	これらのオプションは同時に使えません
 Control API	制御 API (Control API)
 Detach session	セッションを切り離す
 Reconnect	再接続

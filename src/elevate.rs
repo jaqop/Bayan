@@ -142,10 +142,10 @@ pub fn title_badge(elevated: bool) -> Option<&'static str> {
 pub fn elevation_profile_name(name: &str) -> Result<&str, String> {
     let name = name.trim();
     if name.is_empty() || name.len() > 128 {
-        return Err(refused());
+        return Err(cli::invalid("-p", name));
     }
     if name.starts_with('-') || name.contains("--") {
-        return Err(refused());
+        return Err(cli::invalid("-p", name));
     }
     let bare = name.chars().all(|c| {
         !c.is_control()
@@ -169,13 +169,14 @@ pub fn elevation_profile_name(name: &str) -> Result<&str, String> {
             )
     });
     if !bare {
-        return Err(refused());
+        return Err(cli::invalid("-p", name));
     }
     Ok(name)
 }
 
+/// An administrator window takes `--elevated` and `-p <name>`, nothing else.
 fn refused() -> String {
-    "لا تُمرَّر أوامر أو مسارات إلى النافذة المرتفعة — an elevated window accepts only --elevated and -p <profile name>".to_string()
+    cli::together()
 }
 
 /// `config.elevated_profile` applied to a plain launch. An explicit profile,

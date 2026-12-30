@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ئاگاداری
 Reconnecting	دووبارە پەیوەست دەبێت
 No editor under Program Files	هیچ دەستکاریکەرێک لە Program Files نییە
 Bayan could not run	Bayan دەستی پێ نەکرد
+Open a tab in this folder	کردنەوەی تابێک لەم بوخچەیەدا
+Open a tab with this shell	کردنەوەی تابێک بەم شێڵە
+Run this program in a tab	کارپێکردنی ئەم بەرنامەیە لە تابێکدا
+Open the window maximized	کردنەوەی پەنجەرەکە بە گەورەیی
+All options	هەموو هەڵبژاردەکان
+Unknown option: {option}	هەڵبژاردەی نەناسراو: {option}
+{option} needs a value after it	پێویستە دوای {option} بەهایەک بێت
+Invalid value for {option}: {value}	بەهای نادروست بۆ {option}: {value}
+These options cannot be used together	ئەم هەڵبژاردانە پێکەوە بەکارنایەن
 Control API	ڕووکاری کۆنتڕۆڵ (Control API)
 Detach session	جیاکردنەوەی دانیشتن
 Reconnect	پەیوەستکردنەوە

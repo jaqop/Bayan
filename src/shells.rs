@@ -381,8 +381,8 @@ pub fn require_profile_by_name<'a>(
             .iter()
             .map(|shell| shell.name.as_str())
             .collect::<Vec<_>>()
-            .join(", ");
-        format!("unknown profile {query:?}; installed: {names}")
+            .join("\n");
+        format!("{}\n\n{names}", crate::cli::invalid("-p", query))
     })
 }
 
@@ -433,8 +433,8 @@ pub fn require_profile<'a>(installed: &'a [Shell], query: &str) -> Result<&'a Sh
             .iter()
             .map(|shell| shell.name.as_str())
             .collect::<Vec<_>>()
-            .join(", ");
-        format!("unknown profile {query:?}; installed: {names}")
+            .join("\n");
+        format!("{}\n\n{names}", crate::cli::invalid("-p", query))
     })
 }
 

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — upozornění
 Reconnecting	Obnovování připojení
 No editor under Program Files	V Program Files není žádný editor
 Bayan could not run	Bayan nelze spustit
+Open a tab in this folder	Otevřít kartu v této složce
+Open a tab with this shell	Otevřít kartu s tímto shellem
+Run this program in a tab	Spustit tento program na kartě
+Open the window maximized	Otevřít okno maximalizované
+All options	Všechny volby
+Unknown option: {option}	Neznámá volba: {option}
+{option} needs a value after it	Za {option} musí následovat hodnota
+Invalid value for {option}: {value}	Neplatná hodnota pro {option}: {value}
+These options cannot be used together	Tyto volby nelze použít společně
 Control API	Ovládací rozhraní (Control API)
 Detach session	Odpojit relaci
 Reconnect	Znovu připojit

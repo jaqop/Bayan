@@ -210,6 +210,15 @@ Bayan — alert	Bayan — предупреждение
 Reconnecting	Повторно свързване
 No editor under Program Files	Няма редактор в Program Files
 Bayan could not run	Bayan не може да се стартира
+Open a tab in this folder	Отваряне на раздел в тази папка
+Open a tab with this shell	Отваряне на раздел с тази обвивка
+Run this program in a tab	Стартиране на тази програма в раздел
+Open the window maximized	Отваряне на прозореца увеличен
+All options	Всички опции
+Unknown option: {option}	Непозната опция: {option}
+{option} needs a value after it	След {option} трябва да има стойност
+Invalid value for {option}: {value}	Невалидна стойност за {option}: {value}
+These options cannot be used together	Тези опции не могат да се използват заедно
 Control API	Интерфейс за управление (Control API)
 Detach session	Откачане на сесията
 Reconnect	Повторно свързване

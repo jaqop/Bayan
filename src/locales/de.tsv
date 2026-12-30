@@ -210,6 +210,15 @@ Bayan — alert	Bayan — Warnung
 Reconnecting	Verbindung wird wiederhergestellt
 No editor under Program Files	Kein Editor unter Program Files
 Bayan could not run	Bayan konnte nicht gestartet werden
+Open a tab in this folder	Tab in diesem Ordner öffnen
+Open a tab with this shell	Tab mit dieser Shell öffnen
+Run this program in a tab	Dieses Programm in einem Tab ausführen
+Open the window maximized	Fenster maximiert öffnen
+All options	Alle Optionen
+Unknown option: {option}	Unbekannte Option: {option}
+{option} needs a value after it	Nach {option} fehlt ein Wert
+Invalid value for {option}: {value}	Ungültiger Wert für {option}: {value}
+These options cannot be used together	Diese Optionen lassen sich nicht zusammen verwenden
 Control API	Steuerungs-API (Control API)
 Detach session	Sitzung trennen
 Reconnect	Neu verbinden

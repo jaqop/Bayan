@@ -210,6 +210,15 @@ Bayan — alert	Bayan — զգուշացում
 Reconnecting	Վերամիանում է
 No editor under Program Files	Program Files պանակում խմբագրիչ չկա
 Bayan could not run	Հնարավոր չէ գործարկել Bayan-ը
+Open a tab in this folder	Բացել ներդիր այս պանակում
+Open a tab with this shell	Բացել ներդիր այս թաղանթով
+Run this program in a tab	Գործարկել այս ծրագիրը ներդիրում
+Open the window maximized	Բացել պատուհանը մեծացված
+All options	Բոլոր ընտրանքները
+Unknown option: {option}	Անհայտ ընտրանք՝ {option}
+{option} needs a value after it	{option}-ից հետո արժեք է պետք
+Invalid value for {option}: {value}	Անվավեր արժեք {option}-ի համար՝ {value}
+These options cannot be used together	Այս ընտրանքները հնարավոր չէ միասին օգտագործել
 Control API	Կառավարման միջերես (Control API)
 Detach session	Անջատել աշխատաշրջանը
 Reconnect	Վերամիանալ

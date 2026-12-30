@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ئاگاھلاندۇرۇش
 Reconnecting	قايتا ئۇلىنىۋاتىدۇ
 No editor under Program Files	Program Files دا تەھرىرلىگۈچ يوق
 Bayan could not run	Bayan نى قوزغاتقىلى بولمىدى
+Open a tab in this folder	بۇ قىسقۇچتا بەتكۈچ ئېچىش
+Open a tab with this shell	بۇ قاپ بىلەن بەتكۈچ ئېچىش
+Run this program in a tab	بۇ پروگراممىنى بەتكۈچتە ئىجرا قىلىش
+Open the window maximized	كۆزنەكنى چوڭايتىپ ئېچىش
+All options	بارلىق تاللانمىلار
+Unknown option: {option}	نامەلۇم تاللانما: {option}
+{option} needs a value after it	{option} دىن كېيىن قىممەت كېرەك
+Invalid value for {option}: {value}	{option} ئۈچۈن ئىناۋەتسىز قىممەت: {value}
+These options cannot be used together	بۇ تاللانمىلارنى بىللە ئىشلەتكىلى بولمايدۇ
 Control API	كونترول ئېغىزى (Control API)
 Detach session	ئەڭگىمىنى ئايرىش
 Reconnect	قايتا ئۇلاش

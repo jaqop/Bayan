@@ -210,6 +210,15 @@ Bayan — alert	Bayan — viðvörun
 Reconnecting	Tengist aftur
 No editor under Program Files	Enginn ritill í Program Files
 Bayan could not run	Ekki tókst að keyra Bayan
+Open a tab in this folder	Opna flipa í þessari möppu
+Open a tab with this shell	Opna flipa með þessari skel
+Run this program in a tab	Keyra þetta forrit í flipa
+Open the window maximized	Opna gluggann hámarkaðan
+All options	Allir valkostir
+Unknown option: {option}	Óþekktur valkostur: {option}
+{option} needs a value after it	Það vantar gildi á eftir {option}
+Invalid value for {option}: {value}	Ógilt gildi fyrir {option}: {value}
+These options cannot be used together	Ekki er hægt að nota þessa valkosti saman
 Control API	Stýriviðmót (Control API)
 Detach session	Aftengja lotu
 Reconnect	Tengja aftur

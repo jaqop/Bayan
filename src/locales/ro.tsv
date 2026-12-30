@@ -210,6 +210,15 @@ Bayan — alert	Bayan — alertă
 Reconnecting	Se reconectează
 No editor under Program Files	Niciun editor în Program Files
 Bayan could not run	Bayan nu a putut rula
+Open a tab in this folder	Deschide o filă în acest dosar
+Open a tab with this shell	Deschide o filă cu acest shell
+Run this program in a tab	Rulează acest program într-o filă
+Open the window maximized	Deschide fereastra maximizată
+All options	Toate opțiunile
+Unknown option: {option}	Opțiune necunoscută: {option}
+{option} needs a value after it	Lipsește o valoare după {option}
+Invalid value for {option}: {value}	Valoare nevalidă pentru {option}: {value}
+These options cannot be used together	Aceste opțiuni nu pot fi folosite împreună
 Control API	API de control (Control API)
 Detach session	Detașează sesiunea
 Reconnect	Reconectează

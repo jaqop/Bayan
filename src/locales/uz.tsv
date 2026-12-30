@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ogohlantirish
 Reconnecting	Qayta ulanmoqda
 No editor under Program Files	Program Files ichida muharrir yoʻq
 Bayan could not run	Bayanni ishga tushirib boʻlmadi
+Open a tab in this folder	Shu jildda varaq ochish
+Open a tab with this shell	Shu qobiqda varaq ochish
+Run this program in a tab	Bu dasturni varaqda ishga tushirish
+Open the window maximized	Oynani kattalashtirib ochish
+All options	Barcha parametrlar
+Unknown option: {option}	Nomaʼlum parametr: {option}
+{option} needs a value after it	{option} dan keyin qiymat kerak
+Invalid value for {option}: {value}	{option} uchun notoʻgʻri qiymat: {value}
+These options cannot be used together	Bu parametrlarni birga ishlatib boʻlmaydi
 Control API	Boshqaruv interfeysi (Control API)
 Detach session	Seansni uzish
 Reconnect	Qayta ulanish
