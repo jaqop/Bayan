@@ -6501,7 +6501,8 @@ impl Renderer {
     }
 
     /// The lines between the panes of a split tab, and under High Contrast,
-    /// where fading is not enough, a frame round the pane with the keyboard.
+    /// where fading is not enough, a frame just inside `focused`: the pane with
+    /// the keyboard and its room.
     pub fn draw_dividers(&self, out: &mut Vec<Vertex>, lines: &[Rect], focused: Option<Rect>) {
         let color = c4(self.skin.line, 255);
         for &line @ (x, y, w, h) in lines {
@@ -6509,8 +6510,7 @@ impl Renderer {
         }
         if let Some((x, y, w, h)) = focused.filter(|_| self.high_contrast) {
             let (c, t) = (c4(self.skin.accent, 255), self.px(2.0).max(1));
-            let frame = (x - t, y - t, w + t * 2, h + t * 2);
-            let (x, y, w, h) = frame;
+            let frame = (x, y, w, h);
             for side in [
                 (x, y, w, t),
                 (x, y + h - t, w, t),

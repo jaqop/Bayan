@@ -11013,6 +11013,10 @@ impl App {
                 h = screen_reader::stamp_mix(h, open.map_or(2, u64::from));
             }
         }
+        if let Some(card) = self.reader_card() {
+            h = screen_reader::stamp_str(h, &card.name);
+            h = screen_reader::stamp_str(h, &card.body);
+        }
         h
     }
 
@@ -11202,7 +11206,9 @@ impl App {
                     .to_string(),
             });
         }
-        let paste = self.pending_paste.as_ref()?;
+        let Some(paste) = self.pending_paste.as_ref() else {
+            return self.reader_card();
+        };
         let preview = card_preview(paste.kind, &paste.text);
         let shown = preview.first().map(String::as_str).unwrap_or("");
         Some(screen_reader::DialogItem {
@@ -11213,6 +11219,53 @@ impl App {
             },
             body: format!("{}\n{shown}", paste.reason),
         })
+    }
+
+    /// The settings, the shortcuts editor and the cockpit, as what the
+    /// keyboard is on in them. It is the dialog's name, which is what a
+    /// reader says again when it changes.
+    fn reader_card(&self) -> Option<screen_reader::DialogItem> {
+        let card = |on: String, card: &str| {
+            let on = on.trim().trim_end_matches(':').to_string();
+            let name = if on.is_empty() { card.to_string() } else { on };
+            Some(screen_reader::DialogItem {
+                name,
+                body: card.to_string(),
+            })
+        };
+        if let Some(st) = &self.shortcuts {
+            let title = tr("الاختصارات", "Shortcuts");
+            if let Some(flash) = &st.flash {
+                return card(flash.clone(), title);
+            }
+            if st.capturing {
+                let ask = tr("اضغط الاختصار الجديد…", "Press the new shortcut…");
+                return card(ask.to_string(), title);
+            }
+            let row = self.keymap.get(st.sel);
+            let row = row.map(|(a, c)| format!("{}: {}", a.label(), c.display()));
+            return card(row.unwrap_or_default(), title);
+        }
+        if self.settings.is_some() {
+            let title = keybinds::Action::Settings.label();
+            if let Some((kind, query, sel, _)) = &self.settings_menu {
+                let item = self.settings_menu_items(*kind, query).into_iter().nth(*sel);
+                return card(item.unwrap_or_default(), title);
+            }
+            if self.settings_focus.is_none() && !self.settings_query.is_empty() {
+                return card(self.settings_query.clone(), title);
+            }
+            let page = self.renderer.as_ref().map_or(0, |r| r.settings_page);
+            let spot = self.settings_focus.unwrap_or(Spot::Page(page));
+            let on = render::settings::spoken(spot, |row| self.setting_value(row));
+            return card(on, title);
+        }
+        if self.cockpit {
+            let entry = self.cockpit_entries().into_iter().nth(self.cockpit_sel)?;
+            let on = format!("{}: {}", entry.title, entry.status);
+            return card(on, keybinds::Action::Cockpit.label());
+        }
+        None
     }
 
     /// Pixel position -> (pane index, viewport row, col, cell side).
@@ -13628,7 +13681,7 @@ impl App {
         let sb_content = self.content_rect();
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
-        let divider_lines = self.divider_lines();
+        let (divider_lines, room) = (self.divider_lines(), self.seam_room());
         // the bar shows the active group's tabs only
         let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
@@ -13709,7 +13762,9 @@ impl App {
                 renderer.draw_frame(&mut verts, fw, fh, sheet);
                 self.bars.begin_frame();
                 let bordered = tab.panes.len() > 1 && !tab.zoomed;
-                let focused = rects.get(tab.focused).copied().filter(|_| bordered);
+                let focused = rects.get(tab.focused).filter(|_| bordered);
+                let focused =
+                    focused.map(|&(x, y, w, h)| (x - room, y - room, w + room * 2, h + room * 2));
                 renderer.draw_dividers(&mut verts, &divider_lines, focused);
                 let (auto_follow, claude_manual) = (self.auto_follow, self.claude_manual);
                 term::set_claude_follow(auto_follow, self.config.bidi_mode());
@@ -18124,6 +18179,39 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert_eq!(menu_arrow_sel(MENU_NO_SEL, 1, &[]), MENU_NO_SEL);
     }
 
+    /// The settings, the shortcuts and the cockpit were silent to a screen
+    /// reader. Moving in them changes what it is told, and so the stamp.
+    #[test]
+    fn a_reader_is_told_where_the_keyboard_is_on_a_card() {
+        let mut app = crate::scroll_app_tests::bare();
+        app.renderer = Some(render::Renderer::new(1.0, &app.config, 0.0));
+        lang::set(lang::Lang::En);
+        assert!(app.reader_dialog().is_none());
+        let quiet = app.reader_fp();
+        app.settings = Some(0);
+        let name = |app: &App| app.reader_dialog().expect("a card is open").name;
+        assert_eq!(name(&app), "Appearance");
+        app.settings_focus = Some(Spot::Part(Row::CursorBlink, 0));
+        let before = app.reader_fp();
+        assert_ne!(before, quiet);
+        let first = name(&app);
+        assert!(first.contains("off") || first.ends_with('✓'), "{first}");
+        app.config.cursor_blink = Some(!first.ends_with('✓'));
+        assert_ne!(name(&app), first, "the new value is said");
+        assert_ne!(app.reader_fp(), before);
+        app.settings_focus = Some(Spot::Part(Row::Theme, 0));
+        assert!(name(&app).starts_with("Theme"), "{}", name(&app));
+        app.settings = None;
+        app.shortcuts = Some(ShortcutsState {
+            sel: 0,
+            capturing: false,
+            flash: None,
+        });
+        let row = name(&app);
+        assert!(row.contains("Ctrl+"), "{row}");
+        lang::set(lang::Lang::Ar);
+    }
+
     /// The lines of a split run to the window's edge and meet, and never
     /// touch a pane: one beside two stacked ones.
     #[test]
@@ -19317,7 +19405,7 @@ mod scroll_app_tests {
     use super::*;
     use std::time::Duration;
 
-    fn bare() -> App {
+    pub(crate) fn bare() -> App {
         let mut app = App::new(test_proxy(), config::UserConfig::default(), None, None);
         app.startup_pending = false;
         app.next_id = 1;

@@ -14,6 +14,16 @@ use std::{io::Write, path::Path};
 
 const W: usize = 1280;
 const H: usize = 800;
+/// A dark contrast theme like the ones Windows has.
+const NIGHT_SKY: crate::a11y::SystemColors = crate::a11y::SystemColors {
+    window: (0, 0, 0),
+    window_text: (0xff, 0xff, 0xff),
+    highlight: (0xd6, 0xb4, 0xfd),
+    highlight_text: (0x2b, 0x2b, 0x2b),
+    hotlight: (0x80, 0x80, 0xff),
+    gray_text: (0xa6, 0xa6, 0xa6),
+    btn_face: (0, 0, 0),
+};
 const SHELL: &str = "\x1b[32mPS\x1b[0m \x1b[36mC:\\Projects\\shop\x1b[0m> git status -sb\r\n\
 \x1b[32m## main\x1b[0m...\x1b[31morigin/main\x1b[0m [ahead 2]\r\n\
  \x1b[31mM\x1b[0m src/cart.rs\r\n\x1b[31m??\x1b[0m notes/today.md\r\n\r\n\
@@ -125,7 +135,14 @@ fn window(r: &mut render::Renderer, side: i32, split: bool) -> Vec<gpu::Vertex> 
         .map(|d| crate::divider_line(d, content, 8, pad))
         .collect();
     let rects = tree.rects_spaced(content, count, gaps);
-    r.draw_dividers(&mut out, &lines, split.then(|| rects[0]));
+    r.draw_dividers(
+        &mut out,
+        &lines,
+        split.then(|| {
+            let (x, y, w, h) = rects[0];
+            (x - 8, y - 8, w + 16, h + 16)
+        }),
+    );
     for (i, rect) in rects.into_iter().enumerate() {
         pane(r, &mut out, rect, i == 0, split);
     }
@@ -198,12 +215,28 @@ fn pictures_of_the_interface() {
     let only = std::env::var("BAYAN_LOOK_ONLY").unwrap_or_default();
     for (lang_name, language) in [("ar", lang::Lang::Ar), ("en", lang::Lang::En)] {
         lang::set(language);
-        for (name, colors) in [("dark", theme::DARK), ("light", theme::LIGHT)] {
+        for (name, colors) in [
+            ("dark", theme::DARK),
+            ("light", theme::LIGHT),
+            ("contrast", theme::DARK),
+        ] {
             let cfg = crate::config::UserConfig {
                 theme: Some(name.into()),
                 ..Default::default()
             };
-            let mut r = render::Renderer::new(1.0, &cfg, 0.0);
+            let snapshot = match name {
+                "contrast" => crate::a11y::A11ySnapshot {
+                    high_contrast: true,
+                    colors: NIGHT_SKY,
+                    text_scale: 1.0,
+                },
+                _ => crate::a11y::A11ySnapshot::neutral(),
+            };
+            let mut colors = colors;
+            if snapshot.high_contrast {
+                colors.bg = NIGHT_SKY.window;
+            }
+            let mut r = render::Renderer::with_a11y(1.0, &cfg, 0.0, snapshot);
             type Draw = fn(&mut render::Renderer, &mut Vec<gpu::Vertex>);
             let scenes: [(&str, Draw); 20] = [
                 ("window", |_, _| {}),

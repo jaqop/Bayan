@@ -1788,7 +1788,9 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       alone is not enough there. **Proven** by a test that finds no cut name in
       the menus in any language, one that checks the lines meet and stay off
       the panes, and pictures of every card in Arabic and English, dark and
-      light. The seam costs 17 pixels where it cost 8, one column at most of
+      light. **A screen reader** is told where the keyboard is in the settings,
+      the shortcuts and the cockpit, which were silent to it. High Contrast was
+      looked at in the same pictures. The seam costs 17 pixels where it cost 8, one column at most of
       most fonts. With no padding it is still one pixel.
 
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole

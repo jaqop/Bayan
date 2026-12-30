@@ -92,6 +92,31 @@ const PAGES: [&[&[Row]]; 7] = {
 
 pub const PAGE_COUNT: usize = PAGES.len();
 
+/// What a screen reader says the keyboard is on: a row with its value, a page,
+/// or another part of the card.
+pub fn spoken(spot: Spot, value: impl Fn(Row) -> Value) -> String {
+    let row = match spot {
+        Spot::Part(row, _) => row,
+        Spot::Page(page) => return page_label(page).to_string(),
+        Spot::Search => return tr("بحث", "Search").to_string(),
+        Spot::Shortcuts => return tr("الاختصارات", "Shortcuts").to_string(),
+        Spot::Language => return crate::lang::get().native_name().to_string(),
+        Spot::Outside | Spot::Card | Spot::Close => return String::new(),
+    };
+    let now = match value(row) {
+        Value::Text(text) => text,
+        Value::On(true) => "✓".to_string(),
+        Value::On(false) => tr("إيقاف", "off").to_string(),
+        Value::Pick(None) => String::new(),
+        Value::Pick(Some(i)) if row == Row::Theme => {
+            let theme = super::gallery().into_iter().nth(i);
+            theme.map_or(String::new(), |t| super::theme_label(t.name).to_string())
+        }
+        Value::Pick(Some(i)) => row.segments().get(i).map_or("", |s| s).to_string(),
+    };
+    format!("{}: {now}", row.label())
+}
+
 fn page_label(page: usize) -> &'static str {
     match page {
         0 => tr("المظهر", "Appearance"),
