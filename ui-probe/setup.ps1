@@ -9,3 +9,4 @@ foreach ($u in 'bt', 'srv') {
 $users | ConvertTo-Json | Set-Content C:\bt\users.json
 icacls C:\bt\users.json /inheritance:r /grant "$($env:USERNAME):F" | Out-Null
 exit 0
+# second part
