@@ -52,6 +52,10 @@ jobs:
       # Windows desktop: elevated runners deliberately reject that host.
       - name: Test
         run: cargo test --locked --all-targets
+      # The engine and its parser are path crates, so the run above skips their
+      # own tests.
+      - name: The vendored engine's own tests
+        run: cargo test --locked --lib -p alacritty_terminal -p vte
       - name: Count tests from the compiled harness
         shell: pwsh
         run: |

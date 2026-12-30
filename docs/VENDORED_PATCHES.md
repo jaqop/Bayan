@@ -103,6 +103,10 @@ of them were run for this change.
 - `term/mod.rs`: a window title is kept up to 4 KiB and the title stack up to
   256 deep. Upstream keeps 4096 copies of a title of any length.
 
+- `Cargo.toml`, `term/mod.rs`: no dev-dependencies and no `grid_serde` test, the
+  only one that needed one. Cargo tests a path crate from here (`cargo test -p
+  alacritty_terminal --lib`, which CI runs) only when it has none.
+
 # Local cosmic-text changes
 
 `vendor/cosmic-text` is commit `4fe1195e6451d6aaa3dc383895d6fd366ea9fc7b` of
