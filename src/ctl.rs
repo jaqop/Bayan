@@ -499,6 +499,8 @@ mod os {
     /// Write one line, read one reply.
     pub(super) fn round_trip_name(name: &str, line: &str) -> Result<String, String> {
         let owned = connect(name)?;
+        // the name can be guessed: another account may have made this pipe
+        crate::mux::os::verify_server(&owned, &crate::mux::os::current_user_sid()?)?;
         let raw = owned.as_raw_handle() as HANDLE;
         let mut out = line.as_bytes().to_vec();
         out.push(b'\n');

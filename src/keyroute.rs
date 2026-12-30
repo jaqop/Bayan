@@ -61,13 +61,15 @@ pub(crate) struct Open {
     pub copy_mode: bool,
 }
 
-/// The guards first, then the link card, then the panels from the most
+/// The close guard, the link card, the paste card, then the panels from the most
 /// modal to the least. `None`: the press is the terminal's.
 pub(crate) fn key_owner(open: &Open) -> Option<KeyOwner> {
     [
         (open.close_guard, KeyOwner::CloseGuard),
-        (open.paste_guard, KeyOwner::PasteGuard),
+        // drawn over a paste card, so Enter is for it: the paste under it is
+        // not on screen
         (open.link_card, KeyOwner::LinkCard),
+        (open.paste_guard, KeyOwner::PasteGuard),
         (open.ask, KeyOwner::Ask),
         (open.posh, KeyOwner::Posh),
         (open.palette, KeyOwner::Palette),
@@ -1310,8 +1312,8 @@ mod tests {
         };
         let order = [
             KeyOwner::CloseGuard,
-            KeyOwner::PasteGuard,
             KeyOwner::LinkCard,
+            KeyOwner::PasteGuard,
             KeyOwner::Ask,
             KeyOwner::Posh,
             KeyOwner::Palette,

@@ -43,6 +43,12 @@ pub use params::{Params, ParamsIter};
 
 const MAX_INTERMEDIATES: usize = 2;
 const MAX_OSC_PARAMS: usize = 16;
+/// Bayan: the most of one OSC that is kept; the rest is read and dropped.
+#[cfg(feature = "std")]
+const MAX_OSC_BYTES: usize = 8 * 1024 * 1024;
+/// Bayan: the room an OSC leaves behind for the next one.
+#[cfg(feature = "std")]
+const KEPT_OSC_BYTES: usize = 64 * 1024;
 const MAX_OSC_RAW: usize = 1024;
 
 /// Parser for raw _VTE_ protocol which delegates actions to a [`Perform`]
@@ -570,6 +576,11 @@ impl<const OSC_RAW_BUF_SIZE: usize> Parser<OSC_RAW_BUF_SIZE> {
                 return;
             }
         }
+        // Bayan: an OSC that never ends must not grow without limit.
+        #[cfg(feature = "std")]
+        if self.osc_raw.len() >= MAX_OSC_BYTES {
+            return;
+        }
         self.osc_raw.push(byte);
     }
 
@@ -577,6 +588,8 @@ impl<const OSC_RAW_BUF_SIZE: usize> Parser<OSC_RAW_BUF_SIZE> {
         self.action_osc_put_param();
         self.osc_dispatch(performer, byte);
         self.osc_raw.clear();
+        #[cfg(feature = "std")]
+        self.osc_raw.shrink_to(KEPT_OSC_BYTES);
         self.osc_num_params = 0;
     }
 
