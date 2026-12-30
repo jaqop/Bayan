@@ -227,6 +227,7 @@ Font size	Шрифт зурлыгы
 Arabic font	Гарәп шрифты
 Cursor	Курсор
 Cursor blink	Курсор җемелдәве
+Cursor trail	Курсор эзе
 Scrollback (new tabs)	Тарих (яңа кыстыргычлар)
 Padding	Эчке кыр
 Window opacity	Тәрәзә тыгызлыгы
@@ -356,3 +357,9 @@ Add to dictionary	Сүзлеккә өстәү
 Turn English spell check on or off	Инглиз орфографиясен тикшерүне кабызу яки сүндерү
 Faster typing, more memory	Тизрәк җыю, күбрәк хәтер
 Applies after restart	Яңадан җибәргәннән соң кулланыла
+Side panel	Ян панель
+Files	Файллар
+Changes	Үзгәрешләр
+Not a Git repository	Git репозиторие түгел
+Git was not found	Git табылмады
+No changes	Үзгәрешләр юк

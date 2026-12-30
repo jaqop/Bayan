@@ -43,7 +43,9 @@ fn inert_csi_end(data: &[u8], at: usize) -> Option<usize> {
         .iter()
         .take(MAX_PARAMS + 1)
         .position(|b| !(0x30..=0x3f).contains(b))?;
-    is_inert_final(body[params]).then_some(at + 2 + params + 1)
+    // XTVERSION, `CSI > q`; without the `>` it is a cursor shape
+    let version = body[params] == b'q' && body[0] == b'>';
+    (is_inert_final(body[params]) && !version).then_some(at + 2 + params + 1)
 }
 
 fn is_inert_final(b: u8) -> bool {

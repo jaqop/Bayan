@@ -227,6 +227,7 @@ Font size	Veličina fonta
 Arabic font	Arapski font
 Cursor	Kursor
 Cursor blink	Treptanje kursora
+Cursor trail	Trag kursora
 Scrollback (new tabs)	Historija (nove kartice)
 Padding	Unutarnja margina
 Window opacity	Neprozirnost prozora
@@ -356,3 +357,9 @@ Add to dictionary	Dodaj u rječnik
 Turn English spell check on or off	Uključi ili isključi provjeru engleskog pravopisa
 Faster typing, more memory	Brže kucanje, više memorije
 Applies after restart	Primjenjuje se nakon ponovnog pokretanja
+Side panel	Bočna ploča
+Files	Datoteke
+Changes	Promjene
+Not a Git repository	Nije Git repozitorij
+Git was not found	Git nije pronađen
+No changes	Nema promjena

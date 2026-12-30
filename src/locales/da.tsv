@@ -227,6 +227,7 @@ Font size	Skriftstørrelse
 Arabic font	Arabisk skrifttype
 Cursor	Markør
 Cursor blink	Blinkende markør
+Cursor trail	Markørspor
 Scrollback (new tabs)	Historik (nye faner)
 Padding	Margen
 Window opacity	Vinduets opacitet
@@ -356,3 +357,9 @@ Add to dictionary	Føj til ordbog
 Turn English spell check on or off	Slå engelsk stavekontrol til eller fra
 Faster typing, more memory	Hurtigere skrivning, mere hukommelse
 Applies after restart	Gælder efter genstart
+Side panel	Sidepanel
+Files	Filer
+Changes	Ændringer
+Not a Git repository	Ikke et Git-lager
+Git was not found	Git blev ikke fundet
+No changes	Ingen ændringer

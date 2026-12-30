@@ -227,6 +227,7 @@ Font size	字型大小
 Arabic font	阿拉伯文字型
 Cursor	游標
 Cursor blink	游標閃爍
+Cursor trail	游標拖尾
 Scrollback (new tabs)	捲動緩衝 (新分頁)
 Padding	邊距
 Window opacity	視窗不透明度
@@ -356,3 +357,9 @@ Add to dictionary	新增至字典
 Turn English spell check on or off	開啟或關閉英文拼字檢查
 Faster typing, more memory	更快的輸入顯示，佔用更多記憶體
 Applies after restart	重新啟動後生效
+Side panel	側邊欄
+Files	檔案
+Changes	變更
+Not a Git repository	不是 Git 儲存庫
+Git was not found	找不到 Git
+No changes	沒有變更

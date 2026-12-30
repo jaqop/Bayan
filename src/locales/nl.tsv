@@ -227,6 +227,7 @@ Font size	Lettergrootte
 Arabic font	Arabisch lettertype
 Cursor	Cursor
 Cursor blink	Knipperende cursor
+Cursor trail	Cursorspoor
 Scrollback (new tabs)	Geschiedenis (nieuwe tabbladen)
 Padding	Binnenmarge
 Window opacity	Dekking van venster
@@ -356,3 +357,9 @@ Add to dictionary	Toevoegen aan woordenboek
 Turn English spell check on or off	Engelse spellingcontrole in- of uitschakelen
 Faster typing, more memory	Sneller typen, meer geheugen
 Applies after restart	Van toepassing na herstart
+Side panel	Zijpaneel
+Files	Bestanden
+Changes	Wijzigingen
+Not a Git repository	Geen Git-repository
+Git was not found	Git is niet gevonden
+No changes	Geen wijzigingen

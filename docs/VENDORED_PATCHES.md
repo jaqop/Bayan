@@ -32,6 +32,12 @@ of a scrollback is blank cells. What differs from upstream:
   and looks at each line once; `Grid::unpacked_history` says how many are left.
   `GridCell` requires `Clone`.
 - `grid/resize.rs`: a resize marks the whole history to be looked at again.
+- `term/cluster.rs`, `term/mod.rs`: `input` puts a character that continues a
+  grapheme cluster (joined emoji, skin tones, the second half of a flag) into
+  the cell before the cursor, and U+FE0F widens that cell to two. The bundled
+  console host measures text this way, so the cursor stays where it says. Adds
+  `unicode-segmentation`. Tests are in Bayan's `src/term.rs`.
+- `term/mod.rs`: DECRQM for mode 2027 answers 3, permanently set.
 - `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
 
 `packing_the_history_never_changes_the_grid` feeds two terminals the same random

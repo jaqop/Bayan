@@ -227,6 +227,7 @@ Font size	Girman rubutu
 Arabic font	Nau'in rubutun Larabci
 Cursor	Siginan
 Cursor blink	Ƙyaftawar siginan
+Cursor trail	Sawun siginan
 Scrollback (new tabs)	Tarihi (sabbin shafuka)
 Padding	Tazarar ciki
 Window opacity	Duhun taga
@@ -356,3 +357,9 @@ Add to dictionary	Ƙara cikin ƙamus
 Turn English spell check on or off	Kunna ko kashe binciken rubutun Turanci
 Faster typing, more memory	Rubutu mafi sauri, ƙarin ƙwaƙwalwa
 Applies after restart	Yana aiki bayan sake farawa
+Side panel	Allon gefe
+Files	Fayiloli
+Changes	Canje-canje
+Not a Git repository	Ba ma'ajiyar Git ba ce
+Git was not found	Ba a sami Git ba
+No changes	Babu canje-canje

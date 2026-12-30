@@ -227,6 +227,7 @@ Font size	Schriftgröße
 Arabic font	Arabische Schrift
 Cursor	Cursor
 Cursor blink	Cursor blinkt
+Cursor trail	Cursorspur
 Scrollback (new tabs)	Verlauf (neue Tabs)
 Padding	Innenabstand
 Window opacity	Fensterdeckkraft
@@ -356,3 +357,9 @@ Add to dictionary	Zum Wörterbuch hinzufügen
 Turn English spell check on or off	Englische Rechtschreibprüfung ein- oder ausschalten
 Faster typing, more memory	Schnelleres Tippen, mehr Speicher
 Applies after restart	Gilt nach einem Neustart
+Side panel	Seitenleiste
+Files	Dateien
+Changes	Änderungen
+Not a Git repository	Kein Git-Repository
+Git was not found	Git wurde nicht gefunden
+No changes	Keine Änderungen

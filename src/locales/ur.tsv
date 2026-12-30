@@ -227,6 +227,7 @@ Font size	فونٹ کا سائز
 Arabic font	عربی فونٹ
 Cursor	کرسر
 Cursor blink	جھپکتا کرسر
+Cursor trail	کرسر کی لکیر
 Scrollback (new tabs)	سرگزشت (نئے ٹیب)
 Padding	اندرونی حاشیہ
 Window opacity	ونڈو کا دھندلاپن
@@ -356,3 +357,9 @@ Add to dictionary	لغت میں شامل کریں
 Turn English spell check on or off	انگریزی املا کی جانچ آن یا آف کریں
 Faster typing, more memory	تیز ٹائپنگ، زیادہ میموری
 Applies after restart	دوبارہ شروع کرنے کے بعد لاگو ہوگا
+Side panel	سائیڈ پینل
+Files	فائلیں
+Changes	تبدیلیاں
+Not a Git repository	یہ Git ریپوزٹری نہیں ہے
+Git was not found	Git نہیں ملا
+No changes	کوئی تبدیلی نہیں

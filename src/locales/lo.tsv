@@ -227,6 +227,7 @@ Font size	ຂະໜາດຕົວອັກສອນ
 Arabic font	ຕົວອັກສອນອາຣັບ
 Cursor	ເຄີເຊີ
 Cursor blink	ເຄີເຊີກະພິບ
+Cursor trail	ຮອຍເຄີເຊີ
 Scrollback (new tabs)	ປະຫວັດ (ແທັບໃໝ່)
 Padding	ຂອບດ້ານໃນ
 Window opacity	ຄວາມທຶບຂອງໜ້າຕ່າງ
@@ -356,3 +357,9 @@ Add to dictionary	ເພີ່ມໃສ່ວັດຈະນານຸກົມ
 Turn English spell check on or off	ເປີດ ຫຼື ປິດການກວດຕົວສະກົດພາສາອັງກິດ
 Faster typing, more memory	ພິມໄວຂຶ້ນ, ໃຊ້ໜ່ວຍຄວາມຈຳຫຼາຍຂຶ້ນ
 Applies after restart	ມີຜົນຫຼັງຈາກເລີ່ມໃໝ່
+Side panel	ແຜງດ້ານຂ້າງ
+Files	ໄຟລ໌
+Changes	ການປ່ຽນແປງ
+Not a Git repository	ບໍ່ແມ່ນບ່ອນເກັບ Git
+Git was not found	ບໍ່ພົບ Git
+No changes	ບໍ່ມີການປ່ຽນແປງ

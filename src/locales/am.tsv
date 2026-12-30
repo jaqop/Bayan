@@ -227,6 +227,7 @@ Font size	የቅርጸ-ቁምፊ መጠን
 Arabic font	የአረብኛ ቅርጸ-ቁምፊ
 Cursor	ጠቋሚ
 Cursor blink	የጠቋሚ ብልጭታ
+Cursor trail	የጠቋሚ ዱካ
 Scrollback (new tabs)	ታሪክ (አዳዲስ ትሮች)
 Padding	የውስጥ ክፍተት
 Window opacity	የመስኮት ድፍንነት
@@ -356,3 +357,9 @@ Add to dictionary	ወደ መዝገበ ቃላት አክል
 Turn English spell check on or off	የእንግሊዝኛ ፊደል አራሚን አብራ ወይም አጥፋ
 Faster typing, more memory	ፈጣን ትየባ፣ ተጨማሪ ማህደረ ትውስታ
 Applies after restart	ዳግም ከተጀመረ በኋላ ይተገበራል
+Side panel	የጎን ፓነል
+Files	ፋይሎች
+Changes	ለውጦች
+Not a Git repository	የGit ማከማቻ አይደለም
+Git was not found	Git አልተገኘም
+No changes	ምንም ለውጦች የሉም

@@ -221,8 +221,6 @@ pub(crate) fn paste_edit_decision(
 pub(crate) enum Opens {
     /// Ctrl+Shift+P
     Palette,
-    /// Ctrl+Shift+O, O for oh-my-posh
-    Posh,
 }
 
 /// Physical key, like every other chord here, so an Arabic layout does
@@ -233,7 +231,6 @@ pub(crate) fn overlay_chord(key: PhysicalKey, ctrl: bool, shift: bool) -> Option
     }
     match key {
         PhysicalKey::Code(KeyCode::KeyP) => Some(Opens::Palette),
-        PhysicalKey::Code(KeyCode::KeyO) => Some(Opens::Posh),
         _ => None,
     }
 }
@@ -465,10 +462,6 @@ impl App {
             Some(Opens::Palette) => {
                 self.open_palette(String::new());
                 self.request_redraw();
-                return;
-            }
-            Some(Opens::Posh) => {
-                self.open_posh();
                 return;
             }
             None => {}
@@ -1198,11 +1191,12 @@ mod tests {
     }
 
     #[test]
-    fn palette_and_picker_chords_need_ctrl_shift_and_the_physical_key() {
+    fn the_palette_chord_needs_ctrl_shift_and_the_physical_key() {
         let p = PhysicalKey::Code(KeyCode::KeyP);
         let o = PhysicalKey::Code(KeyCode::KeyO);
         assert_eq!(overlay_chord(p, true, true), Some(Opens::Palette));
-        assert_eq!(overlay_chord(o, true, true), Some(Opens::Posh));
+        // the stacked split's: the prompt picker once took it from there
+        assert_eq!(overlay_chord(o, true, true), None);
         assert_eq!(overlay_chord(p, true, false), None);
         assert_eq!(overlay_chord(p, false, true), None);
         assert_eq!(

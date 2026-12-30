@@ -227,6 +227,7 @@ Font size	შრიფტის ზომა
 Arabic font	არაბული შრიფტი
 Cursor	კურსორი
 Cursor blink	კურსორის ციმციმი
+Cursor trail	კურსორის კვალი
 Scrollback (new tabs)	ისტორია (ახალი ჩანართები)
 Padding	შიდა ველი
 Window opacity	ფანჯრის გაუმჭვირვალობა
@@ -356,3 +357,9 @@ Add to dictionary	ლექსიკონში დამატება
 Turn English spell check on or off	ინგლისური მართლწერის შემოწმების ჩართვა ან გამორთვა
 Faster typing, more memory	უფრო სწრაფი აკრეფა, მეტი მეხსიერება
 Applies after restart	ამოქმედდება გადატვირთვის შემდეგ
+Side panel	გვერდითი პანელი
+Files	ფაილები
+Changes	ცვლილებები
+Not a Git repository	ეს Git-ის საცავი არ არის
+Git was not found	Git ვერ მოიძებნა
+No changes	ცვლილებები არ არის

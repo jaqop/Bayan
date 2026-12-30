@@ -1563,6 +1563,63 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       resizes, about 40 pixels differ, as many on the default route. A quiet
       window drew no frame to move to the card with, so the card being ready
       now asks for one: 0.2 to 0.3 s after the start, by itself.
+- [x] **M54** — Joined emoji, flags and icons, and menus that open menus.
+      **Joined emoji, flags and icons.** A family, a skin tone or a flag is one
+      character two cells wide, where Bayan drew its parts side by side. The
+      grid now follows grapheme clusters, as the bundled console host already
+      did; the cursor position of 35 test strings was read from that host. The
+      icons of a Nerd Font and the country flags, which Windows has no pictures
+      for, come with Bayan, so no font has to be installed. The exe grew by
+      3.5 MB for them.
+      **Menus.** The right-click menu has an icon on each command, and three of
+      its rows open a menu beside it: the installed shells, the history
+      commands, and the themes. The window wears a theme while the pointer or
+      the arrow keys are on it, and Esc or moving off takes it back. A long menu
+      scrolls. Right and left arrows go in and out, mirrored in Arabic.
+      **24 themes, six more of them light**, up from 8. The settings gallery
+      shows them in rows, and Ctrl+Shift+P finds them by name.
+      **A program can ask what it runs in.** `CSI > q` gets the name and
+      version, and mode 2027 says clusters share cells.
+      **Proven** with posted pointer moves on a real window: opening each menu,
+      a diagonal move into the child across another row, the wheel, preview,
+      leaving, and Esc.
+      **Not done.** XTGETTCAP, theme-change notices (2031) and in-band resize
+      (2048) are unanswered.
+- [x] **M55** — Rounded corners, and a cursor trail that moves.
+      Menus, cards, tabs, buttons and switches have rounded, smoothed corners,
+      and menus a soft shadow. The corners are quarters of one circle in the
+      glyph atlas, so neither painter changed and the shader did not either.
+      **The cursor trail is a real one.** The old `cursor_trail` faded one cell
+      and was repainted every 600 ms, so it never moved. Now the cursor
+      stretches toward the place it jumps to and lands in under 0.4 seconds.
+      Typing starts no trail, and nothing is drawn once it lands. It is off
+      until switched on in Settings, More settings.
+      **Left out.** Retro-screen filters need a GPU pass over every frame, and
+      Bayan's windows mostly run without the GPU.
+- [x] **M56** — A side panel for those who want one. It is closed at first, and
+      the window looks as it did but for one button at the start of the tab bar.
+      The button, or Ctrl+F8, shows it and hides it again, and Bayan
+      remembers which. Three lists, picked by icons:
+      **Tabs**, with what runs in each and a close button.
+      **Files**, the folder of the focused pane as a tree. It follows `cd`. A
+      click opens a folder, or a file in the editor; a right-click writes the
+      path at the prompt, quoted for the shell, as dropping the file would.
+      **Changes**, what `git status` says there, with the branch.
+      The edge drags to any width. In a right-to-left language the rows start
+      on the right.
+      **It costs nothing while closed**, and little while open: a thread reads
+      the folder after output has been quiet for 0.7 seconds, never more than
+      once in two seconds, and less often where Git is slow. Nothing polls.
+      An administrator window has no Changes list, because `git status` may run
+      programs a repository names. A folder on the network is not read.
+      **Proven** with posted clicks on a real window: show, hide, the three
+      lists, opening a folder, the wheel, dragging the edge, the right-click,
+      dark and light, English and Arabic.
+      **Ctrl+Shift+O splits again.** The prompt picker had taken the stacked
+      split's shortcut. The picker is an action now, on Ctrl+F10 and in the
+      command palette, and both can be rebound.
+      **Not done.** The panel has no keyboard navigation and is not in the
+      accessibility tree yet.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
@@ -2478,4 +2535,5 @@ cargo run --release
 
 Requires Rust (MSVC toolchain on Windows). The Amiri font (SIL OFL, see
 `fonts/OFL.txt`) is bundled so connected Arabic works from a fresh clone,
-and Kawkab Mono so a monospaced Arabic font is always on offer.
+Kawkab Mono so a monospaced Arabic font is always on offer, and Symbols Nerd
+Font and the Noto flags so icons and country flags show without installing any.
