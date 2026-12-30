@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Τα προγρά
 Log output to a file	Καταγραφή εξόδου σε αρχείο
 Logging to the file stopped	Η καταγραφή στο αρχείο σταμάτησε
 Logging to the file started	Η καταγραφή στο αρχείο ξεκίνησε
+Used only in the high-contrast mode of Windows	Ισχύει μόνο στη λειτουργία υψηλής αντίθεσης των Windows
+In full-screen programs the wheel stops acting as arrow keys	Στα προγράμματα πλήρους οθόνης ο τροχός δεν λειτουργεί πια ως βέλη
+Asks before pasting more characters than this	Ρωτά πριν επικολλήσει περισσότερους χαρακτήρες
+The keyboard goes to the pane under the pointer	Το πληκτρολόγιο πηγαίνει στο τμήμα κάτω από τον δείκτη
+What happens to the programs running in it	Τι γίνεται με τα προγράμματα που εκτελούνται σε αυτό
+Lines of old output that each tab keeps	Γραμμές παλιάς εξόδου που κρατά κάθε καρτέλα

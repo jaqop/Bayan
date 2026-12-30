@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Бағдарла�
 Log output to a file	Шығысты файлға жазу
 Logging to the file stopped	Файлға жазу тоқтады
 Logging to the file started	Файлға жазу басталды
+Used only in the high-contrast mode of Windows	Тек Windows жүйесінің жоғары контраст режимінде қолданылады
+In full-screen programs the wheel stops acting as arrow keys	Толық экранды бағдарламаларда дөңгелек енді көрсеткі пернелердің орнына жүрмейді
+Asks before pasting more characters than this	Бұдан көп таңба қоймас бұрын сұрайды
+The keyboard goes to the pane under the pointer	Пернетақта меңзер астындағы тақтаға ауысады
+What happens to the programs running in it	Ішінде жұмыс істеп тұрған бағдарламалар не болады
+Lines of old output that each tab keeps	Әр қойынды сақтайтын ескі шығыс жолдары

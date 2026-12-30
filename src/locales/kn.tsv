@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	ನಿಮ್ಮ �
 Log output to a file	ಔಟ್‌ಪುಟ್ ಅನ್ನು ಫೈಲ್‌ಗೆ ದಾಖಲಿಸಿ
 Logging to the file stopped	ಫೈಲ್‌ಗೆ ದಾಖಲಿಸುವುದು ನಿಂತಿದೆ
 Logging to the file started	ಫೈಲ್‌ಗೆ ದಾಖಲಿಸುವುದು ಪ್ರಾರಂಭವಾಗಿದೆ
+Used only in the high-contrast mode of Windows	Windows ನ ಹೆಚ್ಚಿನ ಕಾಂಟ್ರಾಸ್ಟ್ ಮೋಡ್‌ನಲ್ಲಿ ಮಾತ್ರ ಬಳಕೆ
+In full-screen programs the wheel stops acting as arrow keys	ಪೂರ್ಣ ಪರದೆಯ ಪ್ರೋಗ್ರಾಂಗಳಲ್ಲಿ ಚಕ್ರವು ಬಾಣದ ಕೀಲಿಗಳಂತೆ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ
+Asks before pasting more characters than this	ಇದಕ್ಕಿಂತ ಹೆಚ್ಚು ಅಕ್ಷರ ಅಂಟಿಸುವ ಮೊದಲು ಕೇಳುತ್ತದೆ
+The keyboard goes to the pane under the pointer	ಕೀಬೋರ್ಡ್ ಪಾಯಿಂಟರ್ ಕೆಳಗಿನ ಪೇನ್‌ಗೆ ಹೋಗುತ್ತದೆ
+What happens to the programs running in it	ಅದರಲ್ಲಿ ಚಾಲನೆಯಲ್ಲಿರುವ ಪ್ರೋಗ್ರಾಂಗಳಿಗೆ ಏನಾಗುತ್ತದೆ
+Lines of old output that each tab keeps	ಪ್ರತಿ ಟ್ಯಾಬ್ ಉಳಿಸುವ ಹಳೆಯ ಔಟ್‌ಪುಟ್ ಸಾಲುಗಳು

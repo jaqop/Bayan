@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Izinhlelo zakho z
 Log output to a file	Bhala okukhiphayo efayeleni
 Logging to the file stopped	Ukubhala efayeleni kumile
 Logging to the file started	Ukubhala efayeleni kuqalile
+Used only in the high-contrast mode of Windows	Isetshenziswa kuphela kumodi yokugqama okuphezulu ye-Windows
+In full-screen programs the wheel stops acting as arrow keys	Ezinhlelweni zesikrini esigcwele, isondo alisasebenzi njengezinkinobho zemicibisholo
+Asks before pasting more characters than this	Iyabuza ngaphambi kokunamathisela izinhlamvu ezingaphezu kwalezi
+The keyboard goes to the pane under the pointer	Ikhibhodi iya kuphaneli engaphansi kwesikhombi
+What happens to the programs running in it	Okwenzekayo ezinhlelweni ezisebenza kulo
+Lines of old output that each tab keeps	Imigqa yemiphumela emidala egcinwa ithebhu ngayinye

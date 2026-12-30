@@ -811,6 +811,10 @@ impl App {
                 LeftPress::Caption(_) => hits.caption,
                 _ => None,
             };
+            let find = match press {
+                LeftPress::Find(button) => button,
+                _ => None,
+            };
             let pw = w.inner_size().width as usize;
             let gear = self
                 .renderer
@@ -831,12 +835,14 @@ impl App {
             }
             if let Some(r) = self.renderer.as_mut() {
                 if r.hover_caption != cap
+                    || r.hover_find != find
                     || r.hover_side_button != side_button
                     || r.hover_gear != gear
                     || r.hover_tabs_button != session
                     || r.hover_tab != tab
                 {
                     r.hover_caption = cap;
+                    r.hover_find = find;
                     r.hover_side_button = side_button;
                     r.hover_gear = gear;
                     r.hover_tabs_button = session;
@@ -989,6 +995,20 @@ impl App {
             }
             return;
         }
+<<<<<<< HEAD
+=======
+        if self.cockpit {
+            let step = wheel_lines(delta, cell_h, 1.0);
+            let (n, rest) = take_whole_lines(self.wheel_accum, step);
+            self.wheel_accum = rest;
+            if n != 0 {
+                let last = self.tabs.len().saturating_sub(1) as i32;
+                self.cockpit_sel = (self.cockpit_sel as i32 - n).clamp(0, last) as usize;
+                self.request_redraw();
+            }
+            return;
+        }
+>>>>>>> next
         // The approval card scrolls instead of the pane behind it. Whole
         // lines, like the zoom below.
         if self
@@ -1589,6 +1609,7 @@ impl App {
                     }
                 }
             }
+            LeftPress::Find(button) => self.press_find(button),
             LeftPress::StickyCommand(pane, abs) => self.back_to_command(pane, abs),
             LeftPress::Terminal => self.terminal_left_press(),
         }

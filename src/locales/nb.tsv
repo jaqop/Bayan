@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Programmene dine 
 Log output to a file	Skriv utdata til en fil
 Logging to the file stopped	Skrivingen til filen stoppet
 Logging to the file started	Skrivingen til filen har startet
+Used only in the high-contrast mode of Windows	Brukes bare i Windows' modus for høy kontrast
+In full-screen programs the wheel stops acting as arrow keys	I fullskjermsprogrammer virker ikke hjulet lenger som piltaster
+Asks before pasting more characters than this	Spør før det limes inn flere tegn enn dette
+The keyboard goes to the pane under the pointer	Tastaturet går til ruten under pekeren
+What happens to the programs running in it	Hva som skjer med programmene som kjører i det
+Lines of old output that each tab keeps	Linjer med gammel utdata som hver fane beholder

@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Vos programmes to
 Log output to a file	Enregistrer la sortie dans un fichier
 Logging to the file stopped	L'enregistrement dans le fichier s'est arrêté
 Logging to the file started	L'enregistrement dans le fichier a commencé
+Used only in the high-contrast mode of Windows	Utilisé seulement dans le mode contraste élevé de Windows
+In full-screen programs the wheel stops acting as arrow keys	Dans les programmes en plein écran, la molette n'agit plus comme les flèches
+Asks before pasting more characters than this	Demande avant de coller plus de caractères que cela
+The keyboard goes to the pane under the pointer	Le clavier va au volet placé sous le pointeur
+What happens to the programs running in it	Ce que deviennent les programmes qui y tournent
+Lines of old output that each tab keeps	Lignes d'ancienne sortie gardées par chaque onglet

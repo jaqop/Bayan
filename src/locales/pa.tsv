@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	ਤੁਹਾਡ�
 Log output to a file	ਆਉਟਪੁੱਟ ਨੂੰ ਫਾਈਲ ਵਿੱਚ ਲਿਖੋ
 Logging to the file stopped	ਫਾਈਲ ਵਿੱਚ ਲਿਖਣਾ ਰੁਕ ਗਿਆ
 Logging to the file started	ਫਾਈਲ ਵਿੱਚ ਲਿਖਣਾ ਸ਼ੁਰੂ ਹੋ ਗਿਆ
+Used only in the high-contrast mode of Windows	ਸਿਰਫ਼ Windows ਦੇ ਉੱਚ ਕੰਟ੍ਰਾਸਟ ਮੋਡ ਵਿੱਚ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ
+In full-screen programs the wheel stops acting as arrow keys	ਪੂਰੀ ਸਕਰੀਨ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮਾਂ ਵਿੱਚ ਪਹੀਆ ਹੁਣ ਤੀਰ ਕੁੰਜੀਆਂ ਵਾਂਗ ਕੰਮ ਨਹੀਂ ਕਰਦਾ
+Asks before pasting more characters than this	ਇਸ ਤੋਂ ਵੱਧ ਅੱਖਰ ਪੇਸਟ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛਦਾ ਹੈ
+The keyboard goes to the pane under the pointer	ਕੀਬੋਰਡ ਪੁਆਇੰਟਰ ਹੇਠਲੇ ਪੈਨ ਵਿੱਚ ਜਾਂਦਾ ਹੈ
+What happens to the programs running in it	ਇਸ ਵਿੱਚ ਚੱਲਦੇ ਪ੍ਰੋਗਰਾਮਾਂ ਦਾ ਕੀ ਹੁੰਦਾ ਹੈ
+Lines of old output that each tab keeps	ਪੁਰਾਣੇ ਆਉਟਪੁੱਟ ਦੀਆਂ ਲਾਈਨਾਂ ਜੋ ਹਰ ਟੈਬ ਰੱਖਦੀ ਹੈ

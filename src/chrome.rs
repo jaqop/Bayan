@@ -204,6 +204,8 @@ pub(crate) struct Hits {
     /// The command line kept over a scrolled-back pane: the pane and the
     /// command's row.
     pub sticky: Option<(usize, u64)>,
+    /// The search in the corner: a button of it, or the card (`Some(None)`).
+    pub find: Option<Option<usize>>,
 }
 
 /// Who owns a left press, before the terminal gets a say.
@@ -247,6 +249,8 @@ pub(crate) enum LeftPress {
     Terminal,
     /// The scrollbar track. Not a corner, and not a caption button.
     Scrollbar,
+    /// The search in the corner: a button, or the card itself.
+    Find(Option<usize>),
 }
 
 /// Corners first, then the scrollbar track, then every other edge, then the
@@ -306,6 +310,9 @@ pub(crate) fn left_press(h: &Hits) -> LeftPress {
     }
     if let Some(hit) = h.side {
         return LeftPress::Side(hit);
+    }
+    if let Some(button) = h.find {
+        return LeftPress::Find(button);
     }
     if let Some(i) = h.divider {
         return LeftPress::Divider(i);
@@ -377,8 +384,12 @@ pub(crate) fn right_press(h: &Hits, overlay: bool) -> RightPress {
         || h.group_chip
         || h.tab_control.is_some()
         || h.drag_strip;
-    let other_chrome =
-        h.edge.is_some() || h.caption.is_some() || h.gear || h.session || h.side_button;
+    let other_chrome = h.edge.is_some()
+        || h.caption.is_some()
+        || h.gear
+        || h.session
+        || h.side_button
+        || h.find.is_some();
     if other_chrome || (on_bar && (overlay || h.card_open)) {
         RightPress::Ignore
     } else if let Some(hit) = h.side {
@@ -535,6 +546,16 @@ impl App {
         )
     }
 
+    /// The search card under `pos`, while nothing covers it.
+    pub(crate) fn find_at(&self, pos: PhysicalPosition<f64>) -> Option<Option<usize>> {
+        if self.search.is_none() || self.overlay_blocks_mouse() {
+            return None;
+        }
+        let (r, w) = self.renderer.as_ref().zip(self.window.as_ref())?;
+        let width = w.inner_size().width as usize;
+        r.find_layout(width).hit(pos.x, pos.y)
+    }
+
     /// Every chrome hit at `pos`, for `left_press`. Reads only.
     pub(crate) fn chrome_hits(&self, pos: PhysicalPosition<f64>) -> Hits {
         let (tab_control, gear, session) = self.tab_bar_controls_at(pos);
@@ -560,6 +581,7 @@ impl App {
             side: self.side_at(pos),
             card_open: self.card_open(),
             sticky: self.sticky_at(pos),
+            find: self.find_at(pos),
         }
     }
 }
@@ -590,6 +612,28 @@ mod tests {
             ..on
         };
         assert_eq!(left_press(&seam), LeftPress::Divider(0));
+    }
+
+    #[test]
+    fn the_search_takes_the_clicks_on_its_card_from_what_is_under_it() {
+        let on = Hits {
+            find: Some(Some(1)),
+            sticky: Some((0, 3)),
+            divider: Some(0),
+            ..Hits::default()
+        };
+        assert_eq!(left_press(&on), LeftPress::Find(Some(1)));
+        let card = Hits {
+            find: Some(None),
+            ..on
+        };
+        assert_eq!(left_press(&card), LeftPress::Find(None));
+        // the window's corner is still the window's
+        let corner = Hits {
+            edge: Some(ResizeDirection::NorthEast),
+            ..on
+        };
+        assert!(matches!(left_press(&corner), LeftPress::Resize(_)));
     }
 
     #[test]

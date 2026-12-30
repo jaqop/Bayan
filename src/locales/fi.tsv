@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Ohjelmasi ovat yh
 Log output to a file	Tallenna tuloste tiedostoon
 Logging to the file stopped	Tallennus tiedostoon keskeytyi
 Logging to the file started	Tallennus tiedostoon alkoi
+Used only in the high-contrast mode of Windows	Käytössä vain Windowsin suuren kontrastin tilassa
+In full-screen programs the wheel stops acting as arrow keys	Koko näytön ohjelmissa rulla ei enää toimi nuolinäppäiminä
+Asks before pasting more characters than this	Kysyy ennen kuin liittää tätä enemmän merkkejä
+The keyboard goes to the pane under the pointer	Näppäimistö siirtyy osoittimen alla olevaan ruutuun
+What happens to the programs running in it	Mitä siinä käynnissä oleville ohjelmille tapahtuu
+Lines of old output that each tab keeps	Vanhan tulosteen rivit, jotka kukin välilehti säilyttää

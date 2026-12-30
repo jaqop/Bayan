@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	プログラム�
 Log output to a file	出力をファイルに記録
 Logging to the file stopped	ファイルへの記録が停止しました
 Logging to the file started	ファイルへの記録を開始しました
+Used only in the high-contrast mode of Windows	Windows のハイコントラスト時にだけ使われます
+In full-screen programs the wheel stops acting as arrow keys	全画面のプログラムで、ホイールが矢印キーの代わりをしなくなります
+Asks before pasting more characters than this	この文字数を超える貼り付けの前に確認します
+The keyboard goes to the pane under the pointer	ポインターの下にあるペインがキー入力を受け取ります
+What happens to the programs running in it	実行中のプログラムをどうするか
+Lines of old output that each tab keeps	各タブが残しておく過去の出力の行数

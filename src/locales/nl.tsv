@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Je programma's dr
 Log output to a file	Uitvoer naar een bestand schrijven
 Logging to the file stopped	Schrijven naar het bestand is gestopt
 Logging to the file started	Schrijven naar het bestand is gestart
+Used only in the high-contrast mode of Windows	Werkt alleen in de modus met hoog contrast van Windows
+In full-screen programs the wheel stops acting as arrow keys	In programma's op volledig scherm werkt het wiel niet meer als pijltoetsen
+Asks before pasting more characters than this	Vraagt eerst of je meer tekens dan dit wilt plakken
+The keyboard goes to the pane under the pointer	Het toetsenbord gaat naar het deelvenster onder de aanwijzer
+What happens to the programs running in it	Wat er gebeurt met de programma's die erin draaien
+Lines of old output that each tab keeps	Regels oude uitvoer die elk tabblad bewaart

@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Tha na prògraman
 Log output to a file	Clàraich an t-às-chur ann am faidhle
 Logging to the file stopped	Sguir an clàradh dhan fhaidhle
 Logging to the file started	Thòisich an clàradh dhan fhaidhle
+Used only in the high-contrast mode of Windows	Cleachdte ann am modh àrd-iomsgaraidh Windows a-mhàin
+In full-screen programs the wheel stops acting as arrow keys	Ann am prògraman làn-sgrìn, chan obraich a' chuibhle mar iuchraichean-saighde tuilleadh
+Asks before pasting more characters than this	Faighnichidh e mus cuirear barrachd charactaran na seo ann
+The keyboard goes to the pane under the pointer	Thèid am meur-chlàr dhan leòsan fon tomhaire
+What happens to the programs running in it	Dè thachras dha na prògraman a tha a' ruith innte
+Lines of old output that each tab keeps	Loidhnichean de sheann às-chur a chumas gach taba

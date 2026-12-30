@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Вашы праг
 Log output to a file	Запісваць вывад у файл
 Logging to the file stopped	Запіс у файл спыніўся
 Logging to the file started	Запіс у файл пачаўся
+Used only in the high-contrast mode of Windows	Дзейнічае толькі ў рэжыме высокай кантраснасці Windows
+In full-screen programs the wheel stops acting as arrow keys	У поўнаэкранных праграмах кола больш не працуе як стрэлкі
+Asks before pasting more characters than this	Пытае перад устаўкай большай колькасці знакаў
+The keyboard goes to the pane under the pointer	Клавіятура пераходзіць да панэлі пад указальнікам
+What happens to the programs running in it	Што будзе з праграмамі, якія ў ім працуюць
+Lines of old output that each tab keeps	Радкі старога вываду, якія захоўвае кожная ўкладка

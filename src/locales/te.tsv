@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	మీ ప్ర�
 Log output to a file	అవుట్‌పుట్‌ను ఫైల్‌లో నమోదు చేయి
 Logging to the file stopped	ఫైల్‌లో నమోదు ఆగిపోయింది
 Logging to the file started	ఫైల్‌లో నమోదు ప్రారంభమైంది
+Used only in the high-contrast mode of Windows	Windows అధిక కాంట్రాస్ట్ మోడ్‌లో మాత్రమే వాడబడుతుంది
+In full-screen programs the wheel stops acting as arrow keys	పూర్తి స్క్రీన్ ప్రోగ్రామ్‌లలో చక్రం ఇక బాణం కీలలా పనిచేయదు
+Asks before pasting more characters than this	ఇంతకంటే ఎక్కువ అక్షరాలు అతికించే ముందు అడుగుతుంది
+The keyboard goes to the pane under the pointer	కీబోర్డ్ పాయింటర్ కింద ఉన్న పేన్‌కు వెళ్తుంది
+What happens to the programs running in it	అందులో నడుస్తున్న ప్రోగ్రామ్‌లకు ఏమవుతుంది
+Lines of old output that each tab keeps	ప్రతి ట్యాబ్ ఉంచుకునే పాత అవుట్‌పుట్ వరుసలు

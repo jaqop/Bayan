@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Jūsu programmas 
 Log output to a file	Rakstīt izvadi failā
 Logging to the file stopped	Rakstīšana failā apstājās
 Logging to the file started	Rakstīšana failā sākās
+Used only in the high-contrast mode of Windows	Lieto tikai Windows augsta kontrasta režīmā
+In full-screen programs the wheel stops acting as arrow keys	Pilnekrāna programmās ritenītis vairs nedarbojas kā bulttaustiņi
+Asks before pasting more characters than this	Jautā, pirms ielīmē vairāk rakstzīmju
+The keyboard goes to the pane under the pointer	Tastatūra pāriet uz rūti zem rādītāja
+What happens to the programs running in it	Kas notiek ar tajā palaistajām programmām
+Lines of old output that each tab keeps	Vecās izvades rindas, ko glabā katra cilne

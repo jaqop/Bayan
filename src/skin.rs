@@ -20,6 +20,11 @@ pub(crate) struct Skin {
     pub raise: Rgb,
     /// Hairlines and the edges of cards.
     pub line: Rgb,
+<<<<<<< HEAD
+=======
+    /// The edge of a field or a control, which has to be found on a card.
+    pub edge: Rgb,
+>>>>>>> next
     pub text: Rgb,
     /// Shortcuts, descriptions and whatever is not in use.
     pub dim: Rgb,
@@ -77,6 +82,10 @@ impl Skin {
             card,
             raise: mix(card, if dark { white } else { black }, 6),
             line: mix(card, if dark { white } else { black }, 11),
+<<<<<<< HEAD
+=======
+            edge: mix(card, if dark { white } else { black }, 24),
+>>>>>>> next
             text,
             dim: readable(mix(text, card, 36), 4.5),
             accent,
@@ -97,6 +106,10 @@ impl Skin {
             card: c.card,
             raise: c.card,
             line: c.title_text,
+<<<<<<< HEAD
+=======
+            edge: c.title_text,
+>>>>>>> next
             text: c.card_text,
             dim: c.muted,
             accent: c.focus,

@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	আপনার �
 Log output to a file	আউটপুট একটি ফাইলে লিখুন
 Logging to the file stopped	ফাইলে লেখা বন্ধ হয়েছে
 Logging to the file started	ফাইলে লেখা শুরু হয়েছে
+Used only in the high-contrast mode of Windows	শুধু Windows-এর উচ্চ কনট্রাস্ট মোডে কাজ করে
+In full-screen programs the wheel stops acting as arrow keys	পূর্ণ স্ক্রিনের প্রোগ্রামে চাকা আর তীর কী হিসেবে কাজ করে না
+Asks before pasting more characters than this	এর বেশি অক্ষর পেস্ট করার আগে জিজ্ঞাসা করে
+The keyboard goes to the pane under the pointer	কীবোর্ড পয়েন্টারের নিচের প্যানে যায়
+What happens to the programs running in it	এতে চলতে থাকা প্রোগ্রামগুলোর কী হবে
+Lines of old output that each tab keeps	প্রতিটি ট্যাবে রাখা পুরোনো আউটপুটের লাইন

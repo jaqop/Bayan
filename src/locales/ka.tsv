@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	თქვენ�
 Log output to a file	გამოტანის ჩაწერა ფაილში
 Logging to the file stopped	ფაილში ჩაწერა შეწყდა
 Logging to the file started	ფაილში ჩაწერა დაიწყო
+Used only in the high-contrast mode of Windows	გამოიყენება მხოლოდ Windows-ის მაღალი კონტრასტის რეჟიმში
+In full-screen programs the wheel stops acting as arrow keys	სრულეკრანიან პროგრამებში ბორბალი ისრების მაგივრობას აღარ გასწევს
+Asks before pasting more characters than this	იკითხავს ამაზე მეტი სიმბოლოს ჩასმამდე
+The keyboard goes to the pane under the pointer	კლავიატურა გადადის მაჩვენებლის ქვეშ მყოფ პანელზე
+What happens to the programs running in it	რა მოუვა მასში გაშვებულ პროგრამებს
+Lines of old output that each tab keeps	ძველი გამონატანის სტრიქონები, რომლებსაც თითო ჩანართი ინახავს

@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	உங்கள�
 Log output to a file	வெளியீட்டைக் கோப்பில் பதிவு செய்
 Logging to the file stopped	கோப்பில் பதிவு செய்வது நின்றது
 Logging to the file started	கோப்பில் பதிவு செய்வது தொடங்கியது
+Used only in the high-contrast mode of Windows	Windows-இன் உயர் மாறுபாட்டு முறையில் மட்டும் பயன்படும்
+In full-screen programs the wheel stops acting as arrow keys	முழுத்திரை நிரல்களில் சக்கரம் இனி அம்பு விசைகளாக இயங்காது
+Asks before pasting more characters than this	இதைவிட அதிக எழுத்துகளை ஒட்டும் முன் கேட்கும்
+The keyboard goes to the pane under the pointer	விசைப்பலகை சுட்டியின் கீழுள்ள பலகத்திற்குச் செல்லும்
+What happens to the programs running in it	அதில் இயங்கும் நிரல்களுக்கு என்ன ஆகும்
+Lines of old output that each tab keeps	ஒவ்வொரு தாவலும் வைத்திருக்கும் பழைய வெளியீட்டு வரிகள்

@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Vaše programy st
 Log output to a file	Zapisovat výstup do souboru
 Logging to the file stopped	Zápis do souboru se zastavil
 Logging to the file started	Zápis do souboru začal
+Used only in the high-contrast mode of Windows	Platí jen v režimu vysokého kontrastu Windows
+In full-screen programs the wheel stops acting as arrow keys	V celoobrazovkových programech už kolečko nefunguje jako šipky
+Asks before pasting more characters than this	Zeptá se před vložením více znaků
+The keyboard goes to the pane under the pointer	Klávesnice přejde do panelu pod ukazatelem
+What happens to the programs running in it	Co se stane s programy, které v něm běží
+Lines of old output that each tab keeps	Řádky starého výstupu, které si každá karta ponechá

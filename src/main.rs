@@ -453,6 +453,37 @@ fn claude_search_pattern(query: &str) -> Option<String> {
     })
 }
 
+/// The hits of `query` between two lines, in reading order.
+pub(crate) fn matches_between<T>(
+    t: &alacritty_terminal::term::Term<T>,
+    query: &str,
+    regex: bool,
+    (top, bottom): (i32, i32),
+) -> Vec<Match> {
+    let pattern = if regex {
+        query.to_string()
+    } else {
+        literal_pattern(query)
+    };
+    let Ok(mut rs) = RegexSearch::new(&pattern) else {
+        return Vec::new();
+    };
+    let top = top.max(-(t.grid().history_size() as i32));
+    let start = Point::new(Line(top), Column(0));
+    let end = Point::new(Line(bottom), Column(t.columns().saturating_sub(1)));
+    let mut found: Vec<Match> = Vec::new();
+    for m in
+        alacritty_terminal::term::search::RegexIter::new(start, end, Direction::Right, t, &mut rs)
+    {
+        // a start that does not advance is the iterator come back around
+        if found.last().is_some_and(|last| m.start() <= last.end()) || *m.start() > end {
+            break;
+        }
+        found.push(m);
+    }
+    found
+}
+
 /// Count the hits of `query` over the whole scrollback, literal or regex
 /// as [`find_match_mode`] reads it. `None` is a pattern that does not compile.
 pub(crate) fn count_matches<T>(
@@ -498,20 +529,18 @@ pub(crate) fn count_matches<T>(
     Some(count)
 }
 
-/// The count as it follows the query in the bar: `  2/17`, `  1000+`,
+/// The count at the end of the search field: `2/17`, `1000+`,
 /// no matches, or an invalid pattern. Live while typing; Enter steps.
 fn search_tail(status: SearchStatus) -> String {
     match status {
         SearchStatus::Idle => String::new(),
-        SearchStatus::BadPattern => format!("  {}", tr("تعبير غير صالح", "invalid pattern")),
-        SearchStatus::Counted(c) if c.total == 0 => {
-            format!("  {}", tr("لا نتائج", "no matches"))
-        }
+        SearchStatus::BadPattern => tr("تعبير غير صالح", "invalid pattern").to_string(),
+        SearchStatus::Counted(c) if c.total == 0 => tr("لا نتائج", "no matches").to_string(),
         SearchStatus::Counted(c) => {
             let plus = if c.capped { "+" } else { "" };
             match c.at {
-                Some(at) => format!("  \u{2066}{at}/{}{plus}\u{2069}", c.total),
-                None => format!("  \u{2066}{}{plus}\u{2069}", c.total),
+                Some(at) => format!("\u{2066}{at}/{}{plus}\u{2069}", c.total),
+                None => format!("\u{2066}{}{plus}\u{2069}", c.total),
             }
         }
     }
@@ -1507,19 +1536,16 @@ fn shell_program_name(command: &str) -> String {
     stem.to_string()
 }
 
-/// The top-right bar: the search query while searching (search owns the
-/// keys then, even in copy mode), else the copy-mode hint, else nothing.
-fn bar_text(search: Option<&str>, copy_mode: bool, recording: Option<char>) -> Option<String> {
-    match search {
-        Some(q) => Some(format!("{}: {q}_", tr("بحث", "Search"))),
-        None => copy_mode.then(|| {
-            let mut t = copymode::hint().to_string();
-            if let Some(reg) = recording {
-                t.push_str(&format!("  ● rec {reg}"));
-            }
-            t
-        }),
-    }
+/// The copy-mode hint in the top right corner. A search has the corner while
+/// it is open, copy mode or not.
+fn copy_mode_text(on: bool, recording: Option<char>) -> Option<String> {
+    on.then(|| {
+        let mut t = copymode::hint().to_string();
+        if let Some(reg) = recording {
+            t.push_str(&format!("  ● rec {reg}"));
+        }
+        t
+    })
 }
 
 /// Which panes besides the focused one hear typed input. Broadcast with a
@@ -2478,6 +2504,60 @@ fn alias_rows(list: &aliases::Aliases, query: &str) -> Vec<(PaletteRow, String)>
         .collect()
 }
 
+/// The part of the command list a row belongs to, in the order they stand.
+fn palette_section(row: &PaletteRow) -> usize {
+    use keybinds::Action::*;
+    match row {
+        PaletteRow::Builtin(
+            NewTab | ClosePane | SplitH | SplitV | RenameTab | ZoomPane | ArrangePanes | NewGroup
+            | NextGroup | PrevGroup | DuplicateTab | MoveTabBack | MoveTabForward | QuickOpen
+            | NewWindow | Fullscreen | SidePanel | FocusSidePanel | Cockpit | Broadcast,
+        )
+        | PaletteRow::PinnedTab(_)
+        | PaletteRow::ShowGroup(_)
+        | PaletteRow::MoveToGroup(_)
+        | PaletteRow::OpenRenameGroup => 0,
+        PaletteRow::Shell(_) => 2,
+        PaletteRow::OpenPath(_) | PaletteRow::CopyText(_) => 3,
+        PaletteRow::HistoryCommand(_) => 4,
+        PaletteRow::Theme(_) => 5,
+        _ => 1,
+    }
+}
+
+/// The whole command list under a title for each part. What a search finds
+/// has no titles: the best match comes first.
+fn with_sections(rows: Vec<(PaletteRow, String)>) -> Vec<(PaletteRow, String)> {
+    let titles = [
+        tr("التبويبات", "Tabs"),
+        tr("الأوامر", "Commands"),
+        tr("صدفة", "Shell"),
+        tr("الملفات", "Files"),
+        tr("سجل", "History"),
+        tr("السمة", "Theme"),
+    ];
+    let mut parts: [Vec<_>; 6] = Default::default();
+    for row in rows {
+        parts[palette_section(&row.0)].push(row);
+    }
+    let mut out = Vec::new();
+    for (title, part) in titles.into_iter().zip(parts) {
+        if !part.is_empty() {
+            out.push((PaletteRow::Separator, title.to_string()));
+            out.extend(part);
+        }
+    }
+    out
+}
+
+/// The row a selection stands for: a title is never one, so the row after it.
+fn chosen_row(rows: &[(PaletteRow, String)], sel: usize) -> usize {
+    match rows.get(sel) {
+        Some((PaletteRow::Separator, _)) => sel + 1,
+        _ => sel,
+    }
+}
+
 /// Does the palette's lowercase query find this row? By the label on screen,
 /// and for Bayan's own rows by its name in any language: typing "settings"
 /// into an Arabic interface has to find الإعدادات.
@@ -2563,7 +2643,7 @@ fn context_menu_rows(
     };
     sub(menu::Sub::Shells, shells);
     sub(menu::Sub::History, tr("سجل", "History"));
-    sub(menu::Sub::Themes, tr("المظهر", "Theme"));
+    sub(menu::Sub::Themes, tr("السمة", "Theme"));
     // Everything else is one row away, in the list that can be searched. The
     // menu carried up to 23 rows, and people could not find Paste in it.
     sep(&mut rows);
@@ -2596,7 +2676,11 @@ fn bar_menu_rows() -> Vec<(PaletteRow, String)> {
         action(Cockpit),
         action(SidePanel),
         rule(),
+<<<<<<< HEAD
         sub(menu::Sub::Themes, tr("المظهر", "Theme")),
+=======
+        sub(menu::Sub::Themes, tr("السمة", "Theme")),
+>>>>>>> next
         action(Settings),
         (
             PaletteRow::MoreCommands,
@@ -5758,7 +5842,7 @@ impl App {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
         }
-        let prefix = format!("{} — ", tr("المظهر", "Theme"));
+        let prefix = format!("{} — ", tr("السمة", "Theme"));
         extras.extend(theme_rows(self.active_theme(), &prefix));
         extras
     }
@@ -6169,7 +6253,11 @@ impl App {
                 if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
                     let shapes = menu::shapes(&rows, p.quick());
+<<<<<<< HEAD
                     let (quick, from) = menu::quick_line(&shapes, p.sel, step);
+=======
+                    let (quick, from) = menu::quick_line(&shapes, chosen_row(&rows, p.sel), step);
+>>>>>>> next
                     p.sel = menu_arrow_sel(from, step, &selectable);
                     if p.sel < quick {
                         p.sel = 0;
@@ -6186,7 +6274,9 @@ impl App {
                     self.request_redraw();
                     return;
                 }
-                if let Some((row, _)) = self.palette_rows(&q).into_iter().nth(sel) {
+                let rows = self.palette_rows(&q);
+                let sel = chosen_row(&rows, sel);
+                if let Some((row, _)) = rows.into_iter().nth(sel) {
                     match row {
                         PaletteRow::Sub(kind) => self.open_submenu(kind, true),
                         row => self.palette_run(row, el),
@@ -6318,6 +6408,9 @@ impl App {
                 .filter(|(row, label)| palette_row_matches(row, label, &q))
                 .cloned(),
         );
+        if q.is_empty() {
+            return with_sections(rows);
+        }
         rows
     }
 
@@ -7765,6 +7858,13 @@ impl App {
         };
         let focus = self.settings_focus;
         match key {
+<<<<<<< HEAD
+=======
+            // the search first, then the card
+            NamedKey::Escape if !self.settings_query.is_empty() => {
+                self.search_settings(String::new());
+            }
+>>>>>>> next
             NamedKey::Escape => self.close_settings(),
             NamedKey::PageDown => self.scroll_settings_page(1),
             NamedKey::PageUp => self.scroll_settings_page(-1),
@@ -7920,9 +8020,8 @@ impl App {
         r.cockpit_row_at(
             px.width as usize,
             px.height as usize,
-            self.tabs.len(),
-            pos.x,
-            pos.y,
+            (self.tabs.len(), self.cockpit_sel),
+            (pos.x, pos.y),
         )
     }
 
@@ -13769,6 +13868,26 @@ impl App {
         self.request_redraw();
     }
 
+    /// A button of the search ([`render::FIND_BUTTONS`]).
+    pub(crate) fn press_find(&mut self, button: Option<usize>) {
+        match button {
+            Some(0) => {
+                if let Some(st) = self.search.as_mut() {
+                    st.regex = !st.regex;
+                    st.hl = None;
+                    st.selected_needle = None;
+                    st.status = SearchStatus::Idle;
+                }
+                self.search_refresh();
+            }
+            Some(1) => self.search_step(Direction::Left),
+            Some(2) => self.search_step(Direction::Right),
+            Some(_) => self.search = None,
+            None => {}
+        }
+        self.request_redraw();
+    }
+
     /// Keyboard handling while the search bar is open.
     fn search_input(&mut self, event: &KeyEvent, shift: bool) {
         if self.modifiers.control_key()
@@ -14215,6 +14334,10 @@ impl App {
         } else {
             Vec::new()
         };
+        let side_width = self.side_width();
+        if let Some(r) = self.renderer.as_mut() {
+            r.wrap_side_sentence(side_width, &self.side.rows);
+        }
         let side_geo = self.side_geo();
         let side_tabs = match side_geo {
             Some((_, side::Section::Tabs)) => self.cockpit_entries(),
@@ -14272,6 +14395,10 @@ impl App {
             // palette teach the keys (a rebinding shows up here too)
             let listed = self.rows_of(p, &p.query);
             let shapes = menu::shapes(&listed, p.quick());
+<<<<<<< HEAD
+=======
+            let sel = chosen_row(&listed, p.sel);
+>>>>>>> next
             let rows: Vec<render::MenuRow> = listed
                 .into_iter()
                 .zip(shapes)
@@ -14305,7 +14432,7 @@ impl App {
                     label,
                 })
                 .collect();
-            let sel = menu_view_sel(p.sel, rows.len());
+            let sel = menu_view_sel(sel, rows.len());
             PaletteView {
                 query: p.query.clone(),
                 rows,
@@ -14332,6 +14459,15 @@ impl App {
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
         let (divider_lines, room) = (self.divider_lines(), self.seam_room());
+<<<<<<< HEAD
+=======
+        // what the search finds in view, to mark all of it
+        let search_all = match self.search_needle().filter(|n| !n.0.trim().is_empty()) {
+            Some((query, regex)) => (self.session())
+                .map_or_else(Vec::new, |session| session.search_in_view(&query, regex)),
+            None => Vec::new(),
+        };
+>>>>>>> next
         // the bar shows the active group's tabs only
         let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
@@ -14514,6 +14650,7 @@ impl App {
                         } else {
                             None
                         },
+                        search_all: if focused { &search_all } else { &[] },
                         marks: &frame.marks,
                         link_hover,
                         link_tip,
@@ -14585,11 +14722,22 @@ impl App {
                     }
                 }
                 renderer.use_ui_metrics(true);
+                let hint = copy_mode_text(focused_copy, self.macros.recording());
+                let find = match (&self.search, &hint) {
+                    (Some(s), _) => Some(render::Corner::Find {
+                        query: &s.query,
+                        regex: s.regex,
+                        count: search_tail(s.status),
+                    }),
+                    (None, Some(hint)) => Some(render::Corner::Hint(hint)),
+                    (None, None) => None,
+                };
                 renderer.draw_chrome(
                     &mut verts,
                     px.width as usize,
                     px.height as usize,
                     &tab_infos,
+<<<<<<< HEAD
                     bar_text(
                         self.search.as_ref().map(|s| s.query.as_str()),
                         focused_copy,
@@ -14609,6 +14757,9 @@ impl App {
                         }
                     })
                     .as_deref(),
+=======
+                    find,
+>>>>>>> next
                     elevate::title_badge(self.elevated),
                 );
                 if let Some((geo, section)) = &side_geo {
@@ -19226,12 +19377,12 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         let c = |at, total, capped| SearchStatus::Counted(SearchCount { at, total, capped });
         lang::set(lang::Lang::En); // thread-local under cfg(test)
         assert_eq!(search_tail(SearchStatus::Idle), "");
-        assert_eq!(search_tail(c(Some(2), 17, false)), "  \u{2066}2/17\u{2069}");
-        assert_eq!(search_tail(c(None, 1000, true)), "  \u{2066}1000+\u{2069}");
-        assert_eq!(search_tail(c(None, 0, false)), "  no matches");
-        assert_eq!(search_tail(SearchStatus::BadPattern), "  invalid pattern");
+        assert_eq!(search_tail(c(Some(2), 17, false)), "\u{2066}2/17\u{2069}");
+        assert_eq!(search_tail(c(None, 1000, true)), "\u{2066}1000+\u{2069}");
+        assert_eq!(search_tail(c(None, 0, false)), "no matches");
+        assert_eq!(search_tail(SearchStatus::BadPattern), "invalid pattern");
         lang::set(lang::Lang::Ar);
-        assert_eq!(search_tail(c(None, 0, false)), "  لا نتائج");
+        assert_eq!(search_tail(c(None, 0, false)), "لا نتائج");
     }
 
     #[test]
@@ -19740,6 +19891,30 @@ mod m38_tests {
                 .count(),
             3
         );
+    }
+
+    #[test]
+    fn the_command_list_has_titles_that_are_never_chosen() {
+        lang::set(lang::Lang::En);
+        let row = |a| (PaletteRow::Builtin(a), String::new());
+        let rows = with_sections(vec![
+            row(keybinds::Action::Copy),
+            row(keybinds::Action::NewTab),
+            (PaletteRow::Shell("cmd".into()), "cmd".into()),
+            row(keybinds::Action::ClosePane),
+        ]);
+        let titles: Vec<_> = (rows.iter().enumerate())
+            .filter(|(_, (r, _))| *r == PaletteRow::Separator)
+            .map(|(i, (_, title))| (i, title.as_str()))
+            .collect();
+        assert_eq!(titles, [(0, "Tabs"), (3, "Commands"), (5, "Shell")]);
+        // the order inside a part is kept
+        assert!(rows[1] == row(keybinds::Action::NewTab));
+        assert!(rows[2] == row(keybinds::Action::ClosePane));
+        assert_eq!(chosen_row(&rows, 0), 1);
+        assert_eq!(chosen_row(&rows, 2), 2);
+        assert_eq!(chosen_row(&rows, MENU_NO_SEL), MENU_NO_SEL);
+        lang::set(lang::Lang::Ar);
     }
 
     #[test]
@@ -20530,6 +20705,7 @@ mod scroll_app_tests {
             bidi_mode: bidi_ctl::BidiReorder::Full,
             line_dir: &line_dir,
             search_match: None,
+            search_all: &[],
             marks: &pane.frame.marks,
             link_hover: None,
             link_tip: None,
@@ -20978,6 +21154,7 @@ mod scroll_app_tests {
             bidi_mode: bidi_ctl::BidiReorder::Full,
             line_dir: &line_dir,
             search_match: None,
+            search_all: &[],
             marks: &pane.frame.marks,
             link_hover: None,
             link_tip: None,

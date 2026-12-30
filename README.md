@@ -1850,6 +1850,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and Enter picks. The theme menu opened by key turned a light window dark,
       because it started on another row than the theme in use.
 
+<<<<<<< HEAD
+=======
+      **Part 4: what each thing is for.** A setting whose name does not say
+      what it does has a line under it, in all the languages, or an example
+      where one says more than a sentence. Reading the code for those lines
+      showed that the contrast setting acts only under High Contrast; the name
+      alone never said so. The command list has named parts. A theme is shown
+      larger. The search marks every match in view, its card stays at one edge,
+      and next, previous and close are buttons as well as keys.
+>>>>>>> next
 - [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
       had been used in Arabic. Each language was typed, deleted, copied and
       searched in a real window on Windows, by key codes under that language's

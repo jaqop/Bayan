@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	ፕሮግራማ�
 Log output to a file	ውጽኢት ናብ ፋይል መዝግብ
 Logging to the file stopped	ናብ ፋይል ምምዝጋብ ደው ኢሉ
 Logging to the file started	ናብ ፋይል ምምዝጋብ ጀሚሩ
+Used only in the high-contrast mode of Windows	ኣብ ልዑል ንጽጽር ኩነታት Windows ጥራይ ይጥቀም
+In full-screen programs the wheel stops acting as arrow keys	ኣብ ምሉእ ስክሪን ፕሮግራማት እቲ መንኮርኮር ከም መፍትሓት ፍላጻ ምስራሕ የቋርጽ
+Asks before pasting more characters than this	ካብዚ ንላዕሊ ፊደላት ቅድሚ ምልጣፍ ይሓትት
+The keyboard goes to the pane under the pointer	ኪቦርድ ናብቲ ትሕቲ መመልከቲ ዘሎ ክፍሊ ይኸይድ
+What happens to the programs running in it	እቶም ኣብ ውሽጡ ዝሰርሑ ዘለዉ ፕሮግራማት እንታይ ይኾኑ
+Lines of old output that each tab keeps	ነፍሲ ወከፍ ትር ዝዕቅቦም መስመራት ናይ ቀደም ውጽኢት

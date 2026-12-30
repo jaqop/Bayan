@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	កម្មវ�
 Log output to a file	កត់ត្រាលទ្ធផលទៅក្នុងឯកសារ
 Logging to the file stopped	ការកត់ត្រាទៅក្នុងឯកសារបានឈប់
 Logging to the file started	ការកត់ត្រាទៅក្នុងឯកសារបានចាប់ផ្តើម
+Used only in the high-contrast mode of Windows	ប្រើតែក្នុងរបៀបកម្រិតពណ៌ខ្ពស់របស់ Windows
+In full-screen programs the wheel stops acting as arrow keys	ក្នុងកម្មវិធីពេញអេក្រង់ កង់លែងដើរតួជាគ្រាប់ចុចព្រួញ
+Asks before pasting more characters than this	សួរមុនពេលបិទភ្ជាប់តួអក្សរលើសពីនេះ
+The keyboard goes to the pane under the pointer	ក្ដារចុចទៅផ្ទាំងដែលនៅក្រោមទស្សន៍ទ្រនិច
+What happens to the programs running in it	អ្វីកើតឡើងចំពោះកម្មវិធីដែលកំពុងដំណើរការ
+Lines of old output that each tab keeps	ចំនួនបន្ទាត់លទ្ធផលចាស់ដែលផ្ទាំងនីមួយៗរក្សាទុក

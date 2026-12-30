@@ -389,3 +389,9 @@ Your programs are still running. Open Bayan to return to them.	Vaši programi jo
 Log output to a file	Zapisuj izlaz u datoteku
 Logging to the file stopped	Zapisivanje u datoteku je zaustavljeno
 Logging to the file started	Zapisivanje u datoteku je počelo
+Used only in the high-contrast mode of Windows	Koristi se samo u načinu visokog kontrasta u sustavu Windows
+In full-screen programs the wheel stops acting as arrow keys	U programima preko cijelog zaslona kotačić više ne radi kao strelice
+Asks before pasting more characters than this	Pita prije lijepljenja više znakova od ovoga
+The keyboard goes to the pane under the pointer	Tipkovnica ide u okno ispod pokazivača
+What happens to the programs running in it	Što se događa s programima koji u njemu rade
+Lines of old output that each tab keeps	Redci starog ispisa koje čuva svaka kartica
