@@ -4474,30 +4474,69 @@ impl Session {
         }
     }
 
-    /// Select what the last finished command printed, read between its OSC
-    /// 133 marks. False without shell integration or a finished command.
-    pub fn select_last_output(&self) -> bool {
-        let range = {
-            let m = self.meta.lock_or_recover();
-            let prompt = m.unproven_prompt.map(|(abs, _)| abs);
-            last_output_range(&m.marks, prompt).map(|r| (r, m.evicted))
-        };
-        let Some(((start, end), evicted)) = range else {
-            return false;
-        };
-        let mut t = self.term.lock();
+    /// The grid lines of what the last finished command printed, first and
+    /// last, and what to add to one for its row in the whole history.
+    fn last_output_rows(&self, t: &Term<EventProxy>) -> Option<(i32, i32, i64)> {
+        let m = self.meta.lock_or_recover();
+        let prompt = m.unproven_prompt.map(|(abs, _)| abs);
+        let (start, end) = last_output_range(&m.marks, prompt)?;
         let history = t.grid().history_size() as u64;
-        let Some((first, mut last)) =
-            crate::output_lines(start, end, evicted, history, t.screen_lines())
-        else {
-            return false;
-        };
+        let (first, mut last) =
+            crate::output_lines(start, end, m.evicted, history, t.screen_lines())?;
         // cmd leaves an empty line before its prompt
-        while last > first
-            && text_of_grid_line(&t, alacritty_terminal::index::Line(last)).is_empty()
+        while last > first && text_of_grid_line(t, alacritty_terminal::index::Line(last)).is_empty()
         {
             last -= 1;
         }
+        Some((first, last, (m.evicted + history) as i64))
+    }
+
+    /// The last `max` lines of that output, each with its row in the whole
+    /// history. A line the pane had to wrap is one line.
+    pub fn last_output(&self, max: usize) -> Vec<(u64, String)> {
+        let mut t = self.term.lock();
+        let Some((first, last, base)) = self.last_output_rows(&t) else {
+            return Vec::new();
+        };
+        let mut lines: Vec<(u64, String)> = Vec::new();
+        let mut wrapped = false;
+        let end = Column(t.columns() - 1);
+        for line in first.max(last.saturating_sub(max as i32 - 1))..=last {
+            let at = alacritty_terminal::index::Line(line);
+            let text = text_of_grid_line(&t, at);
+            match lines.last_mut().filter(|_| wrapped) {
+                Some((_, whole)) => whole.push_str(&text),
+                None => lines.push(((base + line as i64) as u64, text)),
+            }
+            use alacritty_terminal::term::cell::Flags;
+            let row = &t.grid()[at];
+            wrapped = row[end].flags.contains(Flags::WRAPLINE);
+            if wrapped {
+                // blanks before the wrap are in the middle of the line
+                let blanks = (0..t.columns()).rev().take_while(|&c| {
+                    let cell = &row[Column(c)];
+                    cell.c == ' '
+                        && !cell
+                            .flags
+                            .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
+                });
+                let blanks = blanks.count();
+                if let Some((_, whole)) = lines.last_mut() {
+                    whole.extend(std::iter::repeat_n(' ', blanks));
+                }
+            }
+        }
+        self.history_read(&mut t);
+        lines
+    }
+
+    /// Select what the last finished command printed, read between its OSC
+    /// 133 marks. False without shell integration or a finished command.
+    pub fn select_last_output(&self) -> bool {
+        let mut t = self.term.lock();
+        let Some((first, last, _)) = self.last_output_rows(&t) else {
+            return false;
+        };
         let mut sel = Selection::new(
             alacritty_terminal::selection::SelectionType::Lines,
             alacritty_terminal::index::Point::new(
@@ -7812,6 +7851,34 @@ mod tests {
             !session.output_paused(),
             "a closing pane must let its reader thread finish"
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_last_output_is_read_as_lines_with_their_rows() {
+        let size = TermSize { cols: 10, rows: 4 };
+        let (mut session, _written) = Session::headless(size, crate::test_proxy(), 994);
+        assert!(session.last_output(9).is_empty(), "no command yet");
+        session.feed_local(b"$ x\r\none\r\nabcdefghi jkl\r\n\r\nlast\r\n\r\n$ ");
+        {
+            let mut meta = session.test_meta();
+            let mark = |abs, out| CmdMark {
+                abs,
+                exit: None,
+                out,
+                cmd: "".into(),
+            };
+            meta.marks = [mark(0, Some(1)), mark(7, None)].into();
+        }
+        let row = |abs, text: &str| (abs, text.to_string());
+        let lines = [
+            row(1, "one"),
+            row(2, "abcdefghi jkl"),
+            row(4, ""),
+            row(5, "last"),
+        ];
+        assert_eq!(session.last_output(9), lines);
+        assert_eq!(session.last_output(2), lines[2..], "the newest are kept");
     }
 
     #[cfg(windows)]

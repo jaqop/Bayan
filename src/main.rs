@@ -83,6 +83,7 @@ mod mouse;
 mod mru;
 mod mux;
 mod osc7;
+mod output_list;
 mod pace;
 mod pack;
 mod paint;
@@ -2307,6 +2308,12 @@ enum PaletteRow {
     /// Global scrollback hit: `(tab, pane, query, regex)`. Selecting it jumps
     /// to the pane and centers the match.
     GlobalHit(usize, usize, String, bool),
+    /// open the lines the last command printed
+    OpenOutputLines,
+    /// one of them, by its row in the whole history: choosing it goes there
+    OutputLine(u64),
+    /// copy those that hold this query
+    CopyOutputLines(String),
     CopyText(String),
     InsertCommand(&'static str),
     /// one pinned command from config, inserted through the paste guard
@@ -2471,12 +2478,13 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 14] = [
+const LIST_ROWS: [PaletteRow; 15] = [
     PaletteRow::OpenSsh,
     PaletteRow::OpenSftp,
     PaletteRow::OpenForwards,
     PaletteRow::OpenSnippets,
     PaletteRow::OpenPasteHistory,
+    PaletteRow::OpenOutputLines,
     PaletteRow::OpenPasteTransform,
     PaletteRow::OpenProjectSearch,
     PaletteRow::OpenLayouts,
@@ -2496,6 +2504,7 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
         PaletteRow::OpenForwards => pick(lang, "تحويلات المنافذ", "Port forwards"),
         PaletteRow::OpenSnippets => pick(lang, "قصاصات", "Snippets"),
         PaletteRow::OpenPasteHistory => pick(lang, "سجل اللصق", "Paste history"),
+        PaletteRow::OpenOutputLines => pick(lang, "بحث في ناتج آخر أمر", "Search the last output"),
         PaletteRow::OpenPasteTransform => pick(lang, "تحويل اللصق", "Paste transform"),
         PaletteRow::OpenProjectSearch => pick(lang, "بحث في ملفات المشروع", "Search project files"),
         PaletteRow::OpenLayouts => pick(lang, "التخطيطات المحفوظة", "Saved layouts"),
@@ -3003,6 +3012,8 @@ enum PaletteMode {
     QuickOpen,
     /// Search the actual scrollback of every tab and pane.
     GlobalSearch,
+    /// The lines the last command printed; the query keeps those that hold it.
+    OutputLines,
     /// Finished commands of every pane.
     History,
     /// Ctrl+Shift+R or the group menu: the query is the new name.
@@ -4144,6 +4155,9 @@ struct App {
     debug_spell: Option<DebugSpell>,
     /// `BAYAN_COMPLETE`: press Tab once this is what stands at the prompt.
     debug_complete: Option<String>,
+    /// `BAYAN_OUTPUT_LINES`: the query to list the output with, and when to
+    /// look again whether there is any.
+    debug_output: Option<(String, Instant)>,
     /// A Tab in cmd that is not answered yet.
     tab_wait: Option<TabWait>,
     /// `BAYAN_TAP`: keys still to deliver through `type_key`.
@@ -4490,6 +4504,7 @@ impl App {
             debug_menu: None,
             debug_spell: None,
             debug_complete: None,
+            debug_output: None,
             tab_wait: None,
             tap: None,
             last_pty: None,
@@ -6429,6 +6444,7 @@ impl App {
             PaletteMode::SftpUpload => sftp_upload_rows(query),
             PaletteMode::Telnet => telnet_rows(query),
             PaletteMode::GlobalSearch => self.global_search_rows(query),
+            PaletteMode::OutputLines => output_list::rows(&p.extras, query),
             PaletteMode::ProjectSearch => self.project_search_rows(),
             PaletteMode::Layouts => filter_palette_rows(self.layout_rows(), query),
             PaletteMode::SaveLayout => {
@@ -6518,7 +6534,7 @@ impl App {
         if let PaletteRow::Sub(kind) = row {
             return self.open_submenu(kind, false);
         }
-        self.palette = None;
+        let list = self.palette.take();
         // Leaving the project-search mode (any row but a hit, which cancels
         // itself) stops the background walk.
         if self.project.is_some() && !matches!(row, PaletteRow::ProjectHit { .. }) {
@@ -6689,6 +6705,16 @@ impl App {
             PaletteRow::SftpUploadPath(path) => self.sftp_upload(&path),
             PaletteRow::SftpStatus(_) => {}
             PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
+            PaletteRow::OpenOutputLines => self.open_output_lines(),
+            PaletteRow::OutputLine(abs) => {
+                if let Some(session) = self.session() {
+                    session.scroll_to_abs(abs);
+                }
+            }
+            PaletteRow::CopyOutputLines(query) => {
+                let lines = list.map(|p| p.extras).unwrap_or_default();
+                self.set_clipboard(output_list::text(&lines, &query));
+            }
             PaletteRow::PasteHistoryEntry(text) => {
                 self.insert_pending(
                     text,
@@ -11415,6 +11441,12 @@ impl App {
                 self.debug_complete = dev_hook("BAYAN_COMPLETE").map(|_| t);
             }
         }
+        // BAYAN_OUTPUT_LINES=<query>: press Enter on what BAYAN_TYPE typed,
+        // then list the lines of its output that hold the query
+        if let Some(v) = dev_hook("BAYAN_OUTPUT_LINES") {
+            let after = Instant::now() + std::time::Duration::from_secs(1);
+            self.debug_output = v.to_str().map(|q| (q.to_string(), after));
+        }
         // BAYAN_PASTE=<text>: put text on the clipboard and right-click the
         // focused pane once the renderer exists, so right-click paste can
         // be verified without injecting mouse input. It replaces whatever
@@ -13247,6 +13279,31 @@ impl App {
     }
 
     /// `BAYAN_SPELL`, on the focused pane's first marked word.
+    /// The next look of `BAYAN_OUTPUT_LINES`, or `None` once the list is open.
+    fn debug_output_step(&mut self, now: Instant) -> Option<Instant> {
+        let (query, at) = self.debug_output.take()?;
+        let next = now + std::time::Duration::from_secs(1);
+        let at = if now < at {
+            at
+        } else {
+            let session = self.session_mut()?;
+            if !session.last_output(1).is_empty() {
+                self.open_output_lines();
+                if let Some(p) = self.palette.as_mut() {
+                    p.query = query;
+                }
+                return None;
+            }
+            // Enter at the prompt only: before it, nothing notes the command
+            if session.at_prompt() {
+                session.write(b"\r");
+            }
+            next
+        };
+        self.debug_output = Some((query, at));
+        Some(at)
+    }
+
     fn debug_spell_step(&mut self, now: Instant) {
         let Some(hook) = self.debug_spell else {
             return;
@@ -13435,6 +13492,16 @@ impl App {
     /// `copy_selection`, so Claude rows are restored to logical order the
     /// same way a mouse copy is. Nothing happens without shell integration
     /// (cmd, or a shell Bayan did not wrap).
+    /// The lines of the last finished command, to look through. Empty where
+    /// no command finished, and then the list says so itself.
+    fn open_output_lines(&mut self) {
+        let lines = self.session().map(|s| s.last_output(output_list::LINES));
+        let rows = (lines.unwrap_or_default().into_iter())
+            .map(|(abs, line)| (PaletteRow::OutputLine(abs), line))
+            .collect();
+        self.open_palette_rows(PaletteMode::OutputLines, String::new(), rows);
+    }
+
     fn copy_last_output(&mut self) {
         let Some(s) = self.session() else {
             return;
@@ -16706,11 +16773,14 @@ impl ApplicationHandler<UserEvent> for App {
             self.debug_complete = None;
             self.complete_command();
         }
+        let output_at = self.debug_output_step(now);
         self.step_spell_fix(now);
         let spell_at = self.spell_fix.as_ref().map(spell::Fix::due);
         let tab_at = self.step_tab(now);
-        let wake = [plan.wake, tap_wake, pump_at, flood_wake, spell_at, tab_at]
+        let own = [spell_at, tab_at, output_at];
+        let wake = [plan.wake, tap_wake, pump_at, flood_wake]
             .into_iter()
+            .chain(own)
             .flatten()
             .min();
         match wake {

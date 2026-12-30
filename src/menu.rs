@@ -332,11 +332,14 @@ pub(crate) fn icon(row: &PaletteRow, worn: Option<u8>) -> Option<char> {
         PaletteRow::GlobalHit(..)
         | PaletteRow::ProjectHit { .. }
         | PaletteRow::OpenProjectSearch => icons::SEARCH,
+        PaletteRow::OpenOutputLines => icons::OUTPUT,
         PaletteRow::Sub(Sub::TabColors) => icons::PALETTE,
         PaletteRow::Sub(Sub::Groups) => icons::FOLDER,
         PaletteRow::TabColor(color) if *color == worn => icons::CHECK,
         PaletteRow::CloseTabs(_) => icons::CLOSE,
-        PaletteRow::CopyText(_) | PaletteRow::CopyFolder => icons::COPY,
+        PaletteRow::CopyText(_) | PaletteRow::CopyFolder | PaletteRow::CopyOutputLines(_) => {
+            icons::COPY
+        }
         PaletteRow::InsertCommand(_) => icons::CLAUDE,
         PaletteRow::HistoryCommand(_) => icons::HISTORY,
         PaletteRow::OpenPath(_) => icons::FOLDER,

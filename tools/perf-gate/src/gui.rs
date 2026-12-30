@@ -708,6 +708,18 @@ fn scenarios() -> Vec<Scenario> {
             assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
         },
         Scenario {
+            // 199 lines, and 11 of them hold the query: under the row that
+            // copies them the list goes on for as many rows, and then ends.
+            name: "output-lines",
+            env: vec![("BAYAN_TYPE", "1..199 | % { \"line $_ of the output\" }".into()), ("BAYAN_OUTPUT_LINES", "line 19".into())],
+            settle: 12,
+            ci_safe: true,
+            click: None,
+            plant: vec![],
+            cwd: None,
+            assert: Box::new(assert_ink_region(0.30, 0.25, 0.70, 0.60)),
+        },
+        Scenario {
             // M42: the project-search palette walks the pane's folder on a
             // background thread and renders hits. The planted tree carries a
             // plain Arabic line, a diacritized one, an alef variant and a
