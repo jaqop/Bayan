@@ -127,6 +127,29 @@ def telnet_part():
         typ('printf "\\351\\n"\n'); time.sleep(1); say(a.snap().replace(LINPASS, '<pw>'))
         typ('vim.tiny plain.txt\n'); time.sleep(2); a.show('vim'); typ('iX'); chord('esc'); typ(':q!\n'); time.sleep(1); a.show('vim out'); typ('sleep 30\n'); time.sleep(1); chord('ctrl+c'); time.sleep(1); a.show('ctrl+c'); say(a.ctl(op='list'))
         typ('exit\n'); time.sleep(3); a.show('after exit'); say(a.ctl(op='list')); a.close()
+    def ctrl_c_by_hand():
+        # the same keys from a plain client inside WSL: does telnetd itself hang up on Ctrl+C?
+        code = r"""
+import socket,threading,time
+c=socket.create_connection(('127.0.0.1',2323)); c.setsockopt(socket.SOL_SOCKET,socket.SO_OOBINLINE,1)
+def rd():
+    while True:
+        try: d=c.recv(4096)
+        except OSError as e: print('ERR',e); return
+        if not d: print('EOF'); return
+        print('RX',d[-120:]); i=0
+        while i<len(d):
+            if d[i]==255 and i+2<len(d) and d[i+1] in (251,252,253,254):
+                v,o=d[i+1],d[i+2]
+                if v==253: c.sendall(bytes([255,251 if o==3 else 252,o]))
+                if v==251: c.sendall(bytes([255,253 if o in (1,3) else 254,o]))
+                i+=3
+            else: i+=1
+threading.Thread(target=rd,daemon=True).start()
+for t,w in ((b'',2),(b'lin\r\0',2),(PW+b'\r\0',4),(b'sleep 30\r\0',1),(b'\x03',2),(b'echo STILL\r\0',2)): c.sendall(t); time.sleep(w)
+""".replace('PW', repr(LINPASS.encode()), 1)
+        out = subprocess.run(['wsl', '-d', 'lin', '--', 'python3', '-u', '-'], input=code.encode(), capture_output=True)
+        say(out.stdout.decode('utf-8', 'replace').replace(LINPASS, '<pw>')[-1800:], out.stderr.decode('utf-8', 'replace')[-500:])
     def refused():
         a = App(); a.run('telnet'); chord('enter'); time.sleep(.5); typ('127.0.0.1:2998'); chord('enter'); time.sleep(5); a.show('refused'); a.shot('telnetrefused'); chord('esc'); time.sleep(1); say('closed by a key', a.ctl(op='list')['out'])
         import socket, threading
@@ -136,7 +159,7 @@ def telnet_part():
         threading.Thread(target=serve, daemon=True).start()
         b = App(argv=['--telnet', '127.0.0.1', str(l.getsockname()[1])]); b.show('opened from the command line'); typ('HELOO'); chord('back'); typ(' مرحبا\n'); time.sleep(1); b.show('line mode'); time.sleep(4); say('window ends with the server', b.alive()); b.close()
         say([w.Name for w in U.GetRootControl().GetChildren()]); say(a.ctl(op='list')); a.close()
-    for f in (linux_telnet, refused): case(f)
+    for f in (ctrl_c_by_hand, linux_telnet, refused): case(f)
 
 def extra_part():
     ssh_config(extra='Host *\n    StrictHostKeyChecking accept-new\n')

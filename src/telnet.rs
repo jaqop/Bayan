@@ -378,6 +378,7 @@ pub fn connect(host: String, port: u16, size: (u16, u16)) -> crate::term::Sessio
         .spawn(move || {
             let result = TcpStream::connect((host.as_str(), port)).and_then(|stream| {
                 stream.set_nodelay(true)?;
+                urgent_in_line(&stream);
                 *socket.lock_or_recover() = Some(stream.try_clone()?);
                 if killed.load(Ordering::Acquire) {
                     return Ok(());
@@ -421,6 +422,30 @@ pub fn connect(host: String, port: u16, size: (u16, u16)) -> crate::term::Sessio
         on_kill: Some(Box::new(on_kill)),
     }
 }
+
+/// A server marks a flush (after Ctrl+C) with an urgent byte, the first half
+/// of IAC DM. By default it is taken out of the stream, and the half that
+/// stays shows up as a stray character.
+#[cfg(windows)]
+fn urgent_in_line(stream: &TcpStream) {
+    use std::os::windows::io::AsRawSocket;
+    use windows_sys::Win32::Networking::WinSock::{setsockopt, SOL_SOCKET, SO_OOBINLINE};
+    let on = 1i32.to_ne_bytes();
+    // SAFETY: the socket is open for the whole call and `on` is the 4-byte
+    // BOOL this option takes.
+    unsafe {
+        setsockopt(
+            stream.as_raw_socket() as usize,
+            SOL_SOCKET,
+            SO_OOBINLINE,
+            on.as_ptr(),
+            on.len() as i32,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn urgent_in_line(_: &TcpStream) {}
 
 /// Keys, option answers and size reports come from three threads. They meet
 /// in one queue, so none lands inside another one's bytes.
@@ -623,6 +648,25 @@ mod tests {
         let mut rest = Vec::new();
         io.reader.read_to_end(&mut rest).unwrap();
         assert_eq!(rest, b"");
+    }
+
+    /// The two ends as a server sees them, with its half of IAC DM urgent.
+    #[cfg(windows)]
+    #[test]
+    fn an_urgent_mark_leaves_no_stray_character() {
+        use std::os::windows::io::AsRawSocket;
+        use windows_sys::Win32::Networking::WinSock::{send, MSG_OOB};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let mut io = connect("127.0.0.1".into(), port, (80, 24));
+        let (mut server, _) = listener.accept().unwrap();
+        server.write_all(b"login: ").unwrap();
+        read_until(&mut io.reader, "login: ");
+        // SAFETY: one byte from a live constant, on a socket that is open.
+        let sent = unsafe { send(server.as_raw_socket() as usize, &IAC, 1, MSG_OOB) };
+        assert_eq!(sent, 1);
+        server.write_all(&[242, b'o', b'k']).unwrap();
+        assert_eq!(read_until(&mut io.reader, "ok"), "ok");
     }
 
     #[test]

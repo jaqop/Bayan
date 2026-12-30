@@ -107,6 +107,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Pipes", # mux server: CreateNamedPipeW / ConnectNamedPipe
     "Win32_Security", # TokenElevation; DACL on shell-integration temp files; the mux pipe DACL
     "Win32_Security_Authorization", # SDDL for those files (not world-writable, high integrity when elevated)
+    "Win32_Networking_WinSock", # setsockopt SO_OOBINLINE: telnet's urgent mark (telnet.rs)
     "Win32_Graphics_Gdi", # GetSysColor: High Contrast system colors
     "Win32_Graphics_Dwm", # UI/UX 2b: DWMWA_SYSTEMBACKDROP_TYPE (Mica/Acrylic)
     "Win32_Globalization", # GetUserDefaultUILanguage: the interface follows Windows

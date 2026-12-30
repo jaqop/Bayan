@@ -120,53 +120,51 @@ pub fn quote_path(name: &str) -> Option<String> {
     Some(out)
 }
 
-/// A remote name is server-controlled: only a plain basename may become a
-/// local file name. Separators, traversal, drive colons, and control
-/// characters refuse the download instead of writing outside the target.
-pub fn safe_local_name(name: &str) -> Option<&str> {
-    if name.is_empty() || name == "." || name == ".." {
-        return None;
-    }
-    if name
-        .chars()
-        .any(|c| c.is_control() || matches!(c, '/' | '\\' | ':'))
-    {
-        return None;
-    }
-    // Windows device names are devices even with an extension ("nul.txt"),
-    // so a server must not aim a download at one.
-    let base = name.split('.').next().unwrap_or(name);
-    if matches!(
-        base.to_ascii_uppercase().as_str(),
-        "CON"
-            | "PRN"
-            | "AUX"
-            | "NUL"
-            | "CONIN$"
-            | "CONOUT$"
-            | "COM1"
-            | "COM2"
-            | "COM3"
-            | "COM4"
-            | "COM5"
-            | "COM6"
-            | "COM7"
-            | "COM8"
-            | "COM9"
-            | "LPT1"
-            | "LPT2"
-            | "LPT3"
-            | "LPT4"
-            | "LPT5"
-            | "LPT6"
-            | "LPT7"
-            | "LPT8"
-            | "LPT9"
-    ) {
-        return None;
-    }
-    Some(name)
+/// Whether `name` is one name in a folder and not a path: a server lists
+/// what it likes, and a step out of the folder is never one file of it.
+fn is_one_name(name: &str) -> bool {
+    !matches!(name, "" | "." | "..") && !name.chars().any(|c| c.is_control() || c == '/')
 }
+
+/// The local file name for a remote one. The server chose it, so a path is
+/// refused; what Linux allows in a name and Windows does not (`:`, `"`, `*`,
+/// a final dot, a device name) is replaced, not refused.
+pub fn safe_local_name(name: &str) -> Option<String> {
+    if !is_one_name(name) {
+        return None;
+    }
+    let mut safe: String = name
+        .chars()
+        .map(|c| match c {
+            '\\' | ':' | '"' | '*' | '?' | '<' | '>' | '|' => '_',
+            c => c,
+        })
+        .collect();
+    // Windows drops these from the end, and the name becomes another one
+    if safe.ends_with(['.', ' ']) {
+        safe.push('_');
+    }
+    // Device names are devices even with an extension ("nul.txt"), so a
+    // server must not aim a download at one.
+    let base = safe.split('.').next().unwrap_or_default().trim_end();
+    let base = base.to_uppercase();
+    let numbered = ["COM", "LPT"].iter().any(|port| {
+        base.strip_prefix(port)
+            .is_some_and(|n| n.chars().count() == 1 && n.contains(PORT_DIGITS))
+    });
+    if numbered
+        || matches!(
+            base.as_str(),
+            "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+        )
+    {
+        safe.insert(0, '_');
+    }
+    Some(safe)
+}
+
+/// Windows reads the superscript digits in `COM¹` as digits too.
+const PORT_DIGITS: [char; 12] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '¹', '²', '³'];
 
 /// Every batch is a new login, which starts in the login directory: go back
 /// to the one on screen first. `cwd` is empty before the first listing.
@@ -192,7 +190,9 @@ pub fn list_batch(cwd: &str, step: Option<&str>) -> Option<String> {
 /// `to`. The caller builds `to` from `safe_local_name`, never from a path
 /// the server chose.
 pub fn get_batch(cwd: &str, remote: &str, to: &Path) -> Option<String> {
-    safe_local_name(remote)?;
+    if !is_one_name(remote) {
+        return None;
+    }
     Some(format!(
         "{}get {} {}\n",
         enter(cwd)?,
@@ -203,7 +203,9 @@ pub fn get_batch(cwd: &str, remote: &str, to: &Path) -> Option<String> {
 
 /// The batch that uploads `local` into `cwd` as `name`.
 pub fn put_batch(cwd: &str, local: &Path, name: &str) -> Option<String> {
-    safe_local_name(name)?;
+    if !is_one_name(name) {
+        return None;
+    }
     Some(format!(
         "{}put {} {}\n",
         enter(cwd)?,
@@ -336,31 +338,31 @@ mod tests {
 
     #[test]
     fn a_server_name_cannot_escape_the_download_directory() {
-        assert_eq!(safe_local_name("report.pdf"), Some("report.pdf"));
-        assert_eq!(safe_local_name("تقرير.pdf"), Some("تقرير.pdf"));
-        for bad in [
-            "",
-            ".",
-            "..",
-            "../evil",
-            "..\\evil",
-            "/etc/passwd",
-            "C:\\evil",
-            "a/b",
-            "a\\b",
-            "a:b",
-            "a\nb",
-            "con",
-            "NUL.txt",
-            "aux.log",
-            "com1",
-            "lpt9.dat",
-            "CONIN$",
-        ] {
+        for bad in ["", ".", "..", "../evil", "/etc/passwd", "a/b", "a\nb"] {
             assert!(safe_local_name(bad).is_none(), "{bad:?}");
         }
-        assert_eq!(safe_local_name("console.txt"), Some("console.txt"));
-        assert_eq!(safe_local_name("null"), Some("null"));
+        for (remote, local) in [
+            ("report.pdf", "report.pdf"),
+            ("تقرير.pdf", "تقرير.pdf"),
+            ("console.txt", "console.txt"),
+            ("null", "null"),
+            ("com10", "com10"),
+            ("..\\evil", ".._evil"),
+            ("C:\\evil", "C__evil"),
+            ("log 10:30.txt", "log 10_30.txt"),
+            ("it's \"q\".txt", "it's _q_.txt"),
+            ("a[1]*.txt", "a[1]_.txt"),
+            ("end.", "end._"),
+            ("con", "_con"),
+            ("NUL.txt", "_NUL.txt"),
+            ("nul .txt", "_nul .txt"),
+            ("com1", "_com1"),
+            ("COM¹", "_COM¹"),
+            ("lpt9.dat", "_lpt9.dat"),
+            ("CONIN$", "_CONIN$"),
+        ] {
+            assert_eq!(safe_local_name(remote).as_deref(), Some(local));
+        }
     }
 
     #[test]

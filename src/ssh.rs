@@ -286,8 +286,9 @@ pub fn drop_message(text: &str) -> bool {
 }
 
 /// What OpenSSH exits with when the connection failed or broke. After a
-/// logout it passes on the remote shell's own code instead.
-const FAILED: u32 = 255;
+/// logout it passes on the remote shell's own code instead. A connection
+/// that broke ends it with -1, and Windows keeps all 32 bits of that.
+const FAILED: [u32; 2] = [255, u32::MAX];
 
 /// Whether `command` is one [`build_ssh_args`] made for a single remote
 /// command: something stands after the destination. Its output is the point,
@@ -328,7 +329,7 @@ pub fn ssh_exit_choice(ended: &Ended, auto: bool, attempt: u32) -> SshExit {
         return SshExit::Keep;
     }
     let dropped = drop_message(ended.last);
-    if !ended.code.map_or(dropped, |code| code == FAILED) {
+    if !ended.code.map_or(dropped, |code| FAILED.contains(&code)) {
         return SshExit::Close;
     }
     // A refused key or a changed host key fails the same way every time:
@@ -796,6 +797,9 @@ host Second
         assert_eq!(ssh_exit_choice(&lost, true, 0), SshExit::Retry(1));
         assert_eq!(ssh_exit_choice(&lost, true, 2), SshExit::Retry(3));
         assert_eq!(ssh_exit_choice(&lost, true, 3), SshExit::Card);
+        // Windows hands on the -1 of a broken connection whole
+        let broke = ended(Some(u32::MAX), drop);
+        assert_eq!(ssh_exit_choice(&broke, true, 0), SshExit::Retry(1));
         // manual mode asks immediately
         assert_eq!(ssh_exit_choice(&lost, false, 0), SshExit::Card);
         // a minute of stable connection resets the budget

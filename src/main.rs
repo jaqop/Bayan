@@ -5726,8 +5726,9 @@ impl App {
                 }
             }
             Key::Character(c) => {
-                p.query.push_str(c);
-                (p.sel, p.first) = (0, 0); // a new filter invalidates the old position
+                let c = c.clone();
+                self.palette_type(&c);
+                return;
             }
             // winit names the space bar; without this a label with a space
             // in it (most Arabic labels, every tab name of two words) could
@@ -6897,6 +6898,25 @@ impl App {
         }
     }
 
+    /// Text for the settings panel's filter, or for the open menu's.
+    pub(crate) fn settings_type(&mut self, text: &str) {
+        let typed = |query: &str| {
+            let all = query.chars().chain(text.chars());
+            all.filter(|c| !c.is_control()).take(64).collect()
+        };
+        if let Some((_, query, sel, scroll)) = self.settings_menu.as_mut() {
+            *query = typed(query);
+            (*sel, *scroll) = (0, 0);
+        } else {
+            self.settings_query = typed(&self.settings_query);
+            self.settings_focus = None;
+            if let Some(r) = self.renderer.as_mut() {
+                r.settings_scroll = 0; // a new query starts at the top
+            }
+        }
+        self.request_redraw();
+    }
+
     fn settings_menu_input(&mut self, event: &KeyEvent, fw: usize, fh: usize) {
         let Some((kind, query, sel, scroll)) = self.settings_menu.clone() else {
             return;
@@ -6945,15 +6965,7 @@ impl App {
                 }
                 self.request_redraw();
             }
-            Key::Character(c) => {
-                if let Some(m) = self.settings_menu.as_mut() {
-                    m.1.push_str(c);
-                    m.1 = m.1.chars().filter(|c| !c.is_control()).take(64).collect();
-                    m.2 = 0;
-                    m.3 = 0;
-                }
-                self.request_redraw();
-            }
+            Key::Character(c) => self.settings_type(c),
             _ => {}
         }
         let _ = fw;
@@ -7297,20 +7309,7 @@ impl App {
                 }
                 self.request_redraw();
             }
-            Key::Character(c) => {
-                self.settings_query.push_str(c);
-                self.settings_query = self
-                    .settings_query
-                    .chars()
-                    .filter(|c| !c.is_control())
-                    .take(64)
-                    .collect();
-                self.settings_focus = None;
-                if let Some(r) = self.renderer.as_mut() {
-                    r.settings_scroll = 0; // a new query starts at the top
-                }
-                self.request_redraw();
-            }
+            Key::Character(c) => self.settings_type(c),
             _ => {}
         }
     }
@@ -8253,7 +8252,7 @@ impl App {
         };
         // A server's name for the file, and never over a file of the user's.
         let to = sftp::safe_local_name(name).map(|name| {
-            dir.join(sftp::free_name(name, |n| {
+            dir.join(sftp::free_name(&name, |n| {
                 let to = dir.join(n);
                 to.exists() || sftp::partial_path(&to).exists()
             }))
@@ -12503,6 +12502,16 @@ impl App {
     }
 
     /// Typed or IME-committed text into the search query, controls dropped.
+    /// Text for the palette's filter, or for the path an upload asks for.
+    pub(crate) fn palette_type(&mut self, text: &str) {
+        if let Some(p) = self.palette.as_mut() {
+            p.query.extend(text.chars().filter(|c| !c.is_control()));
+            (p.sel, p.first) = (0, 0); // a new filter invalidates the old position
+        }
+        self.sync_project_search();
+        self.request_redraw();
+    }
+
     pub(crate) fn search_push(&mut self, t: &str) {
         let Some(st) = self.search.as_mut() else {
             return;
