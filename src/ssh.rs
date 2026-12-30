@@ -69,26 +69,6 @@ pub fn resolve_openssh(
     is_file(&exe).then_some(exe)
 }
 
-#[cfg(windows)]
-pub fn system32_dir() -> Option<PathBuf> {
-    use std::os::windows::ffi::OsStringExt;
-    use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
-    let mut buf = [0u16; 260];
-    // SAFETY: the length passed is `buf`'s own, so the write stays inside it.
-    let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) };
-    if n == 0 || n as usize >= buf.len() {
-        return None;
-    }
-    Some(PathBuf::from(std::ffi::OsString::from_wide(
-        &buf[..n as usize],
-    )))
-}
-
-#[cfg(not(windows))]
-pub fn system32_dir() -> Option<PathBuf> {
-    None
-}
-
 /// Destination pieces. `port` is ours (a `u16`), never a string from the host token.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SshTarget {

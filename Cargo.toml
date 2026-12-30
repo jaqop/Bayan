@@ -101,6 +101,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Environment", # ExpandEnvironmentStringsW for an OpenGL ICD REG_EXPAND_SZ
     "Win32_System_ProcessStatus", # EnumProcessModules in the planted-conpty.dll test
     "Win32_System_Threading", # GetCurrentProcess for that module walk
+    "Win32_System_Power", # PowerCreateRequest: no sleep while a command runs (awake.rs)
     "Win32_Security", # TokenElevation: an elevated token does not run Lua
     "Win32_System_JobObjects", # spawn: kill child processes when the job closes
     "Win32_System_SystemInformation", # GetSystemDirectoryW: loaded kernel32 must sit under System32

@@ -13,6 +13,7 @@
 mod a11y;
 mod aliases;
 mod askpass;
+mod awake;
 mod bidi;
 mod bidi_ctl;
 mod bidi_table;
@@ -55,6 +56,7 @@ mod git_refs;
 mod gpu;
 mod groups;
 mod handoff;
+mod hkcu;
 #[cfg(test)]
 mod host_resize;
 mod icon;
@@ -124,6 +126,7 @@ mod theme;
 mod toast;
 mod tooltip;
 mod trigger;
+mod win32;
 
 #[cfg(all(test, windows))]
 #[path = "../vendor/portable-pty/src/win/conpty_bundle.rs"]
@@ -1200,6 +1203,26 @@ struct BlockedLink {
     is_app_error: bool,
 }
 
+impl BlockedLink {
+    /// Something the user has to know, with nothing to confirm.
+    fn note(reason: impl Into<String>, shown: impl Into<String>) -> Self {
+        Self {
+            reason: reason.into(),
+            shown: shown.into(),
+            confirm: None,
+            is_app_error: false,
+        }
+    }
+
+    /// The same for something that failed.
+    fn error(reason: impl Into<String>, shown: impl Into<String>) -> Self {
+        Self {
+            is_app_error: true,
+            ..Self::note(reason, shown)
+        }
+    }
+}
+
 /// What a confirm card is holding, which decides where Enter sends it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PendingKind {
@@ -1334,6 +1357,8 @@ struct Pane {
     /// wears a lock badge and broadcast is suspended while this pane is
     /// focused, so a secret typed here never reaches another pane.
     pass_lock: bool,
+    /// Keep the PC awake for a command of this pane (`awake.rs`).
+    awake: awake::Wish,
     /// The program ended and the pane stayed, for the reason inside.
     ended: Option<Ended>,
     /// When the pane spawned: a minute of life resets the reconnect budget.
@@ -1381,10 +1406,39 @@ fn status_news(before: Option<status::State>, after: Option<status::State>) -> S
 }
 
 impl Pane {
+    /// A pane whose program has just started.
+    fn new(id: u64, session: Session, command: impl Into<String>) -> Self {
+        Self {
+            id,
+            session,
+            frame: pane_frame::PaneFrame::new(),
+            visual_selection: None,
+            command: command.into(),
+            profile: None,
+            last_output: None,
+            progress: None,
+            status: None,
+            issues: Vec::new(),
+            pass_lock: false,
+            awake: awake::Wish::Nothing,
+            ended: None,
+            born: Instant::now(),
+            mux: None,
+        }
+    }
+
     /// What closing it would end (`keep::running`).
     fn running(&self) -> Option<String> {
         let ends = self.session.closing_ends();
         keep::running(self.ended.is_some(), ends, &self.command)
+    }
+
+    fn work(&self) -> awake::Work {
+        match self.session.work() {
+            _ if self.ended.is_some() => awake::Work::Ended,
+            awake::Work::Unknown if keep::is_program(&self.command) => awake::Work::Program,
+            work => work,
+        }
     }
 
     fn visual_selection(&self, native: Option<&Selection>) -> Option<&render::VisualSelection> {
@@ -1449,6 +1503,10 @@ impl Tab {
             },
         );
         let label = tab_log_label(label, self.panes.iter().any(|pane| pane.session.logging()));
+        let label = tab_awake_label(
+            label,
+            self.panes.iter().any(|p| p.awake != awake::Wish::Nothing),
+        );
         tab_pause_label(
             label,
             self.panes.iter().any(|pane| pane.session.output_paused()),
@@ -1533,6 +1591,16 @@ fn rect_visible(rect: &render::Rect) -> bool {
 fn tab_log_label(label: String, logging: bool) -> String {
     if logging {
         format!("● {label}")
+    } else {
+        label
+    }
+}
+
+/// `☕ ` while a pane of the tab keeps the PC awake, or will from its next
+/// command on.
+fn tab_awake_label(label: String, awake: bool) -> String {
+    if awake {
+        format!("☕ {label}")
     } else {
         label
     }
@@ -2348,6 +2416,8 @@ enum PaletteRow {
     GlobalHit(usize, usize, String, bool),
     /// open the lines the last command printed
     OpenOutputLines,
+    /// keep the PC awake until this pane's command ends, or no longer
+    KeepAwake,
     /// one of them, by its row in the whole history: choosing it goes there
     OutputLine(u64),
     /// copy those that hold this query
@@ -2516,13 +2586,14 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 15] = [
+const LIST_ROWS: [PaletteRow; 16] = [
     PaletteRow::OpenSsh,
     PaletteRow::OpenSftp,
     PaletteRow::OpenForwards,
     PaletteRow::OpenSnippets,
     PaletteRow::OpenPasteHistory,
     PaletteRow::OpenOutputLines,
+    PaletteRow::KeepAwake,
     PaletteRow::OpenPasteTransform,
     PaletteRow::OpenProjectSearch,
     PaletteRow::OpenLayouts,
@@ -2543,6 +2614,11 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
         PaletteRow::OpenSnippets => pick(lang, "قصاصات", "Snippets"),
         PaletteRow::OpenPasteHistory => pick(lang, "سجل اللصق", "Paste history"),
         PaletteRow::OpenOutputLines => pick(lang, "بحث في ناتج آخر أمر", "Search the last output"),
+        PaletteRow::KeepAwake => pick(
+            lang,
+            "إبقاء الجهاز مستيقظًا حتى ينتهي الأمر",
+            "Keep the PC awake until the command ends",
+        ),
         PaletteRow::OpenPasteTransform => pick(lang, "تحويل اللصق", "Paste transform"),
         PaletteRow::OpenProjectSearch => pick(lang, "بحث في ملفات المشروع", "Search project files"),
         PaletteRow::OpenLayouts => pick(lang, "التخطيطات المحفوظة", "Saved layouts"),
@@ -3471,7 +3547,9 @@ fn quick_open_label(number: &str, title: &str, command: &str, running: &str, cwd
             parts.push(detail.to_string());
         }
     }
-    parts.join(" · ")
+    // one Arabic part would turn the whole row around, number and folder too
+    let parts: Vec<_> = parts.iter().map(|part| lang::part(part)).collect();
+    lang::keys_line(&parts.join(" · "))
 }
 
 /// Extra session badges shown by the cockpit: the tracked user/host and the
@@ -4316,6 +4394,8 @@ struct App {
     config_build: config_watch::RendererSlot,
     /// Parse error, or the list of settings that wait for a new pane.
     config_notice: Option<ConfigNotice>,
+    /// Windows' promise not to sleep, while some pane's wish holds.
+    awake: Option<awake::Hold>,
 }
 
 /// What a reload does to the session. The watcher's plan is not kept:
@@ -4573,6 +4653,7 @@ impl App {
             config_watch,
             config_build,
             config_notice: None,
+            awake: None,
             mux_client: None,
             a11y: a11y::A11ySnapshot::neutral(),
             inflight_a11y: a11y::A11ySnapshot::neutral(),
@@ -5668,12 +5749,7 @@ impl App {
     fn open_posh(&mut self) {
         if self.elevated {
             let (title, body) = elevate::prompt_picker_notice();
-            self.blocked_link = Some(BlockedLink {
-                reason: title.to_string(),
-                shown: body.to_string(),
-                confirm: None,
-                is_app_error: true,
-            });
+            self.blocked_link = Some(BlockedLink::error(title, body));
             self.request_redraw();
             return;
         }
@@ -5782,12 +5858,7 @@ impl App {
                 self.close_posh();
                 if self.elevated {
                     let (title, body) = elevate::prompt_picker_notice();
-                    self.blocked_link = Some(BlockedLink {
-                        reason: title.to_string(),
-                        shown: body.to_string(),
-                        confirm: None,
-                        is_app_error: true,
-                    });
+                    self.blocked_link = Some(BlockedLink::error(title, body));
                 } else {
                     match posh::set_theme(&name) {
                         Ok(()) => eprintln!("bayan: prompt theme set to {name} (new tabs)"),
@@ -5853,12 +5924,12 @@ impl App {
                 };
                 rows.push((
                     PaletteRow::GlobalHit(ti, pi, needle.to_string(), regex),
-                    format!(
+                    lang::keys_line(&format!(
                         "{} · {} — {}",
-                        tab_number(ti, pi, tab.panes.len()),
-                        tab.label(),
-                        link::preview(&preview, 160)
-                    ),
+                        lang::part(&tab_number(ti, pi, tab.panes.len())),
+                        lang::part(&tab.label()),
+                        lang::part(&link::preview(&preview, 160))
+                    )),
                 ));
                 if rows.len() >= 50 {
                     return rows;
@@ -6797,6 +6868,7 @@ impl App {
             PaletteRow::SftpStatus(_) => {}
             PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
             PaletteRow::OpenOutputLines => self.open_output_lines(),
+            PaletteRow::KeepAwake => self.toggle_awake(),
             PaletteRow::OutputLine(abs) => {
                 if let Some(pane) = self.tabs.get(self.active).map(|t| t.focused) {
                     self.back_to_command(pane, abs);
@@ -7379,12 +7451,10 @@ impl App {
 
     fn report_error(&mut self, reason: &str, detail: &str) {
         eprintln!("bayan: {reason}: {detail}");
-        self.blocked_link = Some(BlockedLink {
-            reason: reason.to_string(),
-            shown: link::preview_with(detail, 240, |c| c != '\n' && link::is_forbidden(c)),
-            confirm: None,
-            is_app_error: true,
-        });
+        self.blocked_link = Some(BlockedLink::error(
+            reason,
+            link::preview_with(detail, 240, |c| c != '\n' && link::is_forbidden(c)),
+        ));
         self.request_redraw();
     }
 
@@ -7405,12 +7475,7 @@ impl App {
         if let Some(block) = self.blocked_link.as_mut() {
             block.shown = elevate::with_admin_notice(Some(&block.shown), title, body);
         } else {
-            self.blocked_link = Some(BlockedLink {
-                reason: title.to_string(),
-                shown: body.to_string(),
-                confirm: None,
-                is_app_error: true,
-            });
+            self.blocked_link = Some(BlockedLink::error(title, body));
         }
     }
 
@@ -8864,20 +8929,8 @@ impl App {
         };
         match started {
             Ok(session) => Some(Pane {
-                id,
-                session,
-                frame: pane_frame::PaneFrame::new(),
-                visual_selection: None,
-                command: command.to_string(),
                 profile: profile.cloned(),
-                last_output: None,
-                progress: None,
-                status: None,
-                issues: Vec::new(),
-                pass_lock: false,
-                ended: None,
-                born: Instant::now(),
-                mux: None,
+                ..Pane::new(id, session, command)
             }),
             Err(e) => {
                 self.report_error(
@@ -9186,12 +9239,10 @@ impl App {
         match transformed_clipboard(transform, text) {
             Ok(result) => self.insert_pending(result, transform.label().to_string()),
             Err(message) => {
-                self.blocked_link = Some(BlockedLink {
-                    reason: tr("تعذّر تحويل اللصق", "Paste transform failed").into(),
-                    shown: message,
-                    confirm: None,
-                    is_app_error: true,
-                });
+                self.blocked_link = Some(BlockedLink::error(
+                    tr("تعذّر تحويل اللصق", "Paste transform failed"),
+                    message,
+                ));
             }
         }
     }
@@ -9437,7 +9488,8 @@ impl App {
         }
         let token = browser.token.clone();
         let identity = browser.identity.clone();
-        let Some(exe) = sftp::resolve_sftp(ssh::system32_dir().as_deref(), |p| p.is_file()) else {
+        let Some(exe) = sftp::resolve_sftp(win32::system32_dir().as_deref(), |p| p.is_file())
+        else {
             self.report_error(
                 tr(
                     "تعذر العثور على عميل SFTP",
@@ -9690,7 +9742,7 @@ impl App {
                 Ok(json!({"pending": self.pending_paste.is_some()}))
             }
             ctl::Request::Batch { hosts, command } => {
-                let dir = ssh::system32_dir();
+                let dir = win32::system32_dir();
                 let mut opened = 0usize;
                 let mut failed: Vec<String> = Vec::new();
                 for token in &hosts {
@@ -9804,7 +9856,7 @@ impl App {
             );
             return;
         }
-        let Some(exe) = ssh::resolve_openssh(ssh::system32_dir().as_deref(), |p| p.is_file())
+        let Some(exe) = ssh::resolve_openssh(win32::system32_dir().as_deref(), |p| p.is_file())
         else {
             self.report_error(
                 tr(
@@ -10176,7 +10228,7 @@ impl App {
             self.report_error(title, &path.display().to_string());
             return;
         }
-        let dir = ssh::system32_dir();
+        let dir = win32::system32_dir();
         let launch = match ssh::prepare_launch(
             dir.as_deref(),
             |p| p.is_file(),
@@ -10303,20 +10355,8 @@ impl App {
             .ok()?;
         session.skip_output();
         Some(Pane {
-            id,
-            session,
-            frame: pane_frame::PaneFrame::new(),
-            visual_selection: None,
-            command: command.to_string(),
-            profile: None,
-            last_output: None,
-            progress: None,
-            status: None,
-            issues: Vec::new(),
-            pass_lock: false,
-            ended: None,
-            born: Instant::now(),
             mux: Some(MuxBind { id: remote, armed }),
+            ..Pane::new(id, session, command)
         })
     }
 
@@ -10404,6 +10444,7 @@ impl App {
         let title = attached.title.clone();
         let command = attached.command.clone();
         if let Some(pane) = self.pane_from_attached(attached, &command) {
+            pane.session.rejoined();
             self.adopt_tab(None, pane, Some(title));
         }
     }
@@ -11535,6 +11576,10 @@ impl App {
                 // BAYAN_COMPLETE=1: then Tab, once cmd has echoed all of it
                 self.debug_complete = dev_hook("BAYAN_COMPLETE").map(|_| t);
             }
+        }
+        // BAYAN_AWAKE=1: the row that keeps the PC awake, for the next command
+        if dev_hook("BAYAN_AWAKE").is_some() {
+            self.toggle_awake();
         }
         // BAYAN_OUTPUT_LINES=<query>: press Enter on what BAYAN_TYPE typed,
         // then list the lines of its output that hold the query
@@ -12917,12 +12962,7 @@ impl App {
     }
 
     fn refuse_link(&mut self, reason: link::RefuseReason, shown: &str) {
-        self.blocked_link = Some(BlockedLink {
-            reason: reason.label().to_string(),
-            shown: link::preview(shown, 160),
-            confirm: None,
-            is_app_error: false,
-        });
+        self.blocked_link = Some(BlockedLink::note(reason.label(), link::preview(shown, 160)));
         self.clear_link_hover();
         self.request_redraw();
     }
@@ -13367,7 +13407,6 @@ impl App {
         }
     }
 
-    /// `BAYAN_SPELL`, on the focused pane's first marked word.
     /// The next look of `BAYAN_OUTPUT_LINES`, or `None` once the list is open.
     fn debug_output_step(&mut self, now: Instant) -> Option<Instant> {
         let (query, at) = self.debug_output.take()?;
@@ -13393,6 +13432,7 @@ impl App {
         Some(at)
     }
 
+    /// `BAYAN_SPELL`, on the focused pane's first marked word.
     fn debug_spell_step(&mut self, now: Instant) {
         let Some(hook) = self.debug_spell else {
             return;
@@ -13600,6 +13640,54 @@ impl App {
         }
         self.copy_selection(false);
         self.request_redraw();
+    }
+
+    /// The palette's "Keep the PC awake until the command ends", for the
+    /// focused pane; chosen again it takes it back. The tab shows which.
+    fn toggle_awake(&mut self) {
+        let Some(tab) = self.tabs.get_mut(self.active) else {
+            return;
+        };
+        let Some(pane) = tab.panes.get_mut(tab.focused) else {
+            return;
+        };
+        pane.session.at_old_prompt();
+        pane.awake = pane.awake.toggled(pane.work(), Instant::now());
+        self.follow_awake();
+        self.request_redraw();
+    }
+
+    /// Hold the PC awake while a command somebody asked it for runs, and not
+    /// a moment longer. When to look again, if no output will say so.
+    fn follow_awake(&mut self) -> Option<Instant> {
+        let (mut holds, mut changed) = (false, false);
+        let (now, mut again) = (Instant::now(), None::<Instant>);
+        for pane in self.tabs.iter_mut().flat_map(|t| &mut t.panes) {
+            if pane.awake != awake::Wish::Nothing {
+                let look = pane.session.look_ahead(now);
+                again = again.into_iter().chain(look).min();
+                pane.awake = pane.awake.after(pane.work(), now);
+                changed |= pane.awake == awake::Wish::Nothing;
+                holds |= pane.awake.holds();
+            }
+        }
+        if !holds {
+            self.awake = None;
+        } else if self.awake.is_none() {
+            self.awake = awake::Hold::start();
+            if self.awake.is_none() {
+                let error = std::io::Error::last_os_error().to_string();
+                for pane in self.tabs.iter_mut().flat_map(|t| &mut t.panes) {
+                    pane.awake = awake::Wish::Nothing;
+                }
+                let label = list_row_label(&PaletteRow::KeepAwake, lang::get()).unwrap_or_default();
+                self.report_error(label, &error);
+            }
+        }
+        if changed {
+            self.request_redraw();
+        }
+        again
     }
 
     /// Start or stop writing the focused pane's output to a file.
@@ -14242,6 +14330,10 @@ impl App {
         };
         self.abandon_mouse();
         let mut old = std::mem::replace(&mut self.tabs[ti].panes[pi], new);
+        // Asked for as long as the program in this pane runs: it is the same one.
+        if old.awake == awake::Wish::Program {
+            self.tabs[ti].panes[pi].awake = old.awake;
+        }
         drop_log_notice(&mut self.config_notice, &old.session);
         old.session.kill();
         self.relayout_active();
@@ -16666,12 +16758,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::LinkFailed { reason, shown } => {
-                self.blocked_link = Some(BlockedLink {
-                    reason,
-                    shown: link::preview(&shown, 160),
-                    confirm: None,
-                    is_app_error: false,
-                });
+                self.blocked_link = Some(BlockedLink::note(reason, link::preview(&shown, 160)));
                 self.clear_link_hover();
                 self.request_redraw();
             }
@@ -16759,6 +16846,7 @@ impl ApplicationHandler<UserEvent> for App {
                 self.tap = None;
             }
         }
+        let awake = self.follow_awake();
         self.observe_window();
         self.release_minimized_if_restored();
         // Not a paint: triggers and the busy dot follow a hidden pane too.
@@ -16824,6 +16912,8 @@ impl ApplicationHandler<UserEvent> for App {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
+        // Like the reader's, this one is due with the window hidden too.
+        let reader = reader.into_iter().chain(awake).min();
         // Phase 3: a resting hover paints its tip when the delay runs out.
         let tip_due = self
             .renderer
@@ -18932,22 +19022,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         let (session, _) =
             term::Session::headless(TermSize { cols: 40, rows: 12 }, app.proxy.clone(), 0);
         app.tabs.push(Tab {
-            panes: vec![Pane {
-                id: 0,
-                session,
-                frame: pane_frame::PaneFrame::new(),
-                visual_selection: None,
-                command: "pwsh".into(),
-                profile: None,
-                last_output: None,
-                progress: None,
-                status: None,
-                issues: Vec::new(),
-                pass_lock: false,
-                ended: None,
-                born: Instant::now(),
-                mux: None,
-            }],
+            panes: vec![Pane::new(0, session, "pwsh")],
             layout: layout::Node::single(),
             focused: 0,
             title: "t".into(),
@@ -20550,6 +20625,8 @@ mod m38_tests {
         assert_eq!(tab_label("Bayan", true, true, 0), "🔒 » Bayan");
         assert_eq!(tab_log_label("Bayan".into(), false), "Bayan");
         assert_eq!(tab_log_label("Bayan".into(), true), "● Bayan");
+        assert_eq!(tab_awake_label("Bayan".into(), false), "Bayan");
+        assert_eq!(tab_awake_label("Bayan".into(), true), "☕ Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), false), "Bayan");
         assert_eq!(tab_pause_label("Bayan".into(), true), "⏸ Bayan");
     }
@@ -21235,12 +21312,7 @@ mod m38_tests {
         app.rename_tab(Some("مسؤول".into()));
         app.rename_group(Some("مجموعة".into()));
         app.move_tab_to_group(None);
-        app.blocked_link = Some(BlockedLink {
-            reason: "load".into(),
-            shown: "config.json is unreadable".into(),
-            confirm: None,
-            is_app_error: true,
-        });
+        app.blocked_link = Some(BlockedLink::error("load", "config.json is unreadable"));
         app.apply_admin_notice();
         let both = app
             .blocked_link
@@ -21675,22 +21747,7 @@ mod scroll_app_tests {
         let (session, written) =
             term::Session::headless(TermSize { cols, rows }, app.proxy.clone(), 0);
         app.tabs.push(Tab {
-            panes: vec![Pane {
-                id: 0,
-                session,
-                frame: pane_frame::PaneFrame::new(),
-                visual_selection: None,
-                command: String::new(),
-                profile: None,
-                last_output: None,
-                progress: None,
-                status: None,
-                issues: Vec::new(),
-                pass_lock: false,
-                ended: None,
-                born: Instant::now(),
-                mux: None,
-            }],
+            panes: vec![Pane::new(0, session, "")],
             layout: layout::Node::single(),
             focused: 0,
             title: "t".into(),
@@ -22500,22 +22557,7 @@ mod scroll_app_tests {
         // a second pane so broadcast has somewhere to leak
         let (session2, _) =
             term::Session::headless(TermSize { cols: 40, rows: 12 }, app.proxy.clone(), 1);
-        app.tabs[0].panes.push(Pane {
-            id: 1,
-            session: session2,
-            frame: pane_frame::PaneFrame::new(),
-            visual_selection: None,
-            command: String::new(),
-            profile: None,
-            last_output: None,
-            progress: None,
-            status: None,
-            issues: Vec::new(),
-            pass_lock: false,
-            ended: None,
-            born: Instant::now(),
-            mux: None,
-        });
+        app.tabs[0].panes.push(Pane::new(1, session2, ""));
         app.tabs[0].broadcast = true;
         assert_eq!(app.broadcast_targets(), vec![1]);
 
@@ -22910,8 +22952,15 @@ mod quick_open_tests {
         assert!(filter_palette_rows(vec![row], "no-such-session").is_empty());
 
         // Empty and duplicate details do not make a noisy row.
-        assert_eq!(quick_open_label("#1", "tab", "", "", ""), "#1 · tab");
-        assert_eq!(quick_open_label("#1", "tab", "tab", "", ""), "#1 · tab");
+        let plain = |label: String| -> String {
+            let mark = |c: &char| matches!(c, '\u{200f}' | '\u{2068}' | '\u{2069}');
+            label.chars().filter(|c| !mark(c)).collect()
+        };
+        assert_eq!(plain(quick_open_label("#1", "tab", "", "", "")), "#1 · tab");
+        assert_eq!(
+            plain(quick_open_label("#1", "tab", "tab", "", "")),
+            "#1 · tab"
+        );
 
         // tabs with one title and command still differ, and a split tab
         // names its pane

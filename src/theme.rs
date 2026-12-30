@@ -149,25 +149,6 @@ pub fn apps_use_light_theme(value: Option<u32>) -> bool {
     value == Some(1)
 }
 
-/// WCAG contrast ratio of two opaque colours. Tests use it; the painter does not.
-#[cfg(test)]
-pub fn contrast_ratio(a: (u8, u8, u8), b: (u8, u8, u8)) -> f32 {
-    fn channel(c: u8) -> f32 {
-        let s = f32::from(c) / 255.0;
-        if s <= 0.04045 {
-            s / 12.92
-        } else {
-            ((s + 0.055) / 1.055).powf(2.4)
-        }
-    }
-    fn lum((r, g, b): (u8, u8, u8)) -> f32 {
-        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
-    }
-    let (l1, l2) = (lum(a), lum(b));
-    let (hi, lo) = if l1 > l2 { (l1, l2) } else { (l2, l1) };
-    (hi + 0.05) / (lo + 0.05)
-}
-
 /// What a system-theme signal resolved to, and whether the next one may replace it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ThemeSurface {

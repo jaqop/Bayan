@@ -46,6 +46,7 @@ Zoom pane	放大窗格
 Equalize pane sizes	均分窗格大小
 Copy last output	复制上次输出
 Search the last output	搜索上次输出
+Keep the PC awake until the command ends	命令结束前不让电脑睡眠
 Pause output	暂停输出
 Open Quickly	快速打开
 Search all tabs	搜索所有标签页

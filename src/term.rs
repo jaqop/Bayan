@@ -388,6 +388,17 @@ pub struct SessionMeta {
     /// back. The marks of a shell inside it, as at the other end of an ssh,
     /// end `unproven_cmd` and not this.
     pub cmd_runs: String,
+    /// The prompt on the screen is cmd's own, whatever its folder.
+    pub cmd_prompt: bool,
+    /// Enter was sent at it, and it is not back yet.
+    pub cmd_sent: bool,
+    /// Enter was sent while a command ran: the next one may be typed already.
+    pub queued: bool,
+    /// See [`Session::rejoined`]. Ends at the first Enter at a prompt.
+    pub rejoined: bool,
+    /// Prompts shown so far, and how many when somebody asked ([`Self::work`]).
+    pub prompts_drawn: u64,
+    pub rejoined_at: u64,
     /// Commands entered since the window last looked, for `suggest.rs`.
     pub submitted: Vec<crate::suggest::Submitted>,
     /// One-shot cleanup once a newly launched interactive Claude is ready.
@@ -525,6 +536,26 @@ impl SessionMeta {
             &self.unproven_cmd
         } else {
             &self.running_cmd
+        }
+    }
+
+    /// Does the shell run something? True for a command whose text could not
+    /// be read, and in cmd until cmd's own prompt is back, whatever marks an
+    /// ssh in it prints.
+    ///
+    /// A command typed ahead counts as running until [`Session::look_ahead`] finds
+    /// that nothing does: its prompt is there, but no Enter follows it.
+    pub fn work(&self) -> crate::awake::Work {
+        use crate::awake::Work;
+        let runs = self.cmd_pending || self.cmd_sent || !self.closing_ends().is_empty();
+        if runs || self.queued {
+            Work::Command
+        } else if self.rejoined && self.prompts_drawn == self.rejoined_at {
+            Work::Unknown
+        } else if self.at_prompt || self.unproven_prompt.is_some() || !self.marks.is_empty() {
+            Work::Idle
+        } else {
+            Work::Unknown
         }
     }
 
@@ -863,9 +894,12 @@ fn osc_opener_before(data: &[u8], esc: usize) -> Option<usize> {
     }
 }
 
-/// The folder on the B mark of the prompt `shellint::cmd_setup` makes.
+/// How the B mark of the prompt `shellint::cmd_setup` makes begins.
+const CMD_PROMPT: &[u8] = b"\x1b]133;B;cwd=";
+
+/// The folder on that mark.
 fn cmd_prompt_folder(mark: &[u8]) -> Option<String> {
-    let rest = mark.strip_prefix(b"\x1b]133;B;cwd=")?;
+    let rest = mark.strip_prefix(CMD_PROMPT)?;
     let path = rest
         .strip_suffix(b"\x1b\\")
         .or_else(|| rest.strip_suffix(b"\x07"))?;
@@ -2185,9 +2219,15 @@ fn process_bytes<T: EventListener>(
         if matches!(kind, b'A' | b'B') {
             meta.prompt_cwd = cmd_prompt_folder(&buf[s..e]).map(|folder| {
                 meta.prompts += 1;
-                meta.cmd_runs.clear();
                 (meta.prompts, folder)
             });
+            // its own prompt too where the folder is one Bayan does not take
+            meta.cmd_prompt = buf[s..e].starts_with(CMD_PROMPT);
+            if meta.cmd_prompt {
+                meta.cmd_runs.clear();
+                meta.cmd_sent = false;
+            }
+            meta.prompts_drawn += u64::from(kind == b'B');
         }
         // A new prompt means the previous program is gone. A crashed TUI
         // never pops its keyboard flags; clear the current screen before
@@ -2825,12 +2865,20 @@ pub(crate) fn capture_command_core<T: EventListener>(t: &Term<T>, meta: &mut Ses
     if t.mode().contains(TermMode::ALT_SCREEN) {
         return;
     }
+    if meta.at_prompt || meta.unproven_prompt.is_some() {
+        meta.queued = false;
+        meta.rejoined = false;
+    } else if meta.work() == crate::awake::Work::Command {
+        meta.queued = true;
+    }
     if !meta.at_prompt {
         if let Some((abs, col)) = meta.unproven_prompt.take() {
-            let at_cmd = meta.prompt_cwd.take().is_some();
+            meta.prompt_cwd = None;
+            let at_cmd = std::mem::take(&mut meta.cmd_prompt);
             let typed = typed_command(t, meta.evicted, Some(abs), col).unwrap_or_default();
             if at_cmd {
                 meta.cmd_runs = typed.trim().to_string();
+                meta.cmd_sent = true;
             }
             meta.note_submitted(&typed, after_cursor(t));
             meta.unproven_cmd = typed.trim().to_string();
@@ -3465,6 +3513,8 @@ pub struct Session {
     /// not whatever the settings say now — the live shell is the one reading.
     /// When anything was last written to the program: its echo is newer.
     pub(crate) wrote_at: std::time::Instant,
+    /// The last [`Self::look_ahead`], and whether it found nothing running.
+    looked: Option<(std::time::Instant, bool)>,
     shell: String,
     /// Bash/WSL integration scripts, removed when the pane closes.
     integration_dir: Option<std::path::PathBuf>,
@@ -3845,6 +3895,8 @@ impl Session {
                     let t = capture_term.lock();
                     let mut m = capture_meta.lock_or_recover();
                     capture_command_core(&t, &mut m);
+                    // several lines at once: the shell reads the rest later
+                    m.queued |= several_lines(bytes) && !t.mode().contains(TermMode::ALT_SCREEN);
                 }
             },
             move |error| {
@@ -4047,6 +4099,7 @@ impl Session {
         set_text_area_grid(id, size.cols, size.rows);
         Ok(Self {
             wrote_at: std::time::Instant::now(),
+            looked: None,
             term,
             meta,
             writer,
@@ -4113,6 +4166,7 @@ impl Session {
             on_resize: None,
             shell: String::new(),
             wrote_at: std::time::Instant::now(),
+            looked: None,
             parser: Arc::new(Mutex::new(Processor::new())),
             integration_dir: None,
             output_paused: Arc::new(AtomicBool::new(false)),
@@ -4221,6 +4275,54 @@ impl Session {
     /// The command line currently executing ("" = idle).
     pub fn running_cmd(&self) -> String {
         self.meta.lock_or_recover().running_cmd.clone()
+    }
+
+    /// Does the shell run something? (`awake.rs`)
+    pub fn work(&self) -> crate::awake::Work {
+        self.meta.lock_or_recover().work()
+    }
+
+    /// The pane shows a session that was running before it was opened: its old
+    /// output does not say whether a command runs, until a new prompt comes.
+    pub fn rejoined(&self) {
+        self.meta.lock_or_recover().rejoined = true;
+    }
+
+    /// The prompt on the screen now is an old one, if the session was rejoined.
+    pub fn at_old_prompt(&self) {
+        let mut meta = self.meta.lock_or_recover();
+        meta.rejoined_at = meta.prompts_drawn;
+    }
+
+    /// Something was typed ahead and a prompt is there: does the shell still
+    /// run it? Asks Windows at most once in [`LOOK_EVERY`], and believes a no
+    /// only the second time, since a shell needs a moment to start a program.
+    /// When to call again, `None` if there is nothing to ask.
+    pub fn look_ahead(&mut self, now: std::time::Instant) -> Option<std::time::Instant> {
+        {
+            let meta = self.meta.lock_or_recover();
+            let prompt = meta.at_prompt || meta.unproven_prompt.is_some();
+            if !meta.queued || !prompt || meta.cmd_pending || meta.cmd_sent {
+                self.looked = None;
+                return None;
+            }
+        }
+        if let Some((at, _)) = self.looked.filter(|(at, _)| now < *at + LOOK_EVERY) {
+            return Some(at + LOOK_EVERY);
+        }
+        // bash and wsl start themselves again, and would look busy for good
+        let asks = matches!(
+            crate::suggest::Kind::of(&self.shell),
+            Some(crate::suggest::Kind::Cmd | crate::suggest::Kind::PowerShell)
+        ) || self.shell.to_ascii_lowercase().contains("pwsh");
+        let busy = asks && self.child.is_some() && self.cmd_is_busy();
+        if !busy && self.looked.is_some_and(|(_, idle)| idle) {
+            self.meta.lock_or_recover().queued = false;
+            self.looked = None;
+            return None;
+        }
+        self.looked = Some((now, !busy));
+        Some(now + LOOK_EVERY)
     }
 
     /// The command closing this pane would end ("" = none known). Unlike
@@ -5191,6 +5293,15 @@ pub(crate) fn column_reflow(old_cols: usize, old_rows: usize, size: TermSize) ->
 pub(crate) fn after_resize(meta: &mut SessionMeta) {
     meta.bidi_mut().on_resize();
     meta.images.on_resize();
+}
+
+/// How often [`Session::look_ahead`] may list the processes.
+const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Is there more after the first Enter of this write?
+pub(crate) fn several_lines(bytes: &[u8]) -> bool {
+    let end = bytes.iter().rposition(|&b| b == b'\r').unwrap_or(0);
+    bytes[..end].contains(&b'\r')
 }
 
 /// Does this write submit the line at the prompt? A carriage return does —
@@ -7697,6 +7808,7 @@ mod tests {
     /// or a WSL started there prints next is not cmd's prompt.
     #[test]
     fn a_cmd_prompt_reports_its_folder_until_enter() {
+        use crate::awake::Work;
         let (mut t, mut p, mut meta, mut carry) = test_term();
         let mut feed = |t: &mut Term<VoidListener>, meta: &mut SessionMeta, bytes: &[u8]| {
             process_chunk(&mut p, t, meta, &mut carry, bytes);
@@ -7704,7 +7816,9 @@ mod tests {
         // cmd_setup, as cmd prints it
         let prompt =
             b"\x1b]133;A\x1b\\\x1b]9;9;C:\\repo\x1b\\C:\\repo>\x1b]133;B;cwd=C:\\repo\x1b\\";
+        assert_eq!(meta.work(), Work::Unknown);
         feed(&mut t, &mut meta, prompt);
+        assert_eq!(meta.work(), Work::Idle);
         assert_eq!(meta.prompt_cwd, Some((1, "C:\\repo".to_string())));
         assert_eq!(meta.cwd.as_deref(), Some("C:\\repo"));
         assert_eq!(meta.unproven_prompt, Some((0, 8)));
@@ -7722,9 +7836,58 @@ mod tests {
         assert_eq!(meta.closing_ends(), "", "the other prompt ended it");
         capture_command_core(&t, &mut meta);
         assert_eq!(meta.cmd_runs, "ssh host", "still in the ssh");
+        assert_eq!(meta.work(), Work::Command, "whatever marks it prints");
         feed(&mut t, &mut meta, prompt);
         assert_eq!(meta.prompt_cwd.as_ref().map(|(n, _)| *n), Some(2));
         assert_eq!(meta.cmd_runs, "");
+        assert_eq!(meta.work(), Work::Idle);
+        // a folder Bayan does not take is still at cmd's own prompt
+        capture_command_core(&t, &mut meta);
+        assert_eq!(meta.work(), Work::Command, "no text could be read");
+        let comma = b"\r\n\x1b]133;A\x1b\\C:\\a,b>\x1b]133;B;cwd=C:\\a,b\x1b\\";
+        feed(&mut t, &mut meta, comma);
+        assert_eq!(meta.prompt_cwd, None);
+        assert_eq!(meta.work(), Work::Idle);
+        feed(&mut t, &mut meta, b"build");
+        capture_command_core(&t, &mut meta);
+        assert_eq!(meta.work(), Work::Command);
+        // Enter while it runs: the next command is typed already
+        capture_command_core(&t, &mut meta);
+        feed(&mut t, &mut meta, prompt);
+        assert_eq!(meta.work(), Work::Command, "until somebody looks");
+        meta.queued = false;
+        assert_eq!(meta.work(), Work::Idle);
+        assert!(several_lines(b"a\rb\r") && !several_lines(b"a\r"));
+    }
+
+    /// Typed ahead at a shell nobody can ask about: two looks, a second
+    /// apart, and it counts as idle.
+    #[cfg(windows)]
+    #[test]
+    fn a_command_typed_ahead_counts_until_two_looks_find_nothing() {
+        use crate::awake::Work;
+        let size = TermSize { cols: 40, rows: 6 };
+        let (mut session, _written) = Session::headless(size, crate::test_proxy(), 993);
+        let t0 = std::time::Instant::now();
+        {
+            let mut meta = session.test_meta();
+            meta.unproven_prompt = Some((0, 4));
+            meta.queued = true;
+        }
+        assert_eq!(session.look_ahead(t0), Some(t0 + LOOK_EVERY));
+        assert_eq!(
+            session.look_ahead(t0 + LOOK_EVERY / 2),
+            Some(t0 + LOOK_EVERY)
+        );
+        assert_eq!(session.work(), Work::Command);
+        assert_eq!(session.look_ahead(t0 + LOOK_EVERY), None);
+        assert_eq!(session.work(), Work::Idle);
+        // an old prompt of a rejoined session says nothing, a new one does
+        session.rejoined();
+        session.at_old_prompt();
+        assert_eq!(session.work(), Work::Unknown);
+        session.test_meta().prompts_drawn += 1;
+        assert_eq!(session.work(), Work::Idle);
     }
 
     #[test]

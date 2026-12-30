@@ -41,6 +41,9 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::cli::exe_display;
+#[cfg(windows)]
+use crate::hkcu;
+use crate::hkcu::RegistryStore;
 
 /// Bayan's terminal-side class. Not Windows Terminal's CLSID.
 pub const TERMINAL_CLSID: &str = "{A7C3E1B2-4D58-4F0A-9E6C-1B8D5A2F7043}";
@@ -75,12 +78,6 @@ EstablishPtyHandoff returns E_NOTIMPL until that exists.";
 
 pub const REMOVED_NOTE: &str = "Removed Bayan's per-user terminal handoff class.";
 
-/// `name` empty is the key's default value. Keys are relative to HKCU.
-pub trait RegistryStore {
-    fn set_value(&mut self, key: &str, name: &str, value: &str) -> Result<(), String>;
-    fn delete_tree(&mut self, key: &str) -> Result<(), String>;
-}
-
 pub fn clsid_key() -> String {
     format!(r"Software\Classes\CLSID\{TERMINAL_CLSID}")
 }
@@ -111,7 +108,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
     {
         let exe = std::env::current_exe()
             .map_err(|error| format!("could not find bayan.exe: {error}"))?;
-        let mut registry = LiveRegistry;
+        let mut registry = LIVE;
         if enabled {
             register_with(&mut registry, &exe)
         } else {
@@ -135,123 +132,12 @@ fn allowed_delete_key(key: &str) -> bool {
     key == clsid_key()
 }
 
+/// The real registry, for this module's keys only.
 #[cfg(windows)]
-struct LiveRegistry;
-
-#[cfg(windows)]
-impl RegistryStore for LiveRegistry {
-    fn set_value(&mut self, key: &str, name: &str, value: &str) -> Result<(), String> {
-        if !allowed_value_key(key) {
-            return Err(format!("refusing to write HKCU\\{key}"));
-        }
-        live_set(key, name, value)
-    }
-
-    fn delete_tree(&mut self, key: &str) -> Result<(), String> {
-        if !allowed_delete_key(key) {
-            return Err(format!("refusing to delete HKCU\\{key}"));
-        }
-        live_delete(key)
-    }
-}
-
-#[cfg(windows)]
-fn wide(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(Some(0)).collect()
-}
-
-#[cfg(windows)]
-struct OpenKey(windows_sys::Win32::System::Registry::HKEY);
-
-#[cfg(windows)]
-impl Drop for OpenKey {
-    fn drop(&mut self) {
-        if !self.0.is_null() {
-            // SAFETY: `self.0` was returned by RegCreateKeyExW and has not
-            // been closed. RegCloseKey releases that one key.
-            unsafe {
-                windows_sys::Win32::System::Registry::RegCloseKey(self.0);
-            }
-        }
-    }
-}
-
-#[cfg(windows)]
-fn live_set(key: &str, name: &str, value: &str) -> Result<(), String> {
-    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-    use windows_sys::Win32::System::Registry::{
-        RegCreateKeyExW, RegSetValueExW, HKEY_CURRENT_USER, KEY_CREATE_SUB_KEY, KEY_SET_VALUE,
-        REG_OPTION_NON_VOLATILE, REG_SZ,
-    };
-
-    let mut current = HKEY_CURRENT_USER;
-    let mut owned: Option<OpenKey> = None;
-    for part in key.split('\\') {
-        let part_w = wide(part);
-        let mut opened = std::ptr::null_mut();
-        // SAFETY: `part_w` is NUL-terminated and lives for the call. `current`
-        // is HKEY_CURRENT_USER or a key opened earlier in this loop. The
-        // security and disposition pointers are null, which the API allows.
-        // On success `opened` is a new key the guard closes.
-        let rc = unsafe {
-            RegCreateKeyExW(
-                current,
-                part_w.as_ptr(),
-                0,
-                std::ptr::null(),
-                REG_OPTION_NON_VOLATILE,
-                KEY_CREATE_SUB_KEY | KEY_SET_VALUE,
-                std::ptr::null(),
-                &mut opened,
-                std::ptr::null_mut(),
-            )
-        };
-        if rc != ERROR_SUCCESS {
-            return Err(format!("could not create HKCU\\{key} ({rc})"));
-        }
-        let next = OpenKey(opened);
-        current = next.0;
-        owned = Some(next);
-    }
-    let Some(opened) = owned else {
-        return Err("empty registry key".into());
-    };
-    let name_w = wide(name);
-    let data = wide(value);
-    let bytes = (data.len() * 2) as u32;
-    // SAFETY: `name_w` and `data` are NUL-terminated UTF-16 and live for the
-    // call. `bytes` counts the terminating NUL. `opened` is the key just created.
-    let rc = unsafe {
-        RegSetValueExW(
-            opened.0,
-            name_w.as_ptr(),
-            0,
-            REG_SZ,
-            data.as_ptr() as *const u8,
-            bytes,
-        )
-    };
-    if rc != ERROR_SUCCESS {
-        return Err(format!("could not set HKCU\\{key} ({rc})"));
-    }
-    Ok(())
-}
-
-#[cfg(windows)]
-fn live_delete(key: &str) -> Result<(), String> {
-    use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
-    use windows_sys::Win32::System::Registry::{RegDeleteTreeW, HKEY_CURRENT_USER};
-
-    let key_w = wide(key);
-    // SAFETY: `key_w` is NUL-terminated and lives for the call. The root is
-    // HKEY_CURRENT_USER, a predefined key this function does not close.
-    let rc = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, key_w.as_ptr()) };
-    if rc == ERROR_SUCCESS || rc == ERROR_FILE_NOT_FOUND {
-        Ok(())
-    } else {
-        Err(format!("could not remove HKCU\\{key} ({rc})"))
-    }
-}
+const LIVE: hkcu::Live = hkcu::Live {
+    may_use_value: allowed_value_key,
+    may_delete: allowed_delete_key,
+};
 
 #[cfg(windows)]
 static LOCKS: AtomicU32 = AtomicU32::new(0);
@@ -719,29 +605,9 @@ pub fn serve() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
+    use crate::hkcu::MemoryRegistry;
 
     use super::*;
-
-    #[derive(Default, Debug)]
-    struct MemoryRegistry {
-        values: BTreeMap<(String, String), String>,
-    }
-
-    impl RegistryStore for MemoryRegistry {
-        fn set_value(&mut self, key: &str, name: &str, value: &str) -> Result<(), String> {
-            self.values
-                .insert((key.to_string(), name.to_string()), value.to_string());
-            Ok(())
-        }
-
-        fn delete_tree(&mut self, key: &str) -> Result<(), String> {
-            let prefix = format!(r"{key}\");
-            self.values
-                .retain(|(stored, _), _| stored != key && !stored.starts_with(&prefix));
-            Ok(())
-        }
-    }
 
     #[test]
     fn registration_is_the_hkcu_clsid_and_nothing_else() {
@@ -773,7 +639,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn the_live_store_refuses_delegation_and_hklm() {
-        let mut registry = LiveRegistry;
+        let mut registry = LIVE;
         for key in [
             r"Console\%%Startup",
             r"Software\Microsoft\Windows\CurrentVersion\Run",

@@ -117,7 +117,8 @@ impl Skin {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{contrast_ratio, Colors, DARK, LIGHT};
+    use crate::a11y::contrast_ratio;
+    use crate::theme::{Colors, DARK, LIGHT};
 
     /// Every theme in the gallery, and the two defaults.
     fn every_theme() -> Vec<Colors> {

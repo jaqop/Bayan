@@ -41,6 +41,7 @@ selection and BiDi paths must do.
 | `line_times.rs` | arrival time of scrollback lines for the timestamped export: one entry per read, not per line |
 | `pane_log.rs` | one pane's output to a file while it runs (Ctrl+Shift+F6, off until asked for): lines are taken as they leave the screen, never from the byte stream, and written outside the terminal lock |
 | `row_places.rs` | row numbers a pane remembers (prompts, command marks and their output, Claude's first row, line times) followed through a resize, as whole lines above the cursor and cells into the line. A new remembered row is added to `each_point` |
+| `awake.rs` | keeps the PC from sleeping while one command runs, asked for by hand: a wish per pane, which follows the state of the pane and never the text of the command, and one Windows power request while any of them holds |
 | `output_list.rs` | the last command's output as a palette list: the query keeps the lines that hold it, never letters in order as in the other lists |
 | `pasted.rs` | a picture on the clipboard pasted as the path of a PNG in `.bayan/pasted`: saved on its own thread, swept after a week, never from an elevated window or for a remote pane |
 | `pick.rs` | what a row holds that is worth copying (commit ids, paths, addresses): the hint labels of Ctrl+Shift+Q beyond links |
@@ -75,6 +76,8 @@ selection and BiDi paths must do.
 | `look.rs` | test-only: paints each scene of the interface through `paint.rs` into a picture, no window needed: `BAYAN_LOOK=<folder> cargo test -- --ignored pictures_of_the_interface` |
 | `menu.rs` | right-click menus that open a menu beside them (shells, history, themes with live preview): placement, which row is in view, and the icon of every action |
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
+| `hkcu.rs` | the one place that writes the registry: values and keys under HKCU. `Live` refuses every key its owner (`context_menu.rs`, `handoff.rs`) did not name |
+| `win32.rs` | the small Win32 helpers several modules need: NUL-terminated UTF-16, System32's path |
 | `elevate.rs` | `--elevated` → `ShellExecuteW` verb `runas` only; argv is `--elevated` and optional `-p <name>` |
 | `jumplist.rs` | taskbar Jump List (`ICustomDestinationList`) and the explicit AppUserModelID |
 | `handoff.rs` | per-user `ITerminalHandoff` COM class, default off; not the Windows default terminal |
@@ -568,6 +571,7 @@ key identity or typed text:
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
 | `BAYAN_COMPLETE=1` | with `BAYAN_TYPE`, press Tab once cmd has echoed all of that text |
 | `BAYAN_OUTPUT_LINES=<query>` | press Enter on what `BAYAN_TYPE` typed (give it no `\r`), and list the lines of its output that hold the query |
+| `BAYAN_AWAKE=1` | choose "Keep the PC awake until the command ends" at startup, before any command: it holds for the first one. `powercfg /requests` lists it (administrator only) |
 | `BAYAN_SPELL=<menu\|n>` | right-click the first misspelled word of the focused pane, or write the first suggestion over `n` of them, as the menu would. Feed the text with `BAYAN_TYPE` or the control API |
 | `BAYAN_POSH=1` | open the oh-my-posh prompt picker at startup |
 | `BAYAN_TOAST=<title\|1>` | fire a sample toast at startup (M19 A/B loops without rebuilding) |

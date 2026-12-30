@@ -43,6 +43,8 @@ cargo +nightly fuzz run engine -- -dict=fuzz/engine.dict -max_len=2048 -max_tota
 ## What this does not cover
 
 - Drawing. The host has no window.
+- One known difference by where a read ends: a folder reported between `?2026h`
+  and `?1049h` is taken when they come in separate reads, and refused in one.
 - Windows' console host. With the bundled one a program's sequences reach the
   engine as they were written, so what is tested here is what a pane does. That
   host keeps a screen of its own beside it: on 2026-12-30 the two were compared

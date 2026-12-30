@@ -97,6 +97,10 @@ Its text keeps its own UI size when the terminal is zoomed.
 - Search `نسخ` to copy a visible link or file path with the keyboard. The list
   is a snapshot of the active pane, deduplicated and limited to 100 targets.
   Selecting a copy entry only writes the clipboard; it does not open the link.
+- Choose `إبقاء الجهاز مستيقظًا حتى ينتهي الأمر` ("Keep the PC awake until the command
+  ends") before or during a long command, and the PC does not go to sleep by
+  itself until that command is over. A cup on the tab shows that it is on, and
+  the same entry takes it back. Closing the lid or choosing Sleep still works.
 
 Custom palette commands remain available through declarative plugins in
 `~/.bayan/plugins/`. For example, a JSON plugin can provide

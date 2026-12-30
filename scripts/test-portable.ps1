@@ -20,6 +20,22 @@ foreach ($file in $files) {
 }
 $pin = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../resources/git.json') -Raw | ConvertFrom-Json
 if ($WithGit) {
+    # The 7z holds the same files. Windows' own tar reads it, with the library
+    # Explorer uses.
+    $other = Join-Path $root 'from 7z'
+    New-Item -ItemType Directory -Path $other | Out-Null
+    & "$env:SystemRoot\System32\tar.exe" -xf (Join-Path $OutputDirectory "$name.7z") -C $other
+    if ($LASTEXITCODE -ne 0) { throw 'Windows does not unpack the 7z' }
+    $list = {
+        param($folder)
+        Get-ChildItem -LiteralPath $folder -Recurse -File -Force | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { $_.Path.Substring($folder.Length) + ' ' + $_.Hash }
+    }
+    $same = @(& $list $app)
+    $diff = @(Compare-Object $same @(& $list (Join-Path $other 'Bayan')))
+    if ($diff) { throw "The 7z and the zip differ: $(($diff.InputObject | Select-Object -First 5) -join ', ')" }
+    Write-Host "The 7z holds the same $($same.Count) files"
+    Remove-Item -LiteralPath $other -Recurse -Force
     # every program inside has its source in the file published beside it
     $sources = Join-Path $root 'sources'
     & 7z x -bso0 -bsp0 "-o$sources" (Join-Path $OutputDirectory 'bayan-portable-git-sources.zip')

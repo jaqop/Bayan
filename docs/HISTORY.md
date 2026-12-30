@@ -2224,7 +2224,23 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       memory stayed between 99 and 262 MB, and at rest it used no processor.
       **Known:** Windows shows an alert under Bayan's internal id
       (`Bayan.Terminal.` and digits), not under its name.
-
+- [x] **M69** — The PC stays awake until a long command ends.
+      "Keep the PC awake until the command ends" in the command palette holds
+      off sleep for the command that runs in this pane, or for the next one if
+      nothing runs yet. A cup on the tab says so, the same row takes it back,
+      and it ends with the command; one of less than five seconds, such as a
+      `cd`, does not use it up. It is never on by itself. The screen may still
+      turn off. It stops only the sleep that comes from nobody using the PC:
+      closing the lid, the power button and choosing Sleep work as before, and
+      Windows may cut it short on battery. A program that stays open, such as
+      Claude Code, counts as one command until it is closed. In a shell that
+      does not mark its prompt it lasts until it is taken back or the pane
+      closes: Bayan cannot see the end of a command there.
+      A command typed ahead in cmd or PowerShell is followed by looking for a
+      program under the shell, so a cmdlet typed ahead is missed, and so is
+      anything typed ahead in bash or WSL.
+      On GitHub's Windows `powercfg /requests` listed Bayan while
+      `Start-Sleep 25` ran and no longer once it had ended.
 - [x] **M70** — The files older than the last review, read whole, and what
       that found.
       **Every window's tabs come back.** `session.json` had room for one
@@ -2275,3 +2291,40 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Proven** by tests for all that is a plain function, and by the two live
       scripts named above. The tray icon after a restart of Explorer, a real
       driver update and fish were not tried.
+
+- [x] **A line that begins with a number before an Arabic word.** In the search
+      among tabs (Ctrl+Shift+I) a tab named in Arabic had its first letters over
+      the icon. The text engine left the number at the start of a right-to-left
+      line out of the line's width, so any interface text such as `#2 · عملي` or
+      `50% مكتمل` was measured too short. The same row had also turned around as
+      a whole, folder first. A row made of several parts now runs as the
+      interface does, and each part reads its own way.
+      **Proven** by tests on the width, in Arabic and Hebrew, and on the order of
+      the parts in an Arabic and an English interface, and seen in a window on
+      Windows at 100% with English, Arabic and Hebrew: tabs and a folder named
+      in Arabic, clear of the icon and in order.
+- [x] **M71** — Four working methods tried on Bayan, and what each one gave.
+      **Mutation testing**, on the lines this project changed in the vendored
+      engine: 460 small faults planted, one at a time. At most 188 of them went
+      unseen in CI, and 82 do now; most of those change only speed, tracing or
+      what is redrawn. Two causes. The engine's own 161 tests never ran, because
+      `cargo test` skips path crates, and one had been failing unseen since the
+      title stack was cut to 256: CI runs them now. And there was no rule for a
+      reset of what is saved with the cursor, for a run of wide letters against
+      the same letters one by one, or for the line being read while the window
+      changes size: `vt_rules.rs` has them.
+      **Fuzzing** (`fuzz/`): the same bytes to the engine in long reads and one
+      at a time, with resizes and the history packed. 574,268 runs in 20 minutes
+      found nothing.
+      **A look at the pictures of every scene**: tabs whose names start alike
+      all read `proje…`. A name that is cut now starts where it differs.
+      **One speed idea against a baseline**: a full read most often ends inside
+      a colour change, and that sent the whole read through every filter. Only
+      the cut sequence goes there now. Coloured output through `process_chunk`:
+      75 to 102 MB/s, 55 to 75% of vte alone, on Linux over five runs in turn;
+      plain and Arabic text unchanged.
+      **Proven** by the tests named here and by the reader fuzz test: 30,000
+      seeds give the same 15 known differences before and after. A new test cuts
+      long coloured reads inside a sequence and compares screen, history, colours
+      and answers with one byte at a time: 6,000 streams, equal. Whether reads
+      on Windows end inside a sequence as often as in the probe was not measured.

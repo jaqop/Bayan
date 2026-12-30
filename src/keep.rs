@@ -260,13 +260,17 @@ pub use win::*;
 #[cfg(windows)]
 mod win {
     use super::TrayPick;
+    use crate::win32::wide;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::OnceLock;
     use windows_sys::core::BOOL;
-    use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT};
+    use windows_sys::Win32::Foundation::{
+        CloseHandle, ERROR_SHARING_VIOLATION, HWND, LPARAM, POINT,
+    };
     use windows_sys::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+        OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -284,10 +288,6 @@ mod win {
     pub static SESSION_END_HIT: AtomicBool = AtomicBool::new(false);
     /// Explorer started again, and its new taskbar has none of the old icons.
     pub static TASKBAR_MADE_HIT: AtomicBool = AtomicBool::new(false);
-
-    fn wide(s: &str) -> Vec<u16> {
-        s.encode_utf16().chain(Some(0)).collect()
-    }
 
     /// "Show yourself", the same number in every process of this session.
     /// Zero (registration failed) matches no message.
@@ -433,19 +433,46 @@ mod win {
 
     /// `--end-kept`, which the uninstaller runs: a hidden Bayan would keep
     /// its own files from being removed, and nobody would see why. Closing a
-    /// hidden window ends it. Returns once they are gone, or after a while.
+    /// hidden window ends it. Returns once the files are free, not when the
+    /// window is gone: the process and its console hosts outlive that a little.
     pub fn end_kept() {
         let windows = kept_windows();
+        if windows.is_empty() {
+            return;
+        }
+        let started = std::time::Instant::now();
+        let left = || END_WAIT.saturating_sub(started.elapsed());
+        // opened before the close, so that no pid can be another's by then
+        let processes: Vec<_> = windows
+            .iter()
+            // SAFETY: integers in; a null handle is a failure and is skipped below.
+            .map(|&(_, pid)| unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) })
+            .collect();
         for &(hwnd, _) in &windows {
             // SAFETY: integers and a handle; a stale one makes the call fail.
             unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0) };
         }
-        let started = std::time::Instant::now();
-        // SAFETY: a stale handle makes IsWindow return 0.
-        let open = |hwnd| unsafe { IsWindow(hwnd) } != 0;
-        while started.elapsed() < END_WAIT && windows.iter().any(|&(hwnd, _)| open(hwnd)) {
+        for process in processes.into_iter().filter(|p| !p.is_null()) {
+            // SAFETY: a live handle opened above, waited on and closed once.
+            unsafe {
+                WaitForSingleObject(process, left().as_millis() as u32);
+                CloseHandle(process);
+            }
+        }
+        let Some(host) = process_folder(std::process::id()).map(|f| f.join("OpenConsole.exe"))
+        else {
+            return;
+        };
+        while !left().is_zero() && in_use(&host) {
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
+    }
+
+    /// Does a running program hold this file? Opens it for writing and writes
+    /// nothing.
+    fn in_use(file: &std::path::Path) -> bool {
+        let opened = std::fs::OpenOptions::new().write(true).open(file);
+        opened.is_err_and(|e| e.raw_os_error() == Some(ERROR_SHARING_VIOLATION as i32))
     }
 
     /// The menu of a kept window's tray icon, at the pointer. Blocks until it
