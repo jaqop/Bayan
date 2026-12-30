@@ -54,6 +54,15 @@ v3.5.1, https://github.com/ryanoasis/nerd-fonts, Copyright (c) 2014 Ryan L
 McIntyre. Licence in fonts/LICENSE-SymbolsNerdFont.txt.
 
 --------------------------------------------------------------------------
+Lucide icons — ISC, with parts MIT
+--------------------------------------------------------------------------
+
+fonts/BayanIcons.ttf is a subset of the Lucide icon font
+(https://lucide.dev), its glyphs moved to private codes. Copyright (c)
+Lucide Contributors, with parts copyright (c) Cole Bemis (Feather).
+Licence in fonts/LICENSE-Lucide.txt.
+
+--------------------------------------------------------------------------
 Colour themes from iTerm2-Color-Schemes — MIT
 --------------------------------------------------------------------------
 

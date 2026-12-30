@@ -17832,6 +17832,7 @@ pub(crate) mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
