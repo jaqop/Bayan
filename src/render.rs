@@ -9630,11 +9630,17 @@ impl Renderer {
             return hit.clone();
         }
         let fitted = self.fit_title_uncached(title, fg, avail);
-        if self.title_fit.len() >= 64 {
+        self.keep_fit(key, &fitted);
+        fitted
+    }
+
+    /// A tab can hold two entries, and a wide screen shows some seventy tabs:
+    /// fewer places than that would empty the cache on every draw.
+    fn keep_fit(&mut self, key: (String, u32), fitted: &str) {
+        if self.title_fit.len() >= 256 {
             self.title_fit.clear();
         }
-        self.title_fit.insert(key, fitted.clone());
-        fitted
+        self.title_fit.insert(key, fitted.to_string());
     }
 
     /// A tab's title in `avail` pixels. A cut keeps its start, unless another
@@ -9649,6 +9655,10 @@ impl Renderer {
     ) -> String {
         let title = titles[tab];
         let cut = self.fit_title(title, fg, avail);
+        // it fits, also when its own last character is an ellipsis
+        if cut == title {
+            return cut;
+        }
         let Some(differs) = differs_after(title, cut.strip_suffix('…'), titles) else {
             return cut;
         };
@@ -9659,12 +9669,17 @@ impl Renderer {
         }
         let chars: Vec<char> = title.chars().collect();
         let from = |start: usize| -> String { ['…'].iter().chain(&chars[start..]).collect() };
-        let starts = cluster_ends(&chars);
-        let fitted = (starts.iter().take_while(|&&at| at <= differs))
-            .map(|&at| from(at))
-            .find(|end| self.measure(&[Seg::plain(end.as_str(), fg)], true) <= avail)
-            .unwrap_or_else(|| self.fit_title_uncached(&from(differs), fg, avail));
-        self.title_fit.insert(key, fitted.clone());
+        let mut starts = cluster_ends(&chars);
+        starts.retain(|&at| at <= differs);
+        // the later the start, the narrower: the first one that fits
+        let first = starts.partition_point(|&at| {
+            self.measure(&[Seg::plain(from(at).as_str(), fg)], true) > avail
+        });
+        let fitted = match starts.get(first) {
+            Some(&at) => from(at),
+            None => self.fit_title_uncached(&from(differs), fg, avail),
+        };
+        self.keep_fit(key, &fitted);
         fitted
     }
 
@@ -13054,6 +13069,18 @@ pub(crate) mod cache_tests {
         }
         // with room for all of it nothing is cut
         assert_eq!(r.fit_tab_title(0, &titles, fg, 1000.0), titles[0]);
+        // nor when the name itself ends in an ellipsis
+        let dots = ["Build…", "Builder"];
+        assert_eq!(r.fit_tab_title(0, &dots, fg, 1000.0), dots[0]);
+        // the start is the first that fits: one more letter would not
+        let more = format!(
+            "…{}",
+            &titles[0][titles[0].len() - shown[0].chars().count()..]
+        );
+        assert!(
+            r.measure(&[Seg::plain(more.as_str(), fg)], true) > room,
+            "{more}"
+        );
 
         // the difference is far from the end: the text goes on from it
         let far = ["shop-api-server-main", "shop-web-server-main"];
