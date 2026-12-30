@@ -363,6 +363,8 @@ Files	Fájlok
 Changes	Változások
 Not a Git repository	Nem Git-tároló
 Git was not found	A Git nem található
+Trust this folder and show its changes	Megbízom ebben a mappában, változások megjelenítése
+Could not read the changes	A változásokat nem sikerült beolvasni
 No changes	Nincs változás
 Blue	Kék
 Tab color	Lap színe

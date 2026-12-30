@@ -363,6 +363,8 @@ Files	ፋይላት
 Changes	ለውጥታት
 Not a Git repository	መኽዘን Git ኣይኮነን
 Git was not found	Git ኣይተረኽበን
+Trust this folder and show its changes	ነዚ ፎልደር እመኖ እሞ ለውጥታቱ ኣርኢ
+Could not read the changes	ነቶም ለውጥታት ምንባብ ኣይተኻእለን
 No changes	ለውጢ የለን
 Blue	ሰማያዊ
 Tab color	ሕብሪ ታብ

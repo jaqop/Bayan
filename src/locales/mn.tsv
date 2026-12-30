@@ -363,6 +363,8 @@ Files	Файлууд
 Changes	Өөрчлөлтүүд
 Not a Git repository	Git агуулах биш
 Git was not found	Git олдсонгүй
+Trust this folder and show its changes	Энэ хавтсанд итгэж, өөрчлөлтийг нь харуулах
+Could not read the changes	Өөрчлөлтийг уншиж чадсангүй
 No changes	Өөрчлөлт алга
 Blue	Цэнхэр
 Tab color	Табын өнгө

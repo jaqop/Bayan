@@ -75,6 +75,11 @@ pub struct SideConfig {
     pub section: String,
     /// In points. 0 is the default width.
     pub width: u32,
+    /// Repositories the user let Git read here. Git runs programs that a
+    /// repository's own settings name, so a folder nobody vouched for is not
+    /// opened with it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trusted: Vec<String>,
 }
 
 impl SideConfig {
@@ -97,6 +102,17 @@ impl SideConfig {
             Section::Changes => "changes",
         }
         .into();
+    }
+
+    fn trusts(&self, repository: &Path) -> bool {
+        let path = repository.to_string_lossy();
+        self.trusted.iter().any(|t| t.eq_ignore_ascii_case(&path))
+    }
+
+    pub fn trust(&mut self, repository: &Path) {
+        if !self.trusts(repository) {
+            self.trusted.push(repository.to_string_lossy().into_owned());
+        }
     }
 
     /// Pixels in a window `win_w` wide: never more than 45% of it.
@@ -122,6 +138,8 @@ pub enum Kind {
     Change(char),
     /// A sentence in place of a list.
     Note,
+    /// The row that lets Git read the repository at `path`.
+    Trust,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -317,6 +335,7 @@ pub struct Ask {
     /// Where the pane is, best first.
     roots: Vec<String>,
     open: HashSet<PathBuf>,
+    panel: SideConfig,
 }
 
 /// The list that was read.
@@ -381,6 +400,20 @@ impl Side {
         self.now(now);
     }
 
+    /// config.json was changed by another window or by hand.
+    pub fn reconfigured(&mut self, was: &SideConfig, is: &SideConfig, now: Instant) {
+        if !is.open {
+            self.sel = None;
+            self.hover = None;
+            self.dragging = false;
+        }
+        if was.section != is.section {
+            self.section_changed(now);
+        } else if was.open != is.open || was.trusted != is.trusted {
+            self.now(now);
+        }
+    }
+
     /// When the next list is wanted. `None` while one is being read.
     pub fn deadline(&self) -> Option<Instant> {
         self.due.filter(|_| !self.waiting)
@@ -399,6 +432,7 @@ impl Side {
         &mut self,
         section: Section,
         roots: Vec<String>,
+        panel: SideConfig,
         start: impl FnOnce() -> Option<Sender<Ask>>,
     ) {
         self.due = None;
@@ -408,6 +442,7 @@ impl Side {
             section,
             roots,
             open: self.open.clone(),
+            panel,
         };
         if self.worker.is_none() {
             self.worker = start();
@@ -465,7 +500,7 @@ fn answer(ask: &Ask) -> Reply {
             tree(root, 0, &ask.open, &mut rows);
             (file_name(root), rows)
         }
-        (Some(root), Section::Changes) => changes(Path::new(root)),
+        (Some(root), Section::Changes) => changes(Path::new(root), &ask.panel),
         _ => (String::new(), Vec::new()),
     };
     Reply {
@@ -554,12 +589,23 @@ fn git() -> Option<PathBuf> {
 }
 
 /// The branch, and a row for every changed file.
-fn changes(folder: &Path) -> (String, Vec<Row>) {
+fn changes(folder: &Path, panel: &SideConfig) -> (String, Vec<Row>) {
     let note = |text| (String::new(), vec![Row::note(text)]);
-    let no_repository = || note(crate::tr("ليس مستودع Git", "Not a Git repository"));
-    let Some(top) = folder.ancestors().find(|p| p.join(".git").exists()) else {
-        return no_repository();
+    let Some(top) = repository(folder) else {
+        return note(crate::tr("ليس مستودع Git", "Not a Git repository"));
     };
+    if !panel.trusts(top) {
+        let ask = crate::tr(
+            "ثق بهذا المجلد واعرض تغييراته",
+            "Trust this folder and show its changes",
+        );
+        let row = Row {
+            path: top.to_path_buf(),
+            kind: Kind::Trust,
+            ..Row::note(ask)
+        };
+        return (file_name(top), vec![row]);
+    }
     let Some(git) = git() else {
         return note(crate::tr("لم يُعثر على Git", "Git was not found"));
     };
@@ -577,8 +623,24 @@ fn changes(folder: &Path) -> (String, Vec<Row>) {
             }
             (branch, rows)
         }
-        _ => no_repository(),
+        // Git says why in its first line: a folder of another account, …
+        failed => {
+            let said = failed.map(|out| String::from_utf8_lossy(&out.stderr).into_owned());
+            let why = said.as_deref().and_then(|said| said.lines().next());
+            note(why.unwrap_or(crate::tr(
+                "تعذرت قراءة التغييرات",
+                "Could not read the changes",
+            )))
+        }
     }
+}
+
+/// The folder at or above `folder` that holds a `.git`. The entry itself is
+/// looked at, never what a link there leads to.
+fn repository(folder: &Path) -> Option<&Path> {
+    folder
+        .ancestors()
+        .find(|p| p.join(".git").symlink_metadata().is_ok())
 }
 
 /// `git status --porcelain=v1 -z --branch`.
@@ -705,7 +767,9 @@ mod tests {
         side.output(t);
         side.output(t + Duration::from_millis(500));
         assert_eq!(side.deadline(), Some(t + QUIET));
-        side.ask(Section::Files, Vec::new(), || start(|_| true));
+        side.ask(Section::Files, Vec::new(), SideConfig::default(), || {
+            start(|_| true)
+        });
         assert_eq!(side.deadline(), None);
         side.output(t + Duration::from_secs(1));
         // not while the last one is still being read
@@ -804,6 +868,86 @@ mod tests {
         };
         assert!(side.answered(reply, Section::Files, now));
         assert_eq!(side.sel, Some(2));
+    }
+
+    #[test]
+    fn git_reads_only_a_repository_the_user_trusted() {
+        let root = std::env::temp_dir().join(format!("bayan-trust-{}", std::process::id()));
+        let inner = root.join("a").join("b");
+        std::fs::create_dir_all(&inner).unwrap();
+        // not a repository Git would accept: only finding it matters here
+        std::fs::write(root.join(".git"), "gitdir: nowhere").unwrap();
+        let mut panel = SideConfig::default();
+        let (_, rows) = changes(&inner, &panel);
+        assert_eq!(rows.len(), 1);
+        assert_eq!((rows[0].kind, &rows[0].path), (Kind::Trust, &root));
+
+        panel.trust(&root);
+        panel.trust(&root);
+        assert_eq!(panel.trusted.len(), 1);
+        assert!(!panel.trusts(&inner), "a repository inside asks for itself");
+        let (_, rows) = changes(&inner, &panel);
+        assert_eq!(rows[0].kind, Kind::Note);
+        let saved = serde_json::to_string(&panel).unwrap();
+        assert_eq!(serde_json::from_str::<SideConfig>(&saved).unwrap(), panel);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Git runs a program named by the repository's own settings while it
+    /// only compares files. None of that before the user said yes.
+    #[test]
+    fn opening_the_list_runs_nothing_the_repository_names() {
+        let Some(git) = git() else {
+            assert!(std::env::var_os("GITHUB_ACTIONS").is_none(), "Git");
+            return;
+        };
+        let root = std::env::temp_dir().join(format!("bayan-filter-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let run = |args: &[&str]| {
+            let mut cmd = std::process::Command::new(&git);
+            assert!(cmd
+                .current_dir(&root)
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success());
+        };
+        run(&["init", "-q"]);
+        std::fs::write(root.join("f"), "one").unwrap();
+        run(&["add", "f"]);
+        run(&["config", "filter.x.clean", "echo ran > ran; cat"]);
+        std::fs::write(root.join(".gitattributes"), "f filter=x").unwrap();
+        std::fs::write(root.join("f"), "two").unwrap();
+        let mut panel = SideConfig::default();
+        changes(&root, &panel);
+        assert!(!root.join("ran").exists());
+        // the test can tell: a trusted repository's filter does run
+        panel.trust(&root);
+        changes(&root, &panel);
+        assert!(root.join("ran").exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_config_changed_elsewhere_drops_the_old_list() {
+        let t = Instant::now();
+        let config = |section: &str| SideConfig {
+            open: true,
+            section: section.into(),
+            ..SideConfig::default()
+        };
+        let mut side = Side {
+            rows: vec![Row::note("x")],
+            sel: Some(0),
+            ..Side::default()
+        };
+        side.reconfigured(&config("files"), &config("files"), t);
+        assert_eq!((side.rows.len(), side.deadline()), (1, None));
+        side.reconfigured(&config("files"), &config("changes"), t);
+        assert_eq!((side.rows.len(), side.deadline()), (0, Some(t)));
+        side.reconfigured(&config("changes"), &SideConfig::default(), t);
+        assert_eq!(side.sel, None, "the keys go back to the terminal");
     }
 
     #[test]

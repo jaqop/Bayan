@@ -363,6 +363,8 @@ Files	Файлы
 Changes	Змены
 Not a Git repository	Не рэпазіторый Git
 Git was not found	Git не знойдзены
+Trust this folder and show its changes	Давяраць гэтай папцы і паказаць яе змены
+Could not read the changes	Не ўдалося прачытаць змены
 No changes	Няма змен
 Blue	Сіні
 Tab color	Колер укладкі

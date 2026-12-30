@@ -363,6 +363,8 @@ Files	Soubory
 Changes	Změny
 Not a Git repository	Není repozitář Git
 Git was not found	Git nebyl nalezen
+Trust this folder and show its changes	Důvěřovat této složce a zobrazit její změny
+Could not read the changes	Změny se nepodařilo načíst
 No changes	Žádné změny
 Blue	Modrá
 Tab color	Barva karty

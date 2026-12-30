@@ -363,6 +363,8 @@ Files	Datoteke
 Changes	Promjene
 Not a Git repository	Nije Git repozitorij
 Git was not found	Git nije pronađen
+Trust this folder and show its changes	Vjeruj ovoj mapi i prikaži njezine promjene
+Could not read the changes	Promjene se nisu mogle pročitati
 No changes	Nema promjena
 Blue	Plava
 Tab color	Boja kartice

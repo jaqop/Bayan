@@ -363,6 +363,8 @@ Files	File
 Changes	Modifiche
 Not a Git repository	Non è un repository Git
 Git was not found	Git non trovato
+Trust this folder and show its changes	Considera attendibile la cartella e mostra le modifiche
+Could not read the changes	Impossibile leggere le modifiche
 No changes	Nessuna modifica
 Blue	Blu
 Tab color	Colore della scheda

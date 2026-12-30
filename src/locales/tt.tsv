@@ -363,6 +363,8 @@ Files	Файллар
 Changes	Үзгәрешләр
 Not a Git repository	Git репозиторие түгел
 Git was not found	Git табылмады
+Trust this folder and show its changes	Бу папкага ышанып, үзгәрешләрен күрсәтү
+Could not read the changes	Үзгәрешләрне укып булмады
 No changes	Үзгәрешләр юк
 Blue	Зәңгәр
 Tab color	Кыстыргыч төсе

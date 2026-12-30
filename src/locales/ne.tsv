@@ -363,6 +363,8 @@ Files	फाइलहरू
 Changes	परिवर्तनहरू
 Not a Git repository	यो Git रिपोजिटरी होइन
 Git was not found	Git फेला परेन
+Trust this folder and show its changes	यो फोल्डरलाई विश्वास गर्नुहोस् र यसका परिवर्तन देखाउनुहोस्
+Could not read the changes	परिवर्तनहरू पढ्न सकिएन
 No changes	कुनै परिवर्तन छैन
 Blue	निलो
 Tab color	ट्याबको रङ

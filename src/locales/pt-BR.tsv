@@ -363,6 +363,8 @@ Files	Arquivos
 Changes	Alterações
 Not a Git repository	Não é um repositório Git
 Git was not found	O Git não foi encontrado
+Trust this folder and show its changes	Confiar nesta pasta e mostrar as alterações
+Could not read the changes	Não foi possível ler as alterações
 No changes	Nenhuma alteração
 Blue	Azul
 Tab color	Cor da aba

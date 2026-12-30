@@ -363,6 +363,8 @@ Files	ගොනු
 Changes	වෙනස්කම්
 Not a Git repository	මෙය Git ගබඩාවක් නොවේ
 Git was not found	Git හමු නොවීය
+Trust this folder and show its changes	මෙම ෆෝල්ඩරය විශ්වාස කර එහි වෙනස්කම් පෙන්වන්න
+Could not read the changes	වෙනස්කම් කියවීමට නොහැකි විය
 No changes	වෙනස්කම් නැත
 Blue	නිල්
 Tab color	පටිත්තේ වර්ණය

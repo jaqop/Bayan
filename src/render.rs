@@ -7695,7 +7695,7 @@ impl Renderer {
                 Kind::Folder { open: true } => Some('\u{eaf7}'),
                 Kind::Folder { open: false } => Some('\u{ea83}'),
                 Kind::File => Some('\u{ea7b}'),
-                Kind::Change(_) | Kind::Note => None,
+                Kind::Change(_) | Kind::Note | Kind::Trust => None,
             };
             if let Some(icon) = icon {
                 let seg = [Seg::plain(icon.to_string(), soft)];

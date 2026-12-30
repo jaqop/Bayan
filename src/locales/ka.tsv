@@ -363,6 +363,8 @@ Files	ფაილები
 Changes	ცვლილებები
 Not a Git repository	ეს Git-ის საცავი არ არის
 Git was not found	Git ვერ მოიძებნა
+Trust this folder and show its changes	ამ საქაღალდის ნდობა და ცვლილებების ჩვენება
+Could not read the changes	ცვლილებების წაკითხვა ვერ მოხერხდა
 No changes	ცვლილებები არ არის
 Blue	ლურჯი
 Tab color	ჩანართის ფერი

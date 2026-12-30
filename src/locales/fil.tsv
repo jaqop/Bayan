@@ -363,6 +363,8 @@ Files	Mga file
 Changes	Mga pagbabago
 Not a Git repository	Hindi ito Git repository
 Git was not found	Hindi nahanap ang Git
+Trust this folder and show its changes	Pagkatiwalaan ang folder na ito at ipakita ang mga pagbabago
+Could not read the changes	Hindi mabasa ang mga pagbabago
 No changes	Walang pagbabago
 Blue	Asul
 Tab color	Kulay ng tab

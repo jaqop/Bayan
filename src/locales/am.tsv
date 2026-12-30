@@ -363,6 +363,8 @@ Files	ፋይሎች
 Changes	ለውጦች
 Not a Git repository	የGit ማከማቻ አይደለም
 Git was not found	Git አልተገኘም
+Trust this folder and show its changes	ይህን አቃፊ እመን እና ለውጦቹን አሳይ
+Could not read the changes	ለውጦቹን ማንበብ አልተቻለም
 No changes	ምንም ለውጦች የሉም
 Blue	ሰማያዊ
 Tab color	የትር ቀለም

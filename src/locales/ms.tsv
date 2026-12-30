@@ -363,6 +363,8 @@ Files	Fail
 Changes	Perubahan
 Not a Git repository	Bukan repositori Git
 Git was not found	Git tidak ditemui
+Trust this folder and show its changes	Percayai folder ini dan tunjukkan perubahannya
+Could not read the changes	Perubahan tidak dapat dibaca
 No changes	Tiada perubahan
 Blue	Biru
 Tab color	Warna tab

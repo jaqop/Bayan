@@ -363,6 +363,8 @@ Files	Failai
 Changes	Pakeitimai
 Not a Git repository	Tai ne „Git“ saugykla
 Git was not found	„Git“ nerasta
+Trust this folder and show its changes	Pasitikėti šiuo aplanku ir rodyti jo pakeitimus
+Could not read the changes	Nepavyko perskaityti pakeitimų
 No changes	Pakeitimų nėra
 Blue	Mėlyna
 Tab color	Skirtuko spalva

@@ -363,6 +363,8 @@ Files	Pliki
 Changes	Zmiany
 Not a Git repository	To nie jest repozytorium Git
 Git was not found	Nie znaleziono Gita
+Trust this folder and show its changes	Zaufaj temu folderowi i pokaż jego zmiany
+Could not read the changes	Nie udało się odczytać zmian
 No changes	Brak zmian
 Blue	Niebieski
 Tab color	Kolor karty

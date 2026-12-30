@@ -363,6 +363,8 @@ Files	Fișiere
 Changes	Modificări
 Not a Git repository	Nu este un depozit Git
 Git was not found	Git nu a fost găsit
+Trust this folder and show its changes	Acordă încredere acestui dosar și arată-i modificările
+Could not read the changes	Modificările nu au putut fi citite
 No changes	Nicio modificare
 Blue	Albastru
 Tab color	Culoarea filei
