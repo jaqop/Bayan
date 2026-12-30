@@ -1631,6 +1631,7 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       click opens a folder, or a file in the editor; a right-click writes the
       path at the prompt, quoted for the shell, as dropping the file would.
       **Changes**, what `git status` says there, with the branch.
+      It asks once for each repository before Git reads it.
       The edge drags to any width. In a right-to-left language the rows start
       on the right.
       **It costs nothing while closed**, and little while open: a thread reads
