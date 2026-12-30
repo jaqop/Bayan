@@ -1655,8 +1655,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Proven** by tests of the movement, the tree and the tabs' places, and by
       looking at both drawn by the processor's painter, dark in Arabic and light
       in English.
-      **Not done.** Nobody has pressed these keys in a real window yet, and no
-      screen reader has read the tree.
+      Tried with real key presses in a window: moving, opening a folder, End
+      and Home, all three lists, Enter, Delete and Esc, and Tab through the
+      palette's five tabs.
+
+      **Not done.** No screen reader has read the tree.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the

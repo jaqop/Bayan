@@ -19092,6 +19092,7 @@ mod cache_tests {
                     marks: &[],
                     link_hover: None,
                     link_tip: None,
+                    frame_room: 0,
                     scroll_px: 0,
                     peek_dir: ParagraphDir::Default,
                 };
