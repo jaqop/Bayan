@@ -229,6 +229,12 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
         };
     }
 
+    /// How many lines the history can hold.
+    #[inline]
+    pub fn history_limit(&self) -> usize {
+        self.max_scroll_limit
+    }
+
     fn increase_scroll_limit(&mut self, count: usize) {
         let count = min(count, self.max_scroll_limit - self.history_size());
         if count != 0 {

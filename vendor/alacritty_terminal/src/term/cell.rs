@@ -288,8 +288,8 @@ impl LineLength for grid::Row<Cell> {
     fn line_length(&self) -> Column {
         let mut length = Column(0);
 
-        if self[Column(self.len() - 1)].flags.contains(Flags::WRAPLINE) {
-            return Column(self.len());
+        if let Some(end) = self.wrap_end() {
+            return Column(end);
         }
 
         for index in 0..self.len() {
