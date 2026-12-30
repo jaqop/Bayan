@@ -1855,6 +1855,15 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       are PNG only. A picture does not push the cursor down (see Inline
       images).
 
+- [x] **Coloured blanks after Arabic text had cracks in them.** On a shaped
+      row the cells past the text got a rounded place and a rounded width, so
+      where a cell is not a whole number of pixels, a one-pixel line of the
+      pane's colour showed between two cells of the same background. Both edges
+      are rounded now, as on the plain grid, and selection there uses the same
+      boxes. Counted on one screen of Arabic with a coloured block, at 150 %:
+      299 broken pixels before, none after. Found by a script that waited for
+      a colour and had one of the cracks under its probe.
+
 ## SSH tabs and the session multiplexer
 
 An SSH tab runs the Windows OpenSSH client, `GetSystemDirectoryW()\OpenSSH\ssh.exe`,

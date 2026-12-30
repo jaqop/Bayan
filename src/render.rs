@@ -3026,6 +3026,17 @@ fn highlight_spans(
     out
 }
 
+/// Left edge and width of the `past`-th cell after a shaped line's text, which
+/// grows left from `anchor` when `rtl`. Both edges are rounded, so neighbours
+/// share one: a rounded width beside a rounded position leaves a pixel of the
+/// pane showing between two cells of the same colour.
+fn cell_past_text(anchor: i32, past: usize, cell_w: f32, rtl: bool) -> (i32, i32) {
+    let edge = |cells: usize| (cells as f32 * cell_w).round() as i32;
+    let (near, far) = (edge(past), edge(past + 1));
+    let left = if rtl { anchor - far } else { anchor + near };
+    (left, far - near)
+}
+
 /// A cursor past the end of a mixed line can attach mid-line: after
 /// `.txt` that ends an RTL paragraph, the next glyph is the Arabic that
 /// precedes it, and shaped spaces are narrower than a cell. A full-cell
@@ -5874,22 +5885,15 @@ impl Renderer {
                 }
             }
         }
-        let width = self.cell_w.round() as i32;
         let x_at = |col: usize, trailing: bool| {
             end_for(trailing).map(|(x, rtl)| {
                 let anchor = text_x0 + (x * scale).round() as i32;
-                let past = col - text_end_col + usize::from(rtl);
-                let offset = (past as f32 * self.cell_w).round() as i32;
-                let x = if rtl {
-                    anchor - offset
-                } else {
-                    anchor + offset
-                };
-                (x, rtl)
+                let (x, width) = cell_past_text(anchor, col - text_end_col, self.cell_w, rtl);
+                (x, width, rtl)
             })
         };
         for ci in cells[end..].iter().filter(|ci| ci.bg != self.bg) {
-            if let Some((x, rtl)) = x_at(ci.col, true) {
+            if let Some((x, width, rtl)) = x_at(ci.col, true) {
                 backgrounds.push((x, width, ci.bg));
                 if let Some((pane, row)) = self.mapping_context {
                     self.cell_geometry
@@ -5900,7 +5904,7 @@ impl Renderer {
             }
         }
         if let Some(col) = cursor_col.filter(|col| *col >= text_end_col) {
-            if let Some((x, rtl)) = x_at(col, col > text_end_col) {
+            if let Some((x, width, rtl)) = x_at(col, col > text_end_col) {
                 mapped_cursor = Some(fit_past_end_cursor(x, width, rtl, &letters));
             }
         }
@@ -12394,6 +12398,22 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cells_after_the_text_leave_no_gap_and_do_not_overlap() {
+        for cell_w in [9.6_f32, 14.4, 14.45, 14.5, 15.0, 8.05] {
+            for past in 0..200 {
+                let (left, width) = cell_past_text(500, past, cell_w, false);
+                assert_eq!(left + width, cell_past_text(500, past + 1, cell_w, false).0);
+                let (left, _) = cell_past_text(500, past, cell_w, true);
+                let next = cell_past_text(500, past + 1, cell_w, true);
+                assert_eq!(next.0 + next.1, left, "{cell_w} {past}");
+            }
+            assert_eq!(cell_past_text(500, 0, cell_w, false).0, 500);
+            let (left, width) = cell_past_text(500, 0, cell_w, true);
+            assert_eq!(left + width, 500);
+        }
+    }
 
     #[test]
     fn palette_rows_fit_the_card_and_hit_the_drawn_indices() {
