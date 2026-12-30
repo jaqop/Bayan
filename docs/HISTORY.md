@@ -2303,3 +2303,20 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Every other script paid for the longer list, Arabic 7 % and Chinese 9 %.
       **Proven:** 60,000 rounds of random text, wraps, overwrites and modes
       leave the same cells as one character at a time.
+
+- [x] **Looking for build errors no longer slows the output.** M70 made triggers
+      and captured errors see every line, also once the history is full. The
+      window's thread copied the lines out while the reader waited, and a flood
+      was read about 30 % slower. The reader now takes them itself, right after
+      writing them (`new_lines.rs`), and with no trigger set it passes over a
+      long read that has neither "error" nor "warning" in it.
+      In a window, medians by turns, MB/s, before and after: plain 118 to 178,
+      mixed scripts 49 to 93 (the item above is part of that), Arabic 55 to 93.
+      A log with the word in one line of twenty is unchanged at about 120.
+      **Known:** with the word in every line it is slower, 135 to 79.
+      The perf gate could not see the fault, because `process_chunk` alone did
+      not take the lines. Now it does.
+      **Proven:** a long output cut into reads of 80 different sizes gives every
+      error once, and four faults put in on purpose are caught. Whole rows are
+      read a quicker way, which gave the same text as cell by cell on 20,000
+      random grids.

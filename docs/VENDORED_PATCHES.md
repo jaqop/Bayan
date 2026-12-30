@@ -88,6 +88,8 @@ of a scrollback is blank cells. What differs from upstream:
   `report_setting` (DECRQSS) for the colours, the margins and the cursor shape.
   Neovim asks the first to know whether 24-bit colour works when `COLORTERM`
   did not come along, as over ssh. Tests for these are in `src/vt_rules.rs`.
+- `grid/row.rs`: `Row::written` gives the plain cells of a row, up to the last
+  one written. `None` for a packed row, so it cannot return a short one.
 - `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
   its row at once, and `input_wide_run` a run of Chinese characters, Korean
   syllables or emoji. Other wide and combining characters, an emoji after a

@@ -10,6 +10,9 @@
 //! word "error" is not an issue unless the diagnostic prefix is where a
 //! compiler puts it; otherwise ordinary program output would fill the list.
 
+use memchr::memmem;
+use std::sync::LazyLock;
+
 /// Most issues one pane keeps. A compiler flood is still useful at the top;
 /// the tail is dropped so a redraw and the palette stay bounded.
 pub const CAP: usize = 64;
@@ -65,6 +68,16 @@ impl Issue {
     }
 }
 
+/// Every form of a diagnostic has one of these in it.
+const WORDS: [&str; 2] = ["error", "warning"];
+
+/// Can `text` hold a diagnostic? Quick, for output that has none.
+pub fn has_word(text: &[u8]) -> bool {
+    static FIND: LazyLock<[memmem::Finder<'static>; 2]> =
+        LazyLock::new(|| WORDS.map(memmem::Finder::new));
+    FIND.iter().any(|word| word.find(text).is_some())
+}
+
 /// Scan `text` for diagnostic lines, newest-last in the order they appeared.
 /// Control and bidi-control characters are removed from what is stored, so a
 /// program cannot disguise an issue with an override or a terminal escape.
@@ -87,6 +100,9 @@ pub fn capture(text: &str) -> Vec<Issue> {
 }
 
 fn parse_line(raw: &str) -> Option<Issue> {
+    if !has_word(raw.as_bytes()) {
+        return None;
+    }
     let line = clean(raw.trim());
     if line.is_empty() {
         return None;

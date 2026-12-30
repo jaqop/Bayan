@@ -84,6 +84,7 @@ mod menu;
 mod mouse;
 mod mru;
 mod mux;
+mod new_lines;
 mod osc7;
 mod output_list;
 mod pace;
@@ -4513,6 +4514,7 @@ impl App {
         // no thread and no file: `run` swaps in the real watcher, and a
         // test never watches `~/.bayan`
         let triggers = trigger::TriggerSet::compile(&config.triggers);
+        new_lines::set_triggers(!triggers.is_empty());
         let config_watch = config_watch::ConfigWatcher::idle(config.clone());
         let config_build = config_watch::RendererSlot::new(config.clone());
         #[cfg(not(test))]
@@ -7579,6 +7581,7 @@ impl App {
         self.refresh_shell_profiles();
         self.reapply_image_limits();
         self.triggers = trigger::TriggerSet::compile(&self.config.triggers);
+        new_lines::set_triggers(!self.triggers.is_empty());
         // a forward whose spec left the config stops with it
         let gone: Vec<forwards::Spec> = self
             .forwards
@@ -14104,6 +14107,7 @@ impl App {
         self.json_config = outcome.persisted;
         self.config = outcome.config;
         self.triggers = trigger::TriggerSet::compile(&self.config.triggers);
+        new_lines::set_triggers(!self.triggers.is_empty());
         self.keymap = keybinds::effective_map(&self.config);
         lang::set(self.config.lang());
         self.apply_icon();
