@@ -363,3 +363,11 @@ Changes	Değişiklikler
 Not a Git repository	Git deposu değil
 Git was not found	Git bulunamadı
 No changes	Değişiklik yok
+Blue	Mavi
+Tab color	Sekme rengi
+Move to group	Gruba taşı
+Copy folder path	Klasör yolunu kopyala
+Close other tabs	Diğer sekmeleri kapat
+Close tabs after this one	Bundan sonraki sekmeleri kapat
+Close tab	Sekmeyi kapat
+{n} command(s) still running — close these tabs?	{n} komut hâlâ çalışıyor — bu sekmeler kapatılsın mı?

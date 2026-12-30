@@ -469,7 +469,7 @@ key identity or typed text:
 | `BAYAN_ARABIC_FONT=<family>` | draw terminal Arabic in that font for this run (config.json untouched) — with `BAYAN_TYPE`, compare Arabic fonts side by side |
 | `BAYAN_LANG=<id>` | start in that language (`en`, `ja`, `de`…, an id from `LOCALES`) without touching `config.json` |
 | `BAYAN_SHELLS=1` | open the tab bar's shell menu at startup, as a right-click on the bar would (it fills in when shell detection reports) |
-| `BAYAN_MENU=<menu\|shells\|history\|themes>` | open the right-click menu once the renderer is ready, with that menu open beside it |
+| `BAYAN_MENU=<menu\|shells\|history\|themes\|tab\|tab-colors>` | open the right-click menu once the renderer is ready, with that menu open beside it; `tab` is the active tab's own menu, `tab-colors` that with the colours open |
 | `BAYAN_GROUPS=1` | add a second tab to the first group, then open a second group of one tab: the group chip and the per-group tab bar |
 | `BAYAN_COCKPIT=1` | open the agent cockpit |
 | `BAYAN_SIDE=<tabs\|files\|changes>` | start with the side panel open on that list, `config.json` untouched |

@@ -2375,6 +2375,8 @@ pub struct PaneView<'a> {
     pub cursor_on: bool,
     /// draw a border (only when the tab actually has multiple panes)
     pub bordered: bool,
+    /// how far outside the grid that border stands (0: on its edge cells)
+    pub frame_room: i32,
     /// Claude mode for THIS pane's content.
     pub claude: bool,
     /// First visible Claude row; older shell scrollback stays logical.
@@ -7061,10 +7063,13 @@ impl Renderer {
             };
             // `pane_border` is the line thickness (1 = the historical hairline).
             let t = self.pane_border as i32;
-            push_rect(out, clip, px, py, pw, t, c);
-            push_rect(out, clip, px, py + ph - t, pw, t, c);
-            push_rect(out, clip, px, py, t, ph, c);
-            push_rect(out, clip, px + pw - t, py, t, ph, c);
+            let e = view.frame_room;
+            let (fx, fy, fw, fh) = (px - e, py - e, pw + 2 * e, ph + 2 * e);
+            let around = (fx, fy, fw, fh);
+            push_rect(out, around, fx, fy, fw, t, c);
+            push_rect(out, around, fx, fy + fh - t, fw, t, c);
+            push_rect(out, around, fx, fy, t, fh, c);
+            push_rect(out, around, fx + fw - t, fy, t, fh, c);
 
             // Dim inactive panes a little so focus is obvious in dense splits.
             // The overlay is subtle and keeps text readable. `inactive_dim`
@@ -11429,7 +11434,7 @@ impl Renderer {
                 let cx = tx + tabw - close_w - 4;
                 let cy = TAB_TOP + ((oy - TAB_TOP - 4) - ch).max(0) / 2;
                 let xseg = [Seg::plain(
-                    "✕",
+                    "\u{ea76}",
                     if self.high_contrast {
                         self.chrome.title_text
                     } else {
@@ -11599,7 +11604,7 @@ impl Renderer {
         }
 
         // the tab strip runs left to right in every language
-        let nav_glyphs = ["‹", "›", "+", ""];
+        let nav_glyphs = ["\u{eab5}", "\u{eab6}", "\u{ea60}", "\u{eab4}"];
         for (i, (rect, glyph)) in self.tab_controls(width).iter().zip(nav_glyphs).enumerate() {
             let (bx, by, bw, bh) = *rect;
             // Phase 4f: the hidden nav pair draws nothing; its space is
@@ -11608,24 +11613,6 @@ impl Renderer {
                 continue;
             }
             push_rect(out, whole, bx, by, bw, bh, c4(bar_bg, 255));
-            if i == 3 {
-                // A compact chevron independent of the terminal font's glyph metrics.
-                let scale = self.dpi_scale.max(1.0).round() as i32;
-                let cx = bx + bw / 2;
-                let cy = by + bh / 2;
-                for dx in -4i32..=4 {
-                    push_rect(
-                        out,
-                        whole,
-                        cx + dx * scale,
-                        cy + (2 - dx.abs()) * scale,
-                        scale,
-                        2 * scale,
-                        c4(self.chrome_fg(), 255),
-                    );
-                }
-                continue;
-            }
             // Phase 4f: dim (not hide) at the first/last tab — the pair
             // still reads as navigation, and chrome::tab_control no-ops.
             let at_end = (i == 0 && active == 0) || (i == 1 && active + 1 >= tabs.len());
@@ -11653,7 +11640,7 @@ impl Renderer {
         for (i, (rect, glyph)) in self
             .window_buttons(width)
             .iter()
-            .zip(["\u{2500}", "\u{25a1}", "\u{2715}"])
+            .zip(["\u{eaba}", "\u{eab9}", "\u{eab8}"])
             .enumerate()
         {
             let (bx, by, bw, bh) = *rect;
@@ -11716,7 +11703,7 @@ impl Renderer {
             );
         }
         let seg = [if hidden == 0 {
-            Seg::plain("▤", self.chrome_fg_or(caption_glyph(self.fg, false)))
+            Seg::plain("\u{eb17}", self.chrome_fg_or(caption_glyph(self.fg, false)))
         } else {
             Seg {
                 text: hidden_tabs_badge(hidden),
@@ -11788,7 +11775,7 @@ impl Renderer {
             );
         }
         let seg = [Seg::plain(
-            "⚙",
+            "\u{eaf8}",
             self.chrome_fg_or(caption_glyph(self.fg, false)),
         )];
         let gw = self.measure(&seg, false);
@@ -12622,6 +12609,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -12709,6 +12697,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -12761,6 +12750,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -12806,6 +12796,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -12874,6 +12865,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -13010,6 +13002,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             search_match: None,
@@ -13152,6 +13145,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: true,
                 claude_from: None,
                 reorder: true,
@@ -13216,6 +13210,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -13258,6 +13253,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: true,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             reorder: true,
@@ -13339,6 +13335,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: true,
                 claude_from: None,
                 reorder: true,
@@ -13415,6 +13412,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude,
                 claude_from: None,
                 search_match: None,
@@ -13497,6 +13495,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -13552,6 +13551,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -13962,6 +13962,7 @@ mod tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -14757,6 +14758,7 @@ mod tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: true,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -15455,6 +15457,7 @@ mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -16595,6 +16598,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -18054,6 +18058,7 @@ mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: true,
             claude_from: None,
             search_match: None,
@@ -18108,6 +18113,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -18183,6 +18189,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -18285,6 +18292,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -18346,6 +18354,7 @@ mod cache_tests {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -18388,6 +18397,7 @@ mod cache_tests {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 search_match: None,
@@ -19395,6 +19405,7 @@ mod paragraph_align {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder,
@@ -19476,6 +19487,7 @@ mod paragraph_align {
                 cursor: crate::config::CursorStyle::Block,
                 cursor_on: false,
                 bordered: false,
+                frame_room: 0,
                 claude: false,
                 claude_from: None,
                 reorder: true,
@@ -19510,6 +19522,7 @@ mod paragraph_align {
             cursor: crate::config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder,
@@ -19730,6 +19743,7 @@ mod paragraph_align {
                     cursor: crate::config::CursorStyle::Block,
                     cursor_on: false,
                     bordered: true,
+                    frame_room: 0,
                     claude: false,
                     claude_from: None,
                     reorder: true,

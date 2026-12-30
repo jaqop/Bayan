@@ -363,3 +363,11 @@ Changes	Αλλαγές
 Not a Git repository	Δεν είναι αποθετήριο Git
 Git was not found	Το Git δεν βρέθηκε
 No changes	Καμία αλλαγή
+Blue	Μπλε
+Tab color	Χρώμα καρτέλας
+Move to group	Μετακίνηση σε ομάδα
+Copy folder path	Αντιγραφή διαδρομής φακέλου
+Close other tabs	Κλείσιμο άλλων καρτελών
+Close tabs after this one	Κλείσιμο επόμενων καρτελών
+Close tab	Κλείσιμο καρτέλας
+{n} command(s) still running — close these tabs?	{n} εντολές εκτελούνται ακόμη — κλείσιμο αυτών των καρτελών;

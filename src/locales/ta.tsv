@@ -363,3 +363,11 @@ Changes	மாற்றங்கள்
 Not a Git repository	இது Git களஞ்சியம் அல்ல
 Git was not found	Git கிடைக்கவில்லை
 No changes	மாற்றங்கள் இல்லை
+Blue	நீலம்
+Tab color	தாவல் நிறம்
+Move to group	குழுவிற்கு நகர்த்து
+Copy folder path	கோப்புறை பாதையை நகலெடு
+Close other tabs	மற்ற தாவல்களை மூடு
+Close tabs after this one	இதற்குப் பின் உள்ள தாவல்களை மூடு
+Close tab	தாவலை மூடு
+{n} command(s) still running — close these tabs?	{n} கட்டளைகள் இன்னும் இயங்குகின்றன — இந்தத் தாவல்களை மூடவா?

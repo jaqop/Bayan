@@ -363,3 +363,11 @@ Changes	การเปลี่ยนแปลง
 Not a Git repository	ไม่ใช่ที่เก็บ Git
 Git was not found	ไม่พบ Git
 No changes	ไม่มีการเปลี่ยนแปลง
+Blue	น้ำเงิน
+Tab color	สีแท็บ
+Move to group	ย้ายไปยังกลุ่ม
+Copy folder path	คัดลอกเส้นทางโฟลเดอร์
+Close other tabs	ปิดแท็บอื่น
+Close tabs after this one	ปิดแท็บถัดจากนี้
+Close tab	ปิดแท็บ
+{n} command(s) still running — close these tabs?	มี {n} คำสั่งทำงานอยู่ — ปิดแท็บเหล่านี้หรือไม่

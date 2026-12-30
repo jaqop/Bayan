@@ -363,3 +363,11 @@ Changes	সালসলনিসমূহ
 Not a Git repository	এইটো Git ভঁৰাল নহয়
 Git was not found	Git পোৱা নগ'ল
 No changes	কোনো সালসলনি নাই
+Blue	নীলা
+Tab color	টেবৰ ৰং
+Move to group	গোটলৈ নিয়ক
+Copy folder path	ফোল্ডাৰৰ পথ কপি কৰক
+Close other tabs	আন টেব বন্ধ কৰক
+Close tabs after this one	ইয়াৰ পিছৰ টেব বন্ধ কৰক
+Close tab	টেব বন্ধ কৰক
+{n} command(s) still running — close these tabs?	{n} টা কমাণ্ড এতিয়াও চলি আছে — এই টেববোৰ বন্ধ কৰিব নে?

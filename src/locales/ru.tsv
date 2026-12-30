@@ -364,3 +364,11 @@ Changes	Изменения
 Not a Git repository	Это не репозиторий Git
 Git was not found	Git не найден
 No changes	Нет изменений
+Blue	Синий
+Tab color	Цвет вкладки
+Move to group	Переместить в группу
+Copy folder path	Копировать путь к папке
+Close other tabs	Закрыть другие вкладки
+Close tabs after this one	Закрыть вкладки после этой
+Close tab	Закрыть вкладку
+{n} command(s) still running — close these tabs?	Ещё выполняется команд: {n} — закрыть эти вкладки?

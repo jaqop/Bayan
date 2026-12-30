@@ -363,3 +363,11 @@ Changes	O‘zgarishlar
 Not a Git repository	Git repozitoriysi emas
 Git was not found	Git topilmadi
 No changes	O‘zgarish yo‘q
+Blue	Ko‘k
+Tab color	Varaq rangi
+Move to group	Guruhga ko‘chirish
+Copy folder path	Jild yo‘lini nusxalash
+Close other tabs	Boshqa varaqlarni yopish
+Close tabs after this one	Bundan keyingi varaqlarni yopish
+Close tab	Varaqni yopish
+{n} command(s) still running — close these tabs?	{n} buyruq hali ishlamoqda — bu varaqlar yopilsinmi?

@@ -363,3 +363,11 @@ Changes	變更
 Not a Git repository	不是 Git 儲存庫
 Git was not found	找不到 Git
 No changes	沒有變更
+Blue	藍色
+Tab color	分頁顏色
+Move to group	移至群組
+Copy folder path	複製資料夾路徑
+Close other tabs	關閉其他分頁
+Close tabs after this one	關閉此後的分頁
+Close tab	關閉分頁
+{n} command(s) still running — close these tabs?	{n} 個命令仍在執行 — 要關閉這些分頁嗎?

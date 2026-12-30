@@ -363,3 +363,11 @@ Changes	Izmaiņas
 Not a Git repository	Nav Git repozitorijs
 Git was not found	Git nav atrasts
 No changes	Nav izmaiņu
+Blue	Zila
+Tab color	Cilnes krāsa
+Move to group	Pārvietot uz grupu
+Copy folder path	Kopēt mapes ceļu
+Close other tabs	Aizvērt citas cilnes
+Close tabs after this one	Aizvērt cilnes aiz šīs
+Close tab	Aizvērt cilni
+{n} command(s) still running — close these tabs?	Darbojas komandas: {n} — vai aizvērt šīs cilnes?

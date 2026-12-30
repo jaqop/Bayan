@@ -363,3 +363,11 @@ Changes	ئۆزگىرىشلەر
 Not a Git repository	Git ئامبىرى ئەمەس
 Git was not found	Git تېپىلمىدى
 No changes	ئۆزگىرىش يوق
+Blue	كۆك
+Tab color	بەتكۈچ رەڭگى
+Move to group	گۇرۇپپىغا يۆتكەش
+Copy folder path	قىسقۇچ يولىنى كۆچۈرۈش
+Close other tabs	باشقا بەتكۈچلەرنى تاقاش
+Close tabs after this one	بۇنىڭدىن كېيىنكى بەتكۈچلەرنى تاقاش
+Close tab	بەتكۈچنى تاقاش
+{n} command(s) still running — close these tabs?	{n} بۇيرۇق تېخى ئىجرا بولۇۋاتىدۇ — بۇ بەتكۈچلەر تاقالسۇنمۇ؟

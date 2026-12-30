@@ -363,3 +363,11 @@ Changes	ການປ່ຽນແປງ
 Not a Git repository	ບໍ່ແມ່ນບ່ອນເກັບ Git
 Git was not found	ບໍ່ພົບ Git
 No changes	ບໍ່ມີການປ່ຽນແປງ
+Blue	ສີຟ້າ
+Tab color	ສີແທັບ
+Move to group	ຍ້າຍໄປກຸ່ມ
+Copy folder path	ສຳເນົາເສັ້ນທາງໂຟນເດີ
+Close other tabs	ປິດແທັບອື່ນ
+Close tabs after this one	ປິດແທັບຖັດຈາກນີ້
+Close tab	ປິດແທັບ
+{n} command(s) still running — close these tabs?	{n} ຄຳສັ່ງຍັງເຮັດວຽກຢູ່ — ປິດແທັບເຫຼົ່ານີ້ບໍ?

@@ -363,3 +363,11 @@ Changes	Өөрчлөлтүүд
 Not a Git repository	Git агуулах биш
 Git was not found	Git олдсонгүй
 No changes	Өөрчлөлт алга
+Blue	Цэнхэр
+Tab color	Табын өнгө
+Move to group	Бүлэг рүү зөөх
+Copy folder path	Хавтасны замыг хуулах
+Close other tabs	Бусад табыг хаах
+Close tabs after this one	Үүний дараах табуудыг хаах
+Close tab	Табыг хаах
+{n} command(s) still running — close these tabs?	{n} команд ажилласаар байна — эдгээр табыг хаах уу?

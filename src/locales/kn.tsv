@@ -363,3 +363,11 @@ Changes	ಬದಲಾವಣೆಗಳು
 Not a Git repository	ಇದು Git ರೆಪೊಸಿಟರಿ ಅಲ್ಲ
 Git was not found	Git ಕಂಡುಬಂದಿಲ್ಲ
 No changes	ಯಾವುದೇ ಬದಲಾವಣೆಗಳಿಲ್ಲ
+Blue	ನೀಲಿ
+Tab color	ಟ್ಯಾಬ್ ಬಣ್ಣ
+Move to group	ಗುಂಪಿಗೆ ಸರಿಸಿ
+Copy folder path	ಫೋಲ್ಡರ್ ಮಾರ್ಗ ನಕಲಿಸಿ
+Close other tabs	ಇತರ ಟ್ಯಾಬ್‌ಗಳನ್ನು ಮುಚ್ಚಿ
+Close tabs after this one	ಇದರ ನಂತರದ ಟ್ಯಾಬ್‌ಗಳನ್ನು ಮುಚ್ಚಿ
+Close tab	ಟ್ಯಾಬ್ ಮುಚ್ಚಿ
+{n} command(s) still running — close these tabs?	{n} ಆದೇಶಗಳು ಇನ್ನೂ ನಡೆಯುತ್ತಿವೆ — ಈ ಟ್ಯಾಬ್‌ಗಳನ್ನು ಮುಚ್ಚಬೇಕೇ?

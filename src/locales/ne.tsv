@@ -363,3 +363,11 @@ Changes	परिवर्तनहरू
 Not a Git repository	यो Git रिपोजिटरी होइन
 Git was not found	Git फेला परेन
 No changes	कुनै परिवर्तन छैन
+Blue	निलो
+Tab color	ट्याबको रङ
+Move to group	समूहमा सार्नुहोस्
+Copy folder path	फोल्डरको पथ प्रतिलिपि गर्नुहोस्
+Close other tabs	अन्य ट्याब बन्द गर्नुहोस्
+Close tabs after this one	यसपछिका ट्याब बन्द गर्नुहोस्
+Close tab	ट्याब बन्द गर्नुहोस्
+{n} command(s) still running — close these tabs?	{n} आदेश अझै चलिरहेका छन् — यी ट्याब बन्द गर्ने?

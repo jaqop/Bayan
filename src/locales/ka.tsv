@@ -363,3 +363,11 @@ Changes	ცვლილებები
 Not a Git repository	ეს Git-ის საცავი არ არის
 Git was not found	Git ვერ მოიძებნა
 No changes	ცვლილებები არ არის
+Blue	ლურჯი
+Tab color	ჩანართის ფერი
+Move to group	ჯგუფში გადატანა
+Copy folder path	საქაღალდის ბილიკის კოპირება
+Close other tabs	სხვა ჩანართების დახურვა
+Close tabs after this one	შემდეგი ჩანართების დახურვა
+Close tab	ჩანართის დახურვა
+{n} command(s) still running — close these tabs?	{n} ბრძანება ჯერ კიდევ მუშაობს — დაიხუროს ეს ჩანართები?

@@ -363,3 +363,11 @@ Changes	වෙනස්කම්
 Not a Git repository	මෙය Git ගබඩාවක් නොවේ
 Git was not found	Git හමු නොවීය
 No changes	වෙනස්කම් නැත
+Blue	නිල්
+Tab color	පටිත්තේ වර්ණය
+Move to group	සමූහයට ගෙන යන්න
+Copy folder path	ෆෝල්ඩර මාර්ගය පිටපත් කරන්න
+Close other tabs	අනෙක් පටිති වසන්න
+Close tabs after this one	මෙයට පසු පටිති වසන්න
+Close tab	පටිත්ත වසන්න
+{n} command(s) still running — close these tabs?	විධාන {n} තවම ධාවනය වේ — මෙම පටිති වසන්නද?

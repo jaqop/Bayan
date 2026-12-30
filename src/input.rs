@@ -1322,14 +1322,24 @@ impl App {
             self.after_confirm_card();
             self.request_redraw();
         }
-        // the tab bar first: its right-click is the shell menu
+        // the tab bar first: a tab's menu, or the shell menu
         let hits = self.chrome_hits(self.cursor_pos);
         match chrome::right_press(&hits, self.overlay_blocks_mouse()) {
             chrome::RightPress::ShellMenu => {
                 self.open_shell_menu();
                 return;
             }
+            chrome::RightPress::Tab(ti) => {
+                self.open_tab_menu(ti);
+                return;
+            }
             chrome::RightPress::Side(row) => {
+                if self.side_section() == crate::side::Section::Tabs {
+                    if let Some(ti) = Some(row).filter(|&i| i < self.tabs.len()) {
+                        self.open_tab_menu(ti);
+                    }
+                    return;
+                }
                 self.side_insert(row);
                 return;
             }

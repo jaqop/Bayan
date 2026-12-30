@@ -363,3 +363,11 @@ Changes	Промени
 Not a Git repository	Не е хранилище на Git
 Git was not found	Git не е намерен
 No changes	Няма промени
+Blue	Синьо
+Tab color	Цвят на раздела
+Move to group	Преместване в група
+Copy folder path	Копиране на пътя до папката
+Close other tabs	Затваряне на другите раздели
+Close tabs after this one	Затваряне на разделите след този
+Close tab	Затваряне на раздела
+{n} command(s) still running — close these tabs?	Работещи команди: {n} — да се затворят ли тези раздели?

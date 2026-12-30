@@ -154,6 +154,15 @@ pub fn close_count_message(n: usize, tab: bool) -> String {
     }
 }
 
+/// The card before several tabs close at once.
+pub fn close_beside_message(n: usize) -> String {
+    lang::trf(
+        "{n} أمر ما يزال يعمل — إغلاق هذه التبويبات؟",
+        "{n} command(s) still running — close these tabs?",
+        &[("n", &n.to_string())],
+    )
+}
+
 /// One spoken sentence for an OSC 133 D. The exit code is in the sentence
 /// so a reader does not have to guess success from the title alone.
 pub fn finish_sentence(exit: Option<i32>, command: &str) -> String {

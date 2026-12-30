@@ -363,3 +363,11 @@ Changes	Өзгөрүүлөр
 Not a Git repository	Git репозиторийи эмес
 Git was not found	Git табылган жок
 No changes	Өзгөрүү жок
+Blue	Көк
+Tab color	Өтмөктүн түсү
+Move to group	Топко жылдыруу
+Copy folder path	Папканын жолун көчүрүү
+Close other tabs	Башка өтмөктөрдү жабуу
+Close tabs after this one	Мындан кийинки өтмөктөрдү жабуу
+Close tab	Өтмөктү жабуу
+{n} command(s) still running — close these tabs?	{n} буйрук дагы эле иштеп жатат — бул өтмөктөр жабылсынбы?

@@ -1620,6 +1620,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       command palette, and both can be rebound.
       **Not done.** The panel has no keyboard navigation and is not in the
       accessibility tree yet.
+- [x] **M58** — A menu for each tab. A right-click on a tab, in the bar or in the
+      side panel, shows that tab and opens its menu: rename it, give it one of
+      seven colours, move it to a group, duplicate it, open a tab with another
+      shell, copy its folder's path, close it, close the others in its group, or
+      close those after it. The colour is a line under the tab's name and comes
+      back with the session. The rest of the bar still opens the list of shells.
+      Closing several tabs asks once when a command runs in any of them.
+      **Split panes have room.** The frame of a pane stood on its first column
+      and row, so the text touched it. It stands in the middle of the seam now,
+      and stacked panes have the same seam as those side by side. With no
+      padding, or with the scrollbar hidden, nothing moves.
+      **The bar's signs are drawn from the bundled symbol font**, sharp at every
+      scale, where some were letters of the terminal's font and one was built
+      from squares.
+      **Proven** with posted clicks on a real window of three tabs: the menu, a
+      colour, and closing the others; the colour was in `session.json`. The
+      split and the menus were looked at in English, the tab menu in Arabic too.
+      **Not done.** The confirm card for several tabs has not been seen on
+      screen. The new strings were not reviewed by native speakers.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
