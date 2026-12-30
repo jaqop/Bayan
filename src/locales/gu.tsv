@@ -364,6 +364,7 @@ Changes	ફેરફારો
 Not a Git repository	આ Git રિપોઝિટરી નથી
 Git was not found	Git મળ્યું નહીં
 No changes	કોઈ ફેરફાર નથી
+<<<<<<< HEAD
 Blue	વાદળી
 Tab color	ટૅબનો રંગ
 Move to group	જૂથમાં ખસેડો
@@ -375,6 +376,9 @@ Close tab	ટૅબ બંધ કરો
 Commands	આદેશો
 Output	આઉટપુટ
 Go to side panel	બાજુની પેનલ પર જાઓ
+=======
+No room for another pane here	અહીં બીજી પેન માટે જગ્યા નથી
+>>>>>>> origin/main
 Keep running	ચાલુ રાખો
 Stop	બંધ કરો
 Cancel	રદ કરો

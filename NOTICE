@@ -54,6 +54,25 @@ v3.5.1, https://github.com/ryanoasis/nerd-fonts, Copyright (c) 2014 Ryan L
 McIntyre. Licence in fonts/LICENSE-SymbolsNerdFont.txt.
 
 --------------------------------------------------------------------------
+Terminal fonts — SIL Open Font License 1.1 and others
+--------------------------------------------------------------------------
+
+fonts/terminal holds JetBrains Mono, Fira Code, Cascadia Code, Cascadia Mono,
+Source Code Pro, Maple Mono, Iosevka Term, IBM Plex Mono, 0xProto, Geist Mono,
+Roboto Mono, Inconsolata, Victor Mono and Monaspace Neon under the SIL Open
+Font License 1.1, Hack under the MIT and Bitstream Vera licences, Ubuntu Mono
+under the Ubuntu Font Licence 1.0, and DejaVu Sans Mono under the Bitstream
+Vera licence. Every copyright notice and licence is in
+fonts/LICENSES-terminal-fonts.txt.
+
+They are redistributed unmodified, except two whose licences reserve no name:
+  Iosevka Term   reduced to Latin, Greek, Cyrillic, punctuation, arrows,
+                 mathematics, box drawing and symbols, and to its default
+                 letter shapes (9 MB a file became 0.4)
+  Roboto Mono    the italics' letters are 1202 units wide where the uprights
+                 are 1229; they are centred in 1229 so both fit one grid
+
+--------------------------------------------------------------------------
 Colour themes from iTerm2-Color-Schemes — MIT
 --------------------------------------------------------------------------
 

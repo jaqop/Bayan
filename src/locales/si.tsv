@@ -364,6 +364,7 @@ Changes	වෙනස්කම්
 Not a Git repository	මෙය Git ගබඩාවක් නොවේ
 Git was not found	Git හමු නොවීය
 No changes	වෙනස්කම් නැත
+<<<<<<< HEAD
 Blue	නිල්
 Tab color	පටිත්තේ වර්ණය
 Move to group	සමූහයට ගෙන යන්න
@@ -375,6 +376,9 @@ Close tab	පටිත්ත වසන්න
 Commands	විධාන
 Output	ප්‍රතිදානය
 Go to side panel	පැති පුවරුවට යන්න
+=======
+No room for another pane here	මෙහි තවත් කොටසකට ඉඩ නැත
+>>>>>>> origin/main
 Keep running	දිගටම ධාවනය
 Stop	නවත්වන්න
 Cancel	අවලංගු කරන්න

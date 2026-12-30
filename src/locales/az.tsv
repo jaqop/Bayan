@@ -364,6 +364,7 @@ Changes	Dəyişikliklər
 Not a Git repository	Git repozitoriyası deyil
 Git was not found	Git tapılmadı
 No changes	Dəyişiklik yoxdur
+<<<<<<< HEAD
 Blue	Mavi
 Tab color	Vərəq rəngi
 Move to group	Qrupa köçür
@@ -375,6 +376,9 @@ Close tab	Vərəqi bağla
 Commands	Əmrlər
 Output	Çıxış
 Go to side panel	Yan panelə keç
+=======
+No room for another pane here	Burada başqa panel üçün yer yoxdur
+>>>>>>> origin/main
 Keep running	İşləsin
 Stop	Dayandır
 Cancel	Ləğv et

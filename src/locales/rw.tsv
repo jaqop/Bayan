@@ -364,6 +364,7 @@ Changes	Impinduka
 Not a Git repository	Si ububiko bwa Git
 Git was not found	Git ntiyabonetse
 No changes	Nta mpinduka
+<<<<<<< HEAD
 Blue	Ubururu
 Tab color	Ibara ry'agakirizo
 Move to group	Imurira mu itsinda
@@ -375,6 +376,9 @@ Close tab	Funga agakirizo
 Commands	Amabwiriza
 Output	Ibisohoka
 Go to side panel	Jya ku mbaho yo ku ruhande
+=======
+No room for another pane here	Nta mwanya w'ikindi gice uri hano
+>>>>>>> origin/main
 Keep running	Reka zikomeze
 Stop	Hagarika
 Cancel	Kureka

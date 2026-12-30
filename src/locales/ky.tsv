@@ -364,6 +364,7 @@ Changes	Өзгөрүүлөр
 Not a Git repository	Git репозиторийи эмес
 Git was not found	Git табылган жок
 No changes	Өзгөрүү жок
+<<<<<<< HEAD
 Blue	Көк
 Tab color	Өтмөктүн түсү
 Move to group	Топко жылдыруу
@@ -375,6 +376,9 @@ Close tab	Өтмөктү жабуу
 Commands	Буйруктар
 Output	Чыгаруу
 Go to side panel	Каптал панелге өтүү
+=======
+No room for another pane here	Бул жерде дагы бир панелге орун жок
+>>>>>>> origin/main
 Keep running	Иштей берсин
 Stop	Токтотуу
 Cancel	Жокко чыгаруу

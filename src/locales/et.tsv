@@ -364,6 +364,7 @@ Changes	Muudatused
 Not a Git repository	See pole Giti hoidla
 Git was not found	Giti ei leitud
 No changes	Muudatusi pole
+<<<<<<< HEAD
 Blue	Sinine
 Tab color	Kaardi värv
 Move to group	Teisalda rühma
@@ -375,6 +376,9 @@ Close tab	Sulge kaart
 Commands	Käsud
 Output	Väljund
 Go to side panel	Mine külgpaneelile
+=======
+No room for another pane here	Siia ei mahu rohkem paane
+>>>>>>> origin/main
 Keep running	Jäta tööle
 Stop	Peata
 Cancel	Loobu

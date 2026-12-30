@@ -364,6 +364,7 @@ Changes	Өөрчлөлтүүд
 Not a Git repository	Git агуулах биш
 Git was not found	Git олдсонгүй
 No changes	Өөрчлөлт алга
+<<<<<<< HEAD
 Blue	Цэнхэр
 Tab color	Табын өнгө
 Move to group	Бүлэг рүү зөөх
@@ -375,6 +376,9 @@ Close tab	Табыг хаах
 Commands	Тушаалууд
 Output	Гаралт
 Go to side panel	Хажуугийн самбар руу очих
+=======
+No room for another pane here	Энд өөр самбар багтах зай алга
+>>>>>>> origin/main
 Keep running	Ажиллуулсаар байх
 Stop	Зогсоох
 Cancel	Цуцлах

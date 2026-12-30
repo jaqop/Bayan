@@ -364,6 +364,7 @@ Changes	Newidiadau
 Not a Git repository	Nid yw'n ystorfa Git
 Git was not found	Ni chafwyd hyd i Git
 No changes	Dim newidiadau
+<<<<<<< HEAD
 Blue	Glas
 Tab color	Lliw'r tab
 Move to group	Symud i grŵp
@@ -375,6 +376,9 @@ Close tab	Cau'r tab
 Commands	Gorchmynion
 Output	Allbwn
 Go to side panel	Mynd i'r panel ochr
+=======
+No room for another pane here	Does dim lle i banel arall yma
+>>>>>>> origin/main
 Keep running	Dal i redeg
 Stop	Stopio
 Cancel	Canslo

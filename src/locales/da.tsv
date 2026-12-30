@@ -364,6 +364,7 @@ Changes	Ændringer
 Not a Git repository	Ikke et Git-lager
 Git was not found	Git blev ikke fundet
 No changes	Ingen ændringer
+<<<<<<< HEAD
 Blue	Blå
 Tab color	Fanefarve
 Move to group	Flyt til gruppe
@@ -375,6 +376,9 @@ Close tab	Luk fane
 Commands	Kommandoer
 Output	Output
 Go to side panel	Gå til sidepanelet
+=======
+No room for another pane here	Der er ikke plads til endnu en rude her
+>>>>>>> origin/main
 Keep running	Lad køre
 Stop	Stop
 Cancel	Annuller

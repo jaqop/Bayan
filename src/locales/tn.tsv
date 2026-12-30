@@ -364,6 +364,7 @@ Changes	Diphetogo
 Not a Git repository	Ga se polokelo ya Git
 Git was not found	Git ga e a bonwa
 No changes	Ga go na diphetogo
+<<<<<<< HEAD
 Blue	Botala jwa legodimo
 Tab color	Mmala wa thebe
 Move to group	Suisetsa kwa setlhopheng
@@ -375,6 +376,9 @@ Close tab	Tswala thebe
 Commands	Ditaelo
 Output	Dipholo
 Go to side panel	Ya kwa phaneleng ya fa thoko
+=======
+No room for another pane here	Ga go na phatlha ya pane e nngwe fano
+>>>>>>> origin/main
 Keep running	Di tswelele di dira
 Stop	Emisa
 Cancel	Khansela

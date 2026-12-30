@@ -364,6 +364,7 @@ Changes	Thay đổi
 Not a Git repository	Không phải kho Git
 Git was not found	Không tìm thấy Git
 No changes	Không có thay đổi
+<<<<<<< HEAD
 Blue	Xanh dương
 Tab color	Màu thẻ
 Move to group	Chuyển vào nhóm
@@ -375,6 +376,9 @@ Close tab	Đóng thẻ
 Commands	Lệnh
 Output	Đầu ra
 Go to side panel	Đến bảng bên
+=======
+No room for another pane here	Không còn chỗ cho ngăn khác ở đây
+>>>>>>> origin/main
 Keep running	Để chạy tiếp
 Stop	Dừng
 Cancel	Hủy

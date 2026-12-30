@@ -364,6 +364,7 @@ Changes	変更
 Not a Git repository	Git リポジトリではありません
 Git was not found	Git が見つかりません
 No changes	変更はありません
+<<<<<<< HEAD
 Blue	青
 Tab color	タブの色
 Move to group	グループへ移動
@@ -375,6 +376,9 @@ Close tab	タブを閉じる
 Commands	コマンド
 Output	出力
 Go to side panel	サイドパネルへ移動
+=======
+No room for another pane here	ここにはペインを追加する余地がありません
+>>>>>>> origin/main
 Keep running	実行を続ける
 Stop	停止
 Cancel	キャンセル

@@ -364,6 +364,7 @@ Changes	Промени
 Not a Git repository	Не е складиште на Git
 Git was not found	Git не е пронајден
 No changes	Нема промени
+<<<<<<< HEAD
 Blue	Сина
 Tab color	Боја на јазичето
 Move to group	Премести во група
@@ -375,6 +376,9 @@ Close tab	Затвори го јазичето
 Commands	Наредби
 Output	Излез
 Go to side panel	Оди на страничниот панел
+=======
+No room for another pane here	Тука нема место за уште еден панел
+>>>>>>> origin/main
 Keep running	Нека работат
 Stop	Запри
 Cancel	Откажи

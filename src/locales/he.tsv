@@ -364,6 +364,7 @@ Changes	שינויים
 Not a Git repository	זה לא מאגר Git
 Git was not found	Git לא נמצא
 No changes	אין שינויים
+<<<<<<< HEAD
 Blue	כחול
 Tab color	צבע הלשונית
 Move to group	העברה לקבוצה
@@ -375,6 +376,9 @@ Close tab	סגירת הלשונית
 Commands	פקודות
 Output	פלט
 Go to side panel	מעבר לחלונית הצד
+=======
+No room for another pane here	אין כאן מקום לחלונית נוספת
+>>>>>>> origin/main
 Keep running	להשאיר
 Stop	עצירה
 Cancel	ביטול

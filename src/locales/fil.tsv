@@ -364,6 +364,7 @@ Changes	Mga pagbabago
 Not a Git repository	Hindi ito Git repository
 Git was not found	Hindi nahanap ang Git
 No changes	Walang pagbabago
+<<<<<<< HEAD
 Blue	Asul
 Tab color	Kulay ng tab
 Move to group	Ilipat sa grupo
@@ -375,6 +376,9 @@ Close tab	Isara ang tab
 Commands	Mga command
 Output	Output
 Go to side panel	Pumunta sa side panel
+=======
+No room for another pane here	Wala nang lugar para sa isa pang pane dito
+>>>>>>> origin/main
 Keep running	Panatilihing tumatakbo
 Stop	Ihinto
 Cancel	Kanselahin

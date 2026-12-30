@@ -364,6 +364,7 @@ Changes	گۆڕانکارییەکان
 Not a Git repository	کۆگای Git نییە
 Git was not found	Git نەدۆزرایەوە
 No changes	هیچ گۆڕانکارییەک نییە
+<<<<<<< HEAD
 Blue	شین
 Tab color	ڕەنگی تاب
 Move to group	گواستنەوە بۆ گرووپ
@@ -375,6 +376,9 @@ Close tab	داخستنی تاب
 Commands	فەرمانەکان
 Output	دەرچوو
 Go to side panel	بڕۆ بۆ پانێڵی لاتەنیشت
+=======
+No room for another pane here	لێرەدا جێگە بۆ بەشێکی تر نییە
+>>>>>>> origin/main
 Keep running	با کاربکەن
 Stop	ڕایانبگرە
 Cancel	هەڵوەشاندنەوە

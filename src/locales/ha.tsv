@@ -364,6 +364,7 @@ Changes	Canje-canje
 Not a Git repository	Ba ma'ajiyar Git ba ce
 Git was not found	Ba a sami Git ba
 No changes	Babu canje-canje
+<<<<<<< HEAD
 Blue	Shuɗi
 Tab color	Launin shafi
 Move to group	Matsa zuwa rukuni
@@ -375,6 +376,9 @@ Close tab	Rufe shafi
 Commands	Umarni
 Output	Sakamako
 Go to side panel	Je zuwa sashin gefe
+=======
+No room for another pane here	Babu wurin wani sashe a nan
+>>>>>>> origin/main
 Keep running	Bar su suna aiki
 Stop	Tsayar
 Cancel	Soke

@@ -364,6 +364,7 @@ Changes	Modificări
 Not a Git repository	Nu este un depozit Git
 Git was not found	Git nu a fost găsit
 No changes	Nicio modificare
+<<<<<<< HEAD
 Blue	Albastru
 Tab color	Culoarea filei
 Move to group	Mută în grup
@@ -375,6 +376,9 @@ Close tab	Închide fila
 Commands	Comenzi
 Output	Ieșire
 Go to side panel	Mergi la panoul lateral
+=======
+No room for another pane here	Nu este loc pentru încă un panou aici
+>>>>>>> origin/main
 Keep running	Lasă să ruleze
 Stop	Oprește
 Cancel	Anulează

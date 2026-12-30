@@ -364,6 +364,7 @@ Changes	تغییرات
 Not a Git repository	مخزن Git نیست
 Git was not found	Git پیدا نشد
 No changes	بدون تغییر
+<<<<<<< HEAD
 Blue	آبی
 Tab color	رنگ زبانه
 Move to group	انتقال به گروه
@@ -375,6 +376,9 @@ Close tab	بستن زبانه
 Commands	فرمان‌ها
 Output	خروجی
 Go to side panel	رفتن به پنل کناری
+=======
+No room for another pane here	اینجا جا برای بخش دیگری نیست
+>>>>>>> origin/main
 Keep running	ادامه دهند
 Stop	توقف
 Cancel	لغو

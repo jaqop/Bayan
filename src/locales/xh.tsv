@@ -364,6 +364,7 @@ Changes	Utshintsho
 Not a Git repository	Asiyondawo yokugcina yeGit
 Git was not found	IGit ayifunyanwanga
 No changes	Akukho tshintsho
+<<<<<<< HEAD
 Blue	Luhlaza okwesibhakabhaka
 Tab color	Umbala wethebhu
 Move to group	Hambisa kwiqela
@@ -375,6 +376,9 @@ Close tab	Vala ithebhu
 Commands	Imiyalelo
 Output	Isiphumo
 Go to side panel	Yiya kwiphaneli esecaleni
+=======
+No room for another pane here	Akukho ndawo yenye ipaneli apha
+>>>>>>> origin/main
 Keep running	Mazqhubeke zisebenza
 Stop	Misa
 Cancel	Rhoxisa

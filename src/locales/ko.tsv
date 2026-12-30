@@ -364,6 +364,7 @@ Changes	변경 사항
 Not a Git repository	Git 저장소가 아닙니다
 Git was not found	Git을 찾을 수 없습니다
 No changes	변경 사항 없음
+<<<<<<< HEAD
 Blue	파랑
 Tab color	탭 색
 Move to group	그룹으로 이동
@@ -375,6 +376,9 @@ Close tab	탭 닫기
 Commands	명령
 Output	출력
 Go to side panel	사이드 패널로 이동
+=======
+No room for another pane here	여기에는 분할 창을 더 넣을 공간이 없습니다
+>>>>>>> origin/main
 Keep running	계속 실행
 Stop	중지
 Cancel	취소

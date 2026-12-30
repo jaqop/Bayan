@@ -364,6 +364,7 @@ Changes	Bidliet
 Not a Git repository	Mhux repożitorju Git
 Git was not found	Git ma nstabx
 No changes	L-ebda bidla
+<<<<<<< HEAD
 Blue	Blu
 Tab color	Kulur tat-tab
 Move to group	Mexxi għal grupp
@@ -375,6 +376,9 @@ Close tab	Agħlaq it-tab
 Commands	Kmandi
 Output	Output
 Go to side panel	Mur fil-pannell tal-ġenb
+=======
+No room for another pane here	M'hawnx spazju għal pannell ieħor hawn
+>>>>>>> origin/main
 Keep running	Ħallihom għaddejjin
 Stop	Waqqaf
 Cancel	Ikkanċella

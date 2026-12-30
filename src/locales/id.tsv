@@ -364,6 +364,7 @@ Changes	Perubahan
 Not a Git repository	Bukan repositori Git
 Git was not found	Git tidak ditemukan
 No changes	Tidak ada perubahan
+<<<<<<< HEAD
 Blue	Biru
 Tab color	Warna tab
 Move to group	Pindahkan ke grup
@@ -375,6 +376,9 @@ Close tab	Tutup tab
 Commands	Perintah
 Output	Keluaran
 Go to side panel	Ke panel samping
+=======
+No room for another pane here	Tidak ada ruang untuk panel lain di sini
+>>>>>>> origin/main
 Keep running	Biarkan berjalan
 Stop	Hentikan
 Cancel	Batal

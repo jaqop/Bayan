@@ -364,6 +364,7 @@ Changes	Mgbanwe
 Not a Git repository	Ọ bụghị ebe nchekwa Git
 Git was not found	Ahụghị Git
 No changes	Enweghị mgbanwe
+<<<<<<< HEAD
 Blue	Anụnụ anụnụ
 Tab color	Agba taabụ
 Move to group	Bufee n'otu
@@ -375,6 +376,9 @@ Close tab	Mechie taabụ
 Commands	Iwu
 Output	Mmepụta
 Go to side panel	Gaa na panelụ akụkụ
+=======
+No room for another pane here	Enweghị ohere maka paneelụ ọzọ ebe a
+>>>>>>> origin/main
 Keep running	Hapụ ka ha na-arụ
 Stop	Kwụsị
 Cancel	Kagbuo

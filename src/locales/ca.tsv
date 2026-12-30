@@ -364,6 +364,7 @@ Changes	Canvis
 Not a Git repository	No és un repositori Git
 Git was not found	No s'ha trobat Git
 No changes	Cap canvi
+<<<<<<< HEAD
 Blue	Blau
 Tab color	Color de la pestanya
 Move to group	Mou al grup
@@ -375,6 +376,9 @@ Close tab	Tanca la pestanya
 Commands	Ordres
 Output	Sortida
 Go to side panel	Ves al tauler lateral
+=======
+No room for another pane here	Aquí no hi cap un altre panell
+>>>>>>> origin/main
 Keep running	Mantén en marxa
 Stop	Atura
 Cancel	Cancel·la

@@ -364,6 +364,7 @@ Changes	Breytingar
 Not a Git repository	Ekki Git-hirsla
 Git was not found	Git fannst ekki
 No changes	Engar breytingar
+<<<<<<< HEAD
 Blue	Blár
 Tab color	Litur flipa
 Move to group	Færa í hóp
@@ -375,6 +376,9 @@ Close tab	Loka flipa
 Commands	Skipanir
 Output	Úttak
 Go to side panel	Fara í hliðarspjald
+=======
+No room for another pane here	Ekki er pláss fyrir annan hluta hér
+>>>>>>> origin/main
 Keep running	Halda í gangi
 Stop	Stöðva
 Cancel	Hætta við

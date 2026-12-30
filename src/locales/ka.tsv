@@ -364,6 +364,7 @@ Changes	ცვლილებები
 Not a Git repository	ეს Git-ის საცავი არ არის
 Git was not found	Git ვერ მოიძებნა
 No changes	ცვლილებები არ არის
+<<<<<<< HEAD
 Blue	ლურჯი
 Tab color	ჩანართის ფერი
 Move to group	ჯგუფში გადატანა
@@ -375,6 +376,9 @@ Close tab	ჩანართის დახურვა
 Commands	ბრძანებები
 Output	გამოტანა
 Go to side panel	გვერდით პანელზე გადასვლა
+=======
+No room for another pane here	აქ კიდევ ერთი პანელისთვის ადგილი არ არის
+>>>>>>> origin/main
 Keep running	გაგრძელდეს
 Stop	შეჩერება
 Cancel	გაუქმება

@@ -364,6 +364,7 @@ Changes	Promene
 Not a Git repository	Nije Git spremište
 Git was not found	Git nije pronađen
 No changes	Nema promena
+<<<<<<< HEAD
 Blue	Plava
 Tab color	Boja kartice
 Move to group	Premesti u grupu
@@ -375,6 +376,9 @@ Close tab	Zatvori karticu
 Commands	Komande
 Output	Izlaz
 Go to side panel	Idi na bočni panel
+=======
+No room for another pane here	Ovde nema mesta za još jedno okno
+>>>>>>> origin/main
 Keep running	Neka rade
 Stop	Zaustavi
 Cancel	Otkaži

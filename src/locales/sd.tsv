@@ -364,6 +364,7 @@ Changes	تبديليون
 Not a Git repository	هي Git ريپوزٽري ناهي
 Git was not found	Git نه مليو
 No changes	ڪا تبديلي ناهي
+<<<<<<< HEAD
 Blue	نيرو
 Tab color	ٽئب جو رنگ
 Move to group	گروپ ۾ منتقل ڪريو
@@ -375,6 +376,9 @@ Close tab	ٽئب بند ڪريو
 Commands	ڪمانڊون
 Output	آئوٽ پُٽ
 Go to side panel	پاسي واري پينل ڏانهن وڃو
+=======
+No room for another pane here	هتي ٻئي پين لاءِ جاءِ ناهي
+>>>>>>> origin/main
 Keep running	هلندا رهن
 Stop	روڪيو
 Cancel	رد ڪريو

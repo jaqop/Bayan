@@ -364,6 +364,7 @@ Changes	മാറ്റങ്ങൾ
 Not a Git repository	ഇത് Git റിപ്പോസിറ്ററിയല്ല
 Git was not found	Git കണ്ടെത്തിയില്ല
 No changes	മാറ്റങ്ങളൊന്നുമില്ല
+<<<<<<< HEAD
 Blue	നീല
 Tab color	ടാബിന്റെ നിറം
 Move to group	ഗ്രൂപ്പിലേക്ക് നീക്കുക
@@ -375,6 +376,9 @@ Close tab	ടാബ് അടയ്ക്കുക
 Commands	കമാൻഡുകൾ
 Output	ഔട്ട്പുട്ട്
 Go to side panel	വശത്തെ പാനലിലേക്ക് പോകുക
+=======
+No room for another pane here	ഇവിടെ മറ്റൊരു പാളിക്ക് ഇടമില്ല
+>>>>>>> origin/main
 Keep running	തുടരട്ടെ
 Stop	നിർത്തുക
 Cancel	റദ്ദാക്കുക

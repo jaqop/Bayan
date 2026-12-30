@@ -364,6 +364,7 @@ Changes	बदल
 Not a Git repository	ही Git रिपॉझिटरी नाही
 Git was not found	Git सापडले नाही
 No changes	कोणतेही बदल नाहीत
+<<<<<<< HEAD
 Blue	निळा
 Tab color	टॅबचा रंग
 Move to group	गटात हलवा
@@ -375,6 +376,9 @@ Close tab	टॅब बंद करा
 Commands	आदेश
 Output	आउटपुट
 Go to side panel	बाजूच्या पॅनेलवर जा
+=======
+No room for another pane here	येथे आणखी एका पेनसाठी जागा नाही
+>>>>>>> origin/main
 Keep running	चालू ठेवा
 Stop	थांबवा
 Cancel	रद्द करा

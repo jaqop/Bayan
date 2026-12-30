@@ -364,6 +364,7 @@ Changes	সালসলনিসমূহ
 Not a Git repository	এইটো Git ভঁৰাল নহয়
 Git was not found	Git পোৱা নগ'ল
 No changes	কোনো সালসলনি নাই
+<<<<<<< HEAD
 Blue	নীলা
 Tab color	টেবৰ ৰং
 Move to group	গোটলৈ নিয়ক
@@ -375,6 +376,9 @@ Close tab	টেব বন্ধ কৰক
 Commands	কমাণ্ড
 Output	আউটপুট
 Go to side panel	কাষৰ পেনেললৈ যাওক
+=======
+No room for another pane here	ইয়াত আন এটা পেনৰ বাবে ঠাই নাই
+>>>>>>> origin/main
 Keep running	চলি থাকক
 Stop	বন্ধ কৰক
 Cancel	বাতিল কৰক

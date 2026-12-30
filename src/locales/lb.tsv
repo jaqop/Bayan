@@ -364,6 +364,7 @@ Changes	Ännerungen
 Not a Git repository	Kee Git-Repository
 Git was not found	Git gouf net fonnt
 No changes	Keng Ännerungen
+<<<<<<< HEAD
 Blue	Blo
 Tab color	Tab-Faarf
 Move to group	An de Grupp réckelen
@@ -375,6 +376,9 @@ Close tab	Tab zoumaachen
 Commands	Befeeler
 Output	Ausgab
 Go to side panel	An d'Säitepanneau goen
+=======
+No room for another pane here	Hei ass keng Plaz fir nach e Beräich
+>>>>>>> origin/main
 Keep running	Weiderlafe loossen
 Stop	Stoppen
 Cancel	Ofbriechen

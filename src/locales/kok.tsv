@@ -364,6 +364,7 @@ Changes	बदल
 Not a Git repository	हें Git भांडार न्हय
 Git was not found	Git मेळूंक ना
 No changes	कसलेच बदल नात
+<<<<<<< HEAD
 Blue	निळो
 Tab color	टॅबाचो रंग
 Move to group	गटांत व्हरचें
@@ -375,6 +376,9 @@ Close tab	टॅब बंद करचो
 Commands	आदेश
 Output	आउटपूट
 Go to side panel	कुशीच्या पॅनलाचेर वचात
+=======
+No room for another pane here	हांगा आनीक एका पेनाक सुवात ना
+>>>>>>> origin/main
 Keep running	चालू दवरात
 Stop	थांबयात
 Cancel	रद्द करात

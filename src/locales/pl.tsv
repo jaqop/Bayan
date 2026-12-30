@@ -364,6 +364,7 @@ Changes	Zmiany
 Not a Git repository	To nie jest repozytorium Git
 Git was not found	Nie znaleziono Gita
 No changes	Brak zmian
+<<<<<<< HEAD
 Blue	Niebieski
 Tab color	Kolor karty
 Move to group	Przenieś do grupy
@@ -375,6 +376,9 @@ Close tab	Zamknij kartę
 Commands	Polecenia
 Output	Wyjście
 Go to side panel	Przejdź do panelu bocznego
+=======
+No room for another pane here	Nie ma tu miejsca na kolejny panel
+>>>>>>> origin/main
 Keep running	Pozostaw działające
 Stop	Zatrzymaj
 Cancel	Anuluj

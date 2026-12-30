@@ -364,6 +364,7 @@ Changes	Diphetogo
 Not a Git repository	Ga se polokelo ya Git
 Git was not found	Git ga e hwetšwe
 No changes	Ga go diphetogo
+<<<<<<< HEAD
 Blue	Talalerata
 Tab color	Mmala wa thepe
 Move to group	Šuthišetša sehlopheng
@@ -375,6 +376,9 @@ Close tab	Tswalela thepe
 Commands	Ditaelo
 Output	Dipoelo
 Go to side panel	Eya go phanele ya ka thoko
+=======
+No room for another pane here	Ga go na sekgoba sa phane ye nngwe mo
+>>>>>>> origin/main
 Keep running	Di tlogele di šome
 Stop	Emiša
 Cancel	Khansela
