@@ -389,7 +389,9 @@ mod tests {
                 }
                 seen.push_str(&text);
             }
-            seen.clear();
+            // one read can hold the next answer as well
+            let end = seen.find(what).unwrap() + what.len();
+            seen.drain(..end);
         };
         wait(&mut writer, "]133;B");
         for (typed, printed) in [("hi a b\r", "[b-a]"), ("..\r", "up"), ("say p q\r", "p q")] {
