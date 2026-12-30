@@ -87,6 +87,19 @@ pub fn close_step(
     }
 }
 
+/// What closing a pane would end: the command that runs at its prompt
+/// (`ends`), or the program the pane itself was opened on, SSH among them.
+/// Closing a pane, a tab, several tabs and the window all ask by this.
+pub fn running(ended: bool, ends: String, command: &str) -> Option<String> {
+    if ended {
+        None
+    } else if !ends.is_empty() {
+        Some(ends)
+    } else {
+        is_program(command).then(|| command.to_string())
+    }
+}
+
 /// Whether a pane's own command is a program rather than a shell: a tab
 /// opened on `npm run dev` or `claude` is busy for as long as it is open, and
 /// has no prompt that would say so. So is a shell that was given a command to
@@ -509,6 +522,15 @@ mod tests {
             );
             assert_eq!(card_key(&named(NamedKey::Space), three), None);
         }
+    }
+
+    #[test]
+    fn what_a_close_would_end_is_the_same_question_everywhere() {
+        let ask = |ended, ends: &str, command| running(ended, ends.to_string(), command);
+        assert_eq!(ask(false, "npm test", "cmd.exe"), Some("npm test".into()));
+        assert_eq!(ask(false, "", "cmd.exe"), None);
+        assert_eq!(ask(false, "", "ssh.exe host"), Some("ssh.exe host".into()));
+        assert_eq!(ask(true, "", "ssh.exe host"), None, "it has ended");
     }
 
     #[test]

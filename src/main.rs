@@ -644,7 +644,7 @@ fn step_point(p: Point, cols: usize, top: i32, bottom: i32, dir: Direction) -> P
 }
 
 /// Most tabs a restored session brings back (each one is a shell process).
-const MAX_RESTORED_TABS: usize = 16;
+const MAX_RESTORED_TABS: usize = 32;
 
 /// Panes in one tab. `split` and session restore both stop here, so a
 /// saved tab whose shells come back cannot grow past the live cap.
@@ -1309,6 +1309,12 @@ fn status_news(before: Option<status::State>, after: Option<status::State>) -> S
 }
 
 impl Pane {
+    /// What closing it would end (`keep::running`).
+    fn running(&self) -> Option<String> {
+        let ends = self.session.closing_ends();
+        keep::running(self.ended.is_some(), ends, &self.command)
+    }
+
     fn visual_selection(&self, native: Option<&Selection>) -> Option<&render::VisualSelection> {
         render::validated_visual(native, self.visual_selection.as_ref())
     }
@@ -1499,12 +1505,14 @@ fn tab_label(base: &str, broadcast: bool, locked: bool, hidden: usize) -> String
 fn shell_program_name(command: &str) -> String {
     let first = command.split_whitespace().next().unwrap_or(command);
     let base = first.rsplit(['\\', '/']).next().unwrap_or(first);
-    let stem = if base.len() > 4 && base[base.len() - 4..].eq_ignore_ascii_case(".exe") {
-        &base[..base.len() - 4]
-    } else {
-        base
-    };
-    stem.to_string()
+    // `get`: the command is the user's, and four bytes from its end can be in
+    // the middle of a letter
+    let cut = base.len().saturating_sub(4);
+    let exe = cut > 0
+        && base
+            .get(cut..)
+            .is_some_and(|end| end.eq_ignore_ascii_case(".exe"));
+    if exe { &base[..cut] } else { base }.to_string()
 }
 
 /// The top-right bar: the search query while searching (search owns the
@@ -1893,12 +1901,7 @@ fn clamp_menu_to_work(
 /// notice. `None` when the file is absent or parses.
 fn quarantine_corrupt_session() -> Option<String> {
     let path = state_path()?;
-    let text = std::fs::read_to_string(&path).ok()?;
-    if parse_state(&text).is_some() {
-        return None;
-    }
-    let bad = path.with_extension("json.bad");
-    let _ = std::fs::rename(&path, &bad);
+    persist::set_aside_unless(&path, |text| parse_state(text).is_some())?;
     Some(
         tr(
             "ملف الجلسة تالف؛ حُفظت نسخة احتياطية وفُتحت نافذة جديدة",
@@ -1911,8 +1914,8 @@ fn quarantine_corrupt_session() -> Option<String> {
 /// Read and parse ~/.bayan/session.json (None when absent or corrupt).
 fn load_saved_state() -> Option<SavedState> {
     state_path()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|s| parse_state(&s))
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|bytes| parse_state(persist::text(&bytes)?))
 }
 
 /// The pre-M9 file format (one cwd per tab) — read it rather than dropping
@@ -2075,7 +2078,15 @@ fn save_paste_history(config: &config::UserConfig, history: &paste::History) {
     let Some(path) = paste_history_path() else {
         return;
     };
-    let Ok(bytes) = serde_json::to_vec_pretty(&history.clone().into_entries()) else {
+    // another window may have written its own since this one started
+    let mut all = history.clone();
+    if let Some(saved) = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+    {
+        all.add_older(saved);
+    }
+    let Ok(bytes) = serde_json::to_vec_pretty(&all.into_entries()) else {
         return;
     };
     if let Some(dir) = path.parent() {
@@ -3558,6 +3569,11 @@ impl Palette {
         matches!(self.mode, PaletteMode::ContextMenu { .. }) && self.query.is_empty()
     }
 
+    /// The list was filtered anew: the first row, and on screen.
+    fn rewind(&mut self) {
+        (self.sel, self.first) = (0, 0);
+    }
+
     /// This one, then each menu under it.
     fn chain(&self) -> impl Iterator<Item = &Palette> {
         std::iter::successors(Some(self), |p| p.under.as_deref())
@@ -3994,6 +4010,8 @@ struct App {
     /// `#45`: with saved tabs restored, they come back first and this folder
     /// opens as the active extra tab.
     start_dir: Option<String>,
+    /// `--new-window`: the saved tabs belong to another window.
+    new_window: bool,
     /// UI Automation adapter. `None` until the window exists. The first
     /// client turns it on for the rest of the session on Windows.
     reader: Option<accesskit_winit::Adapter>,
@@ -4321,6 +4339,7 @@ impl App {
             idle_busy: false,
             busy_at: None,
             start_dir,
+            new_window: false,
             start_profile: None,
             start_maximized: false,
             start_command: None,
@@ -5631,7 +5650,7 @@ impl App {
         state.cancel = cancel.clone();
         state.done = query.trim().is_empty();
         if let Some(p) = self.palette.as_mut() {
-            p.sel = 0;
+            p.rewind();
         }
         if query.trim().is_empty() {
             self.request_redraw();
@@ -6098,7 +6117,7 @@ impl App {
                 if let Some(p) = self.palette.as_mut() {
                     p.query
                         .extend(text.chars().filter(|c| !c.is_control()).take(256));
-                    p.sel = 0;
+                    p.rewind();
                 }
             }
             self.sync_project_search();
@@ -6157,7 +6176,7 @@ impl App {
             }
             Key::Named(NamedKey::Backspace) => {
                 p.query.pop();
-                p.sel = 0;
+                p.rewind();
             }
             Key::Named(k @ (NamedKey::ArrowDown | NamedKey::ArrowUp)) => {
                 let step = if *k == NamedKey::ArrowUp { -1 } else { 1 };
@@ -6208,7 +6227,7 @@ impl App {
             // not be typed
             Key::Named(NamedKey::Space) => {
                 p.query.push(' ');
-                p.sel = 0;
+                p.rewind();
             }
             _ => {}
         }
@@ -6519,6 +6538,7 @@ impl App {
             }
             PaletteRow::LayoutApply(name) => self.apply_layout(&name),
             PaletteRow::LayoutDelete(name) => {
+                self.reread_layouts();
                 layouts::remove(&mut self.layouts, &name);
                 self.persist_layouts();
                 let rows = self.layout_rows();
@@ -6526,6 +6546,7 @@ impl App {
             }
             PaletteRow::LayoutSaveAs(name) => {
                 if let Some(layout) = self.capture_layout(&name) {
+                    self.reread_layouts();
                     layouts::upsert(&mut self.layouts, layout);
                     self.persist_layouts();
                 }
@@ -7039,9 +7060,7 @@ impl App {
 
     /// The focused pane's running command, if any (drives the close guard).
     fn running_command(&self, ti: usize, pi: usize) -> Option<String> {
-        let pane = self.tabs.get(ti)?.panes.get(pi)?;
-        let cmd = pane.session.closing_ends();
-        (!cmd.is_empty()).then_some(cmd)
+        self.tabs.get(ti)?.panes.get(pi)?.running()
     }
 
     /// How many panes across all tabs are mid-command right now.
@@ -7049,21 +7068,13 @@ impl App {
         self.running_names().len()
     }
 
-    /// The commands closing the window would end, as they may be shown: what
-    /// runs at a prompt, and the tabs whose own command is a program (SSH
-    /// among them).
+    /// The commands closing the window would end, as they may be shown.
     fn running_names(&self) -> Vec<String> {
         self.tabs
             .iter()
             .flat_map(|t| &t.panes)
-            .filter(|p| p.ended.is_none())
-            .filter_map(|p| {
-                let ends = p.session.closing_ends();
-                if !ends.is_empty() {
-                    return Some(chrome_text(&ends));
-                }
-                keep::is_program(&p.command).then(|| chrome_text(&p.command))
-            })
+            .filter_map(|p| p.running())
+            .map(|command| chrome_text(&command))
             .collect()
     }
 
@@ -7396,14 +7407,20 @@ impl App {
             return;
         };
         match kind {
-            0 => self.remember(name.to_string(), |c, v| c.font_family = Some(v)),
-            1 => self.remember(name.to_string(), |c, v| {
-                c.arabic_font = if v == tr("تلقائي", "Auto") {
-                    None
-                } else {
-                    Some(v)
-                }
-            }),
+            0 => {
+                self.remember(name.to_string(), |c, v| c.font_family = Some(v));
+                self.rebuild_renderer();
+            }
+            1 => {
+                self.remember(name.to_string(), |c, v| {
+                    c.arabic_font = if v == tr("تلقائي", "Auto") {
+                        None
+                    } else {
+                        Some(v)
+                    }
+                });
+                self.rebuild_renderer();
+            }
             3 => {
                 if let Some((_, _, hex)) = config::CURSOR_COLOR_PRESETS
                     .iter()
@@ -8561,7 +8578,10 @@ impl App {
                 })
             }
             Err(e) => {
-                eprintln!("bayan: spawn failed: {e}");
+                self.report_error(
+                    tr("تعذر تشغيل الطرفية", "Could not start the shell"),
+                    &format!("{command}\n{e}"),
+                );
                 None
             }
         }
@@ -8766,7 +8786,14 @@ impl App {
             },
         );
         self.active = at;
-        self.mru.touch(self.active);
+        self.mru.inserted(at);
+        if matches!(
+            self.pending_close,
+            Some(CloseTarget::Pane(..)) | Some(CloseTarget::Tab(_))
+        ) {
+            // the card names a tab by its place, and the places moved
+            self.pending_close = None;
+        }
         self.enter_tab();
         self.relayout_active();
         self.sync_focus(None);
@@ -9242,7 +9269,8 @@ impl App {
                 if self.tabs.len() == before {
                     return Err("the tab did not start".into());
                 }
-                Ok(json!({"tab": self.tabs.len() - 1}))
+                // not always the last one: `new_tab_position`
+                Ok(json!({"tab": self.active}))
             }
             ctl::Request::ClosePane { tab, pane } => {
                 self.ctl_target(tab, Some(pane))?;
@@ -9273,12 +9301,18 @@ impl App {
             }
             ctl::Request::Send { tab, pane, text } => {
                 self.ctl_target(tab, Some(pane))?;
+                if self.pending_paste.is_some() {
+                    // the card may hold text the user is still editing
+                    return Err("a confirmation is open in the window".into());
+                }
                 self.switch_tab(tab);
                 self.focus_pane_at(pane);
                 self.sync_focus(None);
                 // the ordinary paste guard: risky text waits on the card,
-                // and the response says so instead of pretending it ran
-                self.arm_pending_paste(text, None);
+                // and the response says so instead of pretending it ran.
+                // The request names one pane, so `Drop`: never the panes a
+                // broadcast types into.
+                self.arm_pending_drop(text, None);
                 Ok(json!({"pending": self.pending_paste.is_some()}))
             }
             ctl::Request::Batch { hosts, command } => {
@@ -9547,9 +9581,13 @@ impl App {
     /// user just asked for still happens.
     fn add_ssh_host(&mut self, token: &str) {
         if !self.config.ssh_hosts.iter().any(|host| host == token) {
-            let mut hosts = self.config.ssh_hosts.clone();
-            hosts.push(token.to_string());
-            self.remember(hosts, |config, value| config.ssh_hosts = value);
+            // onto each list by itself: config.lua may have replaced the one
+            // in use, and the file keeps its own
+            self.remember(token.to_string(), |config, value| {
+                if !config.ssh_hosts.contains(&value) {
+                    config.ssh_hosts.push(value);
+                }
+            });
             self.save_config();
         }
         self.open_ssh_host(token);
@@ -10126,7 +10164,7 @@ impl App {
         let Some(t) = self.tabs.get(ti) else {
             return;
         };
-        let running = t.panes.iter().any(|p| !p.session.closing_ends().is_empty());
+        let running = t.panes.iter().any(|p| p.running().is_some());
         if self.config.confirm_close_on() && running {
             self.pending_close = Some(CloseTarget::Tab(ti));
             self.request_redraw();
@@ -10163,7 +10201,7 @@ impl App {
         self.tabs_beside(keep, after)
             .iter()
             .flat_map(|&ti| &self.tabs[ti].panes)
-            .filter(|p| !p.session.closing_ends().is_empty())
+            .filter(|p| p.running().is_some())
             .count()
     }
 
@@ -10234,9 +10272,9 @@ impl App {
             }
             self.after_tab_removed(ti, gone.group);
         } else {
-            if t.focused >= t.panes.len() {
-                t.focused = t.panes.len() - 1;
-            }
+            // a pane before the focused one closing must not hand the keys to
+            // its neighbour
+            t.focused = focused_after_remove(t.focused, pi, t.panes.len());
             // the layout changed under the zoom: show the panes that are left
             t.zoomed = false;
             if t.panes.len() < 2 {
@@ -10253,6 +10291,9 @@ impl App {
     /// tabs (`groups::after_close`), and drop the group once it has none.
     fn after_tab_removed(&mut self, ti: usize, gid: u32) {
         self.mru.removed(ti);
+        if self.side_section() == side::Section::Tabs {
+            self.side.tab_removed(ti, self.tabs.len());
+        }
         let (shifted, was_active) = active_after_remove(self.active, ti, self.tabs.len());
         self.active = groups::after_close(was_active, shifted, gid, &self.tab_groups(), &self.mru);
         self.mru.touch(self.active);
@@ -10498,6 +10539,8 @@ impl App {
             true
         });
         if swapped {
+            // the slots can differ in size, and each program is told its own
+            self.relayout_active();
             self.save_state();
             self.request_redraw();
         }
@@ -10722,6 +10765,9 @@ impl App {
             || self.start_profile.is_some()
             || self.start_command.is_some();
         if explicit {
+            if !self.elevated && self.config.restore_tabs.unwrap_or(false) {
+                self.set_corrupt_session_aside();
+            }
             // Elevated: do not replay session.json. Its commands and folders
             // were written by a process that was not elevated.
             if elevate::may_restore_saved_tabs(
@@ -10761,6 +10807,11 @@ impl App {
             self.spawn_tab_command(self.config.startup_dir(), &shell, None);
         } else {
             self.restore_state();
+        }
+        if self.tabs.is_empty() {
+            // The configured shell is gone. A window without a tab has no bar
+            // and no settings to mend that with; every Windows has cmd.
+            self.spawn_tab_command(self.config.startup_dir(), "cmd.exe", None);
         }
         // debug hook: BAYAN_SPLIT=1 opens the first tab pre-split, so the
         // pane machinery can be verified without injecting any input
@@ -10855,7 +10906,7 @@ impl App {
             if self.project.is_some() {
                 if let Some(p) = self.palette.as_mut() {
                     p.query = q;
-                    p.sel = 0;
+                    p.rewind();
                 }
                 self.sync_project_search();
             }
@@ -10938,11 +10989,9 @@ impl App {
         self.request_redraw();
     }
 
-    fn restore_state(&mut self) {
-        if !self.config.restore_tabs.unwrap_or(false) {
-            self.spawn_tab(None);
-            return;
-        }
+    /// Move a session file that cannot be read out of the way of the next
+    /// save, and say so.
+    fn set_corrupt_session_aside(&self) {
         if let Some(notice) = quarantine_corrupt_session() {
             #[cfg(windows)]
             if let Some(h) = self.hwnd() {
@@ -10951,6 +11000,14 @@ impl App {
             #[cfg(not(windows))]
             eprintln!("bayan: {notice}");
         }
+    }
+
+    fn restore_state(&mut self) {
+        if !self.config.restore_tabs.unwrap_or(false) || self.new_window {
+            self.spawn_tab(None);
+            return;
+        }
+        self.set_corrupt_session_aside();
         let saved = load_saved_state();
         match saved {
             Some(state) if !state.tabs.is_empty() => {
@@ -10966,6 +11023,12 @@ impl App {
                 // hand edit, a planted file) must not spawn hundreds of shells
                 let default = self.config.shell_program();
                 let installed = self.shell_profiles.clone();
+                if state.tabs.len() > MAX_RESTORED_TABS {
+                    // the next save writes only the tabs that came back
+                    if let Some(path) = state_path() {
+                        let _ = std::fs::copy(&path, path.with_extension("json.bak"));
+                    }
+                }
                 for mut st in state.tabs.into_iter().take(MAX_RESTORED_TABS) {
                     let before = self.tabs.len();
                     let mut cwds = std::mem::take(&mut st.cwds).into_iter();
@@ -11199,12 +11262,7 @@ impl App {
                 let n = self
                     .tabs
                     .get(ti)
-                    .map(|t| {
-                        t.panes
-                            .iter()
-                            .filter(|p| !p.session.closing_ends().is_empty())
-                            .count()
-                    })
+                    .map(|t| t.panes.iter().filter(|p| p.running().is_some()).count())
                     .unwrap_or(0);
                 screen_reader::close_count_message(n, true)
             }
@@ -11678,6 +11736,7 @@ impl App {
         self.clear_link_hover();
         self.cancel_tab_drag();
         self.cancel_pane_swap();
+        self.side.dragging = false;
     }
 
     fn focus_pane_at(&mut self, pi: usize) {
@@ -13370,15 +13429,10 @@ impl App {
         true
     }
 
-    /// Telnet as a tab. The command line kept for it is this executable with
-    /// `--telnet`, which `spawn_pane_launch` answers itself
+    /// Telnet as a tab. `spawn_pane_launch` answers its command line itself
     /// (`telnet::pane_target`): no process starts.
     fn spawn_telnet(&mut self, host: &str, port: u16) {
-        let Ok(exe) = std::env::current_exe() else {
-            return;
-        };
-        let args = vec!["--telnet".to_string(), host.to_string(), port.to_string()];
-        let line = ssh::command_line(&exe, &args);
+        let line = telnet::command(host, port);
         let cwd = self.session().and_then(|s| s.spawn_cwd());
         self.spawn_tab_named(cwd, &line, None, Some(format!("telnet {host}")));
     }
@@ -13816,7 +13870,7 @@ impl App {
     pub(crate) fn palette_type(&mut self, text: &str) {
         if let Some(p) = self.palette.as_mut() {
             p.query.extend(text.chars().filter(|c| !c.is_control()));
-            (p.sel, p.first) = (0, 0); // a new filter invalidates the old position
+            p.rewind(); // a new filter invalidates the old position
         }
         self.sync_project_search();
         self.request_redraw();
@@ -13951,8 +14005,10 @@ impl App {
                     self.set_clipboard(pick.text);
                     return;
                 };
+                // a relative path is in the folder of the pane it was read in
+                let cwd = self.focused_pane_id().and_then(|id| self.pane_link_cwd(id));
                 let action = span.activate(
-                    None,
+                    cwd.as_deref(),
                     elevate::configured_editor(self.elevated, self.config.editor.as_deref()),
                 );
                 match action {
@@ -14057,6 +14113,16 @@ impl App {
         layouts::capture(name, &tab.layout, panes)
     }
 
+    /// Another window may have saved a layout since this one started.
+    fn reread_layouts(&mut self) {
+        #[cfg(not(test))]
+        if elevate::may_write_bayan(self.elevated) {
+            if let Some(list) = layouts_path().and_then(|p| layouts::read(&p)) {
+                self.layouts = list;
+            }
+        }
+    }
+
     fn persist_layouts(&self) {
         if elevate::may_write_bayan(self.elevated) {
             save_layouts(&self.layouts);
@@ -14075,7 +14141,11 @@ impl App {
             return;
         };
         let cwd = first.cwd.as_deref().and_then(term::accept_local_cwd);
+        let before = self.tabs.len();
         self.spawn_tab_named(cwd, &first.command, None, Some(layout.name.clone()));
+        if self.tabs.len() == before {
+            return; // no tab came up: the one on screen is not ours to split
+        }
         let mut next = 1usize;
         self.build_layout_node(&layout.tree.clone(), 0, &layout.panes, &mut next);
         let built = self
@@ -16079,6 +16149,8 @@ struct Startup {
     shells: Option<Vec<shells::Shell>>,
     elevated: bool,
     maximized: bool,
+    /// `--new-window`: one fresh tab, whatever the last session held.
+    new_window: bool,
 }
 
 fn main() -> std::process::ExitCode {
@@ -16237,13 +16309,20 @@ fn dispatch() -> Result<(), String> {
                 directory,
                 profile_name,
                 profile_command,
-                command: if elevated { None } else { launch.command },
+                command: launch.command.filter(|argv| may_start(elevated, argv)),
                 shells,
                 elevated,
                 maximized: launch.maximized,
+                new_window: launch.new_window,
             })
         }
     }
+}
+
+/// An administrator window starts no command from its arguments. Telnet is no
+/// program: it is a connection this window opens itself.
+fn may_start(elevated: bool, argv: &[String]) -> bool {
+    !elevated || telnet::pane_target(&argv.join(" ")).is_some()
 }
 
 /// The directory half of [`cli::parse`], gated the way `#45` gated it.
@@ -16672,6 +16751,7 @@ fn run(startup: Startup) -> Result<(), String> {
     app.shell_profiles_ready = shells_ready;
     app.start_profile = start_profile;
     app.start_maximized = startup.maximized;
+    app.new_window = startup.new_window;
     app.start_command = startup.command;
     app.elevated = startup.elevated;
     if shows_welcome(
@@ -16860,6 +16940,12 @@ mod tests {
         assert_eq!(super::shell_program_name("/bin/bash"), "bash");
         assert_eq!(super::shell_program_name("pwsh"), "pwsh");
         assert_eq!(super::shell_program_name("POWERSHELL.EXE"), "POWERSHELL");
+        // four bytes from the end is inside a letter here
+        assert_eq!(
+            super::shell_program_name(r"C:\Users\田中 太郎\x.exe"),
+            "田中"
+        );
+        assert_eq!(super::shell_program_name("بيان"), "بيان");
         assert_eq!(super::shell_program_name(""), "");
     }
 
@@ -19232,6 +19318,15 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         assert_eq!(search_tail(SearchStatus::BadPattern), "  invalid pattern");
         lang::set(lang::Lang::Ar);
         assert_eq!(search_tail(c(None, 0, false)), "  لا نتائج");
+    }
+
+    #[test]
+    fn an_administrator_window_starts_telnet_and_no_program() {
+        let argv = |line: &str| line.split(' ').map(String::from).collect::<Vec<_>>();
+        assert!(may_start(true, &argv("bayan.exe --telnet h 23")));
+        assert!(!may_start(true, &argv("cmd.exe /c x")));
+        assert!(!may_start(true, &argv("bayan.exe --telnet h 23 & calc")));
+        assert!(may_start(false, &argv("cmd.exe /c x")));
     }
 
     #[test]

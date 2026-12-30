@@ -18,6 +18,25 @@ pub fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     replace_with(path, |file| file.write_all(bytes))
 }
 
+/// A JSON file's bytes as text, without the mark some editors put first.
+pub fn text(bytes: &[u8]) -> Option<&str> {
+    let text = std::str::from_utf8(bytes).ok()?;
+    Some(text.strip_prefix('\u{feff}').unwrap_or(text))
+}
+
+/// Rename a file that does not read (`x.json` to `x.json.bad`), so that the
+/// next save is not written over the only copy. `None` when there is no file
+/// or `reads` accepts it. Bytes that are not text count as damage.
+pub fn set_aside_unless(path: &Path, reads: impl Fn(&str) -> bool) -> Option<()> {
+    let bytes = std::fs::read(path).ok()?;
+    if text(&bytes).is_some_and(reads) {
+        return None;
+    }
+    let mut bad = path.as_os_str().to_os_string();
+    bad.push(".bad");
+    std::fs::rename(path, bad).ok()
+}
+
 /// Copy `path` to `path` + `.bayan.bak` the first time, and never again.
 /// `$PROFILE` is the user's file; the backup is the copy from before Bayan
 /// rewrote the managed line.

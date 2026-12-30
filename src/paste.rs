@@ -53,6 +53,14 @@ impl History {
         history
     }
 
+    /// Entries of another window's history, behind this one's.
+    pub fn add_older(&mut self, entries: Vec<String>) {
+        let mut all: Vec<String> = std::mem::take(&mut self.entries).into();
+        all.extend(entries);
+        // the first of two equal ones is the newer
+        *self = Self::from_entries(all);
+    }
+
     pub fn into_entries(self) -> Vec<String> {
         self.entries.into()
     }
@@ -120,6 +128,14 @@ impl Transform {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn another_windows_history_goes_behind_this_ones() {
+        let list = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let mut h = History::from_entries(list(&["new", "both"]));
+        h.add_older(list(&["both", "theirs"]));
+        assert_eq!(h.into_entries(), list(&["new", "both", "theirs"]));
+    }
 
     fn nth(history: &History, index: usize) -> Option<&str> {
         history.iter().nth(index).map(String::as_str)

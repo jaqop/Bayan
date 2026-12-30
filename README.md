@@ -1884,6 +1884,31 @@ specification; `src/keys.rs` carries the same key-encoding tests.
         half-width punctuation.
       **Limits.** A number that follows a bracket inside a right-to-left Claude
       row can still land on the wrong side of it.
+- [x] **M66** — The code read again for faults: all that changed since v0.1.0,
+      then `main.rs` and `render.rs` from end to end. What it found and fixed:
+      - Changes in the side panel ran Git in a folder nobody had vouched for.
+        It asks once per repository now.
+      - Closing a tab or the window looked at the focused pane only. It asks
+        about a program in any of them, and `cmd /c build` or `bash -c` counts
+        as a program.
+      - When a pane before the focused one ended, the keys went to its
+        neighbour.
+      - `session.json` and `layouts.json` that do not read are kept as `.bad`
+        before anything is written over them. Two windows no longer erase each
+        other's layouts and paste history.
+      - A shell that does not start says so, and a window never opens without a
+        tab: `cmd.exe` is the last resort.
+      - Ctrl+Shift+N opened the saved tabs a second time. 32 saved tabs come
+        back, not 16, and with more a copy is kept as `session.json.bak`.
+      - Through the control pipe, `send` types into the pane it names alone,
+        and is refused while a confirmation is open.
+      - More ways to write a password on a command line stay out of
+        `history.txt`, and aliases respect single quotes.
+      **Proven** by tests for the rules above that are plain functions. What
+      needs a live window (the first pane ending, a shell that is gone) was
+      read, not played.
+      **Limit.** Two windows still share one `session.json`: the last to close
+      wins.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the

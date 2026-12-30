@@ -343,6 +343,7 @@ mod tests {
             command: command.map(|argv| argv.iter().map(|s| (*s).to_string()).collect()),
             elevated: true,
             maximized: false,
+            new_window: false,
         }
     }
 
