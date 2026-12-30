@@ -397,3 +397,9 @@ Password for {host}	Парола за {host}
 Log output to a file	Записвай изхода във файл
 Logging to the file stopped	Записът във файла спря
 Logging to the file started	Записът във файла започна
+Used only in the high-contrast mode of Windows	Действа само в режима с висок контраст на Windows
+In full-screen programs the wheel stops acting as arrow keys	В програмите на цял екран колелцето вече не действа като стрелки
+Asks before pasting more characters than this	Пита, преди да постави повече знаци от това
+The keyboard goes to the pane under the pointer	Клавиатурата отива в панела под показалеца
+What happens to the programs running in it	Какво става с програмите, които работят в него
+Lines of old output that each tab keeps	Редове стар изход, които пази всеки раздел

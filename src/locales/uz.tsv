@@ -397,3 +397,9 @@ Password for {host}	{host} uchun parol
 Log output to a file	Chiqishni faylga yozish
 Logging to the file stopped	Faylga yozish toʻxtadi
 Logging to the file started	Faylga yozish boshlandi
+Used only in the high-contrast mode of Windows	Faqat Windowsning yuqori kontrast rejimida ishlatiladi
+In full-screen programs the wheel stops acting as arrow keys	Toʻliq ekranli dasturlarda gʻildirak endi strelka tugmalari kabi ishlamaydi
+Asks before pasting more characters than this	Bundan koʻp belgi joylashdan oldin soʻraydi
+The keyboard goes to the pane under the pointer	Klaviatura koʻrsatkich ostidagi panelga oʻtadi
+What happens to the programs running in it	Unda ishlayotgan dasturlar nima boʻladi
+Lines of old output that each tab keeps	Har bir varaq saqlaydigan eski chiqish satrlari

@@ -397,3 +397,9 @@ Password for {host}	ລະຫັດຜ່ານຂອງ {host}
 Log output to a file	ບັນທຶກຜົນລັບລົງໄຟລ໌
 Logging to the file stopped	ການບັນທຶກລົງໄຟລ໌ຢຸດແລ້ວ
 Logging to the file started	ການບັນທຶກລົງໄຟລ໌ເລີ່ມແລ້ວ
+Used only in the high-contrast mode of Windows	ໃຊ້ສະເພາະໃນໂໝດຄວາມຄົມຊັດສູງຂອງ Windows
+In full-screen programs the wheel stops acting as arrow keys	ໃນໂປຣແກຣມເຕັມໜ້າຈໍ ລໍ້ເມົ້າຈະບໍ່ເຮັດວຽກແທນປຸ່ມລູກສອນອີກ
+Asks before pasting more characters than this	ຖາມກ່ອນວາງຕົວອັກສອນຫຼາຍກວ່ານີ້
+The keyboard goes to the pane under the pointer	ແປ້ນພິມໄປທີ່ແຜງທີ່ຢູ່ກ້ອງຕົວຊີ້
+What happens to the programs running in it	ຈະເກີດຫຍັງຂຶ້ນກັບໂປຣແກຣມທີ່ກຳລັງເຮັດວຽກຢູ່
+Lines of old output that each tab keeps	ຈຳນວນແຖວຜົນລັບເກົ່າທີ່ແຕ່ລະແທັບເກັບໄວ້

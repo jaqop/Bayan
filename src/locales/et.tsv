@@ -397,3 +397,9 @@ Password for {host}	Parool: {host}
 Log output to a file	Kirjuta väljund faili
 Logging to the file stopped	Faili kirjutamine peatus
 Logging to the file started	Faili kirjutamine algas
+Used only in the high-contrast mode of Windows	Kehtib ainult Windowsi suure kontrasti režiimis
+In full-screen programs the wheel stops acting as arrow keys	Täisekraanprogrammides ei toimi ratas enam nooleklahvidena
+Asks before pasting more characters than this	Küsib enne, kui kleebib rohkem märke
+The keyboard goes to the pane under the pointer	Klaviatuur läheb kursori all olevale paanile
+What happens to the programs running in it	Mis saab selles töötavatest programmidest
+Lines of old output that each tab keeps	Vana väljundi read, mida iga kaart alles hoiab

@@ -113,6 +113,7 @@ fn pane(
         line_dir: &[],
         bidi_mode: crate::bidi_ctl::BidiReorder::Full,
         search_match: None,
+        search_all: &[],
         marks: &[],
         link_hover: None,
         link_tip: None,
@@ -254,12 +255,16 @@ fn pictures_of_the_interface() {
             }
             let mut r = render::Renderer::with_a11y(1.0, &cfg, 0.0, snapshot);
             type Draw = fn(&mut render::Renderer, &mut Vec<gpu::Vertex>);
-            let scenes: [(&str, Draw); 24] = [
+            let scenes: [(&str, Draw); 25] = [
                 ("window", |_, _| {}),
                 ("split", |_, _| {}),
                 ("search", |r, out| {
-                    let text = format!("{}: cart_  2/17", lang::tr("بحث", "Search"));
-                    r.draw_chrome(out, W, H, &[], Some(&text), None);
+                    let find = render::Corner::Find {
+                        query: "cart",
+                        regex: false,
+                        count: "\u{2066}2/17\u{2069}".into(),
+                    };
+                    r.draw_chrome(out, W, H, &[], Some(find), None);
                 }),
                 ("link", |r, out| {
                     let to = "good.example@evil.example\n/login?next=%2F";
@@ -293,16 +298,35 @@ fn pictures_of_the_interface() {
                     );
                 }),
                 ("palette", |r, out| {
-                    let mut list =
-                        rows(crate::context_menu_rows(true, 2, false, false, true), false);
-                    list.retain(|r| !r.separator);
-                    r.draw_palette(out, W, H, "", &list, 0, Some(0));
+                    let all = crate::keybinds::Action::ALL
+                        .map(|a| (PaletteRow::Builtin(a), a.label().into()));
+                    let list = rows(crate::with_sections(all.into()), false);
+                    r.draw_palette(out, W, H, "", &list, 1, Some(0));
                 }),
                 ("side", |r, out| {
                     use crate::side::{Section, Side};
                     let (size, list) = ((W as i32, H as i32), agents());
                     let geo = r.side_geo(260, size, Section::Tabs, false);
                     r.draw_side(out, &geo, Section::Tabs, &Side::default(), &list);
+                }),
+                ("side-trust", |r, out| {
+                    use crate::side::{Kind, Row, Section, Side};
+                    let ask = lang::tr(
+                        "ثق بهذا المجلد واعرض تغييراته",
+                        "Trust this folder and show its changes",
+                    );
+                    let row = Row {
+                        name: ask.into(),
+                        path: "C:\\Projects\\shop".into(),
+                        depth: 0,
+                        kind: Kind::Trust,
+                    };
+                    let mut side = Side::default();
+                    side.title = "shop".into();
+                    side.rows.push(row);
+                    r.wrap_side_sentence(200, &side.rows);
+                    let geo = r.side_geo(200, (W as i32, H as i32), Section::Changes, false);
+                    r.draw_side(out, &geo, Section::Changes, &side, &[]);
                 }),
                 ("shortcuts", |r, out| {
                     let keymap = crate::keybinds::effective_map(&Default::default());
@@ -324,7 +348,7 @@ fn pictures_of_the_interface() {
                     r.draw_close_guard(out, W, H, "cargo test", true);
                 }),
                 ("paste", |r, out| {
-                    let preview = vec!["cd C:\\Projects".into(), "cargo run".into()];
+                    let preview = vec!["cd C:\\Projects".into(), "cargo run --release ".repeat(9)];
                     let card = render::PasteCard {
                         lines: 2,
                         chars: 24,
@@ -417,7 +441,11 @@ fn pictures_of_the_interface() {
                 if !scene.contains(&only) {
                     continue;
                 }
-                let side = if scene == "side" { 260 } else { 0 };
+                let side = match scene {
+                    "side" => 260,
+                    "side-trust" => 200,
+                    _ => 0,
+                };
                 let mut verts = window(&mut r, side, scene == "split");
                 draw(&mut r, &mut verts);
                 let to = Path::new(&folder).join(format!("{scene}-{lang_name}-{name}.ppm"));

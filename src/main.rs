@@ -218,13 +218,13 @@ fn became_shown(was_shown: bool, now_shown: bool) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct WakeInputs {
     shown: bool,
-    /// A background tab produced output inside the busy-dot window.
-    background_busy: bool,
+    /// When the busy dot of a background tab is next drawn, while one works.
+    dot: Option<Instant>,
     blink: Option<Instant>,
     scroll: Option<Instant>,
     scrollbar: Option<Instant>,
     notice: Option<Instant>,
-    /// A running command's timeout countdown needs a one-second tick.
+    /// The next second of a running command's timeout countdown.
     countdown: Option<Instant>,
     /// The next frame of the optional cursor trail.
     trail: Option<Instant>,
@@ -252,17 +252,19 @@ fn plan_idle(now: Instant, pulse: std::time::Duration, src: WakeInputs) -> WakeP
             wake = Some(wake.map_or(at, |earliest| earliest.min(at)));
         }
     };
-    let flying = src.trail.is_some_and(|at| now >= at);
-    let pulse_redraw = src.shown && (src.background_busy || src.countdown.is_some() || flying);
+    // Each of these is due once and then again after a frame. "While a tab is
+    // busy" was the rule before, and then every frame asked for the next one.
+    let due = |at: Option<Instant>| at.is_some_and(|at| now >= at);
+    let pulse_redraw = src.shown && (due(src.dot) || due(src.countdown) || due(src.trail));
+    // A due one is asked for on this turn; the timer is for the one after.
+    let after = |at: Option<Instant>| at.map(|at| if now >= at { now + pulse } else { at });
     if src.shown {
-        if src.background_busy {
-            push(Some(now + pulse));
-        }
+        push(after(src.dot));
         push(src.blink);
         push(src.scroll);
         push(src.scrollbar);
         push(src.notice);
-        push(src.countdown);
+        push(after(src.countdown));
         push(src.trail);
         push(src.tooltip);
         push(src.output);
@@ -457,6 +459,37 @@ fn claude_search_pattern(query: &str) -> Option<String> {
     })
 }
 
+/// The hits of `query` between two lines, in reading order.
+pub(crate) fn matches_between<T>(
+    t: &alacritty_terminal::term::Term<T>,
+    query: &str,
+    regex: bool,
+    (top, bottom): (i32, i32),
+) -> Vec<Match> {
+    let pattern = if regex {
+        query.to_string()
+    } else {
+        literal_pattern(query)
+    };
+    let Ok(mut rs) = RegexSearch::new(&pattern) else {
+        return Vec::new();
+    };
+    let top = top.max(-(t.grid().history_size() as i32));
+    let start = Point::new(Line(top), Column(0));
+    let end = Point::new(Line(bottom), Column(t.columns().saturating_sub(1)));
+    let mut found: Vec<Match> = Vec::new();
+    for m in
+        alacritty_terminal::term::search::RegexIter::new(start, end, Direction::Right, t, &mut rs)
+    {
+        // a start that does not advance is the iterator come back around
+        if found.last().is_some_and(|last| m.start() <= last.end()) || *m.start() > end {
+            break;
+        }
+        found.push(m);
+    }
+    found
+}
+
 /// Count the hits of `query` over the whole scrollback, literal or regex
 /// as [`find_match_mode`] reads it. `None` is a pattern that does not compile.
 pub(crate) fn count_matches<T>(
@@ -502,20 +535,18 @@ pub(crate) fn count_matches<T>(
     Some(count)
 }
 
-/// The count as it follows the query in the bar: `  2/17`, `  1000+`,
+/// The count at the end of the search field: `2/17`, `1000+`,
 /// no matches, or an invalid pattern. Live while typing; Enter steps.
 fn search_tail(status: SearchStatus) -> String {
     match status {
         SearchStatus::Idle => String::new(),
-        SearchStatus::BadPattern => format!("  {}", tr("تعبير غير صالح", "invalid pattern")),
-        SearchStatus::Counted(c) if c.total == 0 => {
-            format!("  {}", tr("لا نتائج", "no matches"))
-        }
+        SearchStatus::BadPattern => tr("تعبير غير صالح", "invalid pattern").to_string(),
+        SearchStatus::Counted(c) if c.total == 0 => tr("لا نتائج", "no matches").to_string(),
         SearchStatus::Counted(c) => {
             let plus = if c.capped { "+" } else { "" };
             match c.at {
-                Some(at) => format!("  \u{2066}{at}/{}{plus}\u{2069}", c.total),
-                None => format!("  \u{2066}{}{plus}\u{2069}", c.total),
+                Some(at) => format!("\u{2066}{at}/{}{plus}\u{2069}", c.total),
+                None => format!("\u{2066}{}{plus}\u{2069}", c.total),
             }
         }
     }
@@ -1536,19 +1567,16 @@ fn shell_program_name(command: &str) -> String {
     if exe { &base[..cut] } else { base }.to_string()
 }
 
-/// The top-right bar: the search query while searching (search owns the
-/// keys then, even in copy mode), else the copy-mode hint, else nothing.
-fn bar_text(search: Option<&str>, copy_mode: bool, recording: Option<char>) -> Option<String> {
-    match search {
-        Some(q) => Some(format!("{}: {q}_", tr("بحث", "Search"))),
-        None => copy_mode.then(|| {
-            let mut t = copymode::hint().to_string();
-            if let Some(reg) = recording {
-                t.push_str(&format!("  ● rec {reg}"));
-            }
-            t
-        }),
-    }
+/// The copy-mode hint in the top right corner. A search has the corner while
+/// it is open, copy mode or not.
+fn copy_mode_text(on: bool, recording: Option<char>) -> Option<String> {
+    on.then(|| {
+        let mut t = copymode::hint().to_string();
+        if let Some(reg) = recording {
+            t.push_str(&format!("  ● rec {reg}"));
+        }
+        t
+    })
 }
 
 /// Which panes besides the focused one hear typed input. Broadcast with a
@@ -2546,6 +2574,60 @@ fn alias_rows(list: &aliases::Aliases, query: &str) -> Vec<(PaletteRow, String)>
         .collect()
 }
 
+/// The part of the command list a row belongs to, in the order they stand.
+fn palette_section(row: &PaletteRow) -> usize {
+    use keybinds::Action::*;
+    match row {
+        PaletteRow::Builtin(
+            NewTab | ClosePane | SplitH | SplitV | RenameTab | ZoomPane | ArrangePanes | NewGroup
+            | NextGroup | PrevGroup | DuplicateTab | MoveTabBack | MoveTabForward | QuickOpen
+            | NewWindow | Fullscreen | SidePanel | FocusSidePanel | Cockpit | Broadcast,
+        )
+        | PaletteRow::PinnedTab(_)
+        | PaletteRow::ShowGroup(_)
+        | PaletteRow::MoveToGroup(_)
+        | PaletteRow::OpenRenameGroup => 0,
+        PaletteRow::Shell(_) => 2,
+        PaletteRow::OpenPath(_) | PaletteRow::CopyText(_) => 3,
+        PaletteRow::HistoryCommand(_) => 4,
+        PaletteRow::Theme(_) => 5,
+        _ => 1,
+    }
+}
+
+/// The whole command list under a title for each part. What a search finds
+/// has no titles: the best match comes first.
+fn with_sections(rows: Vec<(PaletteRow, String)>) -> Vec<(PaletteRow, String)> {
+    let titles = [
+        tr("التبويبات", "Tabs"),
+        tr("الأوامر", "Commands"),
+        tr("صدفة", "Shell"),
+        tr("الملفات", "Files"),
+        tr("سجل", "History"),
+        tr("السمة", "Theme"),
+    ];
+    let mut parts: [Vec<_>; 6] = Default::default();
+    for row in rows {
+        parts[palette_section(&row.0)].push(row);
+    }
+    let mut out = Vec::new();
+    for (title, part) in titles.into_iter().zip(parts) {
+        if !part.is_empty() {
+            out.push((PaletteRow::Separator, title.to_string()));
+            out.extend(part);
+        }
+    }
+    out
+}
+
+/// The row a selection stands for: a title is never one, so the row after it.
+fn chosen_row(rows: &[(PaletteRow, String)], sel: usize) -> usize {
+    match rows.get(sel) {
+        Some((PaletteRow::Separator, _)) => sel + 1,
+        _ => sel,
+    }
+}
+
 /// Does the palette's lowercase query find this row? By the label on screen,
 /// and for Bayan's own rows by its name in any language: typing "settings"
 /// into an Arabic interface has to find الإعدادات.
@@ -2631,7 +2713,7 @@ fn context_menu_rows(
     };
     sub(menu::Sub::Shells, shells);
     sub(menu::Sub::History, tr("سجل", "History"));
-    sub(menu::Sub::Themes, tr("المظهر", "Theme"));
+    sub(menu::Sub::Themes, tr("السمة", "Theme"));
     // Everything else is one row away, in the list that can be searched. The
     // menu carried up to 23 rows, and people could not find Paste in it.
     sep(&mut rows);
@@ -2664,7 +2746,7 @@ fn bar_menu_rows() -> Vec<(PaletteRow, String)> {
         action(Cockpit),
         action(SidePanel),
         rule(),
-        sub(menu::Sub::Themes, tr("المظهر", "Theme")),
+        sub(menu::Sub::Themes, tr("السمة", "Theme")),
         action(Settings),
         (
             PaletteRow::MoreCommands,
@@ -4090,6 +4172,9 @@ struct App {
     reader_pace: screen_reader::TreePace,
     /// The tooltip a frame was already asked for, by its `since`.
     tip_asked: Option<Instant>,
+    /// When the last frame was started, and whether it may show a busy dot.
+    drew_at: Option<Instant>,
+    dot_on: bool,
     /// Trailing tree build, when a stamp changed inside the 10 Hz window.
     reader_tree_at: Option<Instant>,
     /// Epoch for the announcer's millisecond clock.
@@ -4429,6 +4514,8 @@ impl App {
             reader_gen: 0,
             reader_pace: screen_reader::TreePace::default(),
             tip_asked: None,
+            drew_at: None,
+            dot_on: false,
             reader_tree_at: None,
             reader_origin: Instant::now(),
             reader_deadline: None,
@@ -4642,8 +4729,12 @@ impl App {
         let delta = self.font_delta;
         let snap = self.a11y;
         self.inflight_a11y = snap;
+        let first = (self.renderer.is_none()).then(|| w.inner_size().width as usize);
         std::thread::spawn(move || {
-            let r = render::Renderer::with_a11y(scale, &cfg, delta, snap);
+            let mut r = render::Renderer::with_a11y(scale, &cfg, delta, snap);
+            if let Some(width) = first {
+                r.warm(width);
+            }
             let _ = proxy.send_event(UserEvent::RendererReady(Box::new(r)));
         });
     }
@@ -5856,7 +5947,7 @@ impl App {
             extras.push((PaletteRow::DetachSession, mux::label_detach().to_string()));
             extras.push((PaletteRow::OpenDetached, mux::label_reattach().to_string()));
         }
-        let prefix = format!("{} — ", tr("المظهر", "Theme"));
+        let prefix = format!("{} — ", tr("السمة", "Theme"));
         extras.extend(theme_rows(self.active_theme(), &prefix));
         extras
     }
@@ -6266,7 +6357,7 @@ impl App {
                 if !selectable.is_empty() {
                     let p = self.palette.as_mut().unwrap();
                     let shapes = menu::shapes(&rows, p.quick());
-                    let (quick, from) = menu::quick_line(&shapes, p.sel, step);
+                    let (quick, from) = menu::quick_line(&shapes, chosen_row(&rows, p.sel), step);
                     p.sel = menu_arrow_sel(from, step, &selectable);
                     if p.sel < quick {
                         p.sel = 0;
@@ -6283,7 +6374,9 @@ impl App {
                     self.request_redraw();
                     return;
                 }
-                if let Some((row, _)) = self.palette_rows(&q).into_iter().nth(sel) {
+                let rows = self.palette_rows(&q);
+                let sel = chosen_row(&rows, sel);
+                if let Some((row, _)) = rows.into_iter().nth(sel) {
                     match row {
                         PaletteRow::Sub(kind) => self.open_submenu(kind, true),
                         row => self.palette_run(row, el),
@@ -6415,6 +6508,9 @@ impl App {
                 .filter(|(row, label)| palette_row_matches(row, label, &q))
                 .cloned(),
         );
+        if q.is_empty() {
+            return with_sections(rows);
+        }
         rows
     }
 
@@ -7869,6 +7965,10 @@ impl App {
         };
         let focus = self.settings_focus;
         match key {
+            // the search first, then the card
+            NamedKey::Escape if !self.settings_query.is_empty() => {
+                self.search_settings(String::new());
+            }
             NamedKey::Escape => self.close_settings(),
             NamedKey::PageDown => self.scroll_settings_page(1),
             NamedKey::PageUp => self.scroll_settings_page(-1),
@@ -8024,9 +8124,8 @@ impl App {
         r.cockpit_row_at(
             px.width as usize,
             px.height as usize,
-            self.tabs.len(),
-            pos.x,
-            pos.y,
+            (self.tabs.len(), self.cockpit_sel),
+            (pos.x, pos.y),
         )
     }
 
@@ -14382,6 +14481,26 @@ impl App {
         self.request_redraw();
     }
 
+    /// A button of the search ([`render::FIND_BUTTONS`]).
+    pub(crate) fn press_find(&mut self, button: Option<usize>) {
+        match button {
+            Some(0) => {
+                if let Some(st) = self.search.as_mut() {
+                    st.regex = !st.regex;
+                    st.hl = None;
+                    st.selected_needle = None;
+                    st.status = SearchStatus::Idle;
+                }
+                self.search_refresh();
+            }
+            Some(1) => self.search_step(Direction::Left),
+            Some(2) => self.search_step(Direction::Right),
+            Some(_) => self.search = None,
+            None => {}
+        }
+        self.request_redraw();
+    }
+
     /// Keyboard handling while the search bar is open.
     fn search_input(&mut self, event: &KeyEvent, shift: bool) {
         if self.modifiers.control_key()
@@ -14777,6 +14896,7 @@ impl App {
         self.sync_theme_preview();
         self.raise_waiting_reconnect();
         crate::prof::note_redraw();
+        self.drew_at = Some(Instant::now());
         if let Some(gpu) = self.gpu.as_mut() {
             gpu.forget_wait();
         }
@@ -14844,6 +14964,10 @@ impl App {
         } else {
             Vec::new()
         };
+        let side_width = self.side_width();
+        if let Some(r) = self.renderer.as_mut() {
+            r.wrap_side_sentence(side_width, &self.side.rows);
+        }
         let side_geo = self.side_geo();
         let side_tabs = match side_geo {
             Some((_, side::Section::Tabs)) => self.cockpit_entries(),
@@ -14901,6 +15025,7 @@ impl App {
             // palette teach the keys (a rebinding shows up here too)
             let listed = self.rows_of(p, &p.query);
             let shapes = menu::shapes(&listed, p.quick());
+            let sel = chosen_row(&listed, p.sel);
             let rows: Vec<render::MenuRow> = listed
                 .into_iter()
                 .zip(shapes)
@@ -14934,7 +15059,7 @@ impl App {
                     label,
                 })
                 .collect();
-            let sel = menu_view_sel(p.sel, rows.len());
+            let sel = menu_view_sel(sel, rows.len());
             PaletteView {
                 query: p.query.clone(),
                 rows,
@@ -14961,6 +15086,12 @@ impl App {
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
         let (divider_lines, room) = (self.divider_lines(), self.seam_room());
+        // what the search finds in view, to mark all of it
+        let search_all = match self.search_needle().filter(|n| !n.0.trim().is_empty()) {
+            Some((query, regex)) => (self.session())
+                .map_or_else(Vec::new, |session| session.search_in_view(&query, regex)),
+            None => Vec::new(),
+        };
         // the bar shows the active group's tabs only
         let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
@@ -15147,6 +15278,7 @@ impl App {
                         } else {
                             None
                         },
+                        search_all: if focused { &search_all } else { &[] },
                         marks: &frame.marks,
                         link_hover,
                         link_tip,
@@ -15218,30 +15350,22 @@ impl App {
                     }
                 }
                 renderer.use_ui_metrics(true);
+                let hint = copy_mode_text(focused_copy, self.macros.recording());
+                let find = match (&self.search, &hint) {
+                    (Some(s), _) => Some(render::Corner::Find {
+                        query: &s.query,
+                        regex: s.regex,
+                        count: search_tail(s.status),
+                    }),
+                    (None, Some(hint)) => Some(render::Corner::Hint(hint)),
+                    (None, None) => None,
+                };
                 renderer.draw_chrome(
                     &mut verts,
                     px.width as usize,
                     px.height as usize,
                     &tab_infos,
-                    bar_text(
-                        self.search.as_ref().map(|s| s.query.as_str()),
-                        focused_copy,
-                        self.macros.recording(),
-                    )
-                    .map(|text| {
-                        // the count follows the query: `بحث: x_  2/17`
-                        let tail = self
-                            .search
-                            .as_ref()
-                            .map(|s| search_tail(s.status))
-                            .unwrap_or_default();
-                        if self.search.as_ref().is_some_and(|s| s.regex) {
-                            format!("[.*] {text}{tail}")
-                        } else {
-                            format!("{text}{tail}")
-                        }
-                    })
-                    .as_deref(),
+                    find,
                     elevate::title_badge(self.elevated),
                 );
                 if let Some((geo, section)) = &side_geo {
@@ -16543,19 +16667,25 @@ impl ApplicationHandler<UserEvent> for App {
             self.request_redraw();
         }
         let side = if shown { self.step_side(now) } else { None };
+        // The last tab went quiet: one frame takes its dot off.
+        if shown && std::mem::replace(&mut self.dot_on, background_busy) && !background_busy {
+            self.request_redraw();
+        }
+        let drew_at = self.drew_at;
+        let after_frame = |every| drew_at.map_or(now, |at| at + every);
         let plan = plan_idle(
             now,
             BUSY_PULSE,
             WakeInputs {
                 shown,
-                background_busy,
+                dot: background_busy.then(|| after_frame(BUSY_PULSE)),
                 blink,
                 scroll,
                 scrollbar,
                 notice,
                 countdown: self
                     .command_timeout_ticking(now)
-                    .then(|| now + std::time::Duration::from_secs(1)),
+                    .then(|| after_frame(std::time::Duration::from_secs(1))),
                 trail: self.renderer.as_ref().and_then(|r| r.trail_deadline(now)),
                 reader,
                 tooltip,
@@ -17650,7 +17780,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: false,
-                background_busy: true,
+                dot: Some(now),
                 blink: Some(now + Duration::from_millis(530)),
                 scroll: Some(now + Duration::from_millis(8)),
                 scrollbar: Some(now + Duration::from_millis(100)),
@@ -17676,7 +17806,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: true,
-                background_busy: true,
+                dot: Some(now),
                 blink: Some(soon),
                 scroll: None,
                 scrollbar: None,
@@ -17694,6 +17824,48 @@ mod tests {
     }
 
     #[test]
+    fn a_busy_tab_draws_its_dot_on_a_timer_not_frame_after_frame() {
+        let now = Instant::now();
+        let drew = now - Duration::from_millis(1);
+        let plan = |now, dot, countdown| {
+            super::plan_idle(
+                now,
+                super::BUSY_PULSE,
+                super::WakeInputs {
+                    shown: true,
+                    dot,
+                    blink: None,
+                    scroll: None,
+                    scrollbar: None,
+                    notice: None,
+                    countdown,
+                    trail: None,
+                    reader: None,
+                    tooltip: None,
+                    output: None,
+                    side: None,
+                },
+            )
+        };
+        let at = drew + super::BUSY_PULSE;
+        for (dot, countdown) in [(Some(at), None), (None, Some(at))] {
+            let just_drawn = plan(now, dot, countdown);
+            assert!(
+                !just_drawn.pulse_redraw,
+                "a frame must not ask for the next"
+            );
+            assert_eq!(just_drawn.wake, Some(at));
+            let later = plan(at, dot, countdown);
+            assert!(later.pulse_redraw);
+            assert_eq!(
+                later.wake,
+                Some(at + super::BUSY_PULSE),
+                "never in the past"
+            );
+        }
+    }
+
+    #[test]
     fn output_held_back_wakes_only_a_visible_window() {
         let now = Instant::now();
         let at = now + Duration::from_millis(80);
@@ -17703,7 +17875,7 @@ mod tests {
                 super::BUSY_PULSE,
                 super::WakeInputs {
                     shown,
-                    background_busy: false,
+                    dot: None,
                     blink: None,
                     scroll: None,
                     scrollbar: None,
@@ -17730,7 +17902,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: false,
-                background_busy: true,
+                dot: Some(now),
                 blink: Some(now + Duration::from_millis(10)),
                 scroll: None,
                 scrollbar: None,
@@ -17754,7 +17926,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: true,
-                background_busy: false,
+                dot: None,
                 blink: None,
                 scroll: None,
                 scrollbar: None,
@@ -17803,7 +17975,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: true,
-                background_busy: false,
+                dot: None,
                 blink: None,
                 scroll: None,
                 scrollbar: None,
@@ -17816,7 +17988,7 @@ mod tests {
                 side: None,
             },
         );
-        assert!(plan.pulse_redraw);
+        assert!(!plan.pulse_redraw, "drawn when the second is over");
         assert_eq!(plan.wake, Some(tick));
 
         let hidden = super::plan_idle(
@@ -17824,7 +17996,7 @@ mod tests {
             super::BUSY_PULSE,
             super::WakeInputs {
                 shown: false,
-                background_busy: false,
+                dot: None,
                 blink: None,
                 scroll: None,
                 scrollbar: None,
@@ -20022,12 +20194,12 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
         let c = |at, total, capped| SearchStatus::Counted(SearchCount { at, total, capped });
         lang::set(lang::Lang::En); // thread-local under cfg(test)
         assert_eq!(search_tail(SearchStatus::Idle), "");
-        assert_eq!(search_tail(c(Some(2), 17, false)), "  \u{2066}2/17\u{2069}");
-        assert_eq!(search_tail(c(None, 1000, true)), "  \u{2066}1000+\u{2069}");
-        assert_eq!(search_tail(c(None, 0, false)), "  no matches");
-        assert_eq!(search_tail(SearchStatus::BadPattern), "  invalid pattern");
+        assert_eq!(search_tail(c(Some(2), 17, false)), "\u{2066}2/17\u{2069}");
+        assert_eq!(search_tail(c(None, 1000, true)), "\u{2066}1000+\u{2069}");
+        assert_eq!(search_tail(c(None, 0, false)), "no matches");
+        assert_eq!(search_tail(SearchStatus::BadPattern), "invalid pattern");
         lang::set(lang::Lang::Ar);
-        assert_eq!(search_tail(c(None, 0, false)), "  لا نتائج");
+        assert_eq!(search_tail(c(None, 0, false)), "لا نتائج");
     }
 
     #[test]
@@ -20545,6 +20717,30 @@ mod m38_tests {
                 .count(),
             3
         );
+    }
+
+    #[test]
+    fn the_command_list_has_titles_that_are_never_chosen() {
+        lang::set(lang::Lang::En);
+        let row = |a| (PaletteRow::Builtin(a), String::new());
+        let rows = with_sections(vec![
+            row(keybinds::Action::Copy),
+            row(keybinds::Action::NewTab),
+            (PaletteRow::Shell("cmd".into()), "cmd".into()),
+            row(keybinds::Action::ClosePane),
+        ]);
+        let titles: Vec<_> = (rows.iter().enumerate())
+            .filter(|(_, (r, _))| *r == PaletteRow::Separator)
+            .map(|(i, (_, title))| (i, title.as_str()))
+            .collect();
+        assert_eq!(titles, [(0, "Tabs"), (3, "Commands"), (5, "Shell")]);
+        // the order inside a part is kept
+        assert!(rows[1] == row(keybinds::Action::NewTab));
+        assert!(rows[2] == row(keybinds::Action::ClosePane));
+        assert_eq!(chosen_row(&rows, 0), 1);
+        assert_eq!(chosen_row(&rows, 2), 2);
+        assert_eq!(chosen_row(&rows, MENU_NO_SEL), MENU_NO_SEL);
+        lang::set(lang::Lang::Ar);
     }
 
     #[test]
@@ -21420,6 +21616,7 @@ mod scroll_app_tests {
             bidi_mode: bidi_ctl::BidiReorder::Full,
             line_dir: &line_dir,
             search_match: None,
+            search_all: &[],
             marks: &pane.frame.marks,
             link_hover: None,
             link_tip: None,
@@ -21868,6 +22065,7 @@ mod scroll_app_tests {
             bidi_mode: bidi_ctl::BidiReorder::Full,
             line_dir: &line_dir,
             search_match: None,
+            search_all: &[],
             marks: &pane.frame.marks,
             link_hover: None,
             link_tip: None,

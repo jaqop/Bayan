@@ -397,3 +397,9 @@ Password for {host}	Hasło do {host}
 Log output to a file	Zapisuj wyjście do pliku
 Logging to the file stopped	Zapisywanie do pliku zostało przerwane
 Logging to the file started	Rozpoczęto zapisywanie do pliku
+Used only in the high-contrast mode of Windows	Działa tylko w trybie dużego kontrastu systemu Windows
+In full-screen programs the wheel stops acting as arrow keys	W programach pełnoekranowych kółko nie działa już jak strzałki
+Asks before pasting more characters than this	Pyta przed wklejeniem większej liczby znaków
+The keyboard goes to the pane under the pointer	Klawiatura przechodzi do panelu pod wskaźnikiem
+What happens to the programs running in it	Co dzieje się z programami, które w nim działają
+Lines of old output that each tab keeps	Wiersze dawnego wyjścia zachowywane przez każdą kartę

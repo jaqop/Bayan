@@ -397,3 +397,9 @@ Password for {host}	{host}ৰ পাছৱৰ্ড
 Log output to a file	আউটপুট এটা ফাইলত লিপিবদ্ধ কৰক
 Logging to the file stopped	ফাইলত লিপিবদ্ধ কৰা বন্ধ হ'ল
 Logging to the file started	ফাইলত লিপিবদ্ধ কৰা আৰম্ভ হ'ল
+Used only in the high-contrast mode of Windows	কেৱল Windowsৰ উচ্চ কনট্ৰাষ্ট মোডত ব্যৱহাৰ হয়
+In full-screen programs the wheel stops acting as arrow keys	সম্পূৰ্ণ স্ক্ৰীনৰ প্ৰগ্ৰামত চকাটোৱে কাঁড় চাবিৰ দৰে কাম নকৰে
+Asks before pasting more characters than this	ইয়াতকৈ বেছি আখৰ পেষ্ট কৰাৰ আগতে সোধে
+The keyboard goes to the pane under the pointer	কীবৰ্ড পইণ্টাৰৰ তলৰ পেনলৈ যায়
+What happens to the programs running in it	ইয়াত চলি থকা প্ৰগ্ৰামবোৰৰ কি হয়
+Lines of old output that each tab keeps	প্ৰতিটো টেবে ৰখা পুৰণি আউটপুটৰ শাৰী

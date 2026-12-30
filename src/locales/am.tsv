@@ -397,3 +397,9 @@ Password for {host}	የ{host} የይለፍ ቃል
 Log output to a file	ውጤቱን ወደ ፋይል መዝግብ
 Logging to the file stopped	ወደ ፋይሉ መመዝገብ ቆሟል
 Logging to the file started	ወደ ፋይሉ መመዝገብ ጀምሯል
+Used only in the high-contrast mode of Windows	በWindows ከፍተኛ ንፅፅር ሁነታ ብቻ ጥቅም ላይ ይውላል
+In full-screen programs the wheel stops acting as arrow keys	በሙሉ ማያ ፕሮግራሞች ውስጥ ጎማው እንደ ቀስት ቁልፎች መሥራቱን ያቆማል
+Asks before pasting more characters than this	ከዚህ በላይ ቁምፊዎችን ከመለጠፍ በፊት ይጠይቃል
+The keyboard goes to the pane under the pointer	ቁልፍ ሰሌዳው ከጠቋሚው በታች ወዳለው ክፍል ይሄዳል
+What happens to the programs running in it	በውስጡ እየሠሩ ያሉ ፕሮግራሞች ምን ይሆናሉ
+Lines of old output that each tab keeps	እያንዳንዱ ትር የሚያስቀምጣቸው የቀድሞ ውጤት መስመሮች

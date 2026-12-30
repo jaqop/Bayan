@@ -397,3 +397,9 @@ Password for {host}	{host} को पासवर्ड
 Log output to a file	आउटपुट फाइलमा लेख्नुहोस्
 Logging to the file stopped	फाइलमा लेख्न रोकियो
 Logging to the file started	फाइलमा लेख्न सुरु भयो
+Used only in the high-contrast mode of Windows	Windows को उच्च कन्ट्रास्ट मोडमा मात्र प्रयोग हुन्छ
+In full-screen programs the wheel stops acting as arrow keys	पूर्ण स्क्रिन प्रोग्राममा ह्विलले अब तीर कुञ्जीको काम गर्दैन
+Asks before pasting more characters than this	योभन्दा बढी अक्षर टाँस्नुअघि सोध्छ
+The keyboard goes to the pane under the pointer	किबोर्ड पोइन्टरमुनिको प्यानमा जान्छ
+What happens to the programs running in it	त्यसमा चलिरहेका प्रोग्रामलाई के हुन्छ
+Lines of old output that each tab keeps	हरेक ट्याबले राख्ने पुरानो आउटपुटका लाइन

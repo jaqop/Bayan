@@ -397,3 +397,9 @@ Password for {host}	{host} 的密碼
 Log output to a file	將輸出記錄到檔案
 Logging to the file stopped	已停止記錄到檔案
 Logging to the file started	已開始記錄到檔案
+Used only in the high-contrast mode of Windows	僅在 Windows 高對比模式下使用
+In full-screen programs the wheel stops acting as arrow keys	在全螢幕程式中，滾輪不再充當方向鍵
+Asks before pasting more characters than this	貼上超過此字元數前先詢問
+The keyboard goes to the pane under the pointer	鍵盤輸入交給指標下的窗格
+What happens to the programs running in it	如何處理其中仍在執行的程式
+Lines of old output that each tab keeps	每個分頁保留的舊輸出行數

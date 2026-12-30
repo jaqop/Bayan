@@ -397,3 +397,9 @@ Password for {host}	Гузарвожа барои {host}
 Log output to a file	Сабти баромад ба файл
 Logging to the file stopped	Сабт ба файл қатъ шуд
 Logging to the file started	Сабт ба файл оғоз шуд
+Used only in the high-contrast mode of Windows	Танҳо дар ҳолати контрасти баланди Windows кор мекунад
+In full-screen programs the wheel stops acting as arrow keys	Дар барномаҳои экрани пурра чархак дигар мисли тирчаҳо кор намекунад
+Asks before pasting more characters than this	Пеш аз гузоштани аломатҳои бештар аз ин мепурсад
+The keyboard goes to the pane under the pointer	Клавиатура ба панели зери нишондиҳанда мегузарад
+What happens to the programs running in it	Бо барномаҳое, ки дар он кор мекунанд, чӣ мешавад
+Lines of old output that each tab keeps	Сатрҳои баромади кӯҳна, ки ҳар варақа нигоҳ медорад

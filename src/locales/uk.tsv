@@ -397,3 +397,9 @@ Password for {host}	Пароль для {host}
 Log output to a file	Записувати вивід у файл
 Logging to the file stopped	Запис у файл зупинено
 Logging to the file started	Запис у файл розпочато
+Used only in the high-contrast mode of Windows	Діє лише в режимі високої контрастності Windows
+In full-screen programs the wheel stops acting as arrow keys	У повноекранних програмах коліщатко більше не працює як стрілки
+Asks before pasting more characters than this	Запитує перед вставленням більшої кількості символів
+The keyboard goes to the pane under the pointer	Клавіатура переходить до панелі під вказівником
+What happens to the programs running in it	Що буде з програмами, які в ньому працюють
+Lines of old output that each tab keeps	Рядки старого виводу, які зберігає кожна вкладка

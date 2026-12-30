@@ -397,3 +397,9 @@ Password for {host}	Mật khẩu của {host}
 Log output to a file	Ghi đầu ra vào tệp
 Logging to the file stopped	Đã dừng ghi vào tệp
 Logging to the file started	Đã bắt đầu ghi vào tệp
+Used only in the high-contrast mode of Windows	Chỉ dùng trong chế độ tương phản cao của Windows
+In full-screen programs the wheel stops acting as arrow keys	Trong chương trình toàn màn hình, con lăn không còn hoạt động như phím mũi tên
+Asks before pasting more characters than this	Hỏi trước khi dán nhiều ký tự hơn mức này
+The keyboard goes to the pane under the pointer	Bàn phím chuyển đến ngăn nằm dưới con trỏ
+What happens to the programs running in it	Các chương trình đang chạy trong đó sẽ ra sao
+Lines of old output that each tab keeps	Số dòng kết quả cũ mà mỗi thẻ giữ lại

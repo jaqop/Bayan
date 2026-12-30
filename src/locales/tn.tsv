@@ -397,3 +397,9 @@ Password for {host}	Khunololamoraba ya {host}
 Log output to a file	Kwala dipoelo mo faeleng
 Logging to the file stopped	Go kwala mo faeleng go emisitse
 Logging to the file started	Go kwala mo faeleng go simolotse
+Used only in the high-contrast mode of Windows	E dirisiwa fela mo mokgweng wa pharologanyo e e kwa godimo wa Windows
+In full-screen programs the wheel stops acting as arrow keys	Mo mananeong a sekirini se se tletseng, leotwana ga le tlhole le dira jaaka dikonopo tsa metsu
+Asks before pasting more characters than this	E botsa pele ga go kgomaretswa ditlhaka tse di fetang tse
+The keyboard goes to the pane under the pointer	Khiiboto e ya kwa phaneng e e fa tlase ga sesupi
+What happens to the programs running in it	Se se diragalelang mananeo a a dirang mo go yone
+Lines of old output that each tab keeps	Mela ya dipholo tsa bogologolo e thebe nngwe le nngwe e e bolokang

@@ -397,3 +397,9 @@ Password for {host}	Contraseña de {host}
 Log output to a file	Guardar la salida en un archivo
 Logging to the file stopped	Se detuvo el registro en el archivo
 Logging to the file started	Se inició el registro en el archivo
+Used only in the high-contrast mode of Windows	Solo se usa en el modo de contraste alto de Windows
+In full-screen programs the wheel stops acting as arrow keys	En los programas a pantalla completa la rueda deja de actuar como flechas
+Asks before pasting more characters than this	Pregunta antes de pegar más caracteres que estos
+The keyboard goes to the pane under the pointer	El teclado va al panel que está bajo el puntero
+What happens to the programs running in it	Qué pasa con los programas que se ejecutan en ella
+Lines of old output that each tab keeps	Líneas de salida antigua que guarda cada pestaña

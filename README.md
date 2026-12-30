@@ -1879,6 +1879,20 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       and Enter picks. The theme menu opened by key turned a light window dark,
       because it started on another row than the theme in use.
 
+      **Part 4: what each thing is for.** A setting whose name does not say
+      what it does has a line under it, in all the languages, or an example
+      where one says more than a sentence. Reading the code for those lines
+      showed that the contrast setting acts only under High Contrast; the name
+      alone never said so. The command list has named parts. A theme is shown
+      larger. The search marks every match in view, its card stays at one edge,
+      and next, previous and close are buttons as well as keys. A cockpit with
+      more agents than fit scrolls, by key and by wheel. The question whether to
+      trust a folder is wrapped, never cut, in every language.
+
+      Counting frames on Windows found two storms that were there before the new
+      look: a showing tooltip, and a background tab that printed in the last two
+      seconds, each made every frame ask for the next one, thousands a second.
+      The tooltip asks once now, and the busy dot is drawn on its timer.
 - [x] **M62** — Bayan used in Hebrew, Russian, Chinese and English the way it
       had been used in Arabic. Each language was typed, deleted, copied and
       searched in a real window on Windows, by key codes under that language's

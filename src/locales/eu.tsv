@@ -397,3 +397,9 @@ Password for {host}	{host} zerbitzariaren pasahitza
 Log output to a file	Idatzi irteera fitxategi batean
 Logging to the file stopped	Fitxategian idazteari utzi zaio
 Logging to the file started	Fitxategian idazten hasi da
+Used only in the high-contrast mode of Windows	Windowsen kontraste handiko moduan bakarrik erabiltzen da
+In full-screen programs the wheel stops acting as arrow keys	Pantaila osoko programetan gurpilak ez du gezi-tekla gisa jokatzen
+Asks before pasting more characters than this	Hau baino karaktere gehiago itsatsi aurretik galdetzen du
+The keyboard goes to the pane under the pointer	Teklatua erakuslearen azpiko panelera doa
+What happens to the programs running in it	Zer gertatzen den bertan exekutatzen ari diren programekin
+Lines of old output that each tab keeps	Fitxa bakoitzak gordetzen dituen irteera zaharreko lerroak

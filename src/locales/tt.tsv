@@ -397,3 +397,9 @@ Password for {host}	{host} серсүзе
 Log output to a file	Чыгышны файлга язу
 Logging to the file stopped	Файлга язу туктады
 Logging to the file started	Файлга язу башланды
+Used only in the high-contrast mode of Windows	Windowsның югары контраст режимында гына кулланыла
+In full-screen programs the wheel stops acting as arrow keys	Тулы экранлы программаларда тәгәрмәч ук төймәләре кебек эшләми башлый
+Asks before pasting more characters than this	Моннан күбрәк билге өстәп куяр алдыннан сорый
+The keyboard goes to the pane under the pointer	Клавиатура күрсәткеч астындагы панельгә күчә
+What happens to the programs running in it	Анда эшләп торган программалар нишли
+Lines of old output that each tab keeps	Һәр кыстыргыч саклый торган иске чыгару юллары

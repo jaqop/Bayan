@@ -397,3 +397,9 @@ Password for {host}	{host}-ийн нууц үг
 Log output to a file	Гаралтыг файлд бичих
 Logging to the file stopped	Файлд бичих нь зогслоо
 Logging to the file started	Файлд бичиж эхэллээ
+Used only in the high-contrast mode of Windows	Зөвхөн Windows-ийн өндөр ялгаралтай горимд ашиглана
+In full-screen programs the wheel stops acting as arrow keys	Бүтэн дэлгэцийн програмд хүрд сумтай товч шиг ажиллахаа болино
+Asks before pasting more characters than this	Үүнээс олон тэмдэгт буулгахын өмнө асууна
+The keyboard goes to the pane under the pointer	Гар нь заагчийн доорх самбар руу шилжинэ
+What happens to the programs running in it	Дотор нь ажиллаж буй програмууд яах вэ
+Lines of old output that each tab keeps	Таб бүрийн хадгалдаг хуучин гаралтын мөр

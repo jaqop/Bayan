@@ -397,3 +397,9 @@ Password for {host}	Лозинка за {host}
 Log output to a file	Записуј излаз у датотеку
 Logging to the file stopped	Записивање у датотеку је заустављено
 Logging to the file started	Записивање у датотеку је почело
+Used only in the high-contrast mode of Windows	Користи се само у режиму високог контраста у Windows-у
+In full-screen programs the wheel stops acting as arrow keys	У програмима преко целог екрана точкић више не ради као стрелице
+Asks before pasting more characters than this	Пита пре лепљења више знакова од овога
+The keyboard goes to the pane under the pointer	Тастатура иде у окно испод показивача
+What happens to the programs running in it	Шта бива са програмима који у њему раде
+Lines of old output that each tab keeps	Редови старог исписа које чува свака картица

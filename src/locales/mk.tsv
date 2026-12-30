@@ -397,3 +397,9 @@ Password for {host}	Лозинка за {host}
 Log output to a file	Запишувај излез во датотека
 Logging to the file stopped	Запишувањето во датотеката запре
 Logging to the file started	Запишувањето во датотеката започна
+Used only in the high-contrast mode of Windows	Се користи само во режимот со висок контраст на Windows
+In full-screen programs the wheel stops acting as arrow keys	Во програмите на цел екран тркалцето повеќе не работи како стрелки
+Asks before pasting more characters than this	Прашува пред да залепи повеќе знаци од ова
+The keyboard goes to the pane under the pointer	Тастатурата оди во панелот под покажувачот
+What happens to the programs running in it	Што станува со програмите што работат во него
+Lines of old output that each tab keeps	Редови стар излез што ги чува секое јазиче

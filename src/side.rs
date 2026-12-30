@@ -215,7 +215,7 @@ impl Geo {
             list: (x, top, w, (y + h - top).max(0)),
             row_h: match section {
                 Section::Tabs => line * 2 + 12,
-                _ => line + 6,
+                _ => line + 10,
             },
         }
     }

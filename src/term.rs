@@ -4769,6 +4769,20 @@ impl Session {
         (m, count)
     }
 
+    /// The hits in view, and on the line above it that smooth scrolling shows.
+    pub fn search_in_view(
+        &self,
+        query: &str,
+        regex: bool,
+    ) -> Vec<alacritty_terminal::term::search::Match> {
+        let mut t = self.term.lock();
+        let off = t.grid().display_offset() as i32;
+        let lines = (-off - 1, t.screen_lines() as i32 - 1 - off);
+        let found = crate::matches_between(&t, query, regex, lines);
+        self.history_read(&mut t);
+        found
+    }
+
     /// Find the next/previous search hit, center it, and count hits against
     /// it — one lock for the whole step, so the bar's count matches the hit
     /// just found. The search core lives GUI-free at the crate root.

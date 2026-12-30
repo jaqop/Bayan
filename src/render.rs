@@ -836,6 +836,11 @@ fn brightened(color: AnsiColor) -> AnsiColor {
     }
 }
 
+/// How many cells a name takes: a Chinese letter is as wide as two others.
+fn cells_of(text: &str) -> usize {
+    unicode_width::UnicodeWidthStr::width(text)
+}
+
 /// Straight-alpha color for the quad batch.
 fn c4((r, g, b): (u8, u8, u8), a: u8) -> [f32; 4] {
     [
@@ -1477,7 +1482,7 @@ const UI_CELL: f32 = 0.586;
 pub const TAB_CELLS: f32 = 26.0;
 pub const TAB_MIN_CELLS: f32 = 13.0;
 /// Letters of its title that a tab keeps when many share the bar.
-const TAB_FLOOR_CELLS: f32 = 3.0;
+const TAB_FLOOR_CELLS: f32 = 4.5;
 
 /// The measures of the bar and the menus, in points. One place, so that the
 /// gaps and the corners are the same wherever they are met.
@@ -1827,6 +1832,8 @@ pub struct PaneView<'a> {
     pub line_dir: &'a [ParagraphDir],
     /// The current search hit (focused pane only).
     pub search_match: Option<&'a std::ops::RangeInclusive<alacritty_terminal::index::Point>>,
+    /// Every hit in view, the current one among them, in reading order.
+    pub search_all: &'a [std::ops::RangeInclusive<alacritty_terminal::index::Point>],
     /// Command blocks: (absolute prompt line, exit code) — gutter lights.
     pub marks: &'a [(usize, Option<i32>)],
     /// Hovered link: viewport row and an exclusive column range. The
@@ -1847,6 +1854,15 @@ pub struct PaneView<'a> {
 // translucent overlays, EasyTer's colors: selection blue, search amber
 const SELECTION_RGBA: ((u8, u8, u8), u32) = ((80, 140, 255), 90);
 const SEARCH_RGBA: ((u8, u8, u8), u32) = ((240, 180, 40), 120);
+
+/// Is `point` inside one of `matches`, which are in order and apart?
+fn in_a_match(
+    matches: &[std::ops::RangeInclusive<alacritty_terminal::index::Point>],
+    point: alacritty_terminal::index::Point,
+) -> bool {
+    let next = matches.partition_point(|m| *m.end() < point);
+    matches.get(next).is_some_and(|m| *m.start() <= point)
+}
 /// Hover underline for a hyperlink. Mint on a dark page. On a light page
 /// the mint is 1.75:1, so the underline switches to the light palette's blue.
 const LINK_UNDER: (u8, u8, u8) = (0x58, 0xd1, 0xc0);
@@ -3276,6 +3292,8 @@ pub struct Renderer {
     mapping_context: Option<(Rect, usize)>,
     /// which caption button the pointer is over (0..2) — hover feedback
     pub hover_caption: Option<usize>,
+    /// The button of the search under the pointer.
+    pub hover_find: Option<usize>,
     /// pointer over the settings gear
     pub hover_gear: bool,
     /// pointer over the session.json quick-access button
@@ -3408,6 +3426,10 @@ pub struct Renderer {
     /// wheel and page keys scroll without laying it out again.
     pub settings_rowh: i32,
     pub settings_view_h: i32,
+    /// The one sentence of the side panel's list and its width, and its lines.
+    side_sentence: ((String, i32), Vec<String>),
+    /// The notes of the settings, broken into lines for a width.
+    settings_notes: std::collections::HashMap<(&'static str, i32), Vec<&'static str>>,
     /// UI/UX 2a: alpha of terminal CONTENT backgrounds on a composition
     /// (no-redirection-bitmap) window. 255 = opaque, the historical look.
     /// Chrome, margins and popups never read this.
@@ -3438,6 +3460,45 @@ pub struct MenuNeed<'a> {
     pub hint: &'a str,
     pub end: MenuEnd,
     pub quick: bool,
+}
+
+/// What the top right corner of the terminal shows.
+pub enum Corner<'a> {
+    Find {
+        query: &'a str,
+        regex: bool,
+        /// `2/17`, or why there is none.
+        count: String,
+    },
+    /// The keys of copy mode.
+    Hint(&'a str),
+}
+
+/// The buttons of the search: a pattern instead of plain text, the match
+/// before, the one after, and close.
+pub const FIND_BUTTONS: [char; 4] = [
+    crate::icons::REGEX,
+    crate::icons::UP,
+    crate::icons::DOWN,
+    crate::icons::CLOSE,
+];
+
+pub struct FindLayout {
+    pub card: Rect,
+    pub field: Rect,
+    /// Empty where the window has no room for it.
+    pub buttons: [Rect; FIND_BUTTONS.len()],
+}
+
+impl FindLayout {
+    /// The button under the pointer, or none of them (`Some(None)`) when it
+    /// is on the card. `None` is off the card.
+    pub fn hit(&self, px: f64, py: f64) -> Option<Option<usize>> {
+        if !rect_hit(self.card, px, py) {
+            return None;
+        }
+        Some(self.buttons.iter().position(|&b| rect_hit(b, px, py)))
+    }
 }
 
 /// What closes a menu row that has no shortcut.
@@ -3718,6 +3779,7 @@ impl Renderer {
             ink_cells: 0,
             mapping_context: None,
             hover_caption: None,
+            hover_find: None,
             hover_gear: false,
             hover_tabs_button: false,
             hover_side_button: false,
@@ -3777,6 +3839,8 @@ impl Renderer {
             shortcuts_scroll: 0,
             settings_rowh: 0,
             settings_view_h: 0,
+            side_sentence: Default::default(),
+            settings_notes: std::collections::HashMap::new(),
             content_alpha: 255,
             drag_tab_x: None,
             pane_swap_rect: None,
@@ -3821,7 +3885,7 @@ impl Renderer {
         let (label, _) = self.group_chip.as_ref()?;
         // counted, not measured, for the reason `tab_width` gives; +6 is
         // the padding, the icon and the attention dot
-        let cells = (label.chars().count() as f32 + 6.0).clamp(9.0, 22.0);
+        let cells = (cells_of(label) as f32 + 6.0).clamp(9.0, 22.0);
         let (w, h) = ((self.ui_cell_w() * cells) as i32, self.tab_h());
         let oy = self.tab_bar_h().round() as i32;
         let x = self.side_button_end() + self.px(pt::TAB_GAP);
@@ -4565,14 +4629,36 @@ impl Renderer {
         key
     }
 
+    /// Draw what the first frame will hold into nothing: the bar and the plain
+    /// letters. The first use of a font reads and shapes it, which costs more
+    /// than the rest of that frame, and the thread that builds the renderer has
+    /// the time while the shell starts.
+    pub fn warm(&mut self, width: usize) {
+        let tabs = ["admin", "bayan"].map(|title| TabInfo {
+            icon: crate::icons::TERMINAL,
+            title: title.into(),
+            color: None,
+            busy: false,
+            attention: false,
+            active: title == "admin",
+            progress: None,
+        });
+        let out = &mut Vec::new();
+        self.use_ui_metrics(true);
+        self.draw_chrome(out, width, 1, &tabs, None, None);
+        self.use_ui_metrics(false);
+        let seg = [Seg::plain("PS C:\\Users\\admin> ", self.fg)];
+        self.draw_run(&seg, true, out, (0, 0, i32::MAX, i32::MAX), 0.0, 0, 1.0);
+    }
+
     /// Width of the tab holding `title`: the title plus its icon, status dot
     /// and close button, clamped between TAB_MIN_CELLS and TAB_CELLS. Counted
-    /// in chars rather than measured, because measuring here would cost a
+    /// in cells rather than measured, because measuring here would cost a
     /// shape on every frame.
     pub fn tab_width(&self, title: &str) -> i32 {
         let around = pt::TAB_GAP + pt::TAB_PAD + pt::TAB_ICON + pt::ICON_GAP + pt::CLOSE + 8.0;
         let cell = self.ui_cell_w();
-        let w = cell * title.chars().count() as f32 + around * self.dpi_scale;
+        let w = cell * cells_of(title) as f32 + around * self.dpi_scale;
         w.clamp(cell * TAB_MIN_CELLS, cell * TAB_CELLS) as i32
     }
 
@@ -6167,6 +6253,7 @@ impl Renderer {
         lines.resize_with(rows, Vec::new);
         let mut sel_cells: Vec<(usize, usize, usize)> = Vec::new(); // (vrow, col, w)
         let mut hit_cells: Vec<(usize, usize, usize)> = Vec::new();
+        let mut other_cells: Vec<(usize, usize, usize)> = Vec::new();
         for (li, span) in frame.row_spans.iter().enumerate() {
             for fc in &frame.cells[span.start..span.end] {
                 let point = alacritty_terminal::index::Point::new(
@@ -6203,6 +6290,8 @@ impl Renderer {
                     .is_some_and(|m| *m.start() <= point && point <= *m.end())
                 {
                     hit_cells.push((li, col, w));
+                } else if in_a_match(view.search_all, point) {
+                    other_cells.push((li, col, w));
                 }
                 let zw = if fc.zw.is_empty() {
                     None
@@ -6397,6 +6486,8 @@ impl Renderer {
                     .is_some_and(|m| *m.start() <= point && point <= *m.end())
                 {
                     hit_cells.push((crate::scroll::PEEK_ROW, c.col, c.w));
+                } else if in_a_match(view.search_all, point) {
+                    other_cells.push((crate::scroll::PEEK_ROW, c.col, c.w));
                 }
             }
             // The peek row starts its own walk: an SCP stamp, else its
@@ -6445,7 +6536,7 @@ impl Renderer {
         self.finish_pane_layout(view.rect);
 
         // translucent overlays above the text (EasyTer's stacking): selection
-        // blue, current search hit amber
+        // blue, the current search hit amber and the others a fainter amber
         let overlays = [
             (
                 sel_cells.as_slice(),
@@ -6455,6 +6546,7 @@ impl Renderer {
                     Some(SELECTION_RGBA)
                 },
             ),
+            (other_cells.as_slice(), Some((SEARCH_RGBA.0, 48))),
             (hit_cells.as_slice(), Some(SEARCH_RGBA)),
         ];
         for (cells, paint) in overlays {
@@ -6780,7 +6872,8 @@ impl Renderer {
     pub fn cockpit_rect(&self, fw: usize, fh: usize, n: usize) -> Rect {
         let w = self.em(600.0).min(fw as i32 - self.px(40.0));
         let row_h = self.cockpit_row_h();
-        let h = self.cockpit_head_h() + row_h * n.max(1) as i32 + self.px(pt::PANEL_PAD);
+        let shown = self.cockpit_shown(fh, n) as i32;
+        let h = self.cockpit_head_h() + row_h * shown + self.px(pt::PANEL_PAD);
         let x = (fw as i32 - w) / 2;
         let y = (self.tab_bar_h() as i32 + (fh as i32 - h) / 4).max(self.tab_bar_h() as i32 + 8);
         (x, y, w, h)
@@ -6795,14 +6888,26 @@ impl Renderer {
         self.ui_cell_h() as i32 + self.px(18.0)
     }
 
+    /// How many of the cockpit's `n` rows the window has room for.
+    fn cockpit_shown(&self, fh: usize, n: usize) -> usize {
+        let around = self.cockpit_head_h() + self.px(pt::PANEL_PAD) + 16;
+        let room = fh as i32 - self.tab_bar_h() as i32 - around;
+        n.clamp(1, (room / self.cockpit_row_h()).max(1) as usize)
+    }
+
+    /// The first row in view: the chosen one is always among them.
+    fn cockpit_first(&self, fh: usize, n: usize, sel: usize) -> usize {
+        let shown = self.cockpit_shown(fh, n);
+        (sel + 1).saturating_sub(shown).min(n.saturating_sub(shown))
+    }
+
     /// Which cockpit row a pixel position lands on.
     pub fn cockpit_row_at(
         &self,
         fw: usize,
         fh: usize,
-        n: usize,
-        px: f64,
-        py: f64,
+        (n, sel): (usize, usize),
+        (px, py): (f64, f64),
     ) -> Option<usize> {
         let (x, y, w, _h) = self.cockpit_rect(fw, fh, n);
         let row_h = self.cockpit_row_h();
@@ -6811,7 +6916,8 @@ impl Renderer {
             return None;
         }
         let row = ((py - rows_top as f64) / row_h as f64) as usize;
-        (row < n).then_some(row)
+        let first = self.cockpit_first(fh, n, sel);
+        (row < self.cockpit_shown(fh, n) && first + row < n).then_some(first + row)
     }
 
     /// The agent cockpit: every tab's state on one card, in columns from the
@@ -6861,8 +6967,12 @@ impl Renderer {
         let column = column.min(limit).max(1);
 
         let rows_top = y + self.cockpit_head_h();
-        for (i, (e, name)) in entries.iter().zip(&names).enumerate() {
-            let row = (x + edge, rows_top + i as i32 * row_h, w - edge * 2, row_h);
+        let shown = self.cockpit_shown(fh, entries.len());
+        let first = self.cockpit_first(fh, entries.len(), sel);
+        let rows = entries.iter().zip(&names).enumerate();
+        for (i, (e, name)) in rows.skip(first).take(shown) {
+            let top = rows_top + (i - first) as i32 * row_h;
+            let row = (x + edge, top, w - edge * 2, row_h);
             let picked = i == sel;
             if picked {
                 let r = self.px(pt::SMALL_R);
@@ -6912,11 +7022,36 @@ impl Renderer {
                 self.rounded(out, whole, spot, dot / 2, true, c4(fill, 255));
             }
         }
+        let list = (x, rows_top, w, shown as i32 * row_h);
+        let hidden = entries.len().saturating_sub(shown) as i32;
+        self.page_thumb(out, list, first as i32 * row_h, hidden * row_h);
     }
 
     /// The window's scale, 1.0 at 100%.
     pub fn scale(&self) -> f32 {
         self.dpi_scale
+    }
+
+    /// When the list is one sentence (a question or a remark), break it into
+    /// lines of the panel's `width`: a question is read whole or not answered.
+    pub fn wrap_side_sentence(&mut self, width: i32, rows: &[crate::side::Row]) {
+        use crate::side::Kind;
+        let text = match rows {
+            [row] if matches!(row.kind, Kind::Note | Kind::Trust) => crate::chrome_text(&row.name),
+            _ => String::new(),
+        };
+        let key = (text, width);
+        if key == self.side_sentence.0 {
+            return;
+        }
+        let chrome = self.ui_text;
+        self.use_ui_metrics(true);
+        // `pad` of `draw_side`, on both sides
+        let room = width as f32 - (20.0 * self.dpi_scale).ceil();
+        let lines = self.wrap_error_detail(&key.0, room.max(1.0));
+        let lines = lines.into_iter().map(String::from).collect();
+        self.use_ui_metrics(chrome);
+        self.side_sentence = (key, lines);
     }
 
     /// The side panel's geometry in a window `w` by `h`, `width` pixels wide.
@@ -6929,18 +7064,24 @@ impl Renderer {
     ) -> crate::side::Geo {
         let bar = self.tab_bar_h().round() as i32;
         let x = if crate::lang::rtl() { win_w - width } else { 0 };
-        crate::side::Geo::new(
+        let mut geo = crate::side::Geo::new(
             (x, bar, width, (h - bar).max(0)),
             self.ui_cell_h().round() as i32,
             section,
             crate::side::Section::all(elevated),
-        )
+        );
+        // a sentence alone in the list takes the lines it needs
+        if section != crate::side::Section::Tabs {
+            let more = self.side_sentence.1.len().saturating_sub(1) as i32;
+            geo.row_h += more * self.ui_cell_h().round() as i32;
+        }
+        geo
     }
 
     /// Is a row of the panel's list too long to be read whole? A guess by
     /// columns, good enough to decide whether its path is worth a tooltip.
     pub fn side_row_cut(&self, geo: &crate::side::Geo, row: &crate::side::Row) -> bool {
-        let columns = 5 + row.depth.min(12) as usize * 2 + row.name.chars().count();
+        let columns = 5 + row.depth.min(12) as usize * 2 + cells_of(&row.name);
         row.kind != crate::side::Kind::Note && columns as f32 * self.ui_cell_w() > geo.list.2 as f32
     }
 
@@ -7096,6 +7237,22 @@ impl Renderer {
                 continue;
             }
             let row = &side.rows[i];
+            if self.side_sentence.1.len() > 1 {
+                let color = match row.kind {
+                    Kind::Trust => self.skin.accent,
+                    _ => muted,
+                };
+                let lines = self.side_sentence.1.clone();
+                let top = y + (h - line * lines.len() as i32) / 2;
+                for (n, text) in lines.into_iter().enumerate() {
+                    let seg = [Seg::plain(text, color)];
+                    let tw = self.measure(&seg, true).ceil() as i32;
+                    let tx = lead(x, w, pad, tw) as f32;
+                    let ty = top + n as i32 * line;
+                    self.draw_run(&seg, true, out, clip, tx, ty, 1.0);
+                }
+                continue;
+            }
             let ty = y + (h - line) / 2;
             let mut inset = pad + row.depth.min(12) * icon_w * 2 / 3;
             let mut end = pad;
@@ -7106,10 +7263,10 @@ impl Renderer {
                 Kind::Change(_) | Kind::Note | Kind::Trust => None,
             };
             if let Some(icon) = icon {
-                let seg = [Seg::plain(icon.to_string(), soft)];
-                let ix = lead(x, w, inset, icon_w * 5 / 6) as f32;
-                self.draw_run(&seg, true, out, clip, ix, ty, 1.0);
-                inset += icon_w;
+                let side = self.em(pt::ICON);
+                let square = (lead(x, w, inset, side), y, side, h);
+                self.draw_icon(out, clip, square, icon, pt::ICON, soft);
+                inset += side + self.px(pt::ICON_GAP);
             }
             if let Kind::Change(letter) = row.kind {
                 let color = match letter {
@@ -7873,14 +8030,27 @@ impl Renderer {
         let (pad, line) = (self.px(QUOTE_PAD), self.cell_h.ceil() as i32);
         let clip = (x + pad, y, (w - pad * 2).max(1), rect.3);
         for (i, (text, ink)) in lines.iter().enumerate() {
-            let seg = [Seg {
+            let mut seg = [Seg {
                 text: text.clone(),
                 fg: *ink,
                 style: ST_MONO,
             }];
-            // a fingerprint cut short cannot be compared: small, but whole
+            // A fingerprint cut short cannot be compared: one word is small,
+            // but whole. Any other line that goes on says so.
+            let chars: Vec<char> = text.chars().collect();
+            let word = chars.len() <= 80 && !text.contains(char::is_whitespace);
+            let mut keep = chars.len();
+            let mut tw = self.measure(&seg, true).ceil() as i32;
+            while !word && tw > clip.2 && keep > 0 {
+                keep = (keep * clip.2 as usize / tw as usize).min(keep - 1);
+                while keep > 0 && is_combining_mark(chars[keep]) {
+                    keep -= 1;
+                }
+                seg[0].text = chars[..keep].iter().chain(&['…']).collect();
+                tw = self.measure(&seg, true).ceil() as i32;
+            }
             let fit = self.squeeze(&seg, clip.2);
-            let tw = (self.measure(&seg, true) * fit).ceil() as i32;
+            let tw = (tw as f32 * fit).ceil() as i32;
             let first = text.chars().find(|c| c.is_alphabetic());
             let at = if first.is_some_and(is_rtl) {
                 clip.0 + clip.2 - tw
@@ -8104,6 +8274,20 @@ impl Renderer {
         self.search_field(out, layout.query, query, hint, true);
         let icons = rows.iter().any(|r| r.icon.is_some());
         for &(idx, rect @ (rx, ry, rw, rh)) in &layout.rows {
+            if rows[idx].separator {
+                // the title of a part, on the lower half of its line
+                let seg = [Seg {
+                    text: self.guard_label(&rows[idx].label, (rw - inset * 2) as f32),
+                    fg: self.skin.dim,
+                    style: ST_BOLD,
+                }];
+                let small = 0.88;
+                let tw = (self.measure(&seg, true) * small).ceil() as i32;
+                let x = crate::lang::lead_x(rx, rw, inset, tw) as f32;
+                let y = ry + rh - self.cell_h as i32 - 2;
+                self.draw_run(&seg, true, out, rect, x, y, small);
+                continue;
+            }
             let picked = idx == sel;
             if picked {
                 let fill = c4(self.skin.sel, 255);
@@ -8154,7 +8338,7 @@ impl Renderer {
         let hint = if w < (500.0 * self.dpi_scale) as i32 {
             "Enter · Esc".into()
         } else {
-            palette_hint(rows.len())
+            palette_hint(rows.iter().filter(|r| !r.separator).count())
         };
         let hint = self.guard_label(&hint, (layout.footer.2 - inset * 2).max(0) as f32);
         // In the interface's own direction, so each key sits before what it
@@ -8861,6 +9045,92 @@ impl Renderer {
         self.draw_card_buttons(out, whole, keys, (left, keys_y), inner);
     }
 
+    /// Where the search is: a card in the top right corner, which output that
+    /// starts on the left seldom reaches, in every language. The buttons are
+    /// those of [`FIND_BUTTONS`]; a narrow window keeps only the last.
+    pub fn find_layout(&self, width: usize) -> FindLayout {
+        let width = width as i32;
+        let margin = self.px(pt::MARGIN * 2.0);
+        let w = self.em(440.0).min(width - margin * 2).max(1);
+        let h = self.em(44.0);
+        let y = self.tab_bar_h().round() as i32 + self.px(pt::MARGIN);
+        let card = (width - margin - w, y, w, h);
+        let pad = self.px(7.0);
+        let side = self.em(28.0);
+        let shown = if w < self.em(300.0) {
+            1
+        } else {
+            FIND_BUTTONS.len() as i32
+        };
+        let place = |from_start: i32, wide: i32| {
+            let x = crate::lang::lead_x(card.0, w, from_start, wide);
+            (x, y + (h - side) / 2, wide, side)
+        };
+        let first = w - pad - shown * side;
+        let mut buttons = [(0, 0, 0, 0); FIND_BUTTONS.len()];
+        let hidden = FIND_BUTTONS.len() - shown as usize;
+        for (i, b) in buttons.iter_mut().skip(hidden).enumerate() {
+            *b = place(first + i as i32 * side, side);
+        }
+        let field = place(pad, (first - pad - self.px(4.0)).max(1));
+        FindLayout {
+            card,
+            field,
+            buttons,
+        }
+    }
+
+    fn draw_find(
+        &mut self,
+        out: &mut Vec<Vertex>,
+        whole: Rect,
+        query: &str,
+        regex: bool,
+        count: &str,
+    ) {
+        let lay = self.find_layout(whole.2 as usize);
+        let skin = self.skin;
+        self.card(out, whole, lay.card, c4(skin.card, 255));
+        // the count stands between the field and the buttons
+        let mut field = lay.field;
+        if !count.is_empty() {
+            let seg = [Seg::plain(count, skin.dim)];
+            let gap = self.px(8.0);
+            let most = field.2 / 2;
+            let fit = self.squeeze(&seg, most);
+            let w = (self.measure(&seg, true) * fit).ceil() as i32;
+            let x = crate::lang::trail_x(field.0, field.2, gap / 2, w);
+            let y = field.1 + (field.3 - self.cell_h.ceil() as i32) / 2;
+            self.draw_run(&seg, true, out, lay.card, x as f32, y, fit);
+            let left = (field.2 - w - gap - gap / 2).max(1);
+            field.0 = crate::lang::lead_x(field.0, field.2, 0, left);
+            field.2 = left;
+        }
+        let hint = crate::lang::tr("بحث…", "Search…");
+        self.search_field(out, field, query, hint, true);
+        for (i, (rect, icon)) in lay.buttons.into_iter().zip(FIND_BUTTONS).enumerate() {
+            if rect.2 == 0 {
+                continue;
+            }
+            let on = regex && i == 0;
+            let fill = match (on, self.hover_find == Some(i)) {
+                (true, _) => Some(skin.sel),
+                (_, true) => Some(skin.hover),
+                _ => None,
+            };
+            if let Some(fill) = fill {
+                let r = self.px(pt::SMALL_R);
+                self.rounded(out, lay.card, rect, r, true, c4(fill, 255));
+            }
+            let ink = match on {
+                true if self.high_contrast => skin.sel_text,
+                true => skin.accent,
+                false => skin.text,
+            };
+            self.draw_icon(out, lay.card, rect, icon, 15.0, ink);
+        }
+    }
+
     /// Window-level chrome: tab bar and search bar.
     pub fn draw_chrome(
         &mut self,
@@ -8868,38 +9138,32 @@ impl Renderer {
         width: usize,
         height: usize,
         tabs: &[TabInfo],
-        bar_text: Option<&str>,
+        corner: Option<Corner>,
         elevated_label: Option<&str>,
     ) {
         let oy = self.tab_bar_h().round() as i32;
         let whole: Rect = (0, 0, width as i32, height as i32);
 
-        // search bar (or the copy-mode hint), under the bar at the edge where
-        // reading ends; a longer text widens it, up to the window
-        if let Some(text) = bar_text {
-            let (pad, icon) = (self.px(12.0), self.em(15.0));
-            let lead = pad + icon + self.px(pt::ICON_GAP);
-            let margin = self.px(pt::MARGIN * 2.0);
-            let seg = [Seg::plain(text, self.skin.text)];
-            let text_w = self.measure(&seg, true).ceil() as i32;
-            let w = (lead + text_w + pad).max(self.em(280.0));
-            let w = w.min(width as i32 - margin * 2).max(1);
-            let h = self.cell_h.ceil() as i32 + self.px(14.0);
-            let x = crate::lang::trail_x(0, width as i32, margin, w);
-            let y = oy + self.px(pt::MARGIN);
-            let rect = (x, y, w, h);
-            self.card(out, whole, rect, c4(self.skin.card, 255));
-            let at = crate::lang::lead_x(x, w, pad, icon);
-            let (glass, dim) = (crate::icons::SEARCH, self.skin.dim);
-            self.draw_icon(out, whole, (at, y, icon, h), glass, 15.0, dim);
-            let room = (w - lead - pad).max(1);
-            let inner = (
-                crate::lang::lead_x(x, w, lead, room),
-                y + self.px(7.0),
-                room,
-            );
-            let ink = self.skin.text;
-            self.card_line(out, rect, inner, text, ink);
+        match corner {
+            Some(Corner::Find {
+                query,
+                regex,
+                count,
+            }) => self.draw_find(out, whole, query, regex, &count),
+            Some(Corner::Hint(text)) => {
+                let pad = self.px(12.0);
+                let margin = self.px(pt::MARGIN * 2.0);
+                let seg = [Seg::plain(text, self.skin.text)];
+                let w = self.measure(&seg, true).ceil() as i32 + pad * 2;
+                let w = w.min(width as i32 - margin * 2).max(1);
+                let h = self.cell_h.ceil() as i32 + self.px(14.0);
+                let (x, y) = (width as i32 - margin - w, oy + self.px(pt::MARGIN));
+                self.card(out, whole, (x, y, w, h), c4(self.skin.card, 255));
+                let inner = (x + pad, y + self.px(7.0), (w - pad * 2).max(1));
+                let ink = self.skin.text;
+                self.card_line(out, (x, y, w, h), inner, text, ink);
+            }
+            None => {}
         }
 
         // the tab bar, drawn last (nothing may bleed into it); hidden bar =
@@ -8936,6 +9200,9 @@ impl Renderer {
         let shown = self.tab_rects(width, &titles, active);
         self.tabs_hidden = tabs.len() - shown.len();
         self.tabs_end = self.end_of_tabs(width, &shown);
+        // out of sight and waiting for an answer: only that is a warning
+        let unseen = |i: usize| !shown.iter().any(|&(at, ..)| at == i);
+        let calls = (tabs.iter().enumerate()).any(|(i, t)| t.attention && unseen(i));
         for (i, x0, tw) in shown {
             let tab = &tabs[i];
             let face = self.tab_face(x0, tw);
@@ -8980,12 +9247,10 @@ impl Renderer {
             // dots: amber attention (a Claude waiting on you) beats busy
             if has_dot {
                 let mut before = face;
-                if has_close {
-                    let room = self.px(pt::CLOSE);
-                    before.2 -= room;
-                    if crate::lang::rtl() {
-                        before.0 += room;
-                    }
+                let room = self.px(if has_close { pt::CLOSE } else { -2.0 });
+                before.2 -= room;
+                if crate::lang::rtl() {
+                    before.0 += room;
                 }
                 let ink = if tab.attention {
                     self.skin.warn
@@ -9050,8 +9315,8 @@ impl Renderer {
         self.draw_bar_button(out, width, plus, crate::icons::PLUS, false);
         if more.2 > 0 {
             let badge = hidden_tabs_badge(self.tabs_hidden);
-            let warn = self.skin.warn;
-            let seg = [Seg::plain(badge, warn)];
+            let ink = if calls { self.skin.warn } else { dim };
+            let seg = [Seg::plain(badge, ink)];
             let tw = self.measure(&seg, false);
             let x = more.0 as f32 + (more.2 as f32 - tw) / 2.0;
             let y = more.1 + (more.3 - self.cell_h.ceil() as i32) / 2;
@@ -9504,7 +9769,12 @@ impl Renderer {
         } else {
             pt::TAB_PAD
         };
-        let dot = if has_dot { 14.0 } else { 0.0 };
+        // with no close button the dot sits in the padding at the tab's end
+        let dot = match (has_dot, has_close) {
+            (true, true) => 14.0,
+            (true, false) => 9.0,
+            _ => 0.0,
+        };
         (tw - self.px(pt::TAB_GAP) - self.px(lead + close + dot)).max(0)
     }
 
@@ -10180,6 +10450,7 @@ mod tests {
             line_dir: &[],
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -10266,6 +10537,7 @@ mod tests {
             reorder: true,
             line_dir: &[],
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
@@ -10319,6 +10591,7 @@ mod tests {
             line_dir: &[],
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -10364,6 +10637,7 @@ mod tests {
             line_dir: &[],
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -10432,6 +10706,7 @@ mod tests {
             line_dir: &[],
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -10565,6 +10840,7 @@ mod tests {
             claude: true,
             claude_from: None,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -10710,6 +10986,7 @@ mod tests {
                 line_dir: &[],
                 bidi_mode: crate::bidi_ctl::BidiReorder::Full,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -10774,6 +11051,7 @@ mod tests {
                 line_dir,
                 bidi_mode: crate::bidi_ctl::BidiReorder::Full,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -10816,6 +11094,7 @@ mod tests {
             line_dir: &[],
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -10897,6 +11176,7 @@ mod tests {
                 line_dir: &[],
                 bidi_mode: crate::bidi_ctl::BidiReorder::Full,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -11027,6 +11307,7 @@ mod tests {
                 claude,
                 claude_from: None,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -11109,6 +11390,7 @@ mod tests {
                 claude: false,
                 claude_from: None,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -11164,6 +11446,7 @@ mod tests {
                 claude: false,
                 claude_from: None,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -11452,6 +11735,7 @@ mod tests {
             reorder: true,
             line_dir: &[],
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -12247,6 +12531,7 @@ mod tests {
                 reorder: true,
                 line_dir: &[],
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -12651,6 +12936,25 @@ pub(crate) mod cache_tests {
     }
 
     #[test]
+    fn a_short_name_is_whole_however_many_tabs_there_are() {
+        for scale in [1.0_f32, 1.25, 1.5, 2.0] {
+            let mut r = Renderer::new(scale, &crate::config::UserConfig::default(), 0.0);
+            r.use_ui_metrics(true);
+            let titles = ["demo"; 30];
+            let rects = r.tab_rects((1200.0 * scale) as usize, &titles, 3);
+            assert!(rects.len() < titles.len(), "the bar is full");
+            for (i, _, w) in rects {
+                let room = r.title_room(w, i == 3, false) as f32;
+                let quiet = r.fit_title("demo", (0, 0, 0), room);
+                assert_eq!(quiet, "demo", "cut at {scale}");
+                // a dot may cost letters, never the whole name
+                let room = r.title_room(w, i == 3, true) as f32;
+                assert!(r.fit_title("demo", (0, 0, 0), room).chars().count() > 2);
+            }
+        }
+    }
+
+    #[test]
     fn a_tab_sized_for_its_title_draws_all_of_it() {
         // "Bayan" drew as "Baya" and "Desktop" as "Deskto": the title is now
         // fitted by its measured width, so a tab sized for it shows all of it
@@ -12710,6 +13014,69 @@ pub(crate) mod cache_tests {
         assert!(cut.ends_with('…') || cut.is_empty(), "{cut}");
         check(&cut);
         assert_eq!(cluster_ends(&['ب', '\u{064E}', 'x']), vec![2, 3]);
+    }
+
+    /// Trusting a folder is a choice: its sentence is read whole in every
+    /// language, at the narrowest panel there is, and a click anywhere on it
+    /// is a click on it.
+    #[test]
+    fn the_side_panels_question_is_never_cut() {
+        use crate::side::{Hit, Kind, Row, Section};
+        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for lang in crate::lang::Lang::ALL {
+            crate::lang::set(lang);
+            let text = crate::lang::tr(
+                "ثق بهذا المجلد واعرض تغييراته",
+                "Trust this folder and show its changes",
+            );
+            let row = Row {
+                name: text.into(),
+                path: "C:\\shop".into(),
+                depth: 0,
+                kind: Kind::Trust,
+            };
+            r.wrap_side_sentence(170, &[row]);
+            let lines = r.side_sentence.1.clone();
+            let bare = |s: &str| s.split_whitespace().collect::<String>();
+            assert_eq!(bare(&lines.concat()), bare(text), "{}", lang.id());
+            r.use_ui_metrics(true);
+            for line in &lines {
+                assert!(r.measure(&[Seg::plain(line.as_str(), r.fg)], true) <= 150.0);
+            }
+            r.use_ui_metrics(false);
+            let geo = r.side_geo(170, (900, 600), Section::Changes, false);
+            let (x, y, _, h) = geo.row(0, 0);
+            assert!(h >= lines.len() as i32 * r.ui_cell_h() as i32);
+            let at = (f64::from(x + 20), f64::from(y + h - 3));
+            let hit = geo.hit(Section::Changes, 1, 0, at.0, at.1);
+            assert_eq!(hit, Some(Hit::Row(0)), "{}", lang.id());
+        }
+        crate::lang::set(crate::lang::Lang::Ar);
+        r.wrap_side_sentence(170, &[]);
+        assert!(r.side_sentence.1.is_empty());
+    }
+
+    #[test]
+    fn the_cockpit_keeps_the_chosen_tab_in_a_short_window() {
+        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        for (fh, n) in [(300, 20), (900, 40), (900, 3), (120, 5)] {
+            let (x, y, w, h) = r.cockpit_rect(900, fh, n);
+            assert!(fh < 200 || y + h <= fh as i32, "{fh} {n}: {}", y + h);
+            let shown = r.cockpit_shown(fh, n);
+            for sel in 0..n {
+                let first = r.cockpit_first(fh, n, sel);
+                assert!((first..first + shown).contains(&sel), "{fh} {n} {sel}");
+                let line = y + r.cockpit_head_h() + (sel - first) as i32 * r.cockpit_row_h();
+                let at = (f64::from(x + w / 2), f64::from(line + 2));
+                assert_eq!(r.cockpit_row_at(900, fh, (n, sel), at), Some(sel));
+            }
+        }
+    }
+
+    #[test]
+    fn a_wide_script_gets_a_tab_as_wide_as_its_name() {
+        let r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
+        assert_eq!(r.tab_width("项目文件夹"), r.tab_width("project-ab"));
     }
 
     #[test]
@@ -12921,6 +13288,7 @@ pub(crate) mod cache_tests {
             line_dir: &[],
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -13419,13 +13787,16 @@ pub(crate) mod cache_tests {
                     icon: crate::icons::TERMINAL,
                 };
                 let mut out = Vec::new();
-                r.draw_chrome(&mut out, 1400, 800, &[tab], Some("بحث"), None);
+                r.draw_chrome(&mut out, 1400, 800, &[tab], Some(Corner::Hint("بحث")), None);
                 out.iter().map(|v| vertex_rgb(v.color)).collect()
             };
             let plain = paint(&mut r, false, false);
             assert!(plain.contains(&skin.frame) && plain.contains(&skin.text));
             assert!(plain.contains(&skin.sel), "the tab on screen, {theme}");
-            assert!(plain.contains(&skin.card), "the search bar, {theme}");
+            assert!(
+                plain.contains(&skin.card),
+                "the card in the corner, {theme}"
+            );
             assert!(!plain.contains(&skin.warn) && !plain.contains(&skin.accent));
             assert!(paint(&mut r, true, false).contains(&skin.warn));
             assert!(paint(&mut r, false, true).contains(&skin.accent));
@@ -13893,6 +14264,7 @@ pub(crate) mod cache_tests {
                 reorder: true,
                 line_dir: &[],
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: Some((0, 0, 5)),
                 bidi_mode: crate::bidi_ctl::BidiReorder::Full,
@@ -14763,10 +15135,10 @@ pub(crate) mod cache_tests {
     fn many_tabs_share_the_bar_before_any_is_hidden() {
         let r = Renderer::new(1.5, &crate::config::UserConfig::default(), 0.0);
         let titles = ["a long folder name here"; 12];
-        let shown = r.tab_rects(1900, &titles, 3);
+        let shown = r.tab_rects(2200, &titles, 3);
         assert_eq!(shown.len(), 12, "none is out of sight");
         let shown = r.tab_rects(1500, &titles, 3).len();
-        assert!(shown >= 8, "{shown}");
+        assert!(shown >= 7, "{shown}");
         // with room to spare each has the width it asks for
         let few = r.tab_rects(3000, &titles[..2], 0);
         assert!(few.iter().all(|t| t.2 == r.tab_width(titles[0])));
@@ -14879,6 +15251,7 @@ pub(crate) mod cache_tests {
             claude: true,
             claude_from: None,
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -14933,6 +15306,7 @@ pub(crate) mod cache_tests {
                 claude: false,
                 claude_from: None,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -15001,6 +15375,7 @@ pub(crate) mod cache_tests {
                 claude: false,
                 claude_from: None,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -15078,6 +15453,7 @@ pub(crate) mod cache_tests {
                 reorder: true,
                 line_dir: &[],
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -15180,6 +15556,7 @@ pub(crate) mod cache_tests {
                 reorder: true,
                 line_dir: &[],
                 search_match: search.then_some(&range),
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -15241,6 +15618,7 @@ pub(crate) mod cache_tests {
             reorder: true,
             line_dir: &[],
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -15281,6 +15659,7 @@ pub(crate) mod cache_tests {
                 claude: false,
                 claude_from: None,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -15411,8 +15790,13 @@ pub(crate) mod cache_tests {
             total: 1000,
             capped: true,
         }));
-        let text = format!("بحث: HISTORY-OLD-_{tail}");
-        r.draw_chrome(&mut Vec::new(), 1600, 600, &[], Some(&text), None);
+        let text = tail.clone();
+        let corner = Corner::Find {
+            query: "HISTORY-OLD-",
+            regex: false,
+            count: tail,
+        };
+        r.draw_chrome(&mut Vec::new(), 1600, 600, &[], Some(corner), None);
         let run = r
             .cache_hot
             .iter()
@@ -15431,20 +15815,59 @@ pub(crate) mod cache_tests {
     }
 
     #[test]
-    fn the_bar_draws_and_holds_its_text() {
-        let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
-        let by = r.tab_bar_h().round() + 6.0;
-        let bar = |r: &mut Renderer, text: Option<&str>| -> Option<f32> {
-            let mut out = Vec::new();
-            r.draw_chrome(&mut out, 1600, 600, &[], text, None);
-            out.chunks(6)
-                .find(|q| q[0].pos[1] == by)
-                .map(|q| q[1].pos[0] - q[0].pos[0])
-        };
-        assert_eq!(bar(&mut r, None), None);
-        let short = bar(&mut r, Some("بحث: x_")).expect("a search bar");
-        let long = bar(&mut r, Some(&"م".repeat(80))).expect("a long bar");
-        assert!(long > short, "{long} <= {short}");
+    fn the_search_has_the_right_corner_and_buttons_that_take_clicks() {
+        for lang in [crate::lang::Lang::Ar, crate::lang::Lang::En] {
+            crate::lang::set(lang);
+            for (dpi, width) in [(1.0, 360), (1.0, 1200), (1.5, 700), (2.0, 2400)] {
+                let r = Renderer::new(dpi, &crate::config::UserConfig::default(), 0.0);
+                let lay = r.find_layout(width);
+                let (x, y, w, h) = lay.card;
+                assert!(x >= 0 && x + w <= width as i32);
+                assert!(x + w / 2 > width as i32 / 2 || w * 2 > width as i32);
+                let mut all = vec![lay.field];
+                all.extend(lay.buttons.iter().copied().filter(|b| b.2 > 0));
+                assert!(lay.buttons[3].2 > 0, "it can always be closed");
+                for (i, a) in all.iter().enumerate() {
+                    assert!(a.0 >= x && a.0 + a.2 <= x + w && a.1 >= y && a.1 + a.3 <= y + h);
+                    for b in &all[..i] {
+                        assert!(a.0 + a.2 <= b.0 || b.0 + b.2 <= a.0, "{a:?} on {b:?}");
+                    }
+                }
+                for (i, b) in lay.buttons.iter().enumerate().filter(|(_, b)| b.2 > 0) {
+                    let at = ((b.0 + b.2 / 2) as f64, (b.1 + b.3 / 2) as f64);
+                    assert_eq!(lay.hit(at.0, at.1), Some(Some(i)));
+                }
+                assert_eq!(lay.hit((x - 5) as f64, (y + 5) as f64), None);
+                let mid = (lay.field.0 + lay.field.2 / 2) as f64;
+                assert_eq!(lay.hit(mid, (y + h / 2) as f64), Some(None));
+            }
+        }
+        crate::lang::set(crate::lang::Lang::Ar);
+    }
+
+    #[test]
+    fn every_hit_in_view_is_found_by_place() {
+        use alacritty_terminal::index::{Column, Line, Point};
+        let at = |l, c| Point::new(Line(l), Column(c));
+        let all = [
+            at(0, 2)..=at(0, 4),
+            at(1, 8)..=at(2, 1),
+            at(4, 0)..=at(4, 0),
+        ];
+        for (point, inside) in [
+            (at(0, 1), false),
+            (at(0, 2), true),
+            (at(0, 4), true),
+            (at(0, 5), false),
+            (at(1, 9), true),
+            (at(2, 1), true),
+            (at(2, 2), false),
+            (at(4, 0), true),
+            (at(5, 0), false),
+        ] {
+            assert_eq!(in_a_match(&all, point), inside, "{point:?}");
+        }
+        assert!(!in_a_match(&[], at(0, 0)));
     }
 
     /// A tab with OSC 9;4 progress draws its bar (track + fill) and the
@@ -15997,6 +16420,7 @@ pub(crate) mod cache_tests {
                     line_dir: &[],
                     bidi_mode: crate::bidi_ctl::BidiReorder::Full,
                     search_match: None,
+                    search_all: &[],
                     marks: &[],
                     link_hover: None,
                     link_tip: None,
@@ -16087,6 +16511,7 @@ pub(crate) mod cache_tests {
                 line_dir: &[],
                 bidi_mode: crate::bidi_ctl::BidiReorder::Full,
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -16512,6 +16937,7 @@ mod paragraph_align {
             bidi_mode: mode,
             line_dir: &[],
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -16593,6 +17019,7 @@ mod paragraph_align {
                 bidi_mode: mode,
                 line_dir: &[],
                 search_match: None,
+                search_all: &[],
                 marks: &[],
                 link_hover: None,
                 link_tip: None,
@@ -16627,6 +17054,7 @@ mod paragraph_align {
             bidi_mode: crate::bidi_ctl::BidiReorder::Full,
             line_dir: &[],
             search_match: None,
+            search_all: &[],
             marks: &[],
             link_hover: None,
             link_tip: None,
@@ -16972,6 +17400,7 @@ mod paragraph_align {
                     bidi_mode: crate::bidi_ctl::BidiReorder::Full,
                     line_dir: &line_dir,
                     search_match: None,
+                    search_all: &[],
                     marks: &[],
                     link_hover: None,
                     link_tip: None,

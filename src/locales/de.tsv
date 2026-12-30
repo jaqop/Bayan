@@ -397,3 +397,9 @@ Password for {host}	Passwort für {host}
 Log output to a file	Ausgabe in eine Datei schreiben
 Logging to the file stopped	Schreiben in die Datei wurde beendet
 Logging to the file started	Schreiben in die Datei hat begonnen
+Used only in the high-contrast mode of Windows	Gilt nur im Modus „Hoher Kontrast“ von Windows
+In full-screen programs the wheel stops acting as arrow keys	In Vollbildprogrammen wirkt das Mausrad nicht mehr wie Pfeiltasten
+Asks before pasting more characters than this	Fragt nach, bevor mehr Zeichen als hier eingefügt werden
+The keyboard goes to the pane under the pointer	Die Tastatur gehört dem Bereich unter dem Mauszeiger
+What happens to the programs running in it	Was mit den Programmen geschieht, die darin laufen
+Lines of old output that each tab keeps	Zeilen alter Ausgabe, die jeder Tab behält
