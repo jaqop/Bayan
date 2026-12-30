@@ -107,6 +107,7 @@ jobs:
           retention-days: ${{ github.ref_type == 'tag' && 30 || 2 }}
           path: |
             dist/*.zip
+            dist/*.7z
             dist/bayan-setup.exe
             dist/*.sha256
 
@@ -132,4 +133,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Bayan $RELEASE_TAG" --notes-file "docs/releases/$RELEASE_TAG.md" dist/*.zip dist/bayan-setup.exe dist/*.sha256
+          gh release create "$RELEASE_TAG" --draft --verify-tag --title "Bayan $RELEASE_TAG" --notes-file "docs/releases/$RELEASE_TAG.md" dist/*.zip dist/*.7z dist/bayan-setup.exe dist/*.sha256

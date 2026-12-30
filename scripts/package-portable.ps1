@@ -2,7 +2,9 @@
 # checked: one folder, Bayan, whose bayan-data keeps the settings.
 # bayan-portable.zip has no Git: "Get Git.cmd" in it fetches it.
 # bayan-portable-git.zip has Git for Windows and its tools in bayan-data\git.
-# Never publish that one without the file package-git-sources.ps1 makes: whoever
+# bayan-portable-git.7z is the same folder at about half the size, because 7z
+# packs the files together: Windows 11 opens it, Windows 10 needs 7-Zip.
+# Never publish those two without the file package-git-sources.ps1 makes: whoever
 # hands out Git's programs owes their whole source with them (GPL).
 param(
     [Parameter(Mandatory=$true)][string]$Version,
@@ -21,7 +23,9 @@ $data = Join-Path $app 'bayan-data'
 function Compress-App([string]$Name) {
     $zip = Join-Path $OutputDirectory $Name
     if (Test-Path -LiteralPath $zip) { throw "Already exists: $Name" }
-    & 7z a -tzip -mx=9 -bso0 -bsp0 $zip $app
+    # BCJ and not 7-Zip's own BCJ2: the plainer filter is read by more programs
+    $how = $Name.EndsWith('.7z') ? @('-t7z','-mx=9','-m0=LZMA2','-mf=BCJ') : @('-tzip','-mx=9')
+    & 7z a @how -bso0 -bsp0 $zip $app
     if ($LASTEXITCODE -ne 0) { throw "Could not pack $Name" }
     $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $Name" | Set-Content -LiteralPath "$zip.sha256" -Encoding ascii -NoNewline
@@ -59,3 +63,4 @@ $pin = Get-Content -LiteralPath (Join-Path $repo 'resources/git.json') -Raw | Co
     Set-Content -LiteralPath (Join-Path $data 'GIT-NOTICE.txt') -Encoding ascii
 Set-Readme 'The folder git holds Git for Windows; GIT-NOTICE.txt has its licences.'
 Compress-App 'bayan-portable-git.zip'
+Compress-App 'bayan-portable-git.7z'
