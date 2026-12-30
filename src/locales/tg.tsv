@@ -210,6 +210,15 @@ Bayan — alert	Bayan — огоҳӣ
 Reconnecting	Аз нав пайваст мешавад
 No editor under Program Files	Дар Program Files муҳаррир нест
 Bayan could not run	Bayan иҷро нашуд
+Open a tab in this folder	Кушодани варақа дар ин ҷузвдон
+Open a tab with this shell	Кушодани варақа бо ин пӯста
+Run this program in a tab	Иҷрои ин барнома дар варақа
+Open the window maximized	Кушодани равзана дар андозаи калон
+All options	Ҳамаи имконот
+Unknown option: {option}	Имконоти номаълум: {option}
+{option} needs a value after it	Пас аз {option} қимат лозим аст
+Invalid value for {option}: {value}	Қимати нодуруст барои {option}: {value}
+These options cannot be used together	Ин имконотро якҷоя истифода бурдан мумкин нест
 Control API	Интерфейси идоракунӣ (Control API)
 Detach session	Ҷудо кардани сеанс
 Reconnect	Аз нав пайвастан

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — rhybudd
 Reconnecting	Yn ailgysylltu
 No editor under Program Files	Dim golygydd yn Program Files
 Bayan could not run	Methwyd rhedeg Bayan
+Open a tab in this folder	Agor tab yn y ffolder hwn
+Open a tab with this shell	Agor tab gyda'r gragen hon
+Run this program in a tab	Rhedeg y rhaglen hon mewn tab
+Open the window maximized	Agor y ffenestr wedi'i mwyhau
+All options	Pob dewis
+Unknown option: {option}	Dewis anhysbys: {option}
+{option} needs a value after it	Mae angen gwerth ar ôl {option}
+Invalid value for {option}: {value}	Gwerth annilys ar gyfer {option}: {value}
+These options cannot be used together	Ni ellir defnyddio'r dewisiadau hyn gyda'i gilydd
 Control API	API rheoli (Control API)
 Detach session	Datgysylltu'r sesiwn
 Reconnect	Ailgysylltu

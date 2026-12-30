@@ -210,6 +210,15 @@ Bayan — alert	Bayan — brīdinājums
 Reconnecting	Savienojuma atjaunošana
 No editor under Program Files	Mapē Program Files nav redaktora
 Bayan could not run	Bayan nevar palaist
+Open a tab in this folder	Atvērt cilni šajā mapē
+Open a tab with this shell	Atvērt cilni ar šo čaulu
+Run this program in a tab	Palaist šo programmu cilnē
+Open the window maximized	Atvērt logu maksimizētu
+All options	Visas opcijas
+Unknown option: {option}	Nezināma opcija: {option}
+{option} needs a value after it	Aiz {option} jābūt vērtībai
+Invalid value for {option}: {value}	Nederīga {option} vērtība: {value}
+These options cannot be used together	Šīs opcijas nevar lietot kopā
 Control API	Vadības saskarne (Control API)
 Detach session	Atvienot sesiju
 Reconnect	Atjaunot savienojumu

@@ -211,6 +211,15 @@ Bayan — alert	Bayan — внимание
 Reconnecting	Переподключение
 No editor under Program Files	Редактор в Program Files не найден
 Bayan could not run	Не удалось запустить Bayan
+Open a tab in this folder	Открыть вкладку в этой папке
+Open a tab with this shell	Открыть вкладку с этой оболочкой
+Run this program in a tab	Запустить эту программу во вкладке
+Open the window maximized	Открыть окно развёрнутым
+All options	Все параметры
+Unknown option: {option}	Неизвестный параметр: {option}
+{option} needs a value after it	После {option} нужно значение
+Invalid value for {option}: {value}	Неверное значение для {option}: {value}
+These options cannot be used together	Эти параметры нельзя использовать вместе
 Control API	API управления
 Detach session	Отсоединить сеанс
 Reconnect	Подключиться снова

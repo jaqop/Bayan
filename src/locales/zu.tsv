@@ -210,6 +210,15 @@ Bayan — alert	Bayan — isexwayiso
 Reconnecting	Iyaxhuma kabusha
 No editor under Program Files	Akekho umhleli ku-Program Files
 Bayan could not run	I-Bayan ayiqalanga
+Open a tab in this folder	Vula ithebhu kule folda
+Open a tab with this shell	Vula ithebhu ngaleli gobolondo
+Run this program in a tab	Qalisa lolu hlelo kuthebhu
+Open the window maximized	Vula iwindi likhulisiwe
+All options	Zonke izinketho
+Unknown option: {option}	Inketho engaziwa: {option}
+{option} needs a value after it	Kudingeka inani ngemva kuka-{option}
+Invalid value for {option}: {value}	Inani elingalungile lika-{option}: {value}
+These options cannot be used together	Lezi zinketho azikwazi ukusetshenziswa ndawonye
 Control API	Isixhumi esibonakalayo sokulawula (Control API)
 Detach session	Hlukanisa iseshini
 Reconnect	Xhuma kabusha

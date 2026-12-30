@@ -210,6 +210,15 @@ Bayan — alert	Bayan — გაფრთხილება
 Reconnecting	ხელახლა უკავშირდება
 No editor under Program Files	Program Files-ში რედაქტორი არ არის
 Bayan could not run	Bayan-ის გაშვება ვერ მოხერხდა
+Open a tab in this folder	ჩანართის გახსნა ამ საქაღალდეში
+Open a tab with this shell	ჩანართის გახსნა ამ გარსით
+Run this program in a tab	ამ პროგრამის გაშვება ჩანართში
+Open the window maximized	ფანჯრის გახსნა გადიდებულად
+All options	ყველა პარამეტრი
+Unknown option: {option}	უცნობი პარამეტრი: {option}
+{option} needs a value after it	{option} პარამეტრის შემდეგ საჭიროა მნიშვნელობა
+Invalid value for {option}: {value}	არასწორი მნიშვნელობა {option}-სთვის: {value}
+These options cannot be used together	ამ პარამეტრების ერთად გამოყენება შეუძლებელია
 Control API	მართვის ინტერფეისი (Control API)
 Detach session	სესიის გამოყოფა
 Reconnect	ხელახლა დაკავშირება

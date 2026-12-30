@@ -210,6 +210,15 @@ Bayan — alert	Bayan — alerto
 Reconnecting	Kumokonekta muli
 No editor under Program Files	Walang editor sa Program Files
 Bayan could not run	Hindi mapatakbo ang Bayan
+Open a tab in this folder	Magbukas ng tab sa folder na ito
+Open a tab with this shell	Magbukas ng tab gamit ang shell na ito
+Run this program in a tab	Patakbuhin ang program na ito sa isang tab
+Open the window maximized	Buksan ang window nang pinalaki
+All options	Lahat ng opsyon
+Unknown option: {option}	Hindi kilalang opsyon: {option}
+{option} needs a value after it	Kailangan ng value pagkatapos ng {option}
+Invalid value for {option}: {value}	Hindi wastong value para sa {option}: {value}
+These options cannot be used together	Hindi puwedeng pagsamahin ang mga opsyong ito
 Control API	API sa pagkontrol (Control API)
 Detach session	Ihiwalay ang session
 Reconnect	Kumonekta muli

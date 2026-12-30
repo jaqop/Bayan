@@ -210,6 +210,15 @@ Bayan — alert	Bayan — opozorilo
 Reconnecting	Ponovno povezovanje
 No editor under Program Files	V Program Files ni urejevalnika
 Bayan could not run	Bayana ni mogoče zagnati
+Open a tab in this folder	Odpri zavihek v tej mapi
+Open a tab with this shell	Odpri zavihek s to lupino
+Run this program in a tab	Zaženi ta program v zavihku
+Open the window maximized	Odpri povečano okno
+All options	Vse možnosti
+Unknown option: {option}	Neznana možnost: {option}
+{option} needs a value after it	Za {option} mora biti vrednost
+Invalid value for {option}: {value}	Neveljavna vrednost za {option}: {value}
+These options cannot be used together	Teh možnosti ni mogoče uporabiti skupaj
 Control API	Vmesnik za nadzor (Control API)
 Detach session	Odklopi sejo
 Reconnect	Znova poveži

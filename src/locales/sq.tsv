@@ -210,6 +210,15 @@ Bayan — alert	Bayan — sinjalizim
 Reconnecting	Po rilidhet
 No editor under Program Files	Asnjë redaktor në Program Files
 Bayan could not run	Bayan nuk u ekzekutua
+Open a tab in this folder	Hap një skedë në këtë dosje
+Open a tab with this shell	Hap një skedë me këtë guaskë
+Run this program in a tab	Ekzekuto këtë program në një skedë
+Open the window maximized	Hap dritaren të maksimizuar
+All options	Të gjitha opsionet
+Unknown option: {option}	Opsion i panjohur: {option}
+{option} needs a value after it	Duhet një vlerë pas {option}
+Invalid value for {option}: {value}	Vlerë e pavlefshme për {option}: {value}
+These options cannot be used together	Këto opsione nuk mund të përdoren bashkë
 Control API	API i kontrollit (Control API)
 Detach session	Shkëput sesionin
 Reconnect	Rilidh

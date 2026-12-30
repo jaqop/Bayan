@@ -210,6 +210,15 @@ Bayan — alert	Bayan — isilumkiso
 Reconnecting	Iqhagamshela kwakhona
 No editor under Program Files	Akukho mhleli ku-Program Files
 Bayan could not run	I-Bayan ayiqalanga
+Open a tab in this folder	Vula ithebhu kule folda
+Open a tab with this shell	Vula ithebhu ngeli qokobhe
+Run this program in a tab	Qhuba le nkqubo kwithebhu
+Open the window maximized	Vula ifestile yandisiwe
+All options	Zonke iinketho
+Unknown option: {option}	Ukhetho olungaziwayo: {option}
+{option} needs a value after it	Kufuneka ixabiso emva kwe-{option}
+Invalid value for {option}: {value}	Ixabiso elingasebenziyo le-{option}: {value}
+These options cannot be used together	Ezi nketho azinakusetyenziswa kunye
 Control API	Ujongano lolawulo (Control API)
 Detach session	Yahlula iseshoni
 Reconnect	Qhagamshela kwakhona

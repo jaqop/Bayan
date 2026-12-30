@@ -210,6 +210,15 @@ Bayan — alert	Bayan — abisua
 Reconnecting	Berriro konektatzen
 No editor under Program Files	Ez dago editorerik hemen: Program Files
 Bayan could not run	Ezin izan da Bayan exekutatu
+Open a tab in this folder	Ireki fitxa bat karpeta honetan
+Open a tab with this shell	Ireki fitxa bat shell honekin
+Run this program in a tab	Exekutatu programa hau fitxa batean
+Open the window maximized	Ireki leihoa maximizatuta
+All options	Aukera guztiak
+Unknown option: {option}	Aukera ezezaguna: {option}
+{option} needs a value after it	Balio bat behar da honen ondoren: {option}
+Invalid value for {option}: {value}	Balio baliogabea {option} aukerarako: {value}
+These options cannot be used together	Aukera hauek ezin dira batera erabili
 Control API	Kontrolerako APIa (Control API)
 Detach session	Askatu saioa
 Reconnect	Konektatu berriro

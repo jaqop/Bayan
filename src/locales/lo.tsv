@@ -210,6 +210,15 @@ Bayan — alert	Bayan — ຄຳເຕືອນ
 Reconnecting	ກຳລັງເຊື່ອມຕໍ່ຄືນ
 No editor under Program Files	ບໍ່ມີໂປຣແກຣມແກ້ໄຂໃນ Program Files
 Bayan could not run	ເປີດ Bayan ບໍ່ໄດ້
+Open a tab in this folder	ເປີດແທັບໃນໂຟນເດີນີ້
+Open a tab with this shell	ເປີດແທັບດ້ວຍເຊລນີ້
+Run this program in a tab	ເປີດໃຊ້ໂປຣແກຣມນີ້ໃນແທັບ
+Open the window maximized	ເປີດໜ້າຕ່າງແບບຂະຫຍາຍໃຫຍ່ສຸດ
+All options	ຕົວເລືອກທັງໝົດ
+Unknown option: {option}	ບໍ່ຮູ້ຈັກຕົວເລືອກ: {option}
+{option} needs a value after it	ຕ້ອງມີຄ່າຕາມຫຼັງ {option}
+Invalid value for {option}: {value}	ຄ່າບໍ່ຖືກຕ້ອງສຳລັບ {option}: {value}
+These options cannot be used together	ໃຊ້ຕົວເລືອກເຫຼົ່ານີ້ພ້ອມກັນບໍ່ໄດ້
 Control API	API ຄວບຄຸມ (Control API)
 Detach session	ແຍກເຊສຊັນ
 Reconnect	ເຊື່ອມຕໍ່ຄືນ

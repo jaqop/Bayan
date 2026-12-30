@@ -210,6 +210,15 @@ Bayan — alert	Bayan — twissija
 Reconnecting	Qed jerġa' jikkonnettja
 No editor under Program Files	M'hemmx editur fi Program Files
 Bayan could not run	Bayan ma setax jitħaddem
+Open a tab in this folder	Iftaħ tab f'dan il-folder
+Open a tab with this shell	Iftaħ tab b'din ix-shell
+Run this program in a tab	Ħaddem dan il-programm f'tab
+Open the window maximized	Iftaħ it-tieqa mmassimizzata
+All options	L-għażliet kollha
+Unknown option: {option}	Għażla mhux magħrufa: {option}
+{option} needs a value after it	Hemm bżonn valur wara {option}
+Invalid value for {option}: {value}	Valur mhux validu għal {option}: {value}
+These options cannot be used together	Dawn l-għażliet ma jistgħux jintużaw flimkien
 Control API	API ta' kontroll (Control API)
 Detach session	Aqta' s-sessjoni
 Reconnect	Erġa' kkonnettja

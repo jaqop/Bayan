@@ -210,6 +210,15 @@ Bayan — alert	Bayan — amaran
 Reconnecting	Menyambung semula
 No editor under Program Files	Tiada editor dalam Program Files
 Bayan could not run	Bayan tidak dapat dijalankan
+Open a tab in this folder	Buka tab dalam folder ini
+Open a tab with this shell	Buka tab dengan shell ini
+Run this program in a tab	Jalankan program ini dalam tab
+Open the window maximized	Buka tetingkap dimaksimumkan
+All options	Semua pilihan
+Unknown option: {option}	Pilihan tidak diketahui: {option}
+{option} needs a value after it	{option} mesti diikuti oleh nilai
+Invalid value for {option}: {value}	Nilai tidak sah untuk {option}: {value}
+These options cannot be used together	Pilihan ini tidak boleh digunakan bersama
 Control API	API kawalan (Control API)
 Detach session	Tanggalkan sesi
 Reconnect	Sambung semula

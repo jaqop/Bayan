@@ -190,6 +190,33 @@ that need a real Windows fail on `main` too.
 
 ## Starting Bayan from a command line, Explorer or the taskbar
 
+`bayan --help` shows the common ones in your language.
+
+### Every option
+
+| Option | What it does |
+|---|---|
+| `-d <folder>`, `--cwd <folder>` | Opens the first tab in that folder |
+| `-p <name>`, `--profile <name>` | Opens it with that shell, by its name or its command |
+| `-- <command>...` | Runs this program in the tab instead of a shell. Always last |
+| `-M`, `--maximized` | Opens the window maximized |
+| `--new-window` | Opens a window with one fresh tab |
+| `--elevated` | Opens an administrator window after Windows asks. Takes only `-p` with it |
+| `--telnet <host> [port]` | Connects with telnet; port 23 when none is given |
+| `--ctl <json>` | Sends one request to the running window and prints the answer. Needs `"control_api": true` in `config.json` |
+| `--register-context-menu` | Adds **Open Bayan here** to Explorer's menu for your user |
+| `--unregister-context-menu` | Removes it |
+| `--register-terminal-handoff` | Registers the terminal handoff class for your user. It does not make Bayan the default terminal |
+| `--unregister-terminal-handoff` | Removes it |
+| `-h`, `--help` | Shows the short help |
+| `-V`, `--version` | Shows the version |
+
+`--cwd=<folder>` and `--profile=<name>` work too. Windows itself starts Bayan
+with `--handoff` when the handoff class is registered; there is no reason to
+type it.
+
+### How they behave
+
 Bayan now starts with one fresh tab. To opt into reopening saved tabs and panes,
 set `"restore_tabs": true` in config. Window position and size still persist.
 
@@ -203,7 +230,8 @@ was saved; the saved rectangle is kept for "restore down". `--elevated` refuses
 it, like every argument other than `-p`. `-p <name>` (or `--profile`) starts that tab in a detected shell
 profile, by its name or its command (`PowerShell`, `PowerShell سريع`,
 `cmd.exe`). `-- <command>...` runs that program in the tab instead.
-`--help` and `--version` print and exit. An unknown argument is an error.
+`--help` and `--version` print and exit. An unknown argument is an error: it is
+said in the console, or in a window when there is none.
 
 `bayan --register-context-menu` adds **افتح بيان هنا** for the current user
 under `HKCU\Software\Classes\Directory\shell\Bayan` and

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — whakatūpato
 Reconnecting	E hono anō ana
 No editor under Program Files	Kāore he ētita i Program Files
 Bayan could not run	Kāore i taea a Bayan te tīmata
+Open a tab in this folder	Whakatuwhera he ripa i tēnei kōpaki
+Open a tab with this shell	Whakatuwhera he ripa me tēnei anga
+Run this program in a tab	Whakahaere i tēnei hōtaka i te ripa
+Open the window maximized	Whakatuwhera i te matapihi kia nui
+All options	Ngā kōwhiringa katoa
+Unknown option: {option}	Kōwhiringa tē mōhiotia: {option}
+{option} needs a value after it	Me whai uara i muri i {option}
+Invalid value for {option}: {value}	Uara muhu mō {option}: {value}
+These options cannot be used together	Kāore e taea ēnei kōwhiringa te whakamahi tahi
 Control API	Atanga mana (Control API)
 Detach session	Wetewete wātū
 Reconnect	Hono anō

@@ -210,6 +210,15 @@ Bayan — alert	Bayan — varsel
 Reconnecting	Kobler til på nytt
 No editor under Program Files	Ingen redigeringsprogram i Program Files
 Bayan could not run	Kunne ikke kjøre Bayan
+Open a tab in this folder	Åpne en fane i denne mappen
+Open a tab with this shell	Åpne en fane med dette skallet
+Run this program in a tab	Kjør dette programmet i en fane
+Open the window maximized	Åpne vinduet maksimert
+All options	Alle valg
+Unknown option: {option}	Ukjent valg: {option}
+{option} needs a value after it	{option} må etterfølges av en verdi
+Invalid value for {option}: {value}	Ugyldig verdi for {option}: {value}
+These options cannot be used together	Disse valgene kan ikke brukes sammen
 Control API	Kontroll-API (Control API)
 Detach session	Koble fra økt
 Reconnect	Koble til på nytt
