@@ -155,6 +155,16 @@ pub fn members(tab_groups: &[u32], gid: u32) -> Vec<usize> {
         .collect()
 }
 
+/// The tabs in the same group as tab `ti`, without it: all of them, or only
+/// those after it.
+pub fn beside(tab_groups: &[u32], ti: usize, after: bool) -> Vec<usize> {
+    let mut tabs = tab_groups
+        .get(ti)
+        .map_or_else(Vec::new, |&gid| members(tab_groups, gid));
+    tabs.retain(|&i| i != ti && (!after || i > ti));
+    tabs
+}
+
 /// Which tab to show after a tab of group `removed_gid` closed.
 /// `tab_groups` are the REMAINING tabs' groups (indices already shifted),
 /// `shifted` is `active_after_remove`'s answer, and `was_active` says
@@ -187,6 +197,15 @@ pub fn after_close(
 mod tests {
     use super::*;
     use crate::mru::Mru;
+
+    #[test]
+    fn closing_beside_a_tab_stays_in_its_group() {
+        let tabs = [1, 2, 1, 1, 2];
+        assert_eq!(beside(&tabs, 2, false), [0, 3]);
+        assert_eq!(beside(&tabs, 2, true), [3]);
+        assert!(beside(&tabs, 3, true).is_empty());
+        assert!(beside(&tabs, 9, false).is_empty());
+    }
 
     #[test]
     fn new_groups_append_and_labels_keep_their_number() {

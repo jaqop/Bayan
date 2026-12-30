@@ -364,6 +364,17 @@ Changes	گۆڕانکارییەکان
 Not a Git repository	کۆگای Git نییە
 Git was not found	Git نەدۆزرایەوە
 No changes	هیچ گۆڕانکارییەک نییە
+Blue	شین
+Tab color	ڕەنگی تاب
+Move to group	گواستنەوە بۆ گرووپ
+Copy folder path	لەبەرگرتنەوەی ڕێڕەوی بوخچە
+Close other tabs	داخستنی تابەکانی تر
+Close tabs after this one	داخستنی تابەکانی دوای ئەمە
+Close tab	داخستنی تاب
+{n} command(s) still running — close these tabs?	{n} فەرمان هێشتا کار دەکەن — ئەم تابانە دابخرێن؟
+Commands	فەرمانەکان
+Output	دەرچوو
+Go to side panel	بڕۆ بۆ پانێڵی لاتەنیشت
 No room for another pane here	لێرەدا جێگە بۆ بەشێکی تر نییە
 Keep running	با کاربکەن
 Stop	ڕایانبگرە

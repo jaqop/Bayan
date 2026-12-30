@@ -39,6 +39,8 @@ of a scrollback is blank cells. What differs from upstream:
   `unicode-segmentation`. Tests are in Bayan's `src/term.rs`.
 - `term/mod.rs`: DECRQM for mode 2027 answers 3, permanently set.
 - `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
+- `term/mod.rs`: `primary_grid` and `primary_grid_mut`, the grid with the
+  scrollback whichever screen is shown. Bayan counts evicted lines on it.
 - `term/mod.rs`: `Handler::input_str` writes a run of one-cell characters into
   its row at once. Wide and combining characters, insert mode, a line drawing
   charset and a row that holds wide cells still go through `input`.

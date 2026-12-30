@@ -289,6 +289,9 @@ enum CloseTarget {
     Pane(usize, usize),
     /// every pane in tab .0 (the tab-bar close control)
     Tab(usize),
+    /// the tabs beside the one that holds pane `keep`, or only those after
+    /// it. A pane id, because tabs can shift while the card is up.
+    Beside { keep: u64, after: bool },
     /// the whole window (the titlebar X)
     Window,
 }
@@ -1306,6 +1309,8 @@ struct Tab {
     /// its environment, and its colour/badge/icon dress the tab. `None` for a
     /// detected shell or a `--` command.
     profile: Option<shells::Shell>,
+    /// the colour the user gave this tab, an index into [`menu::TAB_COLORS`]
+    color: Option<u8>,
 }
 
 impl Tab {
@@ -1579,6 +1584,9 @@ struct SavedTab {
     /// files from before tab groups
     #[serde(default, skip_serializing_if = "is_zero")]
     group: usize,
+    /// the colour given to the tab, an index into [`menu::TAB_COLORS`]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    color: Option<u8>,
     /// each pane's shell, beside `cwds`; `None` is the default shell (so a
     /// changed default applies). Absent in files from before this field.
     /// Only `shells::is_restorable` commands are started again.
@@ -1870,6 +1878,7 @@ fn parse_state(json: &str) -> Option<SavedState> {
                 layout: None,
                 name: None,
                 group: 0,
+                color: None,
                 shells: Vec::new(),
             })
             .collect(),
@@ -2158,6 +2167,12 @@ enum PaletteRow {
     MoveToGroup(Option<u32>),
     /// open the palette in rename-the-group mode
     OpenRenameGroup,
+    /// give the active tab this colour of [`menu::TAB_COLORS`], or none
+    TabColor(Option<u8>),
+    /// copy the folder of the active tab
+    CopyFolder,
+    /// close the active tab, or tabs beside it
+    CloseTabs(menu::Closing),
     /// open this menu beside the row
     Sub(menu::Sub),
     /// wear this theme; shown live while the row is selected
@@ -2707,12 +2722,16 @@ enum PaletteMode {
     QuickOpen,
     /// Search the actual scrollback of every tab and pane.
     GlobalSearch,
+    /// Finished commands of every pane.
+    History,
     /// Ctrl+Shift+R or the group menu: the query is the new name.
     Rename(RenameTarget),
     /// The pane's right-click menu, anchored at this window point.
     ContextMenu { at: (f64, f64) },
     /// The tab bar's shell list, anchored under the pointer.
     ShellMenu { at: (f64, f64) },
+    /// A tab's own menu, anchored under the pointer.
+    TabMenu { at: (f64, f64) },
     /// A menu opened by a row of the menu under it.
     SubMenu { at: (f64, f64) },
     /// SSH hosts from config.json and `~/.ssh/config`.
@@ -2750,11 +2769,38 @@ enum PaletteMode {
     SaveLayout,
 }
 
+/// The lists the palette's tabs lead to. Tab and Shift+Tab walk them.
+const PALETTE_TABS: [PaletteMode; 5] = [
+    PaletteMode::Search,
+    PaletteMode::QuickOpen,
+    PaletteMode::ProjectSearch,
+    PaletteMode::GlobalSearch,
+    PaletteMode::History,
+];
+
+/// Which tab this list is. `None` for a menu and for a list of one job.
+fn palette_tab(mode: PaletteMode) -> Option<usize> {
+    PALETTE_TABS.iter().position(|&tab| tab == mode)
+}
+
+fn palette_tab_label(mode: PaletteMode) -> &'static str {
+    match mode {
+        PaletteMode::QuickOpen => tr("التبويبات", "Tabs"),
+        PaletteMode::ProjectSearch => tr("الملفات", "Files"),
+        PaletteMode::GlobalSearch => tr("المخرجات", "Output"),
+        PaletteMode::History => tr("سجل", "History"),
+        _ => tr("الأوامر", "Commands"),
+    }
+}
+
 impl PaletteMode {
     /// The popup's window anchor, when this mode is a right-click menu.
     fn menu_anchor(self) -> Option<(f64, f64)> {
         match self {
-            Self::ContextMenu { at } | Self::ShellMenu { at } | Self::SubMenu { at } => Some(at),
+            Self::ContextMenu { at }
+            | Self::ShellMenu { at }
+            | Self::TabMenu { at }
+            | Self::SubMenu { at } => Some(at),
             _ => None,
         }
     }
@@ -3385,6 +3431,8 @@ struct PaletteView {
     first: usize,
     /// where the menu hangs from; `None` for the centred palette
     anchor: Option<(f64, f64)>,
+    /// which of the palette's tabs is open
+    tab: Option<usize>,
 }
 
 /// A frame's snapshot of the picker: (names, previews, selected row).
@@ -4986,6 +5034,12 @@ impl App {
             (keep::Answer::Stop, Some(target)) => match target {
                 CloseTarget::Pane(ti, pi) => self.remove_pane(ti, pi, el),
                 CloseTarget::Tab(ti) => self.remove_tab(ti, el),
+                CloseTarget::Beside { keep, after } => {
+                    for ti in self.tabs_beside(keep, after).into_iter().rev() {
+                        self.remove_tab(ti, el);
+                    }
+                    self.save_state();
+                }
                 CloseTarget::Window => self.quit(el),
             },
             _ => {}
@@ -5516,7 +5570,7 @@ impl App {
         let mut extras =
             palette_extras(&self.shell_profiles, &links, &self.config.favorite_commands);
         extras.extend(self.frecency_rows());
-        extras.extend(self.history_rows());
+        extras.extend(self.history_rows(20));
         extras.extend(self.issue_rows());
         for row in LIST_ROWS {
             let label = list_row_label(&row, lang::get()).unwrap_or_default();
@@ -5557,13 +5611,13 @@ impl App {
     /// Finished commands from shell integration, deduplicated per host.
     /// A remote command is labelled with its host, which is what makes the
     /// list per host rather than one global history.
-    fn history_rows(&self) -> Vec<(PaletteRow, String)> {
+    fn history_rows(&self, most: usize) -> Vec<(PaletteRow, String)> {
         let mut seen = std::collections::HashSet::new();
         let mut rows = Vec::new();
         for tab in &self.tabs {
             for pane in &tab.panes {
                 let pane_identity = pane.session.identity();
-                for record in pane.session.recent_commands(8) {
+                for record in pane.session.recent_commands(most) {
                     let identity = if record.identity.is_empty() {
                         &pane_identity
                     } else {
@@ -5583,7 +5637,7 @@ impl App {
                         PaletteRow::HistoryCommand(record.command.clone()),
                         format!("{label} — {}", chrome_text(&record.command)),
                     ));
-                    if rows.len() >= 20 {
+                    if rows.len() >= most {
                         return rows;
                     }
                 }
@@ -5662,6 +5716,16 @@ impl App {
                 .iter()
                 .map(|&a| (PaletteRow::Builtin(a), a.label().to_string()))
                 .collect(),
+            menu::Sub::TabColors => menu::color_rows(),
+            menu::Sub::Groups => {
+                let groups: Vec<_> = (self.groups.iter())
+                    .map(|g| (g.id, self.groups.label(g.id)))
+                    .collect();
+                group_rows(&groups, self.active_group())
+                    .into_iter()
+                    .filter(|(row, _)| matches!(row, PaletteRow::MoveToGroup(_)))
+                    .collect()
+            }
             menu::Sub::Themes => {
                 let mut rows: Vec<_> = theme::APPEARANCE_SEGMENTS
                     .iter()
@@ -5761,6 +5825,34 @@ impl App {
         }
     }
 
+    /// Show another of the palette's tabs, with what was typed kept.
+    fn show_palette_tab(&mut self, tab: usize) {
+        let mode = PALETTE_TABS[tab];
+        let Some(p) = self.palette.as_ref() else {
+            return;
+        };
+        if p.mode == mode {
+            return;
+        }
+        let query = p.query.clone();
+        match mode {
+            PaletteMode::QuickOpen => self.open_quick_open(),
+            PaletteMode::ProjectSearch => self.open_project_search(),
+            PaletteMode::GlobalSearch => self.open_global_search(),
+            PaletteMode::History => {
+                let rows = self.history_rows(200);
+                self.open_palette_rows(mode, String::new(), rows);
+            }
+            _ => self.open_palette(String::new()),
+        }
+        // a pane with no local folder has no files to search: the list stays
+        if let Some(p) = self.palette.as_mut() {
+            p.query = query;
+        }
+        self.sync_project_search();
+        self.request_redraw();
+    }
+
     /// The palette owns the keyboard while open: type to filter, arrows to
     /// move, Enter to run, Esc to dismiss.
     fn palette_input(&mut self, event: &KeyEvent, el: &ActiveEventLoop) {
@@ -5821,6 +5913,13 @@ impl App {
                     PaletteMode::ProjectSearch => self.cancel_project_search(),
                     _ => {}
                 }
+            }
+            Key::Named(NamedKey::Tab) => {
+                if let Some(tab) = palette_tab(p.mode) {
+                    let step = if self.modifiers.shift_key() { -1 } else { 1 };
+                    self.show_palette_tab(keyroute::cycle(tab, step, PALETTE_TABS.len()));
+                }
+                return;
             }
             Key::Named(NamedKey::Backspace) => {
                 p.query.pop();
@@ -5915,10 +6014,12 @@ impl App {
                 }
             }
             PaletteMode::SubMenu { .. }
+            | PaletteMode::TabMenu { .. }
             | PaletteMode::SshHosts
             | PaletteMode::SshIdentity
             | PaletteMode::Detached
             | PaletteMode::QuickOpen
+            | PaletteMode::History
             | PaletteMode::Snippets
             | PaletteMode::PasteHistory
             | PaletteMode::CommandHistory
@@ -6086,6 +6187,21 @@ impl App {
             PaletteRow::RenameTab(name) => self.rename_tab(name),
             PaletteRow::ShowGroup(g) => self.show_group(g),
             PaletteRow::MoveToGroup(g) => self.move_tab_to_group(g),
+            PaletteRow::TabColor(color) => {
+                if let Some(t) = self.tabs.get_mut(self.active) {
+                    t.color = color;
+                }
+                self.save_state();
+            }
+            PaletteRow::CopyFolder => {
+                if let Some(cwd) = self.session().and_then(|s| s.spawn_cwd()) {
+                    self.set_clipboard(cwd);
+                }
+            }
+            PaletteRow::CloseTabs(menu::Closing::This) => self.request_close_tab(self.active, el),
+            PaletteRow::CloseTabs(which) => {
+                self.request_close_beside(which == menu::Closing::After, el);
+            }
             PaletteRow::OpenRenameGroup => self.open_rename_group(),
             PaletteRow::RenameGroup(name) => self.rename_group(name),
             PaletteRow::OpenSsh => self.open_ssh_menu(),
@@ -6298,6 +6414,7 @@ impl App {
             }
             HintJump => self.arm_hints(),
             SidePanel => self.toggle_side(),
+            FocusSidePanel => self.focus_side(),
             PromptStyle => self.open_posh(),
             Search | SearchRegex => {
                 let (selected, restore) = self.focused_pane().map_or((None, false), |pane| {
@@ -7606,10 +7723,143 @@ impl App {
         panel.open = !panel.open;
         self.remember(panel, |c, v| c.side_panel = v);
         self.side.hover = None;
+        self.side.sel = None;
         self.side.now(Instant::now());
         self.relayout_active();
         self.save_side();
         self.request_redraw();
+    }
+
+    /// Ctrl+Shift+F8: the keyboard goes to the panel, which opens if it is
+    /// closed, and back to the terminal the second time.
+    fn focus_side(&mut self) {
+        if self.side.sel.is_some() {
+            self.leave_side();
+            return;
+        }
+        if !self.config.side_panel.open {
+            self.toggle_side();
+        }
+        let on_tabs = self.side_section() == side::Section::Tabs;
+        self.select_side(if on_tabs { self.active } else { 0 });
+    }
+
+    /// The keys are the terminal's again.
+    pub(crate) fn leave_side(&mut self) {
+        if self.side.sel.take().is_some() {
+            self.request_redraw();
+        }
+    }
+
+    fn select_side(&mut self, row: usize) {
+        self.side.sel = Some(row);
+        if let Some((geo, _)) = self.side_geo() {
+            self.side.scroll = geo.reveal(row, self.side.scroll);
+        }
+        self.request_redraw();
+    }
+
+    /// A key while the keyboard is in the panel. Esc goes back to the
+    /// terminal, and so does a shortcut, which then does its own work.
+    pub(crate) fn side_input(&mut self, event: &KeyEvent, el: &ActiveEventLoop) {
+        use side::{Across, Hit, Move, Section};
+        let Some((geo, section)) = self.side_geo() else {
+            self.leave_side();
+            return;
+        };
+        let m = self.modifiers;
+        let (ctrl, shift, alt) = (m.control_key(), m.shift_key(), m.alt_key());
+        if ctrl || alt {
+            if keyroute::overlay_chord(event.physical_key, ctrl, shift).is_some() {
+                self.leave_side();
+                self.open_palette(String::new());
+            } else if self.keymap_key(event, ctrl, shift, alt, el) {
+                self.leave_side();
+            }
+            return;
+        }
+        let count = self.side_count();
+        let at = self.side.sel.unwrap_or(0).min(count.saturating_sub(1));
+        let go = |to| Some(side::step(at, to, count, geo.page()));
+        let Key::Named(key) = event.logical_key else {
+            return;
+        };
+        let to = match key {
+            NamedKey::ArrowUp => go(Move::Up),
+            NamedKey::ArrowDown => go(Move::Down),
+            NamedKey::PageUp => go(Move::PageUp),
+            NamedKey::PageDown => go(Move::PageDown),
+            NamedKey::Home => go(Move::First),
+            NamedKey::End => go(Move::Last),
+            NamedKey::ArrowLeft | NamedKey::ArrowRight if section == Section::Files => {
+                let inward = (key == NamedKey::ArrowLeft) == lang::rtl();
+                match side::across(&self.side.rows, at, inward) {
+                    Across::Go(row) => Some(row),
+                    Across::Toggle => {
+                        self.side_click(Hit::Row(at), el);
+                        None
+                    }
+                    Across::Stay => None,
+                }
+            }
+            NamedKey::Tab => {
+                let step = if shift { -1 } else { 1 };
+                let i = geo.shown.iter().position(|&s| s == section).unwrap_or(0);
+                let next = keyroute::cycle(i, step, geo.shown.len());
+                self.side_click(Hit::Section(geo.shown[next]), el);
+                None
+            }
+            NamedKey::Enter if at < count => {
+                if section == Section::Tabs {
+                    self.leave_side();
+                }
+                self.side_click(Hit::Row(at), el);
+                None
+            }
+            NamedKey::Space => {
+                self.side_insert(at);
+                None
+            }
+            NamedKey::Delete if section == Section::Tabs && at < count => {
+                self.request_close_tab(at, el);
+                None
+            }
+            NamedKey::Escape => {
+                self.leave_side();
+                None
+            }
+            _ => None,
+        };
+        if let Some(row) = to {
+            self.select_side(row);
+        }
+    }
+
+    /// The panel for the screen reader: the rows on screen.
+    fn reader_side(&self) -> Option<screen_reader::SideItem> {
+        let (geo, section) = self.side_geo()?;
+        let count = self.side_count();
+        let first = (self.side.scroll / geo.row_h.max(1)).max(0) as usize;
+        let rows = (first..count.min(first + geo.page() + 2))
+            .map(|i| {
+                if section == side::Section::Tabs {
+                    return (i, self.tabs[i].label(), 0, None);
+                }
+                let row = &self.side.rows[i];
+                let name = chrome_text(&row.name);
+                match row.kind {
+                    side::Kind::Folder { open } => (i, name, row.depth, Some(open)),
+                    side::Kind::Change(letter) => (i, format!("{name}, {letter}"), 0, None),
+                    side::Kind::File | side::Kind::Note => (i, name, row.depth, None),
+                }
+            })
+            .collect();
+        Some(screen_reader::SideItem {
+            name: section.label().to_string(),
+            rows,
+            count,
+            selected: self.side.sel.map(|at| at.min(count.saturating_sub(1))),
+        })
     }
 
     /// The panel's state is not worth an error card: an administrator window
@@ -8193,6 +8443,7 @@ impl App {
                 broadcast: false,
                 zoomed: false,
                 profile,
+                color: None,
             },
         );
         self.active = at;
@@ -9436,9 +9687,10 @@ impl App {
         ))
     }
 
-    /// Side-by-side seam, wide enough for the scrollbar when one is shown.
-    /// A hidden bar, or no padding to sit in, keeps the one-pixel seam so
-    /// the grid (and the ConPTY column count) does not move.
+    /// The seams: wide enough for the scrollbar when one is shown, and for a
+    /// frame that stands clear of the text. A hidden bar, or no padding to
+    /// sit in, keeps the one-pixel seam so the grid (and the ConPTY column
+    /// count) does not move.
     pub(crate) fn split_gaps(&self) -> layout::Gaps {
         let room = self.scrollbar_gutter();
         if room <= 1 {
@@ -9446,9 +9698,16 @@ impl App {
         } else {
             layout::Gaps {
                 beside: room,
-                stacked: 1,
+                stacked: room,
             }
         }
+    }
+
+    /// How far outside its grid a split pane's frame is drawn: to the middle
+    /// of the seam, so two neighbours' lines meet there.
+    fn frame_room(&self) -> i32 {
+        let gaps = self.split_gaps();
+        gaps.beside.min(gaps.stacked) / 2
     }
 
     /// Configured thickness in physical pixels (`width` × the window scale).
@@ -9629,6 +9888,38 @@ impl App {
             return;
         }
         self.remove_tab(ti, el);
+    }
+
+    /// The tabs in the group of the tab that holds pane `keep`, without that
+    /// tab: all of them, or only those after it.
+    fn tabs_beside(&self, keep: u64, after: bool) -> Vec<usize> {
+        self.find_pane(keep).map_or_else(Vec::new, |(ti, _)| {
+            groups::beside(&self.tab_groups(), ti, after)
+        })
+    }
+
+    /// Close the tabs beside the active one. Confirms when a command runs in
+    /// any of them.
+    fn request_close_beside(&mut self, after: bool, el: &ActiveEventLoop) {
+        let keep = self.tabs.get(self.active).and_then(|t| t.panes.first());
+        let Some(keep) = keep.map(|p| p.id) else {
+            return;
+        };
+        let target = CloseTarget::Beside { keep, after };
+        self.pending_close = Some(target);
+        if !self.config.confirm_close_on() || self.running_beside(keep, after) == 0 {
+            self.resolve_close(keep::Answer::Stop, el);
+        }
+        self.request_redraw();
+    }
+
+    /// How many panes still run a command in those tabs.
+    fn running_beside(&self, keep: u64, after: bool) -> usize {
+        self.tabs_beside(keep, after)
+            .iter()
+            .flat_map(|&ti| &self.tabs[ti].panes)
+            .filter(|p| !p.session.closing_ends().is_empty())
+            .count()
     }
 
     /// Kill every pane in a tab and drop the tab; the last tab closes Bayan.
@@ -10101,6 +10392,7 @@ impl App {
                         layout: Some(t.layout.clone()),
                         name: t.name.clone(),
                         group: self.groups.position(t.group).unwrap_or(0),
+                        color: t.color,
                         shells: saved_shells(
                             t.panes.iter().map(|p| p.command.as_str()),
                             &self.config.shell_program(),
@@ -10467,6 +10759,7 @@ impl App {
                         t.layout = restored_layout(&st, t.panes.len());
                         t.focused = st.focused.min(t.panes.len().saturating_sub(1));
                         t.name = st.name.as_deref().and_then(clean_tab_name);
+                        t.color = st.color.filter(|&c| menu::tab_color(c).is_some());
                     }
                 }
                 if self.tabs.is_empty() {
@@ -10663,6 +10956,9 @@ impl App {
                     .unwrap_or(0);
                 screen_reader::close_count_message(n, true)
             }
+            CloseTarget::Beside { keep, after } => {
+                screen_reader::close_beside_message(self.running_beside(keep, after))
+            }
             CloseTarget::Window => screen_reader::close_count_message(self.running_count(), false),
         }
     }
@@ -10721,6 +11017,7 @@ impl App {
                 h = screen_reader::stamp_mix(h, p.chain().count() as u64);
                 h = screen_reader::stamp_mix(h, u64::from(p.mode.menu_anchor().is_some()));
                 h = screen_reader::stamp_mix(h, u64::from(p.mode.is_shell_menu()));
+                h = screen_reader::stamp_mix(h, palette_tab(p.mode).map_or(0, |i| i as u64 + 1));
                 h = screen_reader::stamp_str(h, &p.query);
                 screen_reader::stamp_mix(h, p.extras.len() as u64)
             }
@@ -10737,6 +11034,10 @@ impl App {
                 screen_reader::stamp_mix(h, ti as u64)
             }
             Some(CloseTarget::Window) => screen_reader::stamp_mix(h, 3),
+            Some(CloseTarget::Beside { keep, after }) => {
+                let h = screen_reader::stamp_mix(h, 4 + u64::from(after));
+                screen_reader::stamp_mix(h, keep)
+            }
         };
         if let Some(block) = &self.blocked_link {
             h = screen_reader::stamp_str(h, &block.reason);
@@ -10753,6 +11054,17 @@ impl App {
         if let Some(card) = self.asks.card().filter(|_| self.ask_visible()) {
             h = screen_reader::stamp_str(h, &card.title());
             h = screen_reader::stamp_str(h, &card.text().0);
+        }
+        if let Some(side) = self.reader_side() {
+            h = screen_reader::stamp_str(h, &side.name);
+            h = screen_reader::stamp_mix(h, side.count as u64);
+            h = screen_reader::stamp_mix(h, side.selected.map_or(0, |at| at as u64 + 1));
+            for (index, name, depth, open) in &side.rows {
+                h = screen_reader::stamp_mix(h, *index as u64);
+                h = screen_reader::stamp_str(h, name);
+                h = screen_reader::stamp_mix(h, *depth as u64);
+                h = screen_reader::stamp_mix(h, open.map_or(2, u64::from));
+            }
         }
         h
     }
@@ -10880,12 +11192,14 @@ impl App {
         let palette = self.palette.as_ref().map(|p| {
             let menu = p.mode.menu_anchor().is_some();
             screen_reader::PaletteItem {
-                name: if menu {
-                    screen_reader::menu_name()
-                } else {
-                    screen_reader::palette_name()
-                }
-                .to_string(),
+                name: match (menu, palette_tab(p.mode)) {
+                    (true, _) => screen_reader::menu_name().to_string(),
+                    (_, None) => screen_reader::palette_name().to_string(),
+                    (_, Some(_)) => {
+                        let tab = palette_tab_label(p.mode);
+                        format!("{}, {tab}", screen_reader::palette_name())
+                    }
+                },
                 query: p.query.clone(),
                 rows: self
                     .palette_rows(&p.query)
@@ -10897,6 +11211,7 @@ impl App {
             }
         });
         let dialog = self.reader_dialog();
+        let side = self.reader_side();
         screen_reader::View {
             tabs,
             active_tab: active,
@@ -10906,6 +11221,7 @@ impl App {
                 .reader_live
                 .clone()
                 .unwrap_or_else(|| screen_reader::live_name().to_string()),
+            side,
             palette,
             dialog,
         }
@@ -12022,6 +12338,21 @@ impl App {
         };
         self.cursor_pos = PhysicalPosition::new(size.width as f64 / 2.0, 120.0);
         self.open_context_menu();
+        if let Some(sub) = which.strip_prefix("tab") {
+            self.palette = None;
+            self.cursor_pos.y = 20.0;
+            self.open_tab_menu(self.active);
+            let at = |p: &Palette| {
+                let colors =
+                    |(r, _): &(PaletteRow, String)| *r == PaletteRow::Sub(menu::Sub::TabColors);
+                p.extras.iter().position(colors)
+            };
+            if let ("-colors", Some(p)) = (sub, self.palette.as_mut()) {
+                p.sel = at(p).unwrap_or(0);
+                self.open_submenu(menu::Sub::TabColors, true);
+            }
+            return;
+        }
         let kind = match which.as_str() {
             "shells" => menu::Sub::Shells,
             "history" => menu::Sub::History,
@@ -12043,6 +12374,22 @@ impl App {
     fn open_shell_menu(&mut self) {
         let at = (self.cursor_pos.x, self.cursor_pos.y);
         self.open_palette_rows(PaletteMode::ShellMenu { at }, String::new(), Vec::new());
+    }
+
+    /// Right-click on a tab: what is done with that tab. It comes on screen
+    /// first, as a right-clicked pane takes the focus, so every row acts on
+    /// what is seen.
+    fn open_tab_menu(&mut self, ti: usize) {
+        self.switch_tab(ti);
+        let groups = self.tab_groups();
+        let beside = |after| !groups::beside(&groups, self.active, after).is_empty();
+        let folder = self.session().and_then(|s| s.spawn_cwd()).is_some();
+        let rows = menu::tab_rows(folder, beside(false), beside(true));
+        let at = (self.cursor_pos.x, self.cursor_pos.y);
+        self.open_palette_rows(PaletteMode::TabMenu { at }, String::new(), rows);
+        if let Some(p) = self.palette.as_mut() {
+            p.sel = MENU_NO_SEL;
+        }
     }
 
     /// Ctrl+Shift+R: the palette, in naming mode. Whatever is typed becomes
@@ -13392,6 +13739,7 @@ impl App {
             Some(_) => render::gallery(),
             None => Vec::new(),
         };
+        let tab_color = self.tabs.get(self.active).and_then(|t| t.color);
         let palette_view = |p: &Palette| {
             // every built-in row shows its live shortcut, so the menu and the
             // palette teach the keys (a rebinding shows up here too)
@@ -13400,7 +13748,7 @@ impl App {
                 .into_iter()
                 .map(|(row, label)| render::MenuRow {
                     // in the theme menu the swatch is the picture
-                    icon: menu::icon(&row).filter(|_| {
+                    icon: menu::icon(&row, tab_color).filter(|_| {
                         !matches!(p.mode, PaletteMode::SubMenu { .. })
                             || !matches!(row, PaletteRow::Theme(_))
                     }),
@@ -13413,12 +13761,17 @@ impl App {
                             let c = theme::pair(*c, self.config.system_apps_light);
                             Some(render::swatch(c.bg, &c.palette))
                         }
+                        PaletteRow::TabColor(Some(c)) => menu::tab_color(*c).map(|c| [c; 5]),
                         _ => None,
                     },
                     hint: row_shortcut(&self.keymap, &row),
                     separator: matches!(row, PaletteRow::Separator),
                     destructive: p.mode.menu_anchor().is_some()
-                        && matches!(row, PaletteRow::Builtin(keybinds::Action::ClosePane)),
+                        && matches!(
+                            row,
+                            PaletteRow::Builtin(keybinds::Action::ClosePane)
+                                | PaletteRow::CloseTabs(menu::Closing::This)
+                        ),
                     label,
                 })
                 .collect();
@@ -13429,6 +13782,7 @@ impl App {
                 sel,
                 first: p.first,
                 anchor: p.mode.menu_anchor(),
+                tab: palette_tab(p.mode),
             }
         };
         // a menu under another is drawn first
@@ -13446,6 +13800,7 @@ impl App {
         let sb_content = self.content_rect();
         let sb_pad = self.padding_physical();
         let sb_width = self.scrollbar_width_px();
+        let frame_room = self.frame_room();
         // the bar shows the active group's tabs only
         let timeout_now = Instant::now();
         let tab_infos: Vec<render::TabInfo> = self
@@ -13464,12 +13819,14 @@ impl App {
                     attention: t.wants_you(i == self.active),
                     active: i == self.active,
                     progress: t.progress(),
-                    // A profile's colour is the tab's own choice; `session_colors`
-                    // still colors any tab that has no profile colour.
-                    color: t.profile.as_ref().and_then(|p| p.color).or_else(|| {
-                        self.config
-                            .session_color(t.name.as_deref().unwrap_or(&t.title))
-                    }),
+                    // The colour picked in the tab's menu, then its profile's;
+                    // `session_colors` colors any tab that has neither.
+                    color: (t.color.and_then(menu::tab_color))
+                        .or_else(|| t.profile.as_ref().and_then(|p| p.color))
+                        .or_else(|| {
+                            self.config
+                                .session_color(t.name.as_deref().unwrap_or(&t.title))
+                        }),
                 }
             })
             .collect();
@@ -13607,6 +13964,7 @@ impl App {
                         },
                         cursor_on: cursor_on || copy_mode,
                         bordered,
+                        frame_room,
                         claude: claude_pane,
                         claude_from: if alt || !auto_follow {
                             None
@@ -13833,6 +14191,7 @@ impl App {
                             &view.query,
                             &view.rows,
                             view.sel,
+                            view.tab,
                         );
                     }
                 }
@@ -17016,6 +17375,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             zoomed: false,
             group: 0,
             profile: None,
+            color: None,
         });
         let v = app.ctl_list();
         assert_eq!(v["tabs"][0]["index"], serde_json::json!(0));
@@ -17618,6 +17978,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             layout: Some(tree.clone()),
             name: None,
             group: 0,
+            color: None,
             shells: Vec::new(),
         };
         assert_eq!(restored_layout(&st, 3), tree);
@@ -17634,6 +17995,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
             layout: Some(tree.clone()),
             name: st.name.clone(),
             group: 0,
+            color: None,
             shells: Vec::new(),
         };
         assert_eq!(
@@ -17829,6 +18191,7 @@ drwxr-xr-x    2 u g        4096 Jan  1 12:00 docs\n\
     fn saved_state_round_trips_with_layout() {
         let s = SavedState {
             tabs: vec![SavedTab {
+                color: None,
                 cwds: vec![Some(r"C:\Users\Admin\Bayan".into()), None],
                 weights: vec![3.0, 1.0],
                 orientation: 1,
@@ -18532,6 +18895,7 @@ mod m38_tests {
         );
         let st = SavedState {
             tabs: vec![SavedTab {
+                color: None,
                 cwds: vec![None, None, None],
                 weights: Vec::new(),
                 orientation: 0,
@@ -18583,6 +18947,7 @@ mod m38_tests {
     #[test]
     fn groups_round_trip_and_files_without_them_are_one_group() {
         let tab = |group| SavedTab {
+            color: None,
             cwds: vec![None],
             weights: Vec::new(),
             orientation: 0,
@@ -19094,6 +19459,7 @@ mod m38_tests {
     fn a_saved_name_survives_and_old_files_still_parse() {
         let s = SavedState {
             tabs: vec![SavedTab {
+                color: None,
                 cwds: vec![None],
                 weights: vec![1.0],
                 orientation: 0,
@@ -19167,6 +19533,7 @@ fn session_app(proxy: EventLoopProxy<UserEvent>, elevated: bool) -> App {
         zoomed: false,
         group: 0,
         profile: None,
+        color: None,
     }];
     app.next_id = 1;
     app.size = TermSize { cols: 80, rows: 24 };
@@ -19410,6 +19777,7 @@ mod scroll_app_tests {
             zoomed: false,
             group: 0,
             profile: None,
+            color: None,
         });
         (app, 0, written)
     }
@@ -19498,6 +19866,7 @@ mod scroll_app_tests {
             cursor: config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,
@@ -19946,6 +20315,7 @@ mod scroll_app_tests {
             cursor: config::CursorStyle::Block,
             cursor_on: false,
             bordered: false,
+            frame_room: 0,
             claude: false,
             claude_from: None,
             reorder: true,

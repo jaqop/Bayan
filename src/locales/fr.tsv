@@ -364,6 +364,17 @@ Changes	Modifications
 Not a Git repository	Pas un dépôt Git
 Git was not found	Git est introuvable
 No changes	Aucune modification
+Blue	Bleu
+Tab color	Couleur de l'onglet
+Move to group	Déplacer vers un groupe
+Copy folder path	Copier le chemin du dossier
+Close other tabs	Fermer les autres onglets
+Close tabs after this one	Fermer les onglets suivants
+Close tab	Fermer l'onglet
+{n} command(s) still running — close these tabs?	{n} commande(s) en cours — fermer ces onglets ?
+Commands	Commandes
+Output	Sortie
+Go to side panel	Aller au panneau latéral
 No room for another pane here	Pas de place pour un autre volet ici
 Keep running	Laisser tourner
 Stop	Arrêter

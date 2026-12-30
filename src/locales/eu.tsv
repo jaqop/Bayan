@@ -364,6 +364,17 @@ Changes	Aldaketak
 Not a Git repository	Ez da Git biltegi bat
 Git was not found	Ez da Git aurkitu
 No changes	Aldaketarik ez
+Blue	Urdina
+Tab color	Fitxaren kolorea
+Move to group	Eraman taldera
+Copy folder path	Kopiatu karpetaren bidea
+Close other tabs	Itxi beste fitxak
+Close tabs after this one	Itxi honen ondorengo fitxak
+Close tab	Itxi fitxa
+{n} command(s) still running — close these tabs?	{n} komando lanean — fitxa hauek itxi?
+Commands	Komandoak
+Output	Irteera
+Go to side panel	Joan alboko panelera
 No room for another pane here	Hemen ez da beste panelik sartzen
 Keep running	Utzi martxan
 Stop	Gelditu

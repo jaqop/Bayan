@@ -364,6 +364,17 @@ Changes	Promene
 Not a Git repository	Nije Git spremište
 Git was not found	Git nije pronađen
 No changes	Nema promena
+Blue	Plava
+Tab color	Boja kartice
+Move to group	Premesti u grupu
+Copy folder path	Kopiraj putanju fascikle
+Close other tabs	Zatvori ostale kartice
+Close tabs after this one	Zatvori kartice posle ove
+Close tab	Zatvori karticu
+{n} command(s) still running — close these tabs?	Komande u toku: {n} — zatvoriti ove kartice?
+Commands	Komande
+Output	Izlaz
+Go to side panel	Idi na bočni panel
 No room for another pane here	Ovde nema mesta za još jedno okno
 Keep running	Neka rade
 Stop	Zaustavi

@@ -364,6 +364,17 @@ Changes	Modificări
 Not a Git repository	Nu este un depozit Git
 Git was not found	Git nu a fost găsit
 No changes	Nicio modificare
+Blue	Albastru
+Tab color	Culoarea filei
+Move to group	Mută în grup
+Copy folder path	Copiază calea dosarului
+Close other tabs	Închide celelalte file
+Close tabs after this one	Închide filele de după aceasta
+Close tab	Închide fila
+{n} command(s) still running — close these tabs?	{n} comenzi în curs — închizi aceste file?
+Commands	Comenzi
+Output	Ieșire
+Go to side panel	Mergi la panoul lateral
 No room for another pane here	Nu este loc pentru încă un panou aici
 Keep running	Lasă să ruleze
 Stop	Oprește

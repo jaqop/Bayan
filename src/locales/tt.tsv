@@ -364,6 +364,17 @@ Changes	Үзгәрешләр
 Not a Git repository	Git репозиторие түгел
 Git was not found	Git табылмады
 No changes	Үзгәрешләр юк
+Blue	Зәңгәр
+Tab color	Кыстыргыч төсе
+Move to group	Төркемгә күчерү
+Copy folder path	Папка юлын күчереп алу
+Close other tabs	Башка кыстыргычларны ябу
+Close tabs after this one	Моннан соңгы кыстыргычларны ябу
+Close tab	Кыстыргычны ябу
+{n} command(s) still running — close these tabs?	{n} боерык әле эшли — бу кыстыргычларны ябаргамы?
+Commands	Боерыклар
+Output	Чыгару
+Go to side panel	Ян панельгә күчү
 No room for another pane here	Монда тагын бер панель өчен урын юк
 Keep running	Эшләвен дәвам итсен
 Stop	Туктату
