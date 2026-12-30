@@ -1682,7 +1682,7 @@ fn plan_restored_tab(
 
 /// What survives a restart: every tab's FULL layout — each pane's cwd, the
 /// split axis and weights, and which pane was focused.
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct SavedTab {
     cwds: Vec<Option<String>>,
     #[serde(default)]
@@ -2529,6 +2529,9 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
 const ECHO: std::time::Duration = std::time::Duration::from_millis(40);
 /// And when none comes at all.
 const NO_ECHO: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// The most names one list of Tab shows.
+const MAX_NAMES: usize = 2000;
 
 struct TabWait {
     pane: u64,
@@ -11197,7 +11200,7 @@ impl App {
     /// With nothing to bring back the keys open a new tab, as they did before
     /// there was anything to reopen.
     fn reopen_tab(&mut self) {
-        let Some(mut closed) = self.closed_tabs.pop() else {
+        let Some(closed) = self.closed_tabs.pop() else {
             let cwd = self.session().and_then(|s| s.spawn_cwd());
             self.spawn_tab(cwd);
             self.request_redraw();
@@ -11205,16 +11208,20 @@ impl App {
         };
         let default = self.spawn_shell();
         let installed = self.shell_profiles.clone();
+        let mut saved = closed.saved.clone();
         if !closed.comes_back_whole(&default, &installed) {
             // an SSH tab comes back as a local shell: it must not wear the
             // name of the server
-            closed.saved.name = None;
+            saved.name = None;
         }
-        self.groups.revive(closed.group, closed.group_name);
-        let group = closed.group;
-        if self.open_saved_tab(closed.saved, group, closed.profile, &default, &installed) {
+        let (group, profile) = (closed.group, closed.profile.clone());
+        self.groups.revive(group, closed.group_name.clone());
+        if self.open_saved_tab(saved, group, profile, &default, &installed) {
             self.relayout_active();
             self.sync_focus(None);
+        } else {
+            // no shell started, and one may the next time
+            self.closed_tabs.push(closed);
         }
         self.groups.prune(&self.tab_groups()); // no shell started: no group either
         self.request_redraw();
@@ -13092,8 +13099,12 @@ impl App {
         let session = &mut self.tabs[ti].panes[pi].session;
         let mode = session.mode_flags();
         let full_screen = mode.contains(TermMode::ALT_SCREEN);
-        let running = session.closing_ends();
-        let Some(text) = pasted::argument(&path, session.shell(), &running, full_screen) else {
+        let (shell, running) = pasted::reader(
+            session.shell().to_string(),
+            session.cmd_runs(),
+            session.closing_ends(),
+        );
+        let Some(text) = pasted::argument(&path, &shell, &running, full_screen) else {
             return;
         };
         let body = term::normalize_paste(&text, mode.contains(TermMode::BRACKETED_PASTE));
@@ -13938,6 +13949,7 @@ impl App {
 
     fn send_paste(&mut self, txt: &str) {
         self.finish_spell_fix();
+        self.send_held_tab();
         let bracketed = self.term_mode().contains(TermMode::BRACKETED_PASTE);
         let body = term::normalize_paste(txt, bracketed);
         self.last_input = Instant::now(); // pasting is typing, blink-wise
@@ -14284,6 +14296,11 @@ impl App {
         if self.tab_waits(pane) {
             return true;
         }
+        // The line can be a server's, painted to look like cmd's prompt, and
+        // what is completed here would be sent to it.
+        if self.session().is_none_or(|s| s.cmd_is_busy()) {
+            return false;
+        }
         let now = Instant::now();
         if self.echo_due(now).is_none() {
             return self.complete_now();
@@ -14305,6 +14322,18 @@ impl App {
             && self.palette.is_none()
             && self.focused_pane_id() == Some(pane)
             && self.session().map(|s| s.wrote_at) == wait.map(|wait| wait.wrote)
+    }
+
+    /// Something else is about to be sent to the pane: a Tab that waits goes
+    /// first, to cmd, which reads its keys in the order they were pressed.
+    fn send_held_tab(&mut self) {
+        let Some(pane) = self.focused_pane_id() else {
+            return;
+        };
+        if self.tab_waits(pane) {
+            self.tab_wait = None;
+            self.write_to_focused(b"\t");
+        }
     }
 
     /// The line on screen lacks the keys cmd has not echoed yet, and a word
@@ -14383,7 +14412,13 @@ impl App {
                     let whole = format!("{before}{name} ");
                     (PaletteRow::Recall(whole), name)
                 };
-                let rows = names.into_iter().map(row).collect();
+                // the whole list is copied for every frame it is on screen
+                let more = names.len().saturating_sub(MAX_NAMES);
+                let mut rows: Vec<_> = names.into_iter().take(MAX_NAMES).map(row).collect();
+                if more > 0 {
+                    let as_typed = PaletteRow::Recall(typed.to_string());
+                    rows.push((as_typed, format!("… +{more}")));
+                }
                 self.open_palette_rows(PaletteMode::CommandHistory, String::new(), rows);
             }
         }
@@ -21347,6 +21382,23 @@ mod scroll_app_tests {
         app.tabs[0].panes[0].session.wrote_at = sent;
         assert_eq!(app.step_tab(sent + ECHO), None);
         assert_eq!(written.wait(), b"tch ");
+
+        // a key right after a Tab that waits: cmd gets both, in order
+        prompt(&mut app, "cd Doc", here);
+        app.tabs[0].panes[0].session.wrote_at = Instant::now();
+        assert!(app.complete_command());
+        app.send_held_tab();
+        assert_eq!(written.wait(), b"\t");
+        assert!(app.tab_wait.is_none());
+        app.send_held_tab(); // and only once
+
+        let names: Vec<String> = (0..MAX_NAMES + 5).map(|n| format!("v{n}")).collect();
+        let list = complete::step("v", names.iter().map(String::as_str));
+        assert!(app.complete_with("git checkout v", list));
+        let rows = app.palette_rows("");
+        assert_eq!(rows.len(), MAX_NAMES + 1);
+        assert_eq!(rows[MAX_NAMES].1, "… +5");
+        app.palette = None;
 
         prompt(&mut app, "cd pro", here);
         assert!(!app.complete_command());

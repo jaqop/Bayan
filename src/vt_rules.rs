@@ -80,6 +80,10 @@ fn a_saved_cursor_keeps_origin_mode_and_charset() {
     assert_eq!(cursor(saved), (4, 5));
     assert_eq!(cursor(&format!("{saved}\x1b[1;1H")), (3, 1));
 
+    // the margin set since is below it: the report has no row under 1
+    let (_, replies) = run("\x1b[2;5r\x1b[?6h\x1b7\x1b[8;12r\x1b8\x1b[6n");
+    assert_eq!(replies, "\x1b[1;1R");
+
     // line drawing was in use when the cursor was saved
     let (t, _) = run("\x1b[1;1H\x1b)0\x0e\x1b7\x0f\x1b8q");
     assert_eq!(row(&t, 1), "─01");

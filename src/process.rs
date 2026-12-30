@@ -287,10 +287,165 @@ impl Drop for JobGuard {
     }
 }
 
+/// Does something run in the cmd with this id? Its prompt on the screen does
+/// not tell: a program, or a server behind an ssh, can print the same one.
+#[cfg(windows)]
+pub(crate) fn cmd_is_busy(cmd: u32) -> bool {
+    processes().is_none_or(|all| busy(cmd, &all, has_window))
+}
+
+/// There is no cmd to ask about.
+#[cfg(not(windows))]
+pub(crate) fn cmd_is_busy(_cmd: u32) -> bool {
+    false
+}
+
+struct Process {
+    id: u32,
+    parent: u32,
+    name: String,
+}
+
+/// cmd waits for what it started, except for a program with a window. A cmd
+/// started in it has a prompt of its own.
+fn busy(cmd: u32, all: &[Process], has_window: impl Fn(u32) -> bool) -> bool {
+    let mut at = cmd;
+    // no deeper than this: ids are used again, and could form a ring
+    for _ in 0..8 {
+        let mut inside = (all.iter()).filter(|p| p.parent == at && p.id != at && !has_window(p.id));
+        match (inside.next(), inside.next()) {
+            (None, _) => return false,
+            (Some(one), None) if one.name.eq_ignore_ascii_case("cmd.exe") => at = one.id,
+            _ => return true,
+        }
+    }
+    true
+}
+
+#[cfg(windows)]
+fn processes() -> Option<Vec<Process>> {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    // SAFETY: the snapshot is checked and owned, and closes when it drops. The
+    // entry is plain data and says its own size, as the calls require.
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let snapshot = OwnedHandle::from_raw_handle(snapshot);
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut all = Vec::new();
+        let mut more = Process32FirstW(snapshot.as_raw_handle(), &mut entry) != 0;
+        while more {
+            let name = &entry.szExeFile;
+            let end = name.iter().position(|&c| c == 0).unwrap_or(name.len());
+            all.push(Process {
+                id: entry.th32ProcessID,
+                parent: entry.th32ParentProcessID,
+                name: String::from_utf16_lossy(&name[..end]),
+            });
+            more = Process32NextW(snapshot.as_raw_handle(), &mut entry) != 0;
+        }
+        (!all.is_empty()).then_some(all)
+    }
+}
+
+/// Is the program built for windows, not for a console? False when it cannot
+/// be asked.
+#[cfg(windows)]
+fn has_window(id: u32) -> bool {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::Shell::{SHGetFileInfoW, SHGFI_EXETYPE};
+    let mut path = [0u16; 1024];
+    // SAFETY: the process handle is checked and owned. `len` is the size of
+    // `path`, and the call ends what it writes with a zero. For the kind of a
+    // program SHGetFileInfoW takes no structure.
+    let kind = unsafe {
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id);
+        if process.is_null() {
+            return false;
+        }
+        let process = OwnedHandle::from_raw_handle(process);
+        let mut len = path.len() as u32;
+        if QueryFullProcessImageNameW(process.as_raw_handle(), 0, path.as_mut_ptr(), &mut len) == 0
+        {
+            return false;
+        }
+        SHGetFileInfoW(path.as_ptr(), 0, std::ptr::null_mut(), 0, SHGFI_EXETYPE)
+    };
+    // the high word is the Windows version a windowed program asks for, and 0
+    // for a console program
+    kind >> 16 & 0xffff != 0
+}
+
 #[cfg(test)]
 mod tests {
-    #[cfg(windows)]
     use super::*;
+
+    #[test]
+    fn cmd_is_idle_when_nothing_it_waits_for_runs_in_it() {
+        let process = |id, parent, name: &str| Process {
+            id,
+            parent,
+            name: name.into(),
+        };
+        let all = [
+            process(1, 0, "bayan.exe"),
+            process(2, 1, "cmd.exe"),
+            process(3, 1, "cmd.exe"),
+            process(4, 3, "ssh.exe"),
+            process(5, 1, "cmd.exe"),
+            process(6, 5, "cmd.exe"),
+            process(7, 1, "cmd.exe"),
+            process(8, 7, "cmd.exe"),
+            process(9, 8, "ssh.exe"),
+            process(10, 1, "cmd.exe"),
+            process(11, 10, "notepad.exe"),
+            process(12, 12, "cmd.exe"),
+            process(13, 14, "cmd.exe"),
+            process(14, 13, "cmd.exe"),
+        ];
+        let busy = |id| busy(id, &all, |id| id == 11);
+        assert!(!busy(2), "nothing in it");
+        assert!(busy(3), "an ssh");
+        assert!(!busy(5), "a cmd in it, idle");
+        assert!(busy(7), "a cmd in it that runs an ssh");
+        assert!(!busy(10), "a program with a window");
+        assert!(!busy(12));
+        assert!(busy(13), "a ring ends");
+    }
+
+    /// This test program is a console program and runs. The one it starts is
+    /// seen as its child.
+    #[cfg(windows)]
+    #[test]
+    fn the_process_list_has_a_child_and_its_kind() {
+        use std::os::windows::process::CommandExt;
+        let me = std::process::id();
+        assert!(!has_window(me));
+        let mut cmd = Command::new("cmd.exe");
+        cmd.args(["/d", "/c", "pause"]).creation_flags(0x0800_0000);
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let all = processes().unwrap();
+        let _ = child.kill();
+        let _ = child.wait();
+        let found = all.iter().find(|p| p.id == child.id()).unwrap();
+        assert_eq!(found.parent, me);
+        assert!(found.name.eq_ignore_ascii_case("cmd.exe"), "{}", found.name);
+    }
     #[cfg(windows)]
     use std::process::Command;
     #[cfg(windows)]

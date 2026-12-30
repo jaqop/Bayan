@@ -379,8 +379,17 @@ mod tests {
 
     #[test]
     fn a_cleared_screen_is_written_before_it_goes() {
-        for clear in ["\x1b[H\x1b[2J\x1b[3J", "\x1bc"] {
-            let mut pane = Pane::new(&format!("clear{}", clear.len()), 20, 4, 100);
+        for (i, clear) in [
+            "\x1b[H\x1b[2J\x1b[3J",
+            "\x1b[?2J\x1b[?3J\x1b[H",
+            "\x1bc",
+            // held by the parser until the update ends
+            "\x1b[?2026h\x1b[2J\x1b[3J\x1b[H\x1b[?2026l",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut pane = Pane::new(&format!("clear{i}"), 20, 4, 100);
             pane.start();
             pane.feed("one\r\ntwo\r\n");
             pane.feed(&format!("{clear}three\r\nfour\r\n"));
@@ -389,6 +398,18 @@ mod tests {
             let lines: Vec<_> = text.lines().filter(|l| !l.is_empty()).collect();
             assert_eq!(lines, ["one", "two", "three", "four", "five"], "{clear:?}");
         }
+    }
+
+    #[test]
+    fn the_users_own_clear_does_not_lose_a_wrapped_line() {
+        let mut pane = Pane::new("own", 10, 3, 100);
+        pane.start();
+        pane.feed("a line that wraps over more rows than the screen has");
+        let clear = crate::term::CLEAR_SCROLLBACK;
+        crate::term::feed_local(&mut pane.p, &mut pane.t, &mut pane.meta, clear);
+        pane.feed("\r\nend\r\n");
+        let want = "a line that wraps over more rows than the screen has\nend\n";
+        assert_eq!(pane.stop(), want);
     }
 
     #[test]
