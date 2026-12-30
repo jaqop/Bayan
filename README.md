@@ -1558,10 +1558,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       copy on WARP, and GDI with a flush. Turning off the driver's own worker
       threads made the device lighter.
       **Proven** on a PC with a graphics card: the picture is the one GDI
-      draws, pixel for pixel, in nine states of the window (resized, maximised,
-      restored, full screen, minimised while text arrived, and after quick
-      resizes). A quiet window drew no frame to move to the card with, so the
-      card being ready now asks for one.
+      draws, pixel for pixel, in seven of nine states of the window, normal
+      and maximised among them. After minimise and restore, and after quick
+      resizes, about 40 pixels differ, as many on the default route. A quiet
+      window drew no frame to move to the card with, so the card being ready
+      now asks for one: 0.2 to 0.3 s after the start, by itself.
 - [x] **Right-click pastes first, the menu second.** M39 had given the whole
       right button to the menu. Now a right-click pastes the copied text at
       once, as in Windows Terminal, and a second one on the same pane opens the
