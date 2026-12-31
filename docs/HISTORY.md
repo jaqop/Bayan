@@ -2424,3 +2424,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       times got a constructor. Nothing changes in what the program does.
       **Proven:** a comparison of every word before and after found none lost,
       and the same tests run as before.
+
+- [x] **A window that repainted in colour gives its memory back, and frames
+      cost less to build.** On a PC with 8 GB, most of it in use, 60 full-colour
+      frames a second left the window 29 MB heavier, and it stayed that way.
+      The cause was the cache of shaped text: a letter was kept with its colour
+      and with everything a mixed Arabic line needs, about 430 bytes each. Rows
+      on the grid now have a cache of their own (`GridRuns`) that holds the
+      glyphs and no colour. In the headless probe (16 screens by turns, every
+      cell its own colours) 30.9 MB held became 2.6, and a frame 4.1 ms
+      became 0.35. A full screen of Latin text with one letter changing
+      went from 0.76 to 0.38 ms at 200x50.
+      A screen of Arabic went from 5 to 3 ms: each cell looked at every glyph of
+      its row to find its own, and now looks it up (`SpanIndex`).
+      The atlas page took its 16 MB at the start and is mostly empty in ordinary
+      use. It starts at 1 MB and doubles as it fills.
+      A typed letter repaints one line, but every glyph of the window had its
+      columns worked out first: 0.57 to 0.25 ms at 1920x1080. Painting a whole
+      screen costs what it did.
+      Figures are from Linux, two builds by turns, three rounds.
+      **Proven:** 300 random runs are the same bytes drawn from the new cache as
+      from the shaped line, and the 3,000 random rows of the old box test still
+      agree with the slow way. `measure_colour_screens` repeats the figures.

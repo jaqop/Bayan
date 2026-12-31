@@ -22,8 +22,17 @@ fn corpus(kind: &str, bytes: usize) -> Vec<u8> {
         .collect()
 }
 
+/// Memory held where there are no private bytes to ask for: what is resident.
+#[cfg(not(windows))]
+pub(crate) fn private_mb() -> f64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let line = status.lines().find_map(|l| l.strip_prefix("RssAnon:"));
+    let kb = line.and_then(|l| l.trim().trim_end_matches(" kB").parse::<f64>().ok());
+    kb.unwrap_or(0.0) / 1024.0
+}
+
 #[cfg(windows)]
-fn private_mb() -> f64 {
+pub(crate) fn private_mb() -> f64 {
     use windows_sys::Win32::System::ProcessStatus::{
         GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
     };

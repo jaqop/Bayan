@@ -507,7 +507,8 @@ tail with the exit code. Do not build this tree on an unchanged stamp,
 and do not hand it shaped glyphs.
 
 **Two performance properties are load-bearing.** The shaped-run cache reshapes
-only changed lines (~1.5ms → ~4µs on a cached frame). Differential redraw skips
+only changed lines (~1.5ms → ~4µs on a cached frame); rows on the grid are
+cached without colour, in `GridRuns`. Differential redraw skips
 the GPU submit entirely when the quad set is byte-identical to the last frame,
 so a still terminal stops rendering. Anything that churns state every frame
 silently destroys both. The atlas grows a new texture-array *page* when one

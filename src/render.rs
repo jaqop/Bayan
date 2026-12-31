@@ -1078,7 +1078,12 @@ fn disc_mask(d: u32) -> Vec<u8> {
         .collect()
 }
 
-/// Hard ceiling on atlas pages (each is ATLAS_SIZE² RGBA = 16MB). Reached
+/// Rows a new atlas page holds: 1 MB. A page doubles as it fills, up to
+/// ATLAS_SIZE. Ordinary use fills a small part of one.
+const FIRST_ROWS: u32 = 128;
+const ROW_BYTES: usize = ATLAS_SIZE as usize * 4;
+
+/// Hard ceiling on atlas pages (each at most ATLAS_SIZE² RGBA = 16MB). Reached
 /// only after ~tens of thousands of distinct glyphs — then, and only then,
 /// the oldest content resets. In practice a session never exceeds 1-2 pages.
 pub const MAX_PAGES: u32 = 8;
@@ -1125,10 +1130,15 @@ impl AtlasRect {
     }
 }
 
+fn empty_page(rows: u32) -> Vec<u8> {
+    vec![0; rows as usize * ROW_BYTES]
+}
+
 /// CPU-side glyph atlas: a stack of shelf-packed RGBA pages that GROWS a new
 /// page when the current one fills, instead of wiping everything (M10's
 /// reset-loses-all became a visible flash with big fonts + emoji + Arabic).
 pub struct Atlas {
+    /// Each holds the rows in use, not the whole page. See [`FIRST_ROWS`].
     pub pages: Vec<Vec<u8>>,
     /// The part of each CPU page the GPU has not seen, cleared only after the
     /// GPU sync. A page is 16 MB and a glyph is a few hundred bytes, so a new
@@ -1138,9 +1148,9 @@ pub struct Atlas {
     pub changes: u64,
     /// bumps on the wholesale reset at MAX_PAGES — one healing redraw
     pub generation: u32,
-    map: std::collections::HashMap<cosmic_text::CacheKey, Option<GlyphEntry>>,
+    map: FastMap<cosmic_text::CacheKey, Option<GlyphEntry>>,
     /// Characters drawn to the cell (`boxdraw`), by cell size.
-    drawn: std::collections::HashMap<(char, u32, u32), GlyphEntry>,
+    drawn: FastMap<(char, u32, u32), GlyphEntry>,
     cur: u32, // page currently being filled
     shelf_x: u32,
     shelf_y: u32,
@@ -1161,7 +1171,11 @@ impl Atlas {
                 } else {
                     *dirty
                 };
-                rect.map(|rect| (i as u32, page.as_slice(), rect))
+                rect.map(|mut rect| {
+                    // the texture's rows below are zero, as they are here
+                    rect.y1 = rect.y1.min((page.len() / ROW_BYTES) as u32);
+                    (i as u32, page.as_slice(), rect)
+                })
             })
     }
 
@@ -1171,12 +1185,12 @@ impl Atlas {
 
     fn new() -> Self {
         let mut a = Atlas {
-            pages: vec![vec![0; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize]],
+            pages: vec![empty_page(FIRST_ROWS)],
             dirty: vec![None],
             changes: 0,
             generation: 0,
-            map: std::collections::HashMap::new(),
-            drawn: std::collections::HashMap::new(),
+            map: FastMap::default(),
+            drawn: FastMap::default(),
             cur: 0,
             shelf_x: 4,
             shelf_y: 0,
@@ -1230,8 +1244,7 @@ impl Atlas {
                 // After a reset all existing pages are empty and reusable.
                 self.cur += 1;
             } else if (self.pages.len() as u32) < MAX_PAGES {
-                self.pages
-                    .push(vec![0; (ATLAS_SIZE * ATLAS_SIZE * 4) as usize]);
+                self.pages.push(empty_page(FIRST_ROWS));
                 self.dirty.push(None);
                 self.cur = self.pages.len() as u32 - 1;
             } else {
@@ -1253,6 +1266,15 @@ impl Atlas {
             self.shelf_h = if self.cur == 0 { 4 } else { 0 };
         }
         let pos = (self.cur, self.shelf_x, self.shelf_y);
+        let page = &mut self.pages[self.cur as usize];
+        let rows = self.shelf_y + h;
+        if page.len() < rows as usize * ROW_BYTES {
+            // a fresh allocation, not `resize`: rows nobody wrote to yet stay
+            // untouched memory
+            let mut grown = empty_page(rows.next_power_of_two().min(ATLAS_SIZE));
+            grown[..page.len()].copy_from_slice(page);
+            *page = grown;
+        }
         self.shelf_x += w + pad;
         self.shelf_h = self.shelf_h.max(h);
         self.mark_dirty(pos.0, pos.1, pos.2, w, h);
@@ -2368,70 +2390,131 @@ fn run_spans(run: &cosmic_text::LayoutRun) -> Vec<crate::mouse::GlyphSpan> {
     crate::mouse::fold_empty_letters(glyphs, run.text)
 }
 
-/// `LayoutRun::highlight` with one difference: a glyph that covers several
-/// letters (the lam-alef ligature «لا») splits from the RIGHT when it is
-/// RTL, so its first logical letter gets the right part. cosmic-text 0.19
-/// splits every glyph left to right, which put ل's box over ا: the block
-/// cursor sat on the wrong half and a click there picked the other cell.
-/// `mouse::boxes_for_glyphs` already splits this way. A unit is a base
-/// character plus its combining marks and joiners, as a terminal cell is.
+/// The glyphs of a line by the bytes they cover. A row asks for each of its
+/// cells, and looking at every glyph every time grew with the square of the
+/// row's length.
+struct SpanIndex<'a> {
+    glyphs: &'a [crate::mouse::GlyphSpan],
+    text: &'a str,
+    /// `(start, end, glyph, rank)` by start. A glyph without text is left out;
+    /// `rank` counts the others in visual order.
+    by_start: Vec<(usize, usize, usize, usize)>,
+    /// The largest end among `by_start[..=i]`: glyphs can lie inside others.
+    max_end: Vec<usize>,
+}
+
+impl<'a> SpanIndex<'a> {
+    fn new(glyphs: &'a [crate::mouse::GlyphSpan], text: &'a str) -> Self {
+        let mut by_start: Vec<_> = glyphs
+            .iter()
+            .enumerate()
+            .filter(|(_, g)| g.start < g.end)
+            .enumerate()
+            .map(|(rank, (i, g))| (g.start, g.end, i, rank))
+            .collect();
+        by_start.sort_unstable();
+        let max_end = by_start
+            .iter()
+            .scan(0, |most, g| {
+                *most = g.1.max(*most);
+                Some(*most)
+            })
+            .collect();
+        Self {
+            glyphs,
+            text,
+            by_start,
+            max_end,
+        }
+    }
+
+    /// `LayoutRun::highlight` with one difference: a glyph that covers several
+    /// letters (the lam-alef ligature «لا») splits from the RIGHT when it is
+    /// RTL, so its first logical letter gets the right part. cosmic-text 0.19
+    /// splits every glyph left to right, which put ل's box over ا: the block
+    /// cursor sat on the wrong half and a click there picked the other cell.
+    /// `mouse::boxes_for_glyphs` already splits this way. A unit is a base
+    /// character plus its combining marks and joiners, as a terminal cell is.
+    fn highlight(&self, b0: usize, b1: usize) -> Vec<(f32, f32)> {
+        let before = self.by_start.partition_point(|g| g.0 < b1);
+        let mut touched: Vec<(usize, usize)> = (0..before)
+            .rev()
+            .take_while(|&i| self.max_end[i] > b0)
+            .map(|i| self.by_start[i])
+            .filter(|g| g.1 > b0)
+            .map(|(_, _, glyph, rank)| (rank, glyph))
+            .collect();
+        touched.sort_unstable();
+        let mut out: Vec<(f32, f32)> = Vec::new();
+        let mut open: Option<(f32, f32)> = None;
+        let mut close = |open: &mut Option<(f32, f32)>| {
+            if let Some((lo, hi)) = open.take().filter(|(lo, hi)| hi > lo) {
+                out.push((lo, hi - lo));
+            }
+        };
+        let mut parts: Vec<(f32, f32, bool)> = Vec::new();
+        let mut last = None;
+        for (rank, glyph) in touched {
+            // another glyph stands between this one and the one before
+            if last.is_some_and(|last| last + 1 != rank) {
+                close(&mut open);
+            }
+            last = Some(rank);
+            let glyph = &self.glyphs[glyph];
+            let cluster = &self.text[glyph.start..glyph.end];
+            let mut units: Vec<(usize, usize)> = Vec::new();
+            let mut joined = false;
+            for (i, c) in cluster.char_indices() {
+                let glue = crate::bidi::is_combining(c)
+                    || c == '\u{200d}'
+                    || joined
+                    || matches!(c as u32, 0xFE00..=0xFE0F | 0x1F3FB..=0x1F3FF | 0xE0020..=0xE007F);
+                joined = c == '\u{200d}';
+                match units.last_mut() {
+                    Some(u) if glue => u.1 = i + c.len_utf8(),
+                    _ => units.push((i, i + c.len_utf8())),
+                }
+            }
+            let n = units.len().max(1);
+            let w = glyph.w / n as f32;
+            parts.clear();
+            for (k, &(s, e)) in units.iter().enumerate() {
+                let slot = if glyph.rtl { n - 1 - k } else { k };
+                let (s, e) = (glyph.start + s, glyph.start + e);
+                parts.push((glyph.x + w * slot as f32, w, e > b0 && s < b1));
+            }
+            // visual order inside the glyph, so a span stays contiguous
+            parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for &(x, w, hit) in &parts {
+                if hit {
+                    open = Some(open.map_or((x, x + w), |(lo, hi)| (lo.min(x), hi.max(x + w))));
+                } else {
+                    close(&mut open);
+                }
+            }
+        }
+        close(&mut open);
+        out
+    }
+}
+
+/// [`SpanIndex::highlight`] for a single question.
 fn highlight_spans(
     glyphs: &[crate::mouse::GlyphSpan],
     text: &str,
     b0: usize,
     b1: usize,
 ) -> Vec<(f32, f32)> {
-    let mut out: Vec<(f32, f32)> = Vec::new();
-    let mut open: Option<(f32, f32)> = None;
-    let mut parts: Vec<(f32, f32, bool)> = Vec::new();
-    for glyph in glyphs {
-        // This runs for every cell of the row, over every glyph of it.
-        if glyph.start < glyph.end && (glyph.end <= b0 || glyph.start >= b1) {
-            if let Some((lo, hi)) = open.take().filter(|(lo, hi)| hi > lo) {
-                out.push((lo, hi - lo));
-            }
-            continue;
-        }
-        let cluster = &text[glyph.start..glyph.end];
-        let mut units: Vec<(usize, usize)> = Vec::new();
-        let mut joined = false;
-        for (i, c) in cluster.char_indices() {
-            let glue = crate::bidi::is_combining(c)
-                || c == '\u{200d}'
-                || joined
-                || matches!(c as u32, 0xFE00..=0xFE0F | 0x1F3FB..=0x1F3FF | 0xE0020..=0xE007F);
-            joined = c == '\u{200d}';
-            match units.last_mut() {
-                Some(u) if glue => u.1 = i + c.len_utf8(),
-                _ => units.push((i, i + c.len_utf8())),
-            }
-        }
-        let n = units.len().max(1);
-        let w = glyph.w / n as f32;
-        parts.clear();
-        for (k, &(s, e)) in units.iter().enumerate() {
-            let slot = if glyph.rtl { n - 1 - k } else { k };
-            let (s, e) = (glyph.start + s, glyph.start + e);
-            parts.push((glyph.x + w * slot as f32, w, e > b0 && s < b1));
-        }
-        // visual order inside the glyph, so a span stays contiguous
-        parts.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for &(x, w, hit) in &parts {
-            if hit {
-                open = Some(open.map_or((x, x + w), |(lo, hi)| (lo.min(x), hi.max(x + w))));
-            } else if let Some((lo, hi)) = open.take() {
-                if hi > lo {
-                    out.push((lo, hi - lo));
-                }
-            }
-        }
+    SpanIndex::new(glyphs, text).highlight(b0, b1)
+}
+
+/// Whether the first glyph over each byte of a line runs right to left.
+fn rtl_bytes(run: &cosmic_text::LayoutRun) -> Vec<bool> {
+    let mut rtl = vec![false; run.text.len()];
+    for g in run.glyphs.iter().rev() {
+        rtl[g.start..g.end].fill(g.level.is_rtl());
     }
-    if let Some((lo, hi)) = open {
-        if hi > lo {
-            out.push((lo, hi - lo));
-        }
-    }
-    out
+    rtl
 }
 
 /// Left edge and width of the `past`-th cell after a shaped line's text, which
@@ -3229,6 +3312,58 @@ struct ShapedRun {
     ink: std::collections::HashMap<(usize, usize), Option<(f32, f32)>>,
 }
 
+/// A run of the grid, shaped. A `Buffer` keeps about 430 bytes a letter, for
+/// questions (where is this byte, what does the pointer touch) that a row
+/// drawn on the grid never asks.
+struct GridRun {
+    natw: f32,
+    glyphs: Box<[GridGlyph]>,
+}
+
+struct GridGlyph {
+    key: cosmic_text::CacheKey,
+    x: i32,
+    y: f32,
+    /// Its first byte in the run's text, which says its colour.
+    start: u32,
+}
+
+/// What a grid run looks like without its colours: output that only changes
+/// colour is not shaped again.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct GridKey {
+    text: String,
+    /// Where each style ends, in bytes.
+    styles: Vec<(u32, u8)>,
+    align_left: bool,
+    size: u32,
+    ui_text: bool,
+}
+
+/// [`CACHE_CHARS`] for grid runs, in two generations as well.
+#[derive(Default)]
+struct GridRuns {
+    hot: std::collections::HashMap<GridKey, GridRun>,
+    cold: std::collections::HashMap<GridKey, GridRun>,
+    /// Bytes of text in `hot`.
+    held: usize,
+}
+
+impl GridRuns {
+    fn turn_over(&mut self) {
+        self.cold = std::mem::take(&mut self.hot);
+        self.held = 0;
+    }
+
+    fn put(&mut self, key: GridKey, run: GridRun) {
+        if self.hot.len() >= CACHE_CAP {
+            self.turn_over();
+        }
+        self.held += key.text.len();
+        self.hot.insert(key, run);
+    }
+}
+
 /// What a frame drew for one bidi row, so a later click can measure ink
 /// without shaping the line again. Not read by selection or search.
 #[derive(Clone)]
@@ -3246,7 +3381,11 @@ fn run_chars(key: &RunKey) -> usize {
     key.0.iter().map(|seg| seg.text.chars().count()).sum()
 }
 
-type ContrastCache = std::collections::HashMap<((u8, u8, u8), (u8, u8, u8)), (u8, u8, u8)>;
+/// For maps looked up for every cell or glyph of every frame. Their keys are
+/// places on the screen, colours and glyphs, never a program's text.
+type FastMap<K, V> = rustc_hash::FxHashMap<K, V>;
+
+type ContrastCache = FastMap<((u8, u8, u8), (u8, u8, u8)), (u8, u8, u8)>;
 const CONTRAST_CACHE_CAP: usize = 4096;
 type CellGeometry = Vec<(i32, i32, bool)>; // visual x, width, logical RTL
 type RowHit = (i32, i32, usize, bool); // x, width, column, logical RTL
@@ -3288,18 +3427,18 @@ pub struct Renderer {
     /// Presentation-only word wrapping. Packed columns identify the original
     /// viewport cell; the PTY grid and copied text are never rewritten.
     flow_rows: std::collections::HashMap<(Rect, usize), usize>,
-    flow_cells: std::collections::HashMap<(Rect, usize, usize), (usize, usize)>,
-    cell_geometry: std::collections::HashMap<(Rect, usize, usize), CellGeometry>,
-    row_hits: std::collections::HashMap<(Rect, usize), Vec<RowHit>>,
+    flow_cells: FastMap<(Rect, usize, usize), (usize, usize)>,
+    cell_geometry: FastMap<(Rect, usize, usize), CellGeometry>,
+    row_hits: FastMap<(Rect, usize), Vec<RowHit>>,
     pane_offsets: std::collections::HashMap<Rect, i32>,
     rtl_rows: std::collections::HashSet<(Rect, usize)>,
     whole_bidi_rows: std::collections::HashMap<(Rect, usize), bool>,
-    restored_columns: std::collections::HashMap<(Rect, usize, usize), (usize, usize)>,
+    restored_columns: FastMap<(Rect, usize, usize), (usize, usize)>,
     claude_draft_rows: std::collections::HashMap<(Rect, usize), ClaudeDraftRow>,
     /// Ink union for clicks and the cursor block. Never copied into
     /// `cell_geometry`: selection and search draw one rect per span there,
     /// and a second box on an Arabic cell darkens it twice.
-    click_boxes: std::collections::HashMap<(Rect, usize, usize), (i32, i32, bool)>,
+    click_boxes: FastMap<(Rect, usize, usize), (i32, i32, bool)>,
     row_shape: std::collections::HashMap<(Rect, usize), RowShape>,
     /// Cells whose ink was measured since `begin_frame`. A paint measures
     /// the cursor cell only; the rest wait for a click.
@@ -3386,6 +3525,7 @@ pub struct Renderer {
     cache_cold: std::collections::HashMap<RunKey, ShapedRun>,
     /// Characters in `cache_hot`, for [`CACHE_CHARS`].
     hot_chars: usize,
+    grid_runs: GridRuns,
     pub atlas: Atlas,
     family: String,
     /// the family Arabic runs in the terminal use; `None` keeps the
@@ -3787,15 +3927,15 @@ impl Renderer {
         Self {
             skin,
             flow_rows: std::collections::HashMap::new(),
-            flow_cells: std::collections::HashMap::new(),
-            cell_geometry: std::collections::HashMap::new(),
-            row_hits: std::collections::HashMap::new(),
+            flow_cells: FastMap::default(),
+            cell_geometry: FastMap::default(),
+            row_hits: FastMap::default(),
             pane_offsets: std::collections::HashMap::new(),
             rtl_rows: std::collections::HashSet::new(),
             whole_bidi_rows: std::collections::HashMap::new(),
-            restored_columns: std::collections::HashMap::new(),
+            restored_columns: FastMap::default(),
             claude_draft_rows: std::collections::HashMap::new(),
-            click_boxes: std::collections::HashMap::new(),
+            click_boxes: FastMap::default(),
             row_shape: std::collections::HashMap::new(),
             ink_cells: 0,
             mapping_context: None,
@@ -3833,10 +3973,11 @@ impl Renderer {
             high_contrast: a11y.high_contrast,
             grid_follows_hc,
             chrome,
-            contrast_cache: std::collections::HashMap::new(),
+            contrast_cache: FastMap::default(),
             cache_hot: std::collections::HashMap::new(),
             cache_cold: std::collections::HashMap::new(),
             hot_chars: 0,
+            grid_runs: GridRuns::default(),
             atlas: Atlas::new(),
             family,
             arabic_family,
@@ -3950,6 +4091,9 @@ impl Renderer {
     pub fn begin_frame(&mut self) {
         if self.hot_chars > CACHE_CHARS {
             self.turn_cache_over();
+        }
+        if self.grid_runs.held > CACHE_CHARS {
+            self.grid_runs.turn_over();
         }
         self.flow_rows.clear();
         self.flow_cells.clear();
@@ -4100,6 +4244,7 @@ impl Renderer {
         self.cache_hot.clear();
         self.cache_cold.clear();
         self.hot_chars = 0;
+        self.grid_runs = GridRuns::default();
     }
 
     /// Debug (BAYAN_ATLAS_RESET): force the real allocation path through its

@@ -41,6 +41,9 @@ regex = "1"
 # Vectorized byte search for the PTY read path (esc.rs). Already in the tree
 # through regex, so nothing new is compiled.
 memchr = "2"
+# A cheap hash for the maps the painter asks for every cell and glyph. Already
+# in the tree through cosmic-text.
+rustc-hash = "2"
 # How many cells a letter takes, for Backspace in a telnet line. Already in
 # the tree via alacritty_terminal, which measures the grid with it.
 unicode-width = "0.2"

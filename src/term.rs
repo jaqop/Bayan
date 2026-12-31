@@ -5058,7 +5058,7 @@ mod tests;
 /// `cargo test --release -- --ignored measure_ --nocapture --test-threads=1`.
 /// They print `PROBE` lines and assert only what must hold on any machine.
 #[cfg(test)]
-mod measure_probes;
+pub(crate) mod measure_probes;
 
 #[cfg(test)]
 mod cluster_tests;
