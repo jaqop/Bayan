@@ -94,9 +94,9 @@ const BURST: Duration = Duration::from_millis(16);
 
 /// How often a flooding pane is read. `seen`: it is on the tab the window
 /// shows; another one needs no more than its dot does. `since_key`: how long
-/// ago the user last typed.
-pub fn look_every(seen: bool, since_key: Duration) -> Duration {
-    Duration::from_millis(match (seen, since_key < ECHO) {
+/// ago the user last typed into it, `None` when the keys go to another pane.
+pub fn look_every(seen: bool, since_key: Option<Duration>) -> Duration {
+    Duration::from_millis(match (seen, since_key.is_some_and(|ago| ago < ECHO)) {
         (true, true) => 1,
         (true, false) => 8,
         (false, _) => 50,
@@ -361,11 +361,13 @@ mod tests {
 
     #[test]
     fn a_key_moves_the_next_look_at_a_flood_up() {
-        let long_ago = Duration::from_secs(5);
+        let long_ago = Some(Duration::from_secs(5));
         assert_eq!(look_every(true, long_ago), EVERY);
-        assert!(look_every(true, 100 * MS) < EVERY);
-        // nobody waits for an echo on a tab that is not shown
-        assert_eq!(look_every(false, MS), look_every(false, long_ago));
+        assert!(look_every(true, Some(100 * MS)) < EVERY);
+        // a pane beside the one typed into has no echo to show
+        assert_eq!(look_every(true, None), EVERY);
+        // and nobody waits for one on a tab that is not shown
+        assert_eq!(look_every(false, Some(MS)), look_every(false, long_ago));
 
         let (wake, mut gate, now) = (Wake::default(), Gate::default(), Instant::now());
         gate.hurry(now, MS);

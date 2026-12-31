@@ -1419,3 +1419,25 @@ fn history_row_click_keeps_the_grid_column_when_reordering_is_off() {
     assert_eq!(off.2, -1);
     assert_eq!(off.3, 0, "explicit BDSM stays on the grid column");
 }
+
+/// Typing beside a build that floods must not make the window read and draw
+/// that build every millisecond. With broadcast on, both panes get the key.
+#[test]
+fn only_the_panes_typed_into_are_read_every_millisecond() {
+    let (mut app, typed, _keys) = host(false);
+    let beside = 1;
+    let size = TermSize { cols: 40, rows: 12 };
+    let (session, _other_keys) = term::Session::headless(size, app.proxy.clone(), beside);
+    app.tabs[0].panes.push(Pane::new(beside, session, ""));
+    app.last_input = Instant::now() + Duration::from_secs(60); // however slow the test, "now"
+    let ms = Duration::from_millis;
+    assert_eq!(app.look_every(typed), ms(1));
+    assert_eq!(app.look_every(beside), ms(8));
+    app.tabs[0].broadcast = true;
+    assert_eq!(app.look_every(beside), ms(1));
+    // a password goes to the focused pane alone
+    app.tabs[0].panes[0].pass_lock = true;
+    assert_eq!(app.look_every(beside), ms(8));
+    app.last_input = Instant::now().checked_sub(Duration::from_secs(5)).unwrap();
+    assert_eq!(app.look_every(typed), ms(8));
+}
