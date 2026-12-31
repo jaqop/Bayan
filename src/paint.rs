@@ -20,20 +20,14 @@ const VERTS_PER_QUAD: usize = 6;
 /// Two channels at once: a pixel's bytes 0 and 2, each with room to multiply.
 const LANES: u32 = 0x00ff_00ff;
 
-/// RGBA pixels a quad samples: an atlas page or an inline image.
+/// RGBA pixels a quad samples: an atlas page or an inline image. `rgba` may
+/// stop short of `height`: an atlas page only holds the rows in use. A quad
+/// that samples a missing row is not painted.
 #[derive(Clone, Copy)]
 pub struct Texels<'a> {
     pub width: u32,
     pub height: u32,
     pub rgba: &'a [u8],
-}
-
-impl Texels<'_> {
-    fn complete(&self) -> bool {
-        self.width > 0
-            && self.height > 0
-            && self.rgba.len() as u64 >= u64::from(self.width) * u64::from(self.height) * 4
-    }
 }
 
 /// The window's picture, four bytes a pixel, rows packed tight.
@@ -136,7 +130,7 @@ impl Strip<'_> {
             if a.uv == b.uv {
                 // a solid quad samples the white texel
                 self.solid(a, b);
-            } else if let Some(t) = texels((a.layer + 0.5) as u32).filter(Texels::complete) {
+            } else if let Some(t) = texels((a.layer + 0.5) as u32) {
                 self.textured(a, b, t);
             }
         }
@@ -193,7 +187,8 @@ impl Strip<'_> {
 
     fn textured(&mut self, a: &Vertex, b: &Vertex, t: Texels<'_>) {
         let (x0, x1, y0, y1) = self.covered(a, b);
-        if x0 >= x1 {
+        // Most quads of a frame are outside the rows being painted.
+        if x0 >= x1 || y0 >= y1 || t.width == 0 || t.height == 0 {
             return;
         }
         // the texel under a pixel's centre, along one axis
@@ -202,38 +197,84 @@ impl Strip<'_> {
             let uv = a.uv[axis] + along * (b.uv[axis] - a.uv[axis]);
             ((uv * size as f32) as usize).min(size as usize - 1)
         };
-        let mut columns = std::mem::take(&mut self.columns);
-        columns.clear();
-        columns.extend((x0..x1).map(|x| texel(0, t.width, x)));
-        let color = self.order(a.color);
-        let flat = u32::from_le_bytes(color) | 0xff00_0000;
-        let (red, blue) = if self.bgr { (2, 0) } else { (0, 2) };
         let across = t.width as usize * 4;
+        let lowest = texel(1, t.height, y0).max(texel(1, t.height, y1 - 1));
+        if t.rgba.len() < (lowest + 1) * across {
+            return;
+        }
+        let ink = Ink::new(self.order(a.color), self.bgr);
+        // A glyph is drawn at its own size: its texels are one run of the row.
+        let (first, last) = (texel(0, t.width, x0), texel(0, t.width, x1 - 1));
+        let run = (last + 1 == first + (x1 - x0)).then_some(first..last + 1);
+        let mut columns = std::mem::take(&mut self.columns);
+        if run.is_none() {
+            columns.clear();
+            columns.extend((x0..x1).map(|x| texel(0, t.width, x)));
+        }
         for y in y0..y1 {
             let from = texel(1, t.height, y) * across;
             let (source, _) = t.rgba[from..from + across].as_chunks::<4>();
             let row = self.at(x0, y)..self.at(x1, y);
             let row = &mut self.pixels[row];
-            for (at, &column) in row.iter_mut().zip(&columns) {
-                let texel = source[column];
-                let shade = |c: u8, t: u8| (u32::from(c) * u32::from(t) + 127) / 255;
-                let alpha = shade(color[3], texel[3]);
-                if alpha == 0 {
-                    continue;
+            if let Some(run) = &run {
+                for (at, texel) in row.iter_mut().zip(&source[run.clone()]) {
+                    ink.put(at, *texel);
                 }
-                // a glyph's shape is white, so its colour needs no tinting
-                let tinted = if texel[..3] == [255; 3] {
-                    flat
-                } else {
-                    shade(color[red], texel[0]) << (8 * red)
-                        | shade(color[1], texel[1]) << 8
-                        | shade(color[blue], texel[2]) << (8 * blue)
-                        | 0xff00_0000
-                };
-                *at = blend(*at, tinted, alpha);
+            } else {
+                for (at, &column) in row.iter_mut().zip(&columns) {
+                    ink.put(at, source[column]);
+                }
             }
         }
         self.columns = columns;
+    }
+}
+
+/// A textured quad's colour, ready to be laid on pixels.
+struct Ink {
+    /// In the canvas's byte order.
+    color: [u8; 4],
+    flat: u32,
+    red: usize,
+    blue: usize,
+}
+
+impl Ink {
+    fn new(color: [u8; 4], bgr: bool) -> Self {
+        let (red, blue) = if bgr { (2, 0) } else { (0, 2) };
+        Self {
+            color,
+            flat: u32::from_le_bytes(color) | 0xff00_0000,
+            red,
+            blue,
+        }
+    }
+
+    #[inline(always)]
+    fn put(&self, at: &mut u32, texel: [u8; 4]) {
+        let shade = |c: u8, t: u8| (u32::from(c) * u32::from(t) + 127) / 255;
+        let alpha = if self.color[3] == 255 {
+            u32::from(texel[3])
+        } else {
+            shade(self.color[3], texel[3])
+        };
+        if alpha == 0 {
+            return;
+        }
+        // a glyph's shape is white, so its colour needs no tinting
+        let tinted = if texel[..3] == [255; 3] {
+            self.flat
+        } else {
+            shade(self.color[self.red], texel[0]) << (8 * self.red)
+                | shade(self.color[1], texel[1]) << 8
+                | shade(self.color[self.blue], texel[2]) << (8 * self.blue)
+                | 0xff00_0000
+        };
+        *at = if alpha == 255 {
+            tinted
+        } else {
+            blend(*at, tinted, alpha)
+        };
     }
 }
 
@@ -466,10 +507,21 @@ mod tests {
                 })
                 .collect();
             times.sort();
+            // a typed letter: the whole frame's quads, one line's rows
+            let mut line: Vec<_> = (0..20)
+                .map(|_| {
+                    let from = std::time::Instant::now();
+                    c.clear((h / 2, 32), [0.1, 0.1, 0.1, 1.0]);
+                    c.paint(&verts, (h / 2, 32), texels);
+                    from.elapsed()
+                })
+                .collect();
+            line.sort();
             println!(
-                "PAINT {w}x{h} quads={} p50={:.2?}",
+                "PAINT {w}x{h} quads={} p50={:.2?} one line={:.2?}",
                 verts.len() / 6,
-                times[10]
+                times[10],
+                line[10]
             );
         }
     }

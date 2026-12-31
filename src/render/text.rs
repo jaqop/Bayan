@@ -61,6 +61,24 @@ impl Renderer {
             self.cache_hot.insert(key.clone(), run);
             return key;
         }
+        let (buffer, natw) = self.shape(segs, align_left, force_ltr);
+        if self.cache_hot.len() >= CACHE_CAP {
+            self.turn_cache_over();
+        }
+        self.hot_chars += run_chars(&key);
+        self.cache_hot.insert(
+            key.clone(),
+            ShapedRun {
+                buffer,
+                natw,
+                ink: std::collections::HashMap::new(),
+            },
+        );
+        key
+    }
+
+    /// Shape a run and measure it.
+    fn shape(&mut self, segs: &[Seg], align_left: bool, force_ltr: bool) -> (Buffer, f32) {
         let ui_text = self.ui_text;
         let mono = Attrs::new().family(Family::Name(self.family.as_str()));
         let base = if ui_text {
@@ -153,19 +171,114 @@ impl Renderer {
             .layout_runs()
             .map(|r| r.line_w)
             .fold(0.0_f32, f32::max);
-        if self.cache_hot.len() >= CACHE_CAP {
-            self.turn_cache_over();
+        (buffer, natw)
+    }
+
+    /// Get-or-shape a run of the grid. See [`GridRun`].
+    pub(super) fn grid_run(&mut self, segs: &[Seg], align_left: bool) -> GridKey {
+        let mut key = GridKey {
+            text: String::new(),
+            styles: Vec::new(),
+            align_left,
+            size: self.metrics.font_size.to_bits(),
+            ui_text: self.ui_text,
+        };
+        for seg in segs {
+            key.text.push_str(&seg.text);
+            let end = key.text.len() as u32;
+            // underlines are drawn beside the text, not shaped into it
+            let style = seg.style & (ST_BOLD | ST_ITALIC | ST_MONO);
+            match key.styles.last_mut() {
+                Some(last) if last.1 == style => last.0 = end,
+                _ => key.styles.push((end, style)),
+            }
         }
-        self.hot_chars += run_chars(&key);
-        self.cache_hot.insert(
-            key.clone(),
-            ShapedRun {
-                buffer,
-                natw,
-                ink: std::collections::HashMap::new(),
-            },
-        );
+        if self.grid_runs.hot.contains_key(&key) {
+            return key;
+        }
+        if let Some(run) = self.grid_runs.cold.remove(&key) {
+            self.grid_runs.put(key.clone(), run);
+            return key;
+        }
+        let mut from = 0;
+        let plain: Vec<Seg> = key
+            .styles
+            .iter()
+            .map(|&(end, style)| Seg {
+                text: key.text[std::mem::replace(&mut from, end as usize)..end as usize].into(),
+                fg: (0, 0, 0),
+                style,
+            })
+            .collect();
+        let (buffer, natw) = self.shape(&plain, align_left, false);
+        let glyphs = buffer
+            .layout_runs()
+            .flat_map(|line| {
+                line.glyphs.iter().map(move |g| {
+                    let at = g.physical((0.0, 0.0), 1.0);
+                    GridGlyph {
+                        key: at.cache_key,
+                        x: at.x,
+                        y: line.line_y + at.y as f32,
+                        start: g.start as u32,
+                    }
+                })
+            })
+            .collect();
+        self.grid_runs.put(key.clone(), GridRun { natw, glyphs });
         key
+    }
+
+    /// [`Self::draw_run`] for a run of the grid: `fit` gives the scale for its
+    /// natural width.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn draw_grid_run(
+        &mut self,
+        segs: &[Seg],
+        align_left: bool,
+        out: &mut Vec<Vertex>,
+        clip: Rect,
+        x: f32,
+        y: i32,
+        fit: impl Fn(f32) -> f32,
+    ) {
+        let key = self.grid_run(segs, align_left);
+        let run = &self.grid_runs.hot[&key];
+        let scale = fit(run.natw);
+        let mut end = 0;
+        let colours: Vec<(usize, [f32; 4])> = segs
+            .iter()
+            .map(|s| {
+                end += s.text.len();
+                (end, c4(s.fg, 255))
+            })
+            .collect();
+        for g in &run.glyphs {
+            let (fs, cache) = (&mut self.font_system, &mut self.cache);
+            let Some(e) = self.atlas.entry(fs, cache, g.key) else {
+                continue;
+            };
+            let seg = colours.partition_point(|c| c.0 <= g.start as usize);
+            let color = if e.is_color {
+                [1.0; 4]
+            } else {
+                colours[seg.min(colours.len() - 1)].1
+            };
+            push_quad(
+                out,
+                clip,
+                x + (g.x as f32 + e.left as f32) * scale,
+                y as f32 + g.y - e.top as f32,
+                e.w as f32 * scale,
+                e.h as f32,
+                e.layer,
+                e.u0,
+                e.v0,
+                e.u1,
+                e.v1,
+                color,
+            );
+        }
     }
 
     /// Draw what the first frame will hold into nothing: the bar and the plain
@@ -792,14 +905,11 @@ impl Renderer {
         let mut letters: Vec<(i32, i32)> = Vec::new();
         for run in self.cache_hot[&key].buffer.layout_runs() {
             let glyphs = run_spans(&run);
+            let spans = SpanIndex::new(&glyphs, run.text);
+            let rtl_at = rtl_bytes(&run);
             for &(col, b0, b1) in &cell_bytes {
-                let rtl = !claude
-                    && run
-                        .glyphs
-                        .iter()
-                        .find(|g| g.start <= b0 && b0 < g.end)
-                        .is_some_and(|g| g.level.is_rtl());
-                for (hx, hw) in highlight_spans(&glyphs, run.text, b0, b1) {
+                let rtl = !claude && rtl_at.get(b0) == Some(&true);
+                for (hx, hw) in spans.highlight(b0, b1) {
                     let left = text_x0 + (hx * scale).round() as i32;
                     let right = text_x0 + ((hx + hw) * scale).round() as i32;
                     let bounds = (left, (right - left).max(1), rtl);
@@ -917,8 +1027,9 @@ impl Renderer {
             let mut rects: Vec<PxDeco> = Vec::new();
             for run in self.cache_hot[&key].buffer.layout_runs() {
                 let glyphs = run_spans(&run);
+                let spans = SpanIndex::new(&glyphs, run.text);
                 for &(b0, b1, style, fg, ul) in &decos {
-                    for (hx, hw) in highlight_spans(&glyphs, run.text, b0, b1) {
+                    for (hx, hw) in spans.highlight(b0, b1) {
                         let dx0 = text_x0 + (hx * scale).round() as i32;
                         let dx1 = text_x0 + ((hx + hw) * scale).round() as i32;
                         rects.push((dx0, dx1, style, fg, ul));
@@ -1130,14 +1241,14 @@ impl Renderer {
                     }
                 }
                 if !segs.is_empty() {
-                    self.draw_run(
+                    self.draw_grid_run(
                         &segs,
                         false,
                         out,
                         clip,
                         x0 as f32 + col0 as f32 * self.cell_w,
                         y,
-                        1.0,
+                        |_| 1.0,
                     );
                 }
                 i = j;
@@ -1185,7 +1296,6 @@ impl Renderer {
                         fg: ci.fg,
                         style: ci.style,
                     }];
-                    let natw = self.measure(&seg, align_left);
                     // An icon is as wide as it is high. Prompts leave a space
                     // after one, so it may use that instead of being squeezed.
                     // Past the last column there is none: the pane ends.
@@ -1196,15 +1306,14 @@ impl Renderer {
                             .get(i + 1)
                             .is_none_or(|next| next.c == ' ' || next.col > ci.col + ci.w);
                     let boxw = (ci.w + usize::from(roomy)) as f32 * self.cell_w;
-                    let scale = if natw > boxw + 0.5 { boxw / natw } else { 1.0 };
-                    self.draw_run(
+                    self.draw_grid_run(
                         &seg,
                         align_left,
                         out,
                         clip,
                         x0 as f32 + ci.col as f32 * self.cell_w,
                         y,
-                        scale,
+                        |natw| if natw > boxw + 0.5 { boxw / natw } else { 1.0 },
                     );
                 }
                 i += 1;

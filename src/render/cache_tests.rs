@@ -1986,9 +1986,13 @@ fn atlas_uploads_only_the_changed_page_but_restores_all_after_gpu_growth() {
     assert_eq!(dirty, vec![1], "a glyph on page 1 must not upload page 0");
     let all: Vec<_> = atlas.uploads(true).map(|(page, _, _)| page).collect();
     assert_eq!(all, vec![0, 1], "a new GPU texture needs every page");
+    let whole = |bytes: &[u8]| AtlasRect {
+        y1: (bytes.len() / ROW_BYTES) as u32,
+        ..AtlasRect::PAGE
+    };
     assert!(atlas
         .uploads(true)
-        .all(|(_, _, rect)| rect == AtlasRect::PAGE));
+        .all(|(_, bytes, rect)| rect == whole(bytes)));
 }
 
 #[test]
@@ -4128,5 +4132,166 @@ fn measure_cache_speedup_probe() {
     eprintln!(
         "PROBE 100 cached frames   = {warm_100:?} (per frame: {:?})",
         warm_100 / 100
+    );
+}
+
+/// Grid rows go through a cache of their own, without colours. The picture has
+/// to be the one the shaped line itself gives, colours included.
+#[test]
+fn a_grid_run_is_drawn_as_its_shaped_line() {
+    let mut r = test_renderer();
+    let words = ["fn main", "->", "!=", " ", "x", "0O 1lI", "中", "é", "ü≠"];
+    let mut seed = 11u32;
+    let mut next = |n: usize| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) as usize % n
+    };
+    let clip = (0, 0, 4000, 100);
+    for round in 0..300 {
+        let segs: Vec<Seg> = (0..1 + next(5))
+            .map(|_| Seg {
+                text: words[next(words.len())].into(),
+                fg: (next(256) as u8, next(256) as u8, 7),
+                style: [0, ST_BOLD, ST_ITALIC, ST_UNDERLINE][next(4)],
+            })
+            .collect();
+        let left = next(2) == 0;
+        let scale = [1.0, 0.7][next(2)];
+        let (mut line, mut grid) = (Vec::new(), Vec::new());
+        r.draw_run(&segs, left, &mut line, clip, 3.5, 9, scale);
+        r.draw_grid_run(&segs, left, &mut grid, clip, 3.5, 9, |_| scale);
+        let bytes = |v: &[Vertex]| bytemuck::cast_slice::<_, u8>(v).to_vec();
+        assert!(bytes(&line) == bytes(&grid), "round {round}");
+    }
+}
+
+/// Programs repaint the same text in other colours; that is no new shape.
+#[test]
+fn a_new_colour_does_not_shape_a_grid_run_again() {
+    let mut r = test_renderer();
+    for shade in 0..50 {
+        let segs = ["let ", "x"].map(|t| Seg::plain(t, (shade, 0, 0)));
+        r.grid_run(&segs, false);
+    }
+    assert_eq!(r.grid_runs.hot.len(), 1);
+    r.begin_frame();
+    for i in 0..CACHE_CHARS {
+        r.begin_frame();
+        r.grid_run(&[Seg::plain(format!("line {i}"), FG)], false);
+    }
+    let runs = &r.grid_runs;
+    let held: usize = runs
+        .hot
+        .keys()
+        .chain(runs.cold.keys())
+        .map(|k| k.text.len())
+        .sum();
+    assert!(held < 3 * CACHE_CHARS, "{held} bytes held");
+}
+
+/// A page takes memory as it fills, and what was in it stays.
+#[test]
+fn an_atlas_page_grows_with_what_is_in_it() {
+    let mut a = Atlas::new();
+    assert_eq!(a.pages[0].len(), FIRST_ROWS as usize * ROW_BYTES);
+    let (page, x, y) = a.alloc(4, 4).unwrap();
+    let at = y as usize * ROW_BYTES + x as usize * 4;
+    a.pages[page as usize][at] = 77;
+    let mut rows = 0;
+    while a.pages.len() == 1 {
+        assert_eq!(a.pages[0][at], 77);
+        assert_eq!(a.pages[0][0], 255, "the white texel");
+        rows = a.pages[0].len() / ROW_BYTES;
+        let (_, _, y) = a.alloc(ATLAS_SIZE - 8, 100).unwrap();
+        let end = (y + 100) as usize * ROW_BYTES;
+        assert!(a.pages.last().unwrap().len() >= end);
+        // a new texture gets the rows there are, and never more
+        for (_, bytes, rect) in a.uploads(true) {
+            assert_eq!(bytes.len(), rect.y1 as usize * ROW_BYTES);
+        }
+    }
+    assert_eq!(rows, ATLAS_SIZE as usize, "a full page is a whole one");
+}
+
+/// Sixteen screens by turns, every cell in colours of its own: what a program
+/// that animates the whole screen writes. Time for a frame, and memory after.
+/// `cargo test --release -- --ignored measure_colour_screens --nocapture`
+#[test]
+#[ignore = "measurement"]
+fn measure_colour_screens() {
+    use alacritty_terminal::event::VoidListener;
+    use alacritty_terminal::term::{Config, Term};
+    use alacritty_terminal::vte::ansi::Processor;
+    let (cols, rows) = (110usize, 32usize);
+    let mut r = test_renderer();
+    let mut t = Term::new(
+        Config::default(),
+        &crate::term::TermSize { cols, rows },
+        VoidListener,
+    );
+    let mut p: Processor = Processor::new();
+    let view = PaneView {
+        rect: (
+            0,
+            0,
+            (cols as f32 * r.cell_w) as i32,
+            (rows as f32 * r.cell_h) as i32,
+        ),
+        focused: true,
+        cursor: crate::config::CursorStyle::Block,
+        cursor_on: true,
+        bordered: false,
+        claude: false,
+        claude_from: None,
+        reorder: true,
+        line_dir: &[],
+        bidi_mode: crate::bidi_ctl::BidiReorder::Full,
+        search_match: None,
+        search_all: &[],
+        marks: &[],
+        link_hover: None,
+        link_tip: None,
+        scroll_px: 0,
+        peek_dir: ParagraphDir::Default,
+    };
+    let screens: Vec<String> = (0..16)
+        .map(|f| {
+            let mut s = String::new();
+            for y in 0..rows {
+                s += &format!("\x1b[{};1H", y + 1);
+                for x in 0..cols {
+                    let c = (33 + (x * 7 + y * 13 + f * 29) % 94) as u8 as char;
+                    s += &format!(
+                        "\x1b[38;2;{};{};{};48;2;{};{};{}m{c}",
+                        x * 2,
+                        y * 7,
+                        f * 15,
+                        y * 5,
+                        f * 9,
+                        x
+                    );
+                }
+            }
+            s
+        })
+        .collect();
+    let mut frame = crate::pane_frame::PaneFrame::new();
+    let mut out = Vec::new();
+    let mut times = Vec::new();
+    let before = crate::term::measure_probes::private_mb();
+    for i in 0..480 {
+        p.advance(&mut t, screens[i % 16].as_bytes());
+        frame.capture_grid(&t);
+        let from = Instant::now();
+        r.begin_frame();
+        out.clear();
+        r.draw_pane_with_selection(&mut out, &view, &frame, None);
+        times.push(from.elapsed());
+    }
+    let held = crate::term::measure_probes::private_mb() - before;
+    times.sort();
+    println!(
+        "PROBE colour screens {cols}x{rows}: build p50={:.2?} p95={:.2?}, +{held:.1} MB held",
+        times[240], times[456]
     );
 }

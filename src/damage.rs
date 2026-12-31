@@ -50,16 +50,14 @@ impl Bands {
         let count = height.div_ceil(BAND) as usize;
         self.next.clear();
         self.next.resize(count, 0);
-        for quad in verts.chunks(VERTS_PER_QUAD) {
-            let (mut top, mut bottom) = (f32::MAX, f32::MIN);
-            for v in quad {
-                top = top.min(v.pos[1]);
-                bottom = bottom.max(v.pos[1]);
-            }
+        for quad in verts.as_chunks::<VERTS_PER_QUAD>().0 {
+            // `paint` reads these two corners and nothing else of a quad
+            let quad = [quad[0], quad[4]];
+            let (top, bottom) = (quad[0].pos[1], quad[1].pos[1]);
             // `as` clamps: above the window is band 0, below it is past the end
             let first = (top.floor() as u32 / BAND) as usize;
             let last = (bottom.ceil() as u32).div_ceil(BAND) as usize;
-            let quad = hash_quad(quad);
+            let quad = hash_quad(&quad);
             for band in self.next.iter_mut().take(last).skip(first) {
                 *band = mix(*band, quad);
             }
