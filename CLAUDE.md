@@ -158,7 +158,7 @@ tighter check is `first frame presented` over `screen ready` within one
 start, which held at 1.18 to 1.24 and fails above 1.40. Key-to-frame p95
 is gated too, from `BAYAN_TAP` (not SendInput): baseline 10 ms, fail
 above 20 ms, and fewer than 40 samples fails. Idle private memory fails
-above 44 MB. A visible idle window must present and redraw zero times.
+above 18.7 MB. A visible idle window must present and redraw zero times.
 The minimized window is measured and report-only until
 `MINIMIZED_REDRAW_REQUIRED` is set. `perf/README.md` has the hosted runs.
 

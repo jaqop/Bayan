@@ -29,7 +29,7 @@
     "key->frame p95": 10
   },
   "idle_memory": {
-    "private": 40
+    "private": 17
   },
   "idle_redraw": {
     "visible presents": 0,
@@ -40,12 +40,12 @@
     "tabs10 redraws": 0
   },
   "tabs_memory": {
-    "private 10 tabs": 62
+    "private 10 tabs": 41
   },
   "cat_time": {
     "16 MB seconds": 25.1
   },
   "cat_memory": {
-    "16 MB peak private": 120
+    "16 MB peak private": 50
   }
 }

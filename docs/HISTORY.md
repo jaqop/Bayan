@@ -2442,7 +2442,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       A typed letter repaints one line, but every glyph of the window had its
       columns worked out first: 0.57 to 0.25 ms at 1920x1080. Painting a whole
       screen costs what it did.
-      Figures are from Linux, two builds by turns, three rounds.
+      Figures are from Linux, two builds by turns, three rounds. On the hosted
+      Windows an idle window holds 14.7 MB private in place of 29.8.
       **Proven:** 300 random runs are the same bytes drawn from the new cache as
       from the shaped line, and the 3,000 random rows of the old box test still
       agree with the slow way. `measure_colour_screens` repeats the figures.

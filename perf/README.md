@@ -317,3 +317,20 @@ because one run says nothing about the spread between runners.
 The ratio went up because its divisor went down, not because the first frame
 got later: the screen is ready at 46.6 ms and the frame is up at 56.9. The 15%
 is now 8.5 ms of new work, inside the 10 to 20 ms this check was made to catch.
+
+### 2026-12-31: the glyph atlas starts small, and grid rows are cached without colour
+
+One hosted run each, main (595b043) and the change (d0173d5). The new baselines
+sit a little above what it read, as before.
+
+| Probe | Old baseline | 595b043 | d0173d5 | Baseline now |
+|---|---|---|---|---|
+| idle private | 40 MB | 29.8 MB | 14.7 MB | 17 MB |
+| ten tabs private | 62 MB | 52.5 MB | 37.3 MB | 41 MB |
+| cat peak private | 120 MB | 78.7 MB | 44.2 MB | 50 MB |
+
+The working set of the idle window did not move (44.6 MB in both): most of the
+atlas page had been promised and never touched. The two runs were on different
+machines, so their times say nothing about each other: `cat` read 12.7 s before
+and 20.9 s after, and the fourteen latest runs, main's among them, fall in two
+groups, 10.7 to 14.7 s and 18.9 to 21.0 s.
