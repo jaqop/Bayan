@@ -6138,12 +6138,13 @@ impl ApplicationHandler<UserEvent> for App {
                 } else {
                     255
                 };
-                term::set_query_colors(r.query_colors());
                 if self.renderer.is_none() {
                     // the first frame that can draw a cursor at all
                     self.restart_blink();
                 }
                 self.renderer = Some(r);
+                // a theme edited in config.json comes this way
+                self.publish_colors();
                 if let Some(gpu) = self.gpu.as_mut() {
                     // the same slots of a new atlas hold other glyphs
                     gpu.redraw_whole();

@@ -3249,6 +3249,7 @@ static QUERY_COLORS: std::sync::RwLock<Option<QueryColors>> = std::sync::RwLock:
 /// The renderer that is about to paint publishes its colours here. Says what
 /// to tell the programs that asked to hear of it (mode 2031), when the colours
 /// went from dark to light or back.
+#[must_use]
 pub fn set_query_colors(colors: QueryColors) -> Option<&'static str> {
     let old = QUERY_COLORS
         .write()

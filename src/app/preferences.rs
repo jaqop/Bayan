@@ -74,7 +74,7 @@ impl App {
 
     /// OSC 10/11 answer with what is on screen now, and a program that asked
     /// for it (mode 2031) hears that dark became light, or light dark.
-    fn publish_colors(&mut self) {
+    pub(crate) fn publish_colors(&mut self) {
         let Some(r) = &self.renderer else { return };
         let Some(notice) = term::set_query_colors(r.query_colors()) else {
             return;
