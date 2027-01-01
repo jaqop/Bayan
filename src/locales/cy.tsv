@@ -422,3 +422,7 @@ Open in the browser	Agor yn y porwr
 Go to the tab	Mynd i'r tab
 Stop {program}	Stopio {program}
 Could not stop the program	Methu stopio'r rhaglen
+Agents open their own tabs	Asiantau'n agor eu tabiau eu hunain
+Connect Claude Code to Bayan	Cysylltu Claude Code â Bayan
+Let this agent open tabs?	Caniatáu i'r asiant hwn agor tabiau?
+It will run commands, only in the tabs it opens.	Bydd yn rhedeg gorchmynion yn y tabiau y mae'n eu hagor yn unig.

@@ -422,3 +422,7 @@ Open in the browser	توركۆرگۈدە ئېچىش
 Go to the tab	بەتكۈچكە ئۆتۈش
 Stop {program}	{program} نى توختىتىش
 Could not stop the program	پروگراممىنى توختاتقىلى بولمىدى
+Agents open their own tabs	ۋاكالەتچىلەر ئۆز بەتكۈچىنى ئاچىدۇ
+Connect Claude Code to Bayan	Claude Code نى Bayan غا ئۇلاش
+Let this agent open tabs?	بۇ ۋاكالەتچىنىڭ بەتكۈچ ئېچىشىغا يول قويامسىز؟
+It will run commands, only in the tabs it opens.	بۇيرۇقلارنى پەقەت ئۆزى ئاچقان بەتكۈچلەردىلا ئىجرا قىلىدۇ.

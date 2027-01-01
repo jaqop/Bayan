@@ -2524,6 +2524,71 @@ fn a_wrapped_prompt_is_not_part_of_the_output() {
     assert_eq!(lines, ["hi"]);
 }
 
+/// What an agent is told its command printed, in the shapes shells give it.
+#[cfg(windows)]
+#[test]
+fn an_agent_reads_what_its_command_printed() {
+    let prompt = |session: &mut Session| {
+        session.feed_local(b"C:\\>");
+        let at = {
+            let (t, m) = (session.term.lock(), session.meta.lock_or_recover());
+            crate::bidi_ctl::cursor_abs(&t, m.evicted)
+        };
+        session.test_meta().unproven_prompt = Some(at);
+    };
+    let start = |cols| {
+        let size = TermSize { cols, rows: 8 };
+        let (mut session, _written) = Session::headless(size, crate::test_proxy(), 994);
+        session.feed_local(b"old\r\n");
+        prompt(&mut session);
+        session
+    };
+    let mut s = start(40);
+    s.agent_types("echo hi");
+    s.feed_local(b"echo hi\r\nhi\r\n");
+    assert_eq!(s.agent_output(9), "hi", "while it runs");
+    s.feed_local(b"\r\n");
+    prompt(&mut s);
+    assert_eq!(s.agent_output(9), "hi");
+    // the next one prints nothing: not the text of the one before
+    s.agent_types("cd .");
+    s.feed_local(b"cd .\r\n\r\n");
+    prompt(&mut s);
+    assert_eq!(s.agent_output(9), "");
+
+    // more than the screen holds, and no more than asked
+    s.agent_types("many");
+    let many: String = (0..30).map(|i| format!("line {i}\r\n")).collect();
+    s.feed_local(format!("many\r\n{many}\r\n").as_bytes());
+    prompt(&mut s);
+    assert_eq!(s.agent_output(2), "line 28\nline 29");
+    assert!(s.agent_output(99).starts_with("line 0\nline 1\n"));
+    s.resize(TermSize { cols: 20, rows: 8 });
+    assert!(s.agent_output(99).starts_with("line 0\nline 1\n"));
+
+    // a command and a line longer than the pane is wide
+    let mut s = start(12);
+    s.agent_types("echo a long long line");
+    s.feed_local(b"echo a long long line\r\na long long line\r\n");
+    prompt(&mut s);
+    assert_eq!(s.agent_output(9), "a long long line");
+
+    // a prompt of two lines, still on its way when the command was typed
+    let mut s = start(40);
+    s.agent_types("echo one");
+    s.feed_local(b"\r\nme@pc /c\r\n$ echo one\r\none\r\n");
+    prompt(&mut s);
+    assert_eq!(s.agent_output(9), "one");
+
+    // the screen cleared from under it
+    let mut s = start(40);
+    s.feed_local(b"\r\n\r\n");
+    s.agent_types("cls & echo on");
+    s.feed_local(b"cls & echo on\r\n\x1b[H\x1b[Jon\r\n");
+    prompt(&mut s);
+    assert_eq!(s.agent_output(9), "on");
+}
+
 /// The branch and the Tab at cmd's prompt read the line from the mark, so
 /// it has to be on the prompt after any new width.
 #[test]

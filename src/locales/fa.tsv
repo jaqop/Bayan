@@ -422,3 +422,7 @@ Open in the browser	باز کردن در مرورگر
 Go to the tab	رفتن به زبانه
 Stop {program}	توقف {program}
 Could not stop the program	برنامه متوقف نشد
+Agents open their own tabs	عامل‌ها زبانه‌های خود را باز می‌کنند
+Connect Claude Code to Bayan	اتصال Claude Code به Bayan
+Let this agent open tabs?	این عامل اجازه دارد زبانه باز کند؟
+It will run commands, only in the tabs it opens.	فرمان‌ها را فقط در زبانه‌هایی اجرا می‌کند که خودش باز کرده است.

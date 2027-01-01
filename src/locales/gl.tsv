@@ -422,3 +422,7 @@ Open in the browser	Abrir no navegador
 Go to the tab	Ir á lapela
 Stop {program}	Deter {program}
 Could not stop the program	Non se puido deter o programa
+Agents open their own tabs	Os axentes abren as súas propias lapelas
+Connect Claude Code to Bayan	Conectar Claude Code con Bayan
+Let this agent open tabs?	Permitir que este axente abra lapelas?
+It will run commands, only in the tabs it opens.	Executará ordes só nas lapelas que abra el.

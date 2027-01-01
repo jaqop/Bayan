@@ -422,3 +422,7 @@ Open in the browser	Buka di browser
 Go to the tab	Ke tab
 Stop {program}	Hentikan {program}
 Could not stop the program	Program tidak dapat dihentikan
+Agents open their own tabs	Agen membuka tabnya sendiri
+Connect Claude Code to Bayan	Hubungkan Claude Code ke Bayan
+Let this agent open tabs?	Izinkan agen ini membuka tab?
+It will run commands, only in the tabs it opens.	Agen hanya menjalankan perintah di tab yang dibukanya sendiri.

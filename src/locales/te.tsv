@@ -422,3 +422,7 @@ Open in the browser	బ్రౌజర్‌లో తెరువు
 Go to the tab	ట్యాబ్‌కు వెళ్లు
 Stop {program}	{program} ఆపండి
 Could not stop the program	ప్రోగ్రామ్‌ను ఆపడం కుదరలేదు
+Agents open their own tabs	ఏజెంట్లు తమ ట్యాబ్‌లను తెరుస్తాయి
+Connect Claude Code to Bayan	Claude Codeను Bayanకు కనెక్ట్ చేయండి
+Let this agent open tabs?	ట్యాబ్‌లు తెరవడానికి ఈ ఏజెంట్‌ను అనుమతించాలా?
+It will run commands, only in the tabs it opens.	ఇది తాను తెరిచిన ట్యాబ్‌లలో మాత్రమే ఆదేశాలను నడుపుతుంది.

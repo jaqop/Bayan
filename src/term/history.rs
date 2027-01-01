@@ -252,27 +252,62 @@ impl Session {
         let Some((first, last, base)) = self.last_output_rows(&t) else {
             return Vec::new();
         };
-        use alacritty_terminal::index::{Line, Point};
-        let mut lines: Vec<(u64, String)> = Vec::new();
-        // from the newest up: the first line listed is a whole one too
-        let (mut low, last_column) = (last, t.last_column());
-        while low >= first && lines.len() < max {
-            let mut top = low;
-            while top > first && t.grid()[Line(top - 1)].wrap_end().is_some() {
-                top -= 1;
-            }
-            // read as a selection is: tabs, marks on letters, blanks at a wrap
-            let (from, to) = (
-                Point::new(Line(top), Column(0)),
-                Point::new(Line(low), last_column),
-            );
-            let text = t.bounds_to_string(from, to).trim_end().to_string();
-            lines.push(((base + top as i64) as u64, text));
-            low = top - 1;
-        }
-        lines.reverse();
+        let lines = whole_lines(&t, (first, last), base, max);
         self.history_read(&mut t);
         lines
+    }
+
+    /// An agent is about to type `command` here: its output is read from this
+    /// row on. The mark Enter leaves for the user's own lists does not do, it
+    /// is taken from a screen the command has not been echoed to yet.
+    pub fn agent_types(&self, command: &str) {
+        let t = self.term.lock();
+        let mut m = self.meta.lock_or_recover();
+        let (abs, _) = crate::bidi_ctl::cursor_abs(&t, m.evicted);
+        m.agent_typed = Some((line_start_abs(&t, m.evicted, abs), command.trim().into()));
+    }
+
+    /// What that command printed, its last `max` lines: up to the prompt after
+    /// it, or up to the cursor while it runs.
+    pub fn agent_output(&self, max: usize) -> String {
+        let mut t = self.term.lock();
+        let m = self.meta.lock_or_recover();
+        let typed = m.agent_typed.clone();
+        let Some((typed_at, command)) = typed.filter(|_| !t.mode().contains(TermMode::ALT_SCREEN))
+        else {
+            drop((m, t));
+            return self.recent_text(max);
+        };
+        let history = t.grid().history_size() as u64;
+        let top = m.evicted + history;
+        let cursor = crate::bidi_ctl::cursor_abs(&t, m.evicted).0;
+        // the command cleared the screen: what is on it came after
+        let cleared = cursor < typed_at;
+        let from = if cleared { top } else { typed_at };
+        let proven = m.marks.last().map(|mark| mark.abs);
+        let unproven = (m.unproven_prompt).map(|(abs, _)| line_start_abs(&t, m.evicted, abs));
+        let prompt = proven.max(unproven).filter(|&abs| abs > from || cleared);
+        let end = prompt.unwrap_or(cursor + 1);
+        let rows = crate::output_lines(from, end, m.evicted, history, t.screen_lines());
+        drop(m);
+        // a few more than asked: the prompt and the command are among them
+        let lines = rows.map(|rows| whole_lines(&t, rows, top as i64, max.saturating_add(ECHO)));
+        self.history_read(&mut t);
+        drop(t);
+        let lines: Vec<String> = (lines.unwrap_or_default().into_iter())
+            .map(|(_, text)| text)
+            .collect();
+        let whole = lines.len() < max.saturating_add(ECHO);
+        let mut printed = after_echo(&lines, &command, whole && !cleared);
+        // cmd leaves an empty line before its prompt
+        while let [rest @ .., last] = printed {
+            if !last.is_empty() {
+                break;
+            }
+            printed = rest;
+        }
+        printed = &printed[printed.len().saturating_sub(max)..];
+        printed.join("\n")
     }
 
     /// Select what the last finished command printed, read between its OSC
@@ -372,6 +407,34 @@ impl Session {
             last,
         ));
         text
+    }
+
+    /// The last `max` rows that hold something, down to the cursor or below it,
+    /// as an agent reads them. A line the pane had to wrap is one line.
+    pub fn recent_text(&self, max: usize) -> String {
+        use alacritty_terminal::index::{Line, Point};
+        let mut t = self.term.lock();
+        let cursor = t.grid().cursor.point.line.0;
+        let mut last = t.screen_lines() as i32 - 1;
+        while last > cursor && text_of_grid_line(&t, Line(last)).is_empty() {
+            last -= 1;
+        }
+        let top = -(t.grid().history_size() as i32);
+        let first = (last + 1 - max as i32).max(top);
+        let (from, to) = (
+            Point::new(Line(first), Column(0)),
+            Point::new(Line(last), t.last_column()),
+        );
+        let text = t.bounds_to_string(from, to).trim_end().to_string();
+        self.history_read(&mut t);
+        text
+    }
+
+    /// How many prompts the shell has drawn, and the exit code of its last
+    /// command where it gives one (cmd does not).
+    pub fn last_end(&self) -> (u64, Option<i32>) {
+        let m = self.meta.lock_or_recover();
+        (m.prompts_drawn, m.marks.iter().rev().find_map(|c| c.exit))
     }
 
     /// Link spans across the viewport, for the palette (capped at 500).
@@ -674,4 +737,49 @@ impl Session {
         }
         Some(delta)
     }
+}
+
+/// Most rows a prompt and the command typed at it are looked for in.
+const ECHO: usize = 5;
+
+/// The lines under the one that shows `command`. A shell may redraw its prompt
+/// while the command arrives, so that line need not be the first. `whole`: the
+/// first line given is the one it was typed on.
+fn after_echo<'a>(lines: &'a [String], command: &str, whole: bool) -> &'a [String] {
+    if !whole {
+        return lines;
+    }
+    let echo = (lines.iter().take(ECHO)).position(|l| !command.is_empty() && l.contains(command));
+    lines.get(echo.unwrap_or(0) + 1..).unwrap_or_default()
+}
+
+/// The last `max` lines of those grid rows, each with its row in the whole
+/// history (`base` is that of the screen's first). A line the pane had to wrap
+/// is one line.
+fn whole_lines(
+    t: &Term<EventProxy>,
+    (first, last): (i32, i32),
+    base: i64,
+    max: usize,
+) -> Vec<(u64, String)> {
+    use alacritty_terminal::index::{Line, Point};
+    let mut lines: Vec<(u64, String)> = Vec::new();
+    // from the newest up: the first line listed is a whole one too
+    let (mut low, last_column) = (last, t.last_column());
+    while low >= first && lines.len() < max {
+        let mut top = low;
+        while top > first && t.grid()[Line(top - 1)].wrap_end().is_some() {
+            top -= 1;
+        }
+        // read as a selection is: tabs, marks on letters, blanks at a wrap
+        let (from, to) = (
+            Point::new(Line(top), Column(0)),
+            Point::new(Line(low), last_column),
+        );
+        let text = t.bounds_to_string(from, to).trim_end().to_string();
+        lines.push(((base + top as i64) as u64, text));
+        low = top - 1;
+    }
+    lines.reverse();
+    lines
 }

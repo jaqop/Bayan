@@ -422,3 +422,7 @@ Open in the browser	Браузерде ачуу
 Go to the tab	Өтмөккө өтүү
 Stop {program}	{program} токтотуу
 Could not stop the program	Программаны токтотуу мүмкүн болгон жок
+Agents open their own tabs	Агенттер өз өтмөктөрүн ачат
+Connect Claude Code to Bayan	Claude Code'ду Bayan'га туташтыруу
+Let this agent open tabs?	Бул агентке өтмөк ачууга уруксат берилсинби?
+It will run commands, only in the tabs it opens.	Буйруктарды өзү ачкан өтмөктөрдө гана аткарат.

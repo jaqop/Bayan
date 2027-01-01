@@ -422,3 +422,7 @@ Open in the browser	Abrir no navegador
 Go to the tab	Ir para a aba
 Stop {program}	Encerrar {program}
 Could not stop the program	Não foi possível encerrar o programa
+Agents open their own tabs	Agentes abrem as próprias abas
+Connect Claude Code to Bayan	Conectar o Claude Code ao Bayan
+Let this agent open tabs?	Permitir que este agente abra abas?
+It will run commands, only in the tabs it opens.	Ele executará comandos somente nas abas que ele mesmo abrir.
