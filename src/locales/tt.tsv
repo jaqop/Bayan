@@ -422,7 +422,3 @@ Open in the browser	Браузерда ачу
 Go to the tab	Кыстыргычка күчү
 Stop {program}	{program} туктату
 Could not stop the program	Программаны туктатып булмады
-Agents open their own tabs	Агентлар үз кыстыргычларын ача
-Connect Claude Code to Bayan	Claude Code'ны Bayan'га тоташтыру
-Let this agent open tabs?	Бу агентка кыстыргычлар ачарга рөхсәт итәргәме?
-It will run commands, only in the tabs it opens.	Боерыкларны үзе ачкан кыстыргычларда гына башкарачак.

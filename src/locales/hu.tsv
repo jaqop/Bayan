@@ -422,7 +422,3 @@ Open in the browser	Megnyitás a böngészőben
 Go to the tab	Ugrás a laphoz
 Stop {program}	{program} leállítása
 Could not stop the program	A programot nem sikerült leállítani
-Agents open their own tabs	Az ügynökök saját lapokat nyitnak
-Connect Claude Code to Bayan	Claude Code csatlakoztatása a Bayanhoz
-Let this agent open tabs?	Nyithat lapokat ez az ügynök?
-It will run commands, only in the tabs it opens.	Parancsokat csak az általa megnyitott lapokon futtat.

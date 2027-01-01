@@ -422,7 +422,3 @@ Open in the browser	Avaa selaimessa
 Go to the tab	Siirry välilehteen
 Stop {program}	Pysäytä {program}
 Could not stop the program	Ohjelmaa ei voitu pysäyttää
-Agents open their own tabs	Agentit avaavat omia välilehtiä
-Connect Claude Code to Bayan	Yhdistä Claude Code Bayaniin
-Let this agent open tabs?	Saako tämä agentti avata välilehtiä?
-It will run commands, only in the tabs it opens.	Se suorittaa komentoja vain itse avaamissaan välilehdissä.

@@ -422,7 +422,3 @@ Open in the browser	Адкрыць у браўзеры
 Go to the tab	Перайсці да ўкладкі
 Stop {program}	Спыніць {program}
 Could not stop the program	Не ўдалося спыніць праграму
-Agents open their own tabs	Агенты адкрываюць свае ўкладкі
-Connect Claude Code to Bayan	Падключыць Claude Code да Bayan
-Let this agent open tabs?	Дазволіць гэтаму агенту адкрываць укладкі?
-It will run commands, only in the tabs it opens.	Ён будзе выконваць каманды толькі ва ўкладках, якія адкрые сам.

@@ -422,7 +422,3 @@ Open in the browser	Buka dalam pelayar
 Go to the tab	Pergi ke tab
 Stop {program}	Hentikan {program}
 Could not stop the program	Program tidak dapat dihentikan
-Agents open their own tabs	Ejen membuka tabnya sendiri
-Connect Claude Code to Bayan	Sambungkan Claude Code ke Bayan
-Let this agent open tabs?	Benarkan ejen ini membuka tab?
-It will run commands, only in the tabs it opens.	Ejen hanya menjalankan perintah dalam tab yang dibukanya sendiri.

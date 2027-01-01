@@ -422,7 +422,3 @@ Open in the browser	ბრაუზერში გახსნა
 Go to the tab	ჩანართზე გადასვლა
 Stop {program}	{program} შეჩერება
 Could not stop the program	პროგრამის შეჩერება ვერ მოხერხდა
-Agents open their own tabs	აგენტები საკუთარ ჩანართებს ხსნიან
-Connect Claude Code to Bayan	Claude Code-ის დაკავშირება Bayan-თან
-Let this agent open tabs?	მიეცეს ამ აგენტს ჩანართების გახსნის უფლება?
-It will run commands, only in the tabs it opens.	ბრძანებებს მხოლოდ მის მიერ გახსნილ ჩანართებში შეასრულებს.

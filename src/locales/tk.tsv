@@ -422,7 +422,3 @@ Open in the browser	Brauzerde aç
 Go to the tab	Goýma geç
 Stop {program}	{program} duruz
 Could not stop the program	Programmany duruzyp bolmady
-Agents open their own tabs	Agentler öz goýmalaryny açýar
-Connect Claude Code to Bayan	Claude Code-y Bayan-a birikdir
-Let this agent open tabs?	Bu agente goýma açmaga rugsat berilsinmi?
-It will run commands, only in the tabs it opens.	Buýruklary diňe özüniň açan goýmalarynda ýerine ýetirer.

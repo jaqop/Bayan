@@ -422,7 +422,3 @@ Open in the browser	Oscail sa bhrabhsálaí
 Go to the tab	Téigh go dtí an cluaisín
 Stop {program}	Stop {program}
 Could not stop the program	Níorbh fhéidir an clár a stopadh
-Agents open their own tabs	Osclaíonn gníomhairí a gcluaisíní féin
-Connect Claude Code to Bayan	Ceangail Claude Code le Bayan
-Let this agent open tabs?	An bhfuil cead ag an ngníomhaire seo cluaisíní a oscailt?
-It will run commands, only in the tabs it opens.	Ní rithfidh sé orduithe ach sna cluaisíní a osclaíonn sé féin.

@@ -422,7 +422,3 @@ Open in the browser	Ouvrir dans le navigateur
 Go to the tab	Aller à l'onglet
 Stop {program}	Arrêter {program}
 Could not stop the program	Impossible d'arrêter le programme
-Agents open their own tabs	Les agents ouvrent leurs propres onglets
-Connect Claude Code to Bayan	Connecter Claude Code à Bayan
-Let this agent open tabs?	Autoriser cet agent à ouvrir des onglets ?
-It will run commands, only in the tabs it opens.	Il exécutera des commandes uniquement dans les onglets qu'il ouvre.

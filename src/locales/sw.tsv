@@ -422,7 +422,3 @@ Open in the browser	Fungua kwenye kivinjari
 Go to the tab	Nenda kwenye kichupo
 Stop {program}	Simamisha {program}
 Could not stop the program	Programu haikuweza kusimamishwa
-Agents open their own tabs	Mawakala hufungua vichupo vyao
-Connect Claude Code to Bayan	Unganisha Claude Code na Bayan
-Let this agent open tabs?	Ruhusu wakala huyu afungue vichupo?
-It will run commands, only in the tabs it opens.	Ataendesha amri katika vichupo alivyofungua mwenyewe tu.

@@ -48,46 +48,41 @@ impl App {
     /// that is busy, or stands in another folder, is left as it is, and the
     /// command waits in a new tab.
     pub(crate) fn write_task(&mut self, task: &tasks::Task) {
-        self.write_at_prompt(Some(&task.folder), |shell| match shell {
-            shellint::ShellKind::PowerShell => tasks::for_powershell(&task.command),
-            _ => task.command.clone(),
-        });
-    }
-
-    /// Write a command at a free prompt of this PC without Enter: in the
-    /// focused pane if it stands in `folder` (`None`: any), else in a new tab.
-    pub(crate) fn write_at_prompt(
-        &mut self,
-        folder: Option<&str>,
-        command: impl Fn(shellint::ShellKind) -> String,
-    ) {
         let ready = self.session().is_some_and(|s| {
-            let here = |folder: &str| {
-                s.spawn_cwd()
-                    .is_some_and(|at| at.eq_ignore_ascii_case(folder))
-            };
-            s.work() == awake::Work::Idle && !s.is_remote() && folder.is_none_or(here)
+            s.work() == awake::Work::Idle
+                && !s.is_remote()
+                && s.spawn_cwd()
+                    .is_some_and(|at| at.eq_ignore_ascii_case(&task.folder))
         });
         if !ready {
-            if let Some(folder) = folder.filter(|folder| !term::usable_spawn_dir(folder)) {
-                self.report_error(tr("لا مجلد محلي معروف", "No local folder known"), folder);
+            if !term::usable_spawn_dir(&task.folder) {
+                self.report_error(
+                    tr("لا مجلد محلي معروف", "No local folder known"),
+                    &task.folder,
+                );
                 return;
             }
             let before = self.tabs.len();
-            self.spawn_tab(folder.map(str::to_string));
+            self.spawn_tab(Some(task.folder.clone()));
             if self.tabs.len() == before {
                 return;
             }
         }
-        let shell = self.session().map_or(shellint::ShellKind::Unknown, |s| {
-            shellint::shell_kind(s.shell())
-        });
+        let shell = self.session().map(|s| shellint::shell_kind(s.shell()));
+        let command = match shell {
+            Some(shellint::ShellKind::PowerShell) => tasks::for_powershell(&task.command),
+            _ => task.command.clone(),
+        };
         // to this pane only, also while typing goes to all of them
-        self.arm_pending(PendingKind::Command, command(shell), None);
+        self.arm_pending(PendingKind::Command, command, None);
     }
 
     pub(crate) fn open_ports(&mut self) {
-        let rows = ports::list(&self.shells())
+        let panes = self.tabs.iter().flat_map(|tab| &tab.panes);
+        let shells: Vec<(u64, u32)> = panes
+            .filter_map(|pane| Some((pane.id, pane.session.process_id()?)))
+            .collect();
+        let rows = ports::list(&shells)
             .into_iter()
             .map(|listener| {
                 let tab = listener.pane.and_then(|pane| self.find_pane(pane));

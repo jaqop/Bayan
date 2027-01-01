@@ -422,7 +422,3 @@ Open in the browser	Браузерде ашу
 Go to the tab	Қойындыға өту
 Stop {program}	{program} тоқтату
 Could not stop the program	Бағдарламаны тоқтату мүмкін болмады
-Agents open their own tabs	Агенттер өз қойындыларын ашады
-Connect Claude Code to Bayan	Claude Code-ты Bayan-ға қосу
-Let this agent open tabs?	Бұл агентке қойынды ашуға рұқсат беру керек пе?
-It will run commands, only in the tabs it opens.	Пәрмендерді тек өзі ашқан қойындыларда орындайды.

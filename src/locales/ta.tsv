@@ -422,7 +422,3 @@ Open in the browser	உலாவியில் திற
 Go to the tab	தாவலுக்குச் செல்
 Stop {program}	{program} ஐ நிறுத்து
 Could not stop the program	நிரலை நிறுத்த முடியவில்லை
-Agents open their own tabs	முகவர்கள் தங்கள் தாவல்களைத் திறக்கும்
-Connect Claude Code to Bayan	Claude Code-ஐ Bayan உடன் இணை
-Let this agent open tabs?	இந்த முகவர் தாவல்களைத் திறக்க அனுமதிக்கவா?
-It will run commands, only in the tabs it opens.	தானே திறக்கும் தாவல்களில் மட்டுமே கட்டளைகளை இயக்கும்.

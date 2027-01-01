@@ -188,7 +188,7 @@ pub fn pipe_name() -> Result<String, String> {
 /// startup.
 #[cfg(windows)]
 pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Result<(), String> {
-    serve_pipe(&pipe_name()?, "bayan-ctl", move |_, line, write| {
+    serve_pipe(&pipe_name()?, "bayan-ctl", move |line, write| {
         let mut response = line.map_or_else(
             |message| error_response(&message),
             |line| {
@@ -212,13 +212,12 @@ pub fn serve(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) -> Resu
 /// `answer` writes the line out. The first instance is made here, the rest on
 /// a thread. Each connection gets a thread of its own and carries one request,
 /// so a client that connects and says nothing keeps nobody else waiting, and
-/// is sent away after [`CLIENT_WAIT`]: there are only [`INSTANCES`]. `answer`
-/// is told the client's process, if Windows would say.
+/// is sent away after [`CLIENT_WAIT`]: there are only [`INSTANCES`].
 #[cfg(windows)]
 pub fn serve_pipe(
     name: &str,
     thread: &'static str,
-    answer: impl Fn(Option<u32>, Result<String, String>, &mut dyn FnMut(&[u8])) + Clone + Send + 'static,
+    answer: impl Fn(Result<String, String>, &mut dyn FnMut(&[u8])) + Clone + Send + 'static,
 ) -> Result<(), String> {
     let name = name.to_string();
     let first = os::own(os::create_pipe(&name, true)?);
@@ -257,10 +256,7 @@ pub fn serve_pipe(
 pub fn serve_pipe(
     _name: &str,
     _thread: &'static str,
-    _answer: impl Fn(Option<u32>, Result<String, String>, &mut dyn FnMut(&[u8]))
-        + Clone
-        + Send
-        + 'static,
+    _answer: impl Fn(Result<String, String>, &mut dyn FnMut(&[u8])) + Clone + Send + 'static,
 ) -> Result<(), String> {
     Err("this needs a Windows named pipe".into())
 }
@@ -288,19 +284,13 @@ pub fn round_trip_name(name: &str, line: &str) -> Result<String, String> {
     os::round_trip_name(name, line)
 }
 
-/// Is there a pipe of this name?
-#[cfg(windows)]
-pub fn is_served(name: &str) -> bool {
-    os::is_served(name)
-}
-
 #[cfg(not(windows))]
 pub fn round_trip_name(_name: &str, _line: &str) -> Result<String, String> {
     Err("this needs a Windows named pipe".into())
 }
 
 #[cfg(windows)]
-pub(crate) const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// How many clients at once; a pipe takes no more than 255.
 #[cfg(windows)]
@@ -318,14 +308,13 @@ mod os {
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle, RawHandle};
     use std::sync::mpsc::RecvTimeoutError;
     use windows_sys::Win32::Foundation::{
-        GetLastError, ERROR_PIPE_CONNECTED, ERROR_SEM_TIMEOUT, HANDLE, INVALID_HANDLE_VALUE,
+        GetLastError, ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE,
     };
     use windows_sys::Win32::Storage::FileSystem::{
         CreateFileW, FlushFileBuffers, ReadFile, WriteFile, OPEN_EXISTING,
     };
     use windows_sys::Win32::System::Pipes::{
-        ConnectNamedPipe, DisconnectNamedPipe, GetNamedPipeClientProcessId, WaitNamedPipeW,
-        PIPE_REJECT_REMOTE_CLIENTS,
+        ConnectNamedPipe, DisconnectNamedPipe, WaitNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS,
     };
     use windows_sys::Win32::System::Threading::{GetCurrentThreadId, OpenThread, THREAD_TERMINATE};
     use windows_sys::Win32::System::IO::CancelSynchronousIo;
@@ -402,22 +391,15 @@ mod os {
         })
     }
 
-    /// The process at the other end of a connected pipe.
-    fn client_process(raw: HANDLE) -> Option<u32> {
-        let mut pid = 0u32;
-        // SAFETY: `raw` is the live pipe and `pid` a live local.
-        (unsafe { GetNamedPipeClientProcessId(raw, &mut pid) } != 0).then_some(pid)
-    }
-
     /// Read one line from a connected client and write what `answer` says.
     /// The handle is consumed: every exit path disconnects and closes it.
     pub(super) fn serve_one(
         owned: OwnedHandle,
-        answer: &impl Fn(Option<u32>, Result<String, String>, &mut dyn FnMut(&[u8])),
+        answer: &impl Fn(Result<String, String>, &mut dyn FnMut(&[u8])),
     ) {
         let raw = owned.as_raw_handle() as HANDLE;
         let line = in_time(|| read_line(raw)).and_then(|line| line);
-        answer(client_process(raw), line, &mut |bytes| {
+        answer(line, &mut |bytes| {
             let _ = in_time(|| write_all(raw, bytes));
         });
         // SAFETY: `raw` is the live pipe; flushing before disconnect is the
@@ -512,14 +494,6 @@ mod os {
         }
         // SAFETY: `handle` is a fresh pipe handle this function owns.
         Ok(unsafe { OwnedHandle::from_raw_handle(handle as RawHandle) })
-    }
-
-    /// Is there a pipe of this name? One whose instances are all taken counts.
-    pub(super) fn is_served(name: &str) -> bool {
-        let name_w = wstr(name);
-        // SAFETY: `name_w` is NUL-terminated and lives for the call.
-        let free = unsafe { WaitNamedPipeW(name_w.as_ptr(), 1) } != 0;
-        free || last_error() == ERROR_SEM_TIMEOUT
     }
 
     /// Write one line, read one reply.
@@ -656,7 +630,7 @@ mod tests {
     fn clients_that_say_or_read_nothing_do_not_end_the_pipe() {
         use std::os::windows::io::AsRawHandle;
         let name = format!(r"\\.\pipe\bayan-ctl-silent-test-{}", std::process::id());
-        serve_pipe(&name, "bayan-ctl-test", |_, line, write| {
+        serve_pipe(&name, "bayan-ctl-test", |line, write| {
             if let Ok(line) = line {
                 write(line.as_bytes());
                 write(b"\n");

@@ -148,7 +148,7 @@ fn listeners(rows: Vec<Row>, all: &[Process], shells: &[(u64, u32)]) -> Vec<List
 }
 
 /// The pane whose shell this process descends from.
-pub(crate) fn pane_of(pid: u32, all: &[Process], shells: &[(u64, u32)]) -> Option<u64> {
+fn pane_of(pid: u32, all: &[Process], shells: &[(u64, u32)]) -> Option<u64> {
     let mut at = pid;
     // no deeper than this: ids are used again, and could form a ring
     for _ in 0..32 {

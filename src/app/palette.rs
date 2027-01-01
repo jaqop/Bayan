@@ -1015,7 +1015,6 @@ impl App {
             PaletteRow::SftpUploadPath(path) => self.sftp_upload(&path),
             PaletteRow::SftpStatus(_) => {}
             PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
-            PaletteRow::ConnectClaude => self.connect_claude(),
             PaletteRow::OpenTasks => self.open_tasks(),
             PaletteRow::Task(task) => self.write_task(&task),
             PaletteRow::OpenPorts => self.open_ports(),

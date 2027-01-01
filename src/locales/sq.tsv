@@ -422,7 +422,3 @@ Open in the browser	Hap në shfletues
 Go to the tab	Shko te skeda
 Stop {program}	Ndalo {program}
 Could not stop the program	Programi nuk u ndal dot
-Agents open their own tabs	Agjentët hapin skedat e veta
-Connect Claude Code to Bayan	Lidh Claude Code me Bayan
-Let this agent open tabs?	Të lejohet ky agjent të hapë skeda?
-It will run commands, only in the tabs it opens.	Do të ekzekutojë komanda vetëm në skedat që hap vetë.

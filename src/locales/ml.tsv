@@ -422,7 +422,3 @@ Open in the browser	ബ്രൗസറിൽ തുറക്കുക
 Go to the tab	ടാബിലേക്ക് പോകുക
 Stop {program}	{program} നിർത്തുക
 Could not stop the program	പ്രോഗ്രാം നിർത്താനായില്ല
-Agents open their own tabs	ഏജന്റുകൾ സ്വന്തം ടാബുകൾ തുറക്കുന്നു
-Connect Claude Code to Bayan	Claude Code-നെ Bayan-മായി ബന്ധിപ്പിക്കുക
-Let this agent open tabs?	ടാബുകൾ തുറക്കാൻ ഈ ഏജന്റിനെ അനുവദിക്കണോ?
-It will run commands, only in the tabs it opens.	സ്വയം തുറന്ന ടാബുകളിൽ മാത്രമേ ഇത് കമാൻഡുകൾ പ്രവർത്തിപ്പിക്കൂ.

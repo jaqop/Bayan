@@ -422,7 +422,3 @@ Open in the browser	Abrir en el navegador
 Go to the tab	Ir a la pestaña
 Stop {program}	Detener {program}
 Could not stop the program	No se pudo detener el programa
-Agents open their own tabs	Los agentes abren sus propias pestañas
-Connect Claude Code to Bayan	Conectar Claude Code con Bayan
-Let this agent open tabs?	¿Permitir que este agente abra pestañas?
-It will run commands, only in the tabs it opens.	Ejecutará comandos solo en las pestañas que abra él.

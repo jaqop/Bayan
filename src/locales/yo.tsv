@@ -422,7 +422,3 @@ Open in the browser	Ṣí nínú aṣàwákiri
 Go to the tab	Lọ sí táàbù náà
 Stop {program}	Dá {program} dúró
 Could not stop the program	A kò lè dá ètò náà dúró
-Agents open their own tabs	Àwọn aṣojú ń ṣí táàbù tiwọn
-Connect Claude Code to Bayan	So Claude Code pọ̀ mọ́ Bayan
-Let this agent open tabs?	Ṣé kí a gba aṣojú yìí láàyè láti ṣí táàbù?
-It will run commands, only in the tabs it opens.	Inú àwọn táàbù tí ó bá ṣí nìkan ni yóò ti máa ṣiṣẹ́ àṣẹ.
