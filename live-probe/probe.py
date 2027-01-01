@@ -61,6 +61,7 @@ def pictures(lang, theme, text):
     a = App({'language': lang, 'shell': 'powershell.exe', 'theme': theme, **ON}, argv=['-d', SHOP]); a.size(1440, 860); time.sleep(4)
     typ('cls\n'); typ('git status --short\n'); time.sleep(3); a.shot(f'{lang}-0-before')
     chord('ctrl+shift+f7'); time.sleep(3); a.show('diff'); a.shot(f'{lang}-1-diff'); chord('tab'); chord('tab'); a.shot(f'{lang}-2-diff-next')
+    a.click(1300 if lang == 'ar' else 120, 215); time.sleep(.5); a.show('clicked the last file'); a.shot(f'{lang}-clicked', False)
     chord('esc'); chord('ctrl+f8'); time.sleep(3); a.shot(f'{lang}-side', False); chord('ctrl+f8'); time.sleep(1)
     chord('ctrl+f5'); a.shot(f'{lang}-3-compose-empty'); typ(text); time.sleep(.5); a.show('compose'); a.shot(f'{lang}-4-compose'); chord('esc')
     chord('ctrl+shift+p'); time.sleep(.5); typ('مراجعة' if lang == 'ar' else 'review'); a.shot(f'{lang}-palette', False); chord('esc'); chord('esc')
@@ -76,7 +77,8 @@ def claude():
     typ('claude --permission-mode acceptEdits\n'); time.sleep(15); a.show('claude started'); a.shot('claude-0-start', False)
     chord('ctrl+f5'); typ(TEXT); a.shot('claude-1-compose'); chord('ctrl+enter'); time.sleep(.7); a.shot('claude-2-sent', False); time.sleep(8); a.show('claude answered'); a.shot('claude-3-answered')
     say('<< mock', open(r'C:\bt\mock.txt', encoding='utf-8').read() if os.path.exists(r'C:\bt\mock.txt') else 'nothing'); say('written', os.listdir(SHOP + r'\src'))
-    chord('ctrl+shift+f7'); time.sleep(3); a.show('what claude changed'); a.shot('claude-4-diff'); changed(); time.sleep(5); a.show('changed while open'); a.shot('claude-5-live'); a.close()
+    chord('enter'); time.sleep(2); a.shot('claude-3b-after-question', False)
+    chord('ctrl+shift+f7'); time.sleep(3); a.show('what claude changed'); a.shot('claude-4-diff'); changed(); time.sleep(7); a.show('changed while open'); a.shot('claude-5-live'); a.close()
     subprocess.run('taskkill /f /im node.exe /im claude.exe', shell=True, capture_output=True)
 def shells():
     changed()
