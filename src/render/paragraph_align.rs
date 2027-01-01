@@ -518,7 +518,7 @@ fn bidi_badge_is_drawn_only_when_the_mode_is_not_full() {
     assert_eq!(crate::bidi_ctl::BidiReorder::Full.badge(), None);
 }
 
-fn pane_view(rect: Rect, reorder: bool) -> PaneView<'static> {
+pub(super) fn pane_view(rect: Rect, reorder: bool) -> PaneView<'static> {
     PaneView {
         rect,
         focused: false,
@@ -630,10 +630,10 @@ fn a_wrapped_paragraph_keeps_its_direction_when_its_start_is_off_screen() {
     use ParagraphDir::{Default as Unset, Ltr, Rtl};
     let mut walk = ParagraphWalk::default();
     // the rows on screen all continue the one above
-    assert_eq!(walk.row(Unset, true, Unset).0, Unset);
-    assert_eq!(walk.row(Unset, true, Rtl), (Rtl, true));
-    assert_eq!(walk.row(Unset, true, Ltr), (Rtl, true));
-    assert_eq!(walk.row(Unset, false, Ltr), (Ltr, false));
+    assert_eq!(walk.row(Unset, true, Unset, |dir| dir).0, Unset);
+    assert_eq!(walk.row(Unset, true, Rtl, |dir| dir), (Rtl, true));
+    assert_eq!(walk.row(Unset, true, Ltr, |dir| dir), (Rtl, true));
+    assert_eq!(walk.row(Unset, false, Ltr, |dir| dir), (Ltr, false));
 }
 
 #[test]

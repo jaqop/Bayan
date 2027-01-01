@@ -2940,7 +2940,7 @@ fn settled_smooth_scroll_matches_the_whole_line_bidi_frame() {
             .cell_geometry
             .iter()
             .filter(|((_, row, _), _)| *row != crate::scroll::PEEK_ROW)
-            .map(|((_, row, col), spans)| ((*row, *col), spans.clone()))
+            .map(|((_, row, col), spans)| ((*row, *col), spans.to_vec()))
             .collect();
         geom.sort_by_key(|entry| entry.0);
         (out, geom)
@@ -3763,6 +3763,67 @@ fn shaped_lines_that_went_by_are_dropped() {
         r.hot_chars,
         r.cache_hot.keys().map(run_chars).sum::<usize>()
     );
+}
+
+/// The words of lines that went by are let go too, and a new line made of words
+/// seen before shapes none of them.
+#[test]
+fn shaped_words_are_reused_and_dropped() {
+    let mut r = test_renderer();
+    r.ensure_shaped(&[Seg::plain("مرحبا بكم في بيان", FG)], false);
+    let words = r.font_system.shape_run_cache.len();
+    r.ensure_shaped(&[Seg::plain("بيان في بكم مرحبا", FG)], false);
+    assert_eq!(r.font_system.shape_run_cache.len(), words);
+    for frame in 0..40 {
+        r.begin_frame();
+        for row in 0..10 {
+            let line: String = (0..50).map(|w| format!("س{frame}ك{row}ل{w} ")).collect();
+            r.ensure_shaped(&[Seg::plain(line, FG)], false);
+        }
+    }
+    r.begin_frame();
+    let held = r.font_system.shape_run_cache.len();
+    assert!(held <= CACHE_WORDS, "{held} words held");
+}
+
+/// A word taken from the cache is laid out as one shaped for its line: the same
+/// bracket in both directions, after other text, in another colour and weight.
+#[test]
+fn a_word_from_the_cache_is_the_word_shaped() {
+    let lines = [
+        "(a) b",
+        "(مرحبا) بكم",
+        "قال (b) ثم (مرحبا)",
+        "b (a) قال 123",
+        "١٢٣ 123 (a)",
+        "fi => مرحبا fi =>",
+    ];
+    let laid = |r: &mut Renderer, text: &str, fg, style| {
+        let seg = Seg {
+            text: text.into(),
+            fg,
+            style,
+        };
+        let key = r.ensure_shaped(&[seg, Seg::plain(" (مرحبا)", FG)], false);
+        let runs = r.cache_hot[&key].buffer.layout_runs();
+        runs.flat_map(|run| run.glyphs.to_vec())
+            .map(|g| {
+                let place = (g.start, g.end, g.x.to_bits(), g.w.to_bits());
+                (g.glyph_id, g.font_id, g.color_opt, place)
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut warm = test_renderer();
+    for (fg, style) in [(FG, 0), ((0xff, 0, 0), 0), (FG, ST_BOLD)] {
+        for text in lines {
+            let mut cold = test_renderer();
+            assert_eq!(
+                laid(&mut warm, text, fg, style),
+                laid(&mut cold, text, fg, style),
+                "{text}"
+            );
+        }
+    }
 }
 
 /// A command's light stays off the first letter wherever there is padding.

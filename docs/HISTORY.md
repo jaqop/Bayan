@@ -2502,3 +2502,42 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       requests look for themselves now whether anything runs.
       **Open:** cmd and Nushell tell no exit code, and Claude Code inside WSL is
       not seen as a program of the window.
+
+- [x] **Arabic beside Latin reads in its own order.** UAX#9 takes the
+      direction of a row from its first letter, which is right for prose and
+      wrong for much of what a terminal shows. An Arabic sentence after
+      `error:`, a prompt, a log tag, a commit id or a quote had its parts in the
+      wrong order as soon as it held a Latin word, and a CSV row, a list of
+      files or a prompt in an Arabic folder went to the right edge.
+      `render_direction.rs` tells these apart, and `technical::isolate` puts the
+      marks in the text that is shaped, never in the grid.
+      The cursor stands where the next Arabic letter will appear. An editor's
+      line numbers, told by their colour, keep their column.
+      **Search ignores hamzas** and the two spellings of a last yeh or heh, in
+      a pane and in all tabs, as the project search already did.
+      **Arabic from vim** arrives as joined shapes, one code point each. The
+      engine stores the letters, so a search finds them and a copy pastes them.
+      **Light or dark.** A program can ask (`CSI ? 996 n`) and be told of a
+      change (mode 2031), which M54 left open.
+      **A screen of Arabic is built faster:** 7 to 4 ms at 200x50 with one letter
+      changing. Every cell asked for a list of boxes and nearly every list held
+      one, so the common answer needs no list now (`SpanIndex::whole`), and the
+      map of cells keeps its one box in place (`smallvec`, in the tree already).
+      Output that replaces the whole screen: 13 to 10 ms in Arabic, and 9 to 7
+      in Latin. Most words of a new line were shaped before, so
+      cosmic-text's own cache of shaped words is on, at most 4,096 of them from
+      one frame to the next. The reader costs what it did. Figures are from
+      Linux, two builds by turns.
+      **Found on the way:** at some sizes a light box line was 2 px in a narrow
+      cell and 3 px in the next. Its thickness now comes from the font's cell.
+      **Proven** in tests that draw 43 rows and compare the order on screen, a
+      wrapped row, and both screens with a line number; and in a live window on
+      the hosted Windows, in an Arabic and an English interface: the same rows,
+      the cursor while typing, the search, and both reports through the console
+      host from cmd and PowerShell.
+      **Found there:** a theme edited in `config.json` sent no notice, because
+      that path builds a new renderer.
+      **Open:** a search does not find a lam-alef that vim sent, because its two
+      letters share a cell. Text that a script already put in visual order
+      is still turned round. A Latin word is cut at the edge in a row that
+      starts from the left.

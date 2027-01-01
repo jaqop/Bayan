@@ -234,20 +234,23 @@ impl Renderer {
             let explicit = view.line_dir.get(li).copied().unwrap_or_default();
             let continued = continued_rows[li];
             let row_claude = view.claude && view.claude_from.is_none_or(|start| li as i64 >= start);
-            let auto =
-                if row_claude && cells.iter().any(|ci| is_rtl(ci.c)) {
-                    // the first letter of a visual row can be its last word
-                    let text: String = cells.iter().map(|ci| ci.c).collect();
-                    if crate::bidi::line_is_rtl_visual(&text) {
-                        ParagraphDir::Rtl
-                    } else {
-                        ParagraphDir::Ltr
-                    }
+            let chars = cells
+                .iter()
+                .flat_map(|ci| std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied()));
+            let rtl = cells.iter().any(|ci| is_rtl(ci.c));
+            let auto = if !rtl {
+                auto_paragraph_dir(chars.clone())
+            } else if row_claude {
+                // the first letter of a visual row can be its last word
+                let text: String = cells.iter().map(|ci| ci.c).collect();
+                if crate::bidi::line_is_rtl_visual(&text) {
+                    ParagraphDir::Rtl
                 } else {
-                    auto_paragraph_dir(cells.iter().flat_map(|ci| {
-                        std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())
-                    }))
-                };
+                    ParagraphDir::Ltr
+                }
+            } else {
+                row_dir(chars.clone())
+            };
             let rule = if row_claude {
                 crate::bidi_table::nearest_rule(lines.len(), li, |i| {
                     lines[i].iter().map(|c| (c.col, c.c))
@@ -255,7 +258,13 @@ impl Renderer {
             } else {
                 Vec::new()
             };
-            let (dir, follow_rtl) = walk.row(explicit, continued, auto);
+            let (dir, follow_rtl) = walk.row(explicit, continued, auto, |dir| {
+                if row_claude || !rtl {
+                    dir
+                } else {
+                    row_tail(chars, dir)
+                }
+            });
             if dir == ParagraphDir::Rtl {
                 self.rtl_rows.insert((view.rect, li));
             }
@@ -320,7 +329,7 @@ impl Renderer {
                 if view.peek_dir != ParagraphDir::Default {
                     view.peek_dir
                 } else {
-                    auto_paragraph_dir(extra.iter().flat_map(|ci| {
+                    row_dir(extra.iter().flat_map(|ci| {
                         std::iter::once(ci.c).chain(ci.zw.iter().flatten().copied())
                     }))
                 };

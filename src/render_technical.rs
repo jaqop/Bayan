@@ -1,11 +1,19 @@
 //! Presentation-only direction isolation for technical tokens in prose.
 
-use super::Seg;
-use std::collections::BTreeSet;
+use super::{direction, ParagraphDir, Seg};
+use std::ops::Range;
 
 /// Add controls only to the shaped view, never to the terminal grid. This
 /// preserves copy/export bytes and keeps every real character's cell map.
-pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
+/// `dir` is the direction of the row, or `None` for a row Claude ordered:
+/// in a left-to-right row every sentence that reads the other way gets a
+/// direction of its own (`render_direction.rs`). With `caret` the row ends in
+/// blanks up to the cursor, and they go on with the text before them.
+pub(super) fn isolate(
+    segs: &mut Vec<Seg>,
+    dir: Option<ParagraphDir>,
+    caret: bool,
+) -> Option<ByteMap> {
     let text: String = segs.iter().map(|s| s.text.as_str()).collect();
     // Applications supplying explicit direction controls own their policy.
     if text
@@ -14,27 +22,59 @@ pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
     {
         return None;
     }
-    let mut starts = BTreeSet::new();
-    let mut ends = BTreeSet::new();
-    let mut marks = BTreeSet::new();
-    for span in spans(&text) {
-        starts.insert(span.start);
-        ends.insert(span.end);
+    let mut messages = match dir {
+        Some(ParagraphDir::Ltr) => direction::messages(&text),
+        _ => Vec::new(),
+    };
+    let spans = spans(&text, &messages);
+    // A path is never cut by a sentence that starts or ends inside it.
+    messages.retain_mut(|m| {
+        for s in &spans {
+            if s.start < m.start && m.start < s.end {
+                return false;
+            }
+            if s.start < m.end && m.end < s.end {
+                m.end = s.end;
+            }
+        }
+        true
+    });
+    // (offset, order among those at one offset, character)
+    let mut marks: Vec<(usize, u8, char)> = Vec::new();
+    if caret {
+        marks.push((text.len(), 0, '\u{200f}'));
+        let written = text.trim_end().len();
+        if let Some(last) = messages.last_mut().filter(|m| m.end == written) {
+            last.end = text.len();
+        }
+    }
+    let record = !messages.is_empty() && direction::is_record(&text);
+    for m in &messages {
+        if record || direction::is_mixed(&text[m.clone()]) || (caret && m.end == text.len()) {
+            marks.extend([(m.start, 2, '\u{2067}'), (m.end, 1, '\u{2069}')]);
+        }
+    }
+    for span in &spans {
+        marks.extend([(span.start, 3, '\u{2066}'), (span.end, 1, '\u{2069}')]);
         if span.path {
             // Two folders in a right-to-left script would swap places around
             // the separator between them: a mark after it keeps them apart.
             let inside = &text[span.start..span.end];
-            marks.extend(
-                inside
-                    .match_indices(['/', '\\'])
-                    .map(|(at, _)| span.start + at + 1)
-                    .filter(|&at| at < span.end && inside.chars().any(crate::bidi::is_rtl_script)),
-            );
+            if inside.chars().any(crate::bidi::is_rtl_script) {
+                marks.extend(
+                    inside
+                        .match_indices(['/', '\\'])
+                        .map(|(at, _)| span.start + at + 1)
+                        .filter(|&at| at < span.end)
+                        .map(|at| (at, 4, '\u{200e}')),
+                );
+            }
         }
     }
-    if starts.is_empty() {
+    if marks.is_empty() {
         return None;
     }
+    marks.sort_unstable();
     fn push(out: &mut Vec<Seg>, template: &Seg, c: char) {
         if let Some(last) = out
             .last_mut()
@@ -51,20 +91,13 @@ pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
     }
     let mut out = Vec::new();
     let mut mapped = Vec::new();
+    let mut marks = marks.into_iter().peekable();
     let (mut old, mut new) = (0, 0);
     for seg in segs.iter() {
         for c in seg.text.chars() {
-            if ends.contains(&old) {
-                push(&mut out, seg, '\u{2069}');
-                new += 3;
-            }
-            if starts.contains(&old) {
-                push(&mut out, seg, '\u{2066}');
-                new += 3;
-            }
-            if marks.contains(&old) {
-                push(&mut out, seg, '\u{200e}');
-                new += 3;
+            while let Some((_, _, mark)) = marks.next_if(|m| m.0 <= old) {
+                push(&mut out, seg, mark);
+                new += mark.len_utf8();
             }
             push(&mut out, seg, c);
             mapped.push((old, new, new + c.len_utf8()));
@@ -72,9 +105,9 @@ pub(super) fn isolate(segs: &mut Vec<Seg>) -> Option<ByteMap> {
             new += c.len_utf8();
         }
     }
-    if ends.contains(&old) {
-        if let Some(seg) = segs.last() {
-            push(&mut out, seg, '\u{2069}');
+    if let Some(seg) = segs.last() {
+        for (_, _, mark) in marks {
+            push(&mut out, seg, mark);
         }
     }
     *segs = out;
@@ -92,12 +125,36 @@ fn is_drive(value: &str) -> bool {
     matches!(value.as_bytes(), [d, b':', b'/' | b'\\', ..] if d.is_ascii_alphabetic())
 }
 
-fn is_path(value: &str) -> bool {
+pub(super) fn is_path(value: &str) -> bool {
     is_drive(value)
         || ["/", "\\", "./", "../", "~/"]
             .iter()
             .any(|p| value.starts_with(p))
         || value.contains("://")
+}
+
+/// `تقرير.pdf`, `مجلد/README.md`: a name in two scripts, which reads from the
+/// left like any other path. Not `وREADME.md`, where the first letter is a
+/// word of the sentence, nor `و/أو` and `3.5`.
+pub(super) fn is_mixed_name(value: &str) -> bool {
+    use crate::bidi::is_rtl_script as rtl;
+    if !value.contains(rtl)
+        || !value.contains(|c: char| c.is_ascii_alphabetic())
+        || value.contains(['<', '>', '|', '"', '='])
+    {
+        return false;
+    }
+    let glued = value
+        .chars()
+        .zip(value.chars().skip(1))
+        .any(|(a, b)| (rtl(a) && b.is_ascii_alphabetic()) || (a.is_ascii_alphabetic() && rtl(b)));
+    let extension = value.rsplit_once('.').is_some_and(|(name, ext)| {
+        !name.is_empty()
+            && (2..=5).contains(&ext.len())
+            && ext.bytes().all(|b| b.is_ascii_alphanumeric())
+            && ext.starts_with(|c: char| c.is_ascii_lowercase())
+    });
+    !glued && (extension || value.contains(['/', '\\']))
 }
 
 /// Drop the punctuation of the sentence around a token.
@@ -111,7 +168,7 @@ fn trim_end(value: &str) -> &str {
     })
 }
 
-fn spans(text: &str) -> Vec<Span> {
+fn spans(text: &str, messages: &[Range<usize>]) -> Vec<Span> {
     let mut out: Vec<Span> = Vec::new();
     let mut offset = 0;
     for token in text.split_inclusive(char::is_whitespace) {
@@ -123,7 +180,8 @@ fn spans(text: &str) -> Vec<Span> {
         }
         let value = trim_end(leading);
         if is_path(value) {
-            let end = start + path_len(text, start, value);
+            let said = messages.iter().any(|m| m.contains(&start));
+            let end = start + path_len(text, start, value, said);
             // An empty isolate would close before it opens.
             if end > start {
                 out.push(Span {
@@ -132,6 +190,14 @@ fn spans(text: &str) -> Vec<Span> {
                     path: true,
                 });
             }
+            continue;
+        }
+        if is_mixed_name(value) {
+            out.push(Span {
+                start,
+                end: start + value.len(),
+                path: true,
+            });
             continue;
         }
         let number = value.bytes().any(|b| b.is_ascii_digit())
@@ -153,7 +219,8 @@ fn spans(text: &str) -> Vec<Span> {
 /// How far the path that begins with `first` runs. A folder name may hold
 /// spaces, so the end is looked for where something on the row settles it: the
 /// closing quote, the `>` of a prompt, or a `\` in one of the next words.
-fn path_len(text: &str, start: usize, first: &str) -> usize {
+/// `said` is a path inside a sentence that reads right to left.
+fn path_len(text: &str, start: usize, first: &str, said: bool) -> usize {
     let rest = &text[start..];
     let before = &text[..start];
     if let Some(quote) = before.chars().last().filter(|c| matches!(c, '"' | '\'')) {
@@ -185,7 +252,7 @@ fn path_len(text: &str, start: usize, first: &str) -> usize {
     // In a left-to-right row (`Directory of C:\\...`) the words of a name in a
     // right-to-left script read as one piece, and cutting between them would
     // swap them. In a right-to-left row the next word is prose.
-    let ltr = super::auto_paragraph_dir(text.chars()) != super::ParagraphDir::Rtl;
+    let ltr = !said && super::auto_paragraph_dir(text.chars()) != ParagraphDir::Rtl;
     let rtl = |c: Option<char>| c.is_some_and(crate::bidi::is_rtl_script);
     let mut end = first.len();
     let (mut at, mut gap) = (0, 0);
@@ -468,7 +535,7 @@ mod tests {
             ("/home/أحمد then اختر > الخطوط", "/home/أحمد"),
             (r"\\srv\مجلد جديد>dir", r"\\srv\مجلد جديد"),
         ] {
-            let found = super::spans(text);
+            let found = super::spans(text, &[]);
             let first = found.first().expect(text);
             assert_eq!(&text[first.start..first.end], path, "{text}");
         }
@@ -483,7 +550,10 @@ mod tests {
             "/>ملف",
             "مرحبا /| ثم",
         ] {
-            assert!(super::spans(text).iter().all(|s| s.start < s.end), "{text}");
+            assert!(
+                super::spans(text, &[]).iter().all(|s| s.start < s.end),
+                "{text}"
+            );
         }
     }
 

@@ -3567,6 +3567,16 @@ fn without_a_colour_table_a_query_gets_no_reply() {
     assert!(color_replies(Some(sample_colors()), b"\x1b]11;#ffffff\x07").is_empty());
 }
 
+#[test]
+fn a_program_hears_whether_the_colours_are_dark_or_light() {
+    let mut table: QueryColors = [(0, 0, 0); 259];
+    table[256] = (230, 230, 230);
+    assert_eq!(color_replies(Some(table), b"\x1b[?996n"), ["\x1b[?997;1n"]);
+    (table[256], table[257]) = ((20, 20, 20), (250, 250, 245));
+    assert_eq!(color_replies(Some(table), b"\x1b[?996n"), ["\x1b[?997;2n"]);
+    assert!(color_replies(None, b"\x1b[?996n").is_empty());
+}
+
 /// The reply is read when the query arrives, not when the listener was
 /// built. That is the theme switch: `set_query_colors` replaces the
 /// table, and the next OSC 11 hears the new background.

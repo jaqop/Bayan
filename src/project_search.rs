@@ -121,6 +121,16 @@ fn push_literal(out: &mut String, c: char) {
     out.push(c);
 }
 
+/// The letters people write for one another, as a regex class.
+pub fn spellings(c: char) -> Option<&'static str> {
+    Some(match c {
+        'ا' | 'أ' | 'إ' | 'آ' | 'ٱ' => "[اأإآٱ]",
+        'ي' | 'ى' => "[يى]",
+        'ه' | 'ة' => "[هة]",
+        _ => return None,
+    })
+}
+
 /// Turn a plain word/phrase into a regex that ignores tashkeel and tatweel
 /// and treats alef forms, ya/alef-maqsura, ha/ta-marbuta and Arabic-Indic
 /// digits as equivalent. Input diacritics are dropped first. Metacharacters
@@ -136,16 +146,16 @@ pub fn arabic_loose_pattern(input: &str) -> String {
         }
         first = false;
         match c {
-            'ا' | 'أ' | 'إ' | 'آ' | 'ٱ' => out.push_str("[اأإآٱ]"),
-            'ي' | 'ى' => out.push_str("[يى]"),
-            'ه' | 'ة' => out.push_str("[هة]"),
             '0'..='9' => {
                 let i = c as u32 - '0' as u32;
                 let arabic_indic = char::from_u32(0x0660 + i).unwrap();
                 let persian = char::from_u32(0x06F0 + i).unwrap();
                 out.push_str(&format!("[{}{}{}]", c, arabic_indic, persian));
             }
-            _ => push_literal(&mut out, c),
+            _ => match spellings(c) {
+                Some(class) => out.push_str(class),
+                None => push_literal(&mut out, c),
+            },
         }
     }
     out

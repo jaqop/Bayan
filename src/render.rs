@@ -42,6 +42,9 @@ use crate::bidi_ctl::{base_direction_mark, ParagraphDir};
 use crate::gpu::Vertex;
 use crate::skin::Skin;
 
+#[path = "render_direction.rs"]
+mod direction;
+
 #[path = "render_technical.rs"]
 mod technical;
 
@@ -1150,7 +1153,7 @@ pub struct Atlas {
     pub generation: u32,
     map: FastMap<cosmic_text::CacheKey, Option<GlyphEntry>>,
     /// Characters drawn to the cell (`boxdraw`), by cell size.
-    drawn: FastMap<(char, u32, u32), GlyphEntry>,
+    drawn: FastMap<(char, u32, u32, u32), GlyphEntry>,
     cur: u32, // page currently being filled
     shelf_x: u32,
     shelf_y: u32,
@@ -1282,14 +1285,14 @@ impl Atlas {
     }
 
     /// The slot of a character `boxdraw` makes for a `w` by `h` cell.
-    fn drawn(&mut self, c: char, w: u32, h: u32) -> Option<GlyphEntry> {
-        if let Some(e) = self.drawn.get(&(c, w, h)) {
+    fn drawn(&mut self, c: char, w: u32, h: u32, thin: u32) -> Option<GlyphEntry> {
+        if let Some(e) = self.drawn.get(&(c, w, h, thin)) {
             return Some(*e);
         }
         let mask = match c {
             DISC => disc_mask(w),
             NOTCH => disc_mask(w).into_iter().map(|a| 255 - a).collect(),
-            _ => crate::boxdraw::mask(c, w, h)?,
+            _ => crate::boxdraw::mask(c, w, h, thin)?,
         };
         let (layer, ax, ay) = self.alloc(w, h)?;
         let page = &mut self.pages[layer as usize];
@@ -1312,7 +1315,7 @@ impl Atlas {
             top: 0,
             is_color: false,
         };
-        self.drawn.insert((c, w, h), entry);
+        self.drawn.insert((c, w, h, thin), entry);
         Some(entry)
     }
 
@@ -2064,7 +2067,7 @@ fn restored_dir(visual: &str, restored: &str) -> ParagraphDir {
 /// reads it for the history row above the viewport: HIDDEN cells count as
 /// blanks.
 pub(crate) fn snap_paragraph_dir(cells: &[SnapCell]) -> ParagraphDir {
-    auto_paragraph_dir(cells.iter().flat_map(|c| {
+    row_dir(cells.iter().flat_map(|c| {
         let base = if c.flags.intersects(Flags::HIDDEN) {
             ' '
         } else {
@@ -2072,6 +2075,26 @@ pub(crate) fn snap_paragraph_dir(cells: &[SnapCell]) -> ParagraphDir {
         };
         std::iter::once(base).chain(c.zw.iter().copied())
     }))
+}
+
+/// Direction of a row nothing stamped, from all of its text
+/// (`render_direction.rs`). A row of one script is settled by its first
+/// letter and its text is not collected.
+fn row_dir(chars: impl Iterator<Item = char> + Clone) -> ParagraphDir {
+    if chars.clone().any(crate::bidi::is_rtl_script) {
+        direction::base(&chars.collect::<String>())
+    } else {
+        auto_paragraph_dir(chars)
+    }
+}
+
+/// Direction a row drawn as `dir` hands to the row it wraps into.
+fn row_tail(chars: impl Iterator<Item = char> + Clone, dir: ParagraphDir) -> ParagraphDir {
+    if dir == ParagraphDir::Ltr && chars.clone().any(crate::bidi::is_rtl_script) {
+        direction::tail(&chars.collect::<String>(), dir)
+    } else {
+        dir
+    }
 }
 
 /// The per-row direction decision, walked top to bottom over the viewport.
@@ -2094,6 +2117,7 @@ impl ParagraphWalk {
         explicit: ParagraphDir,
         continued: bool,
         auto: ParagraphDir,
+        tail: impl FnOnce(ParagraphDir) -> ParagraphDir,
     ) -> (ParagraphDir, bool) {
         let dir = if explicit != ParagraphDir::Default {
             explicit
@@ -2106,6 +2130,11 @@ impl ParagraphWalk {
         // screen that shows a direction gives it to the rows under it.
         if !continued || explicit != ParagraphDir::Default || self.open == ParagraphDir::Default {
             self.open = dir;
+        }
+        // `error:` and an Arabic sentence that wraps: the rows under it go on
+        // with the sentence, not with the label.
+        if explicit == ParagraphDir::Default && self.open == ParagraphDir::Ltr {
+            self.open = tail(dir);
         }
         (dir, continued && dir == ParagraphDir::Rtl)
     }
@@ -2141,11 +2170,12 @@ pub fn viewport_row_layout<T: alacritty_terminal::event::EventListener>(
     let mut walk = ParagraphWalk::default();
     let mut dir = (ParagraphDir::Default, false);
     for li in 0..=row {
-        let auto = auto_paragraph_dir(
-            base_chars(li)
-                .flat_map(|(c, zw)| std::iter::once(c).chain(zw.into_iter().flatten().copied())),
-        );
-        dir = walk.row(explicit(li), line_wrapped_into(term, li, off), auto);
+        let chars = base_chars(li)
+            .flat_map(|(c, zw)| std::iter::once(c).chain(zw.into_iter().flatten().copied()));
+        let wrapped = line_wrapped_into(term, li, off);
+        dir = walk.row(explicit(li), wrapped, row_dir(chars.clone()), |dir| {
+            row_tail(chars, dir)
+        });
     }
     let arabic = base_chars(row).any(|(c, _)| is_rtl(c));
     (dir.0, arabic || dir.1)
@@ -2181,13 +2211,16 @@ fn is_tui_row(cells: &[CellInfo]) -> bool {
 /// line. The primary screen joins only on Box Drawing: inline TUIs (Gemini
 /// CLI, `tree`) draw boxes there, while Powerline glyphs (private use)
 /// build shell prompts that must stay one line.
-fn tui_path(claude: bool, alt: bool, cells: &[CellInfo]) -> bool {
+///
+/// Text set in columns with blanks (`ls`) keeps them too, except in `prose`:
+/// a row of a wrapped paragraph, and the one being typed.
+fn tui_path(claude: bool, alt: bool, prose: bool, cells: &[CellInfo]) -> bool {
     tui_path_at(
         cells.len(),
         |i| (cells[i].col, cells[i].w, cells[i].c),
         claude,
         alt,
-    )
+    ) || (!prose && !claude && !alt && direction::in_columns(cells.len(), |i| cells[i].c))
 }
 
 /// [`tui_path`] for a mouse snapshot, so a click follows the drawn path.
@@ -2197,7 +2230,7 @@ pub(crate) fn snap_tui_path(claude: bool, alt: bool, cells: &[SnapCell]) -> bool
         |i| (cells[i].col, cells[i].w, cells[i].c),
         claude,
         alt,
-    )
+    ) || (!claude && !alt && direction::in_columns(cells.len(), |i| cells[i].c))
 }
 
 pub(crate) fn tui_path_at(
@@ -2209,7 +2242,11 @@ pub(crate) fn tui_path_at(
     if claude || alt {
         tui_row(n, &at, true)
     } else {
-        (0..n).any(|i| matches!(at(i).2, '\u{2500}'..='\u{257f}'))
+        let beside = |i: usize| (i < n).then(|| at(i).2);
+        (0..n).any(|i| {
+            matches!(at(i).2, '\u{2500}'..='\u{257f}')
+                && !direction::is_quoted(i.checked_sub(1).and_then(beside), beside(i + 1))
+        })
     }
 }
 
@@ -2250,6 +2287,21 @@ fn tui_row(n: usize, at: impl Fn(usize) -> (usize, usize, char), prompt_start: b
         prev = Some((col, w));
     }
     boxy || gap || (prompt_start && matches!(first_text, Some('>' | '❯' | '›')))
+}
+
+/// Where the line number of an editor ends: digits that open the row, a blank,
+/// and text in another colour. Shaped with an Arabic line, the number would go
+/// to the far end of it. In one colour it is a sentence that opens with a
+/// number.
+fn gutter(cells: &[CellInfo]) -> Option<usize> {
+    let from = cells.iter().position(|c| c.c != ' ')?;
+    let digits = cells[from..]
+        .iter()
+        .take_while(|c| c.c.is_ascii_digit())
+        .count();
+    let text = cells.get(from + digits + 1)?;
+    (digits > 0 && cells[from + digits].c == ' ' && text.c != ' ' && text.fg != cells[from].fg)
+        .then_some(from + digits + 1)
 }
 
 /// The leftmost glyph's x in a shaped line, when it is left of zero.
@@ -2428,6 +2480,27 @@ impl<'a> SpanIndex<'a> {
         }
     }
 
+    /// The whole of a glyph that stands for one letter: nearly every cell, and
+    /// answered without a list. `None` is for [`Self::split`] to work out.
+    fn whole(&self, b0: usize, b1: usize) -> Option<(f32, f32)> {
+        let i = self.by_start.partition_point(|g| g.0 < b1).checked_sub(1)?;
+        let (start, end, glyph, _) = self.by_start[i];
+        let alone = i == 0 || self.max_end[i - 1] <= b0;
+        let letter = self.text[start..end].chars().next()?;
+        let glyph = &self.glyphs[glyph];
+        (alone && b0 <= start && end <= b1 && end - start == letter.len_utf8() && glyph.w > 0.0)
+            .then_some((glyph.x, glyph.x + glyph.w - glyph.x))
+    }
+
+    fn highlight(&self, b0: usize, b1: usize) -> impl Iterator<Item = (f32, f32)> {
+        let whole = self.whole(b0, b1);
+        let rest = match whole {
+            Some(_) => Vec::new(),
+            None => self.split(b0, b1),
+        };
+        whole.into_iter().chain(rest)
+    }
+
     /// `LayoutRun::highlight` with one difference: a glyph that covers several
     /// letters (the lam-alef ligature «لا») splits from the RIGHT when it is
     /// RTL, so its first logical letter gets the right part. cosmic-text 0.19
@@ -2435,7 +2508,7 @@ impl<'a> SpanIndex<'a> {
     /// cursor sat on the wrong half and a click there picked the other cell.
     /// `mouse::boxes_for_glyphs` already splits this way. A unit is a base
     /// character plus its combining marks and joiners, as a terminal cell is.
-    fn highlight(&self, b0: usize, b1: usize) -> Vec<(f32, f32)> {
+    fn split(&self, b0: usize, b1: usize) -> Vec<(f32, f32)> {
         let before = self.by_start.partition_point(|g| g.0 < b1);
         let mut touched: Vec<(usize, usize)> = (0..before)
             .rev()
@@ -2505,7 +2578,7 @@ fn highlight_spans(
     b0: usize,
     b1: usize,
 ) -> Vec<(f32, f32)> {
-    SpanIndex::new(glyphs, text).highlight(b0, b1)
+    SpanIndex::new(glyphs, text).highlight(b0, b1).collect()
 }
 
 /// Whether the first glyph over each byte of a line runs right to left.
@@ -2853,6 +2926,21 @@ fn byte_cols_of(text: &str, char_cols: &[usize]) -> Vec<(usize, usize, usize)> {
     out
 }
 
+/// The direction a row is drawn in, and the one it has to be marked with.
+/// A piece that was given none (a field of a table, a column) finds its own,
+/// and needs no mark where its first letter says the same: the mark would
+/// only change its cache key. Claude's rows are restored to the order of
+/// their first letter.
+fn settled_dir(segs: &[Seg], claude: bool, dir: ParagraphDir) -> (ParagraphDir, ParagraphDir) {
+    if dir != ParagraphDir::Default {
+        return (dir, dir);
+    }
+    let chars = segs.iter().flat_map(|s| s.text.chars());
+    let first = auto_paragraph_dir(chars.clone());
+    let own = if claude { first } else { row_dir(chars) };
+    (own, if own == first { dir } else { own })
+}
+
 /// Trim trailing spaces and build the rich-text run. Claude's visual order
 /// is restored before shaping, and the byte map follows that permutation
 /// back to the grid column the program stored.
@@ -2950,11 +3038,10 @@ fn bidi_plan(
     };
     // Isolates hide their letters from the first-strong rule, so a Default
     // paragraph keeps the direction the unisolated text had.
-    let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
-    if let Some(map) = technical::isolate(&mut segs) {
-        if dir == ParagraphDir::Default {
-            dir = auto;
-        }
+    let (order, marked) = settled_dir(&segs, claude, dir);
+    dir = marked;
+    if let Some(map) = technical::isolate(&mut segs, (!claude).then_some(order), false) {
+        dir = order;
         for (start, end, _) in &mut byte_cols {
             map.range(start, end);
         }
@@ -3387,7 +3474,9 @@ type FastMap<K, V> = rustc_hash::FxHashMap<K, V>;
 
 type ContrastCache = FastMap<((u8, u8, u8), (u8, u8, u8)), (u8, u8, u8)>;
 const CONTRAST_CACHE_CAP: usize = 4096;
-type CellGeometry = Vec<(i32, i32, bool)>; // visual x, width, logical RTL
+/// Visual x, width, logical RTL. One box for nearly every cell, so it is kept
+/// in the map: a screen of Arabic had 10,000 lists made and freed per frame.
+type CellGeometry = smallvec::SmallVec<[(i32, i32, bool); 1]>;
 type RowHit = (i32, i32, usize, bool); // x, width, column, logical RTL
 type GridPoint = alacritty_terminal::index::Point;
 
@@ -3422,6 +3511,9 @@ const CACHE_CAP: usize = 4096;
 /// two maps held over 100 MB of lines nobody sees after a long output. Checked
 /// between frames, where what is on screen moves back from the cold map.
 const CACHE_CHARS: usize = 24 * 1024;
+/// Shaped words kept for the lines that are new. Past this many, a frame starts
+/// by dropping those no line asked for since the last time.
+const CACHE_WORDS: usize = 4096;
 
 pub struct Renderer {
     /// Presentation-only word wrapping. Packed columns identify the original
@@ -4095,6 +4187,9 @@ impl Renderer {
         if self.grid_runs.held > CACHE_CHARS {
             self.grid_runs.turn_over();
         }
+        if self.font_system.shape_run_cache.len() > CACHE_WORDS {
+            self.font_system.shape_run_cache.trim(0);
+        }
         self.flow_rows.clear();
         self.flow_cells.clear();
         self.cell_geometry.clear();
@@ -4238,12 +4333,43 @@ impl Renderer {
         }
     }
 
+    /// Test-only: what a drawn row reads, left to right.
+    #[cfg(test)]
+    pub(crate) fn visual_row<T>(&self, pane: Rect, row: usize, t: &Term<T>) -> String {
+        use alacritty_terminal::index::{Column, Line};
+        let mut cells: Vec<(i32, String)> = Vec::new();
+        for col in 0..t.columns() {
+            let cell = &t.grid()[Line(row as i32)][Column(col)];
+            let mut s = cell.c.to_string();
+            s.extend(cell.zerowidth().into_iter().flatten());
+            let (r, c) = (self.flow_cells.get(&(pane, row, col)).copied()).unwrap_or((row, col));
+            let x = match self
+                .cell_geometry
+                .get(&(pane, r, c))
+                .and_then(|g| g.iter().map(|b| b.0).min())
+            {
+                Some(x) => x,
+                None if cell.c == ' ' => continue,
+                None => (col as f32 * self.cell_w).round() as i32,
+            };
+            cells.push((x, s));
+        }
+        cells.sort_by_key(|c| c.0);
+        cells
+            .into_iter()
+            .map(|c| c.1)
+            .collect::<String>()
+            .trim()
+            .to_string()
+    }
+
     /// The interface language changed: the same Han text may now need another
     /// font (see [`ui_family`]), so no shaped run is reused.
     pub fn language_changed(&mut self) {
         self.cache_hot.clear();
         self.cache_cold.clear();
         self.hot_chars = 0;
+        self.font_system.shape_run_cache = Default::default();
         self.grid_runs = GridRuns::default();
     }
 
@@ -4327,6 +4453,9 @@ pub(crate) mod cache_tests;
 
 #[cfg(test)]
 mod paragraph_align;
+
+#[cfg(test)]
+mod direction_tests;
 
 #[cfg(test)]
 mod startup_probe {

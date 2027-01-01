@@ -65,12 +65,29 @@ impl App {
         let colors = render::resolved_colors(&self.config);
         if let Some(r) = self.renderer.as_mut() {
             r.set_colors(colors.bg, colors.fg, colors.palette);
-            // OSC 10/11 answer with what is on screen now
-            term::set_query_colors(r.query_colors());
         }
+        self.publish_colors();
         #[cfg(windows)]
         self.set_title_bar_dark(colors.title_bar_dark);
         self.request_redraw();
+    }
+
+    /// OSC 10/11 answer with what is on screen now, and a program that asked
+    /// for it (mode 2031) hears that dark became light, or light dark.
+    pub(crate) fn publish_colors(&mut self) {
+        let Some(r) = &self.renderer else { return };
+        let Some(notice) = term::set_query_colors(r.query_colors()) else {
+            return;
+        };
+        for pane in self.tabs.iter_mut().flat_map(|t| &mut t.panes) {
+            if pane
+                .session
+                .mode_flags()
+                .contains(TermMode::COLOR_SCHEME_UPDATES)
+            {
+                pane.session.write(notice.as_bytes());
+            }
+        }
     }
 
     pub(crate) fn theme_surface(&self) -> theme::ThemeSurface {
@@ -94,9 +111,8 @@ impl App {
         self.remember(Some(event.is_light()), |c, v| c.system_apps_light = v);
         if let Some(r) = self.renderer.as_mut() {
             r.set_colors(after.colors.bg, after.colors.fg, after.colors.palette);
-            // a program that asks OSC 11 after the switch sees the new side
-            term::set_query_colors(r.query_colors());
         }
+        self.publish_colors();
         #[cfg(windows)]
         self.set_title_bar_dark(after.colors.title_bar_dark);
         self.request_redraw();

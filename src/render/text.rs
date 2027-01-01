@@ -613,9 +613,26 @@ impl Renderer {
                 end -= 1;
             }
         }
+        // While someone types right to left at the end of a left-to-right row,
+        // the next letter comes left of the last one. The cursor's cell goes
+        // there, among the letters, instead of over one or past the line.
+        let caret = !claude && dir != ParagraphDir::Rtl && !keep_wrap_spaces && {
+            let at = cells.iter().position(|c| Some(c.col) == cursor_col);
+            let grows = at.is_some_and(|at| {
+                let text = cells[..end].iter().rev();
+                let last = text.clone().map(|c| c.c).find(|c| c.is_alphanumeric());
+                let open = || direction::ends_rtl(cells[..end].iter().map(|c| c.c));
+                (at == end && last.is_some_and(crate::bidi::is_rtl_script))
+                    || (at == end + 1 && (last.is_some_and(crate::bidi::is_rtl_script) || open()))
+            });
+            if grows {
+                end = at.map_or(end, |at| at + 1);
+            }
+            grows
+        };
         let mut segs: Vec<Seg> = Vec::new();
         let mut cur_bytes: Option<(usize, usize)> = None;
-        let mut cell_bytes = Vec::new();
+        let mut cell_bytes = Vec::with_capacity(end);
         let mut nbytes = 0usize;
         // underline/strikethrough spans as BYTE ranges of the shaped text:
         // on a BiDi row the pixels come from the layout, never from columns
@@ -707,11 +724,10 @@ impl Renderer {
             }
         }
         // same rule as bidi_plan: isolation keeps a Default paragraph's direction
-        let auto = auto_paragraph_dir(segs.iter().flat_map(|s| s.text.chars()));
-        if let Some(map) = technical::isolate(&mut segs) {
-            if dir == ParagraphDir::Default {
-                dir = auto;
-            }
+        let (order, marked) = settled_dir(&segs, claude, dir);
+        dir = marked;
+        if let Some(map) = technical::isolate(&mut segs, (!claude).then_some(order), caret) {
+            dir = order;
             for (_, start, finish) in &mut cell_bytes {
                 map.range(start, finish);
             }
@@ -799,6 +815,11 @@ impl Renderer {
         // one, the end cursor landed on top of a letter. Claude rows keep
         // the old anchor: their cell order is restored, not logical.
         let last_col = cells[end - 1].col;
+        let run_glyphs: Vec<_> = self.cache_hot[&key]
+            .buffer
+            .layout_runs()
+            .map(|run| run_spans(&run))
+            .collect();
         let end_geom: Option<(f32, bool)> = if claude {
             self.cache_hot[&key]
                 .buffer
@@ -813,8 +834,14 @@ impl Renderer {
                 .iter()
                 .find(|cb| cb.0 == last_col)
                 .and_then(|&(_, b0, b1)| {
-                    self.cache_hot[&key].buffer.layout_runs().find_map(|run| {
-                        let spans = highlight_spans(&run_spans(&run), run.text, b0, b1);
+                    let runs = self.cache_hot[&key].buffer.layout_runs();
+                    runs.zip(&run_glyphs).find_map(|(run, glyphs)| {
+                        let of_cell: Vec<_> = glyphs
+                            .iter()
+                            .filter(|g| g.start < b1 && b0 < g.end)
+                            .copied()
+                            .collect();
+                        let spans = highlight_spans(&of_cell, run.text, b0, b1);
                         let lo = spans.iter().map(|s| s.0).reduce(f32::min)?;
                         let hi = spans.iter().map(|s| s.0 + s.1).reduce(f32::max)?;
                         let rtl = run
@@ -897,15 +924,15 @@ impl Renderer {
         let text_x0 = x0 + edge + reserve;
         let mut backgrounds = Vec::new();
         // drawn letter boxes, so a cursor past the text can avoid them
-        let blank_cols: std::collections::HashSet<usize> = cells[..end]
+        let blank_cols: Vec<usize> = cells[..end]
             .iter()
             .filter(|c| c.c == ' ')
             .map(|c| c.col)
             .collect();
         let mut letters: Vec<(i32, i32)> = Vec::new();
-        for run in self.cache_hot[&key].buffer.layout_runs() {
-            let glyphs = run_spans(&run);
-            let spans = SpanIndex::new(&glyphs, run.text);
+        let runs = self.cache_hot[&key].buffer.layout_runs();
+        for (run, glyphs) in runs.zip(&run_glyphs) {
+            let spans = SpanIndex::new(glyphs, run.text);
             let rtl_at = rtl_bytes(&run);
             for &(col, b0, b1) in &cell_bytes {
                 let rtl = !claude && rtl_at.get(b0) == Some(&true);
@@ -913,7 +940,7 @@ impl Renderer {
                     let left = text_x0 + (hx * scale).round() as i32;
                     let right = text_x0 + ((hx + hw) * scale).round() as i32;
                     let bounds = (left, (right - left).max(1), rtl);
-                    if !blank_cols.contains(&col) {
+                    if blank_cols.binary_search(&col).is_err() {
                         letters.push((left, right));
                     }
                     if let Some(&bg) = background_by_col.get(&col) {
@@ -1261,8 +1288,9 @@ impl Renderer {
                 let left = x0 + (ci.col as f32 * self.cell_w).round() as i32;
                 let right = x0 + ((ci.col + ci.w) as f32 * self.cell_w).round() as i32;
                 let (w, h) = ((right - left).max(0) as u32, self.row_px);
+                let thin = crate::boxdraw::light(self.cell_w);
                 let drawn = (crate::boxdraw::covers(ci.c) && ci.zw.is_none())
-                    .then(|| self.atlas.drawn(ci.c, w, h))
+                    .then(|| self.atlas.drawn(ci.c, w, h, thin))
                     .flatten();
                 // a cell too large for a drawn shape takes the font's
                 if let Some(e) = drawn {
@@ -1377,9 +1405,13 @@ impl Renderer {
         let logical_caret = split.logical_prompt || boxed;
         let mut i = 0;
         let mut cursor = None;
+        let gutter = if claude { None } else { gutter(cells) };
         while i < cells.len() {
             let start = i;
-            let (end, text) = split.piece(i, cells.len(), at);
+            let (end, text) = match gutter {
+                Some(end) if i < end => (end, false),
+                _ => split.piece(i, cells.len(), at),
+            };
             i = end;
             if !text {
                 self.draw_line_grid(out, clip, x0, y, &cells[start..end], hover);
@@ -1718,17 +1750,21 @@ impl Renderer {
             let on_row = cursor_vrow == vis;
             let col = if on_row { Some(ccol) } else { None };
             let boxed = row_claude && self.claude_draft_rows.contains_key(&(view.rect, key));
+            let prose = on_row || follow_rtl || wraps;
             // Alternate-screen rows stay in their grid columns: a TUI
             // positioned the cells. The primary screen's prose aligns
             // an RTL paragraph to the pane's right edge, but an inline
             // TUI that draws boxes there takes the same field path.
             if let Some(table) = row_claude.then(|| claude_table(cells, rule)).flatten() {
                 self.draw_claude_table(out, clip, px, y, cells, &table, col, hover)
-            } else if boxed || tui_path(row_claude, alt, cells) {
+            } else if boxed
+                || gutter(cells).is_some() && !row_claude
+                || tui_path(row_claude, alt, prose, cells)
+            {
                 // A cell of a box is a paragraph of its own. The direction
                 // of the row is that of its first cell; only one the
                 // program asked for holds for them all.
-                let dir = if row_claude || alt {
+                let dir = if row_claude {
                     dir
                 } else if vis < 0 {
                     view.peek_dir

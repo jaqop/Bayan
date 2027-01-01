@@ -451,7 +451,7 @@ impl Renderer {
         }
         let r = self.card_r().min(w / 2).min(h / 2);
         let d = 2 * r.max(0) as u32;
-        if let Some(e) = (d > 0).then(|| self.atlas.drawn(NOTCH, d, d)).flatten() {
+        if let Some(e) = (d > 0).then(|| self.atlas.drawn(NOTCH, d, d, 0)).flatten() {
             let (um, vm) = ((e.u0 + e.u1) / 2.0, (e.v0 + e.v1) / 2.0);
             let side = r as f32;
             for (cx, u0, u1) in [(x, e.u0, um), (x + w - r, um, e.u1)] {
