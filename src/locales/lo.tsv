@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	ແປ້ນພິມໄປທ�
 What happens to the programs running in it	ຈະເກີດຫຍັງຂຶ້ນກັບໂປຣແກຣມທີ່ກຳລັງເຮັດວຽກຢູ່
 Lines of old output that each tab keeps	ຈຳນວນແຖວຜົນລັບເກົ່າທີ່ແຕ່ລະແທັບເກັບໄວ້
 oh-my-posh was not found	ບໍ່ພົບ oh-my-posh
+Project tasks	ໜ້າວຽກຂອງໂຄງການ
+Ports in use	ພອດທີ່ກຳລັງໃຊ້
+No tasks in this folder	ບໍ່ມີໜ້າວຽກໃນໂຟນເດີນີ້
+Open in the browser	ເປີດໃນບຣາວເຊີ
+Go to the tab	ໄປທີ່ແທັບ
+Stop {program}	ຢຸດ {program}
+Could not stop the program	ບໍ່ສາມາດຢຸດໂປຣແກຣມໄດ້

@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Клавиатура ба пан
 What happens to the programs running in it	Бо барномаҳое, ки дар он кор мекунанд, чӣ мешавад
 Lines of old output that each tab keeps	Сатрҳои баромади кӯҳна, ки ҳар варақа нигоҳ медорад
 oh-my-posh was not found	oh-my-posh ёфт нашуд
+Project tasks	Вазифаҳои лоиҳа
+Ports in use	Портҳои истифодашаванда
+No tasks in this folder	Дар ин ҷузвдон вазифа нест
+Open in the browser	Кушодан дар браузер
+Go to the tab	Гузаштан ба варақа
+Stop {program}	Қатъ кардани {program}
+Could not stop the program	Барномаро қатъ кардан нашуд

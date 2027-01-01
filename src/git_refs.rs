@@ -328,13 +328,13 @@ fn branch_of(head: &str) -> Option<String> {
 }
 
 /// `name` under `dir`, when the whole way there is on this machine.
-fn under(dir: &str, name: &str) -> Option<String> {
+pub(crate) fn under(dir: &str, name: &str) -> Option<String> {
     let path = crate::term::accept_local_cwd(&format!("{}\\{name}", dir.trim_end_matches('\\')))?;
     (walk_live(&path) == Walk::Local).then_some(path)
 }
 
 /// A regular file's text, up to `cap` bytes.
-fn read(path: &str, cap: u64) -> Option<String> {
+pub(crate) fn read(path: &str, cap: u64) -> Option<String> {
     let file = std::fs::File::open(path).ok()?;
     if !file.metadata().ok()?.is_file() {
         return None;

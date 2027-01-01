@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	포인터 아래의 분할 창�
 What happens to the programs running in it	창에서 실행 중인 프로그램을 어떻게 할지 정합니다
 Lines of old output that each tab keeps	탭마다 남겨 두는 지난 출력의 줄 수
 oh-my-posh was not found	oh-my-posh를 찾을 수 없습니다
+Project tasks	프로젝트 작업
+Ports in use	사용 중인 포트
+No tasks in this folder	이 폴더에 작업이 없습니다
+Open in the browser	브라우저에서 열기
+Go to the tab	탭으로 이동
+Stop {program}	{program} 중지
+Could not stop the program	프로그램을 중지할 수 없습니다

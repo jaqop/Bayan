@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	鍵盤輸入交給指標下的�
 What happens to the programs running in it	如何處理其中仍在執行的程式
 Lines of old output that each tab keeps	每個分頁保留的舊輸出行數
 oh-my-posh was not found	找不到 oh-my-posh
+Project tasks	專案工作
+Ports in use	使用中的連接埠
+No tasks in this folder	此資料夾中沒有工作
+Open in the browser	在瀏覽器中開啟
+Go to the tab	前往分頁
+Stop {program}	停止 {program}
+Could not stop the program	無法停止該程式

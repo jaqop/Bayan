@@ -416,3 +416,10 @@ The keyboard goes to the pane under the pointer	Клавиатура перех�
 What happens to the programs running in it	Что будет с программами, которые в нём работают
 Lines of old output that each tab keeps	Строки старого вывода, которые хранит каждая вкладка
 oh-my-posh was not found	oh-my-posh не найден
+Project tasks	Задачи проекта
+Ports in use	Занятые порты
+No tasks in this folder	В этой папке нет задач
+Open in the browser	Открыть в браузере
+Go to the tab	Перейти на вкладку
+Stop {program}	Остановить {program}
+Could not stop the program	Не удалось остановить программу

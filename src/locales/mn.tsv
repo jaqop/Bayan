@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Гар нь заагчийн д�
 What happens to the programs running in it	Дотор нь ажиллаж буй програмууд яах вэ
 Lines of old output that each tab keeps	Таб бүрийн хадгалдаг хуучин гаралтын мөр
 oh-my-posh was not found	oh-my-posh олдсонгүй
+Project tasks	Төслийн ажлууд
+Ports in use	Ашиглаж буй портууд
+No tasks in this folder	Энэ хавтсанд ажил алга
+Open in the browser	Хөтчид нээх
+Go to the tab	Таб руу очих
+Stop {program}	{program} зогсоох
+Could not stop the program	Програмыг зогсоож чадсангүй

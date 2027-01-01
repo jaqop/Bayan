@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Teklatua erakuslearen azpiko pan
 What happens to the programs running in it	Zer gertatzen den bertan exekutatzen ari diren programekin
 Lines of old output that each tab keeps	Fitxa bakoitzak gordetzen dituen irteera zaharreko lerroak
 oh-my-posh was not found	Ez da oh-my-posh aurkitu
+Project tasks	Proiektuaren atazak
+Ports in use	Erabiltzen ari diren atakak
+No tasks in this folder	Ez dago atazarik karpeta honetan
+Open in the browser	Ireki nabigatzailean
+Go to the tab	Joan fitxara
+Stop {program}	Gelditu {program}
+Could not stop the program	Ezin izan da programa gelditu

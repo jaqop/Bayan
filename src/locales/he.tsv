@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	המקלדת עוברת לחלו
 What happens to the programs running in it	מה קורה לתוכניות שרצות בו
 Lines of old output that each tab keeps	שורות של פלט ישן שכל כרטיסייה שומרת
 oh-my-posh was not found	oh-my-posh לא נמצא
+Project tasks	משימות הפרויקט
+Ports in use	יציאות בשימוש
+No tasks in this folder	אין משימות בתיקייה הזו
+Open in the browser	פתיחה בדפדפן
+Go to the tab	מעבר ללשונית
+Stop {program}	עצירת {program}
+Could not stop the program	לא ניתן היה לעצור את התוכנית

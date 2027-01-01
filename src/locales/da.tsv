@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Tastaturet følger ruden under m
 What happens to the programs running in it	Hvad der sker med de programmer, der kører i det
 Lines of old output that each tab keeps	Linjer med gammelt output, som hver fane gemmer
 oh-my-posh was not found	oh-my-posh blev ikke fundet
+Project tasks	Projektopgaver
+Ports in use	Porte i brug
+No tasks in this folder	Ingen opgaver i denne mappe
+Open in the browser	Åbn i browseren
+Go to the tab	Gå til fanen
+Stop {program}	Stop {program}
+Could not stop the program	Programmet kunne ikke stoppes

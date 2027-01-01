@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	صفحه‌کلید به بخش 
 What happens to the programs running in it	بر سر برنامه‌هایی که در آن اجرا می‌شوند چه می‌آید
 Lines of old output that each tab keeps	سطرهای خروجی قدیمی که هر زبانه نگه می‌دارد
 oh-my-posh was not found	oh-my-posh پیدا نشد
+Project tasks	کارهای پروژه
+Ports in use	درگاه‌های در حال استفاده
+No tasks in this folder	کاری در این پوشه نیست
+Open in the browser	باز کردن در مرورگر
+Go to the tab	رفتن به زبانه
+Stop {program}	توقف {program}
+Could not stop the program	برنامه متوقف نشد

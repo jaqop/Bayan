@@ -68,9 +68,9 @@ and capped. Bayan's own toasts (a long command finished, the bell) follow
 `"shell_integration"` defaults to **on** (leave the key out and it stays
 on). `false` starts new panes with no OSC 133 injection. It applies to
 PowerShell, Git Bash and MSYS `bash.exe` (not `git-bash.exe`, which is a
-GUI launcher), WSL bash and zsh, and cmd. `bash -c` and `bash script.sh`
-are not injected. An unknown program — fish, nushell, dash, `sh`, a
-Windows `zsh.exe` — is never injected, even when the key is on. Bash is
+GUI launcher), WSL bash and zsh, fish, and cmd. Nushell prints its own marks.
+`bash -c` and `bash script.sh` are not injected. An unknown program — dash,
+`sh`, a Windows `zsh.exe` — is never injected, even when the key is on. Bash is
 started with a temporary `--rcfile` (`--login` is dropped, because bash
 would ignore the rcfile). A login shell then reads `/etc/profile` and the
 first of `~/.bash_profile`, `~/.bash_login`, `~/.profile`, and does not

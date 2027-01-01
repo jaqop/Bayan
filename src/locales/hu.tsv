@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	A billentyűzet a mutató alatti
 What happens to the programs running in it	Mi történik a benne futó programokkal
 Lines of old output that each tab keeps	A régi kimenet sorai, amelyeket minden lap megőriz
 oh-my-posh was not found	Az oh-my-posh nem található
+Project tasks	A projekt feladatai
+Ports in use	Használt portok
+No tasks in this folder	Nincs feladat ebben a mappában
+Open in the browser	Megnyitás a böngészőben
+Go to the tab	Ugrás a laphoz
+Stop {program}	{program} leállítása
+Could not stop the program	A programot nem sikerült leállítani

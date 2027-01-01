@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Klawiatura przechodzi do panelu 
 What happens to the programs running in it	Co dzieje się z programami, które w nim działają
 Lines of old output that each tab keeps	Wiersze dawnego wyjścia zachowywane przez każdą kartę
 oh-my-posh was not found	Nie znaleziono programu oh-my-posh
+Project tasks	Zadania projektu
+Ports in use	Używane porty
+No tasks in this folder	Brak zadań w tym folderze
+Open in the browser	Otwórz w przeglądarce
+Go to the tab	Przejdź do karty
+Stop {program}	Zatrzymaj {program}
+Could not stop the program	Nie udało się zatrzymać programu

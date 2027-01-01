@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Näppäimistö siirtyy osoittime
 What happens to the programs running in it	Mitä siinä käynnissä oleville ohjelmille tapahtuu
 Lines of old output that each tab keeps	Vanhan tulosteen rivit, jotka kukin välilehti säilyttää
 oh-my-posh was not found	Ohjelmaa oh-my-posh ei löytynyt
+Project tasks	Projektin tehtävät
+Ports in use	Käytössä olevat portit
+No tasks in this folder	Ei tehtäviä tässä kansiossa
+Open in the browser	Avaa selaimessa
+Go to the tab	Siirry välilehteen
+Stop {program}	Pysäytä {program}
+Could not stop the program	Ohjelmaa ei voitu pysäyttää

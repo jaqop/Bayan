@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	كۇنۇپكا تاختىسى ك
 What happens to the programs running in it	ئۇنىڭدا ئىجرا بولۇۋاتقان پروگراممىلار قانداق بولىدۇ
 Lines of old output that each tab keeps	ھەر بىر بەتكۈچ ساقلايدىغان كونا چىقىرىش قۇرلىرى
 oh-my-posh was not found	oh-my-posh تېپىلمىدى
+Project tasks	تۈر ۋەزىپىلىرى
+Ports in use	ئىشلىتىلىۋاتقان ئېغىزلار
+No tasks in this folder	بۇ قىسقۇچتا ۋەزىپە يوق
+Open in the browser	توركۆرگۈدە ئېچىش
+Go to the tab	بەتكۈچكە ئۆتۈش
+Stop {program}	{program} نى توختىتىش
+Could not stop the program	پروگراممىنى توختاتقىلى بولمىدى

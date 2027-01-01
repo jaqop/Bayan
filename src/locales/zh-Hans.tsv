@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	键盘输入交给指针下的�
 What happens to the programs running in it	如何处理其中仍在运行的程序
 Lines of old output that each tab keeps	每个标签页保留的旧输出行数
 oh-my-posh was not found	未找到 oh-my-posh
+Project tasks	项目任务
+Ports in use	使用中的端口
+No tasks in this folder	此文件夹中没有任务
+Open in the browser	在浏览器中打开
+Go to the tab	转到标签页
+Stop {program}	停止 {program}
+Could not stop the program	无法停止该程序
