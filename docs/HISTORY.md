@@ -2497,5 +2497,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       Ctrl+C stopped nothing in any pane when Bayan itself was started by a
       program that had Ctrl+C turned off, because children inherit that.
       Bayan turns it on for itself at the start.
+      After an answer typed into a program its tab stayed busy, since a line
+      sent while something runs counts as a command typed ahead. The agent's
+      requests look for themselves now whether anything runs.
       **Open:** cmd and Nushell tell no exit code, and Claude Code inside WSL is
       not seen as a program of the window.

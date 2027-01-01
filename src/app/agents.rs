@@ -121,7 +121,7 @@ impl App {
             Ask::Read { tab, lines, output } => {
                 let pane = agent.own(tab)?;
                 let (ti, pi) = self.find_pane(pane).ok_or("closed")?;
-                let pane = &self.tabs[ti].panes[pi];
+                let pane = &mut self.tabs[ti].panes[pi];
                 let text = if output {
                     pane.session.agent_output(lines)
                 } else {
@@ -139,7 +139,7 @@ impl App {
                     .into_iter()
                     .filter_map(|id| {
                         let (ti, pi) = self.find_pane(id)?;
-                        let pane = &self.tabs[ti].panes[pi];
+                        let pane = &mut self.tabs[ti].panes[pi];
                         let mut tab = agent_state(pane);
                         tab["tab"] = json!(id);
                         tab["folder"] = json!(pane.session.spawn_cwd());
@@ -304,7 +304,10 @@ fn connect_line(exe: &str, shell: shellint::ShellKind) -> String {
 }
 
 /// What goes on in a pane, as an agent is told.
-fn agent_state(pane: &Pane) -> Value {
+fn agent_state(pane: &mut Pane) -> Value {
+    // an answer typed into a program counts as a command typed ahead until
+    // two looks find nothing running
+    let ahead = pane.session.look_ahead(Instant::now()).is_some();
     let state = match pane.work() {
         awake::Work::Idle => "idle",
         awake::Work::Command => "busy",
@@ -315,5 +318,5 @@ fn agent_state(pane: &Pane) -> Value {
     let (prompts, exit) = pane.session.last_end();
     // the code of the command before is not one of the command that runs
     let exit = exit.filter(|_| state == "idle");
-    json!({ "state": state, "prompts": prompts, "exit": exit })
+    json!({ "state": state, "prompts": prompts, "exit": exit, "ahead": ahead })
 }

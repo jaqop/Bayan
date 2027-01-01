@@ -226,6 +226,12 @@ impl<W: Window> Server<W> {
             std::thread::sleep(LOOK);
             now = look(false, 20)?;
         }
+        // the prompt is back after an answer typed into a program: a moment
+        // to be sure that nothing runs
+        while now["ahead"] == true && start.elapsed() < START_WAIT {
+            std::thread::sleep(LOOK);
+            now = look(false, 20)?;
+        }
         if now["state"] == "busy" {
             return Err(
                 "A command still runs in this tab. Read it, stop it with ctrl+c, or open another tab."
@@ -362,12 +368,13 @@ fn words(mut value: Value) -> String {
     let Some(fields) = value.as_object_mut() else {
         return value.to_string();
     };
-    for inner in ["ok", "prompts"] {
+    for inner in ["ok", "prompts", "ahead"] {
         fields.remove(inner);
     }
     if let Some(tabs) = fields.get_mut("tabs").and_then(Value::as_array_mut) {
         for tab in tabs.iter_mut().filter_map(Value::as_object_mut) {
             tab.remove("prompts");
+            tab.remove("ahead");
         }
     }
     fields.retain(|key, v| !v.is_null() && !(key == "cut" && *v == false));
@@ -641,9 +648,11 @@ mod tests {
             letting_in(request, nth).unwrap_or_else(|| {
                 Ok(match (request["op"].as_str().unwrap(), nth) {
                     ("write", _) => json!({ "state": "idle", "prompts": 1 }),
-                    // the prompt, the command running, then the next prompt
-                    (_, 1) => json!({ "state": "idle", "prompts": 1, "text": "C:\\>" }),
-                    (_, 2) => json!({ "state": "busy", "prompts": 1, "text": "C:\\>x" }),
+                    // an answer typed before, the prompt, the command running,
+                    // then the next prompt
+                    (_, 1) => json!({ "state": "busy", "ahead": true, "prompts": 1 }),
+                    (_, 2) => json!({ "state": "idle", "prompts": 1, "text": "C:\\>" }),
+                    (_, 3) => json!({ "state": "busy", "prompts": 1, "text": "C:\\>x" }),
                     _ if request["output"] == true => {
                         json!({ "state": "idle", "prompts": 2, "exit": 3, "text": "a\nb" })
                     }

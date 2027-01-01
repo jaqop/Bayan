@@ -9,7 +9,7 @@ def steps(tabs):
         ('run_command', {'tab': a, 'command': 'dir C:\\nope-nope'}), ('open_tab', {'folder': 'C:\\Windows\\Fonts'}),
         ('run_command', {'tab': b, 'command': 'ping -n 40 127.0.0.1', 'wait_seconds': 3}), ('run_command', {'tab': b, 'command': 'echo no'}),
         ('send_key', {'tab': b, 'key': 'ctrl+c'}), ('read_tab', {'tab': b, 'wait_seconds': 5, 'lines': 5}),
-        ('run_command', {'tab': b, 'command': 'cmd /c "set /p X=Name? & call echo got-%X%"', 'wait_seconds': 2}), ('send_text', {'tab': b, 'text': 'Ali', 'enter': True}), ('read_tab', {'tab': b, 'wait_seconds': 3, 'lines': 6}),
+        ('run_command', {'tab': b, 'command': 'cmd /c "set /p X=Name? & call echo got-%X%"', 'wait_seconds': 2}), ('send_text', {'tab': b, 'text': 'Ali', 'enter': True}), ('run_command', {'tab': b, 'command': 'echo AFTER'}), ('read_tab', {'tab': b, 'wait_seconds': 3, 'lines': 6}),
         ('read_tab', {'tab': 0}), ('run_command', {'tab': 0, 'command': 'echo INTRUDER'}), ('send_text', {'tab': b, 'text': 'a\nb'}), ('open_tab', {'folder': '\\\\127.0.0.1\\c$'}),
         ('list_tabs', {}), ('close_tab', {'tab': b}), ('read_tab', {'tab': b}), ('list_tabs', {})]
 class H(http.server.BaseHTTPRequestHandler):
