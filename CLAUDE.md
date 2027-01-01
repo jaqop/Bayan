@@ -71,7 +71,7 @@ selection and BiDi paths must do.
 | `mru.rs` | most-recently-used tab order for Ctrl+Tab, walkable within one group |
 | `suggest.rs` | the rest of a command from earlier ones, faded after the cursor (cmd, bash, PowerShell 5.1), and `history.txt`; `keep` decides what may be written to disk |
 | `complete.rs` | Tab at an idle cmd prompt: word tables for git and other tools, what several answers share, or a list. `None` leaves the key to cmd |
-| `git_refs.rs` | the branch and ref names read from `.git` as plain files on one thread. Never runs git, never reads a git config; a name cmd could run is not offered |
+| `git_refs.rs` | the branch and ref names read from `.git` as plain files on one thread. Never runs git, never reads a git config; a name cmd could run is not offered. The star for changes is asked of `side.rs` and its trusted list |
 | `aliases.rs` | one alias list as doskey macros, bash/zsh and PowerShell functions; never in an administrator shell |
 | `portable.rs` | `bayan-data` beside the exe in place of `~/.bayan`, and the Git inside it. Ask `config::bayan_dir()` for a path, never `USERPROFILE` |
 | `shells.rs` | installed-shell detection (ported from EasyTer's `profiles.py`) |
@@ -236,7 +236,8 @@ because it was about the text before that key.
 cmd's prompt and the names Tab offers come from `git_refs.rs`, which opens
 `HEAD`, `packed-refs` and the `refs` folder behind the same local-path gate as
 a new tab. Do not call `git` there, and do not read `.git/config`: it can name
-programs to start. `SessionMeta::prompt_cwd` comes only from the `cwd=` on the
+programs to start. The star of a branch with changes does run Git, on a thread of
+its own, and only through `side::changed`, which asks `side_panel.trusted` first. `SessionMeta::prompt_cwd` comes only from the `cwd=` on the
 B mark of `cmd_setup` and ends at Enter, so the prompt of a PowerShell or an ssh
 started in cmd gets neither the branch nor the Tab. That mark can be printed by
 anything, so Tab also asks `process::cmd_is_busy`: completing writes to

@@ -677,6 +677,16 @@ fn changes(folder: &Path, panel: &SideConfig) -> (String, Vec<Row>) {
     }
 }
 
+/// Are there changes in the repository `folder` is in? `None` where the user
+/// did not let Git read it.
+pub fn changed(folder: &Path, panel: &SideConfig) -> Option<bool> {
+    if !panel.trusts(repository(folder)?) {
+        return None;
+    }
+    let (_, rows) = changes(folder, panel);
+    Some(rows.iter().any(|row| matches!(row.kind, Kind::Change(_))))
+}
+
 /// Does Git, started in `top`, read the `.git` that stands there? One that is
 /// no repository is passed over, and Git goes on to a folder above, which the
 /// user was not asked about. A `.git` file is followed or refused, never passed.
@@ -987,11 +997,13 @@ mod tests {
         std::fs::write(root.join("f"), "two").unwrap();
         let mut panel = SideConfig::default();
         changes(&root, &panel);
+        assert_eq!(changed(&root, &panel), None);
         assert!(!root.join("ran").exists());
         // the test can tell: a trusted repository's filter does run
         panel.trust(&root);
         changes(&root, &panel);
         assert!(root.join("ran").exists());
+        assert_eq!(changed(&root, &panel), Some(true));
 
         // Trust in a folder whose `.git` is none does not reach the one above.
         std::fs::remove_file(root.join("ran")).unwrap();

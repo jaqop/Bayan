@@ -102,6 +102,7 @@ impl App {
         let on = self.config.git_branch_on() && !self.elevated;
         self.git.focus(self.focused_pane_id());
         let proxy = &self.proxy;
+        let panel = &self.config.side_panel;
         let Some(tab) = self.tabs.get_mut(self.active) else {
             return;
         };
@@ -114,7 +115,7 @@ impl App {
             }
             if let Some((prompt, folder)) = &frame.prompt_cwd {
                 let start = || start_git_refs(proxy);
-                let branch = self.git.branch(pane.id, *prompt, folder, start);
+                let branch = self.git.branch(pane.id, *prompt, folder, panel, start);
                 frame.branch.push_str(branch);
             }
         }
@@ -133,6 +134,15 @@ impl App {
                     .keep(|id| tabs.iter().flat_map(|t| &t.panes).any(|p| p.id == id));
                 self.git.answered(pane, prompt, &folder, label);
                 self.request_redraw();
+            }
+            git_refs::Reply::Changed {
+                pane,
+                folder,
+                changed,
+            } => {
+                if self.git.changed(pane, &folder, changed) {
+                    self.request_redraw();
+                }
             }
             git_refs::Reply::Names { pane, typed, names } => {
                 // Only for the Tab that waits, and only once: the user may

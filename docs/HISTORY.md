@@ -2448,6 +2448,21 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       from the shaped line, and the 3,000 random rows of the old box test still
       agree with the slow way. `measure_colour_screens` repeats the figures.
 
+- [x] **cmd's prompt is easier to find, and says when there is work to
+      commit.** The folder in cmd's own prompt is green, so each command stands
+      out between two outputs. It is cmd that replaces `$P$G` in its `PROMPT`
+      (`%PROMPT:a=b%`), so the colour stays in the text through a resize, and a
+      `PROMPT` somebody chose is left alone. The branch beside the prompt gets a
+      star when something is not committed. Only Git can say that, and Git runs
+      programs a repository names, so the star appears only in a repository the
+      user already let the side panel read, and it is the same question
+      (`side::changed`). It has a thread of its own: a slow repository holds
+      neither the prompt nor a Tab.
+      **Proven:** a small repository made, committed, branched and changed by
+      typed keys in a real window: green from the first prompt, `(feature)`
+      with a clean tree, `(main*)` after a file changed. Eight prompts in a
+      row take 28 ms, as before.
+
 - [x] **The project's tasks, the ports in use, and every shell.** Three lists
       in the command palette, no new button. "Project tasks" reads
       `.vscode/tasks.json`, `package.json`, Cargo and CMake on a thread when the

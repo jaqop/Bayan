@@ -9,6 +9,10 @@
 //!
 //! It all happens on one thread that starts with the first question. A prompt
 //! never waits for it: the branch is drawn when the answer comes.
+//!
+//! The star of a branch with changes is the exception that runs Git. It is
+//! the side panel's list (`side::changed`), only in a repository the user let
+//! Git read there, on a second thread so that a slow one never holds a Tab.
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::Read;
@@ -30,6 +34,7 @@ pub enum Ask {
         pane: u64,
         prompt: u64,
         folder: String,
+        panel: crate::side::SideConfig,
     },
     /// The names Tab may complete in the line `typed`.
     Names {
@@ -47,6 +52,12 @@ pub enum Reply {
         prompt: u64,
         folder: String,
         label: String,
+    },
+    /// Has the folder's repository changes? After its `Head`.
+    Changed {
+        pane: u64,
+        folder: String,
+        changed: bool,
     },
     Names {
         pane: u64,
@@ -78,11 +89,21 @@ pub struct GitRefs {
 struct Head {
     folder: String,
     label: String,
+    /// `label`, with a star when there are changes.
+    shown: String,
+    changed: bool,
     /// The prompt on screen.
     prompt: u64,
     /// The prompt the label was read for.
     read_for: Option<u64>,
     waiting: bool,
+}
+
+impl Head {
+    fn show(&mut self) {
+        let star = self.changed && !self.label.is_empty();
+        self.shown = format!("{}{}", self.label, if star { "*" } else { "" });
+    }
 }
 
 impl GitRefs {
@@ -94,6 +115,7 @@ impl GitRefs {
         pane: u64,
         prompt: u64,
         folder: &str,
+        panel: &crate::side::SideConfig,
         start: impl FnOnce() -> Option<Sender<Ask>>,
     ) -> &str {
         if self.heads.get(&pane).is_some_and(|h| h.prompt != prompt) {
@@ -105,7 +127,13 @@ impl GitRefs {
         if head.folder != folder {
             head.folder = folder.to_string();
             head.label.clear();
+            head.changed = false;
+            head.show();
             head.read_for = None;
+        }
+        if head.changed && panel.trusted.is_empty() {
+            head.changed = false;
+            head.show();
         }
         // one question per pane at a time, however fast prompts come
         if head.read_for != Some(prompt) && !head.waiting {
@@ -115,10 +143,11 @@ impl GitRefs {
                 pane,
                 prompt,
                 folder,
+                panel: panel.clone(),
             };
             self.ask(ask, start);
         }
-        self.heads.get(&pane).map_or("", |head| &head.label)
+        self.heads.get(&pane).map_or("", |head| &head.shown)
     }
 
     /// False when the worker could not start.
@@ -137,8 +166,21 @@ impl GitRefs {
             if head.folder == folder {
                 head.read_for = Some(prompt);
                 head.label = label;
+                head.show();
             }
         }
+    }
+
+    /// Git said whether the folder's repository has changes. True when that
+    /// shows in the window.
+    pub fn changed(&mut self, pane: u64, folder: &str, changed: bool) -> bool {
+        let here = self.heads.get_mut(&pane);
+        let Some(head) = here.filter(|h| h.folder == folder && h.changed != changed) else {
+            return false;
+        };
+        head.changed = changed;
+        head.show();
+        true
     }
 
     /// The pane the keys go to. A new one is read again.
@@ -163,16 +205,79 @@ impl GitRefs {
 }
 
 /// The worker, until the window is gone.
-pub fn start(send: impl Fn(Reply) -> bool + Send + 'static) -> Option<Sender<Ask>> {
+pub fn start(send: impl Fn(Reply) -> bool + Clone + Send + 'static) -> Option<Sender<Ask>> {
     let (tx, rx) = std::sync::mpsc::channel();
     let work = move || {
+        let mut star = None;
         while let Ok(ask) = rx.recv() {
-            if !send(answer(ask)) {
+            let look = match &ask {
+                Ask::Head {
+                    pane,
+                    folder,
+                    panel,
+                    ..
+                } => Some(Look {
+                    pane: *pane,
+                    folder: folder.clone(),
+                    panel: panel.clone(),
+                }),
+                Ask::Names { .. } => None,
+            };
+            let reply = answer(ask);
+            // only for a folder whose way passed the gate
+            let found = matches!(&reply, Reply::Head { label, .. } if !label.is_empty());
+            if !send(reply) {
                 return;
+            }
+            if let Some(look) = look.filter(|look| found && !look.panel.trusted.is_empty()) {
+                let star = star.get_or_insert_with(|| start_star(send.clone()));
+                if let Some(star) = star {
+                    let _ = star.send(look);
+                }
             }
         }
     };
     let name = "bayan-git-refs".to_string();
+    let thread = std::thread::Builder::new().name(name).spawn(work);
+    thread.ok().map(|_| tx)
+}
+
+/// A folder to look for changes in.
+struct Look {
+    pane: u64,
+    folder: String,
+    panel: crate::side::SideConfig,
+}
+
+fn start_star(send: impl Fn(Reply) -> bool + Send + 'static) -> Option<Sender<Look>> {
+    let (tx, rx) = std::sync::mpsc::channel::<Look>();
+    let work = move || {
+        while let Ok(first) = rx.recv() {
+            // prompts that came while Git ran: the last of each pane is enough
+            let mut looks = vec![first];
+            for look in rx.try_iter() {
+                looks.retain(|old| old.pane != look.pane);
+                looks.push(look);
+            }
+            for Look {
+                pane,
+                folder,
+                panel,
+            } in looks
+            {
+                let changed = crate::side::changed(folder.as_ref(), &panel).unwrap_or(false);
+                let reply = Reply::Changed {
+                    pane,
+                    folder,
+                    changed,
+                };
+                if !send(reply) {
+                    return;
+                }
+            }
+        }
+    };
+    let name = "bayan-git-star".to_string();
     let thread = std::thread::Builder::new().name(name).spawn(work);
     thread.ok().map(|_| tx)
 }
@@ -183,6 +288,7 @@ fn answer(ask: Ask) -> Reply {
             pane,
             prompt,
             folder,
+            ..
         } => Reply::Head {
             pane,
             prompt,
@@ -414,8 +520,10 @@ mod tests {
     fn a_pane_asks_once_per_prompt_and_drops_a_late_answer() {
         let (tx, rx) = std::sync::mpsc::channel();
         let mut git = GitRefs::default();
+        let mut panel = crate::side::SideConfig::default();
+        panel.trust("C:\\b".as_ref());
         let look = |git: &mut GitRefs, prompt, folder: &str| {
-            git.branch(1, prompt, folder, || Some(tx.clone()))
+            git.branch(1, prompt, folder, &panel, || Some(tx.clone()))
                 .to_string()
         };
         assert_eq!(look(&mut git, 1, "C:\\a"), "");
@@ -436,6 +544,14 @@ mod tests {
         git.answered(1, 3, "C:\\b", "dev".into());
         assert_eq!(look(&mut git, 3, "C:\\b"), "dev");
         assert_eq!(rx.try_iter().count(), 0);
+        assert!(!git.changed(1, "C:\\a", true), "another folder");
+        assert!(git.changed(1, "C:\\b", true) && !git.changed(1, "C:\\b", true));
+        assert_eq!(look(&mut git, 3, "C:\\b"), "dev*");
+        assert!(git.changed(1, "C:\\b", false));
+        git.changed(1, "C:\\b", true);
+        let none = Default::default();
+        let shown = git.branch(1, 3, "C:\\b", &none, || None);
+        assert_eq!(shown, "dev", "nothing is trusted any more");
         git.focus(Some(2));
         git.focus(Some(2));
         assert_eq!(look(&mut git, 3, "C:\\b"), "dev");
@@ -444,7 +560,7 @@ mod tests {
         // a command that ends in one pane has the others read again
         git.answered(1, 3, "C:\\b", "dev".into());
         for prompt in [1, 1, 2] {
-            git.branch(2, prompt, "C:\\b", || None);
+            git.branch(2, prompt, "C:\\b", &Default::default(), || None);
             git.answered(2, prompt, "C:\\b", "dev".into());
         }
         rx.try_iter().count();

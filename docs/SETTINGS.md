@@ -89,7 +89,8 @@ exec'd with no rcfile. Windows paths become Linux paths through `WSLENV`
 percent-encodes the path as UTF-8 bytes, including spaces and Arabic, and
 `cygpath`/`wslpath` run once per directory, a directory that does not
 convert included. cmd's `PROMPT` keeps the user's own text and adds `$E`
-marks for `A` and `B` only. cmd has no hook that runs when a command
+marks for `A` and `B` only. The plain `$P$G` also gets its folder in green; a
+`PROMPT` you set keeps its own look. cmd has no hook that runs when a command
 starts, and no way to report `ERRORLEVEL` as that command's exit, so the
 gutter stays unknown and a `D` mark is not invented. The nonce travels in
 `BAYAN_PROMPT_NONCE` and is removed before a child inherits it. cmd never
