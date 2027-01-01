@@ -3511,6 +3511,9 @@ const CACHE_CAP: usize = 4096;
 /// two maps held over 100 MB of lines nobody sees after a long output. Checked
 /// between frames, where what is on screen moves back from the cold map.
 const CACHE_CHARS: usize = 24 * 1024;
+/// Shaped words kept for the lines that are new. Past this many, a frame starts
+/// by dropping those no line asked for since the last time.
+const CACHE_WORDS: usize = 4096;
 
 pub struct Renderer {
     /// Presentation-only word wrapping. Packed columns identify the original
@@ -4184,6 +4187,9 @@ impl Renderer {
         if self.grid_runs.held > CACHE_CHARS {
             self.grid_runs.turn_over();
         }
+        if self.font_system.shape_run_cache.len() > CACHE_WORDS {
+            self.font_system.shape_run_cache.trim(0);
+        }
         self.flow_rows.clear();
         self.flow_cells.clear();
         self.cell_geometry.clear();
@@ -4363,6 +4369,7 @@ impl Renderer {
         self.cache_hot.clear();
         self.cache_cold.clear();
         self.hot_chars = 0;
+        self.font_system.shape_run_cache = Default::default();
         self.grid_runs = GridRuns::default();
     }
 

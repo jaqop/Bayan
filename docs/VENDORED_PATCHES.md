@@ -135,6 +135,10 @@ differs from upstream:
   that continues another one starts inside a word now.
   `a_number_before_a_right_to_left_word_has_its_width` in `src/render.rs`
   checks it.
+- `shape_run_cache.rs`: the key has the direction too, because a bracket is
+  another glyph in each, and `len` says how many words are held. Bayan turns the
+  `shape-run-cache` feature on and trims it in `Renderer::begin_frame`.
+  `a_word_from_the_cache_is_the_word_shaped` checks it.
 
 # Local vte changes
 

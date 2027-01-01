@@ -2492,8 +2492,11 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       changing. Every cell asked for a list of boxes and nearly every list held
       one, so the common answer needs no list now (`SpanIndex::whole`), and the
       map of cells keeps its one box in place (`smallvec`, in the tree already).
-      Latin text and the reader cost what they did. Figures are from Linux, two
-      builds by turns.
+      Output that replaces the whole screen: 13 to 10 ms in Arabic, and 9 to 7
+      in Latin. Most words of a new line were shaped before, so
+      cosmic-text's own cache of shaped words is on, at most 4,096 of them from
+      one frame to the next. The reader costs what it did. Figures are from
+      Linux, two builds by turns.
       **Found on the way:** at some sizes a light box line was 2 px in a narrow
       cell and 3 px in the next. Its thickness now comes from the font's cell.
       **Proven** in tests that draw 43 rows and compare the order on screen, a

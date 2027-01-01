@@ -23,7 +23,8 @@ winit = "0.30"
 # vulkan-1.dll into the Windows exe.
 pollster = "1"
 bytemuck = { version = "1", features = ["derive"] }
-cosmic-text = "0.19"
+# The cache keeps shaped words: a new line is mostly words seen before.
+cosmic-text = { version = "0.19", features = ["shape-run-cache"] }
 # system clipboard (copy on select / paste)
 arboard = "3"
 # OSC 52 payloads (programs setting the clipboard, e.g. yank over SSH)
