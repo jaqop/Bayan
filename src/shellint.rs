@@ -762,7 +762,7 @@ fn fish_is_interactive(args: &[String]) -> bool {
 /// environment before any user file runs (the bash prelude's guarantee).
 /// `--features=no-mark-prompt` suppresses fish 4.x's native OSC 133 so the
 /// nonce-carrying marks below are the only ones. No user-home file is touched.
-fn fish_plan(args: &[String], elevated: bool, env: Vec<(String, String)>) -> Option<Plan> {
+fn fish_plan(args: &[String], elevated: bool, mut env: Vec<(String, String)>) -> Option<Plan> {
     if !fish_is_interactive(args) {
         return None;
     }
@@ -770,6 +770,11 @@ fn fish_plan(args: &[String], elevated: bool, env: Vec<(String, String)>) -> Opt
     // closed) rather than run a user-writable hook with admin rights.
     if elevated {
         return None;
+    }
+    // a login fish of MSYS2 would drop the programs of Windows (git, node)
+    // from the path
+    if std::env::var_os("MSYS2_PATH_TYPE").is_none() {
+        env.push(("MSYS2_PATH_TYPE".into(), "inherit".into()));
     }
     let mut argv = vec!["--features=no-mark-prompt".to_string()];
     argv.extend(args.iter().cloned());
@@ -3099,7 +3104,12 @@ mod tests {
 
     #[test]
     fn fish_is_recognized_and_injected() {
-        for cmd in ["fish", "fish.exe", r"C:\msys64\usr\bin\fish.exe", "fish -i"] {
+        for cmd in [
+            "fish",
+            "fish.exe",
+            r"C:\msys64\usr\bin\fish.exe --login",
+            "fish -i",
+        ] {
             assert_eq!(shell_kind(cmd), ShellKind::Fish, "{cmd}");
             let p = plan(cmd, true, false, NONCE).unwrap_or_else(|| panic!("{cmd}"));
             assert_eq!(p.kind, ShellKind::Fish);

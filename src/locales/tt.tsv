@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Клавиатура күрсә�
 What happens to the programs running in it	Анда эшләп торган программалар нишли
 Lines of old output that each tab keeps	Һәр кыстыргыч саклый торган иске чыгару юллары
 oh-my-posh was not found	oh-my-posh табылмады
+Project tasks	Проект биремнәре
+Ports in use	Кулланылган портлар
+No tasks in this folder	Бу папкада биремнәр юк
+Open in the browser	Браузерда ачу
+Go to the tab	Кыстыргычка күчү
+Stop {program}	{program} туктату
+Could not stop the program	Программаны туктатып булмады

@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Mae'r bysellfwrdd yn mynd i'r pa
 What happens to the programs running in it	Beth sy'n digwydd i'r rhaglenni sy'n rhedeg ynddi
 Lines of old output that each tab keeps	Llinellau o hen allbwn y mae pob tab yn eu cadw
 oh-my-posh was not found	Ni chafwyd hyd i oh-my-posh
+Project tasks	Tasgau'r prosiect
+Ports in use	Pyrth sy'n cael eu defnyddio
+No tasks in this folder	Dim tasgau yn y ffolder hwn
+Open in the browser	Agor yn y porwr
+Go to the tab	Mynd i'r tab
+Stop {program}	Stopio {program}
+Could not stop the program	Methu stopio'r rhaglen

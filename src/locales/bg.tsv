@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Клавиатурата оти�
 What happens to the programs running in it	Какво става с програмите, които работят в него
 Lines of old output that each tab keeps	Редове стар изход, които пази всеки раздел
 oh-my-posh was not found	oh-my-posh не е намерен
+Project tasks	Задачи на проекта
+Ports in use	Използвани портове
+No tasks in this folder	Няма задачи в тази папка
+Open in the browser	Отваряне в браузъра
+Go to the tab	Към раздела
+Stop {program}	Спиране на {program}
+Could not stop the program	Програмата не можа да бъде спряна

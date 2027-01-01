@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	ポインターの下にある�
 What happens to the programs running in it	実行中のプログラムをどうするか
 Lines of old output that each tab keeps	各タブが残しておく過去の出力の行数
 oh-my-posh was not found	oh-my-posh が見つかりません
+Project tasks	プロジェクトのタスク
+Ports in use	使用中のポート
+No tasks in this folder	このフォルダーにタスクはありません
+Open in the browser	ブラウザーで開く
+Go to the tab	タブへ移動
+Stop {program}	{program} を停止
+Could not stop the program	プログラムを停止できませんでした

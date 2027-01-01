@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Το πληκτρολόγιο π
 What happens to the programs running in it	Τι γίνεται με τα προγράμματα που εκτελούνται σε αυτό
 Lines of old output that each tab keeps	Γραμμές παλιάς εξόδου που κρατά κάθε καρτέλα
 oh-my-posh was not found	Το oh-my-posh δεν βρέθηκε
+Project tasks	Εργασίες έργου
+Ports in use	Θύρες σε χρήση
+No tasks in this folder	Καμία εργασία σε αυτόν τον φάκελο
+Open in the browser	Άνοιγμα στο πρόγραμμα περιήγησης
+Go to the tab	Μετάβαση στην καρτέλα
+Stop {program}	Διακοπή {program}
+Could not stop the program	Δεν ήταν δυνατή η διακοπή του προγράμματος

@@ -2447,3 +2447,27 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Proven:** 300 random runs are the same bytes drawn from the new cache as
       from the shaped line, and the 3,000 random rows of the old box test still
       agree with the slow way. `measure_colour_screens` repeats the figures.
+
+- [x] **The project's tasks, the ports in use, and every shell.** Three lists
+      in the command palette, no new button. "Project tasks" reads
+      `.vscode/tasks.json`, `package.json`, Cargo and CMake on a thread when the
+      list opens, behind the same local-path gate as a new tab, and runs
+      nothing: the command is written at the prompt and Enter is the user's.
+      "Ports in use" shows the program of each listening port and the tab whose
+      shell started it, and can open it in the browser, go to that tab, copy the
+      address or stop the program, looking again at who holds the port before it
+      does. The list of shells finds Nushell and fish, offers a shell in each
+      running Docker or Podman container, and leaves out Docker Desktop's
+      internal Linux.
+      The translation test looked only at the top folder of `src`, so the text
+      in `src/app` had gone unchecked since the files were split. It walks the
+      whole tree now.
+      **Proven** on the hosted Windows as an ordinary user, by keys and the
+      screen reader's tree: tasks from cmd and PowerShell, with a busy pane and
+      another folder each going to a new tab; a server found under its tab,
+      opened in the browser and stopped; Nushell 0.118, fish 4.10 and a Windows
+      container opened, used and split.
+      **Found there:** fish of MSYS2 has no `ls` or `grep` on its path unless it
+      starts as a login shell, so that is how it starts.
+      **Open:** a server inside WSL or a container belongs to Windows' relay and
+      shows no tab.

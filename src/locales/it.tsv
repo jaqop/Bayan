@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	La tastiera va al riquadro sotto
 What happens to the programs running in it	Che cosa succede ai programmi in esecuzione
 Lines of old output that each tab keeps	Righe di output passato che ogni scheda conserva
 oh-my-posh was not found	oh-my-posh non trovato
+Project tasks	Attività del progetto
+Ports in use	Porte in uso
+No tasks in this folder	Nessuna attività in questa cartella
+Open in the browser	Apri nel browser
+Go to the tab	Vai alla scheda
+Stop {program}	Arresta {program}
+Could not stop the program	Impossibile arrestare il programma

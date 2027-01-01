@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Klávesnice přejde do panelu po
 What happens to the programs running in it	Co se stane s programy, které v něm běží
 Lines of old output that each tab keeps	Řádky starého výstupu, které si každá karta ponechá
 oh-my-posh was not found	oh-my-posh nebyl nalezen
+Project tasks	Úlohy projektu
+Ports in use	Používané porty
+No tasks in this folder	V této složce nejsou žádné úlohy
+Open in the browser	Otevřít v prohlížeči
+Go to the tab	Přejít na kartu
+Stop {program}	Zastavit {program}
+Could not stop the program	Program se nepodařilo zastavit

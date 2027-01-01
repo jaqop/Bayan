@@ -229,6 +229,7 @@ impl App {
     pub(crate) fn open_shell_menu(&mut self) {
         let at = (self.cursor_pos.x, self.cursor_pos.y);
         self.open_palette_rows(PaletteMode::ShellMenu { at }, String::new(), Vec::new());
+        self.ask_containers();
     }
 
     /// The bar's menu button: what belongs to the window rather than to one

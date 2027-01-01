@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Téann an méarchlár chuig an b
 What happens to the programs running in it	Cad a tharlaíonn do na cláir atá ag rith inti
 Lines of old output that each tab keeps	Línte den seanaschur a choinníonn gach cluaisín
 oh-my-posh was not found	Níor aimsíodh oh-my-posh
+Project tasks	Tascanna an tionscadail
+Ports in use	Poirt in úsáid
+No tasks in this folder	Níl aon tasc san fhillteán seo
+Open in the browser	Oscail sa bhrabhsálaí
+Go to the tab	Téigh go dtí an cluaisín
+Stop {program}	Stop {program}
+Could not stop the program	Níorbh fhéidir an clár a stopadh

@@ -101,6 +101,19 @@ Its text keeps its own UI size when the terminal is zoomed.
   ends") before or during a long command, and the PC does not go to sleep by
   itself until that command is over. A cup on the tab shows that it is on, and
   the same entry takes it back. Closing the lid or choosing Sleep still works.
+- Choose `مهام المشروع` ("Project tasks") for the build, test and run commands
+  of the project the pane stands in: `.vscode/tasks.json`, the scripts of
+  `package.json`, Cargo and CMake. The command you choose is written at the
+  prompt, and Enter is yours. If the pane is busy or in another folder, it
+  waits in a new tab.
+- Choose `المنافذ المستخدمة` ("Ports in use") to see which program holds which
+  port, those started in your tabs first. Enter on one offers to open it in the
+  browser, go to its tab, copy the address or stop the program. A server inside
+  WSL or a container belongs to Windows' relay, so it shows no tab.
+
+The list of shells (right-click the tab bar, or "New tab with shell…" in the
+menu) also offers Nushell and fish where they are installed, and a shell inside
+each running Docker or Podman container.
 
 Custom palette commands remain available through declarative plugins in
 `~/.bayan/plugins/`. For example, a JSON plugin can provide

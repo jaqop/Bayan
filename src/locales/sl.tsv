@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Tipkovnica gre v podokno pod kaz
 What happens to the programs running in it	Kaj se zgodi s programi, ki tečejo v njem
 Lines of old output that each tab keeps	Vrstice starega izpisa, ki jih hrani vsak zavihek
 oh-my-posh was not found	Programa oh-my-posh ni bilo mogoče najti
+Project tasks	Opravila projekta
+Ports in use	Vrata v uporabi
+No tasks in this folder	V tej mapi ni opravil
+Open in the browser	Odpri v brskalniku
+Go to the tab	Pojdi na zavihek
+Stop {program}	Ustavi {program}
+Could not stop the program	Programa ni bilo mogoče ustaviti

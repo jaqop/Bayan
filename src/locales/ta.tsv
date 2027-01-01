@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	விசைப்பலகை �
 What happens to the programs running in it	அதில் இயங்கும் நிரல்களுக்கு என்ன ஆகும்
 Lines of old output that each tab keeps	ஒவ்வொரு தாவலும் வைத்திருக்கும் பழைய வெளியீட்டு வரிகள்
 oh-my-posh was not found	oh-my-posh கிடைக்கவில்லை
+Project tasks	திட்டப் பணிகள்
+Ports in use	பயன்பாட்டிலுள்ள போர்ட்டுகள்
+No tasks in this folder	இந்தக் கோப்புறையில் பணிகள் இல்லை
+Open in the browser	உலாவியில் திற
+Go to the tab	தாவலுக்குச் செல்
+Stop {program}	{program} ஐ நிறுத்து
+Could not stop the program	நிரலை நிறுத்த முடியவில்லை

@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Bàn phím chuyển đến ngăn
 What happens to the programs running in it	Các chương trình đang chạy trong đó sẽ ra sao
 Lines of old output that each tab keeps	Số dòng kết quả cũ mà mỗi thẻ giữ lại
 oh-my-posh was not found	Không tìm thấy oh-my-posh
+Project tasks	Tác vụ của dự án
+Ports in use	Cổng đang dùng
+No tasks in this folder	Không có tác vụ trong thư mục này
+Open in the browser	Mở trong trình duyệt
+Go to the tab	Đi tới thẻ
+Stop {program}	Dừng {program}
+Could not stop the program	Không thể dừng chương trình

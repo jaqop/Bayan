@@ -609,8 +609,9 @@ mod tests {
             .iter()
             .map(|(en, ar, _)| (ar.to_string(), en.to_string()))
             .collect();
-        for entry in std::fs::read_dir(src).unwrap() {
-            let path = entry.unwrap().path();
+        // with the folders inside: most of the window's methods are in `app/`
+        for entry in ignore::Walk::new(src) {
+            let path = entry.unwrap().into_path();
             if path.extension().is_some_and(|e| e == "rs") && !path.ends_with("lang.rs") {
                 let code = std::fs::read_to_string(&path).unwrap();
                 for m in pair.captures_iter(&code) {

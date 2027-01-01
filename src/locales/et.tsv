@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Klaviatuur läheb kursori all ol
 What happens to the programs running in it	Mis saab selles töötavatest programmidest
 Lines of old output that each tab keeps	Vana väljundi read, mida iga kaart alles hoiab
 oh-my-posh was not found	Programmi oh-my-posh ei leitud
+Project tasks	Projekti ülesanded
+Ports in use	Kasutusel pordid
+No tasks in this folder	Selles kaustas pole ülesandeid
+Open in the browser	Ava brauseris
+Go to the tab	Mine kaardile
+Stop {program}	Peata {program}
+Could not stop the program	Programmi ei õnnestunud peatada

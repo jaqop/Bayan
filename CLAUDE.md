@@ -93,6 +93,9 @@ selection and BiDi paths must do.
 | `sftp.rs` | the SFTP browser: `sftp.exe` batches, each a new login that starts with `cd` to the folder on screen |
 | `askpass.rs` | the card that answers ssh for SFTP and forwards (password, new host key): `bayan.exe` is ssh's own askpass helper, a per-connection key guards the pipe, answers are wiped and only an open SFTP browser keeps one. A changed key never becomes a question |
 | `forwards.rs` | port forwards: contained `ssh -N` children, the reason of one that ends |
+| `tasks.rs` | the project's tasks as commands: `.vscode/tasks.json`, package.json scripts, Cargo, CMake. Files are read behind the same local-path gate as a new tab and nothing is run: the command is written at the prompt, without Enter |
+| `ports.rs` | the listening ports, the program of each and the pane whose shell started it. Stopping one looks again at who holds the port while the process handle is open |
+| `containers.rs` | a shell inside each running Docker or Podman container, for the list of shells. Asked on a thread when that list opens, never in an administrator window |
 | `telnet.rs` | telnet as a pane fed by a socket in this process. Never a child: a program without a console of its own gets none from ConPTY |
 | `ctl.rs` | the control pipe behind `--ctl`: one JSON line in, one out |
 | `mux.rs` | opt-in per-user mux: named-pipe server, detach / reattach / kill |
@@ -575,6 +578,7 @@ key identity or typed text:
 | `BAYAN_LOSE_GPU=1` | after the first picture from the GPU, lose the device as a driver update does; the window has to go on without it |
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text (for `@picture`, a small picture) on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
+| `BAYAN_LIST=<tasks\|ports>` | open the project's tasks or the ports in use at startup |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
 | `BAYAN_COMPLETE=1` | with `BAYAN_TYPE`, press Tab once cmd has echoed all of that text |
 | `BAYAN_OUTPUT_LINES=<query>` | press Enter on what `BAYAN_TYPE` typed (give it no `\r`), and list the lines of its output that hold the query |

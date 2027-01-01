@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	კლავიატურა �
 What happens to the programs running in it	რა მოუვა მასში გაშვებულ პროგრამებს
 Lines of old output that each tab keeps	ძველი გამონატანის სტრიქონები, რომლებსაც თითო ჩანართი ინახავს
 oh-my-posh was not found	oh-my-posh ვერ მოიძებნა
+Project tasks	პროექტის ამოცანები
+Ports in use	გამოყენებული პორტები
+No tasks in this folder	ამ საქაღალდეში ამოცანები არ არის
+Open in the browser	ბრაუზერში გახსნა
+Go to the tab	ჩანართზე გადასვლა
+Stop {program}	{program} შეჩერება
+Could not stop the program	პროგრამის შეჩერება ვერ მოხერხდა

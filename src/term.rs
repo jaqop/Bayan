@@ -4380,10 +4380,14 @@ impl Session {
         self.meta.lock_or_recover().cmd_runs.clone()
     }
 
+    /// The process id of the pane's own shell or program.
+    pub fn process_id(&self) -> Option<u32> {
+        self.child.as_ref().and_then(|c| c.process_id())
+    }
+
     /// Does something run in this pane's cmd? `true` when nobody can tell.
     pub fn cmd_is_busy(&self) -> bool {
-        let pid = self.child.as_ref().and_then(|c| c.process_id());
-        pid.is_none_or(crate::process::cmd_is_busy)
+        self.process_id().is_none_or(crate::process::cmd_is_busy)
     }
 
     /// Is another machine at the other end: an SSH or telnet pane, or an

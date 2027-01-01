@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Kibodi huenda kwenye paneli iliy
 What happens to the programs running in it	Kinachotokea kwa programu zinazoendeshwa ndani yake
 Lines of old output that each tab keeps	Mistari ya matokeo ya zamani ambayo kila kichupo huhifadhi
 oh-my-posh was not found	oh-my-posh haikupatikana
+Project tasks	Kazi za mradi
+Ports in use	Milango inayotumika
+No tasks in this folder	Hakuna kazi katika folda hii
+Open in the browser	Fungua kwenye kivinjari
+Go to the tab	Nenda kwenye kichupo
+Stop {program}	Simamisha {program}
+Could not stop the program	Programu haikuweza kusimamishwa

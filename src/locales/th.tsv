@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	แป้นพิมพ์จ�
 What happens to the programs running in it	จะทำอย่างไรกับโปรแกรมที่กำลังทำงานอยู่
 Lines of old output that each tab keeps	จำนวนบรรทัดของผลลัพธ์เก่าที่แต่ละแท็บเก็บไว้
 oh-my-posh was not found	ไม่พบ oh-my-posh
+Project tasks	งานของโปรเจกต์
+Ports in use	พอร์ตที่ใช้งานอยู่
+No tasks in this folder	ไม่มีงานในโฟลเดอร์นี้
+Open in the browser	เปิดในเบราว์เซอร์
+Go to the tab	ไปที่แท็บ
+Stop {program}	หยุด {program}
+Could not stop the program	หยุดโปรแกรมไม่ได้

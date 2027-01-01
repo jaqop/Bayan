@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Тастатура иде у о�
 What happens to the programs running in it	Шта бива са програмима који у њему раде
 Lines of old output that each tab keeps	Редови старог исписа које чува свака картица
 oh-my-posh was not found	oh-my-posh није пронађен
+Project tasks	Задаци пројекта
+Ports in use	Портови у употреби
+No tasks in this folder	Нема задатака у овој фасцикли
+Open in the browser	Отвори у прегледачу
+Go to the tab	Иди на картицу
+Stop {program}	Заустави {program}
+Could not stop the program	Програм није могао да се заустави

@@ -54,6 +54,7 @@ anywhere and run `bayan.exe`.
 - **One search for everything**: commands, tabs, files, output and history, with Ctrl+Shift+P.
 - **Suggestions while you type**, and Tab completion for git, cargo, npm, docker and more in cmd.
 - **The Git branch** at cmd's prompt, and one list of aliases for cmd, PowerShell, bash and zsh.
+- **The tasks of your project** and **the ports in use**, each in a list: run, open or stop one from there.
 - **Links and file paths** open with Ctrl+click. `file:line` opens in your editor.
 
 | Find any command | See what changed |
