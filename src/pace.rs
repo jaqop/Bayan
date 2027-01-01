@@ -16,7 +16,9 @@
 //! **Waking** ([`Wake`], [`Gate`]) is limited separately. The console host
 //! hands over a flood one line at a time, 200,000 reads for a 16 MB file, and
 //! the window has no use for being woken by each. So once a pane floods, the
-//! window looks at it on a timer instead.
+//! window looks at it on a timer instead: every 8 ms, and every millisecond
+//! for a moment after a key, whose echo comes in with the flood
+//! ([`look_every`]).
 //!
 //! **Reading** ([`Reads`]) lets the same flood pile up for two milliseconds
 //! between reads. Measured on two four-core machines with no GPU, that took 12
@@ -90,6 +92,17 @@ impl Pacer {
 const PROMPT_WAKES: u32 = 4;
 const BURST: Duration = Duration::from_millis(16);
 
+/// How often a flooding pane is read. `seen`: it is on the tab the window
+/// shows; another one needs no more than its dot does. `since_key`: how long
+/// ago the user last typed into it, `None` when the keys go to another pane.
+pub fn look_every(seen: bool, since_key: Option<Duration>) -> Duration {
+    Duration::from_millis(match (seen, since_key.is_some_and(|ago| ago < ECHO)) {
+        (true, true) => 1,
+        (true, false) => 8,
+        (false, _) => 50,
+    })
+}
+
 /// Shared by a pane's reader thread and the window.
 #[derive(Debug, Default)]
 pub struct Wake {
@@ -140,6 +153,12 @@ impl Gate {
     /// When to call [`Self::reopen`]. `None` while the pane is not flooding.
     pub fn until(&self) -> Option<Instant> {
         self.until
+    }
+
+    /// A key was typed: a look that is further away than `every` moves up to
+    /// it. One that is nearer stays, and a quiet pane needs none.
+    pub fn hurry(&mut self, now: Instant, every: Duration) {
+        self.until = self.until.map(|at| at.min(now + every));
     }
 
     /// The timer ran out. `true`: there is output to read now, and the flood
@@ -338,6 +357,31 @@ mod tests {
         assert!(!wake.announce());
         gate.look(&wake, Instant::now(), EVERY);
         assert!(wake.announce(), "output after the look is announced");
+    }
+
+    #[test]
+    fn a_key_moves_the_next_look_at_a_flood_up() {
+        let long_ago = Some(Duration::from_secs(5));
+        assert_eq!(look_every(true, long_ago), EVERY);
+        assert!(look_every(true, Some(100 * MS)) < EVERY);
+        // a pane beside the one typed into has no echo to show
+        assert_eq!(look_every(true, None), EVERY);
+        // and nobody waits for one on a tab that is not shown
+        assert_eq!(look_every(false, Some(MS)), look_every(false, long_ago));
+
+        let (wake, mut gate, now) = (Wake::default(), Gate::default(), Instant::now());
+        gate.hurry(now, MS);
+        assert_eq!(gate.until(), None, "a quiet pane has no timer");
+        for _ in 0..=PROMPT_WAKES {
+            wake.announce();
+            gate.look(&wake, now, EVERY);
+        }
+        assert_eq!(gate.until(), Some(now + EVERY));
+        gate.hurry(now + 2 * MS, MS);
+        assert_eq!(gate.until(), Some(now + 3 * MS));
+        // asked again before that, it is not put off
+        gate.hurry(now + 2 * MS + MS / 2, MS);
+        assert_eq!(gate.until(), Some(now + 3 * MS));
     }
 
     #[test]

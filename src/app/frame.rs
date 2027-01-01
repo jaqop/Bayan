@@ -879,11 +879,23 @@ impl App {
         }
     }
 
-    /// How often a flooding pane is read: every other frame's worth for the
-    /// tab on screen, and as often as a tab-bar dot needs for the others.
+    /// How often a flooding pane is read (`pace::look_every`).
     pub(crate) fn look_every(&self, id: u64) -> std::time::Duration {
         let seen = self.shown() && self.pane_on_active_tab(id);
-        std::time::Duration::from_millis(if seen { 8 } else { 50 })
+        let typed = self.typed_panes().contains(&id);
+        crate::pace::look_every(seen, typed.then(|| self.last_input.elapsed()))
+    }
+
+    /// The panes a key goes to: the focused one, and the others of its tab
+    /// that broadcast sends it to.
+    fn typed_panes(&self) -> Vec<u64> {
+        let Some(tab) = self.tabs.get(self.active) else {
+            return Vec::new();
+        };
+        std::iter::once(tab.focused)
+            .chain(self.broadcast_targets())
+            .filter_map(|pi| Some(tab.panes.get(pi)?.id))
+            .collect()
     }
 
     /// Read the flooding panes whose time has come, or the pane `id` at once
@@ -891,6 +903,12 @@ impl App {
     /// the next is due.
     pub(crate) fn look_at_floods(&mut self, id: Option<u64>) -> Option<Instant> {
         let now = Instant::now();
+        for id in self.typed_panes() {
+            let every = self.look_every(id);
+            if let Some((ti, pi)) = self.find_pane(id) {
+                self.tabs[ti].panes[pi].session.look_sooner(now, every);
+            }
+        }
         let due: Vec<u64> = self
             .tabs
             .iter()
