@@ -1,4 +1,4 @@
-# Throwaway: runs Bayan against servers made on this machine. Not for main.
+# Throwaway: how fish of MSYS2 wants to be started. Not for main.
 name: live probe
 on:
   push:
@@ -6,53 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  fish:
     runs-on: windows-latest
-    strategy:
-      matrix:
-        of: [new]
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          persist-credentials: false
-          ref: ${{ matrix.of == 'old' && 'main' || github.sha }}
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
-        with: {toolchain: stable}
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-        with: {key: release-probes}
-      - run: cargo build --locked --release --features dev-hooks
       - shell: pwsh
-        run: ./scripts/install-conpty.ps1 -OutputDirectory target/release
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: bayan-${{ matrix.of }}
-          path: |
-            target/release/bayan.exe
-            target/release/conpty.dll
-            target/release/OpenConsole.exe
-  probe:
-    needs: build
-    runs-on: windows-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        of: [new]
-        part: [shells]
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with: {name: 'bayan-${{ matrix.of }}', path: 'C:\bt\app'}
-      - run: python -m pip install -q uiautomation pillow
-      - name: Servers and accounts
-        env: {GH_TOKEN: "${{ github.token }}"}
-        shell: pwsh
-        run: ./live-probe/setup.ps1
-      - name: Probe
-        shell: pwsh
-        run: python -X utf8 live-probe/probe.py ${{ matrix.part }}
-      - if: always()
-        run: python -X utf8 live-probe/report.py 0
-      - if: always()
-        run: python -X utf8 live-probe/report.py 1
+        run: |
+          C:\msys64\usr\bin\bash.exe -lc 'pacman -Sy --noconfirm fish 2>&1 | tail -3; cat /etc/fish/config.fish; echo =====; ls /etc/fish /etc/fish/conf.d; echo =====; cat /etc/fish/msys2.fish; cat /etc/fish/conf.d/*'
+          cd C:\Windows\Temp
+          $ask = 'echo LOGIN (status --is-login; echo $status); pwd; echo HOME $HOME; ls / | head -3; command -v grep git cmd python; echo $PATH; echo SYS $MSYSTEM'
+          foreach ($how in @(@('-c'), @('--login', '-c'))) {
+            echo "######## $how"; & C:\msys64\usr\bin\fish.exe @how $ask
+          }
+          $env:CHERE_INVOKING = '1'; echo '######## login, here'; & C:\msys64\usr\bin\fish.exe --login -c $ask
+          $env:MSYS2_PATH_TYPE = 'inherit'; echo '######## login, here, inherit'; & C:\msys64\usr\bin\fish.exe --login -c $ask
+          exit 0
