@@ -426,3 +426,14 @@ Agents open their own tabs	Wakilai suna buɗe shafukansu
 Connect Claude Code to Bayan	Haɗa Claude Code da Bayan
 Let this agent open tabs?	A bar wannan wakili ya buɗe shafuka?
 It will run commands, only in the tabs it opens.	Zai gudanar da umarni ne kawai a shafukan da ya buɗe da kansa.
+Review changes	Duba canje-canje
+Compose box	Akwatin rubutu
+Tab next file · Enter open in the editor · Esc close	Tab fayil na gaba · Enter buɗe a editan · Esc rufe
+Binary file	Fayil ɗin binary
+{n} more not shown	ƙarin {n} ba a nuna ba
+Too large to show	Ya yi girma da yawa a nuna
+This pane	Wannan sashe
+All panes ({n})	Duk sassa ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter aika · Enter sabon layi · Esc ɓoye
+Write a long command or message…	Rubuta dogon umarni ko saƙo…
+Send	Aika

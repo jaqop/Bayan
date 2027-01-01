@@ -426,3 +426,14 @@ Agents open their own tabs	عامل‌ها زبانه‌های خود را با�
 Connect Claude Code to Bayan	اتصال Claude Code به Bayan
 Let this agent open tabs?	این عامل اجازه دارد زبانه باز کند؟
 It will run commands, only in the tabs it opens.	فرمان‌ها را فقط در زبانه‌هایی اجرا می‌کند که خودش باز کرده است.
+Review changes	مرور تغییرات
+Compose box	کادر نوشتن
+Tab next file · Enter open in the editor · Esc close	Tab پروندهٔ بعدی · Enter باز کردن در ویرایشگر · Esc بستن
+Binary file	پروندهٔ دودویی
+{n} more not shown	{n} مورد دیگر نشان داده نشده
+Too large to show	برای نمایش بیش از حد بزرگ است
+This pane	این بخش
+All panes ({n})	همهٔ بخش‌ها ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ارسال · Enter خط جدید · Esc پنهان کردن
+Write a long command or message…	فرمان یا پیامی بلند بنویسید…
+Send	ارسال

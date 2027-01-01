@@ -426,3 +426,14 @@ Agents open their own tabs	Agenti odpirajo svoje zavihke
 Connect Claude Code to Bayan	Poveži Claude Code z Bayanom
 Let this agent open tabs?	Dovolite temu agentu odpirati zavihke?
 It will run commands, only in the tabs it opens.	Ukaze bo izvajal samo v zavihkih, ki jih odpre sam.
+Review changes	Preglej spremembe
+Compose box	Polje za pisanje
+Tab next file · Enter open in the editor · Esc close	Tab naslednja datoteka · Enter odpri v urejevalniku · Esc zapri
+Binary file	Dvojiška datoteka
+{n} more not shown	še {n} ni prikazanih
+Too large to show	Preveliko za prikaz
+This pane	To podokno
+All panes ({n})	Vsa podokna ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter pošlji · Enter nova vrstica · Esc skrij
+Write a long command or message…	Napišite dolg ukaz ali sporočilo…
+Send	Pošlji

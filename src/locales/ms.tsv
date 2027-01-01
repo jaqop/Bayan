@@ -426,3 +426,14 @@ Agents open their own tabs	Ejen membuka tabnya sendiri
 Connect Claude Code to Bayan	Sambungkan Claude Code ke Bayan
 Let this agent open tabs?	Benarkan ejen ini membuka tab?
 It will run commands, only in the tabs it opens.	Ejen hanya menjalankan perintah dalam tab yang dibukanya sendiri.
+Review changes	Semak perubahan
+Compose box	Kotak tulis
+Tab next file · Enter open in the editor · Esc close	Tab fail seterusnya · Enter buka dalam editor · Esc tutup
+Binary file	Fail binari
+{n} more not shown	{n} lagi tidak ditunjukkan
+Too large to show	Terlalu besar untuk ditunjukkan
+This pane	Panel ini
+All panes ({n})	Semua panel ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter hantar · Enter baris baharu · Esc sembunyi
+Write a long command or message…	Tulis arahan atau mesej yang panjang…
+Send	Hantar

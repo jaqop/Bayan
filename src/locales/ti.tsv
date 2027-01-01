@@ -426,3 +426,14 @@ Agents open their own tabs	ወኪላት ናይ ገዛእ ርእሶም ታብ ይ
 Connect Claude Code to Bayan	Claude Code ምስ Bayan ኣራኽብ
 Let this agent open tabs?	እዚ ወኪል ታብ ክኸፍት ይፈቀድ?
 It will run commands, only in the tabs it opens.	ትእዛዛት ዘካይድ ኣብቲ ባዕሉ ዝኸፈቶ ታብ ጥራይ እዩ።
+Review changes	ለውጥታት ርአ
+Compose box	ሳጹን ጽሕፈት
+Tab next file · Enter open in the editor · Esc close	Tab ቀጻሊ ፋይል · Enter ኣብ ኣርታዒ ክፈት · Esc ዕጸው
+Binary file	ባይናሪ ፋይል
+{n} more not shown	ተወሳኺ {n} ኣይተራእዩን
+Too large to show	ንምርኣይ ኣዝዩ ዓቢ
+This pane	እዚ ክፍሊ
+All panes ({n})	ኩሎም ክፍልታት ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ስደድ · Enter ሓድሽ መስመር · Esc ሕባእ
+Write a long command or message…	ነዊሕ ትእዛዝ ወይ መልእኽቲ ጽሓፍ…
+Send	ስደድ

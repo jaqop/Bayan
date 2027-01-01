@@ -426,3 +426,14 @@ Agents open their own tabs	Agents openen eigen tabbladen
 Connect Claude Code to Bayan	Claude Code met Bayan verbinden
 Let this agent open tabs?	Mag deze agent tabbladen openen?
 It will run commands, only in the tabs it opens.	Hij voert alleen opdrachten uit in tabbladen die hij zelf opent.
+Review changes	Wijzigingen bekijken
+Compose box	Schrijfvak
+Tab next file · Enter open in the editor · Esc close	Tab volgend bestand · Enter openen in de editor · Esc sluiten
+Binary file	Binair bestand
+{n} more not shown	nog {n} niet getoond
+Too large to show	Te groot om te tonen
+This pane	Dit deelvenster
+All panes ({n})	Alle deelvensters ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter verzenden · Enter nieuwe regel · Esc verbergen
+Write a long command or message…	Schrijf een lange opdracht of een lang bericht…
+Send	Verzenden

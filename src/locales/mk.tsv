@@ -426,3 +426,14 @@ Agents open their own tabs	Агентите отвораат свои јазич
 Connect Claude Code to Bayan	Поврзи го Claude Code со Bayan
 Let this agent open tabs?	Да му се дозволи на овој агент да отвора јазичиња?
 It will run commands, only in the tabs it opens.	Ќе извршува наредби само во јазичињата што сам ги отвора.
+Review changes	Преглед на промените
+Compose box	Поле за пишување
+Tab next file · Enter open in the editor · Esc close	Tab следна датотека · Enter отвори во уредувачот · Esc затвори
+Binary file	Бинарна датотека
+{n} more not shown	уште {n} не се прикажани
+Too large to show	Преголемо за прикажување
+This pane	Овој панел
+All panes ({n})	Сите панели ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter испрати · Enter нов ред · Esc скриј
+Write a long command or message…	Напишете долга наредба или порака…
+Send	Испрати

@@ -426,3 +426,14 @@ Agents open their own tabs	Agentlar o‘z varaqlarini ochadi
 Connect Claude Code to Bayan	Claude Code’ni Bayan’ga ulash
 Let this agent open tabs?	Bu agentga varaq ochishga ruxsat berilsinmi?
 It will run commands, only in the tabs it opens.	Buyruqlarni faqat o‘zi ochgan varaqlarda bajaradi.
+Review changes	Oʻzgarishlarni koʻrish
+Compose box	Yozish maydoni
+Tab next file · Enter open in the editor · Esc close	Tab keyingi fayl · Enter muharrirda ochish · Esc yopish
+Binary file	Ikkilik fayl
+{n} more not shown	yana {n} ta koʻrsatilmadi
+Too large to show	Koʻrsatish uchun juda katta
+This pane	Bu panel
+All panes ({n})	Barcha panellar ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter yuborish · Enter yangi qator · Esc yashirish
+Write a long command or message…	Uzun buyruq yoki xabar yozing…
+Send	Yuborish

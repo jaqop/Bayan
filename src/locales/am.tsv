@@ -426,3 +426,14 @@ Agents open their own tabs	ወኪሎች የራሳቸውን ትሮች ይከፍ�
 Connect Claude Code to Bayan	Claude Codeን ከBayan ጋር አገናኝ
 Let this agent open tabs?	ይህ ወኪል ትሮችን ይክፈት?
 It will run commands, only in the tabs it opens.	ትዕዛዞችን የሚያስኬደው ራሱ በከፈታቸው ትሮች ውስጥ ብቻ ነው።
+Review changes	ለውጦችን ገምግም
+Compose box	የመጻፊያ ሳጥን
+Tab next file · Enter open in the editor · Esc close	Tab ቀጣይ ፋይል · Enter በአርታዒው ክፈት · Esc ዝጋ
+Binary file	ባይናሪ ፋይል
+{n} more not shown	ተጨማሪ {n} አልታዩም
+Too large to show	ለማሳየት በጣም ትልቅ
+This pane	ይህ ክፍል
+All panes ({n})	ሁሉም ክፍሎች ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ላክ · Enter አዲስ መስመር · Esc ደብቅ
+Write a long command or message…	ረጅም ትዕዛዝ ወይም መልዕክት ጻፍ…
+Send	ላክ

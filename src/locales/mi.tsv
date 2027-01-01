@@ -426,3 +426,14 @@ Agents open their own tabs	Ka huaki ngā māngai i ā rātou ake ripa
 Connect Claude Code to Bayan	Honoa a Claude Code ki a Bayan
 Let this agent open tabs?	Ka whakaae kia huaki ripa tēnei māngai?
 It will run commands, only in the tabs it opens.	Ka whakahaere whakahau ia i roto anake i ngā ripa i huakina e ia.
+Review changes	Arotake panonitanga
+Compose box	Pouaka tuhi
+Tab next file · Enter open in the editor · Esc close	Tab kōnae e whai ake · Enter huaki i te ētita · Esc kati
+Binary file	Kōnae ā-rua
+{n} more not shown	{n} atu kāore i whakaaturia
+Too large to show	He rahi rawa hei whakaatu
+This pane	Tēnei pae
+All panes ({n})	Ngā pae katoa ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter tuku · Enter rārangi hou · Esc huna
+Write a long command or message…	Tuhia he whakahau, he karere roa rānei…
+Send	Tuku

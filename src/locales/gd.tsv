@@ -426,3 +426,14 @@ Agents open their own tabs	Fosglaidh àidseantan na tabaichean aca fhèin
 Connect Claude Code to Bayan	Ceangail Claude Code ri Bayan
 Let this agent open tabs?	An leig thu leis an àidseant seo tabaichean fhosgladh?
 It will run commands, only in the tabs it opens.	Cha ruith e àitheantan ach sna tabaichean a dh'fhosglas e fhèin.
+Review changes	Thoir sùil air na h-atharraichean
+Compose box	Bogsa sgrìobhaidh
+Tab next file · Enter open in the editor · Esc close	Tab an ath fhaidhle · Enter fosgail san deasaiche · Esc dùin
+Binary file	Faidhle bìnearaidh
+{n} more not shown	{n} eile gun sealltainn
+Too large to show	Ro mhòr ri shealltainn
+This pane	An leòsan seo
+All panes ({n})	Gach leòsan ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter cuir · Enter loidhne ùr · Esc falaich
+Write a long command or message…	Sgrìobh àithne no teachdaireachd fhada…
+Send	Cuir

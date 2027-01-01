@@ -426,3 +426,14 @@ Agents open their own tabs	Agenter öppnar egna flikar
 Connect Claude Code to Bayan	Anslut Claude Code till Bayan
 Let this agent open tabs?	Får den här agenten öppna flikar?
 It will run commands, only in the tabs it opens.	Den kör bara kommandon i flikar som den själv öppnar.
+Review changes	Granska ändringar
+Compose box	Skrivruta
+Tab next file · Enter open in the editor · Esc close	Tab nästa fil · Enter öppna i redigeraren · Esc stäng
+Binary file	Binärfil
+{n} more not shown	{n} till visas inte
+Too large to show	För stor för att visas
+This pane	Den här rutan
+All panes ({n})	Alla rutor ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter skicka · Enter ny rad · Esc dölj
+Write a long command or message…	Skriv ett långt kommando eller meddelande…
+Send	Skicka

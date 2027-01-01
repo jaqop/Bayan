@@ -426,3 +426,14 @@ Agents open their own tabs	Fulltrúar opna eigin flipa
 Connect Claude Code to Bayan	Tengja Claude Code við Bayan
 Let this agent open tabs?	Má þessi fulltrúi opna flipa?
 It will run commands, only in the tabs it opens.	Hann keyrir skipanir aðeins í flipum sem hann opnar sjálfur.
+Review changes	Skoða breytingar
+Compose box	Ritunarreitur
+Tab next file · Enter open in the editor · Esc close	Tab næsta skrá · Enter opna í ritli · Esc loka
+Binary file	Tvíundarskrá
+{n} more not shown	{n} í viðbót ekki sýnd
+Too large to show	Of stórt til að sýna
+This pane	Þessi hluti
+All panes ({n})	Allir hlutar ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter senda · Enter ný lína · Esc fela
+Write a long command or message…	Skrifaðu langa skipun eða skilaboð…
+Send	Senda

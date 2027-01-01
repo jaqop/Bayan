@@ -426,3 +426,14 @@ Agents open their own tabs	Mawakala hufungua vichupo vyao
 Connect Claude Code to Bayan	Unganisha Claude Code na Bayan
 Let this agent open tabs?	Ruhusu wakala huyu afungue vichupo?
 It will run commands, only in the tabs it opens.	Ataendesha amri katika vichupo alivyofungua mwenyewe tu.
+Review changes	Kagua mabadiliko
+Compose box	Kisanduku cha kuandika
+Tab next file · Enter open in the editor · Esc close	Tab faili inayofuata · Enter fungua katika kihariri · Esc funga
+Binary file	Faili ya binary
+{n} more not shown	{n} zaidi hazijaonyeshwa
+Too large to show	Kubwa mno kuonyeshwa
+This pane	Paneli hii
+All panes ({n})	Paneli zote ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter tuma · Enter mstari mpya · Esc ficha
+Write a long command or message…	Andika amri au ujumbe mrefu…
+Send	Tuma

@@ -426,3 +426,14 @@ Agents open their own tabs	Les agents ouvrent leurs propres onglets
 Connect Claude Code to Bayan	Connecter Claude Code à Bayan
 Let this agent open tabs?	Autoriser cet agent à ouvrir des onglets ?
 It will run commands, only in the tabs it opens.	Il exécutera des commandes uniquement dans les onglets qu'il ouvre.
+Review changes	Revoir les modifications
+Compose box	Zone de rédaction
+Tab next file · Enter open in the editor · Esc close	Tab fichier suivant · Enter ouvrir dans l'éditeur · Esc fermer
+Binary file	Fichier binaire
+{n} more not shown	{n} de plus non affichés
+Too large to show	Trop grand pour être affiché
+This pane	Ce volet
+All panes ({n})	Tous les volets ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter envoyer · Enter nouvelle ligne · Esc masquer
+Write a long command or message…	Écrivez une longue commande ou un long message…
+Send	Envoyer

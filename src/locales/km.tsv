@@ -426,3 +426,14 @@ Agents open their own tabs	ភ្នាក់ងារបើកថេបផ្�
 Connect Claude Code to Bayan	ភ្ជាប់ Claude Code ទៅ Bayan
 Let this agent open tabs?	អនុញ្ញាតឱ្យភ្នាក់ងារនេះបើកថេបឬ?
 It will run commands, only in the tabs it opens.	វានឹងដំណើរការពាក្យបញ្ជា តែក្នុងថេបដែលវាបើកប៉ុណ្ណោះ។
+Review changes	ពិនិត្យការផ្លាស់ប្ដូរ
+Compose box	ប្រអប់សរសេរ
+Tab next file · Enter open in the editor · Esc close	Tab ឯកសារបន្ទាប់ · Enter បើកក្នុងកម្មវិធីកែ · Esc បិទ
+Binary file	ឯកសារប្រព័ន្ធគោលពីរ
+{n} more not shown	{n} ទៀតមិនបានបង្ហាញ
+Too large to show	ធំពេកមិនអាចបង្ហាញ
+This pane	ផ្ទាំងនេះ
+All panes ({n})	ផ្ទាំងទាំងអស់ ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ផ្ញើ · Enter បន្ទាត់ថ្មី · Esc លាក់
+Write a long command or message…	សរសេរពាក្យបញ្ជា ឬសារវែង…
+Send	ផ្ញើ

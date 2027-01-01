@@ -426,3 +426,14 @@ Agents open their own tabs	Ibikoresho bikora byifungurira udukirizo
 Connect Claude Code to Bayan	Huza Claude Code na Bayan
 Let this agent open tabs?	Kwemerera iki gikoresho gufungura udukirizo?
 It will run commands, only in the tabs it opens.	Kizakoresha amabwiriza gusa mu dukirizo cyifunguriye.
+Review changes	Suzuma impinduka
+Compose box	Agasanduku ko kwandikamo
+Tab next file · Enter open in the editor · Esc close	Tab dosiye ikurikira · Enter fungura mu muhinduzi · Esc funga
+Binary file	Dosiye ya binary
+{n} more not shown	izindi {n} ntizerekanwe
+Too large to show	Nini cyane ku buryo itakwerekanwa
+This pane	Iki gice
+All panes ({n})	Ibice byose ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ohereza · Enter umurongo mushya · Esc hisha
+Write a long command or message…	Andika itegeko cyangwa ubutumwa burebure…
+Send	Ohereza

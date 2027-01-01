@@ -426,3 +426,14 @@ Agents open their own tabs	Osclaíonn gníomhairí a gcluaisíní féin
 Connect Claude Code to Bayan	Ceangail Claude Code le Bayan
 Let this agent open tabs?	An bhfuil cead ag an ngníomhaire seo cluaisíní a oscailt?
 It will run commands, only in the tabs it opens.	Ní rithfidh sé orduithe ach sna cluaisíní a osclaíonn sé féin.
+Review changes	Athbhreithnigh athruithe
+Compose box	Bosca scríbhneoireachta
+Tab next file · Enter open in the editor · Esc close	Tab an chéad chomhad eile · Enter oscail san eagarthóir · Esc dún
+Binary file	Comhad dénártha
+{n} more not shown	{n} eile gan taispeáint
+Too large to show	Rómhór le taispeáint
+This pane	An pána seo
+All panes ({n})	Gach pána ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter seol · Enter líne nua · Esc folaigh
+Write a long command or message…	Scríobh ordú nó teachtaireacht fhada…
+Send	Seol

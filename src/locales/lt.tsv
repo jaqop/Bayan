@@ -426,3 +426,14 @@ Agents open their own tabs	Agentai atidaro savo skirtukus
 Connect Claude Code to Bayan	Prijungti Claude Code prie Bayan
 Let this agent open tabs?	Leisti šiam agentui atidaryti skirtukus?
 It will run commands, only in the tabs it opens.	Komandas jis vykdys tik savo atidarytuose skirtukuose.
+Review changes	Peržiūrėti pakeitimus
+Compose box	Rašymo laukas
+Tab next file · Enter open in the editor · Esc close	Tab kitas failas · Enter atverti redaktoriuje · Esc uždaryti
+Binary file	Dvejetainis failas
+{n} more not shown	dar {n} nerodoma
+Too large to show	Per didelis rodyti
+This pane	Šis polangis
+All panes ({n})	Visi polangiai ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter siųsti · Enter nauja eilutė · Esc slėpti
+Write a long command or message…	Parašykite ilgą komandą ar žinutę…
+Send	Siųsti

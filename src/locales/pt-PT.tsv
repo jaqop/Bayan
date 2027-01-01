@@ -426,3 +426,14 @@ Agents open their own tabs	Os agentes abrem os seus separadores
 Connect Claude Code to Bayan	Ligar o Claude Code ao Bayan
 Let this agent open tabs?	Permitir que este agente abra separadores?
 It will run commands, only in the tabs it opens.	Executará comandos apenas nos separadores que ele próprio abrir.
+Review changes	Rever alterações
+Compose box	Caixa de escrita
+Tab next file · Enter open in the editor · Esc close	Tab ficheiro seguinte · Enter abrir no editor · Esc fechar
+Binary file	Ficheiro binário
+{n} more not shown	mais {n} não mostrados
+Too large to show	Demasiado grande para mostrar
+This pane	Este painel
+All panes ({n})	Todos os painéis ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter enviar · Enter nova linha · Esc ocultar
+Write a long command or message…	Escreva um comando ou uma mensagem longa…
+Send	Enviar

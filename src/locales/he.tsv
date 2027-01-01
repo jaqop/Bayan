@@ -426,3 +426,14 @@ Agents open their own tabs	סוכנים פותחים לשוניות משלהם
 Connect Claude Code to Bayan	חיבור Claude Code ל-Bayan
 Let this agent open tabs?	לאפשר לסוכן הזה לפתוח לשוניות?
 It will run commands, only in the tabs it opens.	הוא יריץ פקודות רק בלשוניות שהוא עצמו פותח.
+Review changes	סקירת שינויים
+Compose box	תיבת כתיבה
+Tab next file · Enter open in the editor · Esc close	Tab הקובץ הבא · Enter פתיחה בעורך · Esc סגירה
+Binary file	קובץ בינארי
+{n} more not shown	עוד {n} לא מוצגים
+Too large to show	גדול מדי להצגה
+This pane	החלונית הזאת
+All panes ({n})	כל החלוניות ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter שליחה · Enter שורה חדשה · Esc הסתרה
+Write a long command or message…	כתבו פקודה או הודעה ארוכה…
+Send	שליחה

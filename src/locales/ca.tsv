@@ -426,3 +426,14 @@ Agents open their own tabs	Els agents obren les seves pestanyes
 Connect Claude Code to Bayan	Connecta Claude Code amb Bayan
 Let this agent open tabs?	Voleu permetre que aquest agent obri pestanyes?
 It will run commands, only in the tabs it opens.	Executarà ordres només a les pestanyes que obri ell.
+Review changes	Revisa els canvis
+Compose box	Quadre d'escriptura
+Tab next file · Enter open in the editor · Esc close	Tab fitxer següent · Enter obre a l'editor · Esc tanca
+Binary file	Fitxer binari
+{n} more not shown	{n} més sense mostrar
+Too large to show	Massa gran per mostrar-lo
+This pane	Aquest panell
+All panes ({n})	Tots els panells ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter envia · Enter línia nova · Esc amaga
+Write a long command or message…	Escriviu una ordre o un missatge llarg…
+Send	Envia

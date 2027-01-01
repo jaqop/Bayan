@@ -59,6 +59,8 @@ the key, not the letter, so they work on any keyboard layout.
 | Hint jump | Ctrl+Shift+Q | `hint-jump` |
 | Side panel | Ctrl+F8 | `side-panel` |
 | Go to side panel | Ctrl+Shift+F8 | `focus-side-panel` |
+| Review changes | Ctrl+Shift+F7 | `changes` |
+| Compose box | Ctrl+F5 | `compose` |
 | Prompt style — live preview | Ctrl+F10 | `prompt-style` |
 | Reopen closed tab | Ctrl+Shift+T | `reopen-tab` |
 
@@ -152,6 +154,34 @@ to a new UTF-8 file in `~/.bayan/exports/`. The notice shows its path.
 It preserves logical Arabic and soft-wrapped lines without moving the
 viewport or changing the selection. It contains text, not ANSI sequences
 or images. Export is explicit; this is not automatic disk session logging.
+
+## Review changes
+
+**Ctrl+Shift+F7**, or "Review changes" in the command palette, shows everything
+that is not committed in the pane's repository: what went in red, what came in
+green, and the changed part of a line a shade stronger. The files stand in a
+column beside it when the window is wide enough. It follows the files while it
+is open, so what an agent writes appears as it is written.
+
+Tab and Shift+Tab go from file to file, the arrows and the wheel scroll, Enter
+or a click on a file's name opens it in the editor, Esc closes. A click on a
+file in the side panel's Changes list opens the view at that file.
+
+Git runs only in a repository you allowed, by the same question and the same
+list (`side_panel.trusted`) as the side panel, and never in an administrator
+window. Nothing here changes a file.
+
+## Compose box
+
+**Ctrl+F5**, or "Compose box" in the command palette, opens a box at the bottom
+of the window for a command or message of several lines. Enter starts a new
+line, Ctrl+Enter sends, Esc hides it and keeps what you wrote. Each line runs in
+its own direction, Arabic from the right and English from the left.
+
+A program that takes a paste as one piece, such as Claude Code, gets the whole
+text as one message. cmd runs the lines one after another. In a tab with
+several panes, Tab chooses between this pane and all of them; a pane waiting for
+a password is left out.
 
 ## Full screen, clear, reset, new window, duplicate tab
 

@@ -426,3 +426,14 @@ Agents open their own tabs	Агентите отварят свои раздел
 Connect Claude Code to Bayan	Свързване на Claude Code с Bayan
 Let this agent open tabs?	Да може ли този агент да отваря раздели?
 It will run commands, only in the tabs it opens.	Ще изпълнява команди само в разделите, които сам отвори.
+Review changes	Преглед на промените
+Compose box	Поле за писане
+Tab next file · Enter open in the editor · Esc close	Tab следващ файл · Enter отваряне в редактора · Esc затваряне
+Binary file	Двоичен файл
+{n} more not shown	още {n} не са показани
+Too large to show	Твърде голям за показване
+This pane	Този панел
+All panes ({n})	Всички панели ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter изпращане · Enter нов ред · Esc скриване
+Write a long command or message…	Напишете дълга команда или съобщение…
+Send	Изпращане

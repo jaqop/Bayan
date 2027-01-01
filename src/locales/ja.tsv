@@ -426,3 +426,14 @@ Agents open their own tabs	エージェントが自分のタブを開く
 Connect Claude Code to Bayan	Claude Code を Bayan に接続
 Let this agent open tabs?	このエージェントにタブを開くことを許可しますか?
 It will run commands, only in the tabs it opens.	コマンドの実行は、自分で開いたタブの中だけで行います。
+Review changes	変更を確認
+Compose box	入力ボックス
+Tab next file · Enter open in the editor · Esc close	Tab 次のファイル · Enter エディターで開く · Esc 閉じる
+Binary file	バイナリファイル
+{n} more not shown	ほか {n} 件は非表示
+Too large to show	大きすぎて表示できません
+This pane	このペイン
+All panes ({n})	すべてのペイン ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter 送信 · Enter 改行 · Esc 隠す
+Write a long command or message…	長いコマンドやメッセージを入力…
+Send	送信

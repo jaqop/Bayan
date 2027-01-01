@@ -426,3 +426,14 @@ Agents open their own tabs	Asiantau'n agor eu tabiau eu hunain
 Connect Claude Code to Bayan	Cysylltu Claude Code â Bayan
 Let this agent open tabs?	Caniatáu i'r asiant hwn agor tabiau?
 It will run commands, only in the tabs it opens.	Bydd yn rhedeg gorchmynion yn y tabiau y mae'n eu hagor yn unig.
+Review changes	Adolygu newidiadau
+Compose box	Blwch ysgrifennu
+Tab next file · Enter open in the editor · Esc close	Tab ffeil nesaf · Enter agor yn y golygydd · Esc cau
+Binary file	Ffeil ddeuaidd
+{n} more not shown	{n} arall heb eu dangos
+Too large to show	Rhy fawr i'w ddangos
+This pane	Y panel hwn
+All panes ({n})	Pob panel ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter anfon · Enter llinell newydd · Esc cuddio
+Write a long command or message…	Ysgrifennwch orchymyn neu neges hir…
+Send	Anfon
