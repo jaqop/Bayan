@@ -183,7 +183,8 @@ fn other_shells(elevated: bool) -> Vec<Shell> {
     let fish = find_on_path("fish").or_else(|| under("SystemDrive", r"\msys64\usr\bin\fish.exe"));
     let line = |exe: std::path::PathBuf| quoted_program(&exe);
     let nu = nu.map(|exe| Shell::new("Nushell", line(exe)));
-    let fish = fish.map(|exe| Shell::new("fish", line(exe)));
+    // not a login shell, fish of MSYS2 has no `ls` or `grep` on its path
+    let fish = fish.map(|exe| Shell::new("fish", format!("{} --login", line(exe))));
     nu.into_iter().chain(fish).collect()
 }
 
