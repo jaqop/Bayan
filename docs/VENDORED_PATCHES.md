@@ -66,6 +66,10 @@ of a scrollback is blank cells. What differs from upstream:
   does; its widths for 3,700 strings were read off it with a probe. The rules
   are in Bayan's `src/vt_rules.rs`.
 - `term/mod.rs`: DECRQM for mode 2027 answers 3, permanently set.
+- `term/arabic_forms.rs`, `term/mod.rs`: `input` stores the letter behind an
+  Arabic presentation form, and a lam-alef as a lam with the alef in its cell.
+- `event.rs`, `term/mod.rs`: `Event::ColorSchemeRequest` for `CSI ? 996 n`, and
+  mode 2031 as `TermMode::COLOR_SCHEME_UPDATES`. Bayan sends the reports.
 - `term/mod.rs`, `term/cell.rs`: the callers of the removed indexes.
 - `term/mod.rs`: `primary_grid` and `primary_grid_mut`, the grid with the
   scrollback whichever screen is shown. Bayan counts evicted lines on it.
@@ -131,6 +135,10 @@ differs from upstream:
   that continues another one starts inside a word now.
   `a_number_before_a_right_to_left_word_has_its_width` in `src/render.rs`
   checks it.
+- `shape_run_cache.rs`: the key has the direction too, because a bracket is
+  another glyph in each, and `len` says how many words are held. Bayan turns the
+  `shape-run-cache` feature on and trims it in `Renderer::begin_frame`.
+  `a_word_from_the_cache_is_the_word_shaped` checks it.
 
 # Local vte changes
 
@@ -146,6 +154,7 @@ differs from upstream:
   and `K` do, because no cell can be protected.
 - `ansi.rs`: `Handler::soft_reset` and `Handler::report_setting`, and LF, VT and
   FF call `Handler::newline`, so new-line mode (`CSI 20 h`) has an effect.
+- `ansi.rs`: `CSI ? 996 n` calls `Handler::report_color_scheme`.
 - `lib.rs`: the digits of a CSI sequence are read in one loop.
 - `lib.rs`: when a read ends inside a character, only that character is taken
   from the next one. Upstream drops a whole character that follows it when

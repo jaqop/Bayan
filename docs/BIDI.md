@@ -61,6 +61,34 @@ Block Elements are not included.
 { "bidi": { "mode": "alt_off" } }
 ```
 
+## Which way a row reads
+
+With no SCP, the direction of a row comes from its first strong letter, except
+where that is known to be wrong. `src/render_direction.rs` holds the rules:
+
+- **Left to right though it opens with Arabic:** a prompt or a path
+  (`~/مشاريع $`, `C:\مشاريع>`), a row that names one file (`تقرير.pdf`), a
+  record (`الاسم,العمر,المدينة`), a log line with a clock time, `12:نص` from
+  `grep -n`, a comment in code, an English sentence with Arabic words in it.
+- **Right to left though it opens with Latin:** `README هو الملف الذي…`, and a
+  ticked `[x] مهمة`, which starts at the same edge as `[ ] مهمة`.
+- **A sentence after something in Latin** keeps its own direction. After
+  `error:`, `[WARN]`, a commit id, a prompt, `//`, an opening quote or a tag,
+  `الملف README غير موجود` is ordered as one Arabic sentence. After an ordinary
+  word (`Read مرحبا in README`, `cp ملف backup`) the row goes on as it is.
+- **Columns stay in place:** text parted by gaps of blanks, as `ls` prints it,
+  and the line numbers of an editor, which are told by their colour.
+- A wrapped row goes on in the direction the row above ended in.
+
+While you type right to left at the end of a left-to-right row, the cursor
+stands where the next letter will appear, left of the last one.
+
+All of this is display. The grid, and what you copy, keep the order the program
+sent. SCP overrides the direction of a row.
+
+Vim sends Arabic letters already in their joined shapes (`arabicshape`). Bayan
+stores the plain letters, so that text can be searched and pasted.
+
 **OSC 7** (`ESC ] 7 ; file://host/path ST`, BEL or `ESC \`) stores the pane's
 working directory next to the existing OSC 9;9 report. Only the `file` scheme
 is accepted. The path is percent-decoded, `/C:/x` becomes `C:\x`, and the host

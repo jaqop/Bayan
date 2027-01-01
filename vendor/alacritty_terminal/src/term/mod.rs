@@ -26,6 +26,7 @@ use crate::vte::ansi::{
     StandardCharset,
 };
 
+mod arabic_forms;
 pub mod cell;
 pub mod cluster;
 mod width;
@@ -82,6 +83,7 @@ bitflags! {
         const REPORT_ALTERNATE_KEYS   = 1 << 20;
         const REPORT_ALL_KEYS_AS_ESC  = 1 << 21;
         const REPORT_ASSOCIATED_TEXT  = 1 << 22;
+        const COLOR_SCHEME_UPDATES    = 1 << 23;
         const MOUSE_MODE              = Self::MOUSE_REPORT_CLICK.bits() | Self::MOUSE_MOTION.bits() | Self::MOUSE_DRAG.bits();
         const KITTY_KEYBOARD_PROTOCOL = Self::DISAMBIGUATE_ESC_CODES.bits()
                                       | Self::REPORT_EVENT_TYPES.bits()
@@ -271,6 +273,10 @@ impl TermDamageState {
 }
 
 pub struct Term<T> {
+    /// Store the joined shapes of Arabic letters as they come: the program ordered and joined
+    /// its text itself, and the screen shows it as it is.
+    pub keep_arabic_forms: bool,
+
     /// Terminal focus controlling the cursor shape.
     pub is_focused: bool,
 
@@ -439,6 +445,7 @@ impl<T> Term<T> {
         let damage = TermDamageState::new(num_cols, num_lines);
 
         Term {
+            keep_arabic_forms: false,
             inactive_grid,
             scroll_region,
             event_proxy,
@@ -1393,6 +1400,18 @@ impl<T: EventListener> Handler for Term<T> {
     /// A character to be displayed.
     #[inline(never)]
     fn input(&mut self, c: char) {
+        // A letter that the program already joined to its neighbours: the letter itself, so that
+        // it is found, copied and drawn like the same letter from any other program.
+        let form = if self.keep_arabic_forms { None } else { arabic_forms::letter(c) };
+        if let Some((letter, alef)) = form {
+            self.input(letter);
+            if let Some(alef) = alef {
+                let (line, column) = self.cell_before_cursor();
+                self.grid[line][column].push_zerowidth(alef);
+            }
+            return;
+        }
+
         // Number of cells the char will occupy.
         let width = match width::width(c) {
             Some(width) => width,
@@ -1711,6 +1730,10 @@ impl<T: EventListener> Handler for Term<T> {
             },
             _ => debug!("unknown device status query: {arg}"),
         };
+    }
+
+    fn report_color_scheme(&mut self) {
+        self.event_proxy.send_event(Event::ColorSchemeRequest);
     }
 
     #[inline]
@@ -2356,6 +2379,10 @@ impl<T: EventListener> Handler for Term<T> {
     fn set_private_mode(&mut self, mode: PrivateMode) {
         let mode = match mode {
             PrivateMode::Named(mode) => mode,
+            PrivateMode::Unknown(2031) => {
+                self.mode.insert(TermMode::COLOR_SCHEME_UPDATES);
+                return;
+            },
             PrivateMode::Unknown(mode) => {
                 debug!("Ignoring unknown mode {mode} in set_private_mode");
                 return;
@@ -2419,6 +2446,10 @@ impl<T: EventListener> Handler for Term<T> {
     fn unset_private_mode(&mut self, mode: PrivateMode) {
         let mode = match mode {
             PrivateMode::Named(mode) => mode,
+            PrivateMode::Unknown(2031) => {
+                self.mode.remove(TermMode::COLOR_SCHEME_UPDATES);
+                return;
+            },
             PrivateMode::Unknown(mode) => {
                 debug!("Ignoring unknown mode {mode} in unset_private_mode");
                 return;
@@ -2511,6 +2542,9 @@ impl<T: EventListener> Handler for Term<T> {
             },
             // Grapheme clusters share cells here, always (see `cluster`).
             PrivateMode::Unknown(2027) => ModeState::PermanentlySet,
+            PrivateMode::Unknown(2031) => {
+                self.mode.contains(TermMode::COLOR_SCHEME_UPDATES).into()
+            },
             PrivateMode::Unknown(_) => ModeState::NotSupported,
         };
 

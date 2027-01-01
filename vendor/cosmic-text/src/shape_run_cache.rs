@@ -8,6 +8,8 @@ use crate::{AttrsOwned, HashMap, ShapeGlyph};
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub struct ShapeRunKey {
     pub text: String,
+    /// A bracket or a digit alone is shaped one way in each direction.
+    pub rtl: bool,
     pub default_attrs: AttrsOwned,
     pub attrs_spans: Vec<(Range<usize>, AttrsOwned)>,
 }
@@ -31,6 +33,12 @@ impl ShapeRunCache {
     /// Insert cache item with current age
     pub fn insert(&mut self, key: ShapeRunKey, glyphs: Vec<ShapeGlyph>) {
         self.cache.insert(key, (self.age, glyphs));
+    }
+
+    /// How many runs are held.
+    #[allow(clippy::len_without_is_empty)]
+    pub fn len(&self) -> usize {
+        self.cache.len()
     }
 
     /// Remove anything in the cache with an age older than `keep_ages`

@@ -176,18 +176,17 @@ fn claude_cursor_after_arabic_uses_the_logical_end() {
     );
 }
 
-/// Typing Arabic at a shell prompt (`$ الامر`) makes the row an RTL
-/// paragraph, so the logical end — where the cursor waits — is the
-/// visual LEFT edge. The row starts at the pane edge, so mapping the
-/// cursor one cell left of the text put it outside the pane clip and
-/// it vanished. It must stay inside the pane, left of the Arabic, and
-/// the text it pushes right must still hit-test to its own columns.
+/// Typing Arabic at a shell prompt (`$ الامر`): the prompt stays at the left
+/// edge and the cursor waits left of the last letter, where the next one
+/// comes, also after a space. It has a cell of its own there, between the
+/// prompt and the word, and the text it pushes right must still hit-test to
+/// its own columns.
 #[test]
 fn shell_cursor_after_rtl_input_stays_inside_the_pane() {
     let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
     let pane = (0, 0, 600, 120);
-    let cells = row_cells("$ الامر", 0);
-    let end = cells.len();
+    let cells = row_cells("$ الامر    ", 0);
+    let end = cells.len() - 4;
     for cursor_col in [end, end + 1] {
         r.begin_frame();
         r.mapping_context = Some((pane, 0));
@@ -389,10 +388,10 @@ fn cursor_on_the_empty_half_of_lam_alef_is_drawn() {
 }
 
 /// Spaces typed after the text are trailing neutrals: UAX#9 gives them
-/// the paragraph's direction, not the last letter's. At `C:\>مرحبا` the
-/// logical end of the Arabic is its LEFT edge, so counting blanks from
-/// there drew the cursor back over the word or inside the prompt, and
-/// the next letter then appeared a word's width away from it.
+/// the paragraph's direction, not the last letter's. The first one is the
+/// space before the next word, so the cursor stays left of the Arabic in a
+/// cell of its own; from the second on a new field would start, right of the
+/// line.
 #[test]
 fn blanks_after_the_text_follow_the_paragraph_direction() {
     let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
@@ -427,9 +426,19 @@ fn blanks_after_the_text_follow_the_paragraph_direction() {
     };
 
     // LTR paragraph ending in Arabic: blanks grow right, off the line end
-    let cells = row_cells("C:\\>مرحبا", 0);
-    let end = cells.len();
-    for blanks in [1usize, 9] {
+    let cells = row_cells(&format!("C:\\>مرحبا{}", " ".repeat(12)), 0);
+    let end = cells.len() - 12;
+    let word_left = |r: &Renderer| r.cell_geometry[&(pane, 0, end - 1)][0].0;
+    let (cursor, ..) = draw(&mut r, &cells, end + 1);
+    assert!(
+        cursor.0 >= (4.0 * r.cell_w) as i32 - 1,
+        "{cursor:?} is on the prompt"
+    );
+    assert!(
+        cursor.0 + cursor.1 < word_left(&r),
+        "{cursor:?} is on the word"
+    );
+    for blanks in [2usize, 9] {
         let (cursor, _, right) = draw(&mut r, &cells, end + blanks);
         let want = right + (blanks as f32 * r.cell_w).round() as i32;
         assert!(
@@ -449,7 +458,7 @@ fn blanks_after_the_text_follow_the_paragraph_direction() {
 
     // RTL paragraphs, whichever way they end: blanks grow left of the
     // whole line, and the text shifts right so the cursor stays visible
-    for text in ["السعر 45 - total", "$ مرحبا"] {
+    for text in ["السعر 45 - total", "* مرحبا"] {
         let cells = row_cells(text, 0);
         let end = cells.len();
         let (cursor, left, _) = draw(&mut r, &cells, end + 3);
@@ -467,8 +476,8 @@ fn blanks_after_the_text_follow_the_paragraph_direction() {
 
 /// `مرحبا … hello` at a prompt: Latin typed after Arabic and one to three
 /// blanks. The cursor stays on the end of `hello`, not on the Arabic's
-/// logical end, and every blank still widens the gap before `hello`.
-/// Checked live on 4a570b7 (Nov 2026) before this test pinned it.
+/// logical end, and every blank still widens the gap beside `hello`. One
+/// blank keeps the sentence, which goes on to the left; two end it.
 #[test]
 fn latin_after_arabic_and_blanks_keeps_the_cursor_after_the_latin() {
     let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
@@ -512,7 +521,11 @@ fn latin_after_arabic_and_blanks_keeps_the_cursor_after_the_latin() {
             cursor.0,
             o.0 + o.1
         );
-        let gap = h.0 - arabic_right;
+        let gap = if blanks == 1 {
+            box_of(end - 7).0 - (o.0 + o.1)
+        } else {
+            h.0 - arabic_right
+        };
         assert!(
             gap > last_gap,
             "{blanks} blanks: the gap before hello ({gap}) did not grow past {last_gap}"
@@ -706,7 +719,7 @@ fn claude_inverse_space_cursor_stays_attached_to_arabic_input() {
 }
 
 /// A Hebrew word takes the BiDi path like Arabic: its first letter is
-/// drawn rightmost, and the Latin after it stays to its right.
+/// drawn rightmost, and the Latin after it goes on to its left.
 #[test]
 fn hebrew_rows_are_laid_out_right_to_left() {
     use alacritty_terminal::{
@@ -752,7 +765,7 @@ fn hebrew_rows_are_laid_out_right_to_left() {
         x(5) > x(6) && x(6) > x(7) && x(7) > x(8),
         "Hebrew drawn left to right"
     );
-    assert!(x(10) > x(5), "the Latin after the Hebrew moved left of it");
+    assert!(x(10) < x(8), "the sentence goes on left of its first word");
     assert!(x(8) > x(3), "the Hebrew moved left of the prompt");
     for c in ['ש', 'ﬠ', 'ܐ', 'ހ', 'ߊ'] {
         assert!(is_rtl(c), "{c:?} is a right-to-left letter");
@@ -1429,17 +1442,24 @@ fn arabic_tui_text_does_not_move_an_anchored_status() {
     }
 }
 
-/// On the primary screen only Box Drawing makes a row TUI fields:
-/// prose gaps, Powerline prompts, and block-element bars stay one line.
+/// On the primary screen Box Drawing makes a row TUI fields, and so do
+/// columns set with blanks (`ls`). One gap of two blanks between two Arabic
+/// sentences, Powerline prompts, and block-element bars stay one line, and so
+/// does the row being typed.
 #[test]
 fn primary_screen_box_rows_take_the_field_path() {
-    let p = |t: &str| tui_path(false, false, &row_cells(t, 0));
+    let p = |t: &str| tui_path(false, false, false, &row_cells(t, 0));
     assert!(p("│ 1. Trust folder (سلام abc مرحبا) │"));
     assert!(p("╭── سلام"));
     assert!(p("├── ملف.txt"));
     assert!(p("───── مرحبا"));
     assert!(!p("مرحبا بالعالم  هذا نثر"));
-    assert!(!p("مرحبا   STATUS"));
+    assert!(p("مرحبا   STATUS"));
+    assert!(p("تقرير.pdf  main.rs"));
+    assert!(!p("    مرحبا بالعالم"));
+    assert!(!p("رمز `│` في النص"));
+    let typed = row_cells("مرحبا   STATUS", 0);
+    assert!(!tui_path(false, false, true, &typed));
     assert!(!p("\u{e0b0} C:\\سلام"));
     assert!(!p("████ تحميل"));
     for (claude, alt) in [(true, false), (false, true), (true, true)] {
@@ -1450,7 +1470,7 @@ fn primary_screen_box_rows_take_the_field_path() {
         ] {
             let cells = row_cells(t, 0);
             assert_eq!(
-                tui_path(claude, alt, &cells),
+                tui_path(claude, alt, false, &cells),
                 is_tui_row(&cells),
                 "{t:?} claude={claude} alt={alt}"
             );
@@ -1630,7 +1650,7 @@ fn snapshot_and_paint_agree_on_the_tui_path() {
         for (claude, alt) in [(false, false), (true, false), (false, true)] {
             assert_eq!(
                 snap_tui_path(claude, alt, &snaps),
-                tui_path(claude, alt, &row_cells(t, 0)),
+                tui_path(claude, alt, false, &row_cells(t, 0)),
                 "{t:?} claude={claude} alt={alt}"
             );
         }

@@ -134,7 +134,9 @@ start with an empty search field.
 
 ## Search, export, and session identity
 
-`Ctrl+F` searches literal text. `Ctrl+Shift+F` opens regular-expression
+`Ctrl+F` searches literal text. Arabic is found with or without its hamzas and
+tashkeel, and with either spelling of a last yeh or heh: `الى` finds `إلى`, and
+`مكتبه` finds `مكتبة`. `Ctrl+Shift+F` opens regular-expression
 search, marked `[.*]`; Enter finds the previous match and Shift+Enter the
 next. An invalid expression clears the highlight. Pasting into either
 search field uses Ctrl+V and never sends the query to the shell. Queries

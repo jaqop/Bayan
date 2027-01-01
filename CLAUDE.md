@@ -23,6 +23,7 @@ selection and BiDi paths must do.
 | `gpu.rs` | wgpu: one pipeline, one 2048² atlas, one draw call per frame. On a CPU adapter (WARP) it only shows what `paint.rs` drew |
 | `paint.rs` | the same quads painted on the processor, large areas by several threads: how every opaque window starts |
 | `render_technical.rs` | keeps paths and numbers left to right inside right-to-left text: where a path with spaces ends, and the mark between two folders |
+| `render_direction.rs` | which way a row reads when its first letter does not tell (prompts, logs, CSV, code), and the right-to-left sentences inside a left-to-right row. Its table of rows as drawn is `render/direction_tests.rs`: a new rule gets its row there |
 | `boxdraw.rs` | box lines, blocks, shades, braille, sextants and powerline shapes computed for the cell's pixels, never from a font |
 | `damage.rs` | which rows of the window changed: a hash per 16 px band, for `paint.rs` |
 | `pace.rs` | how often output may read, wake and draw: rests as long as an expensive frame took, never for a key's echo |
@@ -514,7 +515,8 @@ tail with the exit code. Do not build this tree on an unchanged stamp,
 and do not hand it shaped glyphs.
 
 **Two performance properties are load-bearing.** The shaped-run cache reshapes
-only changed lines (~1.5ms → ~4µs on a cached frame); rows on the grid are
+only changed lines (~1.5ms → ~4µs on a cached frame), and a changed line shapes
+only its new words (`shape_run_cache`, trimmed in `begin_frame`); rows on the grid are
 cached without colour, in `GridRuns`. Differential redraw skips
 the GPU submit entirely when the quad set is byte-identical to the last frame,
 so a still terminal stops rendering. Anything that churns state every frame
