@@ -422,3 +422,7 @@ Open in the browser	Brauzerda ochish
 Go to the tab	Varaqqa o‘tish
 Stop {program}	{program} dasturini to‘xtatish
 Could not stop the program	Dasturni to‘xtatib bo‘lmadi
+Agents open their own tabs	Agentlar o‘z varaqlarini ochadi
+Connect Claude Code to Bayan	Claude Code’ni Bayan’ga ulash
+Let this agent open tabs?	Bu agentga varaq ochishga ruxsat berilsinmi?
+It will run commands, only in the tabs it opens.	Buyruqlarni faqat o‘zi ochgan varaqlarda bajaradi.

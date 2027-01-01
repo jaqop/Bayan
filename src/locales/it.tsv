@@ -422,3 +422,7 @@ Open in the browser	Apri nel browser
 Go to the tab	Vai alla scheda
 Stop {program}	Arresta {program}
 Could not stop the program	Impossibile arrestare il programma
+Agents open their own tabs	Gli agenti aprono schede proprie
+Connect Claude Code to Bayan	Collega Claude Code a Bayan
+Let this agent open tabs?	Consentire a questo agente di aprire schede?
+It will run commands, only in the tabs it opens.	Eseguirà comandi solo nelle schede che apre lui stesso.

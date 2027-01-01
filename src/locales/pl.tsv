@@ -422,3 +422,7 @@ Open in the browser	Otwórz w przeglądarce
 Go to the tab	Przejdź do karty
 Stop {program}	Zatrzymaj {program}
 Could not stop the program	Nie udało się zatrzymać programu
+Agents open their own tabs	Agenci otwierają własne karty
+Connect Claude Code to Bayan	Połącz Claude Code z Bayanem
+Let this agent open tabs?	Zezwolić temu agentowi na otwieranie kart?
+It will run commands, only in the tabs it opens.	Będzie uruchamiać polecenia tylko w kartach, które sam otworzy.

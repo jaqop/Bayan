@@ -422,3 +422,7 @@ Open in the browser	Obre al navegador
 Go to the tab	Ves a la pestanya
 Stop {program}	Atura {program}
 Could not stop the program	No s'ha pogut aturar el programa
+Agents open their own tabs	Els agents obren les seves pestanyes
+Connect Claude Code to Bayan	Connecta Claude Code amb Bayan
+Let this agent open tabs?	Voleu permetre que aquest agent obri pestanyes?
+It will run commands, only in the tabs it opens.	Executarà ordres només a les pestanyes que obri ell.

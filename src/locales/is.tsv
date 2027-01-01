@@ -422,3 +422,7 @@ Open in the browser	Opna í vafra
 Go to the tab	Fara á flipann
 Stop {program}	Stöðva {program}
 Could not stop the program	Ekki tókst að stöðva forritið
+Agents open their own tabs	Fulltrúar opna eigin flipa
+Connect Claude Code to Bayan	Tengja Claude Code við Bayan
+Let this agent open tabs?	Má þessi fulltrúi opna flipa?
+It will run commands, only in the tabs it opens.	Hann keyrir skipanir aðeins í flipum sem hann opnar sjálfur.

@@ -422,3 +422,7 @@ Open in the browser	በአሳሹ ውስጥ ክፈት
 Go to the tab	ወደ ትሩ ሂድ
 Stop {program}	{program} አቁም
 Could not stop the program	ፕሮግራሙን ማቆም አልተቻለም
+Agents open their own tabs	ወኪሎች የራሳቸውን ትሮች ይከፍታሉ
+Connect Claude Code to Bayan	Claude Codeን ከBayan ጋር አገናኝ
+Let this agent open tabs?	ይህ ወኪል ትሮችን ይክፈት?
+It will run commands, only in the tabs it opens.	ትዕዛዞችን የሚያስኬደው ራሱ በከፈታቸው ትሮች ውስጥ ብቻ ነው።

@@ -422,3 +422,7 @@ Open in the browser	Хөтчид нээх
 Go to the tab	Таб руу очих
 Stop {program}	{program} зогсоох
 Could not stop the program	Програмыг зогсоож чадсангүй
+Agents open their own tabs	Агентууд өөрийн таб нээдэг
+Connect Claude Code to Bayan	Claude Code-г Bayan-тай холбох
+Let this agent open tabs?	Энэ агентад таб нээхийг зөвшөөрөх үү?
+It will run commands, only in the tabs it opens.	Зөвхөн өөрийн нээсэн табуудад тушаал ажиллуулна.

@@ -374,6 +374,34 @@ impl Session {
         text
     }
 
+    /// The last `max` rows that hold something, down to the cursor or below it,
+    /// as an agent reads them. A line the pane had to wrap is one line.
+    pub fn recent_text(&self, max: usize) -> String {
+        use alacritty_terminal::index::{Line, Point};
+        let mut t = self.term.lock();
+        let cursor = t.grid().cursor.point.line.0;
+        let mut last = t.screen_lines() as i32 - 1;
+        while last > cursor && text_of_grid_line(&t, Line(last)).is_empty() {
+            last -= 1;
+        }
+        let top = -(t.grid().history_size() as i32);
+        let first = (last + 1 - max as i32).max(top);
+        let (from, to) = (
+            Point::new(Line(first), Column(0)),
+            Point::new(Line(last), t.last_column()),
+        );
+        let text = t.bounds_to_string(from, to).trim_end().to_string();
+        self.history_read(&mut t);
+        text
+    }
+
+    /// How many prompts the shell has drawn, and the exit code of its last
+    /// command where it gives one (cmd does not).
+    pub fn last_end(&self) -> (u64, Option<i32>) {
+        let m = self.meta.lock_or_recover();
+        (m.prompts_drawn, m.marks.iter().rev().find_map(|c| c.exit))
+    }
+
     /// Link spans across the viewport, for the palette (capped at 500).
     pub fn palette_links(&self) -> Vec<crate::link::LinkSpan> {
         let t = self.term.lock();

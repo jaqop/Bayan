@@ -422,3 +422,7 @@ Open in the browser	Ava brauseris
 Go to the tab	Mine kaardile
 Stop {program}	Peata {program}
 Could not stop the program	Programmi ei õnnestunud peatada
+Agents open their own tabs	Agendid avavad oma kaarte
+Connect Claude Code to Bayan	Ühenda Claude Code Bayaniga
+Let this agent open tabs?	Kas lubada sellel agendil kaarte avada?
+It will run commands, only in the tabs it opens.	See käivitab käske ainult kaartidel, mille ta ise avab.

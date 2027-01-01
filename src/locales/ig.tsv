@@ -422,3 +422,7 @@ Open in the browser	Mepee na ihe nchọgharị
 Go to the tab	Gaa na taabụ
 Stop {program}	Kwụsị {program}
 Could not stop the program	Enweghị ike ịkwụsị mmemme ahụ
+Agents open their own tabs	Ndị nnọchiteanya na-emepe taabụ nke ha
+Connect Claude Code to Bayan	Jikọọ Claude Code na Bayan
+Let this agent open tabs?	Kwe ka onye nnọchiteanya a mepee taabụ?
+It will run commands, only in the tabs it opens.	Ọ ga-eme iwu naanị na taabụ ndị o meghere n'onwe ya.
