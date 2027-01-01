@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Пернетақта меңзе�
 What happens to the programs running in it	Ішінде жұмыс істеп тұрған бағдарламалар не болады
 Lines of old output that each tab keeps	Әр қойынды сақтайтын ескі шығыс жолдары
 oh-my-posh was not found	oh-my-posh табылмады
+Project tasks	Жоба тапсырмалары
+Ports in use	Қолданыстағы порттар
+No tasks in this folder	Бұл қалтада тапсырма жоқ
+Open in the browser	Браузерде ашу
+Go to the tab	Қойындыға өту
+Stop {program}	{program} тоқтату
+Could not stop the program	Бағдарламаны тоқтату мүмкін болмады

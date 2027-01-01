@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Tastiera shkon te paneli poshtë
 What happens to the programs running in it	Çfarë ndodh me programet që punojnë në të
 Lines of old output that each tab keeps	Rreshta të daljes së vjetër që mban çdo skedë
 oh-my-posh was not found	oh-my-posh nuk u gjet
+Project tasks	Detyrat e projektit
+Ports in use	Portat në përdorim
+No tasks in this folder	Asnjë detyrë në këtë dosje
+Open in the browser	Hap në shfletues
+Go to the tab	Shko te skeda
+Stop {program}	Ndalo {program}
+Could not stop the program	Programi nuk u ndal dot

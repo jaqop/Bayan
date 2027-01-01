@@ -306,10 +306,10 @@ pub(crate) fn cmd_is_busy(_cmd: u32) -> bool {
     false
 }
 
-struct Process {
-    id: u32,
-    parent: u32,
-    name: String,
+pub(crate) struct Process {
+    pub id: u32,
+    pub parent: u32,
+    pub name: String,
 }
 
 /// cmd waits for what it started, except for a program with a window. A cmd
@@ -328,8 +328,14 @@ fn busy(cmd: u32, all: &[Process], has_window: impl Fn(u32) -> bool) -> bool {
     true
 }
 
+/// Every process on the PC, or `None` when Windows would not say.
+#[cfg(not(windows))]
+pub(crate) fn processes() -> Option<Vec<Process>> {
+    None
+}
+
 #[cfg(windows)]
-fn processes() -> Option<Vec<Process>> {
+pub(crate) fn processes() -> Option<Vec<Process>> {
     use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
     use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{

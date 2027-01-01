@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	কীবোর্ড পয়�
 What happens to the programs running in it	এতে চলতে থাকা প্রোগ্রামগুলোর কী হবে
 Lines of old output that each tab keeps	প্রতিটি ট্যাবে রাখা পুরোনো আউটপুটের লাইন
 oh-my-posh was not found	oh-my-posh পাওয়া যায়নি
+Project tasks	প্রকল্পের কাজ
+Ports in use	ব্যবহৃত পোর্ট
+No tasks in this folder	এই ফোল্ডারে কোনো কাজ নেই
+Open in the browser	ব্রাউজারে খুলুন
+Go to the tab	ট্যাবে যান
+Stop {program}	{program} বন্ধ করুন
+Could not stop the program	প্রোগ্রামটি বন্ধ করা যায়নি

@@ -426,7 +426,8 @@ impl App {
         let current = self.active_theme();
         let rows = match kind {
             menu::Sub::Shells => {
-                shell_menu_rows(&self.shell_profiles, &self.config.shell_program())
+                self.ask_containers();
+                self.shell_rows()
             }
             menu::Sub::History => menu::HISTORY
                 .iter()
@@ -648,6 +649,7 @@ impl App {
                         self.close_sftp();
                     }
                     PaletteMode::ProjectSearch => self.cancel_project_search(),
+                    PaletteMode::Port => self.open_ports(),
                     _ => {}
                 }
             }
@@ -732,14 +734,18 @@ impl App {
         }
     }
 
+    /// A list of shells: those installed, then the running containers.
+    fn shell_rows(&self) -> Vec<(PaletteRow, String)> {
+        let mut rows = shell_menu_rows(&self.shell_profiles, &self.config.shell_program());
+        rows.extend(super::project_lists::container_rows(&self.containers));
+        rows
+    }
+
     pub(crate) fn rows_of(&self, p: &Palette, query: &str) -> Vec<(PaletteRow, String)> {
         match p.mode {
             PaletteMode::Rename(target) => rename_rows(target, query),
             PaletteMode::ContextMenu { .. } => filter_palette_rows(self.context_rows(), query),
-            PaletteMode::ShellMenu { .. } => filter_palette_rows(
-                shell_menu_rows(&self.shell_profiles, &self.config.shell_program()),
-                query,
-            ),
+            PaletteMode::ShellMenu { .. } => filter_palette_rows(self.shell_rows(), query),
             PaletteMode::AddSshHost => add_ssh_host_rows(query),
             PaletteMode::SftpUpload => sftp_upload_rows(query),
             PaletteMode::Telnet => telnet_rows(query),
@@ -764,6 +770,9 @@ impl App {
             | PaletteMode::SshIdentity
             | PaletteMode::Detached
             | PaletteMode::QuickOpen
+            | PaletteMode::Tasks
+            | PaletteMode::Ports
+            | PaletteMode::Port
             | PaletteMode::History
             | PaletteMode::Snippets
             | PaletteMode::PasteHistory
@@ -890,12 +899,17 @@ impl App {
                 // command. Both resolve through the same `find_profile`, so
                 // the profile's cwd/env travel with the spawn.
                 let profile = shells::find_profile(&self.shell_profiles, &command).cloned();
+                // a container is no profile, but a split of its tab goes into
+                // it too, and the tab has its name
+                let container = self.containers.iter().find(|s| s.command == command);
+                let name = container.map(|s| s.name.clone());
+                let profile = profile.or_else(|| container.cloned());
                 let before = self.tabs.len();
                 match profile {
                     Some(profile) => {
                         let cwd = profile.cwd.clone().or(cwd);
                         let spawn = profile.command.clone();
-                        self.spawn_tab_profile(cwd, &spawn, None, None, Some(profile));
+                        self.spawn_tab_profile(cwd, &spawn, None, name, Some(profile));
                     }
                     None => self.spawn_tab_command(cwd, &command, None),
                 }
@@ -1001,6 +1015,13 @@ impl App {
             PaletteRow::SftpUploadPath(path) => self.sftp_upload(&path),
             PaletteRow::SftpStatus(_) => {}
             PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
+            PaletteRow::OpenTasks => self.open_tasks(),
+            PaletteRow::Task(task) => self.write_task(&task),
+            PaletteRow::OpenPorts => self.open_ports(),
+            PaletteRow::Port(listener) => self.open_port(listener),
+            PaletteRow::PortBrowse(listener) => self.browse_port(&listener),
+            PaletteRow::PortStop(listener) => self.stop_port(&listener),
+            PaletteRow::ShowPane(pane) => self.show_pane(pane),
             PaletteRow::OpenOutputLines => self.open_output_lines(),
             PaletteRow::KeepAwake => self.toggle_awake(),
             PaletteRow::OutputLine(abs) => {

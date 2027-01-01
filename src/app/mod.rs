@@ -14,6 +14,7 @@ mod palette;
 mod panes;
 mod pointer;
 mod preferences;
+mod project_lists;
 mod prompt_picker;
 mod reader;
 mod restore;

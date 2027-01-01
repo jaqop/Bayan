@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Klaviatura göstəricinin altın
 What happens to the programs running in it	İçində işləyən proqramlara nə olur
 Lines of old output that each tab keeps	Hər vərəqin saxladığı köhnə çıxış sətirləri
 oh-my-posh was not found	oh-my-posh tapılmadı
+Project tasks	Layihə tapşırıqları
+Ports in use	İstifadədə olan portlar
+No tasks in this folder	Bu qovluqda tapşırıq yoxdur
+Open in the browser	Brauzerdə aç
+Go to the tab	Vərəqə keç
+Stop {program}	{program} dayandır
+Could not stop the program	Proqramı dayandırmaq alınmadı

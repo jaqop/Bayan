@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Die Tastatur gehört dem Bereich
 What happens to the programs running in it	Was mit den Programmen geschieht, die darin laufen
 Lines of old output that each tab keeps	Zeilen alter Ausgabe, die jeder Tab behält
 oh-my-posh was not found	oh-my-posh wurde nicht gefunden
+Project tasks	Projektaufgaben
+Ports in use	Belegte Ports
+No tasks in this folder	Keine Aufgaben in diesem Ordner
+Open in the browser	Im Browser öffnen
+Go to the tab	Zum Tab wechseln
+Stop {program}	{program} beenden
+Could not stop the program	Programm konnte nicht beendet werden

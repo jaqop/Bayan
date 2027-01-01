@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Tangentbordet går till rutan un
 What happens to the programs running in it	Vad som händer med programmen som körs i det
 Lines of old output that each tab keeps	Rader med gammal utdata som varje flik behåller
 oh-my-posh was not found	oh-my-posh hittades inte
+Project tasks	Projektuppgifter
+Ports in use	Portar som används
+No tasks in this folder	Inga uppgifter i den här mappen
+Open in the browser	Öppna i webbläsaren
+Go to the tab	Gå till fliken
+Stop {program}	Stoppa {program}
+Could not stop the program	Det gick inte att stoppa programmet

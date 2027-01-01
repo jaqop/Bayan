@@ -156,6 +156,37 @@ fn short_path(p: &str) -> String {
     p.to_string()
 }
 
+/// `prog.exe` in the first whole folder on PATH that has it. A relative entry
+/// is the folder Bayan happens to stand in, so it is passed over.
+pub(crate) fn find_on_path(prog: &str) -> Option<std::path::PathBuf> {
+    let paths = std::env::var_os("PATH")?;
+    std::env::split_paths(&paths)
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(format!("{prog}.exe")))
+        .find(|exe| exe.is_file())
+}
+
+/// Nushell and fish, which install outside Windows' own folders. An
+/// administrator window offers neither: they and the folders on PATH can be
+/// files a standard user may replace.
+fn other_shells(elevated: bool) -> Vec<Shell> {
+    if elevated {
+        return Vec::new();
+    }
+    let under = |var: &str, rest: &str| {
+        let exe = Path::new(&std::env::var_os(var)?).join(rest);
+        (exe.is_absolute() && exe.is_file()).then_some(exe)
+    };
+    let nu = find_on_path("nu")
+        .or_else(|| under("LOCALAPPDATA", r"Programs\nu\bin\nu.exe"))
+        .or_else(|| under("ProgramFiles", r"nu\bin\nu.exe"));
+    let fish = find_on_path("fish").or_else(|| under("SystemDrive", r"\msys64\usr\bin\fish.exe"));
+    let line = |exe: std::path::PathBuf| quoted_program(&exe);
+    let nu = nu.map(|exe| Shell::new("Nushell", line(exe)));
+    let fish = fish.map(|exe| Shell::new("fish", line(exe)));
+    nu.into_iter().chain(fish).collect()
+}
+
 /// Is `prog` resolvable on PATH? (`shutil.which` equivalent, exe-only.)
 fn on_path(prog: &str) -> bool {
     let Some(paths) = std::env::var_os("PATH") else {
@@ -259,7 +290,7 @@ fn wsl_entries() -> Vec<Shell> {
     };
     wsl_distros_from(&exe)
         .into_iter()
-        .filter(|d| is_safe_distro_name(d))
+        .filter(|d| is_safe_distro_name(d) && !is_engine_distro(d))
         .map(|d| Shell::new(&format!("WSL · {d}"), format_wsl_invocation(&exe, &d)))
         .collect()
 }
@@ -276,6 +307,19 @@ fn is_safe_distro_name(d: &str) -> bool {
         && !d.starts_with('-')
         && d.bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// The distros Docker Desktop and Rancher Desktop keep their own engine in.
+/// They have no login of use to anyone.
+fn is_engine_distro(d: &str) -> bool {
+    [
+        "docker-desktop",
+        "docker-desktop-data",
+        "rancher-desktop",
+        "rancher-desktop-data",
+    ]
+    .iter()
+    .any(|engine| d.eq_ignore_ascii_case(engine))
 }
 
 /// Every shell present on this machine, in EasyTer's order.
@@ -296,6 +340,7 @@ pub fn detect() -> Vec<Shell> {
         v.push(Shell::new("Git Bash", c));
     }
 
+    v.extend(other_shells(crate::elevate::process_is_elevated()));
     v.extend(wsl_entries());
 
     v
@@ -556,6 +601,21 @@ mod tests {
         ] {
             assert!(!is_safe_distro_name(bad), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn the_distro_of_a_container_engine_is_not_a_shell() {
+        for engine in ["docker-desktop", "docker-desktop-data", "Rancher-Desktop"] {
+            assert!(is_engine_distro(engine), "{engine}");
+        }
+        for own in ["Ubuntu", "docker", "podman-machine-default"] {
+            assert!(!is_engine_distro(own), "{own}");
+        }
+    }
+
+    #[test]
+    fn an_administrator_is_not_offered_shells_found_on_path() {
+        assert!(other_shells(true).is_empty());
     }
 
     #[test]

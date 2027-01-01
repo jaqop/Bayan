@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	El teclado va al panel que está
 What happens to the programs running in it	Qué pasa con los programas que se ejecutan en ella
 Lines of old output that each tab keeps	Líneas de salida antigua que guarda cada pestaña
 oh-my-posh was not found	No se encontró oh-my-posh
+Project tasks	Tareas del proyecto
+Ports in use	Puertos en uso
+No tasks in this folder	No hay tareas en esta carpeta
+Open in the browser	Abrir en el navegador
+Go to the tab	Ir a la pestaña
+Stop {program}	Detener {program}
+Could not stop the program	No se pudo detener el programa

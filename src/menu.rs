@@ -333,6 +333,11 @@ pub(crate) fn icon(row: &PaletteRow, worn: Option<u8>) -> Option<char> {
         | PaletteRow::ProjectHit { .. }
         | PaletteRow::OpenProjectSearch => icons::SEARCH,
         PaletteRow::OpenOutputLines => icons::OUTPUT,
+        PaletteRow::OpenTasks | PaletteRow::Task(_) => icons::LIST,
+        PaletteRow::OpenPorts | PaletteRow::Port(_) => icons::SERVER,
+        PaletteRow::PortBrowse(_) => icons::LINK,
+        PaletteRow::PortStop(_) => icons::CLOSE,
+        PaletteRow::ShowPane(_) => icons::TERMINAL,
         PaletteRow::KeepAwake => icons::MONITOR,
         PaletteRow::Sub(Sub::TabColors) => icons::PALETTE,
         PaletteRow::Sub(Sub::Groups) => icons::FOLDER,
@@ -409,7 +414,10 @@ fn action_icon(a: Action) -> char {
 /// `command` is a shell's command line, or the name of a user's profile.
 fn shell_icon(command: &str) -> char {
     let c = command.to_lowercase();
-    if c.contains("powershell") || c.contains("pwsh") {
+    if c.contains(" exec -it ") {
+        // a shell inside a container
+        icons::SERVER
+    } else if c.contains("powershell") || c.contains("pwsh") {
         icons::POWERSHELL
     } else if c.contains("wsl") {
         icons::LINUX

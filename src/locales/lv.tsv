@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Tastatūra pāriet uz rūti zem 
 What happens to the programs running in it	Kas notiek ar tajā palaistajām programmām
 Lines of old output that each tab keeps	Vecās izvades rindas, ko glabā katra cilne
 oh-my-posh was not found	oh-my-posh nav atrasts
+Project tasks	Projekta uzdevumi
+Ports in use	Izmantotie porti
+No tasks in this folder	Šajā mapē nav uzdevumu
+Open in the browser	Atvērt pārlūkā
+Go to the tab	Pāriet uz cilni
+Stop {program}	Apturēt {program}
+Could not stop the program	Programmu neizdevās apturēt

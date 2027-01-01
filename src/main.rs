@@ -27,6 +27,7 @@ mod cli;
 mod complete;
 mod config;
 mod config_watch;
+mod containers;
 mod context_menu;
 mod copyclean;
 mod copymode;
@@ -101,6 +102,7 @@ mod persist;
 mod pick;
 mod plugins;
 mod portable;
+mod ports;
 mod posh;
 mod process;
 mod profiles;
@@ -123,6 +125,7 @@ mod spell;
 mod ssh;
 mod status;
 mod suggest;
+mod tasks;
 mod telnet;
 mod term;
 mod theme;
@@ -1065,6 +1068,13 @@ struct ProjectState {
 
 pub enum UserEvent {
     ShellProfiles(Vec<shells::Shell>),
+    /// The running containers, asked for when a list of shells opened.
+    Containers(Vec<shells::Shell>),
+    /// The project's tasks, for the list that opened as number `gen`.
+    Tasks {
+        gen: u64,
+        tasks: Vec<tasks::Task>,
+    },
     /// New PTY output was parsed in tab `id`: repaint (and busy-dot it).
     Wakeup(u64),
     /// Tab `id`'s emulator answers its child (DSR/DA replies TUIs block on).
@@ -2419,6 +2429,19 @@ enum PaletteRow {
     GlobalHit(usize, usize, String, bool),
     /// open the lines the last command printed
     OpenOutputLines,
+    /// open the tasks of the project this pane stands in
+    OpenTasks,
+    /// write this one's command at the prompt
+    Task(tasks::Task),
+    /// open the list of ports in use
+    OpenPorts,
+    /// what can be done about this one
+    Port(ports::Listener),
+    PortBrowse(ports::Listener),
+    /// end the program that holds it
+    PortStop(ports::Listener),
+    /// bring this pane on screen
+    ShowPane(u64),
     /// keep the PC awake until this pane's command ends, or no longer
     KeepAwake,
     /// one of them, by its row in the whole history: choosing it goes there
@@ -2589,7 +2612,9 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 16] = [
+const LIST_ROWS: [PaletteRow; 18] = [
+    PaletteRow::OpenTasks,
+    PaletteRow::OpenPorts,
     PaletteRow::OpenSsh,
     PaletteRow::OpenSftp,
     PaletteRow::OpenForwards,
@@ -2611,6 +2636,8 @@ const LIST_ROWS: [PaletteRow; 16] = [
 fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
     use lang::pick;
     Some(match row {
+        PaletteRow::OpenTasks => pick(lang, "مهام المشروع", "Project tasks"),
+        PaletteRow::OpenPorts => pick(lang, "المنافذ المستخدمة", "Ports in use"),
         PaletteRow::OpenSsh => pick(lang, "فتح SSH", "Open SSH"),
         PaletteRow::OpenSftp => pick(lang, "تصفح الملفات (SFTP)", "Browse files (SFTP)"),
         PaletteRow::OpenForwards => pick(lang, "تحويلات المنافذ", "Port forwards"),
@@ -3134,6 +3161,12 @@ enum PaletteMode {
     GlobalSearch,
     /// The lines the last command printed; the query keeps those that hold it.
     OutputLines,
+    /// The build, test and run commands of the pane's project.
+    Tasks,
+    /// Every listening port and its program.
+    Ports,
+    /// What can be done about one of them.
+    Port,
     /// Finished commands of every pane.
     History,
     /// Ctrl+Shift+R or the group menu: the query is the new name.
@@ -4111,6 +4144,9 @@ struct App {
     detected_shells: Vec<shells::Shell>,
     shell_profiles: Vec<shells::Shell>,
     shell_profiles_ready: bool,
+    /// The running containers as of the last list of shells.
+    containers: Vec<shells::Shell>,
+    asking_containers: bool,
     startup_pending: bool,
     /// last click on the empty title strip — powers double-click-to-maximise
     last_strip_click: Option<std::time::Instant>,
@@ -4547,6 +4583,8 @@ impl App {
             detected_shells: Vec::new(),
             shell_profiles: Vec::new(),
             shell_profiles_ready: false,
+            containers: Vec::new(),
+            asking_containers: false,
             startup_pending: true,
             last_strip_click: None,
             proxy,
@@ -5808,6 +5846,8 @@ impl ApplicationHandler<UserEvent> for App {
             UserEvent::ShellProfiles(profiles) => {
                 self.set_detected_shells(profiles);
             }
+            UserEvent::Containers(found) => self.set_containers(found),
+            UserEvent::Tasks { gen, tasks } => self.show_tasks(gen, tasks),
             UserEvent::Ask(question) => {
                 if self.asks.arrive(question, Instant::now()) {
                     let title = self.asks.card().map(askpass::Card::title);

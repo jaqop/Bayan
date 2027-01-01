@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Ka haere te papapātuhi ki te pa
 What happens to the programs running in it	Ka aha ngā papatono e oma ana i roto
 Lines of old output that each tab keeps	Ngā rārangi putanga tawhito ka puritia e ia ripa
 oh-my-posh was not found	Kāore i kitea a oh-my-posh
+Project tasks	Ngā mahi o te kaupapa
+Ports in use	Ngā tauranga e whakamahia ana
+No tasks in this folder	Kāore he mahi i tēnei kōpaki
+Open in the browser	Tuwhera i te pūtirotiro
+Go to the tab	Haere ki te ripa
+Stop {program}	Whakamutua a {program}
+Could not stop the program	Kāore i taea te papatono te whakamutu

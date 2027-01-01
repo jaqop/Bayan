@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Lyklaborðið fer í hlutann und
 What happens to the programs running in it	Hvað verður um forritin sem keyra í honum
 Lines of old output that each tab keeps	Línur af eldra úttaki sem hver flipi geymir
 oh-my-posh was not found	oh-my-posh fannst ekki
+Project tasks	Verk í verkefninu
+Ports in use	Gáttir í notkun
+No tasks in this folder	Engin verk í þessari möppu
+Open in the browser	Opna í vafra
+Go to the tab	Fara á flipann
+Stop {program}	Stöðva {program}
+Could not stop the program	Ekki tókst að stöðva forritið

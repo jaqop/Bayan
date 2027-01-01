@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	ኪቦርድ ናብቲ ትሕቲ
 What happens to the programs running in it	እቶም ኣብ ውሽጡ ዝሰርሑ ዘለዉ ፕሮግራማት እንታይ ይኾኑ
 Lines of old output that each tab keeps	ነፍሲ ወከፍ ትር ዝዕቅቦም መስመራት ናይ ቀደም ውጽኢት
 oh-my-posh was not found	oh-my-posh ኣይተረኽበን
+Project tasks	ዕማማት ፕሮጀክት
+Ports in use	ኣብ ጥቕሚ ዘለዉ ፖርትታት
+No tasks in this folder	ኣብዚ ፎልደር ዕማም የለን
+Open in the browser	ኣብ መዳህሰሲ ክፈት
+Go to the tab	ናብቲ ታብ ኪድ
+Stop {program}	{program} ኣቋርጽ
+Could not stop the program	ነቲ ፕሮግራም ምቁራጽ ኣይተኻእለን

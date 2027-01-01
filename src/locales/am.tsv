@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	ቁልፍ ሰሌዳው ከጠቋ
 What happens to the programs running in it	በውስጡ እየሠሩ ያሉ ፕሮግራሞች ምን ይሆናሉ
 Lines of old output that each tab keeps	እያንዳንዱ ትር የሚያስቀምጣቸው የቀድሞ ውጤት መስመሮች
 oh-my-posh was not found	oh-my-posh አልተገኘም
+Project tasks	የፕሮጀክት ተግባሮች
+Ports in use	በሥራ ላይ ያሉ ፖርቶች
+No tasks in this folder	በዚህ አቃፊ ውስጥ ምንም ተግባር የለም
+Open in the browser	በአሳሹ ውስጥ ክፈት
+Go to the tab	ወደ ትሩ ሂድ
+Stop {program}	{program} አቁም
+Could not stop the program	ፕሮግራሙን ማቆም አልተቻለም

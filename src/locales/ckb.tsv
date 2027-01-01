@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	تەختەکلیل دەچێتە 
 What happens to the programs running in it	چی بەسەر ئەو بەرنامانەدا دێت کە تێیدا کار دەکەن
 Lines of old output that each tab keeps	دێڕەکانی دەرچوونی کۆن کە هەر تابێک هەڵیان دەگرێت
 oh-my-posh was not found	oh-my-posh نەدۆزرایەوە
+Project tasks	ئەرکەکانی پرۆژە
+Ports in use	پۆرتە بەکارهاتووەکان
+No tasks in this folder	هیچ ئەرکێک لەم بوخچەیەدا نییە
+Open in the browser	کردنەوە لە وێبگەڕ
+Go to the tab	بڕۆ بۆ تابەکە
+Stop {program}	ڕاگرتنی {program}
+Could not stop the program	نەتوانرا بەرنامەکە ڕابگیرێت

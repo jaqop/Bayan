@@ -415,3 +415,10 @@ The keyboard goes to the pane under the pointer	Thèid am meur-chlàr dhan leòs
 What happens to the programs running in it	Dè thachras dha na prògraman a tha a' ruith innte
 Lines of old output that each tab keeps	Loidhnichean de sheann às-chur a chumas gach taba
 oh-my-posh was not found	Cha deach oh-my-posh a lorg
+Project tasks	Saothraichean a' phròiseict
+Ports in use	Puirt gan cleachdadh
+No tasks in this folder	Chan eil saothraichean sa phasgan seo
+Open in the browser	Fosgail sa bhrabhsair
+Go to the tab	Rach dhan taba
+Stop {program}	Stad {program}
+Could not stop the program	Cha b' urrainnear am prògram a stad
