@@ -426,3 +426,14 @@ Agents open their own tabs	ఏజెంట్లు తమ ట్యాబ్‌
 Connect Claude Code to Bayan	Claude Codeను Bayanకు కనెక్ట్ చేయండి
 Let this agent open tabs?	ట్యాబ్‌లు తెరవడానికి ఈ ఏజెంట్‌ను అనుమతించాలా?
 It will run commands, only in the tabs it opens.	ఇది తాను తెరిచిన ట్యాబ్‌లలో మాత్రమే ఆదేశాలను నడుపుతుంది.
+Review changes	మార్పులను చూడు
+Compose box	రాసే పెట్టె
+Tab next file · Enter open in the editor · Esc close	Tab తదుపరి ఫైల్ · Enter ఎడిటర్‌లో తెరువు · Esc మూసివేయి
+Binary file	బైనరీ ఫైల్
+{n} more not shown	మరో {n} చూపలేదు
+Too large to show	చూపడానికి చాలా పెద్దది
+This pane	ఈ పేన్
+All panes ({n})	అన్ని పేన్‌లు ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter పంపు · Enter కొత్త లైన్ · Esc దాచు
+Write a long command or message…	పొడవైన ఆదేశం లేదా సందేశం రాయండి…
+Send	పంపు

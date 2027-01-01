@@ -426,3 +426,14 @@ Agents open their own tabs	නියෝජිතයන් තම පටිති
 Connect Claude Code to Bayan	Claude Code Bayan වෙත සම්බන්ධ කරන්න
 Let this agent open tabs?	මෙම නියෝජිතයාට පටිති විවෘත කිරීමට ඉඩ දෙන්නද?
 It will run commands, only in the tabs it opens.	එය විධාන ධාවනය කරන්නේ තමන් විවෘත කළ පටිති තුළ පමණි.
+Review changes	වෙනස්කම් බලන්න
+Compose box	ලියන කොටුව
+Tab next file · Enter open in the editor · Esc close	Tab ඊළඟ ගොනුව · Enter සංස්කාරකයේ විවෘත කරන්න · Esc වසන්න
+Binary file	ද්විමය ගොනුව
+{n} more not shown	තව {n}ක් පෙන්වා නැත
+Too large to show	පෙන්වීමට විශාල වැඩියි
+This pane	මෙම කොටස
+All panes ({n})	සියලු කොටස් ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter යවන්න · Enter නව පේළිය · Esc සඟවන්න
+Write a long command or message…	දිගු විධානයක් හෝ පණිවිඩයක් ලියන්න…
+Send	යවන්න

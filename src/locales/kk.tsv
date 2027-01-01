@@ -426,3 +426,14 @@ Agents open their own tabs	Агенттер өз қойындыларын аша
 Connect Claude Code to Bayan	Claude Code-ты Bayan-ға қосу
 Let this agent open tabs?	Бұл агентке қойынды ашуға рұқсат беру керек пе?
 It will run commands, only in the tabs it opens.	Пәрмендерді тек өзі ашқан қойындыларда орындайды.
+Review changes	Өзгерістерді қарау
+Compose box	Жазу өрісі
+Tab next file · Enter open in the editor · Esc close	Tab келесі файл · Enter редакторда ашу · Esc жабу
+Binary file	Екілік файл
+{n} more not shown	тағы {n} көрсетілмеді
+Too large to show	Көрсету үшін тым үлкен
+This pane	Осы тақта
+All panes ({n})	Барлық тақталар ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter жіберу · Enter жаңа жол · Esc жасыру
+Write a long command or message…	Ұзын пәрмен немесе хабар жазыңыз…
+Send	Жіберу

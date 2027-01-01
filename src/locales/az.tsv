@@ -426,3 +426,14 @@ Agents open their own tabs	Agentlər öz vərəqlərini açır
 Connect Claude Code to Bayan	Claude Code-u Bayan-a qoş
 Let this agent open tabs?	Bu agentə vərəq açmağa icazə verilsin?
 It will run commands, only in the tabs it opens.	Əmrləri yalnız özünün açdığı vərəqlərdə icra edəcək.
+Review changes	Dəyişikliklərə bax
+Compose box	Yazı qutusu
+Tab next file · Enter open in the editor · Esc close	Tab növbəti fayl · Enter redaktorda aç · Esc bağla
+Binary file	İkili fayl
+{n} more not shown	daha {n} göstərilmir
+Too large to show	Göstərmək üçün çox böyükdür
+This pane	Bu panel
+All panes ({n})	Bütün panellər ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter göndər · Enter yeni sətir · Esc gizlət
+Write a long command or message…	Uzun əmr və ya mesaj yazın…
+Send	Göndər

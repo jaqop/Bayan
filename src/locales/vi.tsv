@@ -426,3 +426,14 @@ Agents open their own tabs	Tác nhân tự mở thẻ của mình
 Connect Claude Code to Bayan	Kết nối Claude Code với Bayan
 Let this agent open tabs?	Cho phép tác nhân này mở thẻ?
 It will run commands, only in the tabs it opens.	Nó chỉ chạy lệnh trong những thẻ do chính nó mở.
+Review changes	Xem lại thay đổi
+Compose box	Hộp soạn
+Tab next file · Enter open in the editor · Esc close	Tab tệp tiếp theo · Enter mở trong trình soạn thảo · Esc đóng
+Binary file	Tệp nhị phân
+{n} more not shown	còn {n} không hiện
+Too large to show	Quá lớn để hiện
+This pane	Ngăn này
+All panes ({n})	Tất cả các ngăn ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter gửi · Enter dòng mới · Esc ẩn
+Write a long command or message…	Viết lệnh hoặc tin nhắn dài…
+Send	Gửi

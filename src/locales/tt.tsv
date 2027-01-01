@@ -426,3 +426,14 @@ Agents open their own tabs	Агентлар үз кыстыргычларын а
 Connect Claude Code to Bayan	Claude Code'ны Bayan'га тоташтыру
 Let this agent open tabs?	Бу агентка кыстыргычлар ачарга рөхсәт итәргәме?
 It will run commands, only in the tabs it opens.	Боерыкларны үзе ачкан кыстыргычларда гына башкарачак.
+Review changes	Үзгәрешләрне карау
+Compose box	Язу кыры
+Tab next file · Enter open in the editor · Esc close	Tab киләсе файл · Enter мөхәррирдә ачу · Esc ябу
+Binary file	Икеле файл
+{n} more not shown	тагын {n} күрсәтелмәде
+Too large to show	Күрсәтү өчен артык зур
+This pane	Бу панель
+All panes ({n})	Барлык панельләр ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter җибәрү · Enter яңа юл · Esc яшерү
+Write a long command or message…	Озын боерык яки хәбәр языгыз…
+Send	Җибәрү

@@ -426,3 +426,14 @@ Agents open their own tabs	Agendid avavad oma kaarte
 Connect Claude Code to Bayan	Ühenda Claude Code Bayaniga
 Let this agent open tabs?	Kas lubada sellel agendil kaarte avada?
 It will run commands, only in the tabs it opens.	See käivitab käske ainult kaartidel, mille ta ise avab.
+Review changes	Vaata muudatusi
+Compose box	Kirjutuskast
+Tab next file · Enter open in the editor · Esc close	Tab järgmine fail · Enter ava redaktoris · Esc sulge
+Binary file	Binaarfail
+{n} more not shown	veel {n} pole näidatud
+Too large to show	Näitamiseks liiga suur
+This pane	See paan
+All panes ({n})	Kõik paanid ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter saada · Enter uus rida · Esc peida
+Write a long command or message…	Kirjuta pikk käsk või sõnum…
+Send	Saada

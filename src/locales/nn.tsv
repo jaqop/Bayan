@@ -426,3 +426,14 @@ Agents open their own tabs	Agentar opnar eigne faner
 Connect Claude Code to Bayan	Kople Claude Code til Bayan
 Let this agent open tabs?	La denne agenten opne faner?
 It will run commands, only in the tabs it opens.	Han køyrer berre kommandoar i faner han sjølv opnar.
+Review changes	Sjå gjennom endringar
+Compose box	Skrivefelt
+Tab next file · Enter open in the editor · Esc close	Tab neste fil · Enter opne i redigeraren · Esc lukk
+Binary file	Binærfil
+{n} more not shown	{n} til er ikkje viste
+Too large to show	For stor til å visast
+This pane	Denne ruta
+All panes ({n})	Alle ruter ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter send · Enter ny linje · Esc gøym
+Write a long command or message…	Skriv ein lang kommando eller ei lang melding…
+Send	Send

@@ -426,3 +426,14 @@ Agents open their own tabs	智能体可打开自己的标签页
 Connect Claude Code to Bayan	将 Claude Code 连接到 Bayan
 Let this agent open tabs?	允许此智能体打开标签页吗？
 It will run commands, only in the tabs it opens.	它只会在自己打开的标签页中运行命令。
+Review changes	查看更改
+Compose box	撰写框
+Tab next file · Enter open in the editor · Esc close	Tab 下一个文件 · Enter 在编辑器中打开 · Esc 关闭
+Binary file	二进制文件
+{n} more not shown	另有 {n} 项未显示
+Too large to show	太大，无法显示
+This pane	此窗格
+All panes ({n})	所有窗格 ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter 发送 · Enter 换行 · Esc 隐藏
+Write a long command or message…	输入较长的命令或消息…
+Send	发送

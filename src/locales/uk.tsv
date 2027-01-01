@@ -426,3 +426,14 @@ Agents open their own tabs	Агенти відкривають свої вкла
 Connect Claude Code to Bayan	Підключити Claude Code до Bayan
 Let this agent open tabs?	Дозволити цьому агенту відкривати вкладки?
 It will run commands, only in the tabs it opens.	Він виконуватиме команди лише у вкладках, які відкриє сам.
+Review changes	Перегляд змін
+Compose box	Поле для тексту
+Tab next file · Enter open in the editor · Esc close	Tab наступний файл · Enter відкрити в редакторі · Esc закрити
+Binary file	Двійковий файл
+{n} more not shown	ще {n} не показано
+Too large to show	Завеликий для показу
+This pane	Ця панель
+All panes ({n})	Усі панелі ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter надіслати · Enter новий рядок · Esc сховати
+Write a long command or message…	Напишіть довгу команду або повідомлення…
+Send	Надіслати

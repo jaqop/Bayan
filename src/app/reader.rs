@@ -366,11 +366,14 @@ impl App {
             let on = render::settings::spoken(spot, |row| self.setting_value(row));
             return card(on, title);
         }
+        if self.diff.is_some() {
+            return self.reader_diff();
+        }
         if self.cockpit {
             let entry = self.cockpit_entries().into_iter().nth(self.cockpit_sel)?;
             let on = format!("{}: {}", entry.title, entry.status);
             return card(on, keybinds::Action::Cockpit.label());
         }
-        None
+        self.reader_compose()
     }
 }

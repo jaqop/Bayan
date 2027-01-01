@@ -57,10 +57,12 @@ pub enum Action {
     SidePanel,
     FocusSidePanel,
     PromptStyle,
+    Changes,
+    Compose,
 }
 
 impl Action {
-    pub const ALL: [Action; 44] = [
+    pub const ALL: [Action; 46] = [
         Action::NewTab,
         Action::ClosePane,
         Action::Search,
@@ -104,6 +106,8 @@ impl Action {
         Action::SidePanel,
         Action::FocusSidePanel,
         Action::PromptStyle,
+        Action::Changes,
+        Action::Compose,
         // last, so that a user's own binding of Ctrl+Shift+T is found first
         Action::ReopenTab,
     ];
@@ -155,6 +159,8 @@ impl Action {
             Action::SidePanel => "side-panel",
             Action::FocusSidePanel => "focus-side-panel",
             Action::PromptStyle => "prompt-style",
+            Action::Changes => "changes",
+            Action::Compose => "compose",
         }
     }
 
@@ -242,6 +248,8 @@ impl Action {
                 "شكل الموجِّه — معاينة حيّة",
                 "Prompt style — live preview",
             ),
+            Action::Changes => crate::lang::pick(lang, "مراجعة التغييرات", "Review changes"),
+            Action::Compose => crate::lang::pick(lang, "مربع الكتابة", "Compose box"),
         }
     }
 
@@ -350,6 +358,9 @@ impl Action {
             Action::SidePanel => c(true, false, F(8)),
             Action::FocusSidePanel => c(true, true, F(8)),
             Action::PromptStyle => c(true, false, F(10)),
+            // With Shift beside the agents' cockpit: what they changed.
+            Action::Changes => c(true, true, F(7)),
+            Action::Compose => c(true, false, F(5)),
         }
     }
 }

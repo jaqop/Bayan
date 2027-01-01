@@ -426,3 +426,14 @@ Agents open their own tabs	Agenti si otvárajú vlastné karty
 Connect Claude Code to Bayan	Pripojiť Claude Code k Bayanu
 Let this agent open tabs?	Povoliť tomuto agentovi otvárať karty?
 It will run commands, only in the tabs it opens.	Príkazy bude spúšťať iba v kartách, ktoré sám otvorí.
+Review changes	Prejsť zmeny
+Compose box	Pole na písanie
+Tab next file · Enter open in the editor · Esc close	Tab ďalší súbor · Enter otvoriť v editore · Esc zavrieť
+Binary file	Binárny súbor
+{n} more not shown	ďalších {n} nezobrazených
+Too large to show	Príliš veľké na zobrazenie
+This pane	Tento panel
+All panes ({n})	Všetky panely ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter odoslať · Enter nový riadok · Esc skryť
+Write a long command or message…	Napíšte dlhý príkaz alebo správu…
+Send	Odoslať

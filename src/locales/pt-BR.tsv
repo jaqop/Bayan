@@ -426,3 +426,14 @@ Agents open their own tabs	Agentes abrem as próprias abas
 Connect Claude Code to Bayan	Conectar o Claude Code ao Bayan
 Let this agent open tabs?	Permitir que este agente abra abas?
 It will run commands, only in the tabs it opens.	Ele executará comandos somente nas abas que ele mesmo abrir.
+Review changes	Revisar alterações
+Compose box	Caixa de escrita
+Tab next file · Enter open in the editor · Esc close	Tab próximo arquivo · Enter abrir no editor · Esc fechar
+Binary file	Arquivo binário
+{n} more not shown	mais {n} não mostrados
+Too large to show	Grande demais para mostrar
+This pane	Este painel
+All panes ({n})	Todos os painéis ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter enviar · Enter nova linha · Esc ocultar
+Write a long command or message…	Escreva um comando ou uma mensagem longa…
+Send	Enviar

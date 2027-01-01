@@ -426,3 +426,14 @@ Agents open their own tabs	აგენტები საკუთარ ჩა
 Connect Claude Code to Bayan	Claude Code-ის დაკავშირება Bayan-თან
 Let this agent open tabs?	მიეცეს ამ აგენტს ჩანართების გახსნის უფლება?
 It will run commands, only in the tabs it opens.	ბრძანებებს მხოლოდ მის მიერ გახსნილ ჩანართებში შეასრულებს.
+Review changes	ცვლილებების ნახვა
+Compose box	საწერი ველი
+Tab next file · Enter open in the editor · Esc close	Tab შემდეგი ფაილი · Enter რედაქტორში გახსნა · Esc დახურვა
+Binary file	ორობითი ფაილი
+{n} more not shown	კიდევ {n} არ ჩანს
+Too large to show	ძალიან დიდია საჩვენებლად
+This pane	ეს პანელი
+All panes ({n})	ყველა პანელი ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter გაგზავნა · Enter ახალი ხაზი · Esc დამალვა
+Write a long command or message…	დაწერეთ გრძელი ბრძანება ან შეტყობინება…
+Send	გაგზავნა

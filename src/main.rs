@@ -27,6 +27,7 @@ mod claude_box;
 mod claude_rows;
 mod cli;
 mod complete;
+mod compose;
 mod config;
 mod config_watch;
 mod containers;
@@ -36,6 +37,7 @@ mod copymode;
 mod ctl;
 mod damage;
 mod dialog;
+mod diff;
 #[cfg(windows)]
 mod dll_search;
 #[cfg(not(windows))]
@@ -1132,6 +1134,8 @@ pub enum UserEvent {
     PoshDropped(u64, Vec<usize>),
     /// A list the side panel asked for.
     Side(side::Reply),
+    /// What changed in the repository, for the view that is open.
+    Diff(diff::Reply),
     /// A branch or ref names, read from a repository's files.
     Git(git_refs::Reply),
     /// A pasted picture is on the disk, for this pane.
@@ -4162,6 +4166,10 @@ struct App {
     /// spelling verdicts, and the thread that gives them (`spell.rs`)
     speller: spell::Speller,
     side: side::Side,
+    /// What changed, line by line, while that view is open.
+    diff: Option<diff::View>,
+    diff_seq: u64,
+    compose: compose::Compose,
     /// the misspelled word the open right-click menu is about, and its pane
     menu_word: Option<(u64, spell::Found)>,
     /// the card on screen and since when: its buttons wait (`card_pointer`)
@@ -4618,6 +4626,9 @@ impl App {
             palette: None,
             speller: spell::Speller::default(),
             side: side::Side::default(),
+            diff: None,
+            diff_seq: 0,
+            compose: compose::Compose::default(),
             menu_word: None,
             card_shown: None,
             right_paste: None,
@@ -4826,6 +4837,8 @@ impl App {
             HintJump => self.arm_hints(),
             SidePanel => self.toggle_side(),
             FocusSidePanel => self.focus_side(),
+            Changes => self.open_diff(None),
+            Compose => self.toggle_compose(),
             PromptStyle => self.open_posh(),
             Search | SearchRegex => {
                 let (selected, restore) = self.focused_pane().map_or((None, false), |pane| {
@@ -5264,9 +5277,13 @@ impl App {
     /// else the same settle path a clicked `path:line` link takes. The
     /// resulting refusal (a bad path, no editor) still lands on a card.
     fn edit_local_file(&mut self, path: &std::path::Path) {
+        self.edit_local_line(path, 1);
+    }
+
+    fn edit_local_line(&mut self, path: &std::path::Path, line: u32) {
         let shown = path.display().to_string();
         let editor = elevate::configured_editor(self.elevated, self.config.editor.as_deref());
-        match link::edit_local(&shown, 1, editor) {
+        match link::edit_local(&shown, line, editor) {
             link::Action::Refuse { reason, shown } => self.refuse_link(reason, &shown),
             action => self.spawn_link_open(action),
         }
@@ -6227,6 +6244,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Side(reply) => self.side_answered(reply),
+            UserEvent::Diff(reply) => self.diff_answered(reply),
             UserEvent::Git(reply) => self.git_answered(reply),
             UserEvent::Picture(pane, saved) => self.picture_saved(pane, saved),
             UserEvent::Spelled(word, verdict) => {
@@ -6413,6 +6431,8 @@ impl ApplicationHandler<UserEvent> for App {
             self.request_redraw();
         }
         let side = if shown { self.step_side(now) } else { None };
+        let diff = if shown { self.step_diff(now) } else { None };
+        let side = side.into_iter().chain(diff).min();
         // The last tab went quiet: one frame takes its dot off.
         if shown && std::mem::replace(&mut self.dot_on, background_busy) && !background_busy {
             self.request_redraw();

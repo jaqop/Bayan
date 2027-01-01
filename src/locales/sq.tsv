@@ -426,3 +426,14 @@ Agents open their own tabs	Agjentët hapin skedat e veta
 Connect Claude Code to Bayan	Lidh Claude Code me Bayan
 Let this agent open tabs?	Të lejohet ky agjent të hapë skeda?
 It will run commands, only in the tabs it opens.	Do të ekzekutojë komanda vetëm në skedat që hap vetë.
+Review changes	Shqyrto ndryshimet
+Compose box	Kutia e shkrimit
+Tab next file · Enter open in the editor · Esc close	Tab skedari tjetër · Enter hap në redaktues · Esc mbyll
+Binary file	Skedar binar
+{n} more not shown	edhe {n} nuk shfaqen
+Too large to show	Shumë i madh për t'u shfaqur
+This pane	Ky panel
+All panes ({n})	Të gjithë panelet ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter dërgo · Enter rresht i ri · Esc fshih
+Write a long command or message…	Shkruani një komandë ose mesazh të gjatë…
+Send	Dërgo

@@ -426,3 +426,14 @@ Agents open their own tabs	एजेंट अपने टैब खोलत�
 Connect Claude Code to Bayan	Claude Code को Bayan से जोड़ें
 Let this agent open tabs?	इस एजेंट को टैब खोलने दें?
 It will run commands, only in the tabs it opens.	यह केवल अपने खोले हुए टैब में ही कमांड चलाएगा।
+Review changes	बदलाव देखें
+Compose box	लिखने का बॉक्स
+Tab next file · Enter open in the editor · Esc close	Tab अगली फ़ाइल · Enter एडिटर में खोलें · Esc बंद करें
+Binary file	बाइनरी फ़ाइल
+{n} more not shown	{n} और नहीं दिखाए गए
+Too large to show	दिखाने के लिए बहुत बड़ा
+This pane	यह पैन
+All panes ({n})	सभी पैन ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter भेजें · Enter नई लाइन · Esc छिपाएँ
+Write a long command or message…	लंबा कमांड या संदेश लिखें…
+Send	भेजें

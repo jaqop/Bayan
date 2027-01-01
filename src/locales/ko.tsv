@@ -426,3 +426,14 @@ Agents open their own tabs	에이전트가 자기 탭을 열기
 Connect Claude Code to Bayan	Claude Code를 Bayan에 연결
 Let this agent open tabs?	이 에이전트가 탭을 열도록 허용할까요?
 It will run commands, only in the tabs it opens.	직접 연 탭에서만 명령을 실행합니다.
+Review changes	변경 내용 검토
+Compose box	작성 상자
+Tab next file · Enter open in the editor · Esc close	Tab 다음 파일 · Enter 편집기에서 열기 · Esc 닫기
+Binary file	이진 파일
+{n} more not shown	{n}개 더 표시되지 않음
+Too large to show	너무 커서 표시할 수 없음
+This pane	이 분할 창
+All panes ({n})	모든 분할 창 ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter 보내기 · Enter 새 줄 · Esc 숨기기
+Write a long command or message…	긴 명령이나 메시지를 작성하세요…
+Send	보내기

@@ -426,3 +426,14 @@ Agents open their own tabs	Agentit avaavat omia välilehtiä
 Connect Claude Code to Bayan	Yhdistä Claude Code Bayaniin
 Let this agent open tabs?	Saako tämä agentti avata välilehtiä?
 It will run commands, only in the tabs it opens.	Se suorittaa komentoja vain itse avaamissaan välilehdissä.
+Review changes	Tarkastele muutoksia
+Compose box	Kirjoitusruutu
+Tab next file · Enter open in the editor · Esc close	Tab seuraava tiedosto · Enter avaa editorissa · Esc sulje
+Binary file	Binääritiedosto
+{n} more not shown	{n} muuta ei näytetä
+Too large to show	Liian suuri näytettäväksi
+This pane	Tämä ruutu
+All panes ({n})	Kaikki ruudut ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter lähetä · Enter uusi rivi · Esc piilota
+Write a long command or message…	Kirjoita pitkä komento tai viesti…
+Send	Lähetä

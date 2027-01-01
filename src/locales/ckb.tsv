@@ -426,3 +426,14 @@ Agents open their own tabs	بریکارەکان تابی خۆیان دەکەنە
 Connect Claude Code to Bayan	Claude Code بە Bayanەوە ببەستەوە
 Let this agent open tabs?	ڕێگە بەم بریکارە بدرێت تاب بکاتەوە؟
 It will run commands, only in the tabs it opens.	فەرمانەکان تەنها لەو تابانەدا جێبەجێ دەکات کە خۆی دەیانکاتەوە.
+Review changes	پێداچوونەوەی گۆڕانکارییەکان
+Compose box	سندوقی نووسین
+Tab next file · Enter open in the editor · Esc close	Tab پەڕگەی دواتر · Enter کردنەوە لە دەستکاریکەر · Esc داخستن
+Binary file	پەڕگەی دوانەیی
+{n} more not shown	{n}ی تر پیشان نەدراوە
+Too large to show	زۆر گەورەیە بۆ پیشاندان
+This pane	ئەم بەشە
+All panes ({n})	هەموو بەشەکان ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ناردن · Enter دێڕی نوێ · Esc شاردنەوە
+Write a long command or message…	فەرمانێک یان نامەیەکی درێژ بنووسە…
+Send	ناردن

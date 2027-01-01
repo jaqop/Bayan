@@ -31,6 +31,11 @@ pub(crate) fn run_with_timeout(cmd: Command, limit: Duration) -> Option<Output> 
     run_bounded(cmd, None, limit, room, &|| Some(Duration::ZERO))
 }
 
+/// The same bounds, for a program that may print up to `room` bytes.
+pub(crate) fn run_with_room(cmd: Command, limit: Duration, room: usize) -> Option<Output> {
+    run_bounded(cmd, None, limit, room, &|| Some(Duration::ZERO))
+}
+
 /// The same bounds but for more room, and the child is fed `stdin_bytes` (the pipe closes
 /// after the write, so the child sees EOF) and stderr is captured too:
 /// sftp batch mode reads its commands from stdin and fails on stderr.

@@ -178,6 +178,17 @@ impl App {
             self.cockpit = true;
             self.cockpit_sel = self.active;
         }
+        // debug hook: BAYAN_DIFF=<file|1> opens the view of what changed, at
+        // that file, once the first pane knows its folder
+        if let Some(v) = dev_hook("BAYAN_DIFF") {
+            let file = v.to_str().filter(|v| *v != "1").map(str::to_string);
+            self.open_diff(file);
+        }
+        // debug hook: BAYAN_COMPOSE=<text> opens the compose box with it
+        if let Some(v) = dev_hook("BAYAN_COMPOSE") {
+            self.toggle_compose();
+            self.compose_type(&v.to_string_lossy());
+        }
         if dev_hook("BAYAN_GUARD").is_some() {
             self.arm_pending_paste("echo one\necho two\necho three\n".into(), None);
         }

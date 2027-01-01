@@ -85,6 +85,8 @@ selection and BiDi paths must do.
 | `context_menu.rs` | per-user Explorer "Open Bayan here" (HKCU only, behind `RegistryStore`) |
 | `hkcu.rs` | the one place that writes the registry: values and keys under HKCU. `Live` refuses every key its owner (`context_menu.rs`, `handoff.rs`, `jumplist.rs`) did not name |
 | `win32.rs` | the small Win32 helpers several modules need: NUL-terminated UTF-16, System32's path |
+| `diff.rs` | the view of what is not committed: Git's diff read into lines on a thread, which part of a line changed, what is in view. Git runs behind the same trusted list as `side.rs` |
+| `compose.rs` | the compose box: the text, its caret, selection and undo, and where the caret is in a shaped line. Sending is in `app/compose.rs` |
 | `elevate.rs` | `--elevated` → `ShellExecuteW` verb `runas` only; argv is `--elevated` and optional `-p <name>` |
 | `jumplist.rs` | taskbar Jump List (`ICustomDestinationList`) and the explicit AppUserModelID |
 | `handoff.rs` | per-user `ITerminalHandoff` COM class, default off; not the Windows default terminal |
@@ -583,6 +585,8 @@ key identity or typed text:
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text (for `@picture`, a small picture) on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
 | `BAYAN_LIST=<tasks\|ports>` | open the project's tasks or the ports in use at startup |
+| `BAYAN_DIFF=<file\|1>` | open the view of what changed at startup, at that file |
+| `BAYAN_COMPOSE=<text>` | open the compose box at startup with that text |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |
 | `BAYAN_COMPLETE=1` | with `BAYAN_TYPE`, press Tab once cmd has echoed all of that text |
 | `BAYAN_OUTPUT_LINES=<query>` | press Enter on what `BAYAN_TYPE` typed (give it no `\r`), and list the lines of its output that hold the query |

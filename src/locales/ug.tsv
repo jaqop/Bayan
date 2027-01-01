@@ -426,3 +426,14 @@ Agents open their own tabs	ۋاكالەتچىلەر ئۆز بەتكۈچىنى ئ
 Connect Claude Code to Bayan	Claude Code نى Bayan غا ئۇلاش
 Let this agent open tabs?	بۇ ۋاكالەتچىنىڭ بەتكۈچ ئېچىشىغا يول قويامسىز؟
 It will run commands, only in the tabs it opens.	بۇيرۇقلارنى پەقەت ئۆزى ئاچقان بەتكۈچلەردىلا ئىجرا قىلىدۇ.
+Review changes	ئۆزگىرىشلەرنى كۆرۈش
+Compose box	يېزىش رامكىسى
+Tab next file · Enter open in the editor · Esc close	Tab كېيىنكى ھۆججەت · Enter تەھرىرلىگۈچتە ئېچىش · Esc تاقاش
+Binary file	ئىككىلىك ھۆججەت
+{n} more not shown	يەنە {n} كۆرسىتىلمىدى
+Too large to show	كۆرسىتىشكە بەك چوڭ
+This pane	بۇ كۆزنەكچە
+All panes ({n})	بارلىق كۆزنەكچە ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter يوللاش · Enter يېڭى قۇر · Esc يوشۇرۇش
+Write a long command or message…	ئۇزۇن بۇيرۇق ياكى ئۇچۇر يېزىڭ…
+Send	يوللاش

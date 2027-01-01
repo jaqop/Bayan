@@ -426,3 +426,14 @@ Agents open their own tabs	Agentler öz goýmalaryny açýar
 Connect Claude Code to Bayan	Claude Code-y Bayan-a birikdir
 Let this agent open tabs?	Bu agente goýma açmaga rugsat berilsinmi?
 It will run commands, only in the tabs it opens.	Buýruklary diňe özüniň açan goýmalarynda ýerine ýetirer.
+Review changes	Üýtgeşmeleri gör
+Compose box	Ýazuw meýdançasy
+Tab next file · Enter open in the editor · Esc close	Tab indiki faýl · Enter redaktorda aç · Esc ýap
+Binary file	Ikilik faýl
+{n} more not shown	ýene {n} görkezilmedi
+Too large to show	Görkezmek üçin aşa uly
+This pane	Bu panel
+All panes ({n})	Ähli paneller ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter iber · Enter täze setir · Esc gizle
+Write a long command or message…	Uzyn buýruk ýa-da habar ýazyň…
+Send	Iber

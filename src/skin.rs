@@ -39,7 +39,7 @@ pub(crate) struct Skin {
 }
 
 /// `part` hundredths of the way from `a` to `b`.
-fn mix(a: Rgb, b: Rgb, part: u16) -> Rgb {
+pub(crate) fn mix(a: Rgb, b: Rgb, part: u16) -> Rgb {
     let one = |a: u8, b: u8| ((u16::from(a) * (100 - part) + u16::from(b) * part + 50) / 100) as u8;
     (one(a.0, b.0), one(a.1, b.1), one(a.2, b.2))
 }

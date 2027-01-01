@@ -2541,3 +2541,25 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       letters share a cell. Text that a script already put in visual order
       is still turned round. A Latin word is cut at the edge in a row that
       starts from the left.
+
+- [x] **What changed, in colour, and a box for long messages.** Ctrl+Shift+F7,
+      the palette or a click on a changed file in the side panel opens a page
+      with everything that is not committed (`diff.rs`): red lines went, green
+      ones came, the changed part of a line is a shade stronger, and new files
+      are shown whole. Git runs behind the side panel's own question and trusted
+      list, on a thread, with no external diff and no text converter. It reads
+      again when the pane prints, and every four seconds otherwise.
+      Ctrl+F5 opens a box of several lines at the bottom of the window
+      (`compose.rs`). Ctrl+Enter sends it to the pane or to all panes of the
+      tab, each line runs in its own direction, and what was written stays when
+      the box is hidden.
+      **Proven** on the hosted Windows as an ordinary user, by keys, pictures and
+      the screen reader's tree: a real repository in Arabic and English, dark
+      and light, and in a small window; the question before a repository is
+      read; a folder with none. Five lines of Arabic went to the real Claude
+      Code, answered by a scripted model, as one message, and the file it then
+      wrote was in the view. cmd, PowerShell and Git Bash ran their lines, and
+      two panes ran the same ones.
+      **Found there:** the view stood still while a program outside the pane
+      wrote files, the strong shade drifted half a letter along a line, and half
+      a file's name was drawn over the foot.

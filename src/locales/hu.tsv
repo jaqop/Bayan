@@ -426,3 +426,14 @@ Agents open their own tabs	Az ügynökök saját lapokat nyitnak
 Connect Claude Code to Bayan	Claude Code csatlakoztatása a Bayanhoz
 Let this agent open tabs?	Nyithat lapokat ez az ügynök?
 It will run commands, only in the tabs it opens.	Parancsokat csak az általa megnyitott lapokon futtat.
+Review changes	Változások áttekintése
+Compose box	Írómező
+Tab next file · Enter open in the editor · Esc close	Tab következő fájl · Enter megnyitás a szerkesztőben · Esc bezárás
+Binary file	Bináris fájl
+{n} more not shown	további {n} nem látszik
+Too large to show	Túl nagy a megjelenítéshez
+This pane	Ez a panel
+All panes ({n})	Minden panel ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter küldés · Enter új sor · Esc elrejtés
+Write a long command or message…	Írjon hosszú parancsot vagy üzenetet…
+Send	Küldés

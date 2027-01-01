@@ -426,3 +426,14 @@ Agents open their own tabs	முகவர்கள் தங்கள் தா
 Connect Claude Code to Bayan	Claude Code-ஐ Bayan உடன் இணை
 Let this agent open tabs?	இந்த முகவர் தாவல்களைத் திறக்க அனுமதிக்கவா?
 It will run commands, only in the tabs it opens.	தானே திறக்கும் தாவல்களில் மட்டுமே கட்டளைகளை இயக்கும்.
+Review changes	மாற்றங்களைப் பார்
+Compose box	எழுதும் பெட்டி
+Tab next file · Enter open in the editor · Esc close	Tab அடுத்த கோப்பு · Enter திருத்தியில் திற · Esc மூடு
+Binary file	இரும கோப்பு
+{n} more not shown	மேலும் {n} காட்டப்படவில்லை
+Too large to show	காட்ட மிகப் பெரியது
+This pane	இந்தப் பலகம்
+All panes ({n})	எல்லாப் பலகங்களும் ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter அனுப்பு · Enter புதிய வரி · Esc மறை
+Write a long command or message…	நீண்ட கட்டளை அல்லது செய்தியை எழுதவும்…
+Send	அனுப்பு

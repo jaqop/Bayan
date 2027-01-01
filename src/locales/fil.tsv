@@ -426,3 +426,14 @@ Agents open their own tabs	Nagbubukas ng sariling tab ang mga ahente
 Connect Claude Code to Bayan	Ikonekta ang Claude Code sa Bayan
 Let this agent open tabs?	Payagan ang ahenteng ito na magbukas ng mga tab?
 It will run commands, only in the tabs it opens.	Magpapatakbo ito ng mga utos, sa mga tab lang na binuksan nito.
+Review changes	Suriin ang mga pagbabago
+Compose box	Kahon sa pagsulat
+Tab next file · Enter open in the editor · Esc close	Tab susunod na file · Enter buksan sa editor · Esc isara
+Binary file	Binary na file
+{n} more not shown	{n} pa ang hindi ipinapakita
+Too large to show	Masyadong malaki para ipakita
+This pane	Ang pane na ito
+All panes ({n})	Lahat ng pane ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ipadala · Enter bagong linya · Esc itago
+Write a long command or message…	Sumulat ng mahabang utos o mensahe…
+Send	Ipadala

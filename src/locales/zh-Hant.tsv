@@ -426,3 +426,14 @@ Agents open their own tabs	代理程式可開啟自己的分頁
 Connect Claude Code to Bayan	將 Claude Code 連接到 Bayan
 Let this agent open tabs?	允許此代理程式開啟分頁嗎？
 It will run commands, only in the tabs it opens.	它只會在自己開啟的分頁中執行命令。
+Review changes	檢視變更
+Compose box	撰寫框
+Tab next file · Enter open in the editor · Esc close	Tab 下一個檔案 · Enter 在編輯器中開啟 · Esc 關閉
+Binary file	二進位檔案
+{n} more not shown	另有 {n} 項未顯示
+Too large to show	太大，無法顯示
+This pane	此窗格
+All panes ({n})	所有窗格 ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter 傳送 · Enter 換行 · Esc 隱藏
+Write a long command or message…	輸入較長的命令或訊息…
+Send	傳送

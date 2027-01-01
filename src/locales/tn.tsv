@@ -426,3 +426,14 @@ Agents open their own tabs	Baemedi ba bula dithebe tsa bone
 Connect Claude Code to Bayan	Golaganya Claude Code le Bayan
 Let this agent open tabs?	A moemedi yo a letlelelwe go bula dithebe?
 It will run commands, only in the tabs it opens.	O tla dirisa ditaelo fela mo dithebeng tse a di butseng.
+Review changes	Sekaseka diphetogo
+Compose box	Lebokoso la go kwala
+Tab next file · Enter open in the editor · Esc close	Tab faele e e latelang · Enter bula mo go morulaganyi · Esc tswala
+Binary file	Faele ya binary
+{n} more not shown	tse dingwe tse {n} ga di a bontshiwa
+Too large to show	E kgolo thata go ka bontshiwa
+This pane	Pane e
+All panes ({n})	Dipane tsotlhe ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter romela · Enter mola o mošwa · Esc fitlha
+Write a long command or message…	Kwala taelo kgotsa molaetsa o moleele…
+Send	Romela

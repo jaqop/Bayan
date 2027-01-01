@@ -1160,8 +1160,9 @@ impl Renderer {
         if most <= 0 {
             return;
         }
-        let high = (clip.3 * clip.3 / (clip.3 + most)).max(self.px(24.0));
-        let y = clip.1 + (clip.3 - high) * at / most;
+        let (tall, far) = (i64::from(clip.3), i64::from(most));
+        let high = ((tall * tall / (tall + far)) as i32).max(self.px(24.0));
+        let y = clip.1 + (i64::from(clip.3 - high) * i64::from(at) / far) as i32;
         let w = self.px(4.0);
         let x = trail_x(clip.0, clip.2, self.px(4.0), w);
         let ink = c4(self.toggle_off_track(), 255);

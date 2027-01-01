@@ -351,6 +351,7 @@ impl App {
             || !self.clipboard_read_allowed(id)
             || self.overlay_blocks_mouse()
             || self.search.is_some()
+            || self.compose.open
             || self.term_mode().contains(TermMode::VI)
         {
             return;

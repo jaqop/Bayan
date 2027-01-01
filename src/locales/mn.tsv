@@ -426,3 +426,14 @@ Agents open their own tabs	Агентууд өөрийн таб нээдэг
 Connect Claude Code to Bayan	Claude Code-г Bayan-тай холбох
 Let this agent open tabs?	Энэ агентад таб нээхийг зөвшөөрөх үү?
 It will run commands, only in the tabs it opens.	Зөвхөн өөрийн нээсэн табуудад тушаал ажиллуулна.
+Review changes	Өөрчлөлтийг харах
+Compose box	Бичих талбар
+Tab next file · Enter open in the editor · Esc close	Tab дараагийн файл · Enter засварлагчид нээх · Esc хаах
+Binary file	Хоёртын файл
+{n} more not shown	бас {n} харуулаагүй
+Too large to show	Харуулахад хэт том
+This pane	Энэ самбар
+All panes ({n})	Бүх самбар ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter илгээх · Enter шинэ мөр · Esc нуух
+Write a long command or message…	Урт тушаал эсвэл мессеж бичнэ үү…
+Send	Илгээх

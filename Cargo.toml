@@ -50,6 +50,8 @@ smallvec = "1.15"
 # How many cells a letter takes, for Backspace in a telnet line. Already in
 # the tree via alacritty_terminal, which measures the grid with it.
 unicode-width = "0.2"
+# already in the tree through cosmic-text: the steps of a caret in the compose box
+unicode-segmentation = "1.12"
 # Workspace project search: the gitignore-respecting walker ripgrep uses,
 # paired with the regex crate above (no external rg binary — pure Rust).
 # 0.4.35 declares rust-version 1.88, under this crate's 1.89 floor; the CI
@@ -216,4 +218,3 @@ cast_ptr_alignment = "warn"
 [dev-dependencies]
 # already in the tree through cosmic-text; checks bidi_table.rs
 unicode-bidi = "0.3.18"
-unicode-segmentation = "1.12"

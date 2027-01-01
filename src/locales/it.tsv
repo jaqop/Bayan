@@ -426,3 +426,14 @@ Agents open their own tabs	Gli agenti aprono schede proprie
 Connect Claude Code to Bayan	Collega Claude Code a Bayan
 Let this agent open tabs?	Consentire a questo agente di aprire schede?
 It will run commands, only in the tabs it opens.	Eseguirà comandi solo nelle schede che apre lui stesso.
+Review changes	Rivedi le modifiche
+Compose box	Casella di scrittura
+Tab next file · Enter open in the editor · Esc close	Tab file successivo · Enter apri nell'editor · Esc chiudi
+Binary file	File binario
+{n} more not shown	altri {n} non mostrati
+Too large to show	Troppo grande da mostrare
+This pane	Questo riquadro
+All panes ({n})	Tutti i riquadri ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter invia · Enter nuova riga · Esc nascondi
+Write a long command or message…	Scrivi un comando o un messaggio lungo…
+Send	Invia

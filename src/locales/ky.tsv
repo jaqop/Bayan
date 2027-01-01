@@ -426,3 +426,14 @@ Agents open their own tabs	Агенттер өз өтмөктөрүн ачат
 Connect Claude Code to Bayan	Claude Code'ду Bayan'га туташтыруу
 Let this agent open tabs?	Бул агентке өтмөк ачууга уруксат берилсинби?
 It will run commands, only in the tabs it opens.	Буйруктарды өзү ачкан өтмөктөрдө гана аткарат.
+Review changes	Өзгөрүүлөрдү көрүү
+Compose box	Жазуу талаасы
+Tab next file · Enter open in the editor · Esc close	Tab кийинки файл · Enter редактордо ачуу · Esc жабуу
+Binary file	Экилик файл
+{n} more not shown	дагы {n} көрсөтүлгөн жок
+Too large to show	Көрсөтүү үчүн өтө чоң
+This pane	Бул панель
+All panes ({n})	Бардык панелдер ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter жөнөтүү · Enter жаңы сап · Esc жашыруу
+Write a long command or message…	Узун буйрук же билдирүү жазыңыз…
+Send	Жөнөтүү

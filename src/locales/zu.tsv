@@ -426,3 +426,14 @@ Agents open their own tabs	Ama-ejenti avula amathebhu awo
 Connect Claude Code to Bayan	Xhuma i-Claude Code ku-Bayan
 Let this agent open tabs?	Vumela le ejenti ivule amathebhu?
 It will run commands, only in the tabs it opens.	Izosebenzisa imiyalo kuphela kumathebhu eyivulile.
+Review changes	Buyekeza izinguquko
+Compose box	Ibhokisi lokubhala
+Tab next file · Enter open in the editor · Esc close	Tab ifayela elilandelayo · Enter vula kusihleli · Esc vala
+Binary file	Ifayela kanambambili
+{n} more not shown	okunye oku-{n} akuboniswanga
+Too large to show	Likhulu kakhulu ukuba liboniswe
+This pane	Le phaneli
+All panes ({n})	Wonke amaphaneli ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter thumela · Enter umugqa omusha · Esc fihla
+Write a long command or message…	Bhala umyalo noma umyalezo omude…
+Send	Thumela

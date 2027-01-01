@@ -426,3 +426,14 @@ Agents open their own tabs	Agenții își deschid propriile file
 Connect Claude Code to Bayan	Conectează Claude Code la Bayan
 Let this agent open tabs?	Permiți acestui agent să deschidă file?
 It will run commands, only in the tabs it opens.	Va rula comenzi doar în filele pe care le deschide el.
+Review changes	Revizuiește modificările
+Compose box	Casetă de scriere
+Tab next file · Enter open in the editor · Esc close	Tab fișierul următor · Enter deschide în editor · Esc închide
+Binary file	Fișier binar
+{n} more not shown	încă {n} neafișate
+Too large to show	Prea mare pentru afișare
+This pane	Acest panou
+All panes ({n})	Toate panourile ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter trimite · Enter rând nou · Esc ascunde
+Write a long command or message…	Scrieți o comandă sau un mesaj lung…
+Send	Trimite

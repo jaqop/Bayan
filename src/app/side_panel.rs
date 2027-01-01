@@ -303,14 +303,9 @@ impl App {
                 };
                 match row.kind {
                     side::Kind::Folder { .. } => self.side.toggle(&row.path, Instant::now()),
-                    side::Kind::File | side::Kind::Change(_) => self.edit_local_file(&row.path),
-                    side::Kind::Trust => {
-                        let mut panel = self.config.side_panel.clone();
-                        panel.trust(&row.path);
-                        self.remember(panel, |c, v| c.side_panel = v);
-                        self.side.now(Instant::now());
-                        self.save_side();
-                    }
+                    side::Kind::File => self.edit_local_file(&row.path),
+                    side::Kind::Change(_) => self.open_diff(Some(row.name)),
+                    side::Kind::Trust => self.trust_folder(&row.path),
                     side::Kind::Note => {}
                 }
             }
@@ -318,6 +313,15 @@ impl App {
             side::Hit::Blank => {}
         }
         self.request_redraw();
+    }
+
+    /// Let Git read the repository at `folder`, from now on.
+    pub(crate) fn trust_folder(&mut self, folder: &std::path::Path) {
+        let mut panel = self.config.side_panel.clone();
+        panel.trust(folder);
+        self.remember(panel, |c, v| c.side_panel = v);
+        self.side.now(Instant::now());
+        self.save_side();
     }
 
     /// A right click on a file writes its path at the prompt, as dropping the

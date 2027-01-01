@@ -426,3 +426,14 @@ Agents open their own tabs	Գործակալները բացում են իրենց
 Connect Claude Code to Bayan	Միացնել Claude Code-ը Bayan-ին
 Let this agent open tabs?	Թույլ տա՞լ այս գործակալին ներդիրներ բացել
 It will run commands, only in the tabs it opens.	Հրամաններ կկատարի միայն իր բացած ներդիրներում։
+Review changes	Դիտել փոփոխությունները
+Compose box	Գրելու դաշտ
+Tab next file · Enter open in the editor · Esc close	Tab հաջորդ ֆայլը · Enter բացել խմբագրիչում · Esc փակել
+Binary file	Երկուական ֆայլ
+{n} more not shown	ևս {n}-ը ցուցադրված չէ
+Too large to show	Չափազանց մեծ է ցուցադրելու համար
+This pane	Այս վահանակը
+All panes ({n})	Բոլոր վահանակները ({n})
+Ctrl+Enter send · Enter new line · Esc hide	Ctrl+Enter ուղարկել · Enter նոր տող · Esc թաքցնել
+Write a long command or message…	Գրեք երկար հրաման կամ հաղորդագրություն…
+Send	Ուղարկել

@@ -254,6 +254,7 @@ impl App {
         self.shortcuts.is_some()
             || self.settings.is_some()
             || self.cockpit
+            || self.diff.is_some()
             || self.palette.is_some()
             || self.posh.is_some()
             || self.pending_close.is_some()
