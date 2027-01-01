@@ -422,3 +422,7 @@ Open in the browser	បើកក្នុងកម្មវិធីរុករ
 Go to the tab	ទៅកាន់ថេប
 Stop {program}	បញ្ឈប់ {program}
 Could not stop the program	មិនអាចបញ្ឈប់កម្មវិធីបានទេ
+Agents open their own tabs	ភ្នាក់ងារបើកថេបផ្ទាល់ខ្លួន
+Connect Claude Code to Bayan	ភ្ជាប់ Claude Code ទៅ Bayan
+Let this agent open tabs?	អនុញ្ញាតឱ្យភ្នាក់ងារនេះបើកថេបឬ?
+It will run commands, only in the tabs it opens.	វានឹងដំណើរការពាក្យបញ្ជា តែក្នុងថេបដែលវាបើកប៉ុណ្ណោះ។

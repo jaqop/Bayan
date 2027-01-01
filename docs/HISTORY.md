@@ -2471,3 +2471,31 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       starts as a login shell, so that is how it starts.
       **Open:** a server inside WSL or a container belongs to Windows' relay and
       shows no tab.
+
+- [x] **An agent opens tabs of its own.** `bayan --mcp` is an MCP server over
+      stdio that Claude Code starts. It finds the window it runs in by walking
+      up its ancestors and speaks to it over a named pipe (`agent.rs`,
+      `agent_mcp.rs`, `app/agents.rs`): open a tab, run a command and get what
+      it printed with its exit code, read, answer, send a key, close.
+      Off until turned on, never in an administrator window, a card for each
+      agent process, and only the tabs that process opened. "Connect Claude
+      Code to Bayan" in the palette turns it on and writes the command that
+      registers it.
+      **Proven** on the hosted Windows as an ordinary user, with the real Claude
+      Code answered by a scripted model: registered from cmd and PowerShell,
+      listed as connected, allowed by the card, it opened tabs, ran commands in
+      them and read the output, Arabic included, while the user's tab kept the
+      focus; refused by the card, it opened none. A plain client did the same
+      with PowerShell, pwsh, cmd, Git Bash, fish and Nushell. Turned off in the
+      middle of a command, the agent was cut off and its tabs stayed. A program
+      from outside the window, another Windows account and a user's own tab
+      were all refused, and an administrator window has no pipe.
+      **Found there:** in cmd and Git Bash the output came back empty, and a
+      command that printed nothing returned the output of the one before. The
+      place where the agent typed is kept now (`SessionMeta::agent_typed`),
+      followed through a resize.
+      Ctrl+C stopped nothing in any pane when Bayan itself was started by a
+      program that had Ctrl+C turned off, because children inherit that.
+      Bayan turns it on for itself at the start.
+      **Open:** cmd and Nushell tell no exit code, and Claude Code inside WSL is
+      not seen as a program of the window.

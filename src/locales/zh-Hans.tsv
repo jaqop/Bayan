@@ -422,3 +422,7 @@ Open in the browser	在浏览器中打开
 Go to the tab	转到标签页
 Stop {program}	停止 {program}
 Could not stop the program	无法停止该程序
+Agents open their own tabs	智能体可打开自己的标签页
+Connect Claude Code to Bayan	将 Claude Code 连接到 Bayan
+Let this agent open tabs?	允许此智能体打开标签页吗？
+It will run commands, only in the tabs it opens.	它只会在自己打开的标签页中运行命令。

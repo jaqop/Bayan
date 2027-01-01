@@ -422,3 +422,7 @@ Open in the browser	براؤزر میں کھولیں
 Go to the tab	ٹیب پر جائیں
 Stop {program}	{program} روکیں
 Could not stop the program	پروگرام روکا نہیں جا سکا
+Agents open their own tabs	ایجنٹ اپنے ٹیب کھولتے ہیں
+Connect Claude Code to Bayan	Claude Code کو Bayan سے جوڑیں
+Let this agent open tabs?	اس ایجنٹ کو ٹیب کھولنے دیں؟
+It will run commands, only in the tabs it opens.	یہ صرف اپنے کھولے ہوئے ٹیبز میں کمانڈ چلائے گا۔

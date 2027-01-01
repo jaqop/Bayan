@@ -422,3 +422,7 @@ Open in the browser	Buksan sa browser
 Go to the tab	Pumunta sa tab
 Stop {program}	Ihinto ang {program}
 Could not stop the program	Hindi maihinto ang program
+Agents open their own tabs	Nagbubukas ng sariling tab ang mga ahente
+Connect Claude Code to Bayan	Ikonekta ang Claude Code sa Bayan
+Let this agent open tabs?	Payagan ang ahenteng ito na magbukas ng mga tab?
+It will run commands, only in the tabs it opens.	Magpapatakbo ito ng mga utos, sa mga tab lang na binuksan nito.

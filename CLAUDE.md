@@ -98,6 +98,8 @@ selection and BiDi paths must do.
 | `containers.rs` | a shell inside each running Docker or Podman container, for the list of shells. Asked on a thread when that list opens, never in an administrator window |
 | `telnet.rs` | telnet as a pane fed by a socket in this process. Never a child: a program without a console of its own gets none from ConPTY |
 | `ctl.rs` | the control pipe behind `--ctl`: one JSON line in, one out |
+| `agent.rs` | tabs for an agent: the window's end of the pipe `bayan --mcp` uses. Off by default, never elevated, a card per process, and only panes that process opened, by pane id. What each request does is in `app/agents.rs` |
+| `agent_mcp.rs` | `bayan --mcp`: MCP over stdio, both the handshake of 2025-11-25 and the stateless 2026-07-28; finds its window by walking up its ancestors |
 | `mux.rs` | opt-in per-user mux: named-pipe server, detach / reattach / kill |
 | `posh.rs` | oh-my-posh theme picker with a live ANSI preview |
 | `plugins.rs` | declarative JSON plugin host (`~/.bayan/plugins/`) |
@@ -614,7 +616,7 @@ surprise.
 pictures, a download, features in a line each. No milestones, measurements or
 reasons there. A new feature changes it only when a user would look for it.
 How a feature or a setting works goes in `docs/` (`GUIDE.md`, `SETTINGS.md`,
-`SSH.md`, `IMAGES.md`, `SCRIPTING.md`, `BIDI.md`, `BUILD.md`), and a new
+`SSH.md`, `IMAGES.md`, `SCRIPTING.md`, `AGENTS.md`, `BIDI.md`, `BUILD.md`), and a new
 shortcut in `GUIDE.md`'s table too.
 
 Window input decisions are pure functions beside the code that acts on them:

@@ -422,3 +422,7 @@ Open in the browser	Отвори во прелистувачот
 Go to the tab	Оди на јазичето
 Stop {program}	Запри {program}
 Could not stop the program	Програмата не можеше да се запре
+Agents open their own tabs	Агентите отвораат свои јазичиња
+Connect Claude Code to Bayan	Поврзи го Claude Code со Bayan
+Let this agent open tabs?	Да му се дозволи на овој агент да отвора јазичиња?
+It will run commands, only in the tabs it opens.	Ќе извршува наредби само во јазичињата што сам ги отвора.

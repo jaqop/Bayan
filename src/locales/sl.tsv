@@ -422,3 +422,7 @@ Open in the browser	Odpri v brskalniku
 Go to the tab	Pojdi na zavihek
 Stop {program}	Ustavi {program}
 Could not stop the program	Programa ni bilo mogoče ustaviti
+Agents open their own tabs	Agenti odpirajo svoje zavihke
+Connect Claude Code to Bayan	Poveži Claude Code z Bayanom
+Let this agent open tabs?	Dovolite temu agentu odpirati zavihke?
+It will run commands, only in the tabs it opens.	Ukaze bo izvajal samo v zavihkih, ki jih odpre sam.

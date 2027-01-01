@@ -422,3 +422,7 @@ Open in the browser	ブラウザーで開く
 Go to the tab	タブへ移動
 Stop {program}	{program} を停止
 Could not stop the program	プログラムを停止できませんでした
+Agents open their own tabs	エージェントが自分のタブを開く
+Connect Claude Code to Bayan	Claude Code を Bayan に接続
+Let this agent open tabs?	このエージェントにタブを開くことを許可しますか?
+It will run commands, only in the tabs it opens.	コマンドの実行は、自分で開いたタブの中だけで行います。

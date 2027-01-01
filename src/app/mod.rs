@@ -2,6 +2,7 @@
 //! holds are in `main.rs`; pointer, keyboard and scrolling are in `input.rs`,
 //! `keyroute.rs` and `scroll.rs`.
 
+mod agents;
 mod clipboard;
 mod connections;
 mod context_menus;

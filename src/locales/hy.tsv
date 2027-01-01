@@ -422,3 +422,7 @@ Open in the browser	Բացել դիտարկիչում
 Go to the tab	Անցնել ներդիրին
 Stop {program}	Կանգնեցնել {program}
 Could not stop the program	Չհաջողվեց կանգնեցնել ծրագիրը
+Agents open their own tabs	Գործակալները բացում են իրենց ներդիրները
+Connect Claude Code to Bayan	Միացնել Claude Code-ը Bayan-ին
+Let this agent open tabs?	Թույլ տա՞լ այս գործակալին ներդիրներ բացել
+It will run commands, only in the tabs it opens.	Հրամաններ կկատարի միայն իր բացած ներդիրներում։

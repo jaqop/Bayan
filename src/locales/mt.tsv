@@ -422,3 +422,7 @@ Open in the browser	Iftaħ fil-brawżer
 Go to the tab	Mur fit-tab
 Stop {program}	Waqqaf {program}
 Could not stop the program	Il-programm ma setax jitwaqqaf
+Agents open their own tabs	L-aġenti jiftħu t-tabs tagħhom
+Connect Claude Code to Bayan	Qabbad Claude Code ma' Bayan
+Let this agent open tabs?	Tħalli lil dan l-aġent jiftaħ it-tabs?
+It will run commands, only in the tabs it opens.	Se jħaddem kmandi biss fit-tabs li jiftaħ hu.

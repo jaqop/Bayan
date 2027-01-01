@@ -422,3 +422,7 @@ Open in the browser	Maak in die blaaier oop
 Go to the tab	Gaan na die oortjie
 Stop {program}	Stop {program}
 Could not stop the program	Kon nie die program stop nie
+Agents open their own tabs	Agente maak hul eie oortjies oop
+Connect Claude Code to Bayan	Koppel Claude Code aan Bayan
+Let this agent open tabs?	Mag hierdie agent oortjies oopmaak?
+It will run commands, only in the tabs it opens.	Dit sal opdragte uitvoer, net in die oortjies wat dit oopmaak.

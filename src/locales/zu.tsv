@@ -422,3 +422,7 @@ Open in the browser	Vula kusiphequluli
 Go to the tab	Iya kuthebhu
 Stop {program}	Misa i-{program}
 Could not stop the program	Uhlelo aluzange lukwazi ukumiswa
+Agents open their own tabs	Ama-ejenti avula amathebhu awo
+Connect Claude Code to Bayan	Xhuma i-Claude Code ku-Bayan
+Let this agent open tabs?	Vumela le ejenti ivule amathebhu?
+It will run commands, only in the tabs it opens.	Izosebenzisa imiyalo kuphela kumathebhu eyivulile.
