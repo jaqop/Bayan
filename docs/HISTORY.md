@@ -2472,6 +2472,37 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Open:** a server inside WSL or a container belongs to Windows' relay and
       shows no tab.
 
+- [x] **An agent opens tabs of its own.** `bayan --mcp` is an MCP server over
+      stdio that Claude Code starts. It finds the window it runs in by walking
+      up its ancestors and speaks to it over a named pipe (`agent.rs`,
+      `agent_mcp.rs`, `app/agents.rs`): open a tab, run a command and get what
+      it printed with its exit code, read, answer, send a key, close.
+      Off until turned on, never in an administrator window, a card for each
+      agent process, and only the tabs that process opened. "Connect Claude
+      Code to Bayan" in the palette turns it on and writes the command that
+      registers it.
+      **Proven** on the hosted Windows as an ordinary user, with the real Claude
+      Code answered by a scripted model: registered from cmd and PowerShell,
+      listed as connected, allowed by the card, it opened tabs, ran commands in
+      them and read the output, Arabic included, while the user's tab kept the
+      focus; refused by the card, it opened none. A plain client did the same
+      with PowerShell, pwsh, cmd, Git Bash, fish and Nushell. Turned off in the
+      middle of a command, the agent was cut off and its tabs stayed. A program
+      from outside the window, another Windows account and a user's own tab
+      were all refused, and an administrator window has no pipe.
+      **Found there:** in cmd and Git Bash the output came back empty, and a
+      command that printed nothing returned the output of the one before. The
+      place where the agent typed is kept now (`SessionMeta::agent_typed`),
+      followed through a resize.
+      Ctrl+C stopped nothing in any pane when Bayan itself was started by a
+      program that had Ctrl+C turned off, because children inherit that.
+      Bayan turns it on for itself at the start.
+      After an answer typed into a program its tab stayed busy, since a line
+      sent while something runs counts as a command typed ahead. The agent's
+      requests look for themselves now whether anything runs.
+      **Open:** cmd and Nushell tell no exit code, and Claude Code inside WSL is
+      not seen as a program of the window.
+
 - [x] **Arabic beside Latin reads in its own order.** UAX#9 takes the
       direction of a row from its first letter, which is right for prose and
       wrong for much of what a terminal shows. An Arabic sentence after
@@ -2500,10 +2531,13 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Found on the way:** at some sizes a light box line was 2 px in a narrow
       cell and 3 px in the next. Its thickness now comes from the font's cell.
       **Proven** in tests that draw 43 rows and compare the order on screen, a
-      wrapped row, and both screens with a line number; and by eye in pictures
-      from the same painter.
-      **Open:** the two reports were checked in the engine only, not through the
-      console host. A search does not find a lam-alef that vim sent, because its
-      two letters share a cell. Text that a script already put in visual order
+      wrapped row, and both screens with a line number; and in a live window on
+      the hosted Windows, in an Arabic and an English interface: the same rows,
+      the cursor while typing, the search, and both reports through the console
+      host from cmd and PowerShell.
+      **Found there:** a theme edited in `config.json` sent no notice, because
+      that path builds a new renderer.
+      **Open:** a search does not find a lam-alef that vim sent, because its two
+      letters share a cell. Text that a script already put in visual order
       is still turned round. A Latin word is cut at the edge in a row that
       starts from the left.

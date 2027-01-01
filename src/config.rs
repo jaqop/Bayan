@@ -301,6 +301,11 @@ pub struct UserConfig {
     /// window never serves it. `send` still goes through the paste guard.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub control_api: Option<bool>,
+    /// Agents such as Claude Code may open tabs of their own in this window
+    /// and work in them (`bayan --mcp`). Off unless explicitly `true`, and
+    /// never in an elevated window. Each agent still asks by a card.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent_tabs: Option<bool>,
     /// Reconnect a dropped SSH session automatically (up to three tries,
     /// reset after a minute of stability). Off unless explicitly `true`;
     /// a clean logout always closes. Without it, a drop raises a card:
@@ -978,6 +983,11 @@ impl UserConfig {
     /// The control API serves only for an explicit `true`.
     pub fn control_api_on(&self) -> bool {
         self.control_api == Some(true)
+    }
+
+    /// Agents are let in only for an explicit `true`.
+    pub fn agent_tabs_on(&self) -> bool {
+        self.agent_tabs == Some(true)
     }
 
     /// Automatic SSH reconnect only for an explicit `true`.

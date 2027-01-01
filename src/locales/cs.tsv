@@ -422,3 +422,7 @@ Open in the browser	Otevřít v prohlížeči
 Go to the tab	Přejít na kartu
 Stop {program}	Zastavit {program}
 Could not stop the program	Program se nepodařilo zastavit
+Agents open their own tabs	Agenti si otevírají vlastní karty
+Connect Claude Code to Bayan	Připojit Claude Code k Bayanu
+Let this agent open tabs?	Povolit tomuto agentovi otevírat karty?
+It will run commands, only in the tabs it opens.	Příkazy bude spouštět jen v kartách, které sám otevře.

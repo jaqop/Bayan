@@ -422,3 +422,7 @@ Open in the browser	Am Browser opmaachen
 Go to the tab	Bei den Tab goen
 Stop {program}	{program} stoppen
 Could not stop the program	De Programm konnt net gestoppt ginn
+Agents open their own tabs	Agente maachen hir eege Tabs op
+Connect Claude Code to Bayan	Claude Code mat Bayan verbannen
+Let this agent open tabs?	Dierf dësen Agent Tabs opmaachen?
+It will run commands, only in the tabs it opens.	E féiert Kommandoen nëmmen an den Tabs aus, déi e selwer opmécht.

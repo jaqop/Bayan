@@ -422,3 +422,7 @@ Open in the browser	Atverti naršyklėje
 Go to the tab	Eiti į skirtuką
 Stop {program}	Stabdyti {program}
 Could not stop the program	Nepavyko sustabdyti programos
+Agents open their own tabs	Agentai atidaro savo skirtukus
+Connect Claude Code to Bayan	Prijungti Claude Code prie Bayan
+Let this agent open tabs?	Leisti šiam agentui atidaryti skirtukus?
+It will run commands, only in the tabs it opens.	Komandas jis vykdys tik savo atidarytuose skirtukuose.

@@ -11,6 +11,8 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
 mod a11y;
+mod agent;
+mod agent_mcp;
 mod aliases;
 mod app;
 mod askpass;
@@ -1160,6 +1162,13 @@ pub enum UserEvent {
         gen: u64,
         batch: project_search::Batch,
     },
+    /// One line from a program that asks for tabs of its own, and the process
+    /// Windows says it is.
+    Agent {
+        pid: u32,
+        line: String,
+        tx: std::sync::mpsc::Sender<String>,
+    },
     /// One control-API request line; the response goes back on `tx`, which
     /// the pipe thread writes to the client. Handled on the UI thread.
     Ctl {
@@ -1268,6 +1277,8 @@ enum PendingKind {
     ApproveLua,
     /// One explicit clipboard read, never pasted or broadcast.
     ReadClipboard,
+    /// An agent asks to open tabs of its own (`agent.rs`).
+    Agent,
     /// A dropped SSH session: Enter respawns the same command, Esc closes
     /// the dead pane. `text` holds the command line, never typed.
     Reconnect,
@@ -1280,6 +1291,10 @@ impl PendingKind {
         match self {
             Self::ApproveLua => Some(tr("تشغيل سكربت لوا؟", "Run this Lua script?")),
             Self::ReadClipboard => Some(tr("السماح بقراءة الحافظة؟", "Allow clipboard read?")),
+            Self::Agent => Some(tr(
+                "السماح لهذا الوكيل بفتح تبويبات؟",
+                "Let this agent open tabs?",
+            )),
             Self::Reconnect => Some(tr("إعادة الاتصال بـ SSH؟", "Reconnect SSH?")),
             _ => None,
         }
@@ -2444,6 +2459,8 @@ enum PaletteRow {
     GlobalHit(usize, usize, String, bool),
     /// open the lines the last command printed
     OpenOutputLines,
+    /// let Claude Code open tabs of its own, and write how to tell it
+    ConnectClaude,
     /// open the tasks of the project this pane stands in
     OpenTasks,
     /// write this one's command at the prompt
@@ -2627,7 +2644,8 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 18] = [
+const LIST_ROWS: [PaletteRow; 19] = [
+    PaletteRow::ConnectClaude,
     PaletteRow::OpenTasks,
     PaletteRow::OpenPorts,
     PaletteRow::OpenSsh,
@@ -2651,6 +2669,11 @@ const LIST_ROWS: [PaletteRow; 18] = [
 fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
     use lang::pick;
     Some(match row {
+        PaletteRow::ConnectClaude => pick(
+            lang,
+            "ربط Claude Code ببيان",
+            "Connect Claude Code to Bayan",
+        ),
         PaletteRow::OpenTasks => pick(lang, "مهام المشروع", "Project tasks"),
         PaletteRow::OpenPorts => pick(lang, "المنافذ المستخدمة", "Ports in use"),
         PaletteRow::OpenSsh => pick(lang, "فتح SSH", "Open SSH"),
@@ -4303,6 +4326,11 @@ struct App {
     keymap: Vec<(keybinds::Action, keybinds::Chord)>,
     /// The control pipe is open: see `serve_ctl`.
     ctl_served: bool,
+    /// The agents' pipe is open: see `serve_agents`.
+    agents_served: bool,
+    agents: agent::Agents,
+    /// Whose card `PendingKind::Agent` is.
+    agent_card: Option<String>,
     /// the shortcuts editor overlay, when open
     shortcuts: Option<ShortcutsState>,
     /// last seen atlas generation (a reset schedules a healing redraw)
@@ -4682,6 +4710,9 @@ impl App {
             startup_error: None,
             keymap,
             ctl_served: false,
+            agents_served: false,
+            agents: agent::Agents::default(),
+            agent_card: None,
             shortcuts: None,
             atlas_generation: 0,
             font_delta: 0.0,
@@ -5882,6 +5913,9 @@ impl ApplicationHandler<UserEvent> for App {
                 };
                 let _ = tx.send(response);
             }
+            UserEvent::Agent { pid, line, tx } => {
+                let _ = tx.send(self.agent_handle(pid, &line, el));
+            }
             UserEvent::ForwardExit(gone, said) => {
                 // a manual stop removed the run already: this is an
                 // unexpected end (a refused bind exits too)
@@ -6622,6 +6656,7 @@ fn main() -> std::process::ExitCode {
     // Before dispatch, and before any other LoadLibrary this process does.
     // Delay-loaded graphics imports have not been resolved yet.
     harden_dll_search();
+    win32::take_ctrl_c();
     // Before the config is read, so a startup error and a command-line note
     // are in the device's language too. `run` applies the config's choice.
     lang::set(lang::system());
@@ -6705,6 +6740,10 @@ fn dispatch() -> Result<(), String> {
             } else {
                 std::process::exit(1)
             }
+        }
+        cli::CliAction::Mcp => {
+            agent_mcp::serve();
+            Ok(())
         }
         cli::CliAction::Launch(launch) => {
             // A configured always-elevated profile applies only to a plain
@@ -7277,6 +7316,7 @@ fn run(startup: Startup) -> Result<(), String> {
             .unwrap_or_default();
     }
     app.serve_ctl();
+    app.serve_agents();
     // Persistent forwards start with the window. An elevated window never
     // auto-starts a network listener; a refused spec is skipped, not a
     // startup error card.

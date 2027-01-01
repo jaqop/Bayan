@@ -422,3 +422,7 @@ Open in the browser	Abrir no navegador
 Go to the tab	Ir para o separador
 Stop {program}	Parar {program}
 Could not stop the program	Não foi possível parar o programa
+Agents open their own tabs	Os agentes abrem os seus separadores
+Connect Claude Code to Bayan	Ligar o Claude Code ao Bayan
+Let this agent open tabs?	Permitir que este agente abra separadores?
+It will run commands, only in the tabs it opens.	Executará comandos apenas nos separadores que ele próprio abrir.

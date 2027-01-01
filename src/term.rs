@@ -367,6 +367,8 @@ pub fn last_output_range(marks: &[CmdMark], prompt: Option<u64>) -> Option<(u64,
 pub struct SessionMeta {
     /// idle at an interactive prompt (OSC 133 B seen, no command running)
     pub at_prompt: bool,
+    /// Where an agent typed its last command, and that command.
+    pub agent_typed: Option<(u64, String)>,
     /// column where prompt input begins (from OSC 133 B)
     pub prompt_col: Option<usize>,
     /// Global row of OSC 133 B; a command may wrap below this row.

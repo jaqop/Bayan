@@ -103,6 +103,53 @@ impl App {
         name: Option<String>,
         profile: Option<shells::Shell>,
     ) {
+        // a new tab joins the group on screen, or the one being made for it
+        let group = self
+            .spawn_group
+            .take()
+            .unwrap_or_else(|| self.active_group());
+        // this becomes the active tab without switch_tab, so a button
+        // held on the previous tab has to go up first
+        self.abandon_mouse();
+        self.active = self.place_tab(cwd, pane, name, profile, group);
+        self.mru.touch(self.active);
+        self.enter_tab();
+        self.relayout_active();
+        self.sync_focus(None);
+        let index = self.active.to_string();
+        // A tab the user opened, not bytes from the pane.
+        self.emit_lua_event("tab-opened", &[("index", &index)]);
+    }
+
+    /// The same behind the tab on screen, which keeps the keys.
+    pub(crate) fn adopt_behind(
+        &mut self,
+        cwd: Option<String>,
+        pane: Pane,
+        name: Option<String>,
+        profile: Option<shells::Shell>,
+        group: u32,
+    ) {
+        self.abandon_mouse(); // the bar moves under the pointer
+        let at = self.place_tab(cwd, pane, name, profile, group);
+        if at <= self.active {
+            self.active += 1;
+        }
+        self.mru.touch(self.active);
+        self.relayout_active();
+        self.request_redraw();
+    }
+
+    /// Put `pane` in the list of tabs and say where. What is on screen is the
+    /// caller's.
+    fn place_tab(
+        &mut self,
+        cwd: Option<String>,
+        pane: Pane,
+        name: Option<String>,
+        profile: Option<shells::Shell>,
+        group: u32,
+    ) -> usize {
         // Same gate as spawn: a restored UNC path must not become the tab
         // title either. accept_local_cwd does not touch the filesystem.
         let cwd = cwd.and_then(|c| term::accept_local_cwd(&c));
@@ -116,14 +163,6 @@ impl App {
             config::TabTitleMode::Command => pane.command.clone(),
             config::TabTitleMode::Shell => shell_program_name(&pane.command),
         };
-        // a new tab joins the group on screen, or the one being made for it
-        let group = self
-            .spawn_group
-            .take()
-            .unwrap_or_else(|| self.active_group());
-        // this becomes the active tab without switch_tab, so a button
-        // held on the previous tab has to go up first
-        self.abandon_mouse();
         // `new_tab_position` lands it after the tab on screen, or appends
         // at the end (the historical behavior).
         let at = groups::insert_index(
@@ -147,7 +186,6 @@ impl App {
                 color: None,
             },
         );
-        self.active = at;
         self.mru.inserted(at);
         if matches!(
             self.pending_close,
@@ -156,12 +194,7 @@ impl App {
             // the card names a tab by its place, and the places moved
             self.pending_close = None;
         }
-        self.enter_tab();
-        self.relayout_active();
-        self.sync_focus(None);
-        let index = self.active.to_string();
-        // A tab the user opened, not bytes from the pane.
-        self.emit_lua_event("tab-opened", &[("index", &index)]);
+        at
     }
 
     /// Close a whole tab (the tab-bar ×). Confirms when any pane still runs.

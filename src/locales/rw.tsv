@@ -422,3 +422,7 @@ Open in the browser	Fungura muri mushakisha
 Go to the tab	Jya ku gakirizo
 Stop {program}	Hagarika {program}
 Could not stop the program	Ntibyashobotse guhagarika porogaramu
+Agents open their own tabs	Ibikoresho bikora byifungurira udukirizo
+Connect Claude Code to Bayan	Huza Claude Code na Bayan
+Let this agent open tabs?	Kwemerera iki gikoresho gufungura udukirizo?
+It will run commands, only in the tabs it opens.	Kizakoresha amabwiriza gusa mu dukirizo cyifunguriye.

@@ -422,3 +422,7 @@ Open in the browser	在瀏覽器中開啟
 Go to the tab	前往分頁
 Stop {program}	停止 {program}
 Could not stop the program	無法停止該程式
+Agents open their own tabs	代理程式可開啟自己的分頁
+Connect Claude Code to Bayan	將 Claude Code 連接到 Bayan
+Let this agent open tabs?	允許此代理程式開啟分頁嗎？
+It will run commands, only in the tabs it opens.	它只會在自己開啟的分頁中執行命令。

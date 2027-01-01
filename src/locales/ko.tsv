@@ -422,3 +422,7 @@ Open in the browser	브라우저에서 열기
 Go to the tab	탭으로 이동
 Stop {program}	{program} 중지
 Could not stop the program	프로그램을 중지할 수 없습니다
+Agents open their own tabs	에이전트가 자기 탭을 열기
+Connect Claude Code to Bayan	Claude Code를 Bayan에 연결
+Let this agent open tabs?	이 에이전트가 탭을 열도록 허용할까요?
+It will run commands, only in the tabs it opens.	직접 연 탭에서만 명령을 실행합니다.

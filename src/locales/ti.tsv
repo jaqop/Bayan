@@ -422,3 +422,7 @@ Open in the browser	ኣብ መዳህሰሲ ክፈት
 Go to the tab	ናብቲ ታብ ኪድ
 Stop {program}	{program} ኣቋርጽ
 Could not stop the program	ነቲ ፕሮግራም ምቁራጽ ኣይተኻእለን
+Agents open their own tabs	ወኪላት ናይ ገዛእ ርእሶም ታብ ይኸፍቱ
+Connect Claude Code to Bayan	Claude Code ምስ Bayan ኣራኽብ
+Let this agent open tabs?	እዚ ወኪል ታብ ክኸፍት ይፈቀድ?
+It will run commands, only in the tabs it opens.	ትእዛዛት ዘካይድ ኣብቲ ባዕሉ ዝኸፈቶ ታብ ጥራይ እዩ።

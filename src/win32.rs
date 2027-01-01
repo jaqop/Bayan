@@ -36,3 +36,15 @@ pub fn system32_dir() -> Option<PathBuf> {
 pub fn system32_dir() -> Option<PathBuf> {
     None
 }
+
+/// Let Ctrl+C reach the programs in the panes. Windows starts a program that
+/// another account or a job runner launched with Ctrl+C ignored, and every
+/// program it starts inherits that: nothing in any pane could be stopped.
+pub fn take_ctrl_c() {
+    #[cfg(windows)]
+    // SAFETY: a null handler with `add` zero only clears this process's own
+    // "ignore Ctrl+C" flag; no pointer is kept.
+    unsafe {
+        windows_sys::Win32::System::Console::SetConsoleCtrlHandler(None, 0);
+    }
+}

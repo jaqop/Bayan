@@ -422,3 +422,7 @@ Open in the browser	ব্ৰাউজাৰত খোলক
 Go to the tab	টেবটোলৈ যাওক
 Stop {program}	{program} বন্ধ কৰক
 Could not stop the program	প্ৰ'গ্ৰামটো বন্ধ কৰিব পৰা নগ'ল
+Agents open their own tabs	এজেণ্টে নিজৰ টেব খোলে
+Connect Claude Code to Bayan	Claude Codeক Bayanৰ সৈতে সংযোগ কৰক
+Let this agent open tabs?	এই এজেণ্টক টেব খুলিবলৈ দিব নে?
+It will run commands, only in the tabs it opens.	ই কেৱল নিজে খোলা টেবত কমাণ্ড চলাব।

@@ -422,3 +422,7 @@ Open in the browser	Öppna i webbläsaren
 Go to the tab	Gå till fliken
 Stop {program}	Stoppa {program}
 Could not stop the program	Det gick inte att stoppa programmet
+Agents open their own tabs	Agenter öppnar egna flikar
+Connect Claude Code to Bayan	Anslut Claude Code till Bayan
+Let this agent open tabs?	Får den här agenten öppna flikar?
+It will run commands, only in the tabs it opens.	Den kör bara kommandon i flikar som den själv öppnar.

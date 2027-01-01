@@ -422,3 +422,7 @@ Open in the browser	Отваряне в браузъра
 Go to the tab	Към раздела
 Stop {program}	Спиране на {program}
 Could not stop the program	Програмата не можа да бъде спряна
+Agents open their own tabs	Агентите отварят свои раздели
+Connect Claude Code to Bayan	Свързване на Claude Code с Bayan
+Let this agent open tabs?	Да може ли този агент да отваря раздели?
+It will run commands, only in the tabs it opens.	Ще изпълнява команди само в разделите, които сам отвори.

@@ -110,6 +110,8 @@ Its text keeps its own UI size when the terminal is zoomed.
   port, those started in your tabs first. Enter on one offers to open it in the
   browser, go to its tab, copy the address or stop the program. A server inside
   WSL or a container belongs to Windows' relay, so it shows no tab.
+- Choose `ربط Claude Code ببيان` ("Connect Claude Code to Bayan") to let Claude
+  Code open tabs of its own: [Tabs for an agent](AGENTS.md).
 
 The list of shells (right-click the tab bar, or "New tab with shell…" in the
 menu) also offers Nushell and fish where they are installed, and a shell inside
@@ -219,6 +221,7 @@ that need a real Windows fail on `main` too.
 | `--elevated` | Opens an administrator window after Windows asks. Takes only `-p` with it |
 | `--telnet <host> [port]` | Connects with telnet; port 23 when none is given |
 | `--ctl <json>` | Sends one request to the running window and prints the answer. Needs `"control_api": true` in `config.json` |
+| `--mcp` | What Claude Code starts to open tabs of its own: [Tabs for an agent](AGENTS.md) |
 | `--register-context-menu` | Adds **Open Bayan here** to Explorer's menu for your user |
 | `--unregister-context-menu` | Removes it |
 | `--register-terminal-handoff` | Registers the terminal handoff class for your user. It does not make Bayan the default terminal |

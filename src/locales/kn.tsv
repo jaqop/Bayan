@@ -422,3 +422,7 @@ Open in the browser	ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯಿ�
 Go to the tab	ಟ್ಯಾಬ್‌ಗೆ ಹೋಗಿ
 Stop {program}	{program} ನಿಲ್ಲಿಸಿ
 Could not stop the program	ಪ್ರೋಗ್ರಾಂ ನಿಲ್ಲಿಸಲಾಗಲಿಲ್ಲ
+Agents open their own tabs	ಏಜೆಂಟ್‌ಗಳು ತಮ್ಮದೇ ಟ್ಯಾಬ್ ತೆರೆಯುತ್ತವೆ
+Connect Claude Code to Bayan	Claude Code ಅನ್ನು Bayan ಗೆ ಸಂಪರ್ಕಿಸಿ
+Let this agent open tabs?	ಈ ಏಜೆಂಟ್‌ಗೆ ಟ್ಯಾಬ್ ತೆರೆಯಲು ಅನುಮತಿಸಬೇಕೇ?
+It will run commands, only in the tabs it opens.	ತಾನು ತೆರೆದ ಟ್ಯಾಬ್‌ಗಳಲ್ಲಿ ಮಾತ್ರ ಆದೇಶಗಳನ್ನು ಚಲಾಯಿಸುತ್ತದೆ.
