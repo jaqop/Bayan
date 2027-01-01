@@ -1908,6 +1908,38 @@ fn an_icon_in_the_last_column_is_squeezed_and_not_cut() {
     assert!(draw(&mut r, 3.0, &alone) > squeezed, "room for it: larger");
 }
 
+/// An emoji is wider than its two cells. It gives up height with the width, or
+/// a round face is drawn as an egg.
+#[test]
+fn an_emoji_keeps_its_shape_in_two_cells() {
+    let mut r = test_renderer();
+    let cell = CellInfo {
+        col: 0,
+        w: 2,
+        c: '😶',
+        zw: None,
+        fg: (255, 200, 255),
+        bg: r.bg,
+        style: 0,
+        ul: (0, 0, 0),
+    };
+    let mut out = Vec::new();
+    r.draw_line_grid(&mut out, (0, 0, 900, 400), 0, 50, &[cell], None);
+    if out.first().is_none_or(|v| v.color != [1.0; 4]) {
+        return; // no colour font here
+    }
+    let span = |of: fn(&Vertex) -> f32| {
+        let at = out.iter().map(of);
+        at.clone().fold(f32::MIN, f32::max) - at.fold(f32::MAX, f32::min)
+    };
+    let drawn = span(|v| v.pos[0]) / span(|v| v.pos[1]);
+    let picture = span(|v| v.uv[0]) / span(|v| v.uv[1]);
+    assert!((drawn - picture).abs() < 0.02, "{drawn} against {picture}");
+    // nor is it smaller than the cells it has
+    let (wide, room) = (span(|v| v.pos[0]), r.cell_w * 2.0);
+    assert!(wide <= room + 0.5 && wide > room * 0.8, "{wide} in {room}");
+}
+
 /// In every bundled font, in every style: Latin comes from the font
 /// itself on the grid, and Arabic from a font that has it, joined, its
 /// marks on their letters and nothing missing.

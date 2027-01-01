@@ -279,13 +279,21 @@ impl Renderer {
             } else {
                 colours[seg.min(colours.len() - 1)].1
             };
+            let (mut left, mut by) = ((g.x as f32 + e.left as f32) * scale, scale);
+            // The room beside an emoji is given up before its size is.
+            if e.is_color && scale < 1.0 && run.glyphs.len() == 1 {
+                let room = run.natw * scale;
+                by = (room / e.w as f32).min(1.0);
+                left = (room - e.w as f32 * by) / 2.0;
+            }
+            let (down, h) = e.fit_height(by);
             push_quad(
                 out,
                 clip,
-                x + (g.x as f32 + e.left as f32) * scale,
-                y as f32 + g.y - e.top as f32,
-                e.w as f32 * scale,
-                e.h as f32,
+                x + left,
+                y as f32 + g.y - e.top as f32 + down,
+                e.w as f32 * by,
+                h,
                 e.layer,
                 e.u0,
                 e.v0,

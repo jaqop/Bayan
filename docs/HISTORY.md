@@ -2578,3 +2578,16 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Found there:** the view stood still while a program outside the pane
       wrote files, the strong shade drifted half a letter along a line, and half
       a file's name was drawn over the foot.
+- [x] **Emoji keep their shape, and a tab can show its program's title.** An
+      emoji's advance is wider than its two cells, and the grid fitted it by
+      narrowing it alone, so every round face was an egg. Now the empty room
+      beside the picture goes first, and if that is not enough its height
+      shrinks with its width. Letters and icons are fitted as before.
+      The titles programs set (OSC 0 and 2) were read and dropped. The
+      "Command" choice for tab names now shows them, without the program path
+      Windows puts first and cleaned like a typed name; one per read, so a
+      flood of titles is not a flood of events. The folder stays the default,
+      and the window's own title is still never the program's.
+      **Proven:** lazygit, Nushell, Zellij and k9s were driven in a real window
+      by keys, clicks, splits and resizes, and the pictures read: the faces are
+      round, and the titles of lazygit and Zellij are on their tabs.

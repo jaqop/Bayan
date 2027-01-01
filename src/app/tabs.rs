@@ -160,7 +160,9 @@ impl App {
         // #24: the tab title mode picks folder (default), command or shell.
         let title = match self.config.tab_title_mode() {
             config::TabTitleMode::Dir => dir_title,
-            config::TabTitleMode::Command => pane.command.clone(),
+            config::TabTitleMode::Command => {
+                pane.program_title.clone().unwrap_or(pane.command.clone())
+            }
             config::TabTitleMode::Shell => shell_program_name(&pane.command),
         };
         // `new_tab_position` lands it after the tab on screen, or appends
@@ -548,7 +550,9 @@ impl App {
         };
         let pane = t.panes.get(t.focused);
         let title = match mode {
-            config::TabTitleMode::Command => pane.map(|p| p.command.clone()),
+            config::TabTitleMode::Command => {
+                pane.map(|p| p.program_title.clone().unwrap_or(p.command.clone()))
+            }
             config::TabTitleMode::Shell => pane.map(|p| shell_program_name(&p.command)),
             config::TabTitleMode::Dir => pane
                 .and_then(|p| p.session.spawn_cwd())

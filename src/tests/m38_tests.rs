@@ -724,3 +724,19 @@ fn an_elevated_rename_or_group_change_does_not_write_session_json() {
     assert!(card.shown.contains("منتقي"));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_programs_title_drops_the_path_windows_puts_first() {
+    let cmd = "C:\\WINDOWS\\system32\\cmd.exe";
+    assert_eq!(program_title(cmd), None);
+    assert_eq!(
+        program_title(&format!("{cmd} - ping  localhost")),
+        Some("ping  localhost".into())
+    );
+    assert_eq!(
+        program_title("bayan - Lazygit"),
+        Some("bayan - Lazygit".into())
+    );
+    assert_eq!(program_title(""), None);
+    assert_eq!(program_title("a\u{202E}b"), Some("ab".into()));
+}

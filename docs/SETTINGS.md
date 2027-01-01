@@ -222,6 +222,11 @@ SSH title, or folder title in config.json:
 }
 ```
 
+`"tab_title_mode"` chooses what names a tab: `"dir"` (the folder, as shipped),
+`"command"` or `"shell"`. With `"command"` the tab shows the title its program
+gives itself (lazygit, Zellij and most full-screen programs set one), and the
+command line until it does. A name you typed always wins.
+
 The colored strip is separate from busy/progress indicators and never
 changes program output. Changes reload live. Windows High Contrast takes
 precedence. Pin a descriptive tab name when distinguishing hosts: a color

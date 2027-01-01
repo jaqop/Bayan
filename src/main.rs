@@ -1116,6 +1116,8 @@ pub enum UserEvent {
     ClipboardLoad(u64, alacritty_terminal::term::ClipboardType),
     /// Pane `id`'s shell reported its working directory (OSC 7 or OSC 9;9).
     Cwd(u64, String),
+    /// Pane `id`'s program set a title (OSC 0 and 2); empty takes it back.
+    Title(u64, String),
     /// Pane `id` rang the bell (Claude waiting for an approval).
     Bell(u64),
     /// A command that ran ≥6s in pane `id` just finished (ok?).
@@ -1406,6 +1408,8 @@ struct Pane {
     pass_lock: bool,
     /// Keep the PC awake for a command of this pane (`awake.rs`).
     awake: awake::Wish,
+    /// What its program calls itself ([`program_title`]).
+    program_title: Option<String>,
     /// The program ended and the pane stayed, for the reason inside.
     ended: Option<Ended>,
     /// When the pane spawned: a minute of life resets the reconnect budget.
@@ -1469,6 +1473,7 @@ impl Pane {
             pass_lock: false,
             awake: awake::Wish::Nothing,
             ended: None,
+            program_title: None,
             born: Instant::now(),
             mux: None,
         }
@@ -1756,6 +1761,18 @@ fn clean_tab_name(raw: &str) -> Option<String> {
         .collect();
     let name = kept.trim();
     (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The title a program gave its terminal, as a tab can show it. Windows starts
+/// every console with the path of its program, and cmd puts that path before the
+/// command it runs: neither says anything the tab does not say already.
+fn program_title(raw: &str) -> Option<String> {
+    let exe = |s: &str| s.contains('\\') && s.trim_end().to_ascii_lowercase().ends_with(".exe");
+    match raw.split_once(" - ") {
+        Some((path, command)) if exe(path) => clean_tab_name(command),
+        _ if exe(raw) => None,
+        _ => clean_tab_name(raw),
+    }
 }
 
 /// Top-level axis and weights of a tree, for the one-axis fallback and for
@@ -6003,6 +6020,21 @@ impl ApplicationHandler<UserEvent> for App {
                     self.osc52_pane_is_focused(id),
                 ) {
                     self.set_clipboard(text);
+                }
+            }
+            UserEvent::Title(id, title) => {
+                let title = program_title(&title);
+                if let Some((ti, pi)) = self.find_pane(id) {
+                    let tab = &mut self.tabs[ti];
+                    if tab.panes[pi].program_title != title {
+                        tab.panes[pi].program_title = title;
+                        if tab.focused == pi
+                            && self.config.tab_title_mode() == config::TabTitleMode::Command
+                        {
+                            self.refresh_tab_title(ti);
+                            self.request_redraw();
+                        }
+                    }
                 }
             }
             UserEvent::Bell(id) => {
