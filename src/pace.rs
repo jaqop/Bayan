@@ -200,6 +200,9 @@ impl Reads {
     /// After a read of `bytes`: how long to wait before the next one.
     pub fn pause(&mut self, now: Instant, bytes: usize) -> Option<Duration> {
         if bytes >= BATCH {
+            // The source keeps the pipe full. The short rest of a screen that
+            // follows is not the start of a flood of lines.
+            self.burst = None;
             return None;
         }
         match &mut self.burst {
@@ -313,6 +316,19 @@ mod tests {
     }
 
     const EVERY: Duration = Duration::from_millis(8);
+
+    #[test]
+    fn whole_screens_are_read_without_a_pause() {
+        let mut reads = Reads::default();
+        let mut now = Instant::now();
+        for _ in 0..1000 {
+            // a screen of colours: two full reads, then what is left of it
+            for bytes in [64 * 1024, 64 * 1024, 9 * 1024] {
+                assert_eq!(reads.pause(now, bytes), None);
+                now += Duration::from_micros(500);
+            }
+        }
+    }
 
     #[test]
     fn a_flood_of_lines_is_read_in_batches_and_typing_is_not() {

@@ -2602,3 +2602,17 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       hands its own down, and Windows PowerShell fails on it.
       **Proven:** found with Zellij and Xonsh, which failed in a pane and
       worked elsewhere; both work, and the rules have unit tests.
+
+- [x] **Full-screen programs redraw about 1.5 times as often.** The reader rests
+      two milliseconds between small reads, so a flood of lines piles up and is
+      taken at once. A program repainting a whole screen sends large reads with
+      a small remainder after each, and those remainders were counted as such a
+      flood: six tenths of the time went to resting. A read of 16 KB or more now
+      starts the count again.
+      **Proven:** a screen with two colours of its own in every cell, runs by
+      turns in a real window: 508 to 760 screens a second (medians of four),
+      and 498 to 721 in three earlier rounds. Plain, Arabic and mixed text and
+      typing under a flood are where they were. Coloured text read 121 MB/s
+      before and 116 after; two variants that clear the count less often read
+      116 too, so the change of threshold does not explain it. Clearing only on
+      a full 64 KB read gained nothing.
