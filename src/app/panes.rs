@@ -63,8 +63,11 @@ impl App {
             palette
                 .extras
                 .retain(|(row, _)| !matches!(row, PaletteRow::Shell(_)));
-            palette.extras.extend(rows);
+            if palette.mode == PaletteMode::Search {
+                palette.extras.extend(rows);
+            }
         }
+        self.refresh_new_terminal();
     }
 
     pub(crate) fn set_detected_shells(&mut self, detected: Vec<shells::Shell>) {
@@ -361,6 +364,16 @@ impl App {
 
     /// Split the active tab (EasyTer: Ctrl+Shift+E side-by-side, O stacked).
     pub(crate) fn split(&mut self, orientation: Orientation) {
+        let cwd = self.session().and_then(|s| s.spawn_cwd());
+        self.split_with(orientation, |app| app.spawn_pane(cwd.as_deref()));
+    }
+
+    /// Split the focused pane and put the pane `open` starts in the new half.
+    pub(crate) fn split_with(
+        &mut self,
+        orientation: Orientation,
+        open: impl FnOnce(&mut Self) -> Option<Pane>,
+    ) {
         let Some(tree) = self.split_layout(orientation) else {
             self.config_notice = Some(ConfigNotice {
                 text: tr("لا يتسع المكان للوح آخر", "No room for another pane here").into(),
@@ -369,8 +382,7 @@ impl App {
             self.request_redraw();
             return;
         };
-        let cwd = self.session().and_then(|s| s.spawn_cwd());
-        let Some(pane) = self.spawn_pane(cwd.as_deref()) else {
+        let Some(pane) = open(self) else {
             return;
         };
         if let Some(t) = self.tabs.get_mut(self.active) {

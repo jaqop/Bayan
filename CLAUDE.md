@@ -585,7 +585,7 @@ key identity or typed text:
 | `BAYAN_LOSE_GPU=1` | after the first picture from the GPU, lose the device as a driver update does; the window has to go on without it |
 | `BAYAN_PASTE=<text>` | once the renderer is ready, put text (for `@picture`, a small picture) on the clipboard and right-click the focused pane's centre through the real right-click path (`right_click_owner` → `mouse::right_click`) — right-click paste without injecting mouse input. Overwrites the clipboard |
 | `BAYAN_PALETTE=<query\|1>` | open the command palette at startup, pre-filtered by the query (`1` opens it empty) |
-| `BAYAN_LIST=<tasks\|ports>` | open the project's tasks or the ports in use at startup |
+| `BAYAN_LIST=<tasks\|ports\|new>` | open the project's tasks, the ports in use or the new-terminal list at startup |
 | `BAYAN_DIFF=<file\|1>` | open the view of what changed at startup, at that file |
 | `BAYAN_COMPOSE=<text>` | open the compose box at startup with that text |
 | `BAYAN_PROJECT_SEARCH=<query>` | open the project-search palette at startup with the query already walking the pane's folder (M42 capture without keystrokes) |

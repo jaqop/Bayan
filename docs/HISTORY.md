@@ -2616,3 +2616,18 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       before and 116 after; two variants that clear the count less often read
       116 too, so the change of threshold does not explain it. Clearing only on
       a full 64 KB read gained nothing.
+- [x] **A new terminal from one list, and settings in a file.** "New terminal…" in
+      the palette and at the end of the list of shells shows the shell and the folder
+      a new terminal will have, lets both be changed, and opens it as a tab, beside
+      or below the pane, in another window, or as administrator. An administrator
+      window gets the shell's name only, so no folder passes through the UAC prompt.
+      "Save the settings to a file…" and "Load settings from a file…" use Windows'
+      own file dialogs on a thread of their own. A file that does not read as
+      settings changes nothing, and the replaced settings stay beside the new ones.
+      Lists of one job (tasks, ports, SSH hosts, this one) now carry their own name
+      where all of them said "Command palette". The first picture showed a fault no
+      test had: the shells are found a moment after the window, and were added as
+      rows to whichever list was open. They now go to the palette's search only.
+      Proven in a real window by keys: a split in a chosen folder, a second window,
+      and a save and a load through the dialogs, with the old file kept. The
+      administrator row was not run, since it raises a UAC prompt.

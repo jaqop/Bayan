@@ -1589,7 +1589,7 @@ fn card_text_clears_four_point_five_against_its_background() {
                 swatch: None,
             }],
             0,
-            Some(0),
+            crate::PaletteHead::Tabs(0),
         );
         frames.push(("palette", std::mem::take(&mut out)));
         r.draw_posh(

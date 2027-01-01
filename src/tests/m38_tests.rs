@@ -496,14 +496,15 @@ fn the_shell_menu_lists_every_detected_shell_and_marks_the_default() {
         },
     ];
     let rows = shell_menu_rows(&detected, "cmd.exe");
-    assert_eq!(rows.len(), 5);
+    assert_eq!(rows.len(), 6);
     assert!(rows[2].0 == PaletteRow::Shell(detected[2].command.clone()));
     assert_eq!(rows[1].1, "Command Prompt · الافتراضية");
     assert_eq!(rows[3].1, "WSL · Ubuntu");
     // detection has not reported yet: PowerShell and cmd stand in
     let early = shell_menu_rows(&[], "powershell.exe");
-    assert_eq!(early.len(), 3);
+    assert_eq!(early.len(), 4);
     assert!(early[2].0 == PaletteRow::OpenSsh);
+    assert!(early[3].0 == PaletteRow::OpenNewTerminal);
     assert!(early[1].0 == PaletteRow::Shell("cmd.exe".into()));
     assert_eq!(early[0].1, "PowerShell · الافتراضية");
 }

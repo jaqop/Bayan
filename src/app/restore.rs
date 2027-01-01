@@ -248,10 +248,11 @@ impl App {
             let q = v.to_str().unwrap_or("").to_string();
             self.open_palette(if q == "1" { String::new() } else { q });
         }
-        // BAYAN_LIST=<tasks|ports>: open that list at startup
+        // BAYAN_LIST=<tasks|ports|new>: open that list at startup
         if let Some(v) = dev_hook("BAYAN_LIST") {
             match v.to_str() {
                 Some("tasks") => self.open_tasks(),
+                Some("new") => self.open_new_terminal(),
                 _ => self.open_ports(),
             }
         }

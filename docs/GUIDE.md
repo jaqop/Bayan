@@ -115,6 +115,13 @@ Its text keeps its own UI size when the terminal is zoomed.
 - Choose `ربط Claude Code ببيان` ("Connect Claude Code to Bayan") to let Claude
   Code open tabs of its own: [Tabs for an agent](AGENTS.md).
 
+- Choose `طرفية جديدة…` ("New terminal…", also at the end of the list of
+  shells) to pick the shell and the folder of a new terminal, then where it
+  opens: a tab, beside or below this pane, another window, or an administrator
+  window. Enter alone opens a tab with the shell and folder shown. In the list
+  of folders you can type or paste a whole path. An administrator window starts
+  in its own folder.
+
 The list of shells (right-click the tab bar, or "New tab with shell…" in the
 menu) also offers Nushell and fish where they are installed, and a shell inside
 each running Docker or Podman container.

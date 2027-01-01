@@ -1,6 +1,7 @@
 //! Menus that open menus: which ones there are, where a child card goes, when
 //! the pointer is on its way into it, and the icon each row wears.
 
+use crate::app::new_terminal::{Place as NewPlace, Step as NewStep};
 use crate::icons;
 use crate::keybinds::Action;
 use crate::lang::tr;
@@ -333,6 +334,18 @@ pub(crate) fn icon(row: &PaletteRow, worn: Option<u8>) -> Option<char> {
         | PaletteRow::ProjectHit { .. }
         | PaletteRow::OpenProjectSearch => icons::SEARCH,
         PaletteRow::OpenOutputLines => icons::OUTPUT,
+        PaletteRow::OpenNewTerminal => icons::TERMINAL,
+        PaletteRow::NewTerminal(step) => match step {
+            NewStep::PickShell => icons::TERMINAL,
+            NewStep::Shell(command) => shell_icon(command),
+            NewStep::PickFolder | NewStep::Folder(_) => icons::FOLDER,
+            NewStep::Open(NewPlace::Tab) => action_icon(Action::NewTab),
+            NewStep::Open(NewPlace::Beside) => action_icon(Action::SplitH),
+            NewStep::Open(NewPlace::Below) => action_icon(Action::SplitV),
+            NewStep::Open(NewPlace::Window) => action_icon(Action::NewWindow),
+            NewStep::Open(NewPlace::Administrator) => icons::KEY,
+        },
+        PaletteRow::SaveSettingsAs | PaletteRow::OpenSettingsFrom => icons::SETTINGS,
         PaletteRow::OpenTasks | PaletteRow::Task(_) => icons::LIST,
         PaletteRow::OpenPorts | PaletteRow::Port(_) => icons::SERVER,
         PaletteRow::PortBrowse(_) => icons::LINK,
