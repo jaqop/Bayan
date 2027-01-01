@@ -422,7 +422,3 @@ Open in the browser	פתיחה בדפדפן
 Go to the tab	מעבר ללשונית
 Stop {program}	עצירת {program}
 Could not stop the program	לא ניתן היה לעצור את התוכנית
-Agents open their own tabs	סוכנים פותחים לשוניות משלהם
-Connect Claude Code to Bayan	חיבור Claude Code ל-Bayan
-Let this agent open tabs?	לאפשר לסוכן הזה לפתוח לשוניות?
-It will run commands, only in the tabs it opens.	הוא יריץ פקודות רק בלשוניות שהוא עצמו פותח.

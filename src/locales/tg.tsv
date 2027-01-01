@@ -422,7 +422,3 @@ Open in the browser	Кушодан дар браузер
 Go to the tab	Гузаштан ба варақа
 Stop {program}	Қатъ кардани {program}
 Could not stop the program	Барномаро қатъ кардан нашуд
-Agents open their own tabs	Агентҳо варақаҳои худро мекушоянд
-Connect Claude Code to Bayan	Пайваст кардани Claude Code ба Bayan
-Let this agent open tabs?	Ба ин агент иҷозати кушодани варақаҳо дода шавад?
-It will run commands, only in the tabs it opens.	Фармонҳоро танҳо дар варақаҳое иҷро мекунад, ки худаш мекушояд.

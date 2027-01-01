@@ -422,7 +422,3 @@ Open in the browser	ब्राउझरांत उगडात
 Go to the tab	टॅबाचेर वचात
 Stop {program}	{program} थांबयात
 Could not stop the program	प्रोग्राम थांबोवंक जालो ना
-Agents open their own tabs	एजंट आपलेच टॅब उगडटात
-Connect Claude Code to Bayan	Claude Code Bayan कडेन जोडात
-Let this agent open tabs?	ह्या एजंटाक टॅब उगडूंक दिवचे?
-It will run commands, only in the tabs it opens.	तो फकत आपूण उगडिल्ल्या टॅबांनीच आदेश चलयतलो.

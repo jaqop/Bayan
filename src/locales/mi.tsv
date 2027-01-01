@@ -422,7 +422,3 @@ Open in the browser	Tuwhera i te pūtirotiro
 Go to the tab	Haere ki te ripa
 Stop {program}	Whakamutua a {program}
 Could not stop the program	Kāore i taea te papatono te whakamutu
-Agents open their own tabs	Ka huaki ngā māngai i ā rātou ake ripa
-Connect Claude Code to Bayan	Honoa a Claude Code ki a Bayan
-Let this agent open tabs?	Ka whakaae kia huaki ripa tēnei māngai?
-It will run commands, only in the tabs it opens.	Ka whakahaere whakahau ia i roto anake i ngā ripa i huakina e ia.

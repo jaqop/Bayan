@@ -423,12 +423,6 @@ pub fn merge_reload(base: &UserConfig, live: &UserConfig, file: &UserConfig) -> 
             &file.control_api,
             &mut overrode,
         ),
-        agent_tabs: merge_field(
-            &base.agent_tabs,
-            &live.agent_tabs,
-            &file.agent_tabs,
-            &mut overrode,
-        ),
         ssh_auto_reconnect: merge_field(
             &base.ssh_auto_reconnect,
             &live.ssh_auto_reconnect,

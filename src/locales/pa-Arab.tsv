@@ -422,7 +422,3 @@ Open in the browser	براؤزر وچ کھولو
 Go to the tab	ٹیب تے جاؤ
 Stop {program}	{program} روکو
 Could not stop the program	پروگرام روکیا نہیں جا سکیا
-Agents open their own tabs	ایجنٹ اپݨے ٹیب کھولدے نیں
-Connect Claude Code to Bayan	Claude Code نوں Bayan نال جوڑو
-Let this agent open tabs?	ایس ایجنٹ نوں ٹیب کھولݨ دیو؟
-It will run commands, only in the tabs it opens.	ایہ صرف اپݨے کھولے ہوئے ٹیباں وچ حکم چلاوے گا۔

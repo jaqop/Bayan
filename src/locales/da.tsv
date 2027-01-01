@@ -422,7 +422,3 @@ Open in the browser	Åbn i browseren
 Go to the tab	Gå til fanen
 Stop {program}	Stop {program}
 Could not stop the program	Programmet kunne ikke stoppes
-Agents open their own tabs	Agenter åbner egne faner
-Connect Claude Code to Bayan	Forbind Claude Code med Bayan
-Let this agent open tabs?	Må denne agent åbne faner?
-It will run commands, only in the tabs it opens.	Den kører kun kommandoer i de faner, den selv åbner.

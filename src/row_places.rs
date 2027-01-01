@@ -85,9 +85,6 @@ fn each_point(meta: &mut SessionMeta, mut f: impl FnMut(Point) -> Option<Point>)
     if let Some(at) = meta.unproven_prompt {
         meta.unproven_prompt = f(at);
     }
-    if let Some((abs, typed)) = meta.agent_typed.take() {
-        meta.agent_typed = f((abs, 0)).map(|(abs, _)| (abs, typed));
-    }
     if let Some(abs) = meta.clean_claude_after {
         meta.clean_claude_after = f((abs, 0)).map(|(abs, _)| abs);
     }

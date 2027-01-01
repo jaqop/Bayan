@@ -422,7 +422,3 @@ Open in the browser	Отвори у прегледачу
 Go to the tab	Иди на картицу
 Stop {program}	Заустави {program}
 Could not stop the program	Програм није могао да се заустави
-Agents open their own tabs	Агенти отварају своје картице
-Connect Claude Code to Bayan	Повежи Claude Code са Bayan-ом
-Let this agent open tabs?	Дозволити овом агенту да отвара картице?
-It will run commands, only in the tabs it opens.	Извршаваће наредбе само у картицама које сам отвори.

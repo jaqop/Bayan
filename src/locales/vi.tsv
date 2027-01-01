@@ -422,7 +422,3 @@ Open in the browser	Mở trong trình duyệt
 Go to the tab	Đi tới thẻ
 Stop {program}	Dừng {program}
 Could not stop the program	Không thể dừng chương trình
-Agents open their own tabs	Tác nhân tự mở thẻ của mình
-Connect Claude Code to Bayan	Kết nối Claude Code với Bayan
-Let this agent open tabs?	Cho phép tác nhân này mở thẻ?
-It will run commands, only in the tabs it opens.	Nó chỉ chạy lệnh trong những thẻ do chính nó mở.

@@ -422,7 +422,3 @@ Open in the browser	Ireki nabigatzailean
 Go to the tab	Joan fitxara
 Stop {program}	Gelditu {program}
 Could not stop the program	Ezin izan da programa gelditu
-Agents open their own tabs	Agenteek beren fitxak irekitzen dituzte
-Connect Claude Code to Bayan	Konektatu Claude Code Bayan-ekin
-Let this agent open tabs?	Agente honi fitxak irekitzen utzi?
-It will run commands, only in the tabs it opens.	Berak irekitako fitxetan bakarrik exekutatuko ditu aginduak.

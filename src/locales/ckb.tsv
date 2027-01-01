@@ -422,7 +422,3 @@ Open in the browser	کردنەوە لە وێبگەڕ
 Go to the tab	بڕۆ بۆ تابەکە
 Stop {program}	ڕاگرتنی {program}
 Could not stop the program	نەتوانرا بەرنامەکە ڕابگیرێت
-Agents open their own tabs	بریکارەکان تابی خۆیان دەکەنەوە
-Connect Claude Code to Bayan	Claude Code بە Bayanەوە ببەستەوە
-Let this agent open tabs?	ڕێگە بەم بریکارە بدرێت تاب بکاتەوە؟
-It will run commands, only in the tabs it opens.	فەرمانەکان تەنها لەو تابانەدا جێبەجێ دەکات کە خۆی دەیانکاتەوە.

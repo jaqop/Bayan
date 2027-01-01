@@ -422,7 +422,3 @@ Open in the browser	Im Browser öffnen
 Go to the tab	Zum Tab wechseln
 Stop {program}	{program} beenden
 Could not stop the program	Programm konnte nicht beendet werden
-Agents open their own tabs	Agenten öffnen eigene Tabs
-Connect Claude Code to Bayan	Claude Code mit Bayan verbinden
-Let this agent open tabs?	Darf dieser Agent Tabs öffnen?
-It will run commands, only in the tabs it opens.	Er führt Befehle nur in den Tabs aus, die er selbst öffnet.

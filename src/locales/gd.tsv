@@ -422,7 +422,3 @@ Open in the browser	Fosgail sa bhrabhsair
 Go to the tab	Rach dhan taba
 Stop {program}	Stad {program}
 Could not stop the program	Cha b' urrainnear am prògram a stad
-Agents open their own tabs	Fosglaidh àidseantan na tabaichean aca fhèin
-Connect Claude Code to Bayan	Ceangail Claude Code ri Bayan
-Let this agent open tabs?	An leig thu leis an àidseant seo tabaichean fhosgladh?
-It will run commands, only in the tabs it opens.	Cha ruith e àitheantan ach sna tabaichean a dh'fhosglas e fhèin.

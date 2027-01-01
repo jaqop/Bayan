@@ -246,10 +246,7 @@ impl App {
             match kind {
                 PendingKind::Paste => self.send_paste(&txt),
                 PendingKind::Drop | PendingKind::Command => self.send_focused(kind, &txt),
-                PendingKind::ApproveLua
-                | PendingKind::ReadClipboard
-                | PendingKind::Agent
-                | PendingKind::Reconnect => {}
+                PendingKind::ApproveLua | PendingKind::ReadClipboard | PendingKind::Reconnect => {}
             }
             return;
         };
@@ -280,12 +277,13 @@ impl App {
         let Some(p) = self.pending_paste.take() else {
             return;
         };
-        let consent = matches!(p.kind, PendingKind::ReadClipboard | PendingKind::Agent);
-        if consent && !approval_ready(self.approve_not_before, Instant::now()) {
+        if p.kind == PendingKind::ReadClipboard
+            && !approval_ready(self.approve_not_before, Instant::now())
+        {
             self.pending_paste = Some(p);
             return;
         }
-        if consent {
+        if p.kind == PendingKind::ReadClipboard {
             self.approve_not_before = None;
         }
         if p.kind == PendingKind::ApproveLua {
@@ -294,16 +292,14 @@ impl App {
             self.request_redraw();
             return;
         }
-        if p.kind == PendingKind::Agent {
-            self.answer_agent(true); // for its own tabs, whichever pane has the keys
-        } else if !card_still_targets(p.pane, self.focused_pane_id()) {
+        if !card_still_targets(p.pane, self.focused_pane_id()) {
             self.request_redraw();
             return;
         }
         match p.kind {
             PendingKind::Paste => self.send_paste(&p.text),
             PendingKind::Drop | PendingKind::Command => self.send_focused(p.kind, &p.text),
-            PendingKind::ApproveLua | PendingKind::Agent => {}
+            PendingKind::ApproveLua => {}
             PendingKind::ReadClipboard => self.approve_clipboard_read(p.pane),
             PendingKind::Reconnect => self.confirm_ssh_reconnect(&p),
         }
@@ -328,10 +324,7 @@ impl App {
             .as_ref()
             .filter(|p| p.kind == PendingKind::Reconnect)
             .and_then(|p| p.pane);
-        let card = self.pending_paste.take();
-        if card.is_some_and(|p| p.kind == PendingKind::Agent) {
-            self.answer_agent(false);
-        }
+        self.pending_paste = None;
         self.approve_not_before = None;
         if let Some(id) = dead {
             if let Some((ti, pi)) = self.find_pane(id) {

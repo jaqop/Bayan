@@ -422,7 +422,3 @@ Open in the browser	ब्राउजरमा खोल्नुहोस्
 Go to the tab	ट्याबमा जानुहोस्
 Stop {program}	{program} रोक्नुहोस्
 Could not stop the program	प्रोग्राम रोक्न सकिएन
-Agents open their own tabs	एजेन्टले आफ्नै ट्याब खोल्छ
-Connect Claude Code to Bayan	Claude Code लाई Bayan सँग जोड्नुहोस्
-Let this agent open tabs?	यो एजेन्टलाई ट्याब खोल्न दिने?
-It will run commands, only in the tabs it opens.	यसले आफूले खोलेका ट्याबमा मात्र आदेश चलाउनेछ।

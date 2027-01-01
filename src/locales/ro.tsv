@@ -422,7 +422,3 @@ Open in the browser	Deschide în browser
 Go to the tab	Mergi la filă
 Stop {program}	Oprește {program}
 Could not stop the program	Programul nu a putut fi oprit
-Agents open their own tabs	Agenții își deschid propriile file
-Connect Claude Code to Bayan	Conectează Claude Code la Bayan
-Let this agent open tabs?	Permiți acestui agent să deschidă file?
-It will run commands, only in the tabs it opens.	Va rula comenzi doar în filele pe care le deschide el.

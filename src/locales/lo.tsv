@@ -422,7 +422,3 @@ Open in the browser	ເປີດໃນບຣາວເຊີ
 Go to the tab	ໄປທີ່ແທັບ
 Stop {program}	ຢຸດ {program}
 Could not stop the program	ບໍ່ສາມາດຢຸດໂປຣແກຣມໄດ້
-Agents open their own tabs	ຕົວແທນເປີດແທັບຂອງຕົນເອງ
-Connect Claude Code to Bayan	ເຊື່ອມຕໍ່ Claude Code ກັບ Bayan
-Let this agent open tabs?	ອະນຸຍາດໃຫ້ຕົວແທນນີ້ເປີດແທັບບໍ?
-It will run commands, only in the tabs it opens.	ມັນຈະໃຊ້ຄຳສັ່ງສະເພາະໃນແທັບທີ່ມັນເປີດເອງເທົ່ານັ້ນ.

@@ -422,7 +422,3 @@ Open in the browser	Tarayıcıda aç
 Go to the tab	Sekmeye git
 Stop {program}	Durdur: {program}
 Could not stop the program	Program durdurulamadı
-Agents open their own tabs	Ajanlar kendi sekmelerini açar
-Connect Claude Code to Bayan	Claude Code'u Bayan'a bağla
-Let this agent open tabs?	Bu ajanın sekme açmasına izin verilsin mi?
-It will run commands, only in the tabs it opens.	Komutları yalnızca kendi açtığı sekmelerde çalıştırır.
