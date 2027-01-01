@@ -23,7 +23,10 @@ impl App {
             self.report_error(why, "");
             return;
         }
+        #[cfg(windows)]
         let owner = self.hwnd().map_or(0, |h| h as usize);
+        #[cfg(not(windows))]
+        let owner = 0;
         let proxy = self.proxy.clone();
         let started = std::thread::Builder::new()
             .name("bayan-settings-file".into())
