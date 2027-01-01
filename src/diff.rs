@@ -25,6 +25,8 @@ const MAX_LINE: usize = 2000;
 /// The pane has to be quiet this long before the changes are read again.
 const QUIET: Duration = Duration::from_millis(700);
 const GAP: Duration = Duration::from_secs(2);
+/// How often to look when the pane says nothing.
+const LOOK: Duration = Duration::from_secs(4);
 /// The tree with nothing in it: what a repository before its first commit is
 /// compared with.
 const EMPTY_TREE: &str = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
@@ -599,8 +601,8 @@ impl View {
     /// The pane printed something: what it did may have changed a file.
     pub fn output(&mut self, now: Instant) {
         let at = now + QUIET;
-        self.due
-            .get_or_insert(self.rest.map_or(at, |rest| rest.max(at)));
+        let at = self.rest.map_or(at, |rest| rest.max(at));
+        self.due = Some(self.due.map_or(at, |due| due.min(at)));
     }
 
     pub fn deadline(&self) -> Option<Instant> {
@@ -634,6 +636,8 @@ impl View {
         }
         self.waiting = false;
         self.rest = Some(now + GAP.max(reply.took * 10));
+        // an editor or an agent elsewhere prints nothing here
+        self.due = Some(now + LOOK.max(reply.took * 40));
         if self.found.as_ref() == Some(&reply.found) {
             return false;
         }
@@ -1067,6 +1071,10 @@ mod tests {
         };
         let same = view.found.clone().unwrap();
         assert!(!view.answered(reply(same), t), "nothing new, nothing drawn");
+        // it looks again by itself, and sooner when the pane prints
+        assert_eq!(view.deadline(), Some(t + LOOK));
+        view.output(t);
+        assert_eq!(view.deadline(), Some(t + GAP));
         let mut more = sample("main", SAMPLE, &[("a.md", "x"), ("notes.md", "one")]);
         assert!(view.answered(reply(more.found.take().unwrap()), t));
         let at = view.current().unwrap();

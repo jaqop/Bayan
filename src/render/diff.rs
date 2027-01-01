@@ -11,7 +11,9 @@ impl Renderer {
     pub fn diff_geo(&mut self, fw: usize, fh: usize, digits: usize, files: bool) -> Geo {
         let chrome = self.ui_text;
         self.use_ui_metrics(true);
-        let cell = self.quoted_w("0000000000", self.fg) as f32 / 10.0;
+        // a run's width has room to spare at its end: it is not in the step
+        let mut wide = |n: usize| self.quoted_w(&"0".repeat(n), (0, 0, 0)) as f32;
+        let cell = (wide(110) - wide(10)) / 100.0;
         self.use_ui_metrics(chrome);
         let (fw, fh) = (fw as i32, fh as i32);
         let bar = self.tab_bar_h() as i32;
@@ -277,6 +279,9 @@ impl Renderer {
             _ => (skin.raise, skin.text, skin.dim),
         };
         push_rect(out, geo.page, x, y, w, h, c4(fill, 255));
+        if y + h > geo.page.1 + geo.page.3 {
+            return; // half a name under the page's last line
+        }
         let pad = self.px(12.0);
         let only = self.high_contrast.then_some(ink);
         let letter = [Seg {
@@ -360,7 +365,7 @@ impl Renderer {
                     ty,
                     1.0,
                 );
-            } else {
+            } else if y + h <= clip.1 + clip.3 {
                 let inset = self.px(12.0) + self.em(18.0);
                 self.diff_segs(out, strip, inset, &[Seg::plain(text, skin.dim)]);
             }
