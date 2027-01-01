@@ -2591,3 +2591,14 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Proven:** lazygit, Nushell, Zellij and k9s were driven in a real window
       by keys, clicks, splits and resizes, and the pictures read: the faces are
       round, and the titles of lazygit and Zellij are on their tabs.
+
+- [x] **Panes get the environment Bayan was started in.** portable-pty took
+      every variable the registry has from the registry, so Bayan opened from a
+      developer prompt or an activated environment showed a shell without that
+      prompt's `PATH`, and with another `TEMP`. Now what the launcher changed
+      stays, its `PATH` folders first. A variable nobody changed is still read
+      fresh for each tab, so a program installed meanwhile is found without a
+      restart. `PSModulePath` always comes from the registry: PowerShell 7
+      hands its own down, and Windows PowerShell fails on it.
+      **Proven:** found with Zellij and Xonsh, which failed in a pane and
+      worked elsewhere; both work, and the rules have unit tests.

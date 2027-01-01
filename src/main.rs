@@ -150,6 +150,9 @@ mod conpty_load;
 #[allow(clippy::undocumented_unsafe_blocks)]
 mod conpty_resolve;
 #[cfg(all(test, windows))]
+#[path = "../vendor/portable-pty/src/win/inherit_env.rs"]
+mod inherit_env;
+#[cfg(all(test, windows))]
 #[path = "../vendor/portable-pty/src/win/reg_sz.rs"]
 mod reg_sz;
 

@@ -103,6 +103,7 @@ fn get_base_env() -> BTreeMap<OsString, EnvEntry> {
 
     #[cfg(windows)]
     {
+        use crate::win::inherit_env::merged;
         use std::os::windows::ffi::OsStringExt;
         use winapi::um::processenv::ExpandEnvironmentStringsW;
         use winreg::enums::{RegType, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
@@ -131,61 +132,61 @@ fn get_base_env() -> BTreeMap<OsString, EnvEntry> {
             }
         }
 
-        if let Ok(sys_env) = RegKey::predef(HKEY_LOCAL_MACHINE)
-            .open_subkey("System\\CurrentControlSet\\Control\\Session Manager\\Environment")
-        {
-            for res in sys_env.enum_values() {
-                if let Ok((name, value)) = res {
+        /// Lower-case name, to the name as written and its value.
+        type Vars = BTreeMap<OsString, (OsString, OsString)>;
+
+        // Bayan: read whole first, then merged with what this process inherited.
+        let registry = || {
+            let mut vars = Vars::new();
+            if let Ok(sys_env) = RegKey::predef(HKEY_LOCAL_MACHINE)
+                .open_subkey("System\\CurrentControlSet\\Control\\Session Manager\\Environment")
+            {
+                for (name, value) in sys_env.enum_values().flatten() {
                     if name.to_ascii_lowercase() == "username" {
                         continue;
                     }
                     if let Ok(value) = reg_value_to_string(&value) {
-                        log::trace!("adding SYS env: {:?} {:?}", name, value);
-                        env.insert(
-                            EnvEntry::map_key(name.clone().into()),
-                            EnvEntry {
-                                is_from_base_env: true,
-                                preferred_key: name.into(),
-                                value,
-                            },
-                        );
+                        vars.insert(EnvEntry::map_key(name.clone().into()), (name.into(), value));
                     }
                 }
             }
-        }
-
-        if let Ok(sys_env) = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Environment") {
-            for res in sys_env.enum_values() {
-                if let Ok((name, value)) = res {
-                    if let Ok(value) = reg_value_to_string(&value) {
-                        // Merge the system and user paths together
-                        let value = if name.to_ascii_lowercase() == "path" {
-                            match env.get(&EnvEntry::map_key(name.clone().into())) {
-                                Some(entry) => {
-                                    let mut result = OsString::new();
-                                    result.push(&entry.value);
-                                    result.push(";");
-                                    result.push(&value);
-                                    result
-                                }
-                                None => value,
+            if let Ok(user_env) = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Environment") {
+                for (name, value) in user_env.enum_values().flatten() {
+                    if let Ok(mut value) = reg_value_to_string(&value) {
+                        let key = EnvEntry::map_key(name.clone().into());
+                        // the system's path, then the user's
+                        if key == "path" {
+                            if let Some((_, system)) = vars.get(&key) {
+                                let mut both = system.clone();
+                                both.push(";");
+                                both.push(&value);
+                                value = both;
                             }
-                        } else {
-                            value
-                        };
-
-                        log::trace!("adding USER env: {:?} {:?}", name, value);
-                        env.insert(
-                            EnvEntry::map_key(name.clone().into()),
-                            EnvEntry {
-                                is_from_base_env: true,
-                                preferred_key: name.into(),
-                                value,
-                            },
-                        );
+                        }
+                        vars.insert(key, (name.into(), value));
                     }
                 }
             }
+            vars
+        };
+        static AT_START: std::sync::OnceLock<Vars> = std::sync::OnceLock::new();
+        let now = registry();
+        let at_start = AT_START.get_or_init(|| now.clone());
+        for (key, (name, value)) in now {
+            let value = merged(
+                &key,
+                env.get(&key).map(|e| e.value.as_os_str()),
+                at_start.get(&key).map(|v| v.1.as_os_str()),
+                &value,
+            );
+            env.insert(
+                key,
+                EnvEntry {
+                    is_from_base_env: true,
+                    preferred_key: name,
+                    value,
+                },
+            );
         }
     }
 

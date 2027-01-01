@@ -215,6 +215,9 @@ signature/pin acceptance, write locks, and a real console OSC 52 round trip.
 - `reg_sz.rs`, `cmdbuilder.rs`: a `REG_EXPAND_SZ` environment value gets its NUL
   before `ExpandEnvironmentStringsW` reads it. The registry does not promise
   one, and upstream read past the end of the buffer.
+- `inherit_env.rs`, `cmdbuilder.rs`: a variable somebody changed before
+  starting Bayan stays changed in its panes, with the registry's new `PATH`
+  folders behind it. Upstream overwrote it with the registry's value.
 - `procthreadattr.rs`: the attribute list is zeroed words. Upstream used a
   byte vector with `set_len` over memory it had not written.
 
