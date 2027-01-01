@@ -422,3 +422,7 @@ Open in the browser	Άνοιγμα στο πρόγραμμα περιήγηση�
 Go to the tab	Μετάβαση στην καρτέλα
 Stop {program}	Διακοπή {program}
 Could not stop the program	Δεν ήταν δυνατή η διακοπή του προγράμματος
+Agents open their own tabs	Οι πράκτορες ανοίγουν δικές τους καρτέλες
+Connect Claude Code to Bayan	Σύνδεση του Claude Code με το Bayan
+Let this agent open tabs?	Να επιτρέπεται σε αυτόν τον πράκτορα να ανοίγει καρτέλες;
+It will run commands, only in the tabs it opens.	Θα εκτελεί εντολές μόνο στις καρτέλες που ανοίγει ο ίδιος.

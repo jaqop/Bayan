@@ -582,7 +582,7 @@ impl App {
                     match enter_or_escape(&event.logical_key) {
                         Some(true) => self.confirm_pending(),
                         Some(false) => self.dismiss_paste_card(el),
-                        None => {}
+                        None => self.typing_over_card(),
                     }
                 }
                 self.request_redraw();

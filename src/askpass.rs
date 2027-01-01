@@ -242,7 +242,7 @@ impl Server {
         let pipe = format!(r"\\.\pipe\bayan-ask-{random}");
         let runs = Runs::default();
         let known = Arc::clone(&runs);
-        crate::ctl::serve_pipe(&pipe, "bayan-ask", move |line, write| {
+        crate::ctl::serve_pipe(&pipe, "bayan-ask", move |_, line, write| {
             match line
                 .ok()
                 .and_then(|line| wait_for_answer(&line, &known, &ask))

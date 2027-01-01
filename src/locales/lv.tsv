@@ -422,3 +422,7 @@ Open in the browser	Atvērt pārlūkā
 Go to the tab	Pāriet uz cilni
 Stop {program}	Apturēt {program}
 Could not stop the program	Programmu neizdevās apturēt
+Agents open their own tabs	Aģenti atver savas cilnes
+Connect Claude Code to Bayan	Savienot Claude Code ar Bayan
+Let this agent open tabs?	Vai atļaut šim aģentam atvērt cilnes?
+It will run commands, only in the tabs it opens.	Tas izpildīs komandas tikai cilnēs, ko pats atver.

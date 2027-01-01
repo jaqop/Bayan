@@ -127,6 +127,8 @@ pub enum CliAction {
     /// One control-API request: the JSON line is sent to the running
     /// window's pipe and its response printed. Needs `control_api` on.
     Ctl(String),
+    /// The MCP server an agent starts to open tabs of its own in this window.
+    Mcp,
 }
 
 /// A normal startup. `directory` is still the raw text; [`gate_start_dir`]
@@ -192,6 +194,7 @@ where
         match a.as_str() {
             "-h" | "--help" => return Ok(CliAction::Help),
             "-V" | "--version" => return Ok(CliAction::Version),
+            "--mcp" => return Ok(CliAction::Mcp),
             "--ctl" => {
                 let json = text(args.next().ok_or_else(|| needs_value("--ctl"))?)?;
                 return Ok(CliAction::Ctl(json));
@@ -679,6 +682,7 @@ mod tests {
             CliAction::Ctl(r#"{"op":"list"}"#.into())
         );
         assert!(parse(["--ctl"]).is_err());
+        assert_eq!(parse(["--mcp"]).unwrap(), CliAction::Mcp);
         assert_eq!(
             launch(&["--telnet", "example.com"]).command.unwrap(),
             ["bayan.exe", "--telnet", "example.com", "23"]

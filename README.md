@@ -65,6 +65,7 @@ anywhere and run `bayan.exe`.
 
 - **Close the window, keep the programs.** Open Bayan again and they are still running, until you sign out of Windows.
 - **Coding agents** such as Claude Code: see at a glance which tab is working, waiting for you or done.
+- **Tabs for your agent**: if you allow it, Claude Code opens [tabs of its own](docs/AGENTS.md) for servers and builds, and you watch it work.
 - **SSH, SFTP and port forwards** built in, with an offer to reconnect when a connection drops.
 - **Search, copy or save** the output of any pane, and jump from one command to the next.
 

@@ -422,3 +422,7 @@ Open in the browser	Bula ka sefetleki
 Go to the tab	Eya go thepe
 Stop {program}	Emiša {program}
 Could not stop the program	Lenaneo ga se la kgona go emišwa
+Agents open their own tabs	Baemedi ba bula dithepe tša bona
+Connect Claude Code to Bayan	Kgokaganya Claude Code le Bayan
+Let this agent open tabs?	Dumelela moemedi yo go bula dithepe?
+It will run commands, only in the tabs it opens.	O tla diriša ditaelo fela ka dithepeng tšeo a di butšego.

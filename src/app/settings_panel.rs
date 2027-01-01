@@ -333,6 +333,7 @@ impl App {
         }
         self.config_notice = reload_notice(decision.replaced, &decision.deferred);
         self.serve_ctl();
+        self.serve_agents();
         self.request_redraw();
     }
 
@@ -702,6 +703,7 @@ impl App {
             Row::ConfirmClose => Value::On(c.confirm_close_on()),
             Row::CmdTab => Value::On(c.tab_completion_on()),
             Row::CmdBranch => Value::On(c.git_branch_on()),
+            Row::AgentTabs => Value::On(c.agent_tabs_on()),
             Row::Bell => place(&render::BELL_SEGMENTS, c.bell_mode()),
             Row::Notify => Value::On(c.notifications_on()),
             Row::Shell => {
@@ -776,6 +778,7 @@ impl App {
             Row::ConfirmClose => self.toggle_confirm_close(),
             Row::CmdTab => self.toggle_tab_completion(),
             Row::CmdBranch => self.toggle_git_branch(),
+            Row::AgentTabs => self.toggle_agent_tabs(),
             Row::Bell => self.set_bell(render::BELL_SEGMENTS[part]),
             Row::Notify => self.toggle_notifications(),
             Row::Shell => self.open_settings_menu(2),

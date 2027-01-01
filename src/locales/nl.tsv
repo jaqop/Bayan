@@ -422,3 +422,7 @@ Open in the browser	Openen in de browser
 Go to the tab	Naar het tabblad
 Stop {program}	{program} stoppen
 Could not stop the program	Kan het programma niet stoppen
+Agents open their own tabs	Agents openen eigen tabbladen
+Connect Claude Code to Bayan	Claude Code met Bayan verbinden
+Let this agent open tabs?	Mag deze agent tabbladen openen?
+It will run commands, only in the tabs it opens.	Hij voert alleen opdrachten uit in tabbladen die hij zelf opent.

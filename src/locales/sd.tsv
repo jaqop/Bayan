@@ -422,3 +422,7 @@ Open in the browser	برائوزر ۾ کوليو
 Go to the tab	ٽئب ڏانهن وڃو
 Stop {program}	{program} روڪيو
 Could not stop the program	پروگرام روڪي نه سگهيو
+Agents open their own tabs	ايجنٽ پنهنجا ٽئب کولين ٿا
+Connect Claude Code to Bayan	Claude Code کي Bayan سان ڳنڍيو
+Let this agent open tabs?	هن ايجنٽ کي ٽئب کولڻ ڏجن؟
+It will run commands, only in the tabs it opens.	هي حڪم رڳو پنهنجن کوليل ٽئبن ۾ هلائيندو.

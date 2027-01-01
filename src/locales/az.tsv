@@ -422,3 +422,7 @@ Open in the browser	Brauzerdə aç
 Go to the tab	Vərəqə keç
 Stop {program}	{program} dayandır
 Could not stop the program	Proqramı dayandırmaq alınmadı
+Agents open their own tabs	Agentlər öz vərəqlərini açır
+Connect Claude Code to Bayan	Claude Code-u Bayan-a qoş
+Let this agent open tabs?	Bu agentə vərəq açmağa icazə verilsin?
+It will run commands, only in the tabs it opens.	Əmrləri yalnız özünün açdığı vərəqlərdə icra edəcək.
