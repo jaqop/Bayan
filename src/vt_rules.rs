@@ -444,3 +444,58 @@ fn a_resize_keeps_the_old_line_that_is_being_read() {
         }
     }
 }
+
+/// Vim sends the joined shape of each Arabic letter. The grid keeps the
+/// letters, or nothing searches and copies them; a word sign stays one.
+#[test]
+fn shaped_arabic_letters_become_the_letters() {
+    // سلام as vim sends it, its lam and alef one character in one cell
+    let (t, _) = run("\x1b[2J\x1b[1;1H\u{feb3}\u{fefc}\u{fee1}|\u{fb58}\u{fdf2}");
+    assert_eq!(row(&t, 1), "سلم|پ\u{fdf2}");
+    let lam = &t.grid()[Line(0)][Column(1)];
+    assert_eq!(lam.zerowidth(), Some(&['ا'][..]));
+    // every form of one letter, and what stands between the blocks
+    let (t, _) = run("\x1b[2J\x1b[1;1H\u{fe8f}\u{fe90}\u{fe91}\u{fe92}\u{fbb2}\u{fe70}");
+    assert_eq!(row(&t, 1), "بببب\u{fbb2}\u{fe70}");
+}
+
+#[test]
+fn a_program_can_ask_to_hear_of_light_and_dark() {
+    let (t, answers) = run("\x1b[?2031$p\x1b[?2031h\x1b[?2031$p");
+    assert_eq!(answers, "\x1b[?2031;2$y\x1b[?2031;1$y");
+    assert!(t.mode().contains(TermMode::COLOR_SCHEME_UPDATES));
+    for off in ["\x1b[?2031l", "\x1bc"] {
+        let (t, _) = run(&format!("\x1b[?2031h{off}"));
+        assert!(
+            !t.mode().contains(TermMode::COLOR_SCHEME_UPDATES),
+            "{off:?}"
+        );
+    }
+}
+
+/// A program that turns Bayan's ordering off has joined its letters itself,
+/// and the cells show what it sent.
+#[test]
+fn shaped_arabic_stays_as_sent_where_nothing_is_reordered() {
+    let first = |bytes: &str, mode: Option<crate::bidi_ctl::BidiReorder>| {
+        let mut t = Term::new(
+            Config::default(),
+            &TermSize { cols: 20, rows: 4 },
+            Replies::default(),
+        );
+        let mut meta = SessionMeta {
+            running_cmd: "viewer".into(),
+            bidi_reorder: mode,
+            ..Default::default()
+        };
+        let (mut parser, mut carry) = (Processor::new(), Vec::new());
+        process_chunk(&mut parser, &mut t, &mut meta, &mut carry, bytes.as_bytes());
+        t.grid()[Line(0)][Column(0)].c
+    };
+    use crate::bidi_ctl::BidiReorder::{AltOff, Off};
+    assert_eq!(first("\u{fee3}", None), 'م');
+    assert_eq!(first("\x1b[8l\u{fee3}", None), '\u{fee3}');
+    assert_eq!(first("\x1b[8l\x1b[8h\u{fee3}", None), 'م');
+    assert_eq!(first("\u{fee3}", Some(Off)), '\u{fee3}');
+    assert_eq!(first("\u{fee3}", Some(AltOff)), 'م');
+}

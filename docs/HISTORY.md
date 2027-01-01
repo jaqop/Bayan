@@ -2471,3 +2471,36 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       starts as a login shell, so that is how it starts.
       **Open:** a server inside WSL or a container belongs to Windows' relay and
       shows no tab.
+
+- [x] **Arabic beside Latin reads in its own order.** UAX#9 takes the
+      direction of a row from its first letter, which is right for prose and
+      wrong for much of what a terminal shows. An Arabic sentence after
+      `error:`, a prompt, a log tag, a commit id or a quote had its parts in the
+      wrong order as soon as it held a Latin word, and a CSV row, a list of
+      files or a prompt in an Arabic folder went to the right edge.
+      `render_direction.rs` tells these apart, and `technical::isolate` puts the
+      marks in the text that is shaped, never in the grid.
+      The cursor stands where the next Arabic letter will appear. An editor's
+      line numbers, told by their colour, keep their column.
+      **Search ignores hamzas** and the two spellings of a last yeh or heh, in
+      a pane and in all tabs, as the project search already did.
+      **Arabic from vim** arrives as joined shapes, one code point each. The
+      engine stores the letters, so a search finds them and a copy pastes them.
+      **Light or dark.** A program can ask (`CSI ? 996 n`) and be told of a
+      change (mode 2031), which M54 left open.
+      **A screen of Arabic is built faster:** 7 to 4 ms at 200x50 with one letter
+      changing. Every cell asked for a list of boxes and nearly every list held
+      one, so the common answer needs no list now (`SpanIndex::whole`), and the
+      map of cells keeps its one box in place (`smallvec`, in the tree already).
+      Latin text and the reader cost what they did. Figures are from Linux, two
+      builds by turns.
+      **Found on the way:** at some sizes a light box line was 2 px in a narrow
+      cell and 3 px in the next. Its thickness now comes from the font's cell.
+      **Proven** in tests that draw 43 rows and compare the order on screen, a
+      wrapped row, and both screens with a line number; and by eye in pictures
+      from the same painter.
+      **Open:** the two reports were checked in the engine only, not through the
+      console host. A search does not find a lam-alef that vim sent, because its
+      two letters share a cell. Text that a script already put in visual order
+      is still turned round. A Latin word is cut at the edge in a row that
+      starts from the left.

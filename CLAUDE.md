@@ -23,6 +23,7 @@ selection and BiDi paths must do.
 | `gpu.rs` | wgpu: one pipeline, one 2048² atlas, one draw call per frame. On a CPU adapter (WARP) it only shows what `paint.rs` drew |
 | `paint.rs` | the same quads painted on the processor, large areas by several threads: how every opaque window starts |
 | `render_technical.rs` | keeps paths and numbers left to right inside right-to-left text: where a path with spaces ends, and the mark between two folders |
+| `render_direction.rs` | which way a row reads when its first letter does not tell (prompts, logs, CSV, code), and the right-to-left sentences inside a left-to-right row. Its table of rows as drawn is `render/direction_tests.rs`: a new rule gets its row there |
 | `boxdraw.rs` | box lines, blocks, shades, braille, sextants and powerline shapes computed for the cell's pixels, never from a font |
 | `damage.rs` | which rows of the window changed: a hash per 16 px band, for `paint.rs` |
 | `pace.rs` | how often output may read, wake and draw: rests as long as an expensive frame took, never for a key's echo |

@@ -176,7 +176,7 @@ impl Renderer {
     /// Corners of radius `r`, for closures that cannot borrow the renderer.
     pub(super) fn disc(&mut self, r: i32) -> Disc {
         let d = 2 * r.max(0) as u32;
-        let entry = (d > 0).then(|| self.atlas.drawn(DISC, d, d)).flatten();
+        let entry = (d > 0).then(|| self.atlas.drawn(DISC, d, d, 0)).flatten();
         Disc { r, entry }
     }
 

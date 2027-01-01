@@ -2025,6 +2025,24 @@ fn click_tracker_counts_like_a_terminal() {
 
 /// Exercise the search core against a REAL emulator with real content —
 /// the GUI-free equivalent of Ctrl+F, Enter, Enter, Shift+Enter.
+/// The same word as people write it: with its hamzas or without, and its last
+/// letter either way.
+#[test]
+fn a_search_finds_an_arabic_word_however_it_is_spelled() {
+    use alacritty_terminal::event::VoidListener;
+    use alacritty_terminal::term::{Config, Term};
+    use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
+    let size = term::TermSize { cols: 40, rows: 6 };
+    let mut t = Term::new(Config::default(), &size, VoidListener);
+    let text = "إلى المكتبة\r\nالى المكتبه\r\nأُضيف (2) ملف\r\nالي";
+    Processor::<StdSyncHandler>::new().advance(&mut t, text.as_bytes());
+    let hits = |query: &str| count_matches(&t, query, &None, false).unwrap().total;
+    assert_eq!((hits("الى"), hits("إلى"), hits("إلي")), (3, 3, 3));
+    assert_eq!((hits("مكتبه"), hits("مكتبة")), (2, 2));
+    assert_eq!(hits("اضيف (2)"), 1, "the rest of the query stays literal");
+    assert_eq!(hits("اضيف 2"), 0);
+}
+
 /// Rows as Claude Code sent them, beside the same words typed at a shell.
 #[test]
 fn a_right_to_left_word_is_found_in_the_order_claude_sent_it() {

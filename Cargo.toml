@@ -44,6 +44,8 @@ memchr = "2"
 # A cheap hash for the maps the painter asks for every cell and glyph. Already
 # in the tree through cosmic-text.
 rustc-hash = "2"
+# a list that holds its first items itself; cosmic-text and wgpu bring it already
+smallvec = "1.15"
 # How many cells a letter takes, for Backspace in a telnet line. Already in
 # the tree via alacritty_terminal, which measures the grid with it.
 unicode-width = "0.2"

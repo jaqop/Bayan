@@ -452,9 +452,24 @@ enum SearchStatus {
 /// The pattern that finds `query` as it stands. A cell keeps the marks of its
 /// letter apart and the search reads only the letter, so tashkeel and niqqud
 /// come out of the query: with them it would find nothing.
+///
+/// Arabic is written with and without its hamzas, and its last letter two ways:
+/// `الى` has to find `إلى`, and `مكتبه` has to find `مكتبة`.
 fn literal_pattern(query: &str) -> String {
     let bare: String = query.chars().filter(|c| !bidi::is_combining(*c)).collect();
-    term::regex_escape(if bare.is_empty() { query } else { &bare })
+    let bare = if bare.is_empty() { query } else { &bare };
+    let mut pattern = String::new();
+    for part in bare.split_inclusive(|c| project_search::spellings(c).is_some()) {
+        let last = part.chars().next_back().unwrap_or_default();
+        match project_search::spellings(last) {
+            Some(class) => {
+                pattern += &term::regex_escape(&part[..part.len() - last.len_utf8()]);
+                pattern += class;
+            }
+            None => pattern += &term::regex_escape(part),
+        }
+    }
+    pattern
 }
 
 /// What to look for in a pane where Claude runs, whose rows may hold

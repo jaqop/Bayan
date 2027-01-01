@@ -2940,7 +2940,7 @@ fn settled_smooth_scroll_matches_the_whole_line_bidi_frame() {
             .cell_geometry
             .iter()
             .filter(|((_, row, _), _)| *row != crate::scroll::PEEK_ROW)
-            .map(|((_, row, col), spans)| ((*row, *col), spans.clone()))
+            .map(|((_, row, col), spans)| ((*row, *col), spans.to_vec()))
             .collect();
         geom.sort_by_key(|entry| entry.0);
         (out, geom)

@@ -1445,6 +1445,8 @@ const FOLLOW_MANUAL: u8 = 1;
 const FOLLOW_NO_BIDI: u8 = 2;
 /// The manual switch is on: every row is shown restored.
 const FOLLOW_ALL: u8 = 4;
+/// The configured mode leaves the alternate screen alone ([`shown_as_sent`]).
+const FOLLOW_ALT_OFF: u8 = 8;
 
 /// The window's side of [`settle_claude`]: Claude mode follows the running
 /// program (not the manual switch), and the configured BiDi mode.
@@ -1459,7 +1461,25 @@ pub(crate) fn set_claude_follow(auto: bool, manual: bool, mode: crate::bidi_ctl:
     if mode == crate::bidi_ctl::BidiReorder::Off {
         off |= FOLLOW_NO_BIDI;
     }
+    if mode == crate::bidi_ctl::BidiReorder::AltOff {
+        off |= FOLLOW_ALT_OFF;
+    }
     CLAUDE_FOLLOW_OFF.store(off, Ordering::Relaxed);
+}
+
+/// Whether the rows are shown in the order they came in, as explicit BDSM and
+/// the BiDi modes `off` and `alt_off` ask for. Text that a program ordered
+/// itself it has also joined itself, letter by letter.
+fn shown_as_sent(meta: &SessionMeta, alt: bool) -> bool {
+    use crate::bidi_ctl::BidiReorder;
+    let off = CLAUDE_FOLLOW_OFF.load(Ordering::Relaxed);
+    let configured = match off {
+        _ if off & FOLLOW_NO_BIDI != 0 => BidiReorder::Off,
+        _ if off & FOLLOW_ALT_OFF != 0 => BidiReorder::AltOff,
+        _ => BidiReorder::Full,
+    };
+    let mode = meta.bidi_reorder.unwrap_or(configured);
+    !mode.allows(alt, meta.bidi.reorders(true))
 }
 
 /// `pane` is the pane's own BiDi mode, which wins over the configured one.
@@ -2339,6 +2359,7 @@ fn process_filtered<T: EventListener>(
     live: bool,
 ) -> ChunkEvents {
     let was_alt = t.mode().contains(TermMode::ALT_SCREEN);
+    t.keep_arabic_forms = shown_as_sent(meta, was_alt);
     let part = process_bytes(parser, t, meta, carry, bytes, live);
     if was_alt != t.mode().contains(TermMode::ALT_SCREEN)
         || (live && contains_alt_screen_csi(bytes))
@@ -3225,11 +3246,29 @@ pub type QueryColors = [(u8, u8, u8); 259];
 
 static QUERY_COLORS: std::sync::RwLock<Option<QueryColors>> = std::sync::RwLock::new(None);
 
-/// The renderer that is about to paint publishes its colours here.
-pub fn set_query_colors(colors: QueryColors) {
-    *QUERY_COLORS
+/// The renderer that is about to paint publishes its colours here. Says what
+/// to tell the programs that asked to hear of it (mode 2031), when the colours
+/// went from dark to light or back.
+pub fn set_query_colors(colors: QueryColors) -> Option<&'static str> {
+    let old = QUERY_COLORS
         .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(colors);
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .replace(colors)?;
+    let now = color_scheme(&colors);
+    (color_scheme(&old) != now).then_some(now)
+}
+
+/// The report of a dark (1) or a light (2) background: the answer to
+/// `CSI ? 996 n`, and the notice of mode 2031.
+fn color_scheme(colors: &QueryColors) -> &'static str {
+    use crate::a11y::relative_luminance;
+    use alacritty_terminal::vte::ansi::NamedColor;
+    let of = |name: NamedColor| relative_luminance(colors[name as usize]);
+    if of(NamedColor::Background) > of(NamedColor::Foreground) {
+        "\x1b[?997;2n"
+    } else {
+        "\x1b[?997;1n"
+    }
 }
 
 /// An OSC 4/10/11/12 query answered from `colors`, or `None` for an index
@@ -3293,6 +3332,7 @@ fn answer_color_query(event: Event, colors: Option<&QueryColors>) -> Option<Even
         Event::ColorRequest(index, format) => {
             color_reply(colors, index, &*format).map(Event::PtyWrite)
         }
+        Event::ColorSchemeRequest => colors.map(|c| Event::PtyWrite(color_scheme(c).into())),
         other => Some(other),
     }
 }

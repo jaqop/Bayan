@@ -24,6 +24,10 @@ pub fn is_arabic_letter(c: char) -> bool {
 /// Letters of the scripts UAX#9 lays out right to left: Arabic, Hebrew,
 /// Syriac, Thaana, NKo. Claude reorders all of them, not only Arabic.
 pub(crate) fn is_rtl_script(c: char) -> bool {
+    // asked of every cell of a screen, and most hold ASCII
+    if c < '\u{590}' {
+        return false;
+    }
     let nko_digit = matches!(c, '\u{07C0}'..='\u{07C9}');
     is_arabic_letter(c) || (crate::render::is_rtl(c) && !c.is_numeric() && !nko_digit)
 }

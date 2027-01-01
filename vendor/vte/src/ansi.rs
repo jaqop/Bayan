@@ -544,6 +544,9 @@ pub trait Handler {
     /// Report device status.
     fn device_status(&mut self, _: usize) {}
 
+    /// Report whether the colors are dark or light (`CSI ? 996 n`).
+    fn report_color_scheme(&mut self) {}
+
     /// Move cursor forward `cols`.
     fn move_forward(&mut self, _col: usize) {}
 
@@ -1752,6 +1755,7 @@ where
                 }
             },
             ('n', []) => handler.device_status(next_param_or(0) as usize),
+            ('n', [b'?']) if next_param_or(0) == 996 => handler.report_color_scheme(),
             ('P', []) => handler.delete_chars(next_param_or(1) as usize),
             ('p', [b'!']) => handler.soft_reset(),
             ('p', [b'$']) => {

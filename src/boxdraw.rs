@@ -22,15 +22,24 @@ pub fn covers(c: char) -> bool {
 /// The largest cell drawn here: a mask has to fit a page of the atlas.
 const LARGEST: u32 = 1024;
 
-/// Coverage of `c` in a cell of `w` by `h` pixels, row by row.
-pub fn mask(c: char, w: u32, h: u32) -> Option<Vec<u8>> {
+/// How thick a light line is beside letters in cells `cell_w` wide. It comes
+/// from the width the font asks for and not from one cell's pixels: at 19.2
+/// some cells are 19 pixels and some 20, and a border drawn from each cell's
+/// own was thicker at every fifth one.
+pub fn light(cell_w: f32) -> u32 {
+    (cell_w / 8.0).round().max(1.0) as u32
+}
+
+/// Coverage of `c` in a cell of `w` by `h` pixels, row by row, with light
+/// lines `thin` pixels thick.
+pub fn mask(c: char, w: u32, h: u32, thin: u32) -> Option<Vec<u8>> {
     if !covers(c) || w == 0 || h == 0 || w > LARGEST || h > LARGEST {
         return None;
     }
     let mut cell = Cell {
         w: w as i32,
         h: h as i32,
-        thin: ((w as f32 / 8.0).round() as i32).max(1),
+        thin: thin.max(1) as i32,
         px: vec![0; (w * h) as usize],
     };
     let code = c as u32;
@@ -343,7 +352,7 @@ mod tests {
     const SIZES: [(u32, u32); 5] = [(14, 29), (9, 19), (8, 16), (21, 43), (7, 15)];
 
     fn edge(c: char, w: u32, h: u32, side: usize) -> Vec<u8> {
-        let m = mask(c, w, h).expect("drawn");
+        let m = mask(c, w, h, light(w as f32)).expect("drawn");
         let at = |x: u32, y: u32| m[(y * w + x) as usize];
         match side {
             0 => (0..h).map(|y| at(0, y)).collect(),
@@ -354,7 +363,7 @@ mod tests {
     }
 
     fn picture(c: char, w: u32, h: u32) -> Vec<String> {
-        mask(c, w, h)
+        mask(c, w, h, light(w as f32))
             .expect("drawn")
             .chunks(w as usize)
             .map(|row| {
@@ -395,6 +404,19 @@ mod tests {
                     assert_eq!(edge(c, w, h, side), line, "{c} side {side} {w}x{h}");
                 }
             }
+        }
+    }
+
+    /// A font 19.2 pixels wide gives cells of 19 and of 20. The line that
+    /// crosses them is one line.
+    #[test]
+    fn a_border_is_as_thick_in_every_cell_of_a_row() {
+        for cell_w in [9.6f32, 11.5, 14.4, 19.2, 27.9] {
+            let thick = |w: f32| {
+                let m = mask('─', w as u32, 45, light(cell_w)).unwrap();
+                m.iter().filter(|&&a| a > 0).count() / w as usize
+            };
+            assert_eq!(thick(cell_w.floor()), thick(cell_w.ceil()), "{cell_w}");
         }
     }
 
@@ -470,7 +492,10 @@ mod tests {
     #[test]
     fn blocks_tile_and_split_the_cell() {
         for (w, h) in SIZES {
-            assert!(mask('█', w, h).unwrap().iter().all(|&p| p == 255));
+            assert!(mask('█', w, h, light(w as f32))
+                .unwrap()
+                .iter()
+                .all(|&p| p == 255));
             for (a, b) in [
                 ('▀', '▄'),
                 ('▌', '▐'),
@@ -480,15 +505,24 @@ mod tests {
                 ('▙', '▝'),
                 ('▟', '▘'),
             ] {
-                let (a, b) = (mask(a, w, h).unwrap(), mask(b, w, h).unwrap());
+                let (a, b) = (
+                    mask(a, w, h, light(w as f32)).unwrap(),
+                    mask(b, w, h, light(w as f32)).unwrap(),
+                );
                 assert!(a.iter().zip(&b).all(|(a, b)| a ^ b == 255), "{w}x{h}");
             }
             let levels: Vec<usize> = ('▁'..='█')
-                .map(|c| mask(c, w, h).unwrap().iter().filter(|&&p| p > 0).count())
+                .map(|c| {
+                    mask(c, w, h, light(w as f32))
+                        .unwrap()
+                        .iter()
+                        .filter(|&&p| p > 0)
+                        .count()
+                })
                 .collect();
             assert!(levels.windows(2).all(|l| l[0] < l[1]), "{levels:?}");
         }
-        let shades = ['░', '▒', '▓'].map(|c| mask(c, 8, 16).unwrap()[0]);
+        let shades = ['░', '▒', '▓'].map(|c| mask(c, 8, 16, light(8.0)).unwrap()[0]);
         assert_eq!(shades, [63, 127, 191]);
     }
 
@@ -501,8 +535,8 @@ mod tests {
                 assert!(solid + 4 >= h as usize, "{start:?}");
             }
             let (right, left) = (
-                mask('\u{e0b0}', w, h).unwrap(),
-                mask('\u{e0b2}', w, h).unwrap(),
+                mask('\u{e0b0}', w, h, light(w as f32)).unwrap(),
+                mask('\u{e0b2}', w, h, light(w as f32)).unwrap(),
             );
             for (a, b) in right.chunks(w as usize).zip(left.chunks(w as usize)) {
                 assert!(a.iter().eq(b.iter().rev()));
@@ -516,9 +550,12 @@ mod tests {
         assert_eq!(picture('\u{1fb13}', 2, 3), ["..", "#.", "#."]);
         assert_eq!(picture('\u{1fb14}', 2, 3), [".#", "#.", "#."]);
         assert_eq!(picture('\u{1fb3b}', 2, 3), [".#", "##", "##"]);
-        assert!(mask('\u{2800}', 14, 29).unwrap().iter().all(|&p| p == 0));
+        assert!(mask('\u{2800}', 14, 29, light(14.0))
+            .unwrap()
+            .iter()
+            .all(|&p| p == 0));
         let lit = |c| {
-            mask(c, 14, 29)
+            mask(c, 14, 29, light(14.0))
                 .unwrap()
                 .iter()
                 .map(|&p| u32::from(p))
@@ -534,14 +571,17 @@ mod tests {
             .filter(|&c| covers(c))
         {
             for (w, h) in [(1, 1), (3, 5), (14, 29), (60, 120)] {
-                let m = mask(code, w, h).expect("a mask");
+                let m = mask(code, w, h, light(w as f32)).expect("a mask");
                 assert_eq!(m.len(), (w * h) as usize);
                 if w > 3 && code != '\u{2800}' {
                     assert!(m.iter().any(|&p| p > 60), "{code:?} is blank at {w}x{h}");
                 }
             }
         }
-        assert_eq!(mask('a', 8, 16), None);
-        assert!(mask('│', 260, 605).is_some(), "72 points, tall lines, 200%");
+        assert_eq!(mask('a', 8, 16, light(8.0)), None);
+        assert!(
+            mask('│', 260, 605, light(260.0)).is_some(),
+            "72 points, tall lines, 200%"
+        );
     }
 }
