@@ -1383,6 +1383,20 @@ impl Atlas {
     }
 }
 
+impl GlyphEntry {
+    /// How far down it starts and how high it is when its width is `scale` of
+    /// its own. A letter can lose width. An emoji is a picture: narrowed alone,
+    /// a round face is drawn as an egg, so its height goes with the width.
+    fn fit_height(&self, scale: f32) -> (f32, f32) {
+        let h = self.h as f32;
+        if self.is_color && scale < 1.0 {
+            (h * (1.0 - scale) / 2.0, h * scale)
+        } else {
+            (0.0, h)
+        }
+    }
+}
+
 /// Emit a shaped buffer's glyphs as atlas quads at (x_off, y_off), with the
 /// horizontal compression `scale` (EasyTer's fit — now a free GPU transform).
 #[allow(clippy::too_many_arguments)]
@@ -1413,14 +1427,15 @@ fn push_shaped(
                     .unwrap_or_else(|| c4(default_fg, 255))
             };
             let gx = x_off + (phys.x as f32 + e.left as f32) * scale;
-            let gy = y_off as f32 + run.line_y + phys.y as f32 - e.top as f32;
+            let (down, gh) = e.fit_height(scale);
+            let gy = y_off as f32 + run.line_y + phys.y as f32 - e.top as f32 + down;
             push_quad(
                 out,
                 clip,
                 gx,
                 gy,
                 e.w as f32 * scale,
-                e.h as f32,
+                gh,
                 e.layer,
                 e.u0,
                 e.v0,

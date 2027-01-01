@@ -572,11 +572,13 @@ impl App {
     /// Ctrl+Shift+N: a second Bayan process. It is the jump list's
     /// "New window" launch; an elevated window opens an elevated one.
     pub(crate) fn open_new_window(&mut self) {
-        let started = std::env::current_exe().and_then(|exe| {
-            std::process::Command::new(exe)
-                .args(new_window_args(self.elevated))
-                .spawn()
-        });
+        self.start_window(&new_window_args(self.elevated).map(String::from));
+    }
+
+    /// Another Bayan with these arguments.
+    pub(crate) fn start_window(&mut self, args: &[String]) {
+        let started = std::env::current_exe()
+            .and_then(|exe| std::process::Command::new(exe).args(args).spawn());
         if let Err(error) = started {
             self.report_error(
                 tr("تعذر فتح نافذة جديدة", "Could not open a new window"),

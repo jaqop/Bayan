@@ -12,6 +12,18 @@ fn corpus(kind: &str, bytes: usize) -> Vec<u8> {
         "arabic" => format!("{}\r\n", "مرحبا بالعالم هذا سطر عربي ".repeat(4)),
         // Source code: lines of very different lengths, most of them short.
         "code" => include_str!("../esc.rs").replace('\n', "\r\n"),
+        // A screen repainted with two colours of its own in every cell.
+        "cells" => (0..40)
+            .flat_map(|y| {
+                let cell = move |x: i32| {
+                    let v = (x * 7 + y * 13) % 256;
+                    let (a, b, c, d) = (255 - v, v * 3 % 256, v * 5 % 200, v / 2);
+                    let letter = (33 + (x + y) % 90) as u8 as char;
+                    format!("\x1b[38;2;{v};{a};{b}m\x1b[48;2;{c};{d};90m{letter}")
+                };
+                std::iter::once(format!("\x1b[{};1H", y + 1)).chain((0..120).map(cell))
+            })
+            .collect(),
         _ => unreachable!(),
     };
     line.as_bytes()
@@ -118,7 +130,7 @@ fn measure_reader_stages() {
         }
         segments
     }
-    for kind in ["ascii", "sgr", "arabic"] {
+    for kind in ["ascii", "sgr", "arabic", "cells"] {
         let data = corpus(kind, BYTES);
         let mb = data.len() as f64 / (1024.0 * 1024.0);
         let time = |name: &str, f: &mut dyn FnMut(&[u8])| {

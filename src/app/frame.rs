@@ -193,7 +193,7 @@ impl App {
                 first: p.first,
                 width: p.width,
                 anchor: p.mode.menu_anchor(),
-                tab: palette_tab(p.mode),
+                head: palette_head(p.mode),
             }
         };
         // a menu under another is drawn first
@@ -554,7 +554,7 @@ impl App {
                             &view.query,
                             &view.rows,
                             view.sel,
-                            view.tab,
+                            view.head,
                         );
                     }
                 }

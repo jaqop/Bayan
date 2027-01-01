@@ -650,6 +650,9 @@ impl App {
                     }
                     PaletteMode::ProjectSearch => self.cancel_project_search(),
                     PaletteMode::Port => self.open_ports(),
+                    PaletteMode::NewTerminalShell | PaletteMode::NewTerminalFolder => {
+                        self.show_new_terminal();
+                    }
                     _ => {}
                 }
             }
@@ -735,7 +738,7 @@ impl App {
     }
 
     /// A list of shells: those installed, then the running containers.
-    fn shell_rows(&self) -> Vec<(PaletteRow, String)> {
+    pub(super) fn shell_rows(&self) -> Vec<(PaletteRow, String)> {
         let mut rows = shell_menu_rows(&self.shell_profiles, &self.config.shell_program());
         rows.extend(super::project_lists::container_rows(&self.containers));
         rows
@@ -749,6 +752,9 @@ impl App {
             PaletteMode::AddSshHost => add_ssh_host_rows(query),
             PaletteMode::SftpUpload => sftp_upload_rows(query),
             PaletteMode::Telnet => telnet_rows(query),
+            PaletteMode::NewTerminalFolder => {
+                super::new_terminal::typed_folder_rows(p.extras.clone(), query)
+            }
             PaletteMode::GlobalSearch => self.global_search_rows(query),
             PaletteMode::OutputLines => output_list::rows(&p.extras, query),
             PaletteMode::ProjectSearch => self.project_search_rows(),
@@ -770,6 +776,8 @@ impl App {
             | PaletteMode::SshIdentity
             | PaletteMode::Detached
             | PaletteMode::QuickOpen
+            | PaletteMode::NewTerminal
+            | PaletteMode::NewTerminalShell
             | PaletteMode::Tasks
             | PaletteMode::Ports
             | PaletteMode::Port
@@ -1016,6 +1024,10 @@ impl App {
             PaletteRow::SftpStatus(_) => {}
             PaletteRow::OpenPasteHistory => self.open_paste_history_menu(),
             PaletteRow::ConnectClaude => self.connect_claude(),
+            PaletteRow::OpenNewTerminal => self.open_new_terminal(),
+            PaletteRow::NewTerminal(step) => self.new_terminal_step(step),
+            PaletteRow::SaveSettingsAs => self.save_settings_as(),
+            PaletteRow::OpenSettingsFrom => self.open_settings_from(),
             PaletteRow::OpenTasks => self.open_tasks(),
             PaletteRow::Task(task) => self.write_task(&task),
             PaletteRow::OpenPorts => self.open_ports(),

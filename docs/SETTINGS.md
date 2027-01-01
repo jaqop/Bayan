@@ -21,6 +21,13 @@ key falls back to a sane default:
 }
 ```
 
+To take your settings to another PC, or to keep a copy, search the palette for
+`حفظ الإعدادات في ملف…` ("Save the settings to a file…"), and
+`استعادة الإعدادات من ملف…` ("Load settings from a file…") to bring them back.
+The file is `config.json` itself, so it also holds your SSH hosts and aliases.
+A file that does not read as settings changes nothing, and the settings it
+replaces stay beside it as `config.before-import-1.json`.
+
 `"renderer": "gpu"` opens the GPU with the window. Without it, or with
 `"auto"`, the window starts drawn by the processor and the GPU is opened when
 frames get expensive (M53). `"fast"`, the "Faster typing, more memory" switch
@@ -221,6 +228,11 @@ SSH title, or folder title in config.json:
   "osc52_read": false
 }
 ```
+
+`"tab_title_mode"` chooses what names a tab: `"dir"` (the folder, as shipped),
+`"command"` or `"shell"`. With `"command"` the tab shows the title its program
+gives itself (lazygit, Zellij and most full-screen programs set one), and the
+command line until it does. A name you typed always wins.
 
 The colored strip is separate from busy/progress indicators and never
 changes program output. Changes reload live. Windows High Contrast takes

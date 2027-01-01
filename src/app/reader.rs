@@ -237,10 +237,10 @@ impl App {
             let menu = p.mode.menu_anchor().is_some();
             let rows = self.palette_rows(&p.query);
             screen_reader::PaletteItem {
-                name: match (menu, palette_tab(p.mode)) {
+                name: match (menu, palette_head(p.mode)) {
                     (true, _) => screen_reader::menu_name().to_string(),
-                    (_, None) => screen_reader::palette_name().to_string(),
-                    (_, Some(_)) => {
+                    (_, PaletteHead::Title(title)) => title.to_string(),
+                    (_, PaletteHead::Tabs(_)) => {
                         let tab = palette_tab_label(p.mode);
                         format!("{}, {tab}", screen_reader::palette_name())
                     }

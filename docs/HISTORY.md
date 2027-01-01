@@ -2578,3 +2578,56 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Found there:** the view stood still while a program outside the pane
       wrote files, the strong shade drifted half a letter along a line, and half
       a file's name was drawn over the foot.
+- [x] **Emoji keep their shape, and a tab can show its program's title.** An
+      emoji's advance is wider than its two cells, and the grid fitted it by
+      narrowing it alone, so every round face was an egg. Now the empty room
+      beside the picture goes first, and if that is not enough its height
+      shrinks with its width. Letters and icons are fitted as before.
+      The titles programs set (OSC 0 and 2) were read and dropped. The
+      "Command" choice for tab names now shows them, without the program path
+      Windows puts first and cleaned like a typed name; one per read, so a
+      flood of titles is not a flood of events. The folder stays the default,
+      and the window's own title is still never the program's.
+      **Proven:** lazygit, Nushell, Zellij and k9s were driven in a real window
+      by keys, clicks, splits and resizes, and the pictures read: the faces are
+      round, and the titles of lazygit and Zellij are on their tabs.
+
+- [x] **Panes get the environment Bayan was started in.** portable-pty took
+      every variable the registry has from the registry, so Bayan opened from a
+      developer prompt or an activated environment showed a shell without that
+      prompt's `PATH`, and with another `TEMP`. Now what the launcher changed
+      stays, its `PATH` folders first. A variable nobody changed is still read
+      fresh for each tab, so a program installed meanwhile is found without a
+      restart. `PSModulePath` always comes from the registry: PowerShell 7
+      hands its own down, and Windows PowerShell fails on it.
+      **Proven:** found with Zellij and Xonsh, which failed in a pane and
+      worked elsewhere; both work, and the rules have unit tests.
+
+- [x] **Full-screen programs redraw about 1.5 times as often.** The reader rests
+      two milliseconds between small reads, so a flood of lines piles up and is
+      taken at once. A program repainting a whole screen sends large reads with
+      a small remainder after each, and those remainders were counted as such a
+      flood: six tenths of the time went to resting. A read of 16 KB or more now
+      starts the count again.
+      **Proven:** a screen with two colours of its own in every cell, runs by
+      turns in a real window: 508 to 760 screens a second (medians of four),
+      and 498 to 721 in three earlier rounds. Plain, Arabic and mixed text and
+      typing under a flood are where they were. Coloured text read 121 MB/s
+      before and 116 after; two variants that clear the count less often read
+      116 too, so the change of threshold does not explain it. Clearing only on
+      a full 64 KB read gained nothing.
+- [x] **A new terminal from one list, and settings in a file.** "New terminal…" in
+      the palette and at the end of the list of shells shows the shell and the folder
+      a new terminal will have, lets both be changed, and opens it as a tab, beside
+      or below the pane, in another window, or as administrator. An administrator
+      window gets the shell's name only, so no folder passes through the UAC prompt.
+      "Save the settings to a file…" and "Load settings from a file…" use Windows'
+      own file dialogs on a thread of their own. A file that does not read as
+      settings changes nothing, and the replaced settings stay beside the new ones.
+      Lists of one job (tasks, ports, SSH hosts, this one) now carry their own name
+      where all of them said "Command palette". The first picture showed a fault no
+      test had: the shells are found a moment after the window, and were added as
+      rows to whichever list was open. They now go to the palette's search only.
+      Proven in a real window by keys: a split in a chosen folder, a second window,
+      and a save and a load through the dialogs, with the old file kept. The
+      administrator row was not run, since it raises a UAC prompt.

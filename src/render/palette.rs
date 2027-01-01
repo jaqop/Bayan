@@ -438,7 +438,7 @@ impl Renderer {
     /// `rows` is already filtered by the caller — the renderer never decides
     /// what matches, so the list drawn and the list Enter runs cannot differ.
     #[allow(clippy::too_many_arguments)]
-    pub fn draw_palette(
+    pub(crate) fn draw_palette(
         &mut self,
         out: &mut Vec<Vertex>,
         fw: usize,
@@ -446,7 +446,7 @@ impl Renderer {
         query: &str,
         rows: &[MenuRow],
         sel: usize,
-        tab: Option<usize>,
+        head: crate::PaletteHead,
     ) {
         let whole: Rect = (0, 0, fw as i32, fh as i32);
         push_rect(out, whole, 0, 0, fw as i32, fh as i32, c4((0, 0, 0), 110));
@@ -466,9 +466,11 @@ impl Renderer {
         let fill = c4(self.skin.card, 255);
         self.card(out, whole, (x, y, w, h), fill);
         let (tx, ty, twidth, th) = layout.title;
-        for i in (0..crate::PALETTE_TABS.len()).filter(|_| tab.is_some()) {
+        for i in
+            (0..crate::PALETTE_TABS.len()).filter(|_| matches!(head, crate::PaletteHead::Tabs(_)))
+        {
             let rect @ (x, y, w, h) = layout.tab(i);
-            let on = tab == Some(i);
+            let on = head == crate::PaletteHead::Tabs(i);
             let fg = if on {
                 let fill = c4(self.skin.sel, 255);
                 let pill = (x + 2, y + 2, w - 4, h - 4);
@@ -488,9 +490,9 @@ impl Renderer {
             let ly = y + (h - self.cell_h as i32) / 2;
             self.draw_run(&seg, true, out, rect, lx, ly, 1.0);
         }
-        if tab.is_none() {
+        if let crate::PaletteHead::Title(title) = head {
             let title = [Seg {
-                text: crate::lang::tr("لوحة الأوامر", "Command palette").into(),
+                text: title.into(),
                 fg: self.skin.text,
                 style: ST_BOLD,
             }];
@@ -505,8 +507,10 @@ impl Renderer {
                 1.0,
             );
         }
-        let hint = match tab {
-            Some(0) => crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…"),
+        let hint = match head {
+            crate::PaletteHead::Tabs(0) => {
+                crate::lang::tr("ابحث عن أمر أو طرفية…", "Search for a command or shell…")
+            }
             _ => crate::lang::tr("بحث…", "Search…"),
         };
         self.search_field(out, layout.query, query, hint, true);

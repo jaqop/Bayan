@@ -1307,7 +1307,8 @@ impl UserConfig {
 }
 
 /// What a tab title shows (config `tab_title_mode`). `Dir` is the historical
-/// behavior: the focused pane's folder basename.
+/// behavior: the focused pane's folder basename. `Command` is the title the
+/// program gave itself, or the command line the pane was started with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TabTitleMode {
     Dir,

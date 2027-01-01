@@ -3072,11 +3072,13 @@ pub struct EventProxy(
 /// program asks a handful per read; the rest of a flood is dropped.
 pub(crate) const MAX_CHUNK_REPLY_BYTES: usize = 16 * 1024;
 
-/// What one PTY read hands the window thread: at most one bell and one
-/// reply write, however many BEL bytes and queries the read held.
+/// What one PTY read hands the window thread: at most one bell, one title and
+/// one reply write, however many of them the read held.
 #[derive(Debug, Default)]
 pub(crate) struct ChunkOutput {
     pub bell: bool,
+    /// The last title the program set (OSC 0 and 2), empty when it took it back.
+    pub title: Option<String>,
     pub replies: String,
 }
 
@@ -3111,6 +3113,8 @@ impl EventBatch {
         }
         match event {
             Event::Bell => self.out.bell = true,
+            Event::Title(title) => self.out.title = Some(title),
+            Event::ResetTitle => self.out.title = Some(String::new()),
             Event::PtyWrite(text) => push_reply(&mut self.out.replies, &text),
             other => return Some(other),
         }
@@ -4014,6 +4018,9 @@ impl Session {
                 if out.bell {
                     let _ = sync_proxy.send_event(UserEvent::Bell(id));
                 }
+                if let Some(title) = out.title {
+                    let _ = sync_proxy.send_event(UserEvent::Title(id, title));
+                }
                 if sync_wake.announce() {
                     let _ = sync_proxy.send_event(UserEvent::Wakeup(id));
                 }
@@ -4131,6 +4138,9 @@ impl Session {
                         // however many BEL bytes it held
                         if out.bell {
                             let _ = proxy.send_event(UserEvent::Bell(id));
+                        }
+                        if let Some(title) = out.title {
+                            let _ = proxy.send_event(UserEvent::Title(id, title));
                         }
                         if let Some((title, body)) = ev.notify {
                             let _ = proxy.send_event(UserEvent::Notify(id, title, body));

@@ -333,7 +333,7 @@ fn pictures_of_the_interface() {
                     let all = crate::keybinds::Action::ALL
                         .map(|a| (PaletteRow::Builtin(a), a.label().into()));
                     let list = rows(crate::with_sections(all.into()), false);
-                    r.draw_palette(out, W, H, "", &list, 1, Some(0));
+                    r.draw_palette(out, W, H, "", &list, 1, crate::PaletteHead::Tabs(0));
                 }),
                 ("side", |r, out| {
                     use crate::side::{Section, Side};

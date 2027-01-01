@@ -150,6 +150,9 @@ mod conpty_load;
 #[allow(clippy::undocumented_unsafe_blocks)]
 mod conpty_resolve;
 #[cfg(all(test, windows))]
+#[path = "../vendor/portable-pty/src/win/inherit_env.rs"]
+mod inherit_env;
+#[cfg(all(test, windows))]
 #[path = "../vendor/portable-pty/src/win/reg_sz.rs"]
 mod reg_sz;
 
@@ -1089,6 +1092,11 @@ pub enum UserEvent {
     ShellProfiles(Vec<shells::Shell>),
     /// The running containers, asked for when a list of shells opened.
     Containers(Vec<shells::Shell>),
+    /// Settings could not be saved to a file, or taken from one.
+    SettingsFileFailed {
+        save: bool,
+        error: String,
+    },
     /// The project's tasks, for the list that opened as number `gen`.
     Tasks {
         gen: u64,
@@ -1116,6 +1124,8 @@ pub enum UserEvent {
     ClipboardLoad(u64, alacritty_terminal::term::ClipboardType),
     /// Pane `id`'s shell reported its working directory (OSC 7 or OSC 9;9).
     Cwd(u64, String),
+    /// Pane `id`'s program set a title (OSC 0 and 2); empty takes it back.
+    Title(u64, String),
     /// Pane `id` rang the bell (Claude waiting for an approval).
     Bell(u64),
     /// A command that ran ≥6s in pane `id` just finished (ok?).
@@ -1406,6 +1416,8 @@ struct Pane {
     pass_lock: bool,
     /// Keep the PC awake for a command of this pane (`awake.rs`).
     awake: awake::Wish,
+    /// What its program calls itself ([`program_title`]).
+    program_title: Option<String>,
     /// The program ended and the pane stayed, for the reason inside.
     ended: Option<Ended>,
     /// When the pane spawned: a minute of life resets the reconnect budget.
@@ -1469,6 +1481,7 @@ impl Pane {
             pass_lock: false,
             awake: awake::Wish::Nothing,
             ended: None,
+            program_title: None,
             born: Instant::now(),
             mux: None,
         }
@@ -1756,6 +1769,18 @@ fn clean_tab_name(raw: &str) -> Option<String> {
         .collect();
     let name = kept.trim();
     (!name.is_empty()).then(|| name.to_string())
+}
+
+/// The title a program gave its terminal, as a tab can show it. Windows starts
+/// every console with the path of its program, and cmd puts that path before the
+/// command it runs: neither says anything the tab does not say already.
+fn program_title(raw: &str) -> Option<String> {
+    let exe = |s: &str| s.contains('\\') && s.trim_end().to_ascii_lowercase().ends_with(".exe");
+    match raw.split_once(" - ") {
+        Some((path, command)) if exe(path) => clean_tab_name(command),
+        _ if exe(raw) => None,
+        _ => clean_tab_name(raw),
+    }
 }
 
 /// Top-level axis and weights of a tree, for the one-axis fallback and for
@@ -2467,6 +2492,11 @@ enum PaletteRow {
     ConnectClaude,
     /// open the tasks of the project this pane stands in
     OpenTasks,
+    /// one list for the shell, the folder and the place of a new terminal
+    OpenNewTerminal,
+    NewTerminal(app::new_terminal::Step),
+    SaveSettingsAs,
+    OpenSettingsFrom,
     /// write this one's command at the prompt
     Task(tasks::Task),
     /// open the list of ports in use
@@ -2648,8 +2678,9 @@ fn theme_rows(current: Option<usize>, prefix: &str) -> Vec<(PaletteRow, String)>
 
 /// The palette rows that open another list or a file. Their names are fixed,
 /// so a search matches them in every language.
-const LIST_ROWS: [PaletteRow; 19] = [
+const LIST_ROWS: [PaletteRow; 22] = [
     PaletteRow::ConnectClaude,
+    PaletteRow::OpenNewTerminal,
     PaletteRow::OpenTasks,
     PaletteRow::OpenPorts,
     PaletteRow::OpenSsh,
@@ -2664,6 +2695,8 @@ const LIST_ROWS: [PaletteRow; 19] = [
     PaletteRow::OpenLayouts,
     PaletteRow::OpenTelnet,
     PaletteRow::OpenSessionFile,
+    PaletteRow::SaveSettingsAs,
+    PaletteRow::OpenSettingsFrom,
     PaletteRow::SpellToggle,
     PaletteRow::SuggestToggle,
     PaletteRow::CompleteToggle,
@@ -2677,6 +2710,15 @@ fn list_row_label(row: &PaletteRow, lang: lang::Lang) -> Option<&'static str> {
             lang,
             "ربط Claude Code ببيان",
             "Connect Claude Code to Bayan",
+        ),
+        PaletteRow::OpenNewTerminal => pick(lang, "طرفية جديدة…", "New terminal…"),
+        PaletteRow::SaveSettingsAs => {
+            pick(lang, "حفظ الإعدادات في ملف…", "Save the settings to a file…")
+        }
+        PaletteRow::OpenSettingsFrom => pick(
+            lang,
+            "استعادة الإعدادات من ملف…",
+            "Load settings from a file…",
         ),
         PaletteRow::OpenTasks => pick(lang, "مهام المشروع", "Project tasks"),
         PaletteRow::OpenPorts => pick(lang, "المنافذ المستخدمة", "Ports in use"),
@@ -2993,6 +3035,8 @@ fn shell_menu_rows(profiles: &[shells::Shell], default: &str) -> Vec<(PaletteRow
         })
         .collect();
     rows.push((PaletteRow::OpenSsh, ssh::label_open().to_string()));
+    let more = tr("طرفية جديدة…", "New terminal…");
+    rows.push((PaletteRow::OpenNewTerminal, more.to_string()));
     rows
 }
 
@@ -3205,6 +3249,11 @@ enum PaletteMode {
     OutputLines,
     /// The build, test and run commands of the pane's project.
     Tasks,
+    /// A shell, a folder, and where they open.
+    NewTerminal,
+    NewTerminalShell,
+    /// The query may be a whole path.
+    NewTerminalFolder,
     /// Every listening port and its program.
     Ports,
     /// What can be done about one of them.
@@ -3214,14 +3263,22 @@ enum PaletteMode {
     /// Ctrl+Shift+R or the group menu: the query is the new name.
     Rename(RenameTarget),
     /// The pane's right-click menu, anchored at this window point.
-    ContextMenu { at: (f64, f64) },
+    ContextMenu {
+        at: (f64, f64),
+    },
     /// The tab bar's shell list, anchored under the pointer.
-    ShellMenu { at: (f64, f64) },
+    ShellMenu {
+        at: (f64, f64),
+    },
     /// A menu whose rows were made when it opened: a tab's own, and the one
     /// of the bar's menu button.
-    TabMenu { at: (f64, f64) },
+    TabMenu {
+        at: (f64, f64),
+    },
     /// A menu opened by a row of the menu under it.
-    SubMenu { at: (f64, f64) },
+    SubMenu {
+        at: (f64, f64),
+    },
     /// SSH hosts from config.json and `~/.ssh/config`.
     SshHosts,
     /// Type a `user@host`; Enter saves it to config.json and connects.
@@ -3269,6 +3326,41 @@ const PALETTE_TABS: [PaletteMode; 5] = [
 /// Which tab this list is. `None` for a menu and for a list of one job.
 fn palette_tab(mode: PaletteMode) -> Option<usize> {
     PALETTE_TABS.iter().position(|&tab| tab == mode)
+}
+
+/// What stands at the top of the palette: its tabs with one of them open, or
+/// the name of a list of one job.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PaletteHead {
+    Tabs(usize),
+    Title(&'static str),
+}
+
+fn palette_head(mode: PaletteMode) -> PaletteHead {
+    if let Some(tab) = palette_tab(mode) {
+        return PaletteHead::Tabs(tab);
+    }
+    let opened_by = match mode {
+        PaletteMode::NewTerminalShell => return PaletteHead::Title(tr("الصدفة", "Shell")),
+        PaletteMode::NewTerminalFolder => return PaletteHead::Title(tr("المجلد", "Folder")),
+        PaletteMode::NewTerminal => Some(PaletteRow::OpenNewTerminal),
+        PaletteMode::Tasks => Some(PaletteRow::OpenTasks),
+        PaletteMode::Ports | PaletteMode::Port => Some(PaletteRow::OpenPorts),
+        PaletteMode::SshHosts | PaletteMode::AddSshHost => Some(PaletteRow::OpenSsh),
+        PaletteMode::SftpHosts | PaletteMode::Sftp | PaletteMode::SftpUpload => {
+            Some(PaletteRow::OpenSftp)
+        }
+        PaletteMode::Forwards => Some(PaletteRow::OpenForwards),
+        PaletteMode::Snippets => Some(PaletteRow::OpenSnippets),
+        PaletteMode::PasteHistory => Some(PaletteRow::OpenPasteHistory),
+        PaletteMode::PasteTransform => Some(PaletteRow::OpenPasteTransform),
+        PaletteMode::OutputLines => Some(PaletteRow::OpenOutputLines),
+        PaletteMode::Layouts | PaletteMode::SaveLayout => Some(PaletteRow::OpenLayouts),
+        PaletteMode::Telnet => Some(PaletteRow::OpenTelnet),
+        _ => None,
+    };
+    let title = opened_by.and_then(|row| list_row_label(&row, lang::get()));
+    PaletteHead::Title(title.map_or_else(screen_reader::palette_name, |t| t.trim_end_matches('…')))
 }
 
 fn palette_tab_label(mode: PaletteMode) -> &'static str {
@@ -3960,8 +4052,7 @@ struct PaletteView {
     width: i32,
     /// where the menu hangs from; `None` for the centred palette
     anchor: Option<(f64, f64)>,
-    /// which of the palette's tabs is open
-    tab: Option<usize>,
+    head: PaletteHead,
 }
 
 /// A frame's snapshot of the picker: (names, previews, selected row).
@@ -4193,6 +4284,7 @@ struct App {
     /// The running containers as of the last list of shells.
     containers: Vec<shells::Shell>,
     asking_containers: bool,
+    new_terminal: app::new_terminal::NewTerminal,
     startup_pending: bool,
     /// last click on the empty title strip — powers double-click-to-maximise
     last_strip_click: Option<std::time::Instant>,
@@ -4639,6 +4731,7 @@ impl App {
             shell_profiles_ready: false,
             containers: Vec::new(),
             asking_containers: false,
+            new_terminal: app::new_terminal::NewTerminal::default(),
             startup_pending: true,
             last_strip_click: None,
             proxy,
@@ -5910,6 +6003,9 @@ impl ApplicationHandler<UserEvent> for App {
                 self.set_detected_shells(profiles);
             }
             UserEvent::Containers(found) => self.set_containers(found),
+            UserEvent::SettingsFileFailed { save, error } => {
+                self.settings_file_failed(save, &error)
+            }
             UserEvent::Tasks { gen, tasks } => self.show_tasks(gen, tasks),
             UserEvent::Ask(question) => {
                 if self.asks.arrive(question, Instant::now()) {
@@ -6003,6 +6099,21 @@ impl ApplicationHandler<UserEvent> for App {
                     self.osc52_pane_is_focused(id),
                 ) {
                     self.set_clipboard(text);
+                }
+            }
+            UserEvent::Title(id, title) => {
+                let title = program_title(&title);
+                if let Some((ti, pi)) = self.find_pane(id) {
+                    let tab = &mut self.tabs[ti];
+                    if tab.panes[pi].program_title != title {
+                        tab.panes[pi].program_title = title;
+                        if tab.focused == pi
+                            && self.config.tab_title_mode() == config::TabTitleMode::Command
+                        {
+                            self.refresh_tab_title(ti);
+                            self.request_redraw();
+                        }
+                    }
                 }
             }
             UserEvent::Bell(id) => {
