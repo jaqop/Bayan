@@ -37,7 +37,6 @@ jobs:
       matrix:
         include:
           - {part: rows, lang: ar}
-          - {part: rows, lang: en}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false}

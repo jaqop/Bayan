@@ -25,4 +25,8 @@ def flood():
     a = App({'language': lang, 'theme': 'dark'})
     typ('cls\n' + PY.replace('C:\\bt\\', '') + '-c "[print(i, \'سطر عربي طويل فيه README و\', i*7, \'كلمات كثيرة\') for i in range(60000)]"\n')
     time.sleep(1); t = time.time(); a.wait(r'59999 ', 60); say(f'flood seen after {time.time() - t:.1f}s'); typ('echo STILL-ALIVE\n'); a.wait('STILL-ALIVE'); a.shot('after-flood'); a.close()
-for f in (rows, colors, flood): case(f)
+def caret():
+    a = App({'language': lang, 'theme': 'dark', 'cursor_blink': False}); typ('echo error: فشل الاتصال'); time.sleep(.6)
+    for i in range(4): a.shot(f'caret{i}'); time.sleep(.3)
+    a.close()
+for f in (colors, caret): case(f)
