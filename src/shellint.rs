@@ -982,8 +982,22 @@ fn cmd_args(original: &[String], setup: &str) -> Vec<String> {
 /// turn either into a backslash cmd keeps. shortcut: a raw `&` or `|` in the
 /// user's `PROMPT` (rather than `$A`/`$B`) splits this line; quote it if
 /// portable-pty ever passes an argument verbatim.
+///
+/// Where nobody chose a prompt, the folder in it is green, so a command is
+/// found at a glance between two outputs. `%PROMPT:a=b%` is cmd's own
+/// replacement: one set by an AutoRun has no `$P$G` in it, or is coloured too.
 pub(crate) fn cmd_setup() -> String {
-    r"prompt $E]133;A$E\$E]9;9;$P$E\%PROMPT%$E]133;B;cwd=$P$E\&chcp 65001>nul".to_string()
+    cmd_setup_for(std::env::var("PROMPT").ok().as_deref())
+}
+
+fn cmd_setup_for(users: Option<&str>) -> String {
+    let plain = users.is_none_or(|p| p.trim().eq_ignore_ascii_case("$p$g"));
+    let prompt = if plain {
+        "%PROMPT:$P$G=$E[32m$P$E[39m$G%"
+    } else {
+        "%PROMPT%"
+    };
+    format!(r"prompt $E]133;A$E\$E]9;9;$P$E\{prompt}$E]133;B;cwd=$P$E\&chcp 65001>nul")
 }
 
 /// `login` sources `/etc/profile` and, when `user` is set, the first of
@@ -2859,7 +2873,11 @@ mod tests {
     /// the one Bayan already gives every cmd pane, not an extra one.
     #[test]
     fn cmd_wraps_the_users_prompt_and_keeps_the_pane_code_page() {
-        let setup = cmd_setup();
+        let plain = cmd_setup_for(None);
+        assert_eq!(plain, cmd_setup_for(Some("$p$g")));
+        assert!(plain.contains("%PROMPT:$P$G=$E[32m$P$E[39m$G%"), "{plain}");
+        assert!(!plain.contains('"') && !plain.ends_with('\\'), "{plain}");
+        let setup = cmd_setup_for(Some("$E[33m$P$G"));
         let a = setup.find("133;A").unwrap();
         let user = setup.find("%PROMPT%").expect("the user's PROMPT is kept");
         let b = setup.find("133;B").unwrap();

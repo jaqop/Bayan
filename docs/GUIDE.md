@@ -171,6 +171,9 @@ command palette and a `keybinds` key:
 - **New window** starts a second Bayan process with `--new-window`, the
   jump list's launch. An elevated window starts its child with
   `--elevated` and nothing else. There is still one window per process.
+- **cmd's prompt** shows its folder in green and the Git branch at the end of
+  the line. In a repository you trusted in the side panel's Changes list, a
+  star after the branch says that something is not committed: `(main*)`.
 - **Duplicate tab** opens a tab with the focused pane's own command line
   (the one a restored session starts it with) in that pane's folder. A
   pane that lives in the mux server gets an ordinary new tab instead.
