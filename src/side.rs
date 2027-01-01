@@ -595,7 +595,7 @@ fn hidden(entry: &std::fs::DirEntry) -> bool {
 
 /// Only an absolute entry of PATH: a relative one would run a `git.exe` that
 /// came with the folder being looked at.
-fn git() -> Option<PathBuf> {
+pub(crate) fn git() -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     let name = if cfg!(windows) { "git.exe" } else { "git" };
     std::env::split_paths(&path)
@@ -604,30 +604,53 @@ fn git() -> Option<PathBuf> {
         .find(|file| file.is_file())
 }
 
+/// Why Git does not read a repository.
+pub enum Closed {
+    /// The user has not let it. This is the folder to ask about.
+    Trust(PathBuf),
+    /// In words for the user.
+    Note(String),
+}
+
+pub fn trust_question() -> &'static str {
+    crate::tr(
+        "ثق بهذا المجلد واعرض تغييراته",
+        "Trust this folder and show its changes",
+    )
+}
+
+/// The Git to run and the top of the repository `folder` is in, once the user
+/// trusts it: the one way to a Git that reads someone's repository.
+pub fn open_repository(folder: &Path, panel: &SideConfig) -> Result<(PathBuf, PathBuf), Closed> {
+    let none = || Closed::Note(crate::tr("ليس مستودع Git", "Not a Git repository").into());
+    let top = repository(folder).ok_or_else(none)?;
+    if !panel.trusts(top) {
+        return Err(Closed::Trust(top.to_path_buf()));
+    }
+    let missing = || Closed::Note(crate::tr("لم يُعثر على Git", "Git was not found").into());
+    let git = git().ok_or_else(missing)?;
+    if !is_its_own(&git, top) {
+        return Err(none());
+    }
+    Ok((git, top.to_path_buf()))
+}
+
 /// The branch, and a row for every changed file.
 fn changes(folder: &Path, panel: &SideConfig) -> (String, Vec<Row>) {
-    let note = |text| (String::new(), vec![Row::note(text)]);
-    let Some(top) = repository(folder) else {
-        return note(crate::tr("ليس مستودع Git", "Not a Git repository"));
+    let note = |text: &str| (String::new(), vec![Row::note(text)]);
+    let (git, top) = match open_repository(folder, panel) {
+        Ok(found) => found,
+        Err(Closed::Note(why)) => return note(&why),
+        Err(Closed::Trust(top)) => {
+            let row = Row {
+                path: top.clone(),
+                kind: Kind::Trust,
+                ..Row::note(trust_question())
+            };
+            return (file_name(&top), vec![row]);
+        }
     };
-    if !panel.trusts(top) {
-        let ask = crate::tr(
-            "ثق بهذا المجلد واعرض تغييراته",
-            "Trust this folder and show its changes",
-        );
-        let row = Row {
-            path: top.to_path_buf(),
-            kind: Kind::Trust,
-            ..Row::note(ask)
-        };
-        return (file_name(top), vec![row]);
-    }
-    let Some(git) = git() else {
-        return note(crate::tr("لم يُعثر على Git", "Git was not found"));
-    };
-    if !is_its_own(&git, top) {
-        return note(crate::tr("ليس مستودع Git", "Not a Git repository"));
-    }
+    let top = top.as_path();
     let mut cmd = std::process::Command::new(git);
     cmd.current_dir(top)
         // this looks, and must not get in the way of a Git the user runs

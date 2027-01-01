@@ -34,8 +34,12 @@ pub(crate) enum KeyOwner {
     Shortcuts,
     Settings,
     Cockpit,
+    /// The view of what changed (`diff.rs`).
+    Diff,
     /// Hint-jump labels over the focused pane's links (`main.rs`).
     Hints,
+    /// The compose box (`compose.rs`).
+    Compose,
     /// The keyboard is in the side panel's list (`side.rs`).
     SidePanel,
     Search,
@@ -55,7 +59,9 @@ pub(crate) struct Open {
     pub shortcuts: bool,
     pub settings: bool,
     pub cockpit: bool,
+    pub diff: bool,
     pub hints: bool,
+    pub compose: bool,
     pub side_panel: bool,
     pub search: bool,
     pub copy_mode: bool,
@@ -76,7 +82,9 @@ pub(crate) fn key_owner(open: &Open) -> Option<KeyOwner> {
         (open.shortcuts, KeyOwner::Shortcuts),
         (open.settings, KeyOwner::Settings),
         (open.cockpit, KeyOwner::Cockpit),
+        (open.diff, KeyOwner::Diff),
         (open.hints, KeyOwner::Hints),
+        (open.compose, KeyOwner::Compose),
         (open.side_panel, KeyOwner::SidePanel),
         (open.search, KeyOwner::Search),
         (open.copy_mode, KeyOwner::CopyMode),
@@ -93,6 +101,7 @@ pub(crate) enum CommitTo {
     Palette,
     Settings,
     Ask,
+    Compose,
     /// A guard, card or panel owns the keys: text must not reach the PTY
     /// behind it, and these overlays have no text field that takes it.
     Drop,
@@ -105,6 +114,7 @@ pub(crate) fn commit_target(owner: Option<KeyOwner>) -> CommitTo {
         Some(KeyOwner::Palette) => CommitTo::Palette,
         Some(KeyOwner::Ask) => CommitTo::Ask,
         Some(KeyOwner::Settings) => CommitTo::Settings,
+        Some(KeyOwner::Compose) => CommitTo::Compose,
         Some(
             KeyOwner::CloseGuard
             | KeyOwner::PasteGuard
@@ -112,6 +122,7 @@ pub(crate) fn commit_target(owner: Option<KeyOwner>) -> CommitTo {
             | KeyOwner::Posh
             | KeyOwner::Shortcuts
             | KeyOwner::Cockpit
+            | KeyOwner::Diff
             // hint labels are consumed by the jump, never typed
             | KeyOwner::Hints
             // the list has no text field
@@ -390,7 +401,9 @@ impl App {
             shortcuts: self.shortcuts.is_some(),
             settings: self.settings.is_some(),
             cockpit: self.cockpit,
+            diff: self.diff.is_some(),
             hints: self.hints.is_some(),
+            compose: self.compose.open,
             side_panel: self.side.sel.is_some(),
             search: self.search.is_some(),
             copy_mode: self.term_mode().contains(TermMode::VI),
@@ -430,6 +443,7 @@ impl App {
                         CommitTo::Palette => self.palette_type(&text),
                         CommitTo::Ask => self.ask_type(&text),
                         CommitTo::Settings => self.settings_type(&text),
+                        CommitTo::Compose => self.compose_type(&text),
                         CommitTo::Drop => {}
                     }
                 }
@@ -594,7 +608,9 @@ impl App {
             KeyOwner::Shortcuts => self.shortcuts_input(event, el),
             KeyOwner::Settings => self.settings_input(event),
             KeyOwner::Cockpit => self.cockpit_input(event),
+            KeyOwner::Diff => self.diff_input(event),
             KeyOwner::Hints => self.hint_input(event, shift),
+            KeyOwner::Compose => self.compose_input(event),
             KeyOwner::SidePanel => self.side_input(event, el),
             KeyOwner::Search => self.search_input(event, shift),
             KeyOwner::CopyMode => self.copy_mode_key(event, shift),
@@ -1329,7 +1345,9 @@ mod tests {
             shortcuts: true,
             settings: true,
             cockpit: true,
+            diff: true,
             hints: true,
+            compose: true,
             side_panel: true,
             search: true,
             copy_mode: true,
@@ -1344,7 +1362,9 @@ mod tests {
             KeyOwner::Shortcuts,
             KeyOwner::Settings,
             KeyOwner::Cockpit,
+            KeyOwner::Diff,
             KeyOwner::Hints,
+            KeyOwner::Compose,
             KeyOwner::SidePanel,
             KeyOwner::Search,
             KeyOwner::CopyMode,
@@ -1363,7 +1383,9 @@ mod tests {
                 KeyOwner::Shortcuts => open.shortcuts = false,
                 KeyOwner::Settings => open.settings = false,
                 KeyOwner::Cockpit => open.cockpit = false,
+                KeyOwner::Diff => open.diff = false,
                 KeyOwner::Hints => open.hints = false,
+                KeyOwner::Compose => open.compose = false,
                 KeyOwner::SidePanel => open.side_panel = false,
                 KeyOwner::Search => open.search = false,
                 KeyOwner::CopyMode => open.copy_mode = false,

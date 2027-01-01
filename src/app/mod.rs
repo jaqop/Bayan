@@ -4,10 +4,12 @@
 
 mod agents;
 mod clipboard;
+mod compose;
 mod connections;
 mod context_menus;
 mod control;
 mod detached;
+mod diff_view;
 mod frame;
 mod links;
 mod lua;

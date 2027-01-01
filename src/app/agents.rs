@@ -179,7 +179,7 @@ impl App {
         }
         // the card must not take the place of another, nor the keys from what
         // the user is writing in a list or in the settings
-        if self.overlay_blocks_mouse() {
+        if self.overlay_blocks_mouse() || self.compose.open {
             return Err("busy".into());
         }
         let home = ports::pane_of(pid, all, &self.shells()).ok_or("outside")?;

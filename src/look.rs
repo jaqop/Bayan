@@ -193,6 +193,37 @@ fn agents() -> Vec<render::CockpitEntry> {
     vec![entry("shop", false, true), entry("بيان", true, false)]
 }
 
+/// What changed in a project, at the file with this number.
+fn changes(r: &mut render::Renderer, out: &mut Vec<gpu::Vertex>, w: usize, h: usize, file: usize) {
+    let plan = "# الخطة\n\n- حساب عدد القطع في المجموع\n- لا يقل المجموع عن صفر\n- test the coupon";
+    let mut view = crate::diff::sample("main", crate::diff::SAMPLE, &[("docs/plan.md", plan)]);
+    let geo = r.diff_geo(w, h, view.digits(), true);
+    view.lay(geo);
+    view.show(file);
+    if file > 0 {
+        view.go(crate::diff::Go::Rows(2));
+    }
+    r.draw_diff(out, w, h, &view);
+}
+
+fn compose(r: &mut render::Renderer, out: &mut Vec<gpu::Vertex>, w: usize, h: usize, panes: usize) {
+    use crate::compose::To;
+    let mut c = crate::compose::Compose {
+        panes,
+        all: true,
+        ..Default::default()
+    };
+    let text = "راجع الملف src/cart.rs وأصلح حساب المجموع عند وجود خصم.\n\
+        لا تغيّر الواجهة، واكتب اختبارًا لكل حالة:\n\
+        - empty cart\n- one item with a coupon larger than its price, which has to cost nothing and never less than that, whatever the count is";
+    c.draft.insert(text);
+    c.draft.place(0, false);
+    c.draft.step(To::WordOn, false);
+    c.draft.step(To::WordOn, true);
+    r.lay_compose(w, h, &mut c);
+    r.draw_compose(out, w, h, &c);
+}
+
 fn rows(listed: Vec<(PaletteRow, String)>, quick: bool) -> Vec<render::MenuRow> {
     let shapes = menu::shapes(&listed, quick);
     let keymap = crate::keybinds::effective_map(&crate::config::UserConfig::default());
@@ -256,7 +287,7 @@ fn pictures_of_the_interface() {
             }
             let mut r = render::Renderer::with_a11y(1.0, &cfg, 0.0, snapshot);
             type Draw = fn(&mut render::Renderer, &mut Vec<gpu::Vertex>);
-            let scenes: [(&str, Draw); 25] = [
+            let scenes: [(&str, Draw); 30] = [
                 ("window", |_, _| {}),
                 ("split", |_, _| {}),
                 ("search", |r, out| {
@@ -433,6 +464,11 @@ fn pictures_of_the_interface() {
                     view.query = "cursor";
                     r.draw_settings(out, W, H, &view);
                 }),
+                ("diff", |r, out| changes(r, out, W, H, 0)),
+                ("diff-scrolled", |r, out| changes(r, out, W, H, 3)),
+                ("diff-narrow", |r, out| changes(r, out, 620, 440, 0)),
+                ("compose", |r, out| compose(r, out, W, H, 3)),
+                ("compose-narrow", |r, out| compose(r, out, 620, 440, 1)),
                 ("cockpit", |r, out| {
                     let list = agents();
                     r.draw_cockpit(out, W, H, &list, 0);

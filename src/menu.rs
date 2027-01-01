@@ -407,6 +407,8 @@ fn action_icon(a: Action) -> char {
         Action::MoveTabForward => icons::RIGHT,
         Action::HintJump => icons::LINK,
         Action::SidePanel | Action::FocusSidePanel => SIDEBAR,
+        Action::Changes => icons::CHANGES,
+        Action::Compose => icons::RENAME,
         Action::PromptStyle => icons::PALETTE,
     }
 }

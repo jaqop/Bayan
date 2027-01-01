@@ -21,6 +21,8 @@
 
 mod bar;
 mod cards;
+mod compose;
+mod diff;
 mod metrics;
 mod palette;
 mod pane;
@@ -3497,6 +3499,8 @@ pub struct Renderer {
     /// IME's own composition window hidden, so this is the only place
     /// the text being composed shows.
     pub preedit: Option<String>,
+    /// The compose box's lines, shaped.
+    compose_text: compose::Shaped,
     /// The focused cursor's box from the last frame (x, y, w, h): where
     /// the IME candidate window should sit.
     pub ime_spot: Option<(i32, i32, i32, i32)>,
@@ -3961,6 +3965,7 @@ impl Renderer {
             digit_shaping: cfg.digit_shaping(),
             tabs_end: 0,
             preedit: None,
+            compose_text: Default::default(),
             ime_spot: None,
             badge_w: 0,
             font_system,

@@ -61,7 +61,7 @@ impl Renderer {
             self.cache_hot.insert(key.clone(), run);
             return key;
         }
-        let (buffer, natw) = self.shape(segs, align_left, force_ltr);
+        let (buffer, natw) = self.shape(segs, align_left, force_ltr, None);
         if self.cache_hot.len() >= CACHE_CAP {
             self.turn_cache_over();
         }
@@ -77,8 +77,15 @@ impl Renderer {
         key
     }
 
-    /// Shape a run and measure it.
-    fn shape(&mut self, segs: &[Seg], align_left: bool, force_ltr: bool) -> (Buffer, f32) {
+    /// Shape a run and measure it. With a width in `wrap`, a run with no room
+    /// for it goes on in more rows.
+    pub(super) fn shape(
+        &mut self,
+        segs: &[Seg],
+        align_left: bool,
+        force_ltr: bool,
+        wrap: Option<f32>,
+    ) -> (Buffer, f32) {
         let ui_text = self.ui_text;
         let mono = Attrs::new().family(Family::Name(self.family.as_str()));
         let base = if ui_text {
@@ -159,8 +166,16 @@ impl Renderer {
             })
             .collect();
         let mut buffer = Buffer::new(&mut self.font_system, self.metrics);
-        buffer.set_wrap(Wrap::None);
-        buffer.set_size(Some(1_000_000.0), Some(self.cell_h));
+        match wrap {
+            Some(width) => {
+                buffer.set_wrap(Wrap::WordOrGlyph);
+                buffer.set_size(Some(width), None);
+            }
+            None => {
+                buffer.set_wrap(Wrap::None);
+                buffer.set_size(Some(1_000_000.0), Some(self.cell_h));
+            }
+        }
         if force_ltr {
             buffer.set_direction(Direction::LeftToRight);
         }
@@ -210,7 +225,7 @@ impl Renderer {
                 style,
             })
             .collect();
-        let (buffer, natw) = self.shape(&plain, align_left, false);
+        let (buffer, natw) = self.shape(&plain, align_left, false, None);
         let glyphs = buffer
             .layout_runs()
             .flat_map(|line| {

@@ -299,7 +299,13 @@ impl App {
         if self.palette.is_some() {
             return self.palette_pointer(event, el);
         }
-        self.card_open() && self.card_pointer(event, el)
+        if self.card_open() {
+            return self.card_pointer(event, el);
+        }
+        if self.diff.is_some() {
+            return self.diff_pointer(event);
+        }
+        self.compose.open && !self.overlay_blocks_mouse() && self.compose_pointer(event)
     }
 
     /// The buttons of the confirm card and the link card. Only they take the

@@ -212,6 +212,42 @@ impl Renderer {
         row.kind != crate::side::Kind::Note && columns as f32 * self.ui_cell_w() > geo.list.2 as f32
     }
 
+    /// A file of a repository in `room` pixels. Its own name is what is looked
+    /// for: it comes first, and its folder gives way when there is no room.
+    pub(super) fn file_label(
+        &mut self,
+        path: &str,
+        (ink, soft): (crate::skin::Rgb, crate::skin::Rgb),
+        room: f32,
+        style: u8,
+    ) -> Vec<Seg> {
+        let (folder, name) = match path.rsplit_once('/') {
+            Some((folder, name)) if !name.is_empty() => (folder, name),
+            _ => ("", path),
+        };
+        let name = self.fit_title(&crate::chrome_text(name), ink, room);
+        let mut segs = vec![Seg {
+            text: name,
+            fg: ink,
+            style,
+        }];
+        if folder.is_empty() {
+            return segs;
+        }
+        segs[0].text.push_str("  ");
+        let left = room - self.measure(&segs, true);
+        if left > self.cell_w * 3.0 {
+            let folder = self.fit_title(&crate::chrome_text(folder), soft, left);
+            segs.push(Seg::plain(folder, soft));
+            // first means rightmost where rows start on the right
+            if crate::lang::rtl() {
+                segs[0].text = format!("  {}", segs[0].text.trim_end());
+                segs.swap(0, 1);
+            }
+        }
+        segs
+    }
+
     /// The optional side panel: its sections, what the list is about, the list.
     pub fn draw_side(
         &mut self,
@@ -413,24 +449,8 @@ impl Renderer {
                 end += lw + pad / 2;
             }
             let room = (w - inset - end) as f32;
-            let mut segs = Vec::new();
-            match (row.kind, row.name.rsplit_once('/')) {
-                // the file's own name is what is looked for: it comes first,
-                // and its folder gives way when the panel is narrow
-                (Kind::Change(_), Some((folder, name))) if !name.is_empty() => {
-                    let name = self.fit_title(&crate::chrome_text(name), fg, room);
-                    segs.push(Seg::plain(format!("{name}  "), fg));
-                    let left = room - self.measure(&segs, true);
-                    if left > self.cell_w * 3.0 {
-                        let folder = self.fit_title(&crate::chrome_text(folder), soft, left);
-                        segs.push(Seg::plain(folder, soft));
-                        // first means rightmost where rows start on the right
-                        if crate::lang::rtl() {
-                            segs[0].text = format!("  {}", segs[0].text.trim_end());
-                            segs.swap(0, 1);
-                        }
-                    }
-                }
+            let segs = match row.kind {
+                Kind::Change(_) => self.file_label(&row.name, (fg, soft), room, 0),
                 _ => {
                     // a row that does something when pressed looks like a link
                     let color = match row.kind {
@@ -439,9 +459,9 @@ impl Renderer {
                         _ => fg,
                     };
                     let name = self.fit_title(&crate::chrome_text(&row.name), color, room);
-                    segs.push(Seg::plain(name, color));
+                    vec![Seg::plain(name, color)]
                 }
-            }
+            };
             let tw = self.measure(&segs, true).ceil() as i32;
             let tx = lead(x, w, inset, tw) as f32;
             self.draw_run(&segs, true, out, clip, tx, ty, 1.0);

@@ -90,6 +90,8 @@ impl App {
         if let Some(r) = self.renderer.as_mut() {
             r.wrap_side_sentence(side_width, &self.side.rows);
         }
+        self.lay_diff();
+        self.lay_compose();
         let side_geo = self.side_geo();
         let side_tabs = match side_geo {
             Some((_, side::Section::Tabs)) => self.cockpit_entries(),
@@ -474,6 +476,13 @@ impl App {
                 );
                 if let Some((geo, section)) = &side_geo {
                     renderer.draw_side(&mut verts, geo, *section, &self.side, &side_tabs);
+                }
+                let (fw, fh) = (px.width as usize, px.height as usize);
+                if self.compose.open {
+                    renderer.draw_compose(&mut verts, fw, fh, &self.compose);
+                }
+                if let Some(view) = &self.diff {
+                    renderer.draw_diff(&mut verts, fw, fh, view);
                 }
                 if self.cockpit {
                     renderer.draw_cockpit(
@@ -959,6 +968,9 @@ impl App {
             self.last_pty = Some(now);
             if self.focused_pane_id() == Some(id) {
                 self.side.output(now);
+                if let Some(view) = self.diff.as_mut() {
+                    view.output(now);
+                }
             }
             // One read of the new lines feeds both captured build issues and
             // the notify-only triggers. The cursor advances even with no
