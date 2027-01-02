@@ -1413,7 +1413,9 @@ impl Renderer {
             col: cells[i].col,
             w: cells[i].w,
             c: cells[i].c,
-            plain: cells[i].bg == own_bg,
+            // Claude's rows are cut as `claude_rows::settle` cuts them. In any
+            // other row a gap is a gap in every colour, as `in_columns` has it.
+            plain: !claude || cells[i].bg == own_bg,
         };
         let split = crate::claude_rows::TuiSplit::new(cells.len(), at, claude, boxed);
         // The caret stands at its place in the text, not over the letter there.

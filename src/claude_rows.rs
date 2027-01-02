@@ -25,7 +25,8 @@ pub(crate) struct FieldCell {
     pub col: usize,
     pub w: usize,
     pub c: char,
-    /// The cell has the pane's own background.
+    /// A blank here can part two fields. In a row of Claude's only one with
+    /// the pane's own background does.
     pub plain: bool,
 }
 

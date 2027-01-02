@@ -158,6 +158,26 @@ fn rows_read_in_their_own_direction() {
     assert!(wrong.is_empty(), "\n{wrong}");
 }
 
+/// Columns are told by blanks of any colour: a striped table, a selected row.
+#[test]
+fn a_coloured_gap_keeps_its_columns() {
+    for alt in [false, true] {
+        for (open, close) in [
+            ("", ""),
+            ("\x1b[48;2;200;0;0m", "\x1b[0m"),
+            ("\x1b[7m", "\x1b[0m"),
+        ] {
+            let gap = format!("الطرفية عليكم{open}   {close}مشكل README هنا");
+            let whole = format!("{open}الطرفية عليكم   مشكل README هنا{close}");
+            for text in [gap, whole] {
+                let row = drawn(&text, 50, alt).swap_remove(0);
+                let want = "مكيلع ةيفرطلا   انه README لكشم";
+                assert_eq!(row, want, "alternate screen: {alt}, {text:?}");
+            }
+        }
+    }
+}
+
 /// An editor's line number is told by its colour, and stays at the left.
 #[test]
 fn a_line_number_keeps_its_column_beside_arabic() {

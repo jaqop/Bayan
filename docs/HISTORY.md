@@ -2552,6 +2552,10 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       host from cmd and PowerShell.
       **Found there:** a theme edited in `config.json` sent no notice, because
       that path builds a new renderer.
+      **Found later:** Arabic, a gap with a background colour and more Arabic
+      went to the left edge as columns do, but was drawn as one sentence, so
+      the columns changed places. A gap parts two columns in any colour now,
+      outside Claude's own rows.
       **Open:** a search does not find a lam-alef that vim sent, because its two
       letters share a cell. Text that a script already put in visual order
       is still turned round. A Latin word is cut at the edge in a row that
