@@ -2,9 +2,20 @@
 
 use super::*;
 
+const ROWS_SHOWN: usize = 6;
+
 /// The visible rows of `text` in a pane of `cols` columns.
 fn drawn(text: &str, cols: usize, alt: bool) -> Vec<String> {
-    let rows = 6;
+    let (r, t, rect, _) = painted(text, cols, alt);
+    (0..ROWS_SHOWN - 1)
+        .map(|y| r.visual_row(rect, y, &t))
+        .collect()
+}
+
+type Screen = Term<alacritty_terminal::event::VoidListener>;
+
+fn painted(text: &str, cols: usize, alt: bool) -> (Renderer, Screen, Rect, Vec<Vertex>) {
+    let rows = ROWS_SHOWN;
     let mut r = Renderer::new(1.0, &crate::config::UserConfig::default(), 0.0);
     let size = crate::term::TermSize { cols, rows };
     let mut t = Term::new(
@@ -25,12 +36,9 @@ fn drawn(text: &str, cols: usize, alt: bool) -> Vec<String> {
         (r.cell_w * cols as f32).ceil() as i32,
         (r.cell_h * rows as f32).ceil() as i32,
     );
-    r.draw_pane(
-        &mut Vec::new(),
-        &super::paragraph_align::pane_view(rect, true),
-        &t,
-    );
-    (0..rows - 1).map(|y| r.visual_row(rect, y, &t)).collect()
+    let mut out = Vec::new();
+    r.draw_pane(&mut out, &super::paragraph_align::pane_view(rect, true), &t);
+    (r, t, rect, out)
 }
 
 /// Logical, then as drawn.
@@ -156,6 +164,47 @@ fn rows_read_in_their_own_direction() {
         }
     }
     assert!(wrong.is_empty(), "\n{wrong}");
+}
+
+/// Columns are told by blanks of any colour: a striped table, a selected row.
+#[test]
+fn a_coloured_gap_keeps_its_columns() {
+    for alt in [false, true] {
+        for (open, close) in [
+            ("", ""),
+            ("\x1b[48;2;200;0;0m", "\x1b[0m"),
+            ("\x1b[7m", "\x1b[0m"),
+        ] {
+            let gap = format!("الطرفية عليكم{open}   {close}مشكل README هنا");
+            let whole = format!("{open}الطرفية عليكم   مشكل README هنا{close}");
+            for text in [gap, whole] {
+                let row = drawn(&text, 50, alt).swap_remove(0);
+                let want = "مكيلع ةيفرطلا   انه README لكشم";
+                assert_eq!(row, want, "alternate screen: {alt}, {text:?}");
+            }
+        }
+    }
+}
+
+/// The pane does not show through between the fields of a coloured row.
+#[test]
+fn a_coloured_row_has_no_seams() {
+    let text = "\x1b[48;2;200;0;0mسارة خالد    جدة    مشكل README \x1b[0m";
+    let cells = "سارة خالد    جدة    مشكل README ".chars().count();
+    for alt in [false, true] {
+        let (r, _, _, out) = painted(text, 50, alt);
+        let mut spans: Vec<(i32, i32)> = (out.chunks(6))
+            .filter(|q| q[0].uv == q[4].uv && q[0].color == c4((200, 0, 0), 255))
+            .map(|q| (q[0].pos[0] as i32, q[4].pos[0] as i32))
+            .collect();
+        spans.sort_unstable();
+        let mut covered = 0;
+        for (left, right) in spans {
+            assert!(left <= covered, "a seam at {covered}, alternate: {alt}");
+            covered = covered.max(right);
+        }
+        assert_eq!(covered, (r.cell_w * cells as f32).round() as i32);
+    }
 }
 
 /// An editor's line number is told by its colour, and stays at the left.

@@ -1048,6 +1048,15 @@ impl Renderer {
                 );
             }
         }
+        // A field's letters are seldom exactly as wide as its cells, and in a
+        // coloured row the pane would show through where two fields meet.
+        if let (false, [first, .., last]) = (align_edge, cells) {
+            let edge_of = |col: usize| (col as f32 * self.cell_w).round() as i32;
+            let filled = edge_of(last.col + last.w) - edge_of(first.col) == pane_w;
+            if filled && first.bg != self.bg && cells.iter().all(|c| c.bg == first.bg) {
+                backgrounds = vec![(x0, pane_w, first.bg)];
+            }
+        }
         backgrounds.sort_unstable();
         backgrounds.dedup();
         for (left, width, bg) in backgrounds {
@@ -1413,7 +1422,9 @@ impl Renderer {
             col: cells[i].col,
             w: cells[i].w,
             c: cells[i].c,
-            plain: cells[i].bg == own_bg,
+            // Claude's rows are cut as `claude_rows::settle` cuts them. In any
+            // other row a gap is a gap in every colour, as `in_columns` has it.
+            plain: !claude || cells[i].bg == own_bg,
         };
         let split = crate::claude_rows::TuiSplit::new(cells.len(), at, claude, boxed);
         // The caret stands at its place in the text, not over the letter there.
