@@ -2555,7 +2555,8 @@ specification; `src/keys.rs` carries the same key-encoding tests.
       **Found later:** Arabic, a gap with a background colour and more Arabic
       went to the left edge as columns do, but was drawn as one sentence, so
       the columns changed places. A gap parts two columns in any colour now,
-      outside Claude's own rows.
+      outside Claude's own rows. The colour of such a row fills its cells, with
+      no seam between two fields.
       **Open:** a search does not find a lam-alef that vim sent, because its two
       letters share a cell. Text that a script already put in visual order
       is still turned round. A Latin word is cut at the edge in a row that

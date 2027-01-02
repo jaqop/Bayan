@@ -1048,6 +1048,15 @@ impl Renderer {
                 );
             }
         }
+        // A field's letters are seldom exactly as wide as its cells, and in a
+        // coloured row the pane would show through where two fields meet.
+        if let (false, [first, .., last]) = (align_edge, cells) {
+            let edge_of = |col: usize| (col as f32 * self.cell_w).round() as i32;
+            let filled = edge_of(last.col + last.w) - edge_of(first.col) == pane_w;
+            if filled && first.bg != self.bg && cells.iter().all(|c| c.bg == first.bg) {
+                backgrounds = vec![(x0, pane_w, first.bg)];
+            }
+        }
         backgrounds.sort_unstable();
         backgrounds.dedup();
         for (left, width, bg) in backgrounds {
